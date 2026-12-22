@@ -18,9 +18,9 @@ vec3 fogApply(vec3 col,vec3 wp){vec3 d=wp-cameraPosition;float ds=length(d);vec3
  float s=max(dot(rd,uSunDir),0.);s=.35*s*s+.65*pow(s,12.);return mix(col,mix(uFogCol,uFogSun,s),f);}
 `;
 export const CAUSTIC = /* glsl */ `
-float caus(vec2 p,float t){mat2 m=mat2(-.7373,-.6755,.6755,-.7373);vec3 k=vec3(p,t);float a;
- vec2 q=p;float c=1.;for(int i=0;i<3;i++){float ft=t*(1.-.28*float(i+1));q=p+vec2(cos(ft-q.x)+sin(ft+q.y),sin(ft-q.y)+cos(ft+q.x));c+=1./length(vec2(p.x/(sin(q.x+ft)/.006),p.y/(cos(q.y+ft)/.006)));}
- c/=3.;c=1.17-pow(c,1.4);return pow(abs(c),8.);}
+float caus(vec2 uv,float t){vec2 p=mod(uv,6.28318)-250.,q=p;float c=1.;
+ for(int i=0;i<4;i++){float ft=t*(1.-2.6/float(i+1));q=p+vec2(cos(ft-q.x)+sin(ft+q.y),sin(ft-q.y)+cos(ft+q.x));c+=1./length(vec2(p.x/(sin(q.x+ft)/.005),p.y/(cos(q.y+ft)/.005)));}
+ c/=4.;c=1.17-pow(c,1.4);return min(pow(abs(c),8.),2.5);}
 `;
 type MOpt = { rough?: number; metal?: number; color?: any; side?: THREE.Side; emissive?: any; ei?: number; bump?: number; wind?: number; rim?: number; skin?: boolean; map?: THREE.Texture | null; normalMap?: THREE.Texture; alphaTest?: number; transparent?: boolean; opacity?: number; sway?: boolean; nodeep?: boolean; vc?: boolean; trans?: number; env?: number; weave?: number; decal?: boolean; emissiveMap?: THREE.Texture; key?: string; fuzz?: number };
 export function patch(m: THREE.Material, o: MOpt = {}) {
