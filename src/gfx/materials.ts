@@ -18,9 +18,10 @@ vec3 fogApply(vec3 col,vec3 wp){vec3 d=wp-cameraPosition;float ds=length(d);vec3
  float s=max(dot(rd,uSunDir),0.);s=.35*s*s+.65*pow(s,12.);return mix(col,mix(uFogCol,uFogSun,s),f);}
 `;
 export const CAUSTIC = /* glsl */ `
-float caus(vec2 uv,float t){vec2 p=mod(uv,6.28318)-250.,q=p;float c=1.;
- for(int i=0;i<4;i++){float ft=t*(1.-2.6/float(i+1));q=p+vec2(cos(ft-q.x)+sin(ft+q.y),sin(ft-q.y)+cos(ft+q.x));c+=1./length(vec2(p.x/(sin(q.x+ft)/.005),p.y/(cos(q.y+ft)/.005)));}
- c/=4.;c=1.17-pow(c,1.4);return min(pow(abs(c),8.),2.5);}
+float ridge_(vec2 p){return 1.-abs(sin(p.x)*cos(p.y));}
+float caus(vec2 uv,float t){vec2 p=uv*1.7;p+=.6*vec2(sin(p.y*1.1+t*1.3),cos(p.x*1.2-t));p+=.33*vec2(sin(p.y*2.3-t*.9+1.7),cos(p.x*2.1+t*1.2));
+ vec2 q=mat2(.8,.6,-.6,.8)*p*1.31+4.1;q+=.42*vec2(sin(q.y*1.4-t),cos(q.x*1.3+t*.8));
+ float v=ridge_(p+vec2(t*.4,-t*.3))*ridge_(q+vec2(-t*.35,t*.25));v*=v;v*=v;v*=v;return min(v*1.7,2.);}
 `;
 type MOpt = { rough?: number; metal?: number; color?: any; side?: THREE.Side; emissive?: any; ei?: number; bump?: number; wind?: number; rim?: number; skin?: boolean; map?: THREE.Texture | null; normalMap?: THREE.Texture; alphaTest?: number; transparent?: boolean; opacity?: number; sway?: boolean; nodeep?: boolean; vc?: boolean; trans?: number; env?: number; weave?: number; decal?: boolean; emissiveMap?: THREE.Texture; key?: string; fuzz?: number };
 export function patch(m: THREE.Material, o: MOpt = {}) {
@@ -88,7 +89,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
  #endif
 #endif
 #include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', 'gl_FragColor.rgb=fogApply(gl_FragColor.rgb,vWP);');
+      .replace('#include <fog_fragment>', 'if(!(dot(gl_FragColor.rgb,vec3(1.))<2e3))gl_FragColor.rgb=diffuseColor.rgb*.2;gl_FragColor.rgb=fogApply(max(gl_FragColor.rgb,0.),vWP);');
     if (o.weave) { s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vWVuv;\nvoid main() {\n vWVuv=uv;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vWVuv;\nvoid main() {'); }
   };
   m.customProgramCacheKey = () => D;

@@ -25,6 +25,7 @@ class UI {
   keycap(a: Act | string) { const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'pause', 'skip'].includes(a) ? E.input.label(a as Act) : a; return `<kbd>${l || '●'}</kbd>`; }
   hint(rows: [string, string][], t = 7) { this.q.hint.innerHTML = rows.map(([k, l]) => `<span>${l} ${k.split('+').map((x) => this.keycap(x)).join('')}</span>`).join(''); this.set('hint', rows.length > 0); this.hintT = t; }
   hintOff() { this.set('hint', false); this.hintT = 0; }
+  povOff() { this.povT = 0; this.set('pov', false); }
   pov(name: string, color: string, line: string, t = 4.6) { this.q.pov.innerHTML = `<h2>${name}</h2><p>${fmt(line)}</p>`; this.q.pov.style.setProperty('--c', color); this.set('pov', true); this.povT = t; }
   ept(title: string, line: string) { this.q.ept.innerHTML = `<h1>${title}</h1><p>${line}</p>`; this.set('ept', true); } eptOff() { this.set('ept', false); }
   note(t: string, s = '') { this.q.note.innerHTML = fmt(t) + (s ? `<small>${fmt(s)}</small>` : ''); this.set('note', !!t); } noteOff() { this.set('note', false); }

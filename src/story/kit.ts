@@ -3,7 +3,7 @@ import { E } from '../core/engine';
 import { World, LightDef } from '../core/world';
 import { Actor, Bike } from '../actors/actor';
 import type { Dir } from './director';
-import { clamp, damp, dampA, wrapA, V } from '../core/util';
+import { clamp, damp, dampA, PI, wrapA, V } from '../core/util';
 import { halo } from '../gfx/fx';
 type At = string | number[] | THREE.Vector3;
 /** seat somebody on a chair mark */
@@ -25,3 +25,19 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7) { s.bg((as
 /** ease a number over time without blocking */
 export function glide(s: Dir, d: number, f: (k: number) => void) { let t = 0; return s.p<void>((res) => s.hook((dt) => { t += dt; const k = s.skipping || s.fast ? 1 : clamp(t / d); f(k * k * (3 - 2 * k)); if (k >= 1) res(); })); }
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(b.x - a.x, b.z - a.z);
+import { Builder } from '../gfx/builder';
+import { parkedCar, CarKind } from '../kit/cars';
+import { CAST } from '../actors/cast';
+const rc = new THREE.Raycaster();
+/** the highest thing you can actually see at x,z */
+export function top(w: World, x: number, z: number) { w.scene.updateMatrixWorld(true); rc.set(V(x, w.phys.height(x, z) + 1.2, z), V(0, -1, 0)); rc.far = 3; rc.camera = E.cam; const h = rc.intersectObject(w.scene, true).find((q) => (q.object as any).isMesh && !(q.object as any).isSkinnedMesh && q.object.visible && !((q.object as any).material?.transparent)); return h ? h.point.y : w.phys.height(x, z); }
+/** something flat on the ground, drawn by hand: tyre tracks, wet footprints */
+export function decal(w: World, p: number[], s: [number, number], yaw: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, o: { color?: string; op?: number; y?: number } = {}) { const c = document.createElement('canvas'), k = 256 / Math.max(s[0], s[1]); c.width = Math.max(8, s[0] * k); c.height = Math.max(8, s[1] * k); draw(c.getContext('2d')!, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(s[0], s[1]).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: o.op ?? 0.8, roughness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.position.set(p[0], (p.length > 2 ? p[1] : top(w, p[0], p[1])) + 0.012 + (o.y || 0), p.length > 2 ? p[2] : p[1]); m.rotation.y = yaw; m.receiveShadow = true; w.scene.add(m); return m; }
+/** park a car after the level has been built */
+export function car(w: World, kind: CarKind, color: string, x: number, z: number, yaw: number, o: any = {}) { const b = new Builder(w.phys as any), y = w.phys.height(x, z); parkedCar(b, kind, color, x, y, z, yaw, o); return b.build(w.scene); }
+/** a second guard, a second anybody: same clothes, different face */
+export const twin = (id: string, seed: number, o: any = {}) => ({ ...CAST[id], seed, ...o });
+/** a look at something: a short, skippable shot and a line or two */
+export async function inspect(s: Dir, p: THREE.Vector3, ls: [string, string, any?][], o: { d?: number; h?: number; ang?: number; fov?: number } = {}) { const a = E.player.pos, y = Math.atan2(a.x - p.x, a.z - p.z) + (o.ang ?? 0.35), d = o.d ?? 0.9; await s.cut(async () => { s.shot({ from: V(p.x + Math.sin(y) * d, p.y + (o.h ?? 0.55), p.z + Math.cos(y) * d), to: V(p.x + Math.sin(y - 0.12) * d * 0.86, p.y + (o.h ?? 0.55) * 0.9, p.z + Math.cos(y - 0.12) * d * 0.86), look: p, fov: o.fov ?? 34, dur: 9, dof: 0.9, range: 0.7 }); for (const [i, t, q] of ls) await s.say(i, t, q || {}); await s.wait(0.25); }); }
+/** a small object in the world */
+export function thing(w: World, p: THREE.Vector3 | number[], f: (b: Builder) => void, yaw = 0) { const b = new Builder(); f(b); const g = b.build(w.scene); const q = Array.isArray(p) ? V(p[0], p[1], p[2]) : p; g.position.copy(q); g.rotation.y = yaw; return g; }

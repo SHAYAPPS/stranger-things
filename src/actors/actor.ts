@@ -18,6 +18,7 @@ const P: Record<string, () => THREE.Object3D> = {
   mic: () => { const b = new Builder(); b.use(mat(null, { rough: 0.3, metal: 0.8 }), '#a8a49a'); b.cyl(0, -0.09, 0, 0.012, 0.016, 0.13, 12); b.sphere(0, 0.055, 0, 0.026, 0.028, 0.026, 12, 9); return b.build(); },
   key: () => { const b = new Builder(); b.use(mat(null, { rough: 0.5 }), '#e6e2d4'); b.box(0, -0.05, 0.02, 0.055, 0.085, 0.003, { r: 0.001 }); b.col('#22314a'); b.box(0, 0.015, 0.0225, 0.055, 0.016, 0.001); return b.build(); },
   book: () => { const b = new Builder(); b.use(mat('kraft'), '#5a2f28'); b.box(0, -0.12, 0.03, 0.2, 0.27, 0.035, { r: 0.004 }); b.col('#efe6cc'); b.box(0.004, -0.115, 0.03, 0.19, 0.26, 0.026); return b.build(); },
+  fork: () => { const b = new Builder(); b.use(mat(null, { rough: 0.22, metal: 0.9 }), '#c4c8c8'); b.tube([[0, -0.07, 0], [0, 0.03, 0]], 0.0055, 8); for (const q of [1, -1]) b.tube([[0, 0.03, 0], [q * 0.012, 0.042, 0], [q * 0.014, 0.06, 0], [q * 0.014, 0.17, 0]], 0.0042, 6); return b.build(); },
   mug: () => { const b = new Builder(); b.use(mat(null, { rough: 0.3 }), '#b8412f'); b.cyl(0, -0.05, 0.03, 0.036, 0.04, 0.09, 14); return b.build(); },
 };
 const pc = new Map<string, THREE.Object3D>();

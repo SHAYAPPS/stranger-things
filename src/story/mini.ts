@@ -57,7 +57,7 @@ export class Bearing extends Mini<number> {
 /** The kids' map. Red pencil, three lines, one very bad place for them to meet. */
 export class Chart extends Mini<void> {
   k = 0; cursor = false; constructor(public n: number, public from = 0) { super(900, 620); this.cls = 'dimmed'; this.help = [['use', 'Fold it up']]; this.k = from; }
-  static P: [number, number, string][] = [[196, 142, 'Station'], [640, 214, 'Water tower'], [420, 236, 'Pier']]; static X: [number, number] = [470, 470];
+  static P: [number, number, string][] = [[196, 142, 'Station'], [640, 214, 'Town hall'], [420, 236, 'Pier']]; static X: [number, number] = [470, 470];
   step(dt: number) { const p = this.k; this.k = Math.min(this.n, this.k + dt * 0.8); if (Math.floor(p) !== Math.floor(this.k) || (p < this.k && p === this.from)) A.sfx('paper', { v: 0.4 }); if (this.t > 0.6 && (E.input.hit.has('use') || E.input.hit.has('skip') || (this.click && !E.input.locked)) && this.k >= this.n) this.win(undefined, 0); }
   auto() { this.bot = 1; this.k = this.n; this.t = 1; E.input.hit.add('use'); }
   draw(g: G) { chart(g, this.W, this.H, this.k); }
