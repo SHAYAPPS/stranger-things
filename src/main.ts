@@ -50,4 +50,4 @@ async function boot() {
   if (BOT) { const { bot } = await import('./bot'); bot(() => dir); play(+(q.get('ep') || 1), +(q.get('sc') || 0)); E.run(); return; }
   const L = ui.load(); L.set(0.35); await nextFrame(); await nextFrame(); E.run(); if (q.has('ep')) { L.set(1); L.done(); play(+q.get('ep')!, +(q.get('sc') || 0)); return; } const t = title(); L.set(0.8, 'Leaving a light on'); await t; L.set(1); L.done();
 }
-if (q.has('view')) import('./view'); else if (q.has('lab')) import('./lab').then((m) => m.lab(app)); else boot();
+if (q.has('view')) import('./view').then((m) => m.view(q)); else if (q.has('lab')) import('./lab').then((m) => m.lab(app)); else boot();
