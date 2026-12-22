@@ -27,3 +27,20 @@ export function carBody(b: Builder, kind: CarKind, color: string, o: { lit?: boo
   return { wheels, wheel, L, W, roof, bh, F };
 }
 export function parkedCar(b: Builder, kind: CarKind, color: string, x: number, y: number, z: number, yaw: number, o: any = {}) { b.push().t(x, y, z).ry(yaw); const k = carBody(b, kind, color, o); for (const w of k.wheels) { b.push().t(w[0], w[1], w[2]); if (w[0] < 0) b.ry(PI); k.wheel(b); b.pop(); } b.solid(0, 0, 0, k.W, k.roof * 0.98, k.L + 0.1); b.pop(); return k; }
+/** a late-forties family sedan: fat fenders, a humped roof, a split windscreen. Faces +z. `silt` lays thirty-five years of lake bed on every surface that faces up. */
+export function oldCar(b: Builder, color: string, o: { silt?: string; glass?: string } = {}) {
+  const paint = mat('metal', { rough: 0.7, bump: 0.5, env: 1.1, key: 'oldpaint' }), ch = mat(null, { rough: 0.4, metal: 0.8 }), rub = mat(null, { rough: 0.9 }), gl = mat(null, { rough: 0.15, metal: 0.2, env: 1.4, key: 'oldglass' });
+  // body: a long rounded tub, a narrower bonnet with a crease, a round tail
+  b.use(paint, color); b.box(0, 0.36, -0.28, 1.36, 0.62, 3.1, { r: 0.2 }); b.box(0, 0.42, 1.3, 0.94, 0.56, 1.55, { r: 0.21 }); b.sphere(0, 0.78, 1.3, 0.4, 0.27, 0.86, 18, 10); b.sphere(0, 0.68, -1.62, 0.62, 0.34, 0.62, 18, 10); b.box(0, 0.98, 1.28, 0.03, 0.09, 1.3, { r: 0.012 });
+  // cabin: the hump, then dark glass standing just proud of it
+  b.sphere(0, 0.92, -0.42, 0.66, 0.7, 1.24, 24, 14); b.use(gl, o.glass || '#0c1412');
+  const pane = (a0: number, a1: number, e0: number, e1: number) => { for (const s of [1, -1]) b.surf(8, 5, (u, v) => { const t = lerp(a0, a1, s > 0 ? u : 1 - u) * s, k = lerp(e0, e1, v), c = Math.cos(k) * 1.012; return [Math.sin(t) * c * 0.66, 0.92 + Math.sin(k) * 0.7 * 1.012, -0.42 + Math.cos(t) * c * 1.24]; }, { us: 1 }); };
+  pane(0.05, 0.86, 0.26, 0.74); pane(1.06, 1.52, 0.24, 0.72); pane(1.62, 2.14, 0.24, 0.7); pane(2.74, 3.1, 0.3, 0.64);
+  // fenders, running boards, headlamps
+  for (const s of [1, -1]) { b.use(paint, color); b.sphere(s * 0.66, 0.42, 1.36, 0.24, 0.43, 0.7, 18, 12); b.sphere(s * 0.66, 0.42, -1.34, 0.23, 0.42, 0.74, 18, 12); b.box(s * 0.72, 0.3, 0.02, 0.24, 0.06, 1.6, { r: 0.025 }); b.sphere(s * 0.6, 0.76, 1.8, 0.13, 0.13, 0.2, 14, 10); b.use(ch, '#8f948a'); b.push().t(s * 0.6, 0.76, 1.93).rx(PI / 2); b.cyl(0, 0, 0, 0.125, 0.115, 0.05, 18); b.pop(); b.use(gl, '#9fb0a8'); b.sphere(s * 0.6, 0.76, 1.965, 0.098, 0.098, 0.04, 14, 8); b.use(ch, '#8f948a'); b.box(s * 0.69, 0.86, 0.22, 0.03, 0.025, 0.14, { r: 0.008 }); }
+  // grille and bumpers
+  b.use(rub, '#0c1210'); b.box(0, 0.46, 2.05, 0.66, 0.4, 0.04, { r: 0.05 }); b.use(ch, '#8f948a'); for (let i = -4; i <= 4; i++) b.box(i * 0.07, 0.48, 2.075, 0.022, 0.37 - Math.abs(i) * 0.018, 0.025, { r: 0.008 }); for (const k of [1, -1]) { b.tube([[-0.86, 0.36, k * 1.98], [-0.6, 0.36, k * 2.2], [0, 0.36, k * 2.26], [0.6, 0.36, k * 2.2], [0.86, 0.36, k * 1.98]], 0.055, 8); for (const s of [1, -1]) b.box(s * 0.36, 0.28, k * 2.27, 0.06, 0.24, 0.06, { r: 0.02 }); }
+  // wheels, half sunk
+  for (const s of [1, -1]) for (const z of [1.36, -1.34]) { b.push().t(s * 0.74, 0.3, z).rz(s * -PI / 2); b.use(rub, '#141a18'); b.lathe(0, 0, 0, [[0.2, -0.1], [0.31, -0.1], [0.34, -0.05], [0.34, 0.06], [0.31, 0.1], [0.21, 0.1]], 22); b.use(ch, '#8f948a'); b.lathe(0, 0, 0, [[0.22, 0.09], [0.19, 0.075], [0.12, 0.12], [0.001, 0.14]], 18); b.pop(); }
+  if (o.silt) { b.use(mat(null, { rough: 1, key: 'siltcap' }), o.silt); b.sphere(0, 1.5, -0.44, 0.46, 0.13, 0.9, 16, 8); b.sphere(0.03, 0.98, 1.26, 0.34, 0.1, 0.72, 14, 8); b.sphere(0, 0.96, -1.72, 0.44, 0.09, 0.36, 14, 8); for (const s of [1, -1]) { b.sphere(s * 0.66, 0.81, 1.3, 0.17, 0.06, 0.44, 12, 6); b.sphere(s * 0.66, 0.8, -1.34, 0.16, 0.06, 0.48, 12, 6); } b.col('#66736a'); for (const s of [1, -1]) { b.sphere(s * 0.86, 0, 1.0, 0.4, 0.2, 0.9, 12, 6); b.sphere(s * 0.84, 0, -1.2, 0.42, 0.18, 0.9, 12, 6); } }
+}

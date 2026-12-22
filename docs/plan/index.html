@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Porchlight season plan</title>
+<meta name="claude:search" content="The illustrated production plan for Porchlight, an original eight-episode 3D mystery game set in a lakeside town in 1986. It covers the story and its rules, the cast, who the player is in every scene, all eight episodes, screen mock-ups taken from the running game, a cross-section of the world, how each part plays, look and sound, and what is built and what comes next. A game design document or series bible, with full spoilers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Overpass:ital,wght@0,400;0,600;0,800;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--dusk:#3b2543;--dusk2:#4c3155;--deep:#0e3d42;--deep2:#165057;--ink:#eef5ef;--soft:#c6d6d2;--lamp:#ffd98a;--red:#ff6a4d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--dusk);color:var(--ink);font:17px/1.55 Overpass,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,44px);margin-bottom:.45em}h3{font-size:23px}
+p{margin:0 0 1em;max-width:66ch}p:last-child{margin-bottom:0}
+img{display:block;width:100%;height:auto}
+a{color:var(--lamp)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.deep{background:var(--deep)}
+.hero img{height:clamp(260px,54vh,620px);object-fit:cover;object-position:50% 46%}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 56px;align-items:start;padding-block:clamp(26px,3.4vw,48px)}
+.play{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;margin-top:20px;background:var(--lamp);color:#2a1a10;font-weight:800;font-size:18px;border-radius:8px;text-decoration:none}
+.play:hover{background:#fff0c8}
+nav{position:sticky;top:0;z-index:2;background:var(--dusk2);display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw - 12px,4px)}
+nav a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
+nav a:hover{color:var(--lamp)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.rules b{display:block;font-size:18px}
+.beast{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:center}
+.cast{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 36px}
+.cast h3 small{font:400 16px Overpass,sans-serif;color:var(--soft);margin-left:.3em}
+.cast p{font-size:16px;margin:.25em 0 0}
+.cast i{font-style:normal;font-weight:800;color:var(--lamp)}
+.rows{display:grid;gap:10px}
+.ep{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:stretch}
+.ep>b{font:400 19px/1.15 Caprasimo,Georgia,serif;align-self:center}
+.sc{display:flex;gap:5px}
+.sc span{flex:1 1 0;padding:9px 10px 8px;border-radius:5px;color:#1c1420;font-size:13.5px;line-height:1.22;min-height:66px}
+.sc strong{display:block;font-size:16px}
+.tot{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 0;padding:0;list-style:none;font-size:16px}
+.tot b{color:var(--lamp)}
+.cut{background:linear-gradient(var(--dusk) 0 46%,var(--deep) 60%);overflow-x:auto}
+.cut svg{display:block;width:100%;min-width:900px;height:auto}
+.cut text{font:600 19px Overpass,sans-serif;fill:var(--ink)}.cut .s{font-weight:400;font-size:16.5px;fill:var(--soft)}
+.epi{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:20px 44px;align-items:center;padding-block:26px}
+.epi:nth-child(even) .pic{order:2}
+.epi time{color:var(--soft)}.epi h3{font-size:clamp(25px,2.6vw,34px);margin:.05em 0 .4em}
+.epi ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.epi li b{color:var(--lamp)}
+.shots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 22px}
+figure{margin:0;grid-column:span 2}.f3{grid-column:span 3}.f4{grid-column:span 4;grid-row:span 2}
+figcaption{font-size:16px;line-height:1.4;margin-top:9px;color:var(--soft)}figcaption b{color:var(--ink)}
+.phone{border:12px solid #15181a;border-radius:30px;overflow:hidden;background:#000}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{text-align:left;font-weight:800;padding:8px 14px 8px 0;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:11px 14px 11px 0;border-bottom:1px solid #4d7a7c;vertical-align:top}td:first-child{font-weight:800}
+.chips{display:flex;height:44px;margin-top:0}.chips i{flex:1}
+.state{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 44px}
+.state ul{margin:.5em 0 0;padding-left:1.1em;display:grid;gap:6px}
+.state h3{color:var(--lamp)}
+.note{font-size:16px;color:var(--soft)}
+@media(max-width:860px){.top,.two,.epi{grid-template-columns:minmax(0,1fr)}.epi:nth-child(even) .pic{order:0}.cast{grid-template-columns:repeat(2,minmax(0,1fr))}.ep{grid-template-columns:minmax(0,1fr);gap:7px}.rows{gap:20px}.sc{flex-wrap:wrap}.sc span{flex:1 1 29%;min-height:0}.state{grid-template-columns:minmax(0,1fr)}.f4{grid-column:1/-1;grid-row:auto}.f3,figure{grid-column:span 3}}
+@media(max-width:560px){.cast{grid-template-columns:minmax(0,1fr)}.sc span{flex:1 1 45%}figure,.f3,.f4{grid-column:1/-1}.phone{border-width:8px;border-radius:20px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid #4d7a7c}.stack td{border:0;padding:2px 0}.stack td:first-child{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+<img src="img/hero.jpg" alt="June walks down the main street of a drowned town. The surface of the lake ripples overhead, street lamps glow along the road, and between them stands a tall figure whose head is also a lamp." width="1600" height="900">
+<div class="band top"><div class="in" style="display:contents">
+<div><h1>Porchlight season plan</h1><a class="play" href="https://claude.ai/artifact/EPY3d78uxoWEJRmqotooGs">Play the game</a></div>
+<div><p>Porchlight is an original eight-episode 3D mystery set in Marrow, Michigan, in October 1986. All eight episodes are built and play from the first scene to the credits, in a browser, with nothing to install.</p>
+<p>It is its own thing from the ground up: its own town, people, creature, story, music and art, with nobody else's characters in it. This page is the whole plan and it gives away the ending, so play first if you want to be surprised. Every screenshot here comes from the running game.</p></div>
+</div></div>
+</header>
+<nav aria-label="Sections"><a href="#story">Story</a><a href="#cast">Cast</a><a href="#lamp">Creature</a><a href="#turns">Who you play</a><a href="#world">World</a><a href="#episodes">Episodes</a><a href="#screens">Screens</a><a href="#play">How it plays</a><a href="#look">Look and sound</a><a href="#next">What's next</a></nav>
+
+<section class="band" id="story"><div class="in two">
+<div><h2>A boy follows a porch light into a lake</h2>
+<p>In 1951 the government dammed a valley and drowned a town called Old Marrow. Everyone was moved out. Thirty-five years later, in the new town on the shore, nine-year-old Toby Maki follows a porch light down an old road that runs straight into the water, and doesn't come home.</p>
+<p>The same night a girl in a soaked 1951 coat walks up to his family's front door and asks if they ever finished the dam.</p>
+<p>The drowned town is still down there. It keeps count of who lives in it, and something with a lamp for a head goes out every October to make sure the number never goes down. Getting Toby back means working out the arithmetic, and finding the one hour of the year that nobody counts.</p></div>
+<ul class="rules">
+<li><b>The lake keeps count.</b>The sign at the edge of Old Marrow shows how many people are held below. If somebody gets out, it comes to collect.</li>
+<li><b>One every October.</b>A Navy ledger lists thirty-six names over thirty-five Octobers. The night of the flood took two.</li>
+<li><b>Warm lights lie, unless they have moths.</b>Taught quietly in episode 1, a puzzle in episode 6, the way home in episode 8.</li>
+<li><b>It hates bells.</b>Any clean ringing stops it: a hand bell, a test tone, an arcade full of machines, a girl humming.</li>
+<li><b>Don't sit down.</b>People who stop moving down there become Stills. They only turn to look when you don't.</li>
+<li><b>One hour happens twice.</b>At two in the morning on 26 October 1986 the clocks go back. The second one o'clock is on no ledger.</li>
+</ul></div></section>
+
+<section id="cast"><img src="img/cast.jpg" alt="The cast side by side, by height and coat: June in a patterned jumper, Toby in a hockey sweater to his knees, Dez with glasses and a parka, Wren in a navy 1951 coat with plaits, Chief Ada Virtanen in a sheriff's jacket, Vic in denim and stripes, Ray in plaid, and Dr. Vale in tweed." width="1800" height="774">
+<div class="band"><div class="in"><h2>Seven people, one memory and a dog</h2>
+<ul class="cast" id="who"></ul></div></div></section>
+
+<section class="band deep" id="lamp"><div class="in two beast">
+<div><img src="img/beast.jpg" alt="The Lamplighter twice, next to June on her bicycle for scale. On the left it stands straight and still, passing for a street lamp. On the right it bends forward on long jointed limbs with its lamp head lowered." width="1500" height="705" loading="lazy"></div>
+<div><h2>It looks like a way home</h2>
+<p>The Lamplighter is ten feet of wet oilskin and stilt, with a neck bent like a lamp-post and a cage of bone for a head. In the cage is a warm sixty-watt glow. It stands perfectly still among real street lamps and waits to be mistaken for home.</p>
+<p>Amber means it's luring. White means it's hunting. Noise draws it, a clean ringing note stops it, and it never runs until it does.</p>
+<p>Dr. Conrad Vale is the last scientist at the Navy's station in the dam. He has known what's down there since 1951, and he has been paying it ever since.</p></div></div></section>
+
+<section class="band" id="turns"><div class="in"><h2>The story decides who you are</h2>
+<p>There is no character select. Each of the thirty-seven scenes puts you in the shoes of whoever is standing in the worst place at the worst time, and every hand-over happens on a cut.</p>
+<div class="rows" id="rows" style="margin-top:26px"></div>
+<ul class="tot" id="tot"></ul></div></section>
+
+<section id="world"><div class="band" style="padding-bottom:0"><div class="in"><h2>Two towns, one road</h2>
+<p>New Marrow sits on the shore. Old Marrow sits under the lake, on the same road. Everything in the season happens somewhere along this line.</p></div></div>
+<div class="cut" tabindex="0" role="img" aria-label="Cross-section of the lake. On the left shore, New Marrow with the Maki house, Main Street and the WMRW radio mast. County Road 9 runs downhill into the water and along the lake bed to Old Marrow, with its houses, school and church. On the right, Marrow Dam with a bell hanging in a shaft inside it.">
+<svg viewBox="0 0 1600 800" id="cut"></svg></div></section>
+
+<section class="band deep" id="episodes"><div class="in"><h2>Eight episodes, six days and one extra hour</h2><div id="eps"></div></div></section>
+
+<section class="band" id="screens"><div class="in"><h2>What's on screen</h2>
+<p style="margin-bottom:26px">The interface stays out of the way: a goal in the corner, names on the dialogue, and an object in your hands when there's something to do.</p>
+<div class="shots" id="shots"></div></div></section>
+
+<section class="band deep" id="play"><div class="in"><h2>Everybody plays differently</h2>
+<table class="stack"><thead><tr><th style="width:21%">What you do</th><th style="width:27%">Who does it, and where</th><th>How it works</th></tr></thead><tbody id="sys"></tbody></table>
+<p class="note" style="margin-top:22px">Keyboard and mouse, gamepad and touch all work. If you get lost, a moth will show you the way. A story mode stops the creature from catching you, and subtitle size, flashing and camera shake can all be turned down.</p></div></section>
+
+<section class="band" id="look"><div class="in"><h2>Above is amber and violet. Below is teal.</h2>
+<div class="two" style="margin-top:26px"><div><img src="img/above.jpg" alt="Main Street in New Marrow at dusk, brick shopfronts lit from inside under a violet sky, with Vic crossing the road." width="1600" height="900" loading="lazy"><div class="chips" id="c1"></div><p style="margin-top:14px">Leaves, dusk and sodium lamps. The town is warm because the thing in the lake learned what warm looks like. People have puppet proportions and believable cloth, wood and wet road under filmic light.</p></div>
+<div><img src="img/below.jpg" alt="The road through Old Marrow at the bottom of the lake, lit by a few street lamps." width="1600" height="900" loading="lazy"><div class="chips" id="c2"></div><p style="margin-top:14px">Silt, a ceiling of water, and slow light. The only warm thing for a mile is what wants you. The score is a slow bell waltz on five notes, the ones Wren hums, and every other piece is built from them.</p></div></div>
+<p class="note" style="margin-top:22px">Nothing was bought or borrowed: every model, texture, sound and piece of music is made in code when the game starts. The voices are murmurs with subtitles.</p></div></section>
+
+<section class="band deep" id="next"><div class="in"><h2>The season is built. Next it needs players.</h2>
+<div class="state"><div><h3>Built</h3><ul><li>All eight episodes, 37 scenes, saved scene by scene</li><li>Seven places in two dozen versions: day, dusk, night, fog, flood, festival</li><li>Thirteen pieces of music and more than eighty sounds</li><li>Title screen, episode select, settings, touch controls, credits</li><li>An automated player that finishes the whole season</li></ul></div>
+<div><h3>Next</h3><ul><li>People playing it start to finish by hand. So far only the automated player has, so pacing and difficulty are best guesses</li><li>A listen on real speakers. Sound levels were measured, not heard</li><li>A try on a range of phones and laptops for speed</li></ul></div>
+<div><h3>Later</h3><ul><li>A recorded voice cast</li><li>Motion-captured scenes and hand-sculpted faces</li><li>Desktop and console versions</li><li>If you ever hold a licence for another world: who people are and what happens are kept in their own files, apart from the engine</li></ul></div></div></div></section>
+
+<script>{
+const C={June:'#8fd0c4',Toby:'#f6cb63',Wren:'#a9c1ee',Dez:'#bcd27c',Vic:'#f391a4',Ada:'#dbb083',Ray:'#ea8468','Ada, 11':'#ecc9a6',Moose:'#efe6d2'},$=i=>document.getElementById(i);
+const who=[['June Maki','12','Records the sounds of Marrow for a state contest. She told her brother to go home alone.','Record and play back'],['Toby Maki','9','Wears his dad\'s old hockey sweater to the knees. Never stops talking until he has to.','Hide, listen, ring a hand bell'],['Wren Calloway','11','The bell-ringer\'s daughter. She has been eleven since 1951.','Hum to a bell, ring the big one'],['Dez Whitlock','12','Moved up from Detroit when his dad took the dam job. Trusts circuits over people.','Wire, reroute, get in'],['Vic Sorensen','17','The entire night staff of WMRW 1310 AM.','Tune, track, broadcast'],['Chief Ada Virtanen','46','Was eleven in Old Marrow. She told one lie, once, about her best friend.','Investigate, and go down the road'],['Ray Maki','39','Drives the tow truck. Has left the porch light on for two years.','Drive, winch, hold the line'],['Ada, at eleven','1951','The night the valley flooded, and what she said when they asked her.','Remember'],['Moose','','A very small dog who knows that smell.','Follow a scent']];
+$('who').innerHTML=who.map(([n,a,t,v])=>`<li><h3>${n}${a?` <small>${a}</small>`:''}</h3><p>${t}</p><p><i>${v}</i></p></li>`).join('');
+const E=[
+['Home by Dark','Monday 20 October 1986',[['Wren','The last goodnight','In 1951, ring the bell for an empty town. One porch light comes on.'],['June','The road that runs into the lake','Record its sounds. Hear a bell that doesn\'t move the needle. Send Toby home.'],['June','Beat the lamps','Race Dez home by bike as the street lamps come on.'],['June','Three plates','Three plates on the table and two people.'],['Toby','A shortcut','An hour earlier, in fog. The road keeps going where the lake should be.'],['June','Twelve minutes past three','Moths on the porch bulb. A girl in a wet coat walks into the light.']],'June records the wind at the end of the road while Toby talks over it.'],
+['The Bicycle','Tuesday 21 October',[['Ada','Fourteen hours','Search the shore. The bike has been missing since yesterday and under water for thirty-five years.'],['June','Toast','Find out who the girl in the kitchen is. She eats six slices.'],['June','Three gardens and an alley','Get Wren across the neighbourhood without the Navy seeing her.'],['Vic','Midnight to six','Tune the dead air until it says June\'s name. Then count the lamps in the car park.']],'Ada and her deputy where the road ends.'],
+['Dead Air','Wednesday 22 October',[['Dez','One coat hanger','Build a direction-finder out of a coat hanger and a record crate. Learn Wren\'s four rules.'],['Vic','Three bearings','Take three bearings across town at dusk. They cross in the middle of the lake.'],['Ray','Shoreline Road','Drive the tow truck through the night to a light on the water.'],['Ray','Something on the line','Winch it in. It winches back.'],['Ray','The third plate','Come home and say what he heard.']],'Vic takes the last bearing from the end of the pier.'],
+['Pop. 36','Thursday 23 October',[['Toby','Somebody else\'s house','Alone in the drowned town, with a telephone that still works.'],['Ada','Thirty-five Octobers','The town archive on microfilm, one missing person a year, and her own statement in a child\'s handwriting.'],['Toby','Grade Six','Wren\'s rules on the blackboard, a hand bell, and a street full of Stills.'],['Ada','You got old','Two best friends meet, thirty-five years apart.']],'The Stills all face the church, as if they\'re waiting for it to start.'],
+['Deep Bell','Thursday night',[['Dez','Key card','Into the dam with his dad\'s card. Reroute the power, read the ledger.'],['Wren','The man with the clipboard','The bell in the shaft, and what Dr. Vale has been paying ever since.'],['June','The sum','He offers a trade: Wren for Toby. June walks her to the edge, and won\'t let go.'],['June','Seventy yards','Run for the gate.']],'Dr. Vale on the dam, and what he has been feeding.'],
+['Lantern Night','Friday 24 October',[['Vic','Live, for once','Broadcast from Main Street under two hundred lanterns. One of them has no moths.'],['Vic','Quarter Moon','Every light in town goes out behind you. Get to the arcade.'],['Wren','Tidy','She has done the arithmetic. She leaves a tape and walks back down the road.'],['Moose','A very small dog','Dawn, and a smell he knows.']],'Main Street, a minute before it goes wrong.'],
+['The Boy Who Came Back','Saturday 25 October',[['Toby','A normal amount of nice','He\'s home, and he\'d like everybody to stop. Rub a crayon over Wren\'s notepad.'],['Ada, 11','Under the blanket','The last night of Old Marrow, and the lie.'],['June','The hour nobody counts','Six hundred feet of cable, everybody\'s job, and a porch bulb.']],'The plan, at the Makis\' kitchen table.'],
+['The Hour That Happens Twice','Sunday 26 October, one in the morning, twice',[['Ada','Thirty yards','Down the road on the end of Ray\'s cable, signalling by tugs.'],['Dez','Somebody wrote sorry on it','Light a dead town.'],['Vic','If you can hear this','Ask everybody in Marrow to turn on their porch light.'],['June','Facing the front','Find Wren in the pews. Somebody else is down here too.'],['Wren','The last goodnight, again','Ring the bell. Somebody has to stay and keep ringing it.'],['June','The real ones have moths','Follow them home.'],['Ray','Everybody\'s home','One switch.']],'Ada and Wren, back on the right side of the water.']];
+const first=n=>n.replace(', 11','');
+$('rows').innerHTML=E.map((e,i)=>`<div class="ep"><b>${i+1}. ${e[0]}</b><div class="sc">${e[2].map(([w,t])=>`<span style="background:${C[w]}"><strong>${w}</strong>${t}</span>`).join('')}</div></div>`).join('');
+const n={};E.forEach(e=>e[2].forEach(([w])=>n[w]=(n[w]||0)+1));
+$('tot').innerHTML=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([w,k])=>`<li><b>${k}</b> ${k>1?'scenes':'scene'} as ${w}</li>`).join('');
+$('eps').innerHTML=E.map((e,i)=>`<article class="epi"><div class="pic"><img src="img/ep${i+1}.jpg" alt="${e[3]}" width="1600" height="900" loading="lazy"></div><div><time>${e[1]}</time><h3>${i+1}. ${e[0]}</h3><ul>${e[2].map(([w,t,d])=>`<li><b>${w}.</b> ${d}</li>`).join('')}</ul></div></article>`).join('');
+const S=[['title','f4','Title screen','The house is the menu. The bulb over the door is real, so it has moths.'],['phone','','On a phone','Left thumb walks, right thumb looks. Buttons only appear when they do something.','phone'],['talk-phone','','Dialogue','Names in each person\'s own colour. Whispers are smaller.'],['play-ride','f3','Riding','June and Dez race the street lamps home.'],['play-hide','f3','Hiding','June times a sailor\'s torch in the back gardens.'],['play-drive','f3','Driving','Ray takes the tow truck down Shoreline Road, with Vic on the radio.'],['episodes','f3','Episode select','A mix tape. Side A is episodes one to four, side B is five to eight.'],['mini-deck','','Tape deck','Point the microphone and keep the needle in the green.'],['mini-tuner','','Receiver','Hunt a voice through the static.'],['mini-wires','','Wiring','Turn the tiles until power reaches both ends.'],['mini-bearing','','Bearing','Swing the loop until the signal goes quiet.'],['mini-winch','','Winch','Reel in, and let go before the needle hits red.'],['mini-film','','Microfilm','Thirty-five years of the Marrow Current.'],['mini-crayon','','Crayon','Rub Wren\'s message back out of the paper.'],['mini-hum','','Humming','Bend the note until it meets the bell.'],['mini-toll','','Church bell','Pull on every swing, with everybody watching.']];
+$('shots').innerHTML=S.map(([f,c,t,d,p])=>`<figure class="${c}"><div class="${p||''}"><img src="img/${f}.jpg" alt="${t}: ${d}" loading="lazy"></div><figcaption><b>${t}.</b> ${d}</figcaption></figure>`).join('');
+$('sys').innerHTML=[['Record','June, at the shore','Aim the microphone, keep the needle in the green, hold to record. One sound won\'t move the needle.'],['Ride and drive','June by bike, Ray in the tow truck','Both have weight. The truck works up through three gears and you hear it.'],['Hide','June and Wren in the gardens, Toby in the drowned town','Keep low and out of the light. Running makes noise, and noise brings it.'],['Tune','Vic in the booth','Chase a drifting signal until a voice comes through.'],['Wire','Dez at the station, the dam and the old generator','Turn the connections until power reaches every load.'],['Take a bearing','Vic across town at dusk','Turn the loop to the quietest point. Three lines on the chart cross in one place.'],['Winch','Ray, at the water\'s edge','Hold to reel in and let go before the needle hits red.'],['Search the archive','Ada, on microfilm','Scroll back through the paper year by year until the pattern shows.'],['Hum','Wren, to the bell in the dam','Match the note and hold it.'],['Ring','Toby\'s hand bell, Wren\'s church bell','The hand bell buys seconds. The church bell wants a pull on every swing.'],['Follow a scent','Moose, at dawn','You are thirty centimetres tall. Trust your nose.'],['Get away','Everybody, sooner or later','The Lamplighter lures in amber and hunts in white. If it catches you, the scene picks up a few seconds back.']].map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+const chips=(id,a)=>$(id).innerHTML=a.map(c=>`<i style="background:${c}"></i>`).join('');
+chips('c1',['#2f1f47','#6d3a78','#b0587f','#e98a63','#ffc27a']);chips('c2',['#04222b','#0b4a4c','#1c6f69','#4c9a90','#a9cfc4']);
+/* the cross-section, light from the left */
+const H=(x,y,w,h,c,d,lit,o='')=>`<g transform="translate(${x} ${y})"${o}><path d="M0 0V${-h}L${w/2} ${-h-w*.42}L${w} ${-h}V0Z" fill="${c}"/><path d="M${w/2} ${-h-w*.42}L${w} ${-h}V0H${w*.62}V${-h*.99}Z" fill="${d}"/><path d="M${-w*.07} ${-h+3}L${w/2} ${-h-w*.5}L${w*1.07} ${-h+3}" fill="none" stroke="${d}" stroke-width="6" stroke-linejoin="round"/>${lit?`<path d="M${w*.14} ${-h*.72}h${w*.15}v${h*.3}h${-w*.15}zM${w*.38} ${-h*.72}h${w*.15}v${h*.3}h${-w*.15}z" fill="${lit}"/>`:''}</g>`;
+const lamp=(x,y,h,c,on)=>`<path d="M${x} ${y}V${y-h}q0 -12 12 -12h8" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>${on?`<circle cx="${x+22}" cy="${y-h-8}" r="22" fill="#ffd98a" opacity=".2"/><circle cx="${x+22}" cy="${y-h-8}" r="6.5" fill="#ffe7b0"/>`:''}`;
+const tree=(x,y,s,c)=>`<path d="M${x} ${y-s}l${s*.3} ${s*.42}h${-s*.12}l${s*.2} ${s*.4}h${-s*.76}l${s*.2} ${-s*.4}h${-s*.12}z" fill="${c}"/>`;
+const L=(x,y,t,s,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`+(s?`<text class="s" x="${x}" y="${y+22}" text-anchor="${a}">${s}</text>`:'');
+$('cut').innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2543"/><stop offset="1" stop-color="#a65568"/></linearGradient><linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c8a88"/><stop offset="1" stop-color="#125158"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a30"/><stop offset="1" stop-color="#0e3d42"/></linearGradient><linearGradient id="con" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f8a93"/><stop offset="1" stop-color="#5c5766"/></linearGradient></defs>
+<rect width="1600" height="400" fill="url(#sky)"/><path d="M0 300L150 214L330 262L520 176L760 250L980 190L1210 246L1390 196L1600 250V400H0Z" fill="#7a4560"/><path d="M0 330L240 262L470 306L700 268L960 312L1240 272L1600 318V400H0Z" fill="#5b3450"/>
+<path d="M1400 380H1600V640H1400Z" fill="#4a2b46"/><path d="M1400 470L1500 430L1600 462V640H1400Z" fill="#3a2239"/><path d="M690 372H1350V800H690Z" fill="url(#wat)"/><path d="M820 372L940 372L1010 720H800ZM1050 372L1120 372L1240 720H1120Z" fill="#bff0e2" opacity=".09"/><path d="M690 372H1350" stroke="#ffc9a0" stroke-width="4"/><path d="M800 384h70M930 382h110M1120 385h60M1220 382h80" stroke="#ffc9a0" stroke-width="3" opacity=".5"/>
+<path d="M0 316H520C600 316 650 340 712 378C800 432 850 560 930 636C980 684 1010 690 1060 692H1350V800H0Z" fill="url(#gr)"/><path d="M0 316H520C600 316 650 340 712 378C800 432 850 560 930 636C980 684 1010 690 1060 692H1340" fill="none" stroke="#d9c7b8" stroke-width="5"/><path d="M0 316H520C600 316 650 340 712 378C800 432 850 560 930 636C980 684 1010 690 1060 692H1340" fill="none" stroke="#ff9d5c" stroke-width="2" stroke-dasharray="14 12"/>
+${tree(30,313,92,'#352038')}${tree(470,313,80,'#352038')}${tree(505,313,58,'#2e1b32')}
+${H(70,313,92,62,'#c3b6a6','#6f6072','#ffd98a')}${lamp(182,313,58,'#241628',1)}${H(222,313,58,82,'#a34f42','#5f2f38','#ffd98a')}${H(290,313,70,74,'#b8734c','#6b3f40','#ffd98a')}${H(370,313,56,58,'#7f8fa0','#4a4c62','#ffd98a')}
+<path d="M440 313L452 96L464 313M443 260L460 236L444 236L461 260M446 206L459 184L447 184L458 206M449 150L456 132L450 132L455 150" fill="none" stroke="#e8d6cc" stroke-width="3"/><circle cx="452" cy="92" r="6" fill="#ff6a4d"/>
+<g transform="translate(556 316) rotate(4)"><rect x="0" y="-19" width="50" height="13" rx="3" fill="#2f6a56"/><path d="M27 -19l5 -13h13l6 13z" fill="#3b8069"/><path d="M4 -19L16 -36" stroke="#d9c7b8" stroke-width="3"/><circle cx="11" cy="-5" r="6" fill="#15101a"/><circle cx="41" cy="-5" r="6" fill="#15101a"/></g>
+<path d="M604 322C664 334 694 344 730 368C820 424 870 548 948 618" fill="none" stroke="#fff3d6" stroke-width="2.4"/><circle cx="948" cy="618" r="4" fill="#fff3d6"/>
+${lamp(990,686,66,'#0a2a2e',1)}${H(1012,692,64,42,'#5fa39a','#2b6a68','')}${H(1090,692,56,34,'#4c9088','#245c5b','')}${lamp(1156,692,66,'#0a2a2e',0)}<g transform="translate(1186 692)"><path d="M0 0V-64H46V-134L62 -186L78 -134V0Z" fill="#7dbdb0"/><path d="M62 -186L78 -134V0H60Z" fill="#33726f"/><path d="M0 -64L24 -92L46 -72" fill="#33726f"/><rect x="53" y="-128" width="16" height="22" fill="#0e3d42"/></g>${lamp(1290,692,66,'#0a2a2e',1)}
+<g transform="translate(268 182) scale(.72)"><g stroke="#06181b" stroke-linecap="round" fill="none"><path d="M948 648L956 612L950 578M966 656L962 614L968 578" stroke-width="5"/><path d="M944 582L954 520H966L978 584Z" fill="#06181b" stroke-width="3"/><path d="M960 520V502q0 -13 14 -12" stroke-width="5"/></g><circle cx="979" cy="495" r="26" fill="#fff6dc" opacity=".22"/><circle cx="979" cy="495" r="8" fill="#fffdf2"/></g>
+<path d="M1340 800V318H1440L1520 800Z" fill="url(#con)"/><path d="M1440 318L1600 800H1520Z" fill="#4a4455"/><path d="M1520 560H1600V800H1545Z" fill="#241628"/><rect x="1364" y="352" width="62" height="330" fill="#1b1522"/><path d="M1395 352V470" stroke="#8f8a93" stroke-width="4"/><path d="M1376 560C1380 520 1374 480 1395 474C1416 480 1410 520 1414 560L1420 572H1370Z" fill="#d9a65a"/><path d="M1395 474C1416 480 1410 520 1414 560L1420 572H1402Z" fill="#8a6236"/><rect x="1364" y="604" width="62" height="4" fill="#8f8a93"/>
+${L(116,156,'The Maki house','114 Shoreline Road','middle')}<path d="M116 186V208" stroke="#eef5ef" stroke-width="2"/>${L(314,108,'Main Street','arcade, diner, town archive','middle')}<path d="M314 138V198" stroke="#eef5ef" stroke-width="2"/>${L(470,86,'WMRW 1310 AM','Dead Air, midnight to six')}
+${L(604,262,'Where the road ends','County Road 9 keeps going')}<path d="M690 292V356" stroke="#eef5ef" stroke-width="2"/>${L(740,500,'Ray\'s cable','six hundred feet','end')}<path d="M750 494L838 474" stroke="#eef5ef" stroke-width="2"/>
+${L(1000,524,'The Lamplighter')}${L(1106,756,'Old Marrow, drowned in 1951','the same street, the church, the school, and a sign that counts','middle')}
+${L(1330,268,'Marrow Dam','the Navy\'s bell hangs in a shaft inside it','end')}<path d="M1300 296L1384 470" stroke="#eef5ef" stroke-width="2"/>`;
+}</script>
+</body>
+</html>
