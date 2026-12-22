@@ -35,7 +35,7 @@ You don't pick a hero. **The story hands you whoever is standing in the worst pl
 | Rule | What it means in play |
 |---|---|
 | **The lake keeps count.** | The Old Marrow sign shows the number of people held below. It never goes down. If somebody gets out, it comes to collect. |
-| **One every October.** | Navy ledger: thirty-five names, one a year since 1951. |
+| **One every October.** | Navy ledger: thirty-six names over thirty-five Octobers. The night of the flood took two; after that, one a year. |
 | **Warm lights lie.** | The Lamplighter's head *is* a porch light. Standing still, it is indistinguishable from a street lamp. |
 | **Moths only come to real lights.** | The tell. Also what the lost become when they finally get to leave. |
 | **It hates bells.** | Any clean ringing tone staggers it: hand bell, test tone, arcade cabinets, Wren's hum. |
@@ -66,7 +66,7 @@ for home. **Amber = luring. White = hunting.** It never runs until it does.
 
 ## 5. The season
 
-Six days, eight episodes. Laid out in-game as a cassette: Side A is 1–4, Side B is 5–8.
+Six days and one hour that happens twice, in eight episodes. Laid out in-game as a cassette: Side A is 1–4, Side B is 5–8.
 
 ### SIDE A
 
@@ -100,22 +100,22 @@ Six days, eight episodes. Laid out in-game as a cassette: Side A is 1–4, Side 
 - *June.* The offer: her for him. The hardest walk in the game. Then run.
 
 **6 · Lantern Night** — *Fri 24 Oct*
-- *Vic.* The 35th Old Marrow Days. Two hundred lanterns. One of them has no moths.
+- *Vic.* The 35th Lantern Night, live on air. Two hundred lanterns over Main Street. One of them has no moths.
 - *Vic.* Main Street, on foot, with every light in town going out behind you. The arcade.
-- *Wren.* She has worked out the arithmetic. She walks into the lake.
+- *Wren.* She has worked out the arithmetic. She leaves a tape, tidies her shoes, and walks back down the road.
 - *Moose.* Dawn. A smell he knows.
 
 **7 · The Boy Who Came Back** — *Sat 25 Oct*
-- *Toby.* Home. It's too quiet, and he can still hear the bell.
-- *Ada, age 11, 1951.* What really happened on the last night. What she told them.
-- *June.* The plan: an hour nobody counts. Ray and the porch light.
+- *Toby.* Home, with everybody being a normal amount of nice. Rub a crayon over Wren's notepad and see what she wrote.
+- *Ada, age 11, 1951.* What really happened on the last night, and what she said when they asked where Wren was.
+- *June.* The plan: an hour nobody counts, six hundred feet of cable, and everybody's job. Ray and the porch light.
 
 **8 · The Hour That Happens Twice** — *Sun 26 Oct, 1:00 a.m. (twice)*
-- *Ada.* Down the road on the end of Ray's cable, this time on purpose.
+- *Ada.* Down the road on the end of Ray's cable, signalling back by tugs.
 - *Dez.* Light a dead town.
 - *Vic.* "If you can hear this, turn on your porch light."
-- *June.* Find Wren before she sits down. Somebody else is down here too.
-- *Wren.* Ring the bell. Keep ringing it.
+- *June.* Find Wren in the pews, facing the front. Somebody else is down here too.
+- *Wren.* Ring the bell. Somebody has to stay and keep ringing it.
 - *June.* Follow the moths.
 - *Ray.* One switch.
 
@@ -143,11 +143,17 @@ Six days, eight episodes. Laid out in-game as a cassette: Side A is 1–4, Side 
 
 ## 8. Roadmap
 
-| Stage | Contents |
-|---|---|
-| **A. Foundations** | Renderer, materials, characters, animation, camera, input, script engine |
-| **B. World** | Shore, New Marrow, Old Marrow (1951 / drowned), Maki house, WMRW, archive, dam, arcade |
-| **C. Season** | All eight episodes scripted, playable, checkpointed |
-| **D. Score & sound** | Adaptive music, foley, ambience |
-| **E. Polish** | Accessibility, performance scaling, automated start-to-finish playthrough |
-| **Next** | Recorded voice cast, motion-captured cutscenes, hand-sculpted hero faces, desktop/console port |
+| Stage | Contents | State |
+|---|---|---|
+| **A. Foundations** | Renderer, materials, characters, animation, camera, input, script engine | Built |
+| **B. World** | Shore, New Marrow, Old Marrow (1951 and drowned), Maki house, WMRW, archive, dam, arcade | Built |
+| **C. Season** | All eight episodes scripted, playable, saved scene by scene | Built |
+| **D. Score and sound** | Thirteen pieces of music, twelve places, about seventy effects, murmured voices | Built and measured; still wants a pair of human ears |
+| **E. Checks** | An automated player that finishes the season, menus, ending, sound levels | Built |
+| **F. Playtest** | People playing it start to finish with their hands: pacing, difficulty, camera comfort | Next |
+| **G. Later** | A recorded voice cast, motion-captured scenes, hand-sculpted hero faces, desktop and console versions | Later |
+
+## 9. If a licence ever happens
+
+This game uses nobody else's characters. If you ever hold a licence for somebody's world, the parts that would change are
+kept apart from the engine: who people are lives in `src/actors/cast.ts`, and what happens lives in `src/story/`.

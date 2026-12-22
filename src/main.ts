@@ -26,7 +26,7 @@ export async function play(ep: number, sc: number) {
       if (me !== tok) return; ui.saved();
     }
   }
-  if (BOT) { log.push({ done: true }); return; }
+  if (BOT && !q.has('end')) { log.push({ done: true }); return; }
   progress.done = true; progress.ep = 1; progress.sc = 0; save(); title();
 }
 function trouble(e: number, i: number) { E.input.unlock(); ui.blockPause = true; ui.open({ el: h('div', { class: 'panel' }, h('div', { class: 'pause' }, h('h2', {}, 'The tape jammed'), h('p', { class: 'where' }, 'Something in this scene broke. Your place is saved.'), h('div', { class: 'list' }, ui.btn('Restart this scene', () => play(e, i), { 'data-first': true }), i + 1 < EPISODES[e - 1].scenes.length ? ui.btn('Skip to the next scene', () => play(e, i + 1)) : e < EPISODES.length ? ui.btn('Go to the next episode', () => play(e + 1, 0)) : null, ui.btn('Title screen', () => title())))) }); }
