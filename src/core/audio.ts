@@ -161,6 +161,8 @@ class AudioSys {
     for (const s of syl) { if (!/[a-z]/.test(s)) { t += sp * (s === ',' ? 0.8 : 1.5); continue; } const u = k / Math.max(1, n - 1), v = V[s[0]] || V.a; const f = f0 * (1.1 - 0.2 * u + 0.09 * Math.sin(k * 2.4 + text.length) + (q && u > 0.75 ? (u - 0.75) * 1.3 : 0)) * (o.sad ? 0.93 : 1); const L = sp * 1.12; const m = c.createGain(); m.gain.value = 1; for (const [i, fr] of v.entries()) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr * lerp(0.92, 1.16, clamp(p - 0.6)); b.Q.value = i ? 7 : 5; const bg = c.createGain(); bg.gain.value = i ? 0.55 : 1; m.connect(b); b.connect(bg); bg.connect(D); } if (o.whisper) this.nz(m, t, L, 0.5, { k: 'pink', f: 1500, q: 0.3, a: 0.02 }); else { this.osc(m, t, f, L, 0.5, { w: 'sawtooth', a: 0.025, to: f * (0.95 + 0.08 * Math.sin(k * 3.7)), hold: true }); this.nz(m, t, 0.03, 0.12, { f: 2500, q: 0.6 }); } t += sp * (0.85 + 0.35 * Math.abs(Math.sin(k * 1.9))); k++; }
   }
   hush() { if ('speechSynthesis' in window && this.sysVoice) speechSynthesis.cancel(); }
+  /** quieten the world while paused */
+  mute(on: boolean) { if (!this.c) return; const t = this.c.currentTime; for (const k of ['sfx', 'amb', 'voice'] as const) { const g = this.bus[k].gain; g.cancelScheduledValues(t); g.setTargetAtTime(on ? 0 : k === 'sfx' ? settings.sfx : k === 'amb' ? settings.sfx * 0.85 : settings.voice, t, 0.08); } }
   close() { this.off = true; this.c?.close(); this.c = null; }
 }
 export const A = new AudioSys();

@@ -93,7 +93,7 @@ export class Phys {
     if (bd > 3.2) return null;
     const out: Vector3[] = []; let c: number | undefined = bk; while (c !== undefined) { const q = pos.get(c)!; out.push(new Vector3(q[0], q[1], q[2])); c = came.get(c); } out.reverse();
     // string-pull
-    const res = [out[0]]; let i = 0; const clear = (u: Vector3, v: Vector3) => { const l = Math.hypot(v.x - u.x, v.z - u.z), m = Math.ceil(l / 0.3); let y = u.y; for (let q = 1; q <= m; q++) { const x = u.x + ((v.x - u.x) * q) / m, z = u.z + ((v.z - u.z) * q) / m; const g = this.ground(x, z, y); if (Math.abs(g - y) > 0.45) return false; y = g; p.set(x, y, z); this.resolve(p, r * 0.95, 1.2); if (Math.hypot(p.x - x, p.z - z) > 0.04) return false; } return true; };
+    const res = [out[0]]; let i = 0; const clear = (u: Vector3, v: Vector3) => { const l = Math.hypot(v.x - u.x, v.z - u.z), m = Math.ceil(l / 0.3); let y = u.y; for (let q = 1; q <= m; q++) { const x = u.x + ((v.x - u.x) * q) / m, z = u.z + ((v.z - u.z) * q) / m; const g = this.ground(x, z, y); if (Math.abs(g - y) > 0.45) return false; y = g; p.set(x, y, z); this.resolve(p, r * 0.95, 1.2); if (Math.hypot(p.x - x, p.z - z) > 0.04) return false; } return Math.abs(y - v.y) < 0.7; };
     while (i < out.length - 1) { let j = Math.min(out.length - 1, i + 24); while (j > i + 1 && !clear(out[i], out[j])) j--; res.push(out[j]); i = j; }
     return res;
   }

@@ -58,6 +58,8 @@ kbd{font:800 .84em/1 Overpass;display:inline-grid;place-items:center;min-width:1
 input[type=range]{width:100%;accent-color:var(--lamp);height:28px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.seg button{padding:6px 12px 5px;border-radius:9px;font-weight:600;font-size:15px;background:#1b3132;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--lamp);color:#20140a}
 .set .list{margin-top:18px}
+.how{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}.how kbd{justify-self:start}.fine{margin-top:18px;color:var(--dim)}
+.nogl{position:absolute;inset:0;display:grid;place-content:center;gap:18px;padding:24px;text-align:center}.nogl h1{font:400 64px/1 Caprasimo,Georgia,serif}.nogl p{max-width:52ch}
 /* the tape inlay */
 .tape{width:min(1080px,100%);background:var(--paper);color:#231c12;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:grid;grid-template-columns:clamp(74px,10vw,128px) 1fr 1fr;overflow:hidden}
 .spine{background:var(--lake);color:var(--cream);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}.spine b{writing-mode:vertical-rl;transform:rotate(180deg);font:400 clamp(34px,5vw,62px)/1 Caprasimo,Georgia,serif}.spine::after{content:'';position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(#ffb454 0 33%,#e0762a 33% 66%,#c8502f 66%)}

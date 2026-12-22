@@ -20,7 +20,7 @@ export class Dir {
   end(e: any = new Cancel()) { if (this.dead) return; this.dead = true; for (const r of [...this.rej]) r(e); this.rej.clear(); E.hooks = E.hooks.filter((h) => h !== this.me); for (const l of this.loops) l.stop(0.5); this.loops = []; this.hooks = []; E.cine = false; E.shot = null; E.player.frozen = false; E.player.camLock = null; E.fovAdd = 0; E.ff = this.fast ? E.ff : 1; ui.clear(); A.hush(); A.tension = 0; }
   private abort(e: any) { for (const r of [...this.rej]) r(e); this.rej.clear(); }
   /** cancellable promise */
-  p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> { if (this.dead) return Promise.reject(new Cancel()); return new Promise<T>((res, rej) => { let off: any; const R = (e: any) => { off?.(); rej(e); }; this.rej.add(R); off = f((v) => { this.rej.delete(R); off?.(); res(v); }); }); }
+  p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> { if (this.dead) { const z = Promise.reject(new Cancel()); z.catch(() => 0); return z as any; } const pr = new Promise<T>((res, rej) => { let off: any; const R = (e: any) => { off?.(); rej(e); }; this.rej.add(R); off = f((v) => { this.rej.delete(R); off?.(); res(v); }); }); pr.catch(() => 0); return pr; }
   bg(p: Promise<any>) { p.catch((e) => { if (!(e instanceof Cancel) && !(e instanceof Fail)) console.error(e); }); }
   hook(f: (dt: number) => void) { this.hooks.push(f); return () => { this.hooks = this.hooks.filter((h) => h !== f); }; }
   async until(f: () => any, want?: Want): Promise<void> { if (want) this.want = want; try { await this.p<void>((res) => { let done = false; const off = this.hook(() => { if (!done && f()) { done = true; res(); } }); return off; }); } finally { if (want && this.want === want) this.want = null; } }
@@ -35,6 +35,9 @@ export class Dir {
   play(a: Actor) { E.player.is(a); E.player.onStep = (r, p) => A.step(this.w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8); return a; }
   pov(id: string, line: string) { const v = VOICE[id]; const L: any = { june: 'June', toby: 'Toby', dez: 'Dez', wren: 'Wren', ada: 'Ada', vic: 'Vic', ray: 'Ray', adakid: 'Ada, age 11', moose: 'Moose' }; ui.pov(L[id] || v.n, v.c, line); }
   loop(n: string, o: any = {}) { const l = A.loop(n, o); this.loops.push(l); return l; }
+  /** send an actor somewhere; instant when the scene is being skipped */
+  walk(a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void }, to: P3 | THREE.Vector3[], v = 1.4, nav = true): Promise<void> { const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3); const pr = a.walk(q, v, nav); if (this.skipping) a.finish(); return this.p((res) => { pr.then(() => res()); }); }
+  lights(tag: string, on: boolean) { this.w.setLights(tag, on); }
   // ---- talk
   async say(id: string, text: string, o: { e?: Expr; g?: string; to?: Actor | THREE.Vector3; dur?: number; radio?: boolean; whisper?: boolean; keep?: boolean; name?: string; after?: number; sad?: boolean } = {}): Promise<void> {
     const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 }; const a = this.get(id); if (a) { if (o.e) a.expr(o.e); if (o.g) a.do(o.g); if (o.to) a.lookAt(o.to); } if (this.skipping) return this.wait(0); this.lineDone?.(); const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2); ui.sub(o.name ?? v.n, v.c, text); A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad }); if (a) { a.an.talk = 1; this.talkers.add(a); }
