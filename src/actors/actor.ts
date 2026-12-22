@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildCharacter, Built, Look } from './character';
 import { Anim, Expr } from './anim';
-import { CAST } from './cast';
+import { CAST, LOCALS } from './cast';
 import { Builder } from '../gfx/builder';
 import { mat, glow, patch } from '../gfx/materials';
 import { clamp, damp, dampA, wrapA, PI, TAU, lerp } from '../core/util';
@@ -27,7 +27,7 @@ export const prop = (n: string) => { let o = pc.get(n); if (!o) { o = P[n](); o.
 const builtCache = new Map<string, Built>();
 export class Actor {
   B: Built; an: Anim; root: THREE.Group; id: string; yaw = 0; w!: World; speed = 0; path: THREE.Vector3[] = []; pspeed = 1.4; private done: (() => void) | null = null; faceT: THREE.Vector3 | number | null = null; follow: { a: { root: THREE.Object3D }; d: number; off?: number } | null = null; held: Record<string, THREE.Object3D> = {}; look: Look; ground = true; vis = true; stepSnd: ((run: number, p: THREE.Vector3) => void) | null = null; fixedY: number | null = null; parentAct: any = null; sway = 0; r = 0.28; private stuck = 0; solidCol: any = null;
-  constructor(id: string, look?: Look) { this.id = id; this.look = look || CAST[id]; if (!this.look) throw new Error('no cast member ' + id); const key = look ? '' : id; let b = key ? builtCache.get(key) : undefined; if (!b) { b = buildCharacter(this.look); if (key) { builtCache.set(key, b); b.meshes.forEach((m) => (m.geometry.userData.keep = true)); } } this.B = b; this.root = b.root; this.root.visible = true; this.an = new Anim(b); this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position); for (const k of ['haL', 'haR', 'head', 'chest'] as const) for (const c of [...b.bones[k].children]) if (!(c as any).isBone) b.bones[k].remove(c); for (const m of b.meshes) m.visible = true; }
+  constructor(id: string, look?: Look) { this.id = id; this.look = look || CAST[id] || LOCALS[id]; if (!this.look) throw new Error('no cast member ' + id); const key = look ? '' : id; let b = key ? builtCache.get(key) : undefined; if (!b) { b = buildCharacter(this.look); if (key) { builtCache.set(key, b); b.meshes.forEach((m) => (m.geometry.userData.keep = true)); } } this.B = b; this.root = b.root; this.root.visible = true; this.an = new Anim(b); this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position); for (const k of ['haL', 'haR', 'head', 'chest'] as const) for (const c of [...b.bones[k].children]) if (!(c as any).isBone) b.bones[k].remove(c); for (const m of b.meshes) m.visible = true; }
   get pos() { return this.root.position; }
   put(x: number, y: number, z: number, yaw = this.yaw) { this.root.position.set(x, y, z); this.yaw = yaw; this.root.rotation.set(0, yaw, 0); this.path = []; this.speed = 0; this.faceT = null; const d = this.done; this.done = null; d?.(); return this; }
   add(w: World) { this.w = w; w.scene.add(this.root); if (!w.actors.includes(this)) w.actors.push(this); return this; }
