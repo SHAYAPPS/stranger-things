@@ -1,0 +1,28 @@
+{
+  "name": "porchlight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PORCHLIGHT — an original eight-episode 3D supernatural mystery set in Marrow, Michigan, 1986.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:fast": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/playthrough.mjs"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "@fontsource/caprasimo": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/overpass": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "three": "^0.188.0"
+  }
+}
