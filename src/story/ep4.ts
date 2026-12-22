@@ -31,7 +31,7 @@ export const EP4: Episode = {
           if (!n) {
             await s.note('Underneath', 'It might be Tuesday', 2.6);
             await s.cut(async () => {
-              s.shot({ from: [14, 9, -4], to: [9, 7, -10], look: [-10, 2.5, -26], fov: 40, dur: 9, dof: 0.1 }); await s.fadeIn(2); await s.title(EP4); s.shot({ from: V(-10.9, 2.2, -29.6), to: V(-11.2, 2.1, -29.3), look: V(-12.4, 1.75, -27.9), fov: 42, dur: 9 }); toby.expr('worried'); toby.face(PI * 0.6); await say('Okay. Things I know.'); await say('One. I knocked. That was *polite*.'); await say('Two. This isn\'t the Halvorsens\' house. Three. The lake is *over* me, and I\'m not wet.', { after: 0.2 }); s.close(toby, { ang: 0.35, d: 0.95, dur: 8 }); await say('Four. I\'ve been standing up for about a hundred years.', { sad: true, after: 0.4 });
+              s.shot({ from: [14, 9, -4], to: [9, 7, -10], look: [-10, 2.5, -26], fov: 40, dur: 9, dof: 0.1 }); await s.fadeIn(2); await s.title(EP4); { const h = toby.headPos(); s.shot({ from: V(-10.9, h.y + 0.12, -29.6), to: V(-11.15, h.y + 0.06, -29.35), look: V(h.x, h.y - 0.2, h.z), fov: 40, dur: 9, glow: 1.2 }); } toby.expr('worried'); toby.face(PI * 0.6); await say('Okay. Things I know.'); await say('One. I knocked. That was *polite*.'); await say('Two. This isn\'t the Halvorsens\' house. Three. The lake is *over* me, and I\'m not wet.', { after: 0.2 }); s.close(toby, { ang: 0.35, d: 0.95, dur: 8 }); await say('Four. I\'ve been standing up for about a hundred years.', { sad: true, after: 0.4 });
             });
           } else await s.fadeIn(0.8);
           s.play(toby); if (!n) s.pov('toby', 'Nine. Has not sat down.'); s.hook(() => { if (Math.random() < 0.002) A.sfx('deepbell', { v: 0.18, rev: 1 }); });

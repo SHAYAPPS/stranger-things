@@ -10,7 +10,7 @@ const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Ma
 export class Anim {
   cur: Record<string, [number, number, number]> = {}; ph = Math.random() * TAU; t = Math.random() * 100; y = 0; fz = 0;
   // drive
-  speed = 0; crouch = 0; deep = 0; mode: 'loco' | 'sit' | 'bike' | 'drive' | 'kneel' | 'lie' | 'still' | 'float' | 'crank' | 'curl' | 'doze' = 'loco'; /** which way a sleeper leans */ lean = 0; /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52; carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = ''; gesture = ''; gt = 0; talk = 0; lookW: THREE.Vector3 | null = null; lookK = 1; expr: Expr = 'neutral'; hunch = 0; pedal = 0; steer = 0; aim = 0; breathe = 1; tired = 0; reach: Partial<Record<'L' | 'R', THREE.Vector3>> = {}; reachK = { L: 0, R: 0 }; blinkT = 2; blink = 0; face = { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 }; yawRate = 0; eye = [0, 0]; k = 11; hipDrop = 0; stepCb: ((s: number) => void) | null = null; private lastS = 0;
+  speed = 0; crouch = 0; deep = 0; mode: 'loco' | 'sit' | 'bike' | 'drive' | 'kneel' | 'lie' | 'still' | 'float' | 'crank' | 'curl' | 'doze' = 'loco'; /** which way a sleeper leans */ lean = 0; /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52; carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = ''; gesture = ''; gt = 0; talk = 0; lookW: THREE.Vector3 | null = null; lookK = 1; expr: Expr = 'neutral'; hunch = 0; pedal = 0; steer = 0; aim = 0; breathe = 1; tired = 0; /** the hand that has the telephone */ side: 'L' | 'R' = 'R'; private phoneK = 0; reach: Partial<Record<'L' | 'R', THREE.Vector3>> = {}; reachK = { L: 0, R: 0 }; blinkT = 2; blink = 0; face = { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 }; yawRate = 0; eye = [0, 0]; k = 11; hipDrop = 0; stepCb: ((s: number) => void) | null = null; private lastS = 0;
   constructor(public B: Built) { for (const n of BN) this.cur[n] = [0, 0, 0]; }
   play(g: string) { this.gesture = g; this.gt = 0; }
   private target(dt: number): P {
@@ -37,7 +37,7 @@ export class Anim {
     // held objects
     if (this.carry === 'torch') { a('upR', -0.62 - this.aim * 0.5, 0, -0.02); a('loR', -0.95 + this.aim * 0.5, 0.15); a('haR', 0.1); this.mute(p, 'upR', 'loR', [-0.62 - this.aim, 0.05, -0.1], [-0.92 + this.aim * 0.4, 0.1, 0]); }
     else if (this.carry === 'deck') { this.mute(p, 'upL', 'loL', [-0.38, 0.35, 0.12], [-1.25, 0.2, 0]); this.mute(p, 'upR', 'loR', [-0.72 - 0.75 * this.aim, -0.1, -0.08], [-1.0 + 0.72 * this.aim, 0.1, 0]); }
-    else if (this.carry === 'phone') this.mute(p, 'upR', 'loR', [-0.75, 0.55, -0.32], [-2.32, 0.1, 0]);
+    else if (this.carry === 'phone') { const q = this.side === 'L' ? -1 : 1; this.mute(p, `up${this.side}` as BoneName, `lo${this.side}` as BoneName, [-0.75, 0.55 * q, -0.32 * q], [-2.32, 0.1 * q, 0]); a('head', 0.02, 0, -0.07 * q); }
     else if (this.carry === 'mic') this.mute(p, 'upR', 'loR', [-0.62, 0.45, -0.18], [-2.0, 0.1, 0]);
     else if (this.carry === 'lantern' || this.carry === 'bell') this.mute(p, 'upR', 'loR', [-0.72 - this.aim * 0.7, 0, -0.14], [-0.95 + this.aim * 0.4, 0, 0]);
     else if (this.carry === 'loop') { this.mute(p, 'upR', 'loR', [-0.85, 0.12, -0.06], [-1.15, 0.2, 0]); this.mute(p, 'upL', 'loL', [-0.85, -0.12, 0.06], [-1.15, -0.2, 0]); }
@@ -81,6 +81,7 @@ export class Anim {
     B.lidL.rotation.x = lid; B.lidR.rotation.x = lid; const J = this.B.J; for (const [n, s] of [['browL', 1], ['browR', -1]] as const) { B[n].position.y = J[n].y - J.head.y + (F.bi * 0.4 + F.bo * 0.5) * 0.045 * hh; B[n].rotation.z = s * (F.bo - F.bi) * -0.3 * -1; }
     const mo = clamp(F.open + this.talk * (0.35 + 0.45 * Math.abs(Math.sin(this.t * 9.7) * Math.sin(this.t * 6.1 + 1))) * (0.55 + 0.45 * Math.sin(this.t * 2.3)), 0, 1.1); B.mU.position.y = J.mU.y - J.head.y + mo * 0.012 * hh; B.mD.position.y = J.mD.y - J.head.y - mo * 0.072 * hh; B.mD.position.z = J.mD.z - J.head.z - mo * 0.016 * hh; for (const [n, s] of [['mL', 1], ['mR', -1]] as const) { B[n].position.y = J[n].y - J.head.y + F.smile * 0.03 * hh - mo * 0.018 * hh; B[n].position.x = J[n].x - J.head.x + s * (F.smile * 0.018 - mo * 0.02) * hh; B[n].position.z = J[n].z - J.head.z - Math.max(0, F.smile) * 0.012 * hh; }
     // hand IK last
+    this.phoneK = damp(this.phoneK, this.carry === 'phone' ? 1 : 0, 7, dt); if (this.phoneK > 0.02 && this.carry === 'phone') { const e = this.B.dim.ear, q = this.side === 'L' ? 1 : -1; root.updateWorldMatrix(true, true); this.ik(this.side, B.head.localToWorld(vp.set(q * (e[0] + 0.037 * this.B.L.h), e[1] - 0.05 * this.B.L.h, e[2] + 0.022 * this.B.L.h)), this.phoneK, root); }
     for (const s of ['L', 'R'] as const) { const T = this.reach[s]; this.reachK[s] = damp(this.reachK[s], T ? 1 : 0, 9, dt); if (T && this.reachK[s] > 0.01) this.ik(s, T, this.reachK[s], root); }
   }
   /** two-bone arm IK toward a world point */
@@ -90,4 +91,4 @@ export class Anim {
     set(U, S.clone(), e); L.updateWorldMatrix(true, false); set(L, e, v2.copy(D).multiplyScalar(d).add(S)); Hd.rotation.set(0, 0, 0);
   }
 }
-const ZERO: [number, number, number] = [0, 0, 0];
+const ZERO: [number, number, number] = [0, 0, 0], vp = new THREE.Vector3();

@@ -1,11 +1,11 @@
-import { clamp } from './util';
+import { clamp , isTouch } from './util';
 export type Act = 'use' | 'run' | 'crouch' | 'light' | 'act' | 'alt' | 'pause' | 'skip' | 'up' | 'down' | 'left' | 'right';
 const KEYS: Record<string, Act> = { KeyE: 'use', Enter: 'use', ShiftLeft: 'run', ShiftRight: 'run', KeyC: 'crouch', ControlLeft: 'crouch', KeyF: 'light', KeyR: 'act', KeyQ: 'alt', Escape: 'pause', KeyP: 'pause', Space: 'skip', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 /** keyboard + mouse (pointer lock or drag), gamepad, touch — all reduced to actions, a move stick and a look delta */
 export class Input {
   down = new Set<Act>(); hit = new Set<Act>(); mx = 0; my = 0; lx = 0; ly = 0; locked = false; dev: 'kb' | 'pad' | 'touch' = 'kb'; sens = 1; invY = false; wheel = 0; private k = new Set<string>(); private rawx = 0; private rawy = 0; stick = { x: 0, y: 0 }; private pad: Record<string, boolean> = {}; mouse = { x: 0, y: 0, down: false }; el: HTMLElement; enabled = true; lookIdle = 9; private drag = false; wantLock = false; virt: { x: number; y: number } | null = null;
   constructor(el: HTMLElement) {
-    this.el = el; const d = document;
+    this.el = el; const d = document; if (isTouch()) this.dev = 'touch';
     addEventListener('keydown', (e) => { if (e.repeat) { if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; } this.dev = 'kb'; this.k.add(e.code); const a = KEYS[e.code]; if (a) { this.press(a); if (e.code !== 'Escape') e.preventDefault(); } });
     addEventListener('keyup', (e) => { this.k.delete(e.code); const a = KEYS[e.code]; if (a) this.release(a); }); addEventListener('blur', () => { this.k.clear(); this.down.clear(); });
     d.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = d.pointerLockElement === el; if (was && !this.locked && this.wantLock) this.hit.add('pause'); }); d.addEventListener('pointerlockerror', () => { this.locked = false; });
@@ -22,5 +22,5 @@ export class Input {
     if (this.virt) { x = this.virt.x; y = this.virt.y; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mx = x; this.my = y; this.lx = lx; this.ly = this.invY ? -ly : ly; this.lookIdle = lx || ly ? 0 : this.lookIdle + dt;
   }
   end() { this.hit.clear(); this.wheel = 0; }
-  label(a: Act): string { if (this.dev === 'pad') return ({ use: 'A', run: 'RB', crouch: 'B', light: 'Y', act: 'X', alt: 'LB', pause: 'Start', skip: 'Select' } as any)[a] || a; if (this.dev === 'touch') return ({ use: 'Tap' } as any)[a] || ''; return ({ use: 'E', run: 'Shift', crouch: 'C', light: 'F', act: 'R', alt: 'Q', pause: 'Esc', skip: 'Space' } as any)[a] || a; }
+  label(a: Act): string { if (this.dev === 'pad') return ({ use: 'A', run: 'RB', crouch: 'B', light: 'Y', act: 'X', alt: 'LB', pause: 'Start', skip: 'Select' } as any)[a] || a; if (this.dev === 'touch') return ({ use: 'Tap', run: 'Push further', crouch: 'Duck', light: 'Light', act: 'Bell', alt: 'Moth', pause: 'II', skip: 'Skip' } as any)[a] || ''; return ({ use: 'E', run: 'Shift', crouch: 'C', light: 'F', act: 'R', alt: 'Q', pause: 'Esc', skip: 'Space' } as any)[a] || a; }
 }
