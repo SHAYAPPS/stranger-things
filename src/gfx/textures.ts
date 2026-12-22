@@ -22,7 +22,7 @@ void main(){vec2 u=vUv;S s=surf(u);
 type Recipe = { tile: number; bump: number; g: string; res?: number };
 // c is linear albedo; "tintable" recipes sit near white so vertex colour does the painting
 export const RECIPES: Record<string, Recipe> = {
-  asphalt: { tile: 4, bump: 1.2, g: `float g=wo(u,vec2(110.)).x,b=fb(u,4.,5),f=fb(u,60.,3);float k=abs(fb(u,5.,5)-.5);float cr=ss(.022,.0,k)*ss(.42,.6,fb(u+.31,3.,3));float pt=ss(.60,.62,fb(u+.7,3.,2));
+  asphalt: { tile: 4, bump: 1.2, g: `float g=wo(u,vec2(110.)).x,b=fb(u,4.,5),f=fb(u,60.,3);vec3 cw=wo(u+.035*vec2(fb(u,9.,4),fb(u+.4,9.,4)),vec2(3.));float cr=ss(.016,.0,cw.y-cw.x)*ss(.46,.62,fb(u+.31,4.,3));float pt=ss(.63,.65,fb(u+.7,3.,2));
    vec3 c=vec3(.052,.052,.056)+.045*b+.05*ss(.42,.1,g)*f;c=mix(c,c*.62,pt);c*=1.-.75*cr;return S(c,.35*g+.3*f-1.2*cr,.93-.18*b,0.);` },
   concrete: { tile: 3, bump: 1, g: `vec2 q=fract(u*2.);float seam=min(min(q.x,1.-q.x),min(q.y,1.-q.y));float s=ss(.0,.014,seam);float b=fb(u,5.,6),f=fb(u,90.,2);float cr=ss(.012,0.,abs(fb(u,4.,5)-.5))*ss(.5,.6,fb(u+.2,3.,3));
    vec3 c=mix(vec3(.20,.195,.185),vec3(.36,.35,.33),b)*(.88+.2*f);c*=.45+.55*s;c*=1.-.5*cr;return S(c,s*.8+f*.18-cr*.6,.9,0.);` },
