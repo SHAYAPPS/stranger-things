@@ -42,7 +42,7 @@ export class Bar {
     };
     this.el = h(
       'div',
-      { class: 'bar' },
+      { class: 'pbar' },
       o.auto || o.hints?.length || o.show ? btn('Help', () => this.help()) : h('span'),
       h('div', { class: 'cen' }, this.words, this.mid),
       o.away ? btn('Step away', () => this.leave()) : h('span'),

@@ -11,7 +11,7 @@ await p.evaluate(() => {
   const is = {
     credits: () => document.querySelector('.cred')?.classList.contains('v'),
     after: () => E.world?.name?.startsWith('old') || !!E.world?.obj?.signP,
-    title: () => !!document.querySelector('.title'),
+    title: () => !!document.querySelector('.front'),
   };
   const st = E.step.bind(E);
   E.step = (dt) => {

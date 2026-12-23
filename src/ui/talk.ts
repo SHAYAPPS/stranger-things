@@ -217,8 +217,12 @@ export class Talk {
   /** who is on the walkie-talkie; null when it is off. On a phone the button for it carries the name (touch.ts) */
   walkie(name: string | null) {
     this.onAir = !!name;
-    if (name && name !== this.who) this.glow = this.rest = 0;
+    const other = name && name !== this.who;
     this.who = name || '';
+    if (other) {
+      this.rest = 0;
+      this.news();
+    }
     this.dev = (E.input as any).refused + E.input.dev + E.input.label('talk');
     const c = name && HANDLE[name];
     this.walk.innerHTML = name ? `${AERIAL}${this.ui.keycap('talk')}<span>${c || name}${c ? `<small>${name}</small>` : ''}</span>` : '';

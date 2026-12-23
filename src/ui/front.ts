@@ -16,6 +16,7 @@ import { paint, fit, F } from '../kit/signs';
 import { house } from '../levels/house';
 import { h, fmt } from './dom';
 import { bell, four, pair, plate } from './comfort';
+import { whole } from './touch';
 import { ui } from './ui';
 import { WORDS, knocked, twelvePastThree, type Stage, type Word } from './words';
 
@@ -116,19 +117,6 @@ export async function wake(): Promise<boolean> {
   await new Promise((r) => setTimeout(r, 700));
   return a.c?.state === 'running';
 }
-/** a phone that is allowed to: the whole screen, lying on its side */
-const whole = () => {
-  const d: any = document.documentElement;
-  if (!isTouch() || document.fullscreenElement) return;
-  try {
-    d.requestFullscreen?.({ navigationUI: 'hide' })
-      ?.then(() => (screen.orientation as any)?.lock?.('landscape'))
-      ?.catch(() => 0);
-  } catch {
-    /* it can be played without */
-  }
-};
-
 /** words and surprises that belong to the finds (`src/play/finds/porch.ts`), as soon as there are any */
 const extra = async (): Promise<{ words?: Record<string, Word>; visit?: (s: Stage) => void }> => {
   const f = Object.values(import.meta.glob('../play/finds/porch.ts'))[0];
@@ -315,7 +303,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     }
     at = 0;
     sw.classList.add('up');
-    whole();
+    if (isTouch()) void whole();
     store.set('here', { t: Date.now() });
     wake().then((heard) => {
       if (heard) return;

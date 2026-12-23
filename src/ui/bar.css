@@ -54,7 +54,7 @@
     0 1px 0 #fff3,
     0 -1px 0 #0006;
 }
-.bar {
+.pbar {
   width: 100%;
   min-height: 44px;
   padding: 0 var(--er) 0 var(--el);
@@ -63,24 +63,24 @@
   align-items: end;
   gap: 14px;
 }
-.bar > :last-child {
+.pbar > :last-child {
   justify-self: end;
 }
-.bar .cen {
+.pbar .cen {
   display: grid;
   justify-items: center;
   gap: 8px;
   max-width: 62vw;
 }
-.bar .mid {
+.pbar .mid {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px 12px;
 }
-.bar .mid span,
-.bar > button,
-.bar .say {
+.pbar .mid span,
+.pbar > button,
+.pbar .say {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -89,25 +89,25 @@
   font-weight: 600;
   text-shadow: 0 1px 3px #000;
 }
-.bar .mid span {
+.pbar .mid span {
   padding: 5px 12px 5px 7px;
 }
-.bar > button {
+.pbar > button {
   justify-self: start;
   pointer-events: auto;
   min-height: 44px;
   padding: 5px 16px 4px 9px;
 }
-.bar > button i {
+.pbar > button i {
   display: contents;
 }
-.bar > button i:empty + span {
+.pbar > button i:empty + span {
   margin-left: 7px;
 }
-.bar > button:hover {
+.pbar > button:hover {
   background: rgba(255, 180, 84, 0.3);
 }
-.bar .say {
+.pbar .say {
   flex-wrap: wrap;
   justify-content: center;
   padding: 8px 16px 7px;
@@ -116,10 +116,10 @@
   text-align: center;
   text-wrap: balance;
 }
-.bar .say[hidden] {
+.pbar .say[hidden] {
   display: none;
 }
-.bar .say button {
+.pbar .say button {
   pointer-events: auto;
   min-height: 40px;
   padding: 8px 15px 6px;
@@ -130,7 +130,7 @@
   font-size: 16px;
   text-shadow: none;
 }
-.bar .say button + button {
+.pbar .say button + button {
   background: rgba(247, 236, 214, 0.16);
   color: var(--cream);
 }
@@ -149,7 +149,7 @@
   .mini .plate {
     top: 8px;
   }
-  .bar {
+  .pbar {
     position: absolute;
     inset: 0;
     height: 100%;
@@ -157,7 +157,7 @@
     grid-template-columns: 1fr;
     pointer-events: none;
   }
-  .bar > button {
+  .pbar > button {
     position: absolute;
     left: var(--el);
     max-width: 88px;
@@ -166,16 +166,16 @@
     text-align: center;
     line-height: 1.1;
   }
-  .bar > button:first-child {
+  .pbar > button:first-child {
     top: var(--et);
   }
-  .bar > button:last-child {
+  .pbar > button:last-child {
     bottom: var(--eb);
   }
-  .bar > button i:empty + span {
+  .pbar > button i:empty + span {
     margin: 0;
   }
-  .bar .cen {
+  .pbar .cen {
     position: absolute;
     left: 50%;
     bottom: 8px;
@@ -183,11 +183,11 @@
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .bar {
+  .pbar {
     grid-template-columns: 1fr 1fr;
     padding-inline: 14px;
   }
-  .bar .cen {
+  .pbar .cen {
     grid-column: 1 / -1;
     grid-row: 1;
     max-width: 100%;

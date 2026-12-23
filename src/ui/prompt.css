@@ -73,6 +73,39 @@
 :root[data-plate='solid'] .prompt {
   background: #0a1315;
 }
+/* somebody to talk to: a bubble beside their head. Full: they have something new to say. Only an outline: you have heard it */
+.prompt.who {
+  border-radius: 17px;
+  background: rgba(14, 28, 30, 0.9);
+}
+.prompt.who::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  bottom: 9px;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-left-width: 0;
+  border-right: 10px solid rgba(14, 28, 30, 0.9);
+}
+.prompt.who.l::after {
+  left: auto;
+  right: -8px;
+  border: 6px solid transparent;
+  border-right-width: 0;
+  border-left: 10px solid rgba(14, 28, 30, 0.9);
+}
+.prompt.who:not(.heard1) {
+  box-shadow: 0 0 0 2px rgba(255, 180, 84, 0.85);
+}
+.prompt.who.heard1 {
+  background: rgba(8, 16, 17, 0.5);
+  box-shadow: 0 0 0 1.5px rgba(247, 236, 214, 0.4);
+}
+.prompt.who.heard1::after {
+  display: none;
+}
 /* something that goes on until you say stop */
 .stay {
   left: 50%;

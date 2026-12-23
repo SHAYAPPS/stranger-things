@@ -1,7 +1,7 @@
 // The knobs on the front of June's tape deck: faders and piano keys. The settings are made of them (settings.ts), and so is
 // the plate on the first screen with the four things that decide whether somebody can play at all.
 import './comfort.css';
-import { settings, saveSettings } from '../core/engine';
+import { settings, saveSettings, store } from '../core/engine';
 import { A } from '../core/audio';
 import { h, fmt } from './dom';
 import { ui } from './ui';
@@ -12,6 +12,13 @@ export const put = (k: string, v: any) => {
   saveSettings();
   ui.apply();
 };
+/** somebody who has never been here: what their computer already knows about them is a better guess than ours. Every one can be changed */
+export function guess() {
+  if (Object.keys(store.get('settings', {})).length) return;
+  const wants = (q: string) => matchMedia(q).matches;
+  if (wants('(prefers-reduced-motion: reduce)')) Object.assign(settings, { shake: 0.3, sway: 0, flash: false });
+  if (wants('(prefers-contrast: more)')) settings.plate = 'solid';
+}
 interface RowO {
   /** a small line under the name */
   note?: string;

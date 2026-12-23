@@ -10,6 +10,7 @@ import { h, fmt, plain, MOTH } from './dom';
 import { PromptView, type Dot, type PromptO } from './prompt';
 import { Teach, type Row } from './teach';
 import { Thumbs } from './touch';
+import { guess } from './comfort';
 import { settingsMenu } from './settings';
 import { Bar, type BarO } from './bar';
 import { Talk, listen, type SubO } from './talk';
@@ -95,6 +96,7 @@ class UI {
     this.q.ask.textContent = 'Click to look around';
     this.q.menu.hidden = true;
     this.q.cred.hidden = true;
+    guess();
     this.apply();
     if (isTouch()) {
       this.touchOn = true;

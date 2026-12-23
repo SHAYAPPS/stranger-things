@@ -1,7 +1,7 @@
 // Two thumbs. On the left a stick wherever the thumb comes down; on the right the picture to look around with, and one big button that
 // says what it would do. Everything else only stands there when the scene has it. What the fingers do goes through `E.input`.
 import './touch.css';
-import { E, settings } from '../core/engine';
+import { E, settings, store } from '../core/engine';
 import { A } from '../core/audio';
 import type { Act } from '../core/input';
 import { clamp } from '../core/util';
@@ -270,4 +270,58 @@ export class Thumbs {
   ring(k: number) {
     this.skip.style.setProperty('--k', String(k));
   }
+}
+
+/** the whole screen, lying on its side, where the phone lets us. Only from inside a click */
+export async function whole(): Promise<boolean> {
+  const d = document.documentElement as any;
+  try {
+    if (!document.fullscreenElement) await d.requestFullscreen?.({ navigationUI: 'hide' });
+    await (screen.orientation as any)?.lock?.('landscape');
+  } catch {
+    /* it can be played without */
+  }
+  return innerWidth > innerHeight;
+}
+/** once, on a phone held upright, before somebody starts: it can be played like that, and it is better the other way round */
+export function sideways(ui: typeof UI): Promise<void> {
+  if (E.input.dev !== 'touch' || innerWidth > innerHeight || store.get('side', { v: 0 }).v) return Promise.resolve();
+  return new Promise((res) => {
+    const text = h('p', { class: 'where' }, 'The picture is bigger that way, and your thumbs have more room.'),
+      go = () => {
+        removeEventListener('resize', turned);
+        store.set('side', { v: 1 });
+        res();
+      },
+      turned = () => {
+        if (innerWidth > innerHeight) go();
+      };
+    addEventListener('resize', turned);
+    ui.open({
+      el: h(
+        'div',
+        { class: 'panel' },
+        h(
+          'div',
+          { class: 'pause turn' },
+          h('div', { class: 'phone', 'aria-hidden': 'true' }, h('i')),
+          h('h2', {}, 'Better on its side'),
+          text,
+          h(
+            'div',
+            { class: 'list' },
+            ui.btn(
+              'Turn it',
+              async () => {
+                if (!(await whole())) text.textContent = 'Turn the phone now. It follows.';
+              },
+              { 'data-first': true },
+            ),
+            ui.btn('Stay like this', go),
+          ),
+        ),
+      ),
+      back: () => removeEventListener('resize', turned),
+    });
+  });
 }

@@ -20,6 +20,11 @@ export interface Dot {
   k: number;
   kind: 'story' | 'side' | 'hide';
 }
+/** somebody who can be talked to: where their head is, and whether they have something new to say */
+export interface Whom {
+  at: THREE.Vector3;
+  fresh: boolean;
+}
 export class PromptView {
   el = h('div', { class: 'prompt' });
   two = h('div', { class: 'stay' });
@@ -32,6 +37,8 @@ export class PromptView {
   private at = 0;
   private t = 0;
   on = false;
+  /** main.ts knows who the words belong to; null for things */
+  whom: () => Whom | null = () => null;
   constructor(
     private ui: typeof UI,
     private root: HTMLElement,
@@ -46,6 +53,8 @@ export class PromptView {
       { act = 'use', hold, kind = 'story' } = o,
       now = E.t;
     this.on = false;
+    const who = p && label ? this.whom() : null;
+    if (who) p = who.at;
     const v = p && this.v.copy(p).project(E.cam);
     if (!v || v.z > 1) {
       el.classList.remove('v');
@@ -89,10 +98,35 @@ export class PromptView {
       [pw, ph] = this.size,
       m = this.ui.margin,
       px = (v.x * 0.5 + 0.5) * w,
-      /* it opens to the right of its point, and to the left where there is no room */
-      left = px - 24 + pw > w - 12 - m.r && px > w / 2,
-      x = clamp(left ? px + 24 - pw : px - 24, 12 + m.l, Math.max(12, w - 12 - m.r - pw)),
-      y = clamp((-v.y * 0.5 + 0.5) * hh, 12 + m.t + ph / 2, hh - 12 - ph / 2 - (this.ui.touchOn ? 118 : 60) - m.b);
+      py = (-v.y * 0.5 + 0.5) * hh,
+      /* never on top of what somebody is saying, and above the thumbs */
+      low = Math.min(hh - 12 - m.b - (this.ui.touchOn ? 118 : 60), this.ui.talk.top ? this.ui.talk.top - 10 : 1e9),
+      l0 = 12 + m.l,
+      r0 = w - 12 - m.r;
+    /* it opens to the right of its point, and to the left where there is no room */
+    let left = px - 24 + pw > r0 && px > w / 2,
+      x = left ? px + 24 - pw : px - 24,
+      y = py;
+    if (who) {
+      /* beside the head it belongs to, a hand above it, on the side with more room, and never on whoever you are */
+      const me = E.player.a,
+        gap = clamp(150 / Math.max(1, E.cam.position.distanceTo(who.at)), 26, 64),
+        rx = px + gap,
+        lx = px - gap - pw,
+        mx = me ? (this.v.copy(me.pos).project(E.cam).x * 0.5 + 0.5) * w : -1e4,
+        bad = (q: number) =>
+          Math.max(0, q + pw - r0) * 4 +
+          Math.max(0, l0 - q) * 4 +
+          Math.max(0, Math.min(q + pw, mx + 90) - Math.max(q, mx - 90)) -
+          (q > px ? r0 - q : q + pw - l0) * 0.05;
+      left = bad(lx) < bad(rx);
+      x = left ? lx : rx;
+      y = py - gap * 0.55;
+    }
+    x = clamp(x, l0, Math.max(l0, r0 - pw));
+    y = clamp(y, 12 + m.t + ph / 2, low - ph / 2);
+    el.classList.toggle('who', !!who);
+    el.classList.toggle('heard1', !!who && !who.fresh);
     el.classList.toggle('l', left);
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(0,-50%)`;
     el.classList.add('v');

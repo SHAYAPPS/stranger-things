@@ -270,3 +270,32 @@
     bottom: calc(322px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* a phone that turns over on its side */
+.turn .phone {
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+}
+.turn .phone i {
+  width: 62px;
+  height: 118px;
+  border-radius: 12px;
+  background: linear-gradient(200deg, #26304e, #c97c4a 70%, #101820 71%);
+  box-shadow:
+    0 0 0 4px #1a2526,
+    0 0 0 5.5px rgba(247, 236, 214, 0.55);
+  animation: turn-over 3.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes turn-over {
+  0%,
+  18% {
+    rotate: 0deg;
+  }
+  48%,
+  84% {
+    rotate: -90deg;
+  }
+}

@@ -79,6 +79,8 @@ export const EP1: Episode = {
           await s.wait(2.2);
           wren.face(0 + PI);
           s.close(wren, { ang: 0.4, d: 1.1, dur: 5 });
+          /* she has hung the rope over its hook: it would hang between you and her head from here on */
+          w.obj.rope.position.x = 0.85;
           wren.expr('surprised');
           await s.say('wren', "That's the Lindqvists'.");
           await s.say('wren', 'They left on *Tuesday*.');

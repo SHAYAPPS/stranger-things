@@ -4,10 +4,12 @@ import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
 import { plain } from './ui/dom';
 import { clock, loading, porch } from './ui/front';
+import { sideways } from './ui/touch';
 import { NUM, ask, seasonTape, tapes, type PickO } from './ui/picker';
 import { album, take } from './play/album';
 import { ahead, finish, note, over, played, reach, shelve, swap, shelf } from './play/tapes';
 import { season } from './play/state';
+import { minds } from './play/talk';
 import { FINDS, count, ofEpisode } from './play/finds/finds';
 import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
@@ -570,7 +572,8 @@ export async function title(L?: ReturnType<typeof loading>) {
     far = ahead(),
     hr = clock().getHours();
   /** from the beginning. Nobody's story is taped over without a question */
-  const start = () => play(1, 0, { sat: true }),
+  const sit = (ep: number, sc: number, o: PlayO = {}) => void sideways(ui).then(() => play(ep, sc, { sat: true, ...o })),
+    start = () => sit(1, 0),
     anew = () =>
       ui.open(
         ask({
@@ -603,12 +606,12 @@ export async function title(L?: ReturnType<typeof loading>) {
                 class: 'wide',
                 small: 'From the beginning. The shoebox stays yours',
               })
-            : ui.btn(far ? 'Go on from here' : 'Continue', () => play(progress.ep, progress.sc, { keep: true, sat: true }), {
+            : ui.btn(far ? 'Go on from here' : 'Continue', () => sit(progress.ep, progress.sc, { keep: true }), {
                 'data-first': true,
                 class: 'wide',
                 small: `Episode ${NUM[progress.ep]}, ${P.title}` + (progress.aim ? `<br>${plain(progress.aim)}` : ''),
               }),
-        far && ui.btn(`Back to episode ${NUM[far.ep]}`, () => play(far.ep, far.sc, { sat: true })),
+        far && ui.btn(`Back to episode ${NUM[far.ep]}`, () => sit(far.ep, far.sc)),
         !fresh && ui.btn('Episodes', () => ui.open(seasonTape(picker))),
         !fresh && ui.btn('June’s shoebox', openShoebox),
         !fresh && !again && ui.btn('Start over', anew),
@@ -688,6 +691,11 @@ async function boot() {
     return;
   }
   ui.init(app);
+  ui.prompts.whom = () => {
+    const it = dir?.near,
+      m = it?.id.startsWith('talk ') && minds(dir!).all.find((x) => x.it === it);
+    return m ? { at: m.a.headPos(), fresh: m.n < (m.says.talks?.length || 0) } : null;
+  };
   ui.solver = () => (dir?.want?.k === 'mini' && dir.want.auto) || null;
   const N = await was;
   if (N.all && !store.ok) {
