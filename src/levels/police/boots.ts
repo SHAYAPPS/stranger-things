@@ -29,6 +29,8 @@ const FRONT: [number, number][] = [
     [0.214, -0.112],
   ],
   TOP = 0.214;
+/** a cord has no corners */
+const cord = (p: number[][], n = 22) => new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))).getPoints(n).map((q) => q.toArray());
 const along = (t: [number, number][], y: number) => {
   for (let i = 1; i < t.length; i++)
     if (y <= t[i][0])
@@ -154,10 +156,10 @@ function boot(b: Builder, side: number) {
     6,
     8,
     (u, v) => {
-      const y = lerp(0.1, 0.246, v),
-        w = lerp(0.017, 0.026, smooth(0.2, 0.8, v)) * (v > 0.94 ? 0.8 : 1),
+      const y = lerp(0.1, 0.23, v),
+        w = lerp(0.017, 0.027, smooth(0.2, 0.8, v)) * (v > 0.94 ? 0.72 : 1),
         x = (u - 0.5) * 2 * w;
-      return [x, y, along(FRONT, Math.min(y, TOP)) - 0.003 + 0.018 * smooth(0.65, 1, v) - 6 * x * x];
+      return [x, y, along(FRONT, Math.min(y, TOP)) - 0.004 + 0.007 * smooth(0.7, 1, v) - 9 * x * x];
     },
     {},
   );
@@ -165,10 +167,10 @@ function boot(b: Builder, side: number) {
     6,
     8,
     (u, v) => {
-      const y = lerp(0.1, 0.246, v),
-        w = lerp(0.017, 0.026, smooth(0.2, 0.8, v)) * (v > 0.94 ? 0.8 : 1),
+      const y = lerp(0.1, 0.23, v),
+        w = lerp(0.017, 0.027, smooth(0.2, 0.8, v)) * (v > 0.94 ? 0.72 : 1),
         x = (u - 0.5) * 2 * w;
-      return [x, y, along(FRONT, Math.min(y, TOP)) - 0.007 + 0.018 * smooth(0.65, 1, v) - 6 * x * x];
+      return [x, y, along(FRONT, Math.min(y, TOP)) - 0.008 + 0.007 * smooth(0.7, 1, v) - 9 * x * x];
     },
     { flip: true },
   );
@@ -219,15 +221,16 @@ function boot(b: Builder, side: number) {
     const p = eye(5, s),
       o = s * side > 0 ? 1 : 0;
     b.tube(
-      [
+      cord([
         p,
-        [p[0] + s * 0.012, p[1] - 0.004, p[2] + 0.008],
-        [p[0] + s * 0.026, 0.12, p[2] + 0.016],
-        [p[0] + s * 0.033, 0.05, p[2] + 0.03],
-        [p[0] + s * (0.036 + 0.01 * o), 0.004, p[2] + 0.05],
-        [p[0] + s * (0.03 + 0.03 * o), 0.002, p[2] + 0.085 + 0.02 * o],
-        [p[0] + s * (0.044 - 0.02 * o), 0.002, p[2] + 0.12 + 0.02 * o],
-      ],
+        [p[0] + s * 0.009, p[1] + 0.002, p[2] + 0.007],
+        [p[0] + s * 0.02, 0.135, p[2] + 0.014],
+        [p[0] + s * 0.027, 0.06, p[2] + 0.024],
+        [p[0] + s * (0.031 + 0.008 * o), 0.006, p[2] + 0.04],
+        [p[0] + s * (0.027 + 0.03 * o), 0.0018, p[2] + 0.08 + 0.02 * o],
+        [p[0] + s * (0.045 - 0.016 * o), 0.0018, p[2] + 0.118 + 0.02 * o],
+        [p[0] + s * (0.03 + 0.012 * o), 0.0018, p[2] + 0.14 + 0.012 * o],
+      ]),
       0.0016,
       5,
     );

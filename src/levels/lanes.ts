@@ -143,7 +143,8 @@ export function lanes(v: LanesV = 'league'): World {
     w.light(x, y - 0.12, z, '#ffc48c', dark(n) ? 0 : i, r, { tag: 'house', pri: dark(n) ? 0.2 : n < 3 ? 1.15 : 1 }),
   );
   house.push(w.light(0, 2.95, 0.7, '#ffd6a4', day ? 7 : 10, 8, { tag: 'house', pri: 1.1 }));
-  if (day) w.light(DOOR.x, Y2 + 1.35, ZW - 0.75, '#dbe6ee', 13, 7.5, { tag: 'day', pri: 1.3 });
+  /* daylight comes in at the door and lies on the floor. It does not go up the wall */
+  if (day) w.light(DOOR.x, Y2 + 0.95, ZW - 1.6, '#dbe6ee', 9, 7.5, { tag: 'day', pri: 1.3 });
   const hi = house.map((l) => l.i);
   /*
    * What comes back from the wall, on to everybody who is looking at it. The more names there are, the better you can see the people who read

@@ -6,6 +6,8 @@ import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { canvas, rng } from '../../core/util';
 import { E } from '../../core/engine';
+import { current } from '../../kit/current';
+import type { Day } from '../../kit/current';
 export type G = CanvasRenderingContext2D;
 export type Painter = (g: G, w: number, h: number) => void;
 const PAD = 5;
@@ -110,6 +112,15 @@ export function sheet(key: string, W: number, H: number, fill: (s: Sheet) => voi
   return s;
 }
 // ---------- paper and pens
+/** the paper of the day, for a table. Drawn as if it were three times as large: then even its smallest print knows how to stay in its column */
+export const frontPage =
+  (d: Day): Painter =>
+  (g, w, h) => {
+    g.save();
+    g.scale(1 / 3, 1 / 3);
+    current(g, w * 3, h * 3, d);
+    g.restore();
+  };
 /** a sheet of paper with a little life in it */
 export function ground(g: G, w: number, h: number, col: string, seed = 1, wear = 1) {
   g.fillStyle = col;

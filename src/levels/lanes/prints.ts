@@ -1,10 +1,9 @@
 // Everything at Marrow Lanes that is printed, lettered, engraved or taped to something. Dot Beaudry has run the place since 1953
 // and has never seen a reason to buy a sign.
-import { current } from '../../kit/current';
 import { F, fit } from '../../kit/signs';
 import { rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
-import { ground, letters, ring, scrawl, script, sheet, tape, type G, type Painter } from '../whitlock/sheet';
+import { frontPage, ground, letters, ring, scrawl, script, sheet, tape, type G, type Painter } from '../whitlock/sheet';
 const INK = '#26201a',
   BLUE = '#2a3c66',
   RED = '#a82c1e';
@@ -429,12 +428,15 @@ export const prints = () =>
       ]),
     );
     for (let n = 1; n < 8; n++) s.add('n' + n, 110, 96, number(n));
-    s.add('paper', 330, 440, (g, w, h) => current(g, w, h, 'sat'));
+    s.add('paper', 330, 440, frontPage('sat'));
     s.add('shoes', 380, 90, card('#e8a83c', 20, [['SHOES 50¢.  WE KEEP YOURS.', 0.68, 0.44, '#3a2014']]));
     s.add('sizes', 420, 26, (g, w, h) => {
       g.fillStyle = '#5a3a22';
       g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 10; i++) letters(g, String(4 + i), w * ((i + 0.5) / 10), h * 0.8, h * 0.72, { align: 'center', col: '#f2e2b8', wt: 800 });
+      /* the last column is his own fault. He was still growing when they painted it */
+      ['3', '4', '5', '6', '7', '8', '9', '10', 'BIG', 'KYLE'].forEach((t, i) =>
+        letters(g, t, w * ((i + 0.5) / 10), h * 0.8, h * 0.72, { align: 'center', col: '#f2e2b8', wt: 800, max: (w / 10) * 0.86 }),
+      );
     });
     s.add(
       'halvorsen',

@@ -1,9 +1,9 @@
 // Everything in the police station that somebody printed, typed, or wrote with a marker because nobody was reading the first note.
-import { calendar as october, current } from '../../kit/current';
+import { calendar as october } from '../../kit/current';
 import { F, fit, missing } from '../../kit/signs';
 import { PI, rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
-import { ground, letters, pen, ring, scrawl, script, sheet, type G, type Painter } from '../whitlock/sheet';
+import { frontPage, ground, letters, pen, ring, scrawl, script, sheet, type G, type Painter } from '../whitlock/sheet';
 const INK = '#26201a',
   BLUE = '#2a3c66',
   RED = '#a82c1e';
@@ -278,12 +278,15 @@ export const crossword: Painter = (g, w, h) => {
     [5, 4, 'ANTS'],
     [8, 4, 'LURE'],
   ];
+  let count = 0;
   for (let i = 0; i < n * n; i++) {
     const c = i % n,
       q = (i / n) | 0;
     g.fillStyle = black.has(i) ? '#1c1814' : '#f6f0dc';
     g.fillRect(x0 + c * s, y0 + q * s, s - 1, s - 1);
-    if (!black.has(i) && r() < 0.22) print(g, [String(1 + ((i * 7) % 48))], x0 + c * s + 1.5, y0 + q * s + s * 0.32, s * 0.3, { font: F.ov });
+    const open = (a: number, b: number) => a >= 0 && a < n && b >= 0 && b < n && !black.has(b * n + a),
+      starts = !black.has(i) && ((!open(c - 1, q) && open(c + 1, q)) || (!open(c, q - 1) && open(c, q + 1)));
+    if (starts && ++count !== 11) print(g, [String(count)], x0 + c * s + 1.5, y0 + q * s + s * 0.32, s * 0.3, { font: F.ov });
   }
   for (const [q, c, t, col] of W)
     [...t].forEach((ch, i) => {
@@ -770,7 +773,7 @@ const rule: Painter = (g, w, h) => {
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#2a2018';
   for (let i = 0; i < 48; i++) g.fillRect((i / 48) * w, 0, 1.5, h * (i % 4 ? 0.35 : 0.6));
-  for (let i = 1; i < 12; i++) print(g, [String(i)], (i / 12) * w + 3, h * 0.92, h * 0.5, { font: F.ov, wt: 800 });
+  for (let i = 2; i < 12; i += 2) print(g, [String(i)], (i / 12) * w + 3, h * 0.92, h * 0.5, { font: F.ov, wt: 800 });
 };
 /** two men on the ice with a very small fish. They had it measured */
 export const twoMen: Painter = (g, w, h) => {
@@ -851,11 +854,11 @@ const bagTag =
     g.strokeRect(4, 4, w - 8, h - 8);
     print(g, ['FOUND'], w * 0.07, h * 0.26, h * 0.17, { font: F.ov, wt: 800, col: '#8a2c20' });
     if (gil) {
-      scrawl(g, t[0], w * 0.34, h * 0.28, h * 0.2, { col: BLUE, up: 0 });
+      scrawl(g, t[0], w * 0.42, h * 0.28, h * 0.2, { col: BLUE, up: 0 });
       scrawl(g, t[1], w * 0.08, h * 0.66, h * 0.2, { col: BLUE, up: 0.01, max: w * 0.84 });
     } else {
-      script(g, t[0], w * 0.34, h * 0.28, h * 0.19, { up: 0 });
-      script(g, t[1], w * 0.08, h * 0.66, h * 0.17, { up: 0, max: w * 0.84 });
+      script(g, t[0], w * 0.42, h * 0.28, h * 0.22, { up: 0, wt: 700 });
+      script(g, t[1], w * 0.08, h * 0.68, h * 0.2, { up: 0, wt: 700, max: w * 0.84 });
     }
   };
 export const prints = (v: 'fri' | 'sat') =>
@@ -909,7 +912,7 @@ export const prints = (v: 'fri' | 'sat') =>
       g.restore();
     });
     s.add('cal', 330, 440, cal(v));
-    s.add('paper', 330, 440, (g, w, h) => current(g, w, h, v));
+    s.add('paper', 330, 440, frontPage(v));
     s.add('full', 440, 110, (g, w, h) => {
       ground(g, w, h, '#efe6cc', 80);
       letters(g, 'CELL IS FULL. BEHAVE.', w / 2, h * 0.64, h * 0.4, { align: 'center', max: w * 0.92, wt: 800, col: RED, wide: 0.95 });

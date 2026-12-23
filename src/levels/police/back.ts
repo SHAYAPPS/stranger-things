@@ -758,7 +758,7 @@ function things(w: World, S: Sheet) {
         const e = Math.min(u, 1 - u, q, 1 - q) * 6;
         return [(u - 0.5) * W, 0.002 + h * Math.min(1, e) + 0.003 * Math.sin(u * 23 + q * 17), (0.5 - q) * D];
       });
-      S.lie(b, 'b ' + n, W * 0.1, h + 0.004, D * 0.32, 0.1, 0.046, 0.04);
+      S.lie(b, 'b ' + n, W * 0.1, h + 0.004, D * 0.32, 0.1, 0.046, 0.04, '#b9b19c');
     };
   const b = w.b;
   at(b, [TX - 0.18, H, TZ - 0.21, 0.02], () => {
@@ -854,7 +854,19 @@ function things(w: World, S: Sheet) {
   /* 1985: a pair of boots. They do not fit into a bag */
   put('boots', TX + 0.06, TZ + 0.1, 0.7, (q) => {
     boots(q);
-    tagged(q, S, 'b boots', 0.09, 0.18, 0.06, 0.3, { s: 0.11, drop: 0.05 });
+    /* the tag is tied to the left one and lies in front of it */
+    q.use(fabric(), '#c8b088');
+    q.tube(
+      [
+        [0.074, 0.1, 0.062],
+        [0.1, 0.06, 0.12],
+        [0.112, 0.016, 0.17],
+        [0.108, 0.004, 0.205],
+      ],
+      0.0011,
+      4,
+    );
+    S.lie(q, 'b boots', 0.1, 0.0022, 0.235, 0.12, 0.056, -0.5, '#cfc8b4');
   });
   /* his book. Nobody else has ever written in it, except once, in pencil */
   put('ledger', TX + 0.42, TZ + 0.1, -PI / 2, (q) => {
@@ -862,7 +874,7 @@ function things(w: World, S: Sheet) {
     q.box(0, 0, 0, 0.46, 0.012, 0.31, { r: 0.004 });
     q.use(paint(), '#b8b4a0');
     for (const s of [1, -1]) q.box(s * 0.108, 0.012, 0, 0.212, 0.014, 0.288, { r: 0.004 });
-    S.lie(q, 'ledger', 0, 0.0268, 0, 0.424, 0.28);
+    S.lie(q, 'ledger', 0, 0.0268, 0, 0.424, 0.28, 0, '#cdc8b6');
     q.use(gloss(), '#8a2c20');
     q.box(0.004, 0.0275, 0.09, 0.005, 0.0008, 0.16);
   });

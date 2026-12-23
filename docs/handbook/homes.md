@@ -51,8 +51,9 @@ await drawCurtain(s, { secs: 3.4, on: (k) => {} }); // hold the button and he do
 ```
 
 **The street lamp that should not be there.** `o.extraLamp.show(true)` puts it behind the window over the sink, where `LAMP_STEPS` in `play/finds/lamp.ts` says it stands that evening. It comes on
-a moment after the honest ones, and it has no moths; they have. `.show(true, true)` lights it at once, `.light .p .top .yaw` are as in the town. Cameras `sink` (whoever stands there, and the window) and `lamp`
-(only the window) belong together, and with the curtain drawn there is still a pale spot on the cloth.
+a moment after the honest ones, and it has no moths; they have. `.show(true, true)` lights it at once, `.light .p .top .yaw` are as in the town. Cameras `sink` (the window with
+half a curtain on each side) and `lamp` (only the window) hold two lights: on the left the bulb over the back door of the Lanes, which has always been there, with its moths; on the right the new lamp, without any.
+Nobody has to point. With the curtain drawn there is still a pale spot on the cloth.
 
 **The lanterns.** Forty houses, each a different one, drawn from the plat map and lettered: `FORTY` in `whitlock/lanterns.ts` is the list, with who lived there.
 Thirty-nine hang and stand about (`o.forty`, one mesh; `.all(on, now)`), the fortieth is `o.blank`, on the table, without a name.
@@ -79,7 +80,8 @@ Friday noon, rain; Saturday, after it. The street side is +Z. The front office, 
 Front: `door doorout counter counterin gate gatein pew1 pew2 pew3 board gildesk adadesk` (both are chairs) `desk deskL deskR radio coffee cell smalldoor glass shelf bare meter streetwin wrapped`.
 **Cameras.** `both rain vale ada gil things` in the small room; `front desk letters shelf bare cell bernice` outside it.
 
-**The table** (Friday): `o.things.rule snare map boots ledger pencil`, each `{ g, p }`: `g` is a group that may be picked up and moved, `p` where it is. `o.table` is its place and height.
+**The table** (Friday): `o.things.rule snare map boots ledger pencil`, each `{ g, p }`: `g` is a group that may be picked up, turned over and moved, `p` where it is. The boots (`police/boots.ts`) are unlaced, worn pale at the toe,
+and have a sole. `o.table` is the place and height of the table. The lamp over it is low on purpose: with more light nobody can read the paper.
 **The mirror** shows the room; whoever stands behind it, in the front office, is left out of it, and mark `glass` is where they would stand. **The lantern** (`o.lantern.g`, Friday) is on the shelf in the front, half finished, its name turned to the wall. She makes the same one every year; on Saturday there is only a ring in the dust, because by then it hangs in the street. The pale patches on the wall and their nails (`o.bare`) are where other chiefs had their pictures.
 **The letters** (Saturday): `o.letters.g`, thirty-five in a string, `o.letters.string` is the string; `o.coins` twenty-two cents, waiting.
 **The cell**: `o.cell.try()` rattles, `o.cell.shut()`. **Light**: `o.front(on)`, `o.smallSwitch`; tags for `s.lights`: `front small cell day radio street over`.
@@ -101,7 +103,7 @@ Lanes run to −Z, the door is at +Z. Six lanes; lane four is the player's.
 | `stand1`...`stand24`                                                                       | in front of each seat                                            |
 | `ada`, `adawrites`, `projector`                                                            | beside the desk with the projector; at it, pencil in hand        |
 | `vale`, `railL railM railR`                                                                | behind the rail, at the back                                     |
-| `plug`, `juke`                                                                             | the wall socket, the jukebox                                     |
+| `plug`, `juke`                                                                             | on one knee beside the wall socket; in front of the jukebox      |
 | `dot`, `shoes`                                                                             | behind the shoe counter, in front of it                          |
 | `snack stool1`...`stool4 door doorout high teams lockers standings gum thermos coats rack` |                                                                  |
 | `line1`...`line6`, `lane1`...`lane6`                                                       | where one stands to roll; on the boards, past the line           |
@@ -123,9 +125,12 @@ W.show(canvas, { neg, full }); // anything else. Dark on a light canvas is a sha
 W.on = 0; // the lamp of the projector
 ```
 
-`o.house(k, secs)` is every lamp in the place: 1 as usual, .12 for the speech. The names are then what people see each other by.
+`o.house(k, secs)` is every lamp in the place: 1 as usual, .12 for the speech. From then on the wall lights the room (`w.key`): with every name the faces in front of it get
+clearer and their shadows on the wall behind them get darker. So `people`, `left` and `right` are better cameras at name thirty than at name three.
 
 **The jukebox.** `const J = jukebox(s)`: `J.play('harbor')`, `J.pull()` (a motor running down, and the song with it: it returns how many seconds that takes), `J.plugIn()`. `lanesLife` uses the same one.
+When somebody is seen doing it: `const p = await plugBy(s, ada)` walks her to `plug`, puts her on one knee, and she pulls it (`plugBy(s, a, false)` puts it back). `p.secs` is how long the song dies, `await p.up()` gets her up again. Camera `plug`.
+**The telephone** is on the wall behind the shoe counter, `o.phone`; next to it Kyle's egg timer.
 **Silence.** `o.hush(true)` stops the talk, the pins and the laughing for as long as somebody has something to say; the room keeps its echo. `o.hush(false)` gives them back.
 
 **Rolling a ball.**

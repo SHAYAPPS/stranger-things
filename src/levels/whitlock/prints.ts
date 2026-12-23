@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { canvas, PI, rng, TAU } from '../../core/util';
-import { calendar as october, current } from '../../kit/current';
+import { calendar as october } from '../../kit/current';
 import { FORTY } from './lanterns';
 import { PHOTOS } from './photos';
-import { ground, letters, pen, penBox, ring, scrawl, script, sheet, tape, type G, type Painter } from './sheet';
+import { frontPage, ground, letters, pen, penBox, ring, scrawl, script, sheet, tape, type G, type Painter } from './sheet';
 /** Lorraine Whitlock, born Prentiss. Forty years old two weeks ago on Thursday, and somebody forgot */
 export const BIRTHDAY = { text: 'October 9, 1946', short: '10-9-46', code: [10, 9, 46] as [number, number, number], day: 'October 9' };
 /** who says what: her drafting capitals, his block letters, the boy's marker */
@@ -606,7 +606,7 @@ const plat: Painter = (g, w, h) => {
           i,
         );
       }
-      letters(g, String(i + 1), 0, -7, 5.5, { align: 'center', col: I, lean: 0 });
+      letters(g, H.n, 0, -7, 5.5, { align: 'center', col: I, lean: 0, max: 17 });
       g.restore();
     };
   /* the shore, then the street along it, then the street up to the church */
@@ -696,7 +696,7 @@ export const print = () =>
     s.add('heights', 74, 420, heights);
     s.add('plan', 220, 150, plan);
     s.add('clip', 220, 270, clip);
-    s.add('front', 330, 440, (g, w, h) => current(g, w, h, 'thu'));
+    s.add('front', 330, 440, frontPage('thu'));
     s.add('plant', 150, 110, plantNote);
     s.add('knife', 190, 34, strip('NOT FOR WIRE, DESMOND', '#e8dcb8'));
     s.add('drawer', 170, 34, strip('MARCUS: THIS DRAWER', '#e8dcb8'));
