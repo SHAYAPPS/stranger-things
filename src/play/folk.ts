@@ -28,14 +28,25 @@ export type Doing =
   | 'pour'
   | 'talk'
   | 'watch'
-  | 'warm';
+  | 'warm'
+  | 'chalk'
+  | 'paddle'
+  | 'pole'
+  | 'ladder'
+  | 'doze'
+  | 'wave'
+  | 'accordion';
 export interface Spot {
-  /** a mark ("heron.counter"), or [x, z] */
+  /** a mark ("heron.counter"), or [x, z], or [x, y, z] for somebody who sits on something solid */
   at: string | number[];
+  /** where to stand instead while the open level has no such mark */
+  or?: number[];
   yaw?: number;
   do?: Doing;
   /** walks up and down between these instead of standing: [[x, z], ...] */
   path?: number[][];
+  /** they do it sitting down. A number is the height of the seat above their feet: 0.45 is a chair. `do: 'sit'` sits by itself */
+  sits?: boolean | number;
 }
 export interface Ctx {
   s: Dir;
@@ -54,9 +65,15 @@ export interface Local {
   /** subtitle colour and pitch (0.6 low, 1.7 a small child) */
   c: string;
   p: number;
+  /** how fast they talk: 1 as everybody, 0.8 slow, 1.2 quick */
+  pace?: number;
   /** whose light this is when the porch lights come on: a number into HOUSES, or a shop id */
   light?: number | string;
   days: Partial<Record<Day, Spot>>;
+  /** called once when they are put in the level: what they always have on them. A scene that places somebody itself can call it too */
+  dress?: (c: Ctx) => void;
+  /** the same, for what stands beside them on that day and whatever else can be done with them */
+  here?: (c: Ctx) => void;
   /** asked every time the town fills, so it can depend on who is playing and on what has happened. null: a nod, nothing more */
   talk?: (c: Ctx) => { talks: Talk[]; after?: string | string[] } | null;
 }
@@ -66,7 +83,7 @@ export function neighbours(...l: Local[]) {
   for (const n of l) {
     TOWN[n.id] = n;
     LOCALS[n.id] = n.look;
-    VOICE[n.id] = { n: n.name, c: n.c, p: n.p };
+    VOICE[n.id] = { n: n.name, c: n.c, p: n.p, ...(n.pace ? { pace: n.pace } : 0) };
   }
 }
 export interface Folk {
@@ -76,6 +93,16 @@ export interface Folk {
   /** send somebody away, and stop them from being talked to */
   off(id: string): void;
 }
+/** sit somebody down where they are: on a mark at the height of the feet, or of the seat */
+export function seat(a: Actor, h: number | boolean = true) {
+  const g = a.w.phys.ground(a.pos.x, a.pos.z, a.w.phys.height(a.pos.x, a.pos.z) + 0.3),
+    up = a.pos.y - g;
+  a.an.mode = 'sit';
+  a.an.seat = 0.07 + (typeof h === 'number' ? h : up > 0.36 ? up : 0.45);
+  if (up > 0.36 && typeof h !== 'number') a.root.position.y = g;
+  /* a bench is solid: whoever sits on it must not be lifted on top of it */
+  a.ground = false;
+}
 /** fill the level that is open with everybody who is about on this day. `not`: ids to leave out because the scene uses them itself */
 export function populate(s: Dir, day: Day, o: { only?: string[]; not?: string[] } = {}): Folk {
   const all = new Map<string, Actor>(),
@@ -83,10 +110,15 @@ export function populate(s: Dir, day: Day, o: { only?: string[]; not?: string[] 
   for (const n of Object.values(TOWN)) {
     const d = n.days[day];
     if (!d || o.not?.includes(n.id) || (o.only && !o.only.includes(n.id))) continue;
-    if (typeof d.at === 'string' && !s.w.marks[d.at]) continue;
-    const a = s.actor(n.id, d.at, d.yaw);
+    const at = typeof d.at === 'string' && !s.w.marks[d.at] ? d.or : d.at;
+    if (!at) continue;
+    const a = s.actor(n.id, at as any, d.yaw),
+      c: Ctx = { s, day, me: E.player.a?.id || '', a };
     a.busy(d.do || 'stand');
+    if (d.do === 'sit' || d.sits) seat(a, d.sits);
     all.set(n.id, a);
+    n.dress?.(c);
+    n.here?.(c);
     if (d.path)
       s.bg(
         (async () => {
@@ -96,7 +128,7 @@ export function populate(s: Dir, day: Day, o: { only?: string[]; not?: string[] 
           }
         })(),
       );
-    const t = n.talk?.({ s, day, me: E.player.a?.id || '', a });
+    const t = n.talk?.(c);
     if (t) talks.set(n.id, talker(s, a, t.talks, { after: t.after }));
   }
   return {

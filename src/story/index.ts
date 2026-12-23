@@ -1,3 +1,4 @@
+import '../play/folk/index';
 import type { Episode } from './director';
 import { EP1 } from './ep1';
 import { EP2 } from './ep2';
