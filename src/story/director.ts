@@ -88,7 +88,24 @@ export class Dir {
   dead = false;
   skipping = false;
   cine = 0;
-  want: Want | null = null;
+  /** everything the scene is waiting for, the newest last: a game or a talk that somebody has begun on the way does not make them forget where they were going */
+  private asked: Want[] = [];
+  /** what has been done already: nobody can put it back */
+  private past = new WeakSet<Want>();
+  /** what the scene waits for right now. The moth and the automated player go there. `null` says that the newest one is done */
+  get want(): Want | null {
+    return this.asked[this.asked.length - 1] || null;
+  }
+  set want(w: Want | null) {
+    if (!w || this.past.has(w)) this.asked.pop();
+    else if (this.asked.includes(w)) this.asked.length = this.asked.indexOf(w) + 1;
+    else this.asked.push(w);
+  }
+  /** this one is done, whatever has been asked for since */
+  had(w: Want) {
+    this.past.add(w);
+    this.asked = this.asked.filter((x) => x !== w);
+  }
   fast = false;
   modal = 0;
   hold = 0;
@@ -154,8 +171,7 @@ export class Dir {
     this.tidy();
     E.cine = false;
     E.shot = null;
-    E.player.frozen = false;
-    E.player.camLock = null;
+    E.player.fresh();
     E.fovAdd = 0;
     E.input.cut = E.input.panel = E.input.holds = false;
     E.ff = this.fast ? E.ff : 1;
@@ -211,7 +227,10 @@ export class Dir {
     };
   }
   async until(f: () => any, want?: Want): Promise<void> {
-    if (want) this.want = want;
+    if (want) {
+      this.past.delete(want);
+      this.want = want;
+    }
     try {
       await this.p<void>((res) => {
         let done = false;
@@ -224,7 +243,7 @@ export class Dir {
         return off;
       });
     } finally {
-      if (want && this.want === want) this.want = null;
+      if (want) this.had(want);
     }
   }
   wait(s: number): Promise<void> {
@@ -1057,10 +1076,9 @@ export class Dir {
     try {
       await this.p<void>((res) => {
         this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold, must: true });
-        this.want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
-        return () => {
-          this.want = null;
-        };
+        const want: Want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
+        this.want = want;
+        return () => this.had(want);
       });
     } finally {
       if (!o.keep) this.w.unuse(id);
@@ -1136,10 +1154,11 @@ export class Dir {
         const best = [...left]
           .map((k) => ({ k, p: this.w.inter.find((x) => x.id === 'all' + k)!.p }))
           .sort((a, b) => a.p.distanceTo(u) - b.p.distanceTo(u))[0];
-        this.want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k };
+        const want: Want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k };
+        this.want = want;
         return () => {
           ids.forEach((d) => this.w.unuse(d));
-          this.want = null;
+          this.had(want);
         };
       });
       left.delete(i);
@@ -1178,7 +1197,7 @@ export class Dir {
       m.stop();
       this.modal--;
       E.player.frozen = fz;
-      if (this.want === w) this.want = null;
+      this.had(w);
     }
   }
   // ---- danger

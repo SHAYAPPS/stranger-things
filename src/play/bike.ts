@@ -428,6 +428,10 @@ const flatOut = (r: Road, v0 = 0) => (r.len + (8.4 - v0) / 1.25) / 8.4 + 0.45 * 
  * `by`: seconds between the two of you, more than 0 when you were first. Say something different then, and keep it with `setFlag('lamps', won)`
  */
 export async function raceLamps(s: Dir, o: LampRace): Promise<{ won: boolean; by: number; falls: number }> {
+  /* whoever is in the middle of a sentence may finish it: a street lamp can wait that long */
+  const t0 = s.t;
+  s.hush();
+  await s.until(() => !s.line || s.t - t0 > 4);
   const P = E.player,
     road = o.road,
     end = road.len - 5,

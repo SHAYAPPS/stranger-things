@@ -331,7 +331,7 @@ export function bot(get: () => Dir | null) {
       run = rnd() < 0.34;
     }
     // ---- there
-    if (w.k === 'use' && L < Math.min(w.r ?? 1.2, 1.6)) {
+    if (w.k === 'use' && (L < Math.min(w.r ?? 1.2, 1.6) || (P.frozen && d.near?.id === w.id))) {
       /* past it, and back again */
       if (as === 'clumsy' && !over && L < 0.9 && !P.frozen) over = 0.7;
       if (over > 0) {

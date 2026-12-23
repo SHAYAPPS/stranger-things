@@ -1076,6 +1076,110 @@ const RAN: Record<string, string> = {
   adakid: 'Twelve years old, and wanted by the police.',
 };
 
+// ---------------------------------------------------------------- a chair at the table, and hands that give
+/**
+ * Sit down with people who are talking. The feet stay where they are, the eyes are free, and whatever lies within reach can be used: `s.use`, `s.side` and
+ * `s.all` work from the chair (say `r: 2.2`, an arm and a lean). So a talk at a table is something you take part in, not something you are shown.
+ * `look`: whom or what you see first. `h`: how high the chair is. Gives back how to get up again
+ */
+export function seat(s: Dir, at: At, o: { yaw?: number; look?: At | Actor; h?: number } = {}): Off {
+  const P = E.player,
+    a = P.a!,
+    w = s.w,
+    p = s.pt(at).clone(),
+    y = o.yaw ?? s.yawOf(at),
+    t = !o.look ? null : typeof o.look === 'object' && 'root' in o.look ? o.look.pos : s.pt(o.look as At);
+  let over = false;
+  P.vel.set(0, 0, 0);
+  a.put(p.x, p.y, p.z, y);
+  a.an.mode = 'sit';
+  a.an.seat = o.h ?? 0.52;
+  P.crouch = false;
+  P.yaw = y;
+  P.cy = t ? Math.atan2(t.x - p.x, t.z - p.z) : y;
+  P.cp = 0.14;
+  /* a cut, a paper or a panel gives the legs back when it is over. Not here */
+  const off = s.hook(() => {
+    if (P.a !== a || a.an.mode !== 'sit') return up();
+    if (!E.cine && !s.modal) P.frozen = P.lookOnly = true;
+  });
+  const up = () => {
+    if (over) return;
+    over = true;
+    off();
+    s.offs.delete(up);
+    if (a.an.mode === 'sit') a.an.mode = 'loco';
+    if (P.a !== a) return;
+    P.frozen = P.lookOnly = false;
+    /* beside the chair, behind it, or in front of it: where there is room */
+    const q = V(),
+      c = V(),
+      head = V(p.x, p.y + 1.1, p.z);
+    for (const [f, l] of [
+      [0, 0.62],
+      [0, -0.62],
+      [-0.75, 0],
+      [0.7, 0],
+      [0, 0],
+    ]) {
+      q.set(p.x + Math.sin(y) * f + Math.cos(y) * l, p.y, p.z + Math.cos(y) * f - Math.sin(y) * l);
+      c.copy(q);
+      w.phys.resolve(c, 0.22, 1.2);
+      if (c.distanceTo(q) < 0.05 && !w.phys.wall(head, c.clone().setY(p.y + 1.1))) break;
+    }
+    a.put(c.x, w.phys.ground(c.x, c.z, p.y + 0.4), c.z, y);
+    P.yaw = y;
+  };
+  s.offs.add(up);
+  return up;
+}
+/**
+ * Hand something over: one key, and it goes out of your hand into theirs. `what` is a thing from src/actors/props.ts, in your hand already or out of a pocket.
+ * `keep`: they go on holding it. `wait`: it is only a chance, this many seconds long, with no goal and no moth; the answer says whether it was taken
+ */
+export async function give(
+  s: Dir,
+  to: Actor,
+  what: string,
+  label: string,
+  o: { goal?: string; r?: number; hold?: number; hints?: [string, ...string[]]; keep?: boolean; wait?: number } = {},
+): Promise<boolean> {
+  const a = E.player.a!,
+    w = s.w,
+    id = 'give ' + to.id,
+    p = V(),
+    at = () => p.set(to.pos.x, to.pos.y + to.look.h * (to.an.mode === 'sit' ? 0.55 : 0.66), to.pos.z);
+  if (o.goal) s.goal(o.goal);
+  if (o.hints) s.hints(...o.hints);
+  const want = { k: 'use' as const, p: at, r: 1.2, id };
+  let t = o.wait ?? 1e9;
+  const yes = await s.p<boolean>((res) => {
+    w.use(id, at(), label, () => res(true), { r: o.r ?? 1.8, must: !o.wait, hold: o.hold });
+    if (!o.wait) s.want = want;
+    const off = s.hook((dt) => {
+      at();
+      if ((t -= dt) < 0) res(false);
+    });
+    return () => {
+      off();
+      w.unuse(id);
+      s.had(want);
+    };
+  });
+  if (!yes) return false;
+  if (!a.held.R && known(what)) a.hold(what, 'R');
+  a.do('reach');
+  to.lookAt(a);
+  await s.wait(0.4);
+  to.do('reach');
+  await s.wait(0.25);
+  a.drop('R');
+  if (known(what)) to.hold(what, 'R');
+  A.sfx('pickup', { p, v: 0.35 });
+  if (!o.keep) s.bg(s.wait(2.2).then(() => void to.drop('R')));
+  return true;
+}
+
 // ---------------------------------------------------------------- both hands full
 export type Kind = 'pie' | 'box' | 'bag' | 'crate' | 'shoebox' | 'tray' | 'bucket';
 /** a thing of this kind, to stand on a table or on the ground */

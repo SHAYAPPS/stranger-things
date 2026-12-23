@@ -1,4 +1,4 @@
-// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, useless (the same in the real town), stones, errands, lost.
+// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, useless (the same in the real town), stones, table, errands, lost.
 // tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
@@ -8,9 +8,9 @@ import { Bike } from '../actors/actor';
 import { town } from '../levels/town';
 import { shore } from '../levels/shore';
 import { card, park, pillion, plank, raceLamps, Road } from '../play/bike';
-import { bank, bench, bottle, can, carry, doorbell, pane, pet, stones, swing, take, target } from '../play/verbs';
+import { bank, bench, bottle, can, carry, doorbell, give, load, pane, pet, seat, stones, swing, take, target } from '../play/verbs';
 import { channel } from '../play/walkie';
-import { afternoon } from '../story/kit';
+import { afternoon, chat, lookFor, sit } from '../story/kit';
 import { progress } from '../story/director';
 import { Dog } from '../actors/creatures';
 import { Wires } from '../story/mini';
@@ -264,6 +264,76 @@ async function tryErrands(s: Dir) {
   (window as any).__err.home = true;
   await s.note('Home', w.obj.done.join(', '), 1);
 }
+/** three people at a table: you sit with them, look about, and do things while they talk. Then somebody is given a sandwich, or is not, and there is a lamp to look at */
+async function tryTable(s: Dir) {
+  const w = await s.level(yard),
+    b = w.b,
+    X = -6,
+    Z = -3;
+  b.use(mat('plank'), '#b08a5a');
+  b.box(X, 0.7, Z, 1.5, 0.05, 0.85, { solid: true });
+  for (const [x, z] of [
+    [-0.65, -0.35],
+    [0.65, -0.35],
+    [-0.65, 0.35],
+    [0.65, 0.35],
+  ])
+    b.box(X + x, 0, Z + z, 0.06, 0.7, 0.06);
+  const chairs: [number, number, number][] = [
+    [X - 0.35, Z + 0.72, PI],
+    [X + 0.4, Z - 0.72, 0],
+    [X - 0.4, Z - 0.72, 0],
+  ];
+  for (const [x, z, y] of chairs) {
+    const k = Math.cos(y);
+    b.box(x, 0.44, z, 0.42, 0.05, 0.42, { solid: true });
+    b.box(x, 0.49, z - k * 0.2, 0.42, 0.45, 0.04);
+    for (const [i, j] of [
+      [-0.18, -0.18],
+      [0.18, -0.18],
+      [-0.18, 0.18],
+      [0.18, 0.18],
+    ])
+      b.box(x + i, 0, z + j, 0.04, 0.44, 0.04);
+  }
+  b.build(w.scene);
+  const a = s.actor(q.get('who') || 'june', [chairs[0][0], 0, chairs[0][1]], PI),
+    dez = sit(s, s.actor('dez', [chairs[1][0], 0, chairs[1][1]], 0), [chairs[1][0], 0, chairs[1][1]], 0),
+    wren = sit(s, s.actor('wren', [chairs[2][0], 0, chairs[2][1]], 0), [chairs[2][0], 0, chairs[2][1]], 0),
+    done: string[] = [];
+  const pie = load(w, 'pie', [X + 0.1, 0.75, Z - 0.05]);
+  (window as any).__table = { s, done };
+  s.play(a);
+  const up = seat(s, [chairs[0][0], 0, chairs[0][1]], { yaw: PI, look: dez, h: 0.49 });
+  await s.fadeIn(0.2);
+  chat(s, [
+    ['dez', 'A pie is a circle, so a fair piece is an angle.'],
+    ['wren', 'My mother always cut it in squares.'],
+    ['dez', 'You cannot cut a circle in squares.'],
+    ['wren', 'She was not very good at it.'],
+  ]);
+  await s.all(
+    [
+      { at: [X + 0.1, 0.85, Z - 0.05], label: 'Cut the pie', r: 2.2, f: () => void done.push('cut') },
+      { at: [X - 0.4, 0.85, Z - 0.3], label: 'Give her the first piece', r: 2.2, f: () => void done.push('wren') },
+      { at: [X + 0.4, 0.85, Z - 0.3], label: 'Give him the big one', r: 2.2, f: () => void done.push('dez') },
+    ],
+    (n) => (n === 3 ? 'Cut the pie' : 'Pass it round'),
+  );
+  await s.talkDone(20);
+  pie.removeFromParent();
+  up();
+  done.push('up');
+  a.hold('sandwich', 'R');
+  s.goal('');
+  const took = await give(s, wren, 'sandwich', 'Give her your sandwich', { wait: q.has('must') ? undefined : 6, r: 2.6 });
+  done.push(took ? 'given' : 'kept');
+  s.bark('wren', took ? 'Thank you. I had only the *one* pie.' : 'I was not going to *ask*.');
+  await s.wait(2.5);
+  done.push((await lookFor(s, [3, 4.6, 14], { goal: 'Look at the lamp' })) ? 'seen' : 'shown');
+  s.goal('Walk about');
+  await s.until(() => false);
+}
 /** nobody knows the way: how long until somebody says something. &gone=1: the way is long and has two corners */
 async function tryLost(s: Dir) {
   await s.level(yard);
@@ -295,5 +365,6 @@ export const tries: Record<string, (s: Dir) => Promise<void>> = {
   useless: tryUseless,
   stones: tryStones,
   errands: tryErrands,
+  table: tryTable,
   lost: tryLost,
 };

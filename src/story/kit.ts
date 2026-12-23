@@ -74,6 +74,55 @@ export function when(s: Dir, f: () => boolean, cb: () => void) {
   return off;
 }
 export const near = (p: THREE.Vector3, r: number) => () => Math.hypot(E.player.pos.x - p.x, E.player.pos.z - p.z) < r;
+const eye = new THREE.Vector3(),
+  way = new THREE.Vector3();
+/** is this in the middle of what the player sees? `deg`: how far from the middle it may be. `when(s, sees(moon), () => s.bark('toby', 'It has a *ring*.'))` */
+export const sees =
+  (p: THREE.Vector3 | (() => THREE.Vector3), deg = 13) =>
+  () => {
+    const q = typeof p === 'function' ? p() : p;
+    return way.copy(q).sub(E.cam.position).angleTo(E.cam.getWorldDirection(eye)) < (deg * PI) / 180;
+  };
+/**
+ * "Look." The feet stay where they are, the eyes are free, and it goes on when the player has found it. Whoever does not look has the view turned there after
+ * `max` seconds. `walk`: the feet are free as well. The answer says whether they found it themselves
+ */
+export async function lookFor(
+  s: Dir,
+  at: At | (() => THREE.Vector3),
+  o: { goal?: string; max?: number; deg?: number; walk?: boolean } = {},
+): Promise<boolean> {
+  const P = E.player,
+    fz = P.frozen,
+    lo = P.lookOnly,
+    max = o.max ?? 4,
+    q = typeof at === 'function' ? null : s.pt(at).clone(),
+    f = typeof at === 'function' ? at : () => q!,
+    there = sees(f, o.deg);
+  let t = 0,
+    on = 0;
+  if (o.goal) s.goal(o.goal);
+  if (!o.walk) P.frozen = P.lookOnly = true;
+  const off = s.hook((dt) => {
+    if (E.cine) return;
+    t += dt;
+    on = there() ? on + dt : 0;
+    if (t < max) return;
+    const p = f(),
+      e = P.pos,
+      l = Math.hypot(p.x - e.x, p.z - e.z);
+    P.cy = dampA(P.cy, Math.atan2(p.x - e.x, p.z - e.z), 3, dt);
+    P.cp = damp(P.cp, clamp(Math.atan2(e.y + 1.3 - p.y, l), -0.6, 0.6), 3, dt);
+  });
+  try {
+    await s.until(() => on > 0.35 || t > max + 2);
+  } finally {
+    off();
+    P.frozen = fz;
+    P.lookOnly = lo;
+  }
+  return t < max;
+}
 /**
  * Say things in order, in the background, while the player is moving. It waits for papers and panels, and a line that somebody talked over is said again.
  * There is one conversation at a time: a second one begins when the first is over, or after twenty seconds, and then the first one is broken off
@@ -247,7 +296,7 @@ export async function afternoon(
           off();
           for (const id of at.keys()) w.unuse('chore ' + id);
           w.unuse('chore home');
-          if (s.want === want) s.want = null;
+          s.had(want);
         };
       });
       if (k === '?') continue;

@@ -100,6 +100,15 @@ export class Player {
   private zd = 1;
   private snd: { k: string; l: Loop; at: number } | null = null;
   private load = 0;
+  /** whatever a scene has asked of the player is over with it: nobody walks slowly, stands still or is led in the next one */
+  fresh() {
+    this.frozen = this.lookOnly = false;
+    this.slow = this.zoom = 1;
+    this.maxV = 99;
+    this.autoV = this.aiming = this.heavy = 0;
+    this.camLock = this.rest = null;
+    this.lead = this.pathLock = this.blockU = this.guide = this.onLight = null;
+  }
   is(a: Actor) {
     this.release();
     this.a = a;
@@ -617,7 +626,9 @@ export class Player {
           ? 1.9
           : this.mode === 'bike'
             ? 1.2
-            : a!.look.h * (this.hidden ? 0.55 : lerp(0.9, 0.62, a!.an.crouch));
+            : a!.an.mode === 'sit'
+              ? a!.an.seat + a!.look.h * 0.43
+              : a!.look.h * (this.hidden ? 0.55 : lerp(0.9, 0.62, a!.an.crouch));
     /* whoever has no hand free for looking round gets it done for them: walk on, leave the mouse alone, and the view swings round behind you. Not when you
        step aside or walk backwards, or it would never stop turning */
     const steer =

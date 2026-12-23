@@ -66,6 +66,9 @@ await s.talkDone(20); // everybody has finished, or 20 seconds are over
 
 `s.shot({ from, look, see: thing })` and `inspect(s, p, lines, { see: thing })` take an object or a person and see to it that it fills at least a quarter of the height and that nothing stands in front of it. `CAMS=1 node tests/playthrough.mjs 3` lists every shot in which it does not.
 
+When the player should do the looking: `await lookFor(s, moon, { goal: 'Look up' })`. The feet stay, the eyes are free, and it goes on when they have found it; after `max` seconds (4) the view turns there by itself, and the answer is `false`.
+On the move: `when(s, sees(moon), () => s.bark('toby', 'It has a *ring*.'))`.
+
 ## A free afternoon
 
 ```ts
@@ -113,10 +116,12 @@ Each is one line in a scene, needs no goal, blocks nobody, knows who you are and
 | `pet(s, dog)`                                                       | stroke it, as often as you like                                                                                                   |
 | `doorbell(s, 'house5', { who, there, nobody, light })`              | ring and run, or stay and need a reason                                                                                           |
 | `glint(s, at)`                                                      | a small light on something that can be picked up                                                                                  |
+| `seat(s, 'chair2', { look: dez })`                                  | sit with people who are talking: the eyes are free, and what lies within reach (`r: 2.2`) can be used. The answer gets you up     |
+| `give(s, ada, 'folded', 'Give her the statement', { goal, wait })`  | one key, and it goes from your hand into theirs. `wait: 4`: a chance that goes by; `true` if it was taken                         |
 | `carry(s, 'pie', { to, label, goal, put, care, minds })`            | both hands full, no running: `{ slips }` says how often the crust has moved. Kinds: pie, box, bag, crate, shoebox, tray, bucket   |
 | `take(s, kind, at, label)`                                          | something that stands there and is taken along; then `carry`                                                                      |
 
-`?try=useless` has most of them in one street. `yard` (prompts, doors, stairs, a chair to get past), `bike`, `race`, `verbs`, `stones`, `errands` and `lost` are the others (`src/tries/gameplay.ts`).
+`?try=useless` has most of them in one street. `yard` (prompts, doors, stairs, a chair to get past), `bike`, `race`, `verbs`, `stones`, `table` (`seat`, `give`, `lookFor`), `errands` and `lost` are the others (`src/tries/gameplay.ts`).
 
 ## Places
 
