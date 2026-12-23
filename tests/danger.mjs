@@ -177,13 +177,15 @@ export function players() {
           continue;
         }
         /* the act of a chase: a cue the helper gives, answered as well as this player can */
-        if (d.cue && how !== 'runs') d.cue.play(how, R, dt);
+        d.cue?.play(how, R, dt);
+        const aim = d.cue?.to || goal,
+          ease = !!d.cue?.slow;
         if (how === 'runs') {
           duck(false);
           if (P.hidden) i.hit.add('use');
-          else if (goal) {
-            go(goal, true);
-            if (w.k === 'use' && hyp(goal, P.pos) < 1.3) (i.hit.add('use'), i.down.add('use'));
+          else if (aim) {
+            go(aim, true);
+            if (w?.k === 'use' && hyp(goal, P.pos) < 1.3) (i.hit.add('use'), i.down.add('use'));
           }
         } else if (d.cue?.busy) {
           /* both hands full */
@@ -287,12 +289,12 @@ export function players() {
             if (spot.h ? D < 0.9 : D < 0.3) {
               if (spot.h) i.hit.add('use');
             } else go(spot.p, scared);
-          } else if (act === 'go' && goal) {
+          } else if (act === 'go' && aim) {
             const chased = L && L.state === 'hunt';
             duck(!chased && d.hooks.some((h) => h.eyes?.on) && (how === 'cares' || R() < 0.7 || P.crouch));
-            go(goal, chased || (!d.hooks.some((h) => h.eyes?.on) && !L));
-            if (w.k === 'use' && hyp(goal, P.pos) < 1.3) (i.hit.add('use'), i.down.add('use'));
-            if (w.k === 'reach' && E.world.hides.some((h) => hyp(h.p, goal) < 0.3) && hyp(goal, P.pos) < 0.9) i.hit.add('use');
+            go(aim, !ease && (chased || (!d.hooks.some((h) => h.eyes?.on) && !L)));
+            if (w?.k === 'use' && hyp(goal, P.pos) < 1.3) (i.hit.add('use'), i.down.add('use'));
+            if (w?.k === 'reach' && E.world.hides.some((h) => hyp(h.p, goal) < 0.3) && hyp(goal, P.pos) < 0.9) i.hit.add('use');
           }
         }
       }

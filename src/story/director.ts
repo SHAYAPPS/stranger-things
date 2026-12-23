@@ -61,6 +61,17 @@ export interface StepsO {
   /** what a friend offers after two failures at the same step. `then` is said when the offer is taken */
   friend?: { who: string; ask: string; yes?: string; no?: string; then?: Said; radio?: boolean };
 }
+/** what the act of a chase asks for right now, so that a test player can answer it as well as it is able to (tests/danger.mjs) */
+export interface Cue {
+  /** 'cares' does it right, 'person' a little early or late, 'runs' holds everything down at once */
+  play(how: string, R: () => number, dt: number): void;
+  /** stand still for the moment */
+  busy: boolean;
+  /** do not run for the moment */
+  slow?: boolean;
+  /** go there first, instead of to the goal */
+  to?: THREE.Vector3 | null;
+}
 /** ?fail=1: the test player is caught once in every step and every attempt. ?step=<id>: begin there */
 const Q = new URLSearchParams(location.search),
   CLUMSY = Q.has('fail'),
@@ -97,6 +108,8 @@ export class Dir {
   caughtBy = '';
   /** the easier way: guards look less closely, everybody who is after you is slower. Set by `steps` when a friend's offer is taken */
   easy = false;
+  /** set by the helpers in play/chase.ts and play/traps.ts while their act is going on */
+  cue: Cue | null = null;
   /** the step that is running, for the tests */
   stepAt = '';
   label = '';
@@ -112,6 +125,7 @@ export class Dir {
     /* everybody can run and crouch, and nobody has a torch, until a scene says otherwise */
     E.player.canRun = E.player.canCrouch = true;
     E.player.canLight = false;
+    E.player.blockU = null;
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -208,7 +222,9 @@ export class Dir {
     E.input.unlock;
     this.lamp = null;
     this.stealth = false;
+    this.cue = null;
     E.player.release();
+    E.player.blockU = null;
     const w = make();
     this.w = w;
     E.setWorld(w);
@@ -830,6 +846,7 @@ export class Dir {
     this.fails++;
     this.stealth = false;
     this.want = null;
+    this.cue = null;
     this.modal = 0;
     ui.goal('');
     ui.hintOff();
@@ -880,7 +897,10 @@ export class Dir {
       dyn = keep(w?.phys.dyn || []),
       cols = w?.phys.cols.length || 0,
       sw = { canRun: P.canRun, canCrouch: P.canCrouch, canLight: P.canLight, slow: P.slow, maxV: P.maxV, autoV: P.autoV },
-      at = { lead: P.lead, pathLock: P.pathLock, camLock: P.camLock, blockU: P.blockU };
+      at = { lead: P.lead, pathLock: P.pathLock, camLock: P.camLock, blockU: P.blockU },
+      folk = ((w?.actors || []) as Actor[])
+        .filter((a) => a.an)
+        .map((a) => ({ a, p: a.pos.clone(), yaw: a.yaw, follow: a.follow, look: a.lookTgt, par: a.parentAct, mode: a.an.mode, expr: a.an.expr }));
     return () => {
       this.hooks = this.hooks.filter((h) => hooks.has(h));
       for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
@@ -903,6 +923,20 @@ export class Dir {
       w.zones = zones(w.zones);
       w.phys.dyn = dyn(w.phys.dyn);
       for (const c of w.phys.cols.slice(cols)) c.off = true;
+      /* people who were there before stand where they stood */
+      for (const f of folk) {
+        const a = f.a;
+        a.path = [];
+        a.faceT = null;
+        a.parentAct = f.par;
+        a.an.reach = {};
+        a.an.crouch = 0;
+        a.an.mode = f.mode;
+        a.expr(f.expr as Expr);
+        a.lookAt(f.look as any);
+        a.put(f.p.x, f.p.y, f.p.z, f.yaw);
+        a.follow = f.follow;
+      }
       this.lamp = lamp;
     };
   }
@@ -1135,6 +1169,10 @@ export class Dir {
         else if (b === 'count' && n) A.sfx('lamptap', { p, v: 1, ref: 8, r: 0.94 + 0.06 * n });
         else if (b === 'peer') A.sfx('strain', { p, v: 0.8, ref: 5 });
         else if (b === 'fold') A.sfx('lamplose', { p, v: 1, ref: 10 });
+        else if (b === 'trip') {
+          A.sfx(n ? 'thud' : 'trip', { p, v: 1.1, ref: 10 });
+          if (n) E.shake = 1.1;
+        }
       };
       L.onCatch = () => this.fail('lamp');
       L.hidden = () => !!P.hidden;

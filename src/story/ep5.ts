@@ -5,6 +5,7 @@ import { V, PI, lerp, clamp } from '../core/util';
 import type { Episode, P3, Said } from './director';
 import type { Actor } from '../actors/actor';
 import { LOCALS, VOICE } from '../actors/cast';
+import { chainProp, gateProp, Hand, hand, lowChain, oneAtATime, type HandO } from '../play/chase';
 import { deck } from '../play/deck';
 import { Truck } from '../actors/truck';
 import { dam } from '../levels/dam';
@@ -14,6 +15,24 @@ import { rounds, sayWhen, Watcher, type WatcherO } from './stealth';
 /* two sailors. Their own faces and voices come with the townsfolk */
 VOICE.ochoa ??= { n: 'Pete Ochoa', c: '#a8c0a0', p: 0.78 };
 VOICE.krug ??= { n: 'Lyle Krug', c: '#c0b8e0', p: 0.73 };
+/** June has Wren by the hand, in 5.2 and 5.3 */
+const HAND: HandO = {
+  label: "Take Wren's hand",
+  say: {
+    take: [['june', "I've got you.", { e: 'scared' }]],
+    alone: [
+      ['wren', 'One. Two. Three...', { whisper: true, e: 'scared' }],
+      ['wren', 'June?', { e: 'scared' }],
+      ['wren', 'One. Two...', { whisper: true, e: 'scared' }],
+    ],
+    pull: [
+      ['wren', 'Not so *fast!*', { e: 'scared' }],
+      ['wren', 'June, wait!', { e: 'scared' }],
+      ['wren', 'You are *pulling!*', { e: 'scared' }],
+    ],
+    slip: [['wren', 'June!', { e: 'scared' }]],
+  },
+};
 /** f, every so many seconds */
 const every = (sec: number, f: () => void) => {
   let t = sec * 0.6;
@@ -628,30 +647,57 @@ export const EP5: Episode = {
           await W("Oh, it's *cross*.", { whisper: true, e: 'scared' });
           await J('RUN!', { g: 'yell', after: 0 });
         });
-        await s.attempt(async (n) => {
-          const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt', run: 3.2 });
+        /* the first time June has Wren by the hand: twenty yards of it, to learn what it is like. In 5.3 it is seventy */
+        await s.steps(() => {
+          const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt' });
           L.pos.y = 0;
           E.player.canRun = true;
+          E.player.canCrouch = true;
           E.player.slow = 1;
           A.music('chase', 0.3);
           june.put(-1.6, 0, -6.2, PI);
           s.play(june);
           E.player.cy = PI;
           june.expr('scared');
-          wren.follow = null;
-          dez.follow = null;
-          if (n) {
-            wren.put(-0.4, 0, -7.6, PI);
-            dez.put(0.2, 0, -8.6, PI);
-          }
-          s.bg(wren.walk(s.pt([0.4, -21]), 4.4));
-          s.bg(dez.walk(s.pt([-0.4, -21.4]), 4.6));
+          wren.follow = dez.follow = null;
+          wren.put(-2.9, 0, -5.9, 1.2);
+          wren.expr('scared');
+          dez.put(0.2, 0, -8.6, PI);
+          s.bg(dez.walk([V(0.2, 0, -10.4), V(-0.4, 0, -21.2)], 4.6));
           w.obj.door.open(1.4);
-          await s.go('Get out of the shaft', 'door', 1.7);
-          w.obj.door.close();
-          A.sfx('slam', { v: 1 });
-          L.show(false);
-        });
+        }, [
+          {
+            id: 'hand',
+            at: [-1.6, 0, -6.2],
+            yaw: PI,
+            run: async (n) => {
+              const h = hand(s, june, wren, HAND);
+              if (!n) {
+                ui.hint(
+                  [
+                    ['use', 'Hold on to her'],
+                    ['run', 'Run'],
+                  ],
+                  6,
+                );
+                when(
+                  s,
+                  () => june.pos.z < -11,
+                  () => s.bark('dez', 'Come on. Come *on!*', { g: 'wave', e: 'scared' }),
+                );
+              }
+              await h.go('Get out of the shaft', 'door', 1.9);
+              h.off();
+            },
+            say: [
+              ['june', "She can't run like I can.", { whisper: true }],
+              ['wren', "I'm only slow. I'm not *stopping*.", { e: 'worried' }],
+            ],
+          },
+        ]);
+        w.obj.door.close();
+        A.sfx('slam', { v: 1 });
+        s.lamp?.show(false);
         await s.fadeOut(0.3);
       },
     },
@@ -660,173 +706,230 @@ export const EP5: Episode = {
       who: 'June',
       name: 'Seventy yards',
       run: async (s) => {
-        await s.attempt(async (n) => {
-          const w = await s.level(() => dam('gate'));
-          const june = s.actor('june', 'start', PI / 2),
-            wren = s.actor('wren', [-25.2, 0.9], PI / 2),
-            dez = s.actor('dez', [-24.6, -0.8], PI / 2);
-          const J = (t: string, o: any = {}) => s.say('june', t, o);
-          A.music('chase', 0.5);
-          s.play(june);
-          june.expr('scared');
-          const L = s.hunter({ at: [-32, 0], yaw: PI / 2, state: 'hunt', run: 3.65 });
-          L.show(false);
-          if (!n)
-            await s.cut(
-              async () => {
-                s.shot({ from: [-22.4, 1.2, 1.7], to: [-21.6, 1.25, 1.9], look: [-28.4, 1.3, -0.2], fov: 46, dur: 4, dof: 0 });
-                await s.fadeIn(0.3);
-                await s.say('dez', "Gate! There's a gate at the far end!", { g: 'point' });
-                L.show(true);
-                L.pos.set(-30.6, 0, 0.4);
-                A.sfx('crash', { v: 1 });
-                E.shake = 1.2;
-                s.shot({ from: [-25.6, 1.1, 1.9], to: [-25.2, 1.1, 2.0], look: [-31, 2.4, 0.2], fov: 52, dur: 2.4, dof: 0 });
-                await s.wait(1.5);
-              },
-              { skip: false },
-            );
-          else {
-            L.show(true);
-            L.pos.set(-31, 0, 0);
+        const w = await s.level(() => dam('gate')),
+          june = s.actor('june', 'start', PI / 2),
+          wren = s.actor('wren', [-25.2, 0.9], PI / 2),
+          dez = s.actor('dez', [-24.6, -0.8], PI / 2),
+          J = (t: string, o: any = {}) => s.say('june', t, o),
+          /* a chain somebody has put across the road for the night, and a gate that has stuck since the summer */
+          CH = -7,
+          GX = 16.6,
+          GZ = 0.7;
+        chainProp(w, [CH, 0, -3.9], [CH, 0, 3.9], { sign: 'Closed', sub: 'Mind the chain' });
+        gateProp(w, [GX, 0, GZ], PI / 2, { l: 4.2 - GZ - 0.31, r: 4.2 + GZ - 0.31 });
+        A.music('chase', 0.5);
+        s.play(june);
+        june.expr('scared');
+        s.hunter({ at: [-32, 0], yaw: PI / 2, state: 'hunt' }).show(false);
+        await s.cut(
+          async () => {
+            const L = s.lamp!;
+            s.shot({ from: [-22.4, 1.2, 1.7], to: [-21.6, 1.25, 1.9], look: [-28.4, 1.3, -0.2], fov: 46, dur: 4, dof: 0 });
             await s.fadeIn(0.3);
-          }
-          L.set('hunt');
-          s.stealth = true;
-          s.bg(wren.walk(s.pt([28.6, 1.2]), 4.35));
-          s.bg(dez.walk(s.pt([28.9, -1.4]), 4.5));
-          const cl = [...w.lights].filter((l: any) => l.tag === 'crest').sort((a: any, b: any) => a.p.x - b.p.x);
-          s.hook(() => {
-            for (const l of cl)
-              if (l.on && l.p.x < L.pos.x + 5) {
-                l.on = false;
-                A.sfx('pop', { p: l.p, v: 0.6 });
-              }
-          });
-          ui.hint([['run', 'Run']], 4);
-          await s.go('Run for the gate', 'truckin', 3.4);
-          L.state = 'script';
-          s.stealth = false;
-          await s.cut(
-            async () => {
-              const tr = new Truck().add(w);
-              tr.put(58, w.phys.ground(58, 0.4, 3), 0.4, -PI / 2);
-              tr.lights(true);
-              june.put(29.0, 0, 0.2, PI / 2);
-              wren.put(28.8, 0, 1.3, PI / 2);
-              dez.put(28.9, 0, -1.3, PI / 2);
-              L.put(8, 0.2, PI / 2, 0);
-              L.show(true);
-              A.sfx('gate', { v: 0.9 });
-              s.shot({ from: [27.0, 1.5, 2.9], to: [27.2, 1.5, 2.7], look: [30, 1.2, 0], fov: 44, dur: 4, dof: 0 });
-              june.do('pull');
-              await J("It's locked. It's *locked!*");
-              s.shot({ from: [30.9, 1.4, 1.1], to: [30.8, 1.5, 1.0], look: [8, 2.6, 0.2], fov: 38, fovTo: 30, dur: 5, dof: 0.2 });
-              for (const a of [june, wren, dez]) a.face(-PI / 2);
-              let st = 0;
-              const wk = s.hook((dt) => {
-                L.pos.x = Math.min(23.5, L.pos.x + dt * 2.3);
-                L.speed = 2.3;
-                L.look.set(29, 1.2, 0.3);
-                st -= dt;
-                if (st < 0) {
-                  st = 0.7;
-                  A.sfx('lampstep', { p: L.pos, v: 1.2 });
-                  E.shake = 0.35;
+            await s.say('dez', "Gate! There's a gate at the far end!", { g: 'point' });
+            L.show(true);
+            L.pos.set(-30.2, 0, 0.4);
+            A.sfx('crash', { v: 1 });
+            E.shake = 1.2;
+            s.shot({ from: [-25.6, 1.1, 1.9], to: [-25.2, 1.1, 2.0], look: [-31, 2.4, 0.2], fov: 52, dur: 2.4, dof: 0 });
+            await s.wait(1.5);
+          },
+          { skip: false },
+        );
+        const cl = [...w.lights].filter((l: any) => l.tag === 'crest');
+        let h!: Hand,
+          chain: ReturnType<typeof lowChain> | null = null,
+          gap!: ReturnType<typeof oneAtATime>;
+        /* her own act: seventy yards with somebody whose legs are shorter. One hand holds on, and nobody gets there alone */
+        await s.steps(
+          (from) => {
+            const half = from === 'gate',
+              x = half ? -5.2 : -22.6,
+              L = s.hunter({ at: [half ? -13 : -28.5, 0, 0.3], yaw: PI / 2, state: 'hunt' });
+            L.open = 1;
+            for (const l of cl) l.on = l.p.x > L.pos.x + 5;
+            s.hook(() => {
+              for (const l of cl)
+                if (l.on && l.p.x < L.pos.x + 5) {
+                  l.on = false;
+                  A.sfx('pop', { p: l.p, v: 0.6 });
                 }
-              });
-              L.hotT = 1;
-              L.openT = 1;
-              await s.wait(2.2);
-              s.close(wren, { ang: 0.3, d: 0.95, dur: 3 });
-              await s.say('wren', "Hold my hand. It's only bad for a minute.", { whisper: true, after: 0.2 });
-              A.sfx('horn', { v: 1 });
-              for (const a of [june, wren, dez]) a.lookAt(V(58, 1, 0.4));
-              s.shot({ from: [27.2, 1.4, -2.7], to: [27.0, 1.5, -2.8], look: [40, 1.3, 0.4], fov: 46, dur: 3.4, dof: 0 });
-              let v = 9;
-              const dr = s.hook((dt) => {
-                v = Math.min(19, v + dt * 9);
-                tr.v = v;
-                tr.root.position.x -= v * dt;
-                tr.root.position.y = w.phys.ground(tr.root.position.x, 0.4, 3);
-                tr.sync(dt);
-                if (tr.root.position.x < 35.4 && !(tr as any).hit) {
-                  (tr as any).hit = 1;
-                  A.sfx('crash', { v: 1.2 });
-                  E.shake = 2;
-                  E.player.vel.set(0, 0, 0);
-                  june.put(28.2, 0, 2.5, june.yaw);
-                  wren.put(27.3, 0, 2.9, wren.yaw);
-                  dez.put(28.3, 0, -2.6, dez.yaw);
-                }
-                if ((tr as any).hit) {
-                  const q = Math.min(1, ((tr as any).q = ((tr as any).q || 0) + dt * 4));
-                  w.obj.gates[0].rotation.y = q * 1.75;
-                  w.obj.gates[1].rotation.y = -q * 1.75;
-                  v = Math.max(0, v - dt * 60);
-                }
-              });
-              await s.wait(2.4);
-              dr();
-              w.obj.gateCol.off = true;
-              tr.v = 0;
-              const ray = s.actor('ray', [tr.root.position.x + 0.6, 1.7], -PI / 2);
-              A.sfx('horn', { v: 0.6 });
-              s.shot({ from: [24.6, 1.7, 1.8], to: [24.4, 1.75, 1.9], look: [tr.root.position.x, 1.3, 0.6], fov: 46, dur: 4, dof: 0 });
-              await s.say('ray', 'GET IN THE *TRUCK!*', { g: 'yell', after: 0.2 });
-              wk();
-              await s.fadeOut(0.4);
-              for (const a of [june, wren, dez, ray]) a.remove();
-              tr.put(90, -3, 0, 0);
-              const vale = s.actor('vale', [-6, 0.6], PI / 2),
-                ada = s.actor('ada', [-14, 1.0], PI / 2);
-              vale.hold('fork', 'R', 'torch');
-              vale.an.mode = 'kneel';
-              L.put(2.4, 0, -PI / 2, 0);
-              L.show(true);
-              L.state = 'script';
-              L.look.set(-6, 1, 0.6);
-              A.music('sad', 2);
-              s.shot({ from: [-8.6, 1.35, 2.4], to: [-8.2, 1.3, 2.2], look: [-1.4, 1.9, 0.2], fov: 44, dur: 11, dof: 0.2 });
-              await s.fadeIn(0.8);
-              await s.wait(0.8);
-              await s.say('vale', "Thirty-five years I've paid you.", { to: V(2.4, 3, 0), sad: true, after: 0.5 });
-              await s.say('vale', 'You might at least have *said* something.', { sad: true, after: 0.7 });
-              vale.do('ring');
-              A.sfx('chime', { v: 1, r: 0.8, rev: 1 });
-              wave(w, vale.pos, '#cfe8ff', 9);
-              L.stun = 3;
-              L.set('stun');
-              A.sfx('lampstun', { v: 0.8 });
-              await s.wait(1.8);
-              L.show(false);
-              A.sfx('splash', { v: 0.8 });
-              await s.wait(1.4);
-              ada.hold('torch', 'R', 'torch');
-              s.bg(s.walk(ada, [-7.6, 0.8], 1.3, false));
-              s.shot({ from: [-3.4, 1.5, 1.9], to: [-3.6, 1.48, 1.8], look: [-7, 1.3, 0.6], fov: 38, dur: 10 });
-              await s.wait(2.6);
-              vale.expr('sad');
-              await s.say('ada', "Conrad Vale. You're going to come and sit in a small room with me.", { to: vale });
-              await s.say('ada', "And I'm going to read you thirty-six *names*.", { after: 1 });
-              const far = lampAt(w, [-40, 1.2, 90], '#ffb060', 0, 8, 7, 3);
-              s.shot({ from: [-9, 3.4, -2.6], to: [-9, 3.8, -2.6], look: [-30, 2, 70], fov: 36, dur: 8, dof: 0 });
-              await s.wait(1.4);
-              s.bg(
-                glide(s, 1.6, (k) => {
-                  (far.h.material as any).opacity = k;
-                }),
-              );
-              A.sfx('deepbell', { v: 0.5, rev: 1 });
-              await s.wait(3.2);
-              await s.fadeOut(1.8);
-              void clamp;
-              void near;
-              void when;
+            });
+            june.put(x, 0, 0, PI / 2);
+            s.play(june);
+            june.expr('scared');
+            wren.put(x + 1.3, 0, 0.9, -PI / 2);
+            wren.expr('scared');
+            dez.put(x + (half ? 9 : 1.9), 0, -0.8, PI / 2);
+            s.bg(dez.walk([V(GX - 1.2, 0, GZ), V(GX + 1, 0, GZ), V(28.9, 0, -1.4)], 4.5));
+            h = hand(s, june, wren, HAND);
+            chain = half ? null : lowChain(s, [CH, 0, -3.9], [CH, 0, 3.9], { h, say: ['dez', 'Chain! *Duck!*', { e: 'scared' }] });
+            gap = oneAtATime(s, h, [GX, 0, GZ], PI / 2, {
+              first: ['june', 'You first. Go on.', { e: 'scared' }],
+              there: ['wren', 'Your hand, June.', { e: 'scared' }],
+            });
+            A.music('chase', 0.5);
+          },
+          [
+            {
+              id: 'chain',
+              at: [-22.6, 0, 0],
+              yaw: PI / 2,
+              run: async (n) => {
+                if (!n)
+                  ui.hint(
+                    [
+                      ['use', 'Hold on to her'],
+                      ['run', 'Run'],
+                    ],
+                    5,
+                  );
+                await h.go('Run for the gate', [-4.4, 0, 0], 2.2);
+              },
             },
-            { skip: true },
-          );
-        });
+            {
+              id: 'gate',
+              at: [-5.2, 0, 0],
+              yaw: PI / 2,
+              run: async () => {
+                await h.go('Run for the gate', 'truckin', 3.4);
+                h.off();
+                chain?.off();
+                gap.off();
+              },
+            },
+          ],
+          {
+            say: [
+              ['wren', "I can't run as you do.", { e: 'worried' }],
+              ['june', "Then I'll run like *you*.", { e: 'worried' }],
+              ['wren', "I've got your hand. I shan't let go.", { e: 'worried' }],
+            ],
+            friend: { who: 'wren', ask: 'Shall we both just run as fast as *I* can?', yes: "Yes. Let's", no: 'We nearly had it' },
+          },
+        );
+        const L = s.lamp!;
+        L.state = 'script';
+        s.stealth = false;
+        await s.cut(
+          async () => {
+            const tr = new Truck().add(w);
+            tr.put(58, w.phys.ground(58, 0.4, 3), 0.4, -PI / 2);
+            tr.lights(true);
+            june.put(29.0, 0, 0.2, PI / 2);
+            wren.put(28.8, 0, 1.3, PI / 2);
+            dez.put(28.9, 0, -1.3, PI / 2);
+            L.put(8, 0.2, PI / 2, 0);
+            L.show(true);
+            A.sfx('gate', { v: 0.9 });
+            s.shot({ from: [27.0, 1.5, 2.9], to: [27.2, 1.5, 2.7], look: [30, 1.2, 0], fov: 44, dur: 4, dof: 0 });
+            june.do('pull');
+            await J("It's locked. It's *locked!*");
+            s.shot({ from: [30.9, 1.4, 1.1], to: [30.8, 1.5, 1.0], look: [8, 2.6, 0.2], fov: 38, fovTo: 30, dur: 5, dof: 0.2 });
+            for (const a of [june, wren, dez]) a.face(-PI / 2);
+            let st = 0;
+            const wk = s.hook((dt) => {
+              L.pos.x = Math.min(23.5, L.pos.x + dt * 2.3);
+              L.speed = 2.3;
+              L.look.set(29, 1.2, 0.3);
+              st -= dt;
+              if (st < 0) {
+                st = 0.7;
+                A.sfx('lampstep', { p: L.pos, v: 1.2 });
+                E.shake = 0.35;
+              }
+            });
+            L.hotT = 1;
+            L.openT = 1;
+            await s.wait(2.2);
+            s.close(wren, { ang: 0.3, d: 0.95, dur: 3 });
+            await s.say('wren', "Hold my hand. It's only bad for a minute.", { whisper: true, after: 0.2 });
+            A.sfx('horn', { v: 1 });
+            for (const a of [june, wren, dez]) a.lookAt(V(58, 1, 0.4));
+            s.shot({ from: [27.2, 1.4, -2.7], to: [27.0, 1.5, -2.8], look: [40, 1.3, 0.4], fov: 46, dur: 3.4, dof: 0 });
+            let v = 9;
+            const dr = s.hook((dt) => {
+              v = Math.min(19, v + dt * 9);
+              tr.v = v;
+              tr.root.position.x -= v * dt;
+              tr.root.position.y = w.phys.ground(tr.root.position.x, 0.4, 3);
+              tr.sync(dt);
+              if (tr.root.position.x < 35.4 && !(tr as any).hit) {
+                (tr as any).hit = 1;
+                A.sfx('crash', { v: 1.2 });
+                E.shake = 2;
+                E.player.vel.set(0, 0, 0);
+                june.put(28.2, 0, 2.5, june.yaw);
+                wren.put(27.3, 0, 2.9, wren.yaw);
+                dez.put(28.3, 0, -2.6, dez.yaw);
+              }
+              if ((tr as any).hit) {
+                const q = Math.min(1, ((tr as any).q = ((tr as any).q || 0) + dt * 4));
+                w.obj.gates[0].rotation.y = q * 1.75;
+                w.obj.gates[1].rotation.y = -q * 1.75;
+                v = Math.max(0, v - dt * 60);
+              }
+            });
+            await s.wait(2.4);
+            dr();
+            w.obj.gateCol.off = true;
+            tr.v = 0;
+            const ray = s.actor('ray', [tr.root.position.x + 0.6, 1.7], -PI / 2);
+            A.sfx('horn', { v: 0.6 });
+            s.shot({ from: [24.6, 1.7, 1.8], to: [24.4, 1.75, 1.9], look: [tr.root.position.x, 1.3, 0.6], fov: 46, dur: 4, dof: 0 });
+            await s.say('ray', 'GET IN THE *TRUCK!*', { g: 'yell', after: 0.2 });
+            wk();
+            await s.fadeOut(0.4);
+            for (const a of [june, wren, dez, ray]) a.remove();
+            tr.put(90, -3, 0, 0);
+            const vale = s.actor('vale', [-6, 0.6], PI / 2),
+              ada = s.actor('ada', [-14, 1.0], PI / 2);
+            vale.hold('fork', 'R', 'torch');
+            vale.an.mode = 'kneel';
+            L.put(2.4, 0, -PI / 2, 0);
+            L.show(true);
+            L.state = 'script';
+            L.look.set(-6, 1, 0.6);
+            A.music('sad', 2);
+            s.shot({ from: [-8.6, 1.35, 2.4], to: [-8.2, 1.3, 2.2], look: [-1.4, 1.9, 0.2], fov: 44, dur: 11, dof: 0.2 });
+            await s.fadeIn(0.8);
+            await s.wait(0.8);
+            await s.say('vale', "Thirty-five years I've paid you.", { to: V(2.4, 3, 0), sad: true, after: 0.5 });
+            await s.say('vale', 'You might at least have *said* something.', { sad: true, after: 0.7 });
+            vale.do('ring');
+            A.sfx('chime', { v: 1, r: 0.8, rev: 1 });
+            wave(w, vale.pos, '#cfe8ff', 9);
+            L.stun = 3;
+            L.set('stun');
+            A.sfx('lampstun', { v: 0.8 });
+            await s.wait(1.8);
+            L.show(false);
+            A.sfx('splash', { v: 0.8 });
+            await s.wait(1.4);
+            ada.hold('torch', 'R', 'torch');
+            s.bg(s.walk(ada, [-7.6, 0.8], 1.3, false));
+            s.shot({ from: [-3.4, 1.5, 1.9], to: [-3.6, 1.48, 1.8], look: [-7, 1.3, 0.6], fov: 38, dur: 10 });
+            await s.wait(2.6);
+            vale.expr('sad');
+            await s.say('ada', "Conrad Vale. You're going to come and sit in a small room with me.", { to: vale });
+            await s.say('ada', "And I'm going to read you thirty-six *names*.", { after: 1 });
+            const far = lampAt(w, [-40, 1.2, 90], '#ffb060', 0, 8, 7, 3);
+            s.shot({ from: [-9, 3.4, -2.6], to: [-9, 3.8, -2.6], look: [-30, 2, 70], fov: 36, dur: 8, dof: 0 });
+            await s.wait(1.4);
+            s.bg(
+              glide(s, 1.6, (k) => {
+                (far.h.material as any).opacity = k;
+              }),
+            );
+            A.sfx('deepbell', { v: 0.5, rev: 1 });
+            await s.wait(3.2);
+            await s.fadeOut(1.8);
+            void clamp;
+            void near;
+            void when;
+          },
+          { skip: true },
+        );
       },
     },
   ],
