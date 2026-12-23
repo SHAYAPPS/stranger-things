@@ -163,7 +163,10 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         const o = id === 'me' ? m : (s.get(id) as Actor | undefined);
         return o?.an && o.root.visible && o.root.parent ? o : undefined;
       },
-      came = new Map<Actor, Actor['lookTgt']>();
+      came = new Map<Actor, Actor['lookTgt']>(),
+      /* what they were mending goes down while they talk: in a close-up it would be in front of their mouth */
+      job = a.an.busy?.startsWith('tinker') && a.an.mode !== 'sit' ? a.an.busy : null;
+    if (job) a.busy(null);
     let k = 0,
       last = '',
       since = 0,
@@ -176,6 +179,8 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       o.lookAt(a);
     }
     const shot = (w: Actor, to: Actor, n: number) => {
+      /* the camera is put where they are going to look: they turn to whoever they mean before it is chosen */
+      if (w !== to) w.lookAt(to);
       if (!k && n > 2) s.two(a, m, { side: 1, d: 1.9, dur: 16, fov: 36 });
       else if (k % 3 === 2 || w === to) s.close(w, { ang: w === m ? -0.4 : 0.4, d: 1.05, dur: 16, push: 0.12 });
       else s.over(to, w, { dur: 16, d: 0.75 });
@@ -258,6 +263,7 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       await f(t);
     } finally {
       for (const [o, was] of came) o.lookAt(was);
+      if (job && !a.an.busy) a.busy(job);
     }
   });
 /** next to the player, a step to one side, on whichever side there is room */

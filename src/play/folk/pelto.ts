@@ -311,8 +311,8 @@ const wall = (c: Ctx): Talk =>
       look = (on: number, d = 3.94) => t.see(M.at, -0.418, { d, h: 0.132 * d, fov: 50, on, push: 0.1, dof: 0 }),
       all = ['me', 'wally', 'tina', 'june'].map((i) => t.here(i)).filter((x) => x),
       /* changes only while the camera is somewhere else */
-      turn = (to: THREE.Vector3) => {
-        me.put(me.pos.x, me.pos.y, me.pos.z, Math.atan2(to.x - me.pos.x, to.z - me.pos.z));
+      turn = (to: THREE.Vector3, at = me.pos.clone()) => {
+        me.put(at.x, me.pos.y, at.z, Math.atan2(to.x - at.x, to.z - at.z));
         for (const o of all) o!.lookAt(to === M.at ? to : null);
       };
     if (!flag('pelto.half') && fav('pelto') < 3) await t.say(['wally', 'I found the rest of it on my back seat. I must have been carrying it.']);
@@ -323,7 +323,8 @@ const wall = (c: Ctx): Talk =>
     turn(M.at);
     await s.wait(2.6);
     await t.say(['me', "Who's he waving at?", { after: 0.2 }]);
-    M.t = Math.max(M.t, GIRL - 1.1);
+    /* she comes into the picture as he says so */
+    M.t = Math.min(M.t, GIRL - 1.5);
     look(1, 3.3);
     await t.say(['wally', 'His girl. Watch. Here she comes.', { after: 1.9 }]);
     turn(c.a.pos);
@@ -336,15 +337,16 @@ const wall = (c: Ctx): Talk =>
     await t.say(['tina', 'Run it back.', { to: t.or('wally'), after: 0.5 }], ['tina', 'Go on, Dad. Run it back.', { to: t.or('wally'), after: 0.3 }]);
     M.way = -3;
     A.sfx('whoosh', { v: 0.12 });
-    turn(M.at);
+    /* she has gone as near as one can: between the chairs and the wall */
+    turn(M.at, V(M.at.x - 0.55, 0, M.at.z + 4.35));
     await t.hold('me', 2.2, { e: 'neutral', d: 1.2 });
-    M.t = Math.min(M.t, WAVE - 0.6);
+    M.t = WAVE - 0.5;
     M.way = 1;
     /* once more, from behind all of them. He waves, and somebody waves back */
-    s.bg(s.shot({ from: V(M.at.x, 1.7, M.at.z + 10.3), to: V(M.at.x, 1.66, M.at.z + 9.7), look: V(M.at.x, 2.5, M.at.z), fov: 33, dur: 9, dof: 0 }));
-    await s.wait(2);
+    s.bg(s.shot({ from: V(M.at.x, 2.3, M.at.z + 11.2), to: V(M.at.x, 2.26, M.at.z + 10.6), look: V(M.at.x, 2.45, M.at.z), fov: 33, dur: 9, dof: 0 }));
+    await s.wait(2.4);
     me.do('wave');
-    await s.wait(2.6);
+    await s.wait(3.2);
     for (const o of all) o!.lookAt(null);
     setFlag('pelto.wren');
     advance('pelto', 3);
@@ -443,7 +445,7 @@ neighbours(
     days: {
       mon: { at: [8.7, -17.35], yaw: -0.39, do: 'read' },
       tue: { at: [9.4, -9.2], yaw: 0.2 },
-      fri: { at: 'projector.keep', or: [51.4, -14.1], yaw: PI, do: 'tinker' },
+      fri: { at: 'projector.keep', or: [51.4, -14.1], yaw: PI, do: 'watch' },
       sat: { at: 'reel.ladder', or: [2.5, -5.2], yaw: PI / 2, do: 'watch' },
       satdusk: { at: 'lanes.seat3', do: 'sit' },
       week: { at: 'reel.out', or: [5.4, -5.0], yaw: PI, do: 'sit', sits: 0.45 },
