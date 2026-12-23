@@ -239,7 +239,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
       title: 'The last Sunday',
       date: 'October 28, 1951. Everybody who is here, sign here.',
       body: [
-        'Hilda Aho. Lempi Aho. *One pen between us, as usual.*',
+        'Helmi Aho. Lempi Aho. *One pen between us, as usual.*',
         'T. Virtanen. *Gutter not fixed.*',
         'Ada Virtanen. *In cursive.*',
         'O. Saari. *It will float.*',

@@ -8,7 +8,7 @@ import { patch } from '../../gfx/materials';
 import { Actor } from '../../actors/actor';
 import { folk } from '../../actors/cast';
 import { F, fit } from '../../kit/signs';
-import { clamp, damp, lerp, PI, TAU, V, wrapA } from '../../core/util';
+import { clamp, damp, lerp, PI, smooth, TAU, V, wrapA } from '../../core/util';
 import { matt, shiny } from './common';
 import { type Slot, type Soul, soul, thirtySix } from './thirtysix';
 /* ---- one sheet for everybody's clothes ---- */
@@ -239,30 +239,57 @@ const HATS: Record<string, (q: Builder, c: string, c2: string) => void> = {
     );
   },
   kerchief(q, c, c2) {
-    q.use(matt(), c);
-    crown(
-      q,
-      [
-        [0.41, -0.3],
-        [0.45, -0.1],
-        [0.46, 0.12],
-        [0.44, 0.32],
-        [0.34, 0.5],
-        [0.18, 0.575],
-        [0.01, 0.59],
+    // open at the face: the hem runs over the forehead, down in front of the ears and under the chin
+    const R: [number, number][] = [
+        [-0.42, 0.3],
+        [-0.3, 0.41],
+        [-0.1, 0.455],
+        [0.12, 0.468],
+        [0.32, 0.445],
+        [0.5, 0.345],
+        [0.575, 0.185],
+        [0.595, 0.01],
       ],
-      22,
-      1.1,
-      -0.09,
-    );
+      at = (y: number) => {
+        let i = 0;
+        while (i < R.length - 2 && y > R[i + 1][0]) i++;
+        return lerp(R[i][1], R[i + 1][1], clamp((y - R[i][0]) / (R[i + 1][0] - R[i][0])));
+      },
+      // f: 1 straight ahead, -1 at the back of the neck
+      low = (f: number) => lerp(-0.4, 0.29, smooth(0.42, 0.8, f)),
+      p = (a: number, v: number, o = 0) => {
+        const f = Math.cos(a),
+          l = low(f),
+          y = lerp(l, 0.595, 1 - (1 - v) ** 1.25),
+          r = at(y) + o;
+        return [Math.sin(a) * r, y, f * r * 1.1 - 0.075 + 0.03 * smooth(0.3, 0.9, f)];
+      };
+    q.use(matt(), c);
+    q.surf(40, 9, (u, v) => p(u * TAU, v), { closed: true });
+    const hem: number[][] = [];
+    for (let i = 0; i <= 40; i++) hem.push(p((i / 40) * TAU, 0, 0.004));
+    q.tube(hem, 0.014, 5, false);
     q.col(c2);
-    for (let i = 0; i < 16; i++) {
-      const a = 0.9 + (i / 15) * (TAU - 1.8),
-        y = 0.1 + 0.34 * ((i * 7) % 5) * 0.22;
-      q.sphere(Math.sin(a) * 0.45, y, Math.cos(a) * 0.49 - 0.09, 0.03, 0.03, 0.03, 5, 4);
+    for (let i = 0; i < 38; i++) {
+      const d = p(i * 2.39996, 0.94 - 0.84 * ((i + 0.5) / 38) ** 0.8, 0.004);
+      q.sphere(d[0], d[1], d[2], 0.026, 0.026, 0.026, 5, 4);
     }
+    // tied under the chin
     q.col(c);
-    for (const s of [1, -1]) q.box(s * 0.07, -0.62, 0.26, 0.09, 0.2, 0.03, { rot: 0 } as any);
+    for (const s of [1, -1]) {
+      const e = p(s * 1.02, 0, 0);
+      q.tube([e, [s * 0.29, -0.45, 0.13], [s * 0.17, -0.545, 0.24], [s * 0.03, -0.585, 0.29]], (t: number) => 0.085 - 0.04 * t, 7);
+      q.tube(
+        [
+          [s * 0.02, -0.59, 0.3],
+          [s * 0.09, -0.68, 0.33],
+          [s * 0.13, -0.79, 0.31],
+        ],
+        (t: number) => 0.024 + 0.026 * t,
+        6,
+      );
+    }
+    q.sphere(0, -0.585, 0.3, 0.05, 0.045, 0.04, 8, 6);
   },
   tiara(q, c, c2) {
     q.use(matt(), c);

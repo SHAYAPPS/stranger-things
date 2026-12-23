@@ -359,7 +359,7 @@ export const thirtySix: Soul[] = [
       ['plane', 'R'],
       ['pencil', 'chest'],
     ],
-    at: [10.5, 6.2, 1.4],
+    at: [9.85, 6.35, 1.5],
   },
   {
     year: 1962,

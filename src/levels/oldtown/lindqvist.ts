@@ -760,17 +760,17 @@ function upstairs(T: Town) {
   b.use(brass(), '#a8a49a');
   b.pop();
   // the toys that stay down stay in the chest
-  b.push().t(-8.98, U, -27.62).ry(PI);
+  b.push().t(-8.93, U, -27.34).ry(PI);
   b.use(wood(), wp('#5a7a7a'));
-  b.box(0, 0, 0, 0.8, 0.42, 0.42);
-  b.push().t(0, 0.42, -0.2).rx(-0.9);
-  b.box(0, 0, 0.21, 0.8, 0.03, 0.42);
+  b.box(0, 0, 0, 0.7, 0.42, 0.4);
+  b.push().t(0, 0.42, -0.19).rx(-0.9);
+  b.box(0, 0, 0.21, 0.7, 0.03, 0.42);
   b.pop();
   b.use(matt(), '#c84a34');
   b.sphere(-0.2, 0.42, 0, 0.1, 0.1, 0.1, 12, 8);
   b.col('#d8a83c');
   b.box(0.1, 0.36, 0.02, 0.22, 0.16, 0.14);
-  b.solid(0, 0, 0, 0.8, 0.5, 0.42, { nocam: true });
+  b.solid(0, 0, 0, 0.7, 0.5, 0.4, { nocam: true });
   b.pop();
   // a folding lawn chair of the sixties, with webbing. The house has begun to collect chairs
   const LX = -9.0,

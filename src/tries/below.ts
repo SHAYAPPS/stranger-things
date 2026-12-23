@@ -1,11 +1,11 @@
-// Sandbox: Old Marrow and the shore. `?try=upstairs`, `everybody`, `keeps`, `evening`, `searchers`, `lakeroad&v=fog`
+// Sandbox: Old Marrow and the shore. `?try=upstairs`, `everybody`, `lineup`, `keeps`, `evening`, `searchers`, `lakeroad&v=fog`
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
 import { ui } from '../ui/ui';
 import { folk } from '../actors/cast';
 import type { Keep } from '../levels/oldtown/marks';
-import { oldtownLife, restless, standAll, thirtySix } from '../levels/oldtown';
+import { oldtownLife, person, restless, standAll, thirtySix } from '../levels/oldtown';
 import { shoreLife } from '../levels/shore';
 import { mat } from '../gfx/materials';
 import { Builder } from '../gfx/builder';
@@ -46,7 +46,23 @@ async function everybody(s: Dir) {
   await s.go('Walk down the street', 'mid', 1.6);
   await s.go('Go on to the green', 'green', 1.6);
   stop();
-  void thirtySix;
+}
+/** the same people five at a time in front of a camera, 2.6 s each. &year=1970 shows only that one */
+async function lineup(s: Dir) {
+  const w = await s.level(() => LEVELS.oldtown(q.get('v') || 'deep')),
+    y = +(q.get('year') || 0),
+    all = thirtySix.filter((p) => p.stands !== false && (!y || p.year === y));
+  s.play(s.actor('toby', 'north'));
+  await s.fadeIn(0.2);
+  await s.cut(async () => {
+    for (let k = 0; k < all.length; k += 5) {
+      const five = all.slice(k, k + 5),
+        g = five.map((p, i) => person(w, p, (i - (five.length - 1) / 2) * 0.95, -12, Math.PI));
+      void s.shot({ from: [0, 1.4, y ? -14.2 : -16.1], look: [0, 1, -12], fov: 46, dur: 2.6 });
+      await s.wait(2.6);
+      g.forEach((m) => (m.visible = false));
+    }
+  });
 }
 /** every place where somebody would have put something down for a minute, with a red pin standing in it */
 async function keeps(s: Dir) {
@@ -106,4 +122,4 @@ async function lakeroad(s: Dir) {
     await s.go('Go out on the dock', 'dock', 1.2);
   }
 }
-export const tries = { upstairs, everybody, keeps, evening, searchers, lakeroad };
+export const tries = { upstairs, everybody, lineup, keeps, evening, searchers, lakeroad };
