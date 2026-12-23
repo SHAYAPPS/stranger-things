@@ -105,7 +105,9 @@ export function barberLife(s: Dir, when: Day): BarberLife {
         c = X.chairs[0];
       if (!a || quick(s)) return s.wait(0.05);
       const from = a.pos.clone(),
-        y0 = c.yaw;
+        y0 = c.yaw,
+        at0 = c.p.y,
+        up = V();
       const follow = s.hook(() => {
         a.put(c.root.x, c.root.y, c.root.z, S.yaw(c.yaw));
         a.an.mode = 'sit';
@@ -122,7 +124,8 @@ export function barberLife(s: Dir, when: Day): BarberLife {
             from: S.at(0.62, 1.46, -3.55),
             to: S.at(0.42, 1.44, -3.42),
             look: V(c.p.x, c.p.y + 0.62, c.p.z),
-            track: () => V(c.p.x, c.p.y + 0.62, c.p.z),
+            /* it goes up with you */
+            track: () => up.setY(c.p.y - at0),
             fov: 40,
             dur: 14,
             dof: 0,

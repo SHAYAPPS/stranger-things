@@ -1,0 +1,175 @@
+// The Quarter Moon: eight machines, a claw, a pinball table, slush, a wall of names, and in the corner the thing it is called after.
+// Open to the street, with a curtain for a door. By day somebody can visit it. On the worst night of the year it is where they make a stand:
+// `w.obj.arc` (the eight cabinets and the breaker) and the marks `arcin arcback arcdoor arcmid` belong to that scene. Do not move them.
+import * as THREE from 'three';
+import type { World } from '../../../core/world';
+import { glow, mat } from '../../../gfx/materials';
+import { board } from '../../../kit/signs';
+import { PI, V } from '../../../core/util';
+import { FRONT as STREET, lit as after, type Lot, type Shop, type When } from '../shell';
+import { M, view } from '../common-b';
+import { machines, type Cab } from './cabs';
+import { claw, type Claw } from './claw';
+import { paper, view as fromOutside } from './paper';
+import { pinball, Reels, type Pinball } from './pinball';
+import { BACK, FRONT, H, room, type RoomObj } from './room';
+export { arcadeLife } from './life';
+/** everything a scene can get hold of, in `w.obj.arcade.obj` */
+export interface ArcadeObj extends RoomObj {
+  /** the same eight as in `w.obj.arc.cabs`, four on the left from the door on, four on the right */
+  cabs: Cab[];
+  breaker: THREE.Vector3;
+  claw: Claw;
+  pinball: Pinball;
+  live: THREE.Group;
+}
+const W = 11.6,
+  D = 13,
+  Y = 0.14;
+export function arcade(w: World, l: Lot, v: When) {
+  const z = STREET[l.side],
+    dark = after(v),
+    lit = v !== 'final',
+    P = paper(),
+    X = {} as ArcadeObj,
+    out = w.b;
+  out.push().t(l.x, Y, z);
+  /* ---- what is always there: brick, glass, the sign, something to stand on */
+  out.use(mat('brick'), '#b8a0b0');
+  for (const s of [1, -1]) {
+    out.box(s * (W / 2 - 0.15), -0.3, -D / 2, 0.3, H + 3.4, D);
+    out.solid(s * (W / 2 - 0.15), -1, -D / 2, 0.3, 8, D);
+  }
+  out.box(0, -0.3, -D + 0.15, W, H + 3.4, 0.3);
+  out.solid(0, -1, -D + 0.15, W, 8, 0.3);
+  out.box(0, H - 0.6, -0.3, W, 3.7, 0.6);
+  for (const s of [1, -1]) {
+    const m = s * (W / 4 + 0.6),
+      pw = W / 2 - 1.2;
+    out.box(m, -0.3, -0.3, pw, 1.0, 0.6);
+    out.solid(m, -0.3, -0.3, pw, 3.4, 0.6, { nocam: true });
+    out.box(s * 1.32, 0.7, -0.3, 0.24, 2.2, 0.6);
+    out.use(M.dark(), '#6a2a3a');
+    out.box(m, 0.7, -0.04, pw, 0.07, 0.1);
+    out.box(m, 2.82, -0.04, pw, 0.08, 0.1);
+    for (const q of [-0.5, 0, 0.5]) out.box(s * 3.62 + q * 4.3, 0.7, -0.04, 0.07, 2.16, 0.09);
+    out.use(mat('brick'), '#b8a0b0');
+  }
+  const cast = out.cast;
+  out.cast = false;
+  out.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.07, env: 1.4, key: 'arcglass' }), '#bcd0d0');
+  for (const s of [1, -1]) out.pic(s * (W / 4 + 0.72), 1.8, -0.02, W / 2 - 1.44, 2.1);
+  out.cast = cast;
+  out.use(mat('concrete'), '#8a8480');
+  out.box(0, -0.2, -0.3, W - 0.6, 0.208, 0.6);
+  out.solid(0, -1, -D / 2, W, 1.015, D);
+  out.use(M.matte(), '#1b1f45');
+  out.box(0, H, -D / 2, W, 0.15, D);
+  out.solid(0, H, -D / 2, W, 0.3, D);
+  board(out, 0, 4.0, 0.06, W * 0.9, 1.2, 'Quarter Moon', { bg: '#1c1838', fg: '#ffd05a', sub: 'arcade. snacks. no running', lit: dark ? 1.5 : 0.5 });
+  out.use(glow('#ffd05a', dark ? 4 : 0.6));
+  out.tube(
+    Array.from({ length: 15 }, (_, i) => {
+      const a = 0.9 + (i / 14) * 4.5;
+      return [-W * 0.36 + Math.cos(a) * 0.8, 5.8 + Math.sin(a) * 0.8, 0.1];
+    }),
+    (t) => 0.02 + 0.11 * Math.sin(t * PI),
+    7,
+  );
+  /* ---- the inside, in the same words as every other shop */
+  const p0 = out.world(0, 0, 0),
+    L = new THREE.Group();
+  L.position.copy(p0);
+  L.updateMatrixWorld();
+  const S = {
+    id: 'arcade',
+    W,
+    D,
+    H,
+    open: true,
+    lit,
+    obj: { live: L },
+    at: (x: number, y: number, zz: number) => V(p0.x + x, p0.y + y, p0.z + zz),
+    yaw: (k: number) => k,
+    mark(n: string, x: number, zz: number, k = 0) {
+      w.mark('arcade.' + n, p0.x + x, p0.z + zz, k, p0.y + 0.017);
+    },
+    light(x: number, y: number, zz: number, c: string, i: number, r: number, o: any = {}) {
+      const g = w.light(0, 0, 0, c, i, r, { tag: 'arcade', ...o });
+      g.p.copy(S.at(x, y, zz));
+      g.on = o.on ?? lit;
+      return g;
+    },
+    lock() {},
+  } as unknown as Shop;
+  w.obj.arcade = S;
+  S.room = w.room(0, -D / 2, dark ? 20 : 17, (b) => {
+    const keep = w.b;
+    w.b = b;
+    b.push();
+    try {
+      room(w, b, S, L, X, v);
+      const G = new THREE.Group();
+      L.add(G);
+      X.cabs = machines(w, b, P, G, { W, lit, power: lit, world: S.at, on: () => S.room.on });
+      /* the table that nudges, and the hand that means well */
+      const reels = new Reels(w),
+        g1 = new THREE.Group(),
+        g2 = new THREE.Group();
+      g1.position.set(3.1, 0.017, -1.28);
+      g1.rotation.y = -PI / 2;
+      g2.position.set(-2.95, 0.017, -1.2);
+      g2.rotation.y = PI / 2;
+      L.add(g1, g2);
+      L.updateMatrixWorld(true);
+      const l1: THREE.Object3D[] = [],
+        l2: THREE.Object3D[] = [];
+      b.push()
+        .t(3.1, 0.017, -1.28)
+        .ry(-PI / 2);
+      X.pinball = pinball(w, S, b, g1, reels, l1);
+      b.pop();
+      b.push()
+        .t(-2.95, 0.017, -1.2)
+        .ry(PI / 2);
+      X.claw = claw(b, g2, reels, -1, l2);
+      b.pop();
+      S.light(3.3, 1.9, -1.28, '#ffd08a', 4, 2.4, { pri: 0.8, mesh: l1 as any });
+      S.light(-2.85, 1.62, -1.2, '#fff0d8', 5, 2.4, { pri: 0.9, mesh: l2 as any });
+    } finally {
+      w.b = keep;
+    }
+    b.pop();
+  });
+  S.room.g.add(L);
+  /* from across the street the inside is one painted card */
+  const alt = new THREE.Group(),
+    c = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 2.9), M.matte());
+  c.position.copy(S.at(0, 1.45, -0.62));
+  alt.add(c);
+  w.scene.add(alt);
+  alt.visible = false;
+  S.room.alt = alt;
+  view(w, S, 'arcade', fromOutside, -0.62);
+  X.breaker = S.at(3.9, 1.4, BACK + 0.3);
+  X.live = L;
+  Object.assign(S.obj, X);
+  /* the names the night of the lanterns knows them by */
+  w.obj.arc = { cabs: X.cabs, breaker: X.breaker };
+  w.mark('arcin', l.x, z - 2.2, PI, Y)
+    .mark('arcback', l.x, z - 9.8, PI, Y)
+    .mark('arcdoor', l.x, z + 2, PI, Y)
+    .mark('arcmid', l.x, z - 6, 0, Y);
+  X.cabs.forEach((_, i) => S.mark('cab' + (i + 1), i < 4 ? -4 : 4, -2.4 - (i % 4) * 2.5, i < 4 ? -PI / 2 : PI / 2));
+  S.mark('c', -1.95, -1.2, -PI / 2);
+  S.mark('pinball', 1.92, -1.28, PI / 2);
+  S.mark('in', 0, -1.6, PI);
+  S.mark('door', 1.9, 0.5, 0);
+  S.mark('window', 3.6, 1.1, PI);
+  /* on that night nobody comes in from outside to indoors: the camera, the air and the footsteps stay as they are in the street */
+  if (v !== 'fest' && v !== 'final')
+    S.zone = w.zone('arcade', [l.x - W / 2, z - D, l.x + W / 2, z + FRONT + 0.1], { interior: true, amb: 'arcade', surf: 'carpet', exposure: 1.06 });
+  P.wake(w, S.at(0, 1.5, 0));
+  out.pop();
+  return S;
+}

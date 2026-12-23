@@ -533,7 +533,7 @@ export const DOOR: Record<Day, string[]> = {
   sat: ['The train is better.', 'Come and see.'],
 };
 export const paper = () =>
-  sheet('hobby', 1424, 1500, () => {
+  sheet('hobby', 1424, 2048, () => {
     const L: Cell[] = [];
     for (const k of KITS) L.push(['kit ' + k.id, 216, 144, lid(k)]);
     for (const q of [...NORTH, ...SOUTH]) L.push(['lot ' + q.id, 104, 96, front(q)]);

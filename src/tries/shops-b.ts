@@ -10,8 +10,9 @@ import type { Shop } from '../levels/shops/shell';
 import { reelLife } from '../levels/shops/reel';
 import { hobbyLife } from '../levels/shops/hobby';
 import { barberLife } from '../levels/shops/barber';
+import { arcadeLife } from '../levels/shops/arcade';
 const q = new URLSearchParams(location.search);
-const LIFE: Record<string, (s: Dir, when: Day) => { off(): void }> = { reel: reelLife, hobby: hobbyLife, barber: barberLife };
+const LIFE: Record<string, (s: Dir, when: Day) => { off(): void }> = { reel: reelLife, hobby: hobbyLife, barber: barberLife, arcade: arcadeLife };
 const ready = () => ((window as any).__tryReady = true);
 const enter = (id: string) => async (s: Dir) => {
   const day = (q.get('day') || 'mon') as Day;
@@ -61,4 +62,5 @@ async function shopsb(s: Dir) {
   console.warn('LAB touched ' + n + ' things');
   ready();
 }
-export const tries = { reel: enter('reel'), hobby: enter('hobby'), barber: enter('barber'), shopsb };
+/* ?try=arcade are the machines themselves (tries/arcade.ts); the room around them goes by its own name */
+export const tries = { reel: enter('reel'), hobby: enter('hobby'), barber: enter('barber'), quartermoon: enter('arcade'), shopsb };

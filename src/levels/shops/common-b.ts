@@ -29,33 +29,43 @@ export class Sheet {
   private spot = new Map<string, { x: number; y: number; w: number; h: number; f: Pt }>();
   private todo: string[] = [];
   private asleep = true;
+  readonly H: number;
+  /** W pixels wide and as high as it turns out to be, but no higher than `max` */
   constructor(
     readonly key: string,
     readonly W: number,
-    readonly H: number,
+    max: number,
     cells: Cell[],
     rough = 0.82,
   ) {
-    const [c, g] = canvas(W, H);
+    /* the tallest first, each as low as it will go, beside and on top of the others */
+    const P = 3,
+      top: [x: number, y: number, w: number][] = [[0, 0, W]];
+    let used = 0;
+    for (const [n, w, h, f] of [...cells].sort((a, b) => b[2] - a[2] || b[1] - a[1])) {
+      const ww = w + P * 2;
+      let X = 0,
+        Y = Infinity;
+      for (let i = 0; i < top.length && top[i][0] + ww <= W; i++) {
+        let y = 0;
+        for (let k = i; k < top.length && top[k][0] < top[i][0] + ww; k++) y = Math.max(y, top[k][1]);
+        if (y < Y) ((Y = y), (X = top[i][0]));
+      }
+      const rest = top.flatMap(([a, y, b]): [number, number, number][] => [
+        ...(a < X ? [[a, y, Math.min(b, X - a)] as [number, number, number]] : []),
+        ...(a + b > X + ww ? [[Math.max(a, X + ww), y, Math.min(b, a + b - X - ww)] as [number, number, number]] : []),
+      ]);
+      top.splice(0, top.length, ...[...rest, [X, Y + h + P * 2, ww] as [number, number, number]].sort((a, b) => a[0] - b[0]));
+      used = Math.max(used, Y + h + P * 2);
+      this.spot.set(n, { x: X + P, y: Y + P, w, h, f });
+      this.todo.push(n);
+    }
+    this.H = Math.ceil(used / 4) * 4;
+    if (!(this.H <= max)) console.error(`sheet ${key}: ${this.H} high, ${max} is the limit`);
+    const [c, g] = canvas(W, this.H);
     this.g = g;
     g.fillStyle = '#b9ac90';
-    g.fillRect(0, 0, W, H);
-    const P = 3;
-    let x = P,
-      y = P,
-      row = 0;
-    for (const [n, w, h, f] of [...cells].sort((a, b) => b[2] - a[2] || b[1] - a[1])) {
-      if (x + w + P > W) {
-        x = P;
-        y += row + P * 2;
-        row = 0;
-      }
-      if (y + h + P > H || x + w + P > W) console.error(`sheet ${key}: no room for ${n}`);
-      this.spot.set(n, { x, y, w, h, f });
-      this.todo.push(n);
-      x += w + P * 2;
-      row = Math.max(row, h);
-    }
+    g.fillRect(0, 0, W, this.H);
     this.tex = canvasTex(c);
     this.m = mat(null, { map: this.tex, rough, key: 'sheet ' + key });
   }

@@ -509,7 +509,7 @@ export const wireless = (d: Day): Pt =>
     ? card(['Leave it on.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true })
     : card(['Off before the ninth,', 'please. T. R.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true });
 export const paper = () =>
-  sheet('barber', 1024, 1024, () => {
+  sheet('barber', 1024, 2048, () => {
     const L: Cell[] = [
       ['prices', 260, 320, prices],
       ['cal', 200, 290, calendar('mon')],

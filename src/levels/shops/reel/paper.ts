@@ -120,7 +120,7 @@ const photo = (g: G, w: number, h: number) => {
 };
 const poster = (w: number, h: number, id: string): Cell => ['big ' + id, w, h, cover(id)];
 export const paper = () =>
-  sheet('reel', 1424, 1800, () => [
+  sheet('reel', 1424, 2048, () => [
     ...IDS.map((id): Cell => [id, 112, 168, cover(id)]),
     ...(Object.keys(SHELVES) as ShelfId[]).map((k): Cell => ['sign ' + k, 300, 54, strip(SHELVES[k], ...SIGN[k])]),
     ...[0, 1, 2, 3].map((i): Cell => ['spines' + i, 378, 99, spines(i)]),

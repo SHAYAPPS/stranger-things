@@ -283,7 +283,6 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
     });
   const Q = { eye: V(), far: V(), lamp: V(), p: S.at(x, Y + 0.12, z), boy: S.at(...bench) } as Street;
   G.updateMatrixWorld(true);
-  S.room.g.updateMatrixWorld(true);
   const wd = (X: number, y: number, Z: number) => {
     const [a, c] = g(X, Z);
     return S.at(x + Math.cos(yaw) * a + Math.sin(yaw) * c, Y + y, z - Math.sin(yaw) * a + Math.cos(yaw) * c);

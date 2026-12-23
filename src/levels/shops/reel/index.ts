@@ -264,8 +264,25 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
     P.pic(b, 'big ' + id, 0, 0, 0.0135, 0.47);
     b.pop();
   });
-  b.push().t(0.05, 2.5, BZ + 0.02);
-  P.pic(b, 'week', 0, 0, 0.004, 0.56);
+  /* the paint ran out here, and the can has been standing on the shelf since */
+  b.push()
+    .t(1.98, 2.36, BZ + 0.012)
+    .rz(-0.05);
+  P.pic(b, 'week', 0, 0, 0.004, 0.52);
+  b.pop();
+  b.use(M.chrome(), '#a8aaa6');
+  b.cyl(1.86, 1.72, BZ + 0.15, 0.085, 0.085, 0.19, 16);
+  b.use(M.dark(), '#1a6a5c');
+  b.cyl(1.86, 1.91, BZ + 0.15, 0.088, 0.088, 0.012, 16);
+  b.box(1.9, 1.76, BZ + 0.232, 0.05, 0.15, 0.006, { r: 0.003 });
+  b.box(1.83, 1.82, BZ + 0.233, 0.022, 0.09, 0.006, { r: 0.003 });
+  b.use(M.wood(), '#c89a5a');
+  b.push()
+    .t(1.84, 1.93, BZ + 0.15)
+    .ry(0.5);
+  b.box(0.05, 0, 0, 0.16, 0.012, 0.03, { r: 0.005 });
+  b.use(M.dark(), '#164a42');
+  b.box(-0.08, 0, 0, 0.09, 0.014, 0.05, { r: 0.004 });
   b.pop();
   /* two loudspeakers. The left one hums */
   for (const s of [-1, 1]) {
