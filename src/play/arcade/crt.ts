@@ -114,6 +114,9 @@ export class Tube {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
       console.warn('tube', gl.getProgramInfoLog(p));
+      /* a canvas belongs to whoever has drawn on it first: the plain way needs a new one */
+      this.el = document.createElement('canvas');
+      this.style();
       return;
     }
     gl.useProgram(p);

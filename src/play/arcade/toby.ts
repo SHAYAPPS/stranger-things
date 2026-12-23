@@ -33,6 +33,7 @@ const SAYS: Record<string, Record<string, string[]>> = {
     fish: ["Got him. Loons don't chew. It just goes in.", '', "That's three. He's getting heavy."],
     scare: ['They heard you. You have to be *less.*'],
     late: ['Red! Red means you should have gone up already!'],
+    feather: ['One second left. I counted. It was less than one.'],
     stare: ["Something's looking at us. Don't look back at it."],
     hook: ["That was somebody's hook. Now they think they caught a loon."],
     bank: ["Now he's breathing. I'm breathing too."],

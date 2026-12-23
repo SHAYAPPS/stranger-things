@@ -228,6 +228,14 @@ export class Screen {
         if (BAYER[(v & 3) * 4 + (u & 3)] < k * 16) this.dot(x + i, y + j, c);
       }
   }
+  /** dark all around a hole, `r` wide; `soft` further out there is nothing left */
+  hole(x: number, y: number, r: number, soft: number, c: number) {
+    const k = 16 / ((r + soft) ** 2 - r * r);
+    for (let v = this.y0; v < this.y1; v++) {
+      const e = (v - y - this.oy) ** 2 - r * r;
+      for (let u = this.x0; u < this.x1; u++) if (BAYER[(v & 3) * 4 + (u & 3)] < (e + (u - x - this.ox) ** 2) * k) this.px[v * this.W + u] = c;
+    }
+  }
   box(x: number, y: number, w: number, h: number, c: number) {
     this.rect(x, y, w, 1, c);
     this.rect(x, y + h - 1, w, 1, c);

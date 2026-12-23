@@ -170,9 +170,9 @@ f.f..
 .f...`);
 const FISH = [
   { s: SMELT[0], n: [5, 7], pt: 10, d: [48, 150], sp: 0.34, name: 'SMELT' },
-  { s: PERCH, n: [3, 5], pt: 30, d: [150, 290], sp: 0.28, name: 'PERCH' },
-  { s: WALLEYE, n: [2, 3], pt: 80, d: [290, 450], sp: 0.24, name: 'WALLEYE' },
-  { s: POUT, n: [2, 2], pt: 200, d: [480, 560], sp: 0.16, name: 'EELPOUT' },
+  { s: PERCH, n: [3, 5], pt: 40, d: [150, 290], sp: 0.28, name: 'PERCH' },
+  { s: WALLEYE, n: [2, 3], pt: 120, d: [290, 450], sp: 0.24, name: 'WALLEYE' },
+  { s: POUT, n: [2, 2], pt: 250, d: [480, 560], sp: 0.16, name: 'EELPOUT' },
 ];
 interface School {
   k: number;
@@ -206,11 +206,15 @@ interface Pike {
 const press = (d: number) => 1 + Math.max(0, d) / 260;
 /** how fast it carries you, up is minus */
 const lift = (air: number, d: number) => clamp((0.55 - air / press(d)) * 3, -1.5, 1.35);
-const PADDLE = 1.62,
+/** with this much air you hang still, down there: neither up nor down */
+const level = (d: number) => 0.55 * press(d);
+const PADDLE = 1.86,
   BREATH = 1 / (60 * 60),
   WORK = 1 / (60 * 42),
   /** breathing out: two seconds for all of it */
-  OUT = 1 / 110;
+  OUT = 1 / 110,
+  /** and when there is nothing left, this is how long you can go on anyway */
+  LAST = 84;
 /** with how little air one can still get up from here, swimming for dear life. For the red mark on the gauge */
 const NEED = (() => {
   const l: number[] = [];
@@ -240,6 +244,43 @@ export const need = (d: number) => {
     i = Math.floor(k);
   return lerp(NEED[i], NEED[i + 1], k - i);
 };
+/** how somebody who knows the lake gets down to `y`: breathe out for so long, swim down for so long, and be quiet for the rest of the way.
+ * Swimming costs next to no air and everybody hears it. Breathing out costs all you have, and nobody does */
+interface Way {
+  out: number;
+  swim: number;
+  /** when you are there, and with how much air */
+  t: number;
+  air: number;
+}
+const WAYS: (Way | null)[] = [];
+function way(y: number): Way | null {
+  const i = Math.round(y / 12);
+  if (WAYS[i] !== undefined) return WAYS[i];
+  let best: Way | null = null,
+    most = 0;
+  for (const out of [4, 12, 20, 30, 40, 52])
+    for (const swim of [0, 30, 60, 90, 130, 180]) {
+      let air = 1,
+        d = 8,
+        v = 1.8,
+        t = 0;
+      while (d < i * 12 && t++ < 600) {
+        const a = t <= out,
+          go = !a && t <= out + swim && d < i * 12 - 64;
+        air -= BREATH + (a ? OUT : 0) + (go ? WORK : 0);
+        v += (lift(air, d) + (a ? 1.05 : 0) + (go ? PADDLE : 0) - v) * 0.045;
+        d += v;
+        if (v < 0.12) t = 999;
+      }
+      const spare = air - need(d) - 0.07;
+      if (t > 600 || spare < 0) continue;
+      /* whoever arrives slowly gets more than one */
+      const worth = Math.min(0.25, spare + 0.12) / (t + d * 1.1 + 90) / (0.5 + Math.abs(v));
+      if (worth > most) ((most = worth), (best = { out, swim, t, air }));
+    }
+  return (WAYS[i] = best);
+}
 /** the bottom, by how far along */
 const BED = (x: number) => {
   const k = Math.abs(x - LW / 2) / (LW / 2);
@@ -272,12 +313,13 @@ export class LoonDive extends Game {
   /** eaten since the thaw. All of it has to be carried south */
   belly = 0;
   bellyPt = 0;
-  days = 0;
   ice: [number, number] = [0, LW];
   crack = 0;
   rung = false;
   bellT = 0;
   bellAir = 0;
+  /** how long there has been nothing left to breathe */
+  last = 0;
   /** how far you have run along the top without stopping */
   run = 0;
   tumble = 0;
@@ -306,7 +348,7 @@ export class LoonDive extends Game {
     const n = this.n,
       r = this.r;
     for (let i = 0; i < Math.min(4, 1 + n); i++) {
-      const y = [250, 372, 182, 470][i] + r.i(-16, 16),
+      const y = [250, 372, 176, 128][i] + r.i(-12, 12),
         l = i % 2 === 0;
       let x = l ? 30 : LW - 30;
       while (BED(x) < y + 14) x += l ? 6 : -6;
@@ -315,8 +357,8 @@ export class LoonDive extends Game {
     for (let i = 0; i < Math.min(3, n); i++) this.hooks.push({ x: r.i(110, LW - 110), y: r.i(110, 220 + 60 * i), t: r.i(0, 200), got: false });
     this.back();
     this.cx = this.x - W / 2;
-    /* the first ones are right under you */
-    this.school(0, LW / 2 + 10, 62);
+    /* the first ones are right under you. After that they have heard of you */
+    this.school(0, LW / 2 + 10, 62 + Math.min(70, this.n * 22));
     this.schools[0].vx = 0.08;
     this.school(1, LW / 2 + this.r.s() * 60, 168);
     this.fx('year');
@@ -333,6 +375,7 @@ export class LoonDive extends Game {
     this.bag = [];
     this.run = 0;
     this.deep = 0;
+    this.last = 0;
     this.warned = false;
     this.bellAir = 1;
     this.lampBend = 0;
@@ -340,7 +383,7 @@ export class LoonDive extends Game {
   private school(k: number, x?: number, y?: number) {
     const F = FISH[k],
       r = this.r,
-      Y = y ?? r.i(F.d[0], F.d[1]);
+      Y = y ?? r.i(F.d[0] + (k ? 0 : Math.min(50, this.n * 16)), F.d[1]);
     let X = x ?? 0;
     if (x === undefined) {
       const l = r() < 0.5;
@@ -405,7 +448,7 @@ export class LoonDive extends Game {
     this.beasts();
     if (this.phase !== 'lake') return;
     // the ice
-    const cold = (2.3 + 0.35 * this.n) / 60,
+    const cold = (3.2 + 0.95 * this.n) / 60,
       c = this.crack > 0 ? (this.crack--, 0.55) : -cold / 2;
     this.ice[0] = Math.max(20, this.ice[0] - c);
     this.ice[1] = Math.min(LW - 20, this.ice[1] + c);
@@ -466,17 +509,19 @@ export class LoonDive extends Game {
       this.y = 8;
       this.vy = 1.8;
       this.deep = 0;
-      this.days++;
       this.run = 0;
       this.fx('dive');
       for (let i = 0; i < 5; i++) this.bubbles.push({ x: this.x + this.r.i(-6, 6), y: 12, r: this.r.i(0, 1) });
     }
   }
   private under(p: Pad) {
-    const l = Math.hypot(p.x, p.y),
-      go = l > 0.3;
+    /* a stick in its corner is both ways at once. Who steers for the hole must not stop rising */
+    const full = (v: number) => (Math.abs(v) < 0.28 ? 0 : clamp(v * 1.45, -1, 1)),
+      px = full(p.x),
+      py = full(p.y),
+      go = !!(px || py);
     this.air -= BREATH;
-    if (p.a) {
+    if (p.a && this.air > 0) {
       this.air -= OUT;
       if (this.t % 4 === 0) this.bubbles.push({ x: this.x + this.dir * 9, y: this.y, r: this.r.i(0, 2) });
       if (this.t % 9 === 0) this.fx('bubble', 1.3 - this.air * 0.5 - this.y / 1600, 0.5);
@@ -484,16 +529,15 @@ export class LoonDive extends Game {
     if (go) {
       this.air -= WORK;
       this.noise = Math.min(1, this.noise + 0.05);
-      if (Math.abs(p.x) > 0.3) this.dir = Math.sign(p.x);
+      if (px) this.dir = Math.sign(px);
       if (this.t % 17 === 0) {
         this.rings.push({ x: this.x, y: this.y, r: 6 });
         this.fx('paddle', 1 - this.y / 1400, 0.35);
       }
     } else this.noise = Math.max(0, this.noise - 0.034);
-    const px = go ? p.x / Math.max(1, l) : 0,
-      py = go ? p.y / Math.max(1, l) : 0;
     this.vx += (px * 1.3 - this.vx) * (go ? 0.055 : 0.02);
-    this.vy += (lift(this.air, this.y) + py * PADDLE + (p.a ? 1.05 : 0) - this.vy) * 0.045;
+    this.air = Math.max(0, this.air);
+    this.vy += (lift(this.air, this.y) + py * PADDLE + (p.a && this.air > 0 ? 1.05 : 0) - this.vy) * 0.045;
     this.x = clamp(this.x + this.vx, 12, LW - 12);
     this.y += this.vy;
     this.deep = Math.max(this.deep, this.y);
@@ -511,7 +555,7 @@ export class LoonDive extends Game {
         this.ev('late');
       }
     }
-    if (this.air < 0.22 && this.t % 34 === 0) this.fx('heart', 1, 0.9);
+    if (this.air < 0.22 && this.t % (this.last ? 16 : 34) === 0) this.fx('heart', this.last ? 1.2 : 1, 0.9);
     // the bell
     if (this.bellT > 0) this.bellT--;
     if (Math.abs(this.x - BELL.x) < 9 && Math.abs(this.y - (BELL.y + 10)) < 9 && this.bellAir > 0) {
@@ -530,7 +574,9 @@ export class LoonDive extends Game {
     const dl = Math.hypot(this.x - LAMP.x, this.y - LAMP.y - 6);
     this.lampBend = clamp(this.lampBend + (dl < 62 ? 0.03 : -0.03));
     if (dl < 40 && this.lampBend > 0.7) return this.lose('lamp', 'NOTHING SWAM NEAR IT');
-    if (this.air <= 0) return this.lose('air', 'OUT OF BREATH');
+    /* one second more than there is */
+    if (this.air > 0) this.last = 0;
+    else if (++this.last > LAST) return this.lose('air', 'OUT OF BREATH');
     // up
     if (this.y < 7 && this.vy <= 0) {
       if (this.x > this.ice[0] + 5 && this.x < this.ice[1] - 5) this.surface();
@@ -547,7 +593,13 @@ export class LoonDive extends Game {
     this.vy = 0;
     this.warned = false;
     this.bellAir = 1;
-    this.fx('surface');
+    this.fx(this.last ? 'gasp' : 'surface');
+    if (this.last) {
+      this.add(50);
+      this.pop('BY A FEATHER', this.x, -44, 7, 80);
+      this.ev('feather');
+    }
+    this.last = 0;
     if (this.bag.length) {
       const n = this.bag.length,
         sum = this.bag.reduce((a, b) => a + b, 0) * n;
@@ -613,7 +665,8 @@ export class LoonDive extends Game {
   // ---- everybody else
   private fishes() {
     const r = this.r,
-      want = [2, 2, 2, 1];
+      /* the ones that live at the very bottom come one at a time, and seldom */
+      want = [2, 2, 2, this.pt % 1200 < 180 ? 1 : 0];
     if (this.pt % 90 === 0)
       for (let k = 0; k < 4; k++)
         if (this.schools.filter((s) => s.k === k).length < want[k]) {
@@ -629,18 +682,21 @@ export class LoonDive extends Game {
         this.fx('scare', 1.2 - s.k * 0.15, 0.4);
         this.ev('scare');
       }
+      let go = s.vx;
       if (s.fear > 0) {
         s.fear--;
         const a = Math.sign(s.x - this.x) || 1;
-        s.x += a * 1.5 * Math.min(1, s.fear / 60);
+        go = a * 1.5 * Math.min(1, s.fear / 60);
         s.y += Math.sign(s.y - this.y) * 0.25;
         s.vx = a * F.sp;
-      } else s.x += s.vx;
-      s.y = clamp(s.y, F.d[0] - 14, F.d[1] + 20);
-      if (s.x < 24 || s.x > LW - 24 || BED(s.x + Math.sign(s.vx) * 20) < s.y + 14) {
-        s.vx = Math.sign(LW / 2 - s.x) * F.sp;
-        s.x += s.vx * 2;
       }
+      s.y = clamp(s.y, F.d[0] - 14, F.d[1] + 20);
+      /* at the bank there is no more lake: that is where you can corner them */
+      const out = Math.sign(s.x - LW / 2);
+      if (go * out > 0 && (Math.abs(s.x + go - LW / 2) > LW / 2 - 26 || BED(s.x + out * 20) < s.y + 14)) {
+        s.vx = -out * F.sp;
+        s.fear = 0;
+      } else s.x += go;
       if (s.k === 3 && s.x < 170) s.vx = F.sp;
       for (const f of s.f) {
         const tx = s.x + f.ox * (s.fear > 0 ? 1.5 : 1) * (s.vx > 0 ? 1 : -1) + Math.sin(this.t * 0.03 + f.ph) * 3,
@@ -778,6 +834,11 @@ export class LoonDive extends Game {
     this.drawBits();
     if (this.phase === 'gone' && this.why === 'pike') this.pops = [];
     this.drawPops();
+    /* the last second: it gets dark, and all there is left is you and the way up */
+    if (this.last && this.phase === 'lake') {
+      const k = this.last / LAST;
+      s.hole(this.x, this.y - 12, 118 - 96 * k, 96 - 40 * k, 0);
+    }
     if (this.bag.length && this.phase === 'lake') s.tiny(`${this.bag.length} IN ONE BREATH`, this.x, this.y - 20, 10, { mid: true });
     s.ox = s.oy = 0;
     this.front();
@@ -906,6 +967,11 @@ export class LoonDive extends Game {
       const n = y + h - Math.round(h * need(this.y));
       s.rect(x - 1, n, 9, 1, 8);
       s.poly([x + 8, n + 0.5, x + 14, n - 3, x + 14, n + 4], 8);
+      /* and the one where you hang still */
+      const v = y + h - Math.round(h * Math.min(1, level(this.y))),
+        still = Math.abs(this.air - level(this.y)) < 0.05;
+      s.rect(x + 1, v, 5, 1, 7);
+      s.poly([x + 8, v + 0.5, x + 12, v - 2, x + 12, v + 3], still && this.t & 4 ? 10 : 7);
     }
     s.tiny('AIR', x - 1, y + h + 5, 6);
     /* what is in the belly, and how much of it there has to be */
@@ -917,7 +983,7 @@ export class LoonDive extends Game {
       });
     }
     s.tiny(`${Math.round(this.y / 4)} FT`, 5, H - 10, 5);
-    const day = 20 + this.n * 3 + Math.floor((this.pt / 60) * 0.55) + this.days * 0;
+    const day = 20 + this.n * 3 + Math.floor((this.pt / 60) * 0.55);
     s.tiny(day > 31 ? `NOV ${day - 31}` : `OCT ${day}`, W - 4, H - 10, 5, { end: true });
     if (this.phase === 'lake' && this.pt < 150 && (this.pt < 110 || this.pt & 4)) {
       s.text(this.n ? 'AND ANOTHER YEAR' : 'OCTOBER', W / 2, 158, 7, { mid: true, sh: 0 });
@@ -993,13 +1059,15 @@ export class LoonDive extends Game {
   }
   // ---- somebody else at the stick
   private aim: School | null = null;
+  private how: Way | null = null;
   private stage: 'wait' | 'sink' | 'rise' | 'edge' | 'run' = 'wait';
   private wait = 0;
-  private taps = 0;
+  private since = 0;
   private plan = pad();
   think(k: number): Pad {
+    this.since++;
     if (this.wait-- > 0) return this.plan;
-    this.wait = Math.round(12 - 9 * k + this.r() * 5);
+    this.wait = Math.round(11 - 8 * k + this.r() * 4);
     return (this.plan = this.decide(k));
   }
   private decide(k: number): Pad {
@@ -1021,39 +1089,77 @@ export class LoonDive extends Game {
         if (spare < 0 && this.run < 10) this.stage = 'wait';
         else return pad(this.run > 6 ? this.dir : Math.sign(mid - this.x), 0);
       }
-      if (this.air < 0.62 + 0.36 * k) return pad();
-      const most = k < 0.2 ? 0 : k < 0.7 ? 1 : 2,
-        worth = (q: School) =>
-          FISH[q.k].pt * q.f.length * q.f.length * (1 - Math.abs(q.x - this.x) / 420) * (inside(q.x, -30) ? 1 : 0.1) * (q.fear > 0 ? 0.3 : 1);
+      if (this.air < (k < 0.45 ? 0.62 + 0.2 * k : 0.98)) return pad();
+      /* somebody new looks at what is right under him. Then he looks further down */
+      const most = k < 0.3 ? 0 : k < 0.7 ? 1 : 3,
+        worth = (q: School) => {
+          const w = way(q.y);
+          if (!w) return 0;
+          /* how many of them you will get, if you are honest */
+          const n = Math.min(q.f.length, [2.1, 1.2, 1, 1.2][q.k] + [1.5, 1.1, 0.8, 0.8][q.k] * k),
+            risk = this.pikes.some((e) => Math.hypot(e.hx - q.x, e.hy - q.y) < 120) ? 0.5 - 0.48 * k : 1;
+          return (
+            (FISH[q.k].pt * n * n * risk * (q.fear > 0 ? 0.3 : 1) * (inside(q.x, -30) ? 1 : 0.1)) /
+            (w.t + q.y * 1.1 + Math.abs(q.x - this.x) * 0.9 + 120)
+          );
+        };
       if (!this.aim || !this.schools.includes(this.aim) || this.pt % 90 < 12)
-        this.aim = this.schools.filter((q) => q.k <= most).sort((a, b) => worth(b) - worth(a))[0] || null;
+        this.aim = this.schools.filter((q) => q.k <= most && way(q.y)).sort((a, b) => worth(b) - worth(a))[0] || null;
       if (!this.aim) return pad();
+      this.how = k < 0.45 && this.aim.y < 165 ? { out: 46, swim: 0, t: this.aim.y / 0.8, air: 0.5 } : way(this.aim.y)!;
       /* where they will be by the time you are down there */
-      const x = this.aim.x + this.aim.vx * this.aim.y * 1.25 * k,
+      const there = this.aim.x + this.aim.vx * this.how.t * Math.min(1, k * 2),
+        /* from the side, so that you glide through all of them and not past one */
+        off = k > 0.3 && this.how.swim > 20 ? 46 * (there > LW / 2 ? -1 : 1) : 0,
+        x = clamp(there + off, 30, LW - 30),
         dx = x - this.x;
       if (Math.abs(dx) > 9 && inside(this.x + Math.sign(dx) * 12)) return pad(Math.sign(dx), 0);
       this.stage = 'sink';
+      this.since = 0;
       return pad(0, 0, true);
     }
+    const q = this.aim,
+      w = this.how,
+      /* how sure you want to be of getting home */
+      safe = this.air - need(this.y) - (0.035 + 0.045 * k + (this.r() - 0.8) * (1 - k) * 0.22);
+    /* here it comes, and it cannot turn: out of the way, across its nose */
+    const e = this.pikes.find((e) => e.st === 'strike' && e.vx * (this.x - e.x) + e.vy * (this.y - e.y) > 0);
+    if (e && k > 0.4) {
+      const l = Math.hypot(e.vx, e.vy) || 1,
+        c = (e.vx * (this.y - e.y) - e.vy * (this.x - e.x)) / l,
+        d = c > 4 ? 1 : c < -4 ? -1 : e.vx > 0 ? -1 : 1;
+      return pad((-e.vy / l) * d, (e.vx / l) * d);
+    }
     /* it is listening. Not a move */
-    if (k > 0.35 && this.pikes.some((q) => q.st === 'stare') && this.air > need(this.y) + 0.02) return pad();
-    const a = this.aim,
-      margin = 0.04 + 0.05 * k + (this.r() - 0.75) * (1 - k) * 0.4;
-    if (this.air < need(this.y) + margin || !a || !a.f.length || this.y > a.y + 26) this.stage = 'rise';
+    if (k > 0.25 && safe > -0.02 && this.pikes.some((e) => e.st === 'stare' && Math.hypot(e.x - this.x, e.y - this.y) < 134)) return pad();
+    if (safe < 0 || !q || !w || !q.f.length || this.y > q.y + 12 + 16 * k) this.stage = 'rise';
     if (this.stage === 'rise') {
       const dx = mid - this.x,
-        side = Math.abs(dx) > this.open / 2 - 24 ? Math.sign(dx) : 0;
+        side = Math.abs(dx) > Math.max(9, this.open / 2 - 24) ? Math.sign(dx) : 0;
       /* going up by itself: no need to tell everybody */
       if (this.vy < -1 && !side && k > 0.3) return pad();
       return pad(side * 0.8, -1);
     }
-    const dy = a!.y - this.y,
-      dx = a!.x + a!.vx * Math.max(0, dy) * 1.2 - this.x,
-      deep = a!.y > 290,
-      loud = Math.hypot(dx, dy) > 60;
-    if (deep && this.y < 100) return this.air > 0.85 ? pad(0, 0, true) : pad(0, 1);
-    if (!deep && this.air > (a!.y < 110 ? 0.6 : 0.53)) return pad(0, 0, true);
-    if (Math.abs(dx) > 8 && (loud || Math.abs(dx) < 40) && ++this.taps % (loud ? 1 : 3) === 0) return pad(Math.sign(dx), 0);
+    const dy = q!.y - this.y,
+      dx = q!.x + (q!.vx * Math.max(0, dy)) / Math.max(0.6, this.vy) - this.x,
+      far = Math.hypot(dx, dy) > 66;
+    if (this.since < w!.out) return pad(0, 0, true);
+    if (far && this.since < w!.out + w!.swim) return pad(Math.abs(dx) > 14 ? Math.sign(dx) * 0.7 : 0, 1);
+    if (k > 0.45 && !far) {
+      /* among them: hang still, and go from one to the next with single strokes */
+      const f = q!.f.reduce((a, b) => (Math.hypot(b.x - this.x, b.y - this.y) < Math.hypot(a.x - this.x, a.y - this.y) ? b : a)),
+        fx = f.x - this.x - this.dir * 5,
+        want = clamp((f.y - this.y) * 0.05, -0.6, 0.8);
+      this.wait = 4;
+      if (this.vy < want - 0.35 && safe > 0.06) return pad(0, 0, true);
+      if (this.noise > 0.1) return pad();
+      if (this.vy > want + 0.4) return pad(Math.abs(fx) > 8 ? Math.sign(fx) : 0, -1);
+      return pad(Math.abs(fx) > 7 && Math.abs(this.vx) < 0.5 ? Math.sign(fx) : 0, 0);
+    }
+    /* it does not go down any more: breathe out a little */
+    if (this.vy < 0.35 && this.air > 0.3) return pad(0, 0, true);
+    /* a touch to the side, and only when it is quiet again after the last one */
+    if (Math.abs(dx) > 8 && (far || this.noise < 0.12)) return pad(Math.sign(dx), 0);
     return pad();
   }
 }
@@ -1233,9 +1339,9 @@ export const LOONLAKE: Cart = {
   card: [
     'Breathe out to sink. It is all the air you have.',
     'Fish hear you swim. They do not hear you sink.',
-    'Turn back before your air is down to the red mark.',
+    'Level with the white mark you hang still.',
+    'Turn back before your air is down to the red one.',
     'Leave the lake before the ice closes.',
-    'Run along the water to take off.',
   ],
   page: ['SHE DREAMS ABOUT A TOWN', 'WITH WATER ON IT.'],
   title: (s, t) => {
