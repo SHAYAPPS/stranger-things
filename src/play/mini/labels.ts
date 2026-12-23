@@ -148,6 +148,8 @@ export class Labels extends Bench<LabelsOut> {
     this.glad = this.list.map(() => 0);
     this.right = this.list.map(() => false);
     this.cursor = false;
+    /* the hand begins where the glass wants to be pushed, and leaves the girl in it alone */
+    [this.cx, this.cy] = t ? [398, 366] : [846, 322];
     this.help0();
   }
   private crook(c: number) {
