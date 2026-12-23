@@ -175,6 +175,7 @@
   letter-spacing: 0.015em;
   color: #cbb083;
   margin: 1.5em 0 0 0.2em;
+  max-width: 84vw;
   opacity: 0;
 }
 .sea-name.low .bk {
@@ -953,6 +954,23 @@
 }
 .sea .lb .mi {
   margin: 0 0 0 0.9em;
+}
+/* "The Hour That Happens Twice" is longer than a phone is wide */
+@media (max-aspect-ratio: 1/1) {
+  .sea .lb {
+    font-size: clamp(14px, 4.7vw, 28px);
+  }
+  .sea-next .lb {
+    display: grid;
+    grid-template: 't t' auto 'n m' auto / auto 1fr;
+    row-gap: 0.12em;
+  }
+  .sea-next .lb span {
+    grid-area: t;
+  }
+  .sea .lb .mi {
+    margin: 0;
+  }
 }
 .sea-next .lb {
   animation: sea-in 0.3s 0.15s both;

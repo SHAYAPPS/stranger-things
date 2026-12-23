@@ -217,7 +217,7 @@ export function fitCard(el: HTMLElement) {
     H = innerHeight,
     tall = W < H * 0.86,
     low = !tall && H < 560,
-    [w, k0, x, y] = tall ? [500, 980, 0.95, 0.95] : low ? [940, 452, 0.95, 0.93] : [960, 600, 0.92, 0.88],
+    [w, k0, x, y] = tall ? [500, 1000, 0.95, 0.95] : low ? [940, 452, 0.95, 0.93] : [960, 600, 0.92, 0.88],
     most = (W * x) / w,
     u = Math.max(Math.min(most, (H * y) / k0), tall ? Math.min(most, 0.74) : 0),
     k = tall ? clamp((H * y) / u, k0, 1080) : k0;

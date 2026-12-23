@@ -90,7 +90,7 @@ export async function pages(
       'div',
       { class: 'sea sea-next' + (calm() ? ' calm' : '') },
       ...pg,
-      h('p', { class: 'tp lb' }, h('small', {}, o.label[0]), o.label[1], o.label[2] ? h('small', { class: 'mi' }, o.label[2]) : null),
+      h('p', { class: 'tp lb' }, h('small', {}, o.label[0]), h('span', {}, o.label[1]), o.label[2] ? h('small', { class: 'mi' }, o.label[2]) : null),
     );
   let picked = -1,
     asked = false,
