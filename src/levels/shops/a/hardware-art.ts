@@ -343,6 +343,31 @@ const antler: Pt = (g, w, h) => {
   }
   grime(g, w, h, 0.5, 15);
 };
+/** the side of a cardboard box: what the factory printed, and what Arvo thought about it */
+const CARTONS: [print: string, note: string][] = [
+  ['DOORKNOBS', 'left'],
+  ['MISC.', 'heavy'],
+  ['MISC.', 'heavier'],
+  ['STOVE BOLTS', 'some have nuts'],
+  ['LAMP WICK', 'last box. Ever?'],
+  ['HINGES', 'they know'],
+  ['ICE CREEPERS', 'pairs, mostly'],
+  ['CORKS', 'count again'],
+];
+const carton =
+  ([print, note]: [string, string], i: number): Pt =>
+  (g, w, h) => {
+    g.fillStyle = ['#b8986a', '#a8885a', '#c0a070'][i % 3];
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(236,216,170,.5)';
+    g.fillRect(w * 0.44, 0, w * 0.12, h * 0.2);
+    g.fillStyle = '#4a2c18';
+    fit(g, print, w * 0.5, h * 0.42, w * 0.86, h * 0.3, F.ov, 700);
+    g.fillRect(w * 0.07, h * 0.62, w * 0.86, 2);
+    g.fillStyle = '#26408a';
+    fit(g, note, w * 0.5, h * 0.79, w * 0.8, h * 0.22, F.mk);
+    grime(g, w, h, 0.7, i + 3);
+  };
 export const hardwareArt = () =>
   atlas('hardware', 2048, () => {
     const o: Record<string, [number, number, Pt]> = {
@@ -407,6 +432,7 @@ export const hardwareArt = () =>
       grey: [90, 60, (g, w, h) => ((g.fillStyle = '#d8ccb0'), g.fillRect(0, 0, w, h))],
     };
     for (let i = 0; i < 12; i++) o['l' + i] = [88, 40, small(i + 1)];
+    CARTONS.forEach((t, i) => (o['box' + i] = [168, 100, carton(t, i)]));
     return o;
   });
 

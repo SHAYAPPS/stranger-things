@@ -607,6 +607,8 @@ export function hardware(w: World, l: Lot, v: When) {
         18,
       );
       b.pop();
+      /* by its two ears, from one hook */
+      for (const q of [1, -1]) b.bar(x + q * 0.272 * k, 2.72 + 0.24 * k, z, x, c.H, z, 0.0035, 4);
     }
     for (const [x, z] of [
       [-1.62, -5.5],
@@ -1126,9 +1128,22 @@ export function hardware(w: World, l: Lot, v: When) {
             (b.box(x + s * 0.03, 0.1, z + f, 0.26, 0.07, 0.09, { r: 0.03 }), b.box(x - s * 0.045, 0.14, z + f, 0.1, 0.22, 0.088, { r: 0.03 }));
         } else if (q < 0.55) bucket(b, x, 0.505, z, 0.72, 4);
         else {
-          b.use(M.dull(), r.pick(['#b89a68', '#a8885a', '#c8a878', '#8a9a8a']));
-          b.box(x, 0.505, z, 0.34, r.r(0.12, 0.3), 0.3, { r: 0.004 });
-          b.box(x, 0.1, z, 0.36, r.r(0.15, 0.32), 0.32, { r: 0.004 });
+          b.use(M.dull(), r.pick(['#a88a5c', '#98784c', '#b0905e', '#7c8a7c']));
+          const h1 = r.r(0.12, 0.3),
+            h2 = r.r(0.15, 0.32);
+          b.box(x, 0.505, z, 0.34, h1, 0.3, { r: 0.004 });
+          b.box(x, 0.1, z, 0.36, h2, 0.32, { r: 0.004 });
+          /* what is in them, more or less */
+          for (const [y, h, d] of [
+            [0.505, h1, 0.17],
+            [0.1, h2, 0.18],
+          ]) {
+            b.push()
+              .t(x + s * (d + 0.001), y + h / 2, z)
+              .ry((s * PI) / 2);
+            art.pic(b, 'box' + ((i * 3 + (s > 0 ? 0 : 5) + (y < 0.3 ? 1 : 0)) % 8), 0, 0, 0, Math.min(0.29, (h - 0.012) * 1.68));
+            b.pop();
+          }
         }
       }
     /* snow shovels in a barrel. You will */
@@ -3108,7 +3123,7 @@ export function hardware(w: World, l: Lot, v: When) {
     points: at,
     chalk: (who: string, sec: number) => art.again('record', record(who, sec, 1986)),
     shots: {
-      counter: [S.at(-0.9, 1.62, -7.1), S.at(0.5, 1.35, -9.4)],
+      counter: [S.at(-0.75, 1.62, -6.75), S.at(0.3, 1.32, -9.4)],
       arvo: [S.at(0.0, 1.55, -8.1), S.at(0.35, 1.55, -9.55)],
       drawers: [S.at(-2.2, 1.6, -3.0), S.at(-3.9, 1.3, -6.2)],
       pumpkin: [S.at(1.0, 1.5, -3.3), S.at(2.5, 0.65, -4.95)],
