@@ -399,6 +399,7 @@ export const EP5: Episode = {
       run: async (s) => {
         await s.attempt(async (n) => {
           const w = await s.level(() => dam('gate'));
+          s.soon('truck');
           const june = s.actor('june', 'start', PI / 2),
             wren = s.actor('wren', [-25.2, 0.9], PI / 2),
             dez = s.actor('dez', [-24.6, -0.8], PI / 2);

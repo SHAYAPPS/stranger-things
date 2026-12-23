@@ -66,6 +66,7 @@ export const EP2: Episode = {
       run: async (s) => {
         const w = await s.level(() => shore('grey')),
           g = (x: number, z: number) => w.phys.ground(x, z, 5);
+        s.soon('truck');
         const ada = s.actor('ada', [1.5, -14], 0),
           gil = s.actor('gil', [-1.2, -4.6], 0);
         car(w, 'cruiser', '#22312c', 4.6, -17, PI * 0.96);

@@ -142,8 +142,9 @@ export class Street {
         for (const l of s.o.lods) need += l.n;
         bones += s.o.bones.length;
       }
-      this.cap = Math.ceil(need * 1.25) + 4000;
-      this.bcap = Math.ceil(bones * 1.25) + 60;
+      /* room for about two more people and what they carry: starting again in the middle of a scene can be felt */
+      this.cap = Math.ceil(need * 1.4) + 14000;
+      this.bcap = Math.ceil(bones * 1.4) + 160;
       this.top = this.nb = this.used = 0;
       this.make();
       for (const s of this.slots) this.fill(s);
@@ -219,8 +220,15 @@ export class Street {
       s.tile = same ? same.tile : this.tiles.indexOf(false);
       if (!same && s.tile >= 0) {
         this.tiles[s.tile] = true;
-        this.sheet!.getContext('2d')!.drawImage(o.tile, (s.tile % TX) * TW, Math.floor(s.tile / TX) * TH);
-        this.tex!.needsUpdate = true;
+        const x = (s.tile % TX) * TW,
+          y = Math.floor(s.tile / TX) * TH,
+          chip = (E.r as any)?.properties,
+          tex = this.tex!;
+        this.sheet!.getContext('2d')!.drawImage(o.tile, x, y);
+        /* only this piece goes to the graphics chip, not the sheet with everybody on it */
+        if (chip?.has(tex) && chip.get(tex).__version === tex.version)
+          E.r.copyTextureToTexture(new THREE.CanvasTexture(o.tile), tex, null, new THREE.Vector2(x, TY * TH - TH - y));
+        else tex.needsUpdate = true;
       }
     }
     const t = Math.max(0, s.tile),

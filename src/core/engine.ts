@@ -191,7 +191,7 @@ class Engine {
     this.input.invY = settings.invY;
     this.pool = new LightPool(this.q.pts, this.q.sh);
     this.pool.g.traverse((o: any) => o.isLight && o.layers.enable(ONCE));
-    this.warmer = new Warmer(this.r, this.post, this.pool.sun);
+    this.warmer = new Warmer(this.r, this.post, this.pool.sun, [this.pool.torch, this.pool.key]);
     this.spare.visible = false;
     this.player = new Player();
     addEventListener('resize', () => this.size());

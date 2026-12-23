@@ -5,6 +5,7 @@ import { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
+import { lighter } from '../actors/street';
 import { Truck } from '../actors/truck';
 import { CAST, LOCALS, VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
@@ -81,6 +82,8 @@ export class Dir {
   id = '';
   /** how many levels this scene has opened so far */
   levels = 0;
+  /** people who have been made ahead of time (see `soon`), until the scene asks for them */
+  private waiting = new Map<string, Actor>();
   /** called whenever a scene has opened a level (src/play/finds/index.ts puts the hidden things in) */
   static opened: ((s: Dir) => void)[] = [];
   constructor() {
@@ -197,6 +200,7 @@ export class Dir {
     A.amb(w.env.amb || 'night');
     this.levels++;
     for (const f of Dir.opened) f(this);
+    this.waiting.clear();
     this.soon(...wanted(this.id));
     E.prepare();
     await this.wait(0.01);
@@ -222,7 +226,12 @@ export class Dir {
           L.show(false);
           L.state = 'script';
           this.stealth = false;
-        } else if ((CAST[k] || LOCALS[k]) && !this.get(k)) E.spare.add(new Actor(k).root);
+        } else if ((CAST[k] || LOCALS[k]) && !this.get(k) && !this.waiting.has(k)) {
+          const a = new Actor(k);
+          lighter(a.B.shape);
+          this.waiting.set(k, a);
+          E.spare.add(a.root);
+        }
       });
   }
   pt(p: P3): THREE.Vector3 {
@@ -241,7 +250,9 @@ export class Dir {
   }
   actor(id: string, at: P3, yaw?: number, look?: any): Actor {
     const p = this.pt(at);
-    const a = new Actor(id, look);
+    /* they may have been standing by since the level was opened */
+    const a = (!look && this.waiting.get(id)) || new Actor(id, look);
+    if (!look) this.waiting.delete(id);
     a.empty();
     a.an.mode = 'loco';
     a.an.expr = 'neutral';

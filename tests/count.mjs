@@ -3,7 +3,7 @@
 //   node tests/count.mjs                        everything, High and Low
 //   node tests/count.mjs ../shops-a             the same for another checkout
 //   node tests/count.mjs --only=town:dusk,dam   some levels only (a name, or name:version)
-//   node tests/count.mjs --why=town:dusk/west   what is drawn there, material by material: where to begin when a place is over (also 'inside heron')
+//   node tests/count.mjs --why=town:dusk/west   what is drawn there, material by material: where to begin when a place is over (also 'inside heron'; --low)
 //   node tests/count.mjs --all                  every version of every level (without it: the town in four, two of each of the others)
 // One line for each place, seen in twelve directions: the worst picture of the twelve, and in brackets what has changed since the last run in the same
 // checkout. Exit code 1 when a limit is broken. About twenty seconds of work for the processor, shared by four processes.
@@ -195,10 +195,11 @@ async function work(file, q, jobs, why) {
       /* and the same street when everybody has come */
       if (v === 'fest' && Dir && folk?.populate) {
         lv += ' with everybody';
-        const s = new Dir(),
-          ready = s.level(() => w);
-        for (let i = 0; i < 4; i++) (E.tick(0.1), await new Promise((f) => setTimeout(f)));
-        await ready;
+        const s = new Dir();
+        let ready = false;
+        s.level(() => w).then(() => (ready = true));
+        /* the game stands still until everything is on the card */
+        for (let i = 0; i < 900 && !ready; i++) (E.tick(0.1), await new Promise((f) => setTimeout(f)));
         pl.mode = 'none';
         folk.populate(s, 'fri', { from: [0, -12] });
         let n = 0;
@@ -249,7 +250,7 @@ const town = jobs.filter((j) => j.startsWith('town')),
   rest = jobs.filter((j) => !j.startsWith('town')),
   /* Low: one version of each level is enough */
   first = (a) => (only ? a : a.filter((x, i) => a.findIndex((y) => y.split(':')[0] === x.split(':')[0]) === i)),
-  parts = why ? [['high', jobs]] : [['high', town], ['high', rest], ['low', first(town)], ['low', first(rest)]]; // prettier-ignore
+  parts = why ? [[flag('low') ? 'low' : 'high', jobs]] : [['high', town], ['high', rest], ['low', first(town)], ['low', first(rest)]]; // prettier-ignore
 const run = ([q, list]) =>
   new Promise((done) => {
     const out = [];

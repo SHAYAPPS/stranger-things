@@ -639,6 +639,7 @@ export const EP6: Episode = {
       name: 'Tidy',
       run: async (s) => {
         const w = await s.level(() => shore('night'));
+        s.soon('truck');
         const wren = s.actor('wren', [0.7, -42], 0),
           W = (t: string, o: any = {}) => s.say('wren', t, { whisper: true, ...o });
         A.music('sad', 4);

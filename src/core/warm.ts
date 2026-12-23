@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import type { Post } from './post';
 import type { World } from './world';
 /** whatever is on this layer gets drawn once, seen from high above. The lamps are always on it: a shader counts its lamps */
-export const ONCE = 30;
+export const ONCE = 30,
+  /** seen by the sun only: `specks` */ SPECK = 29;
 /** milliseconds of work in one frame */
 const SLICE = 10,
   /** seconds to wait for the driver at most; what is not done then gets done when it is needed */ LONG = 9;
@@ -23,6 +24,31 @@ function images(m: any, add: (t: THREE.Texture) => void) {
     else one(v);
   }
 }
+function specks() {
+  const g = new THREE.Group(),
+    box = new THREE.BoxGeometry(0.001, 0.001, 0.001),
+    n = box.attributes.position.count,
+    bone = new THREE.Bone();
+  box.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+  box.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).fill(0.25), 4));
+  /* in this order every one of them is another kind than the one before it, or its shader would be taken for the same */
+  for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
+    const m = new THREE.MeshBasicMaterial({ side }),
+      skin = new THREE.SkinnedMesh(box, m),
+      many = new THREE.InstancedMesh(box, m, 1),
+      dyed = new THREE.InstancedMesh(box, m, 1);
+    skin.bind(new THREE.Skeleton([bone]));
+    dyed.setColorAt(0, new THREE.Color());
+    g.add(new THREE.Mesh(box, m), skin, many, dyed);
+  }
+  g.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial()), bone);
+  g.traverse((o) => {
+    o.castShadow = true;
+    o.frustumCulled = false;
+    o.layers.set(SPECK);
+  });
+  return g;
+}
 export class Warmer {
   /** things to be made before the picture may be seen: bodies, a truck, the neighbours. Each is called once a frame until it says true */
   jobs: (() => boolean | void)[] = [];
@@ -36,10 +62,13 @@ export class Warmer {
   private lens = false;
   private rt: THREE.WebGLRenderTarget | null = null;
   private eye = new THREE.OrthographicCamera(-900, 900, 900, -900, -3000, 3000);
+  /** one speck for every kind of thing that throws a shadow: three.js makes another shader for each, when the first of its kind comes along */
+  private specks = specks();
   constructor(
     private r: THREE.WebGLRenderer,
     private post: Post,
     private sun: THREE.DirectionalLight,
+    private spots: THREE.SpotLight[],
   ) {
     this.eye.rotation.x = -Math.PI / 2;
     this.eye.layers.set(ONCE);
@@ -143,6 +172,7 @@ export class Warmer {
       was = r.getRenderTarget(),
       hidden = new Set<THREE.Object3D>(),
       c = sun.shadow.camera,
+      mask = c.layers.mask,
       box = [c.left, c.right, c.top, c.bottom, c.near, c.far];
     if (this.rt?.samples !== post.msaa) {
       this.rt?.dispose();
@@ -160,9 +190,14 @@ export class Warmer {
           hidden.add(p);
         }
     }
+    w.scene.add(this.specks);
     [c.left, c.right, c.top, c.bottom, c.near, c.far] = [-900, 900, 900, -900, -3000, 3000];
     c.updateProjectionMatrix();
+    c.layers.set(ONCE);
+    c.layers.enable(SPECK);
     sun.shadow.needsUpdate = true;
+    /* the other two get their shadow pictures now, not when somebody switches the flashlight on */
+    for (const l of this.spots) if (!l.shadow.map) l.shadow.needsUpdate = true;
     r.setRenderTarget(this.rt);
     r.clear();
     try {
@@ -170,9 +205,11 @@ export class Warmer {
     } finally {
       [c.left, c.right, c.top, c.bottom, c.near, c.far] = box;
       c.updateProjectionMatrix();
+      c.layers.mask = mask;
       sun.shadow.needsUpdate = true;
       for (const o of this.list) o.layers.disable(ONCE);
       for (const o of hidden) o.visible = false;
+      this.specks.removeFromParent();
       r.setRenderTarget(was);
     }
   }
