@@ -419,7 +419,7 @@ const plan = (g: G, a: number, h: number) => {
   figure(g, 462, 430, 44, { top: '#dcecf4', legs: '#dcecf4', skin: '#dcecf4', hair: '#dcecf4' });
   g.fillStyle = '#dcecf4';
   fit(g, 'Deep Bell', 256, 50, 300, 44, F.cap);
-  fit(g, '41 tons. 11.3 cycles. Sept. 1951', 256, 606, 440, 24, F.ov, 600);
+  fit(g, '41 tons. 9 cycles. Sept. 1951', 256, 606, 440, 24, F.ov, 600);
   g.restore();
 };
 const months = (w: number, h: number, g: G) => {
@@ -451,9 +451,9 @@ const months = (w: number, h: number, g: G) => {
   g.stroke();
   g.fillStyle = INK;
   fit(g, 'June 1954', w / 2, h * 0.79, w * 0.7, 26, F.cap);
-  fit(g, 'Compliments of Lund’s Drugs', w / 2, h * 0.9, w * 0.8, 15, F.ov, 600);
+  fit(g, 'Two Stump Feed & Seed', w / 2, h * 0.9, w * 0.8, 15, F.ov, 600);
 };
-const eleven = (g: G, w: number, h: number) => {
+const thirteen = (g: G, w: number, h: number) => {
   /* the last class of the old school. Somebody moved */
   g.fillStyle = '#c0b49a';
   g.fillRect(0, h * 0.72, w, h);
@@ -465,12 +465,12 @@ const eleven = (g: G, w: number, h: number) => {
   g.fillRect(w * 0.44, h * 0.3, w * 0.12, h * 0.44);
   for (const x of [0.22, 0.68]) g.fillRect(w * x, h * 0.26, w * 0.1, h * 0.2);
   const r = rng(11);
-  for (let i = 0; i < 11; i++) {
-    const back = i < 5,
-      x = back ? w * (0.27 + i * 0.115) : w * (0.2 + (i - 5) * 0.12),
+  for (let i = 0; i < 13; i++) {
+    const back = i < 6,
+      x = back ? w * (0.225 + i * 0.11) : w * (0.155 + (i - 6) * 0.115),
       y = back ? h * 0.8 : h * 0.92,
       s = (back ? 118 : 104) * r.r(0.9, 1.08) * (h / 280);
-    if (i === 7) g.filter = 'blur(2.5px)';
+    if (i === 9) g.filter = 'blur(2.5px)';
     figure(g, x, y, s, {
       top: r.pick(['#6a645a', '#8a8474', '#4a463e', '#a89e88', '#d8ceb8']),
       legs: r.pick(['#3a362e', '#5a5448']),
@@ -503,14 +503,14 @@ export const DUTY = [
   'Sat   Hakala',
   'Sun   CLOCKS GO BACK. Somebody works it twice',
   '',
-  'Navy: Ortiz, Dufresne. Every night. Sorry.',
+  'Navy: Ochoa, Krug. Every night. Sorry.',
 ];
 export const WATCH = [
   '2000  Took over the watch. Nothing.',
   '2100  Nothing.',
-  '2130  Heard a noise. It was Ortiz.',
-  '2200  Nothing. Ortiz owes me 4 dollars.',
-  '2230  The noise again. NOT Ortiz.',
+  '2130  Heard a noise. It was Ochoa.',
+  '2200  Nothing. Ochoa owes me 4 dollars.',
+  '2230  The noise again. NOT Ochoa.',
   '2231  It was the coffee machine.',
   '2300  Nothing.',
 ];
@@ -521,8 +521,8 @@ export const COMMENTS = [
   'He did not answer my question. Toby, 7.',
   'My house was where the water is. Nice railing.',
   'The bulb went on! I did it! P. Dunn.',
-  'What is behind the door marked Lift?',
-  '   The lift. (Staff)',
+  'What is behind the door marked SHAFT?',
+  '   The shaft. (Staff)',
 ];
 export const FRIDGE = ['Whoever ate my pasty: I KNOW. Nurmi', 'No you don’t.', 'It was very good.'];
 // ---------------------------------------------------------------- all of it
@@ -531,7 +531,7 @@ export const sheets = (): Sheet[] => [
   ['level', 1180, 250, level],
   ['plan', 410, 512, plan],
   ['window', 230, 300, (g, w, h) => months(w, h, g)],
-  ['class', 400, 280, photo(eleven, '#b0a68c')],
+  ['class', 400, 280, photo(thirteen, '#b0a68c')],
   [
     'back',
     400,
@@ -903,7 +903,7 @@ export const sheets = (): Sheet[] => [
     240,
     230,
     hand(
-      ['POTLUCK FRIDAY', '', 'Nurmi: beans', 'Hakala: beans', 'Ortiz: beans', 'Dr. V: (no answer)', 'Whitlock: RIBS.', '   Bless you, Marcus'],
+      ['POTLUCK FRIDAY', '', 'Nurmi: beans', 'Hakala: beans', 'Ochoa: beans', 'Dr. V: (no answer)', 'Whitlock: RIBS.', '   Bless you, Marcus'],
       '#f0e08a',
       64,
       18,
@@ -912,7 +912,7 @@ export const sheets = (): Sheet[] => [
   ],
   ['glove', 200, 150, hand(['LOST:', 'one left glove', 'FOUND:', 'one left glove', '(not that one)'], '#d8e4d0', 65, 18)],
   ['boat', 180, 120, hand(['FOR SALE: boat', 'Floats.', '$40. Hakala'], '#ecd8c8', 66, 19, RED)],
-  ['swim', 260, 130, typed(['NO SWIMMING', 'IN THE TAILRACE', '', 'Dufresne.'], 19, '#f4eede', { ink: RED })],
+  ['swim', 260, 130, typed(['NO SWIMMING', 'IN THE TAILRACE', '', 'Krug.'], 19, '#f4eede', { ink: RED })],
   ['nap', 230, 100, hand(['Nobody is here.', 'Nobody has a pillow.'], '#f0e8d4', 67, 19)],
   ['fn0', 200, 90, hand([FRIDGE[0].slice(0, 23), FRIDGE[0].slice(24)], '#f4eede', 68, 18, RED)],
   ['fn1', 130, 60, hand([FRIDGE[1]], '#f0e08a', 69, 18)],
@@ -924,10 +924,10 @@ export const sheets = (): Sheet[] => [
     280,
     (g, w, h) => {
       sheet(g, w, h, '#f4eede', 71, 0.08);
-      write(g, ['ORTIZ', 'DUFRESNE'], 0, 0, 0, 1, 1);
+      write(g, ['OCHOA', 'KRUG'], 0, 0, 0, 1, 1);
       g.fillStyle = INK;
-      fit(g, 'ORTIZ', w * 0.27, 22, 90, 21, F.mk);
-      fit(g, 'DUFR.', w * 0.75, 22, 90, 21, F.mk);
+      fit(g, 'OCHOA', w * 0.27, 22, 90, 21, F.mk);
+      fit(g, 'KRUG', w * 0.75, 22, 90, 21, F.mk);
       rule(g, 12, 38, w - 24, INK, 2.4);
       g.beginPath();
       g.moveTo(w / 2, 12);
@@ -1183,7 +1183,7 @@ export const sheets = (): Sheet[] => [
       fit(g, '14 across: “quiet”?', w / 2, h - 16, w - 20, 15, F.mk);
     },
   ],
-  ['worst', 230, 80, hand(['Ortiz was here.', 'WHY? D.'], '#8b887c', 84, 22, '#2a2822')],
+  ['worst', 230, 80, hand(['Ochoa was here.', 'WHY? Krug'], '#8b887c', 84, 22, '#2a2822')],
   [
     'hallbook',
     300,
@@ -1250,6 +1250,7 @@ export const sheets = (): Sheet[] => [
   ],
   ['fuse', 210, 60, typed(['SPARE LAMPS. ONE OF EACH.'], 16, '#f4eede')],
   ['lost', 210, 70, hand(['LOST AND FOUND', '(mostly lost)'], '#f0e6cc', 85, 20)],
+  ['hats', 260, 74, plate('PLEASE WEAR A HAT', '#c8a04a', '#23180e', 'Nothing has ever fallen. It must be the hats.')],
   ['bench', 260, 64, plate('WARM BENCH', '#2f6a4a', CREAM, 'cooling water, 110 degrees')],
   [
     'lake',

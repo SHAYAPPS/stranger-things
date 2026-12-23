@@ -1,5 +1,6 @@
 // Everything at WMRW that is written on something: schedules, postcards, forms, labels, posters.
 import { fit, F, missing } from '../../kit/signs';
+import { current } from '../../kit/current';
 import { rng, TAU } from '../../core/util';
 import { pin, rule, sheet, write, type Sheet } from '../works/kit';
 type G = CanvasRenderingContext2D;
@@ -27,7 +28,7 @@ export const DIVIDERS = [
 export const TAGS = ['Polka A-F', 'Polka G-N', 'Polka O-Z', 'More polka', 'Hymns', 'Marches', 'Christmas', 'Sound effects'];
 /** postcards from people who heard them at night, when an AM signal bounces off the sky */
 export const CARDS: [from: string, text: string[], col: string][] = [
-  ['Thunder Bay, Ontario', ['2:10 a.m. Clear as a bell', 'for eleven minutes.', 'Then a preacher.'], '#4a7a8a'],
+  ['Thunder Bay, Ontario', ['2:10 a.m. Clear as a bell', 'for nine minutes.', 'Then a preacher.'], '#4a7a8a'],
   ['Tulsa, Oklahoma', ['You said good night, Marrow.', 'Where is Marrow?'], '#c8602f'],
   ['Ore boat, off Whitefish Point', ['You are the only other', 'light on.', '2nd Mate'], '#2f4a6a'],
   ['Trondheim, Norway', ['We have heard one song', 'and one cough.', 'Many thanks.'], '#7a8a5a'],
@@ -182,7 +183,7 @@ export const sheets = (v: Mood): Sheet[] => {
         write(g, ['It was the wrong one. V.S.'], w / 2 + 24, 94, 0, 15, 220, { f: F.mk, c: INK });
         write(g, ['(off the air Sept 14, 15 and 16)'], w / 2 + 24, 122, 0, 14, 220, { f: F.mk, c: RED });
         if (v === 'after')
-          write(g, ['Toby Maki, 9. Can I press it again', 'W. Calloway, 11. It was no trouble.'], w / 2 + 24, 178, 28, 16, 230, {
+          write(g, ['Toby Maki, 9. Can I press it again', 'W. Calloway, 12. It was no trouble.'], w / 2 + 24, 178, 28, 16, 230, {
             f: F.mk,
             c: '#3a6a4a',
           });
@@ -234,7 +235,7 @@ export const sheets = (v: Mood): Sheet[] => {
     ],
     ['swap0', 176, 124, slip(['TRADE', 'snow tires for', 'an accordion.', 'Or the other way.'], '#f2e6a8', 3, 19)],
     ['swap1', 176, 124, slip(['FREE ORGAN', 'You move it.', 'You keep it.'], '#d8e4d0', 4, 22)],
-    ['swap2', 176, 124, slip(['LOST: loon.', 'Plastic. Answers', 'to Gerald.', 'Halvorsen'], '#ecc8b0', 5, 19)],
+    ['swap2', 176, 124, slip(['LOST: loon.', 'Plastic. Answers', 'to Duane.', 'P. Dunn, 6'], '#ecc8b0', 5, 19)],
     [
       'log',
       300,
@@ -281,7 +282,7 @@ export const sheets = (v: Mood): Sheet[] => {
         g.fillStyle = '#23406a';
         g.fillRect(0, 0, w, 44);
         g.fillStyle = '#f2eee2';
-        fit(g, 'Northern Lakes College', w / 2, 23, w * 0.84, 22, F.cap);
+        fit(g, 'Birch Harbor State College', w / 2, 23, w * 0.84, 22, F.cap);
         const q = (t: string, y: number, a: string, c = BLUE) => {
           write(g, [t], 16, y, 0, 12, w - 32, { f: F.ov, wt: 700, c: '#4a5464' });
           rule(g, 16, y + 30, w - 32, 'rgba(40,60,90,.4)', 1);
@@ -320,7 +321,7 @@ export const sheets = (v: Mood): Sheet[] => {
         fit(g, 'Who calls', w / 2, 24, w * 0.8, 25, F.mk);
         write(
           g,
-          ['1   Lou, bakery.', '    Ask about his knee.', '2   The nurse.', "    Don't ask her name.", 'CB  Windrow, plow.', '    Talks in weather.'],
+          ['1   Lou, bakery.', '    Ask about her knee.', '2   The nurse.', "    Don't ask her name.", 'CB  Windrow, plow.', '    Talks in weather.'],
           14,
           56,
           25,
@@ -374,7 +375,7 @@ export const sheets = (v: Mood): Sheet[] => {
       gig(
         'One night only (again)',
         ['Dale Harju', 'and the Pelicans'],
-        ['VFW Hall, Saturday the 18th', 'Fish at five. Loud at eight.'],
+        ["Veterans' Hall, Saturday the 18th", 'Fish at five. Loud at eight.'],
         '#d9a441',
         '#23180e',
         (g, w, h) => {
@@ -449,7 +450,7 @@ export const sheets = (v: Mood): Sheet[] => {
         write(
           g,
           [
-            '11 p.m.  4.0 kV   ok',
+            '10 p.m.  4.0 kV   ok',
             '12       4.0      ok',
             ' 1       4.0      ok',
             ' 2       4.0      ok',
@@ -506,7 +507,7 @@ export const sheets = (v: Mood): Sheet[] => {
         g.fillStyle = '#efe6cf';
         fit(g, 'Sleep', w / 2, 28, w * 0.8, 36, F.cap);
         fit(g, 'in Ten Easy Nights', w / 2, 58, w * 0.86, 15, F.ov, 700);
-        fit(g, 'Dr. H. Lund', w / 2, h - 18, w * 0.7, 14, F.ov, 700);
+        fit(g, 'by a man who can', w / 2, h - 18, w * 0.7, 14, F.ov, 700);
       },
     ],
     [
@@ -609,41 +610,8 @@ export const sheets = (v: Mood): Sheet[] => {
         fit(g, 'thirteen-ten', w / 2, h * 0.82, w * 0.7, 26, F.mk);
       },
     ],
-    [
-      'news',
-      290,
-      380,
-      (g, w, h) => {
-        sheet(g, w, h, '#ddd6c4', 15);
-        g.fillStyle = INK;
-        fit(g, 'Marrow Current', w / 2, 28, w * 0.9, 36, F.cap);
-        rule(g, 12, 50, w - 24, INK, 2);
-        const l =
-          v === 'night'
-            ? ['BOY, 9,', 'MISSING']
-            : v === 'day'
-              ? ['TOWN LOOKS', 'FOR TOBY']
-              : v === 'sat'
-                ? ['LIGHTS OUT', 'ON LANTERN NIGHT']
-                : v === 'final'
-                  ? ['CLOCKS GO', 'BACK TONIGHT']
-                  : ['EVERYBODY', 'IS HOME'];
-        l.forEach((t, i) => fit(g, t, w / 2, 80 + i * 36, w * 0.88, 38, F.ov, 800));
-        g.fillStyle = '#8a8272';
-        g.fillRect(14, 142, w * 0.52, 100);
-        const r = rng(4);
-        g.fillStyle = 'rgba(40,34,26,.55)';
-        for (let i = 0; i < 34; i++)
-          g.fillRect(
-            i < 14 ? w * 0.6 : i % 2 ? w * 0.52 : 14,
-            i < 14 ? 146 + i * 7 : 254 + Math.floor((i - 14) / 2) * 7,
-            (i < 14 ? w * 0.36 : w * 0.44) * r.r(0.8, 1),
-            3,
-          );
-        g.fillStyle = INK;
-        fit(g, 'Lake down nine feet', w * 0.27, h - 42, w * 0.44, 15, F.ov, 800);
-      },
-    ],
+    /* the same front page as on every other table in town that day */
+    ['news', 300, 400, (g, w, h) => current(g, w, h, v === 'night' ? 'tue' : v === 'day' ? 'wed' : v === 'after' ? 'week' : 'sat')],
     [
       'hours',
       220,

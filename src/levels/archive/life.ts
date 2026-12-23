@@ -15,15 +15,15 @@ const IN: Record<number, Record<string, Says>> = {
   1963: {
     ada: [
       ['ada', 'Nobody ever found out a name.'],
-      ['ada', 'A pair of shoes, and *anywhere*.'],
+      ['ada', 'A pair of boots, and *anywhere*.'],
     ],
     june: [
-      ['june', 'He was hitchhiking.'],
+      ['june', 'She was hitchhiking.'],
       ['june', "They're the same size as *mine*."],
     ],
-    dez: [['dez', '"Anywhere." He wrote over it twice, so people could read it in the dark.']],
-    wren: [['wren', 'He put them side by side. They do that when they think they are *home*.']],
-    '*': [['*', 'Shoes, and a sign. Nothing else.']],
+    dez: [['dez', '"Anywhere." She wrote over it twice, so people could read it in the dark.']],
+    wren: [['wren', 'She put them side by side. They do that when they think they are *home*.']],
+    '*': [['*', 'Boots, and a sign. Nothing else.']],
   },
   1971: {
     ada: [
@@ -45,11 +45,11 @@ const IN: Record<number, Record<string, Says>> = {
     ],
     june: [['june', 'The laces are tied. You take them off *before* you go in.']],
     dez: [
-      ['dez', 'If you fall in, your boots are on.'],
+      ['dez', 'If you fall in, your shoes are *on*.'],
       ['dez', 'Nobody ever wrote that down?'],
     ],
     wren: [['wren', "My mother would say, not on my clean floor. So you'd take them off."]],
-    '*': [['*', 'One pair of boots. They look polished.']],
+    '*': [['*', 'One pair of sneakers. There is red paint on the toes.']],
   },
 };
 const LAST: Record<string, Says> = {

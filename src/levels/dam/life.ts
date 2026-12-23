@@ -47,10 +47,10 @@ const GUS: [string, number][][] = [
   ],
   [
     ['Hello again! Did you know? The lake is ninety feet deep!', 1],
-    ['That is eighteen of your fathers! Please hold on to the rail!', 1],
+    ['That is fifteen of your fathers! Please hold on to the rail!', 1],
   ],
   [
-    ['Hello! I am Gus! I have said this eleven thousand times!', 1],
+    ['Hello! I am Gus! I have said this nine thousand times!', 1],
     ['The light stays on because somebody stays *up*! Thank you, night crew!', 1],
   ],
   [
@@ -323,7 +323,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
   );
   const log = say({
     dez: ['That\'s Dad\'s handwriting. He writes "nothing" and it takes him the whole *line*.', 'Four dollars. He told Mom it was *two*.'],
-    june: ['"The noise again. *Not* Ortiz." I like him.'],
+    june: ['"The noise again. *Not* Ochoa." I like him.'],
     wren: ['He writes down when nothing happens. Every hour. So somebody will *know*.'],
     '*': ['Nothing, nothing, noise, nothing.'],
   });
@@ -382,7 +382,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
         O.photoAt,
         mine({
           dez: [
-            ['dez', "It's a school class. ...Eleven."],
+            ['dez', "It's a school class. ...Thirteen."],
             ['dez', 'Nobody hangs up a picture *backwards* by accident.'],
           ],
           june: [
@@ -393,7 +393,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
             ['wren', "That's all of us."],
             ['wren', "He has looked at the *back* of it for a long time. It's worn."],
           ],
-          '*': [['*', 'Children, in front of a school. Eleven of them.']],
+          '*': [['*', 'Children, in front of a school. Thirteen of them.']],
         }),
         { d: 0.95, h: 0.04, ang: 0.1, fov: 38 },
       );
@@ -440,7 +440,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
         mine({
           dez: [
             ['dez', "It's a calendar. He hung *curtains* on a calendar."],
-            ['dez', "It's Lund's. The drugstore. It's the picture for *May*."],
+            ['dez', "It's from the feed store. It's the picture for *May*."],
           ],
           june: [['june', "That's not a window. That's... oh. That's so *sad*."]],
           wren: [['wren', "There isn't any window. So he made one."]],
@@ -535,7 +535,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
   {
     const talk = say({
       dez: ['Thirty-four to thirty-three. They have played this *sixty-seven* times.', 'It is still not over.'],
-      june: ['Ortiz is winning. Ortiz has been winning since *June*.'],
+      june: ['Ochoa is winning. Ochoa has been winning since *June*.'],
       '*': ['Thirty-four to thirty-three.'],
     });
     add(O.score, 'Read the score', talk, { id: 'dam score', r: 1.15 });
@@ -788,7 +788,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
   );
   {
     const SIGN: Record<string, string> = {
-      june: 'The bench is great. June Maki, 14.',
+      june: 'The bench is great. June Maki, 12.',
       dez: 'Unit 4 is spelled wrong on the map. D. Whitlock. It says GLADIS.',
       wren: 'I used to live here. Thank you for the light. W. Calloway.',
       toby: 'HE STILL DID NOT ANSWER. Toby, 9.',
@@ -842,6 +842,18 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
       { id: 'dam bench', r: 1.3 },
     );
   }
+  add(
+    O.hardhatAt,
+    'Look at the hats',
+    say({
+      dez: ["Dad's has his name in it. And a *drawing*.", '"Nothing has ever fallen." That is how they *know* it works.'],
+      june: ['One size. It is not *my* size.'],
+      wren: ['Is the roof going to come down?'],
+      toby: ['Can I keep it? Can I just *wear* it and also keep it?'],
+      '*': ['Three hats. Nothing has ever fallen.'],
+    }),
+    { id: 'dam hats', r: 1.0 },
+  );
   add(
     O.crew51,
     'Look at the photograph',

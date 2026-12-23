@@ -988,6 +988,8 @@ function marks({ w }: Ctx) {
     .mark('pD', 8.5, 0, -PI / 2, 0)
     .mark('gA', -6.6, 3.3, PI / 2, 0)
     .mark('gB', 6.6, 3.3, -PI / 2, 0)
+    .mark('hardhat', 4.6, 2.15, PI, 0)
+    .mark('loon', 2.35, 2.95, 0.15, 0)
     /* new */
     .mark('clockin', -19.1, -0.55, PI, 0)
     .mark('niche', -0.75, -2.5, PI, 0)

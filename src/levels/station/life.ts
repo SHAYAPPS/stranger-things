@@ -44,7 +44,7 @@ const guests = (v: Mood) => [
   '**Outside, Father. B.**',
   'Toby Maki, 9. I pressed ONE button.',
   '**It was the wrong one. V.S.** (off the air Sept 14, 15 and 16)',
-  ...(v === 'after' ? ['Toby Maki, 9. Can I press it again', 'W. Calloway, 11. It was no trouble.'] : []),
+  ...(v === 'after' ? ['Toby Maki, 9. Can I press it again', 'W. Calloway, 12. It was no trouble.'] : []),
 ];
 const SIGN: Record<string, string> = {
   june: 'June Maki. Here on business.',
@@ -179,7 +179,7 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
             kind: 'hand',
             title: 'Heard you',
             body: [
-              'Thunder Bay, Ontario. Clear as a bell for eleven minutes.',
+              'Thunder Bay, Ontario. Clear as a bell for nine minutes.',
               'Tulsa, Oklahoma. *Where is Marrow?*',
               'Trondheim, Norway. One song and one cough. Many thanks.',
             ],
@@ -214,7 +214,7 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
         else {
           await s.doc({
             kind: 'hand',
-            title: 'Northern Lakes College',
+            title: 'Birch Harbor State College',
             date: 'Mail by November 1',
             body: late
               ? [

@@ -9,6 +9,7 @@ import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import * as N from '../../kit/int';
 import { board, F, fit, paint } from '../../kit/signs';
+import { glowsOf } from '../../kit/glows';
 import { carBody, parkedCar } from '../../kit/cars';
 import { Builder } from '../../gfx/builder';
 import { tower } from '../town';
@@ -26,7 +27,6 @@ import {
   leaf,
   Leds,
   metalM,
-  mothLamps,
   pack,
   paintM,
   paneM,
@@ -293,7 +293,7 @@ export function station(v: StationV): World {
   w.obj.vuL = 0.3;
   L.set(4, 1);
   if (v === 'final') D.time(1, 3);
-  else if (nt) D.time(v === 'after' ? 19 : 23, v === 'after' ? 40 : 46);
+  else if (nt) D.time(v === 'after' ? 19 : 23, v === 'after' ? 40 : 58, 4);
   else D.time(16, 10);
   w.ups.push((dt, t) => {
     const p = gear.v,
@@ -1679,7 +1679,7 @@ function outside(w: World, v: StationV, r: ReturnType<typeof rng>, gy: number, n
   const l1 = X.streetLamp(w, -7.6, 12.6, 0, { on: calm, y: gy, tag: 'lot' }),
     l2 = X.streetLamp(w, 8.2, 13.4, 0, { on: calm, y: gy, tag: 'lot' });
   w.obj.lot = [l1, l2];
-  w.obj.moths = mothLamps(w, [l1, l2, porch], 18, { size: 0.055 });
+  w.obj.moths = glowsOf(w).moths;
   {
     /* on Saturday afternoon she leaves the window its lake */
     const vb = new Builder(w.phys),

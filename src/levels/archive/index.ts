@@ -726,9 +726,9 @@ function opener(w: World, P: Paper, i: number, y: number, x: number, q: number, 
         P.pic(b, 'b' + i, 0, 0.128, D / 2 + 0.0015, 0.2, { rz: 0.03 * Math.sin(i * 3.1) });
         if (y === 1976) {
           b.push().t(0, 0.1, 0.02);
-          Q.boots(b, 0, 0, 0, 0, '#4a3a2a', '#c8b48a', 0.115);
+          Q.sneakers(b, 0, 0, 0, 0, '#8a7a5c', '#d8d0bc', '#c8402c');
           b.pop();
-          b.use(clothM(), '#d8d0bc');
+          b.use(clothM(), '#c8bfa8');
           b.box(0, 0.01, 0, 0.23, 0.09, 0.33, { r: 0.02 });
         } else if (y === 1963) {
           b.push().t(0, 0.232, 0.05).rx(-0.32);
@@ -737,10 +737,10 @@ function opener(w: World, P: Paper, i: number, y: number, x: number, q: number, 
           b.box(0, -0.051, -0.004, 0.235, 0.102, 0.005);
           b.pop();
           b.push().t(0, 0.04, -0.06).rx(-0.1);
-          Q.boots(b, 0, 0, 0, 0.1, '#6a3a2a', '#efe6d0', 0.115);
+          Q.boots(b, 0, 0, 0, 0.1, '#5a3a24', '#c8b48a', 0.115);
           b.pop();
         } else {
-          b.push().t(0, 0.12, 0.06).rx(-0.5);
+          b.push().t(0, 0.185, -0.105).rx(-0.3);
           b.use(darkM(), '#1c1a18');
           b.box(0, 0, 0, 0.2, 0.085, 0.09, { r: 0.006 });
           b.use(chromeM(), '#c8c4b8');
@@ -756,17 +756,25 @@ function opener(w: World, P: Paper, i: number, y: number, x: number, q: number, 
           b.use(darkM(), '#c8402c');
           b.tube(
             [
-              [-0.06, 0.12, -0.01],
-              [-0.08, 0.06, -0.08],
-              [0.02, 0.05, -0.12],
-              [0.07, 0.1, -0.1],
+              [-0.06, 0.19, -0.12],
+              [-0.1, 0.17, -0.02],
+              [-0.075, 0.125, 0.06],
+              [0.03, 0.12, 0.12],
             ],
             0.003,
             4,
           );
-          b.push().t(0, 0.01, -0.09);
-          Q.boots(b, 0, 0, 0, 0.1, '#2a2620', '#2a2620', 0.11);
-          b.pop();
+          b.use(clothM(), '#b8ae98');
+          b.box(0, 0.01, 0, 0.234, 0.1, 0.334, { r: 0.02 });
+          /* on their sides, so that one sees at once what they are */
+          for (const k of [0, 1]) {
+            b.push()
+              .t(-0.03 + k * 0.075, 0.148, 0.05 - k * 0.035)
+              .ry(0.42)
+              .rz(-PI / 2);
+            Q.heels(b, -0.05, 0, 0, 0, '#8a4e2c', '#e0b048', 1);
+            b.pop();
+          }
         }
       },
       true,

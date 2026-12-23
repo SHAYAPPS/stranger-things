@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, patch, U, FOG_PARS } from '../../gfx/materials';
-import { haloTex, Moths, poolTex } from '../../gfx/fx';
+import { haloTex, poolTex } from '../../gfx/fx';
 import { paint, fit, F } from '../../kit/signs';
 import * as N from '../../kit/int';
 import { A } from '../../core/audio';
@@ -793,32 +793,6 @@ export function farLamps(l: { p: number[]; s: number; c: any; o: number }[]) {
       },
     })),
   };
-}
-/** moths round real lamps: they come when a lamp goes on and leave when it goes out */
-export function mothLamps(w: World, l: LightDef[], per = 14, o: { size?: number; glow?: number; c?: any } = {}) {
-  const m = new Moths(l.length * per, { size: 0.055, glow: 0.8, c: '#ffe2b0', ...o }),
-    on = l.map(() => false);
-  m.centres(
-    l.map((x) => V(x.p.x, -999, x.p.z)),
-    per,
-  );
-  w.scene.add(m.mesh);
-  w.ups.push(() => {
-    let ch = false;
-    l.forEach((x, i) => {
-      const q = x.k > 0.35;
-      if (q !== on[i]) {
-        on[i] = q;
-        ch = true;
-      }
-    });
-    if (ch)
-      m.centres(
-        l.map((x, i) => V(x.p.x, on[i] ? x.p.y : -999, x.p.z)),
-        per,
-      );
-  });
-  return m;
 }
 /** several strip lights with the same tag as one mesh. Each entry: x, y, z, yaw */
 export function tubes(

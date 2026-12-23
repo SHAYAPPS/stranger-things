@@ -160,6 +160,92 @@ export const boots = (b: Builder, x: number, y: number, z: number, yaw: number, 
       b.pop();
     }
   });
+/** the shape of a low shoe: where its bottom, its top and its sides are, from the heel (0) to the toe (1) */
+type Last = (v: number) => [z: number, half: number, low: number, high: number];
+const soft = (k: number) => {
+  const q = Math.min(1, Math.max(0, k));
+  return q * q * (3 - 2 * q);
+};
+const onLast = (L: Last, a: number, v: number, out = 0, sq = 0.85) => {
+  const [z, w, y0, y1] = L(v),
+    s = Math.sin(a),
+    c = Math.cos(a),
+    h = (y1 - y0) / 2;
+  return [Math.sign(s) * Math.pow(Math.abs(s), sq) * (w + out), (y0 + y1) / 2 + Math.sign(c) * Math.pow(Math.abs(c), sq) * (h + out), z];
+};
+const lasted = (b: Builder, L: Last, o: { a?: [number, number]; v?: [number, number]; out?: number; sq?: number; nu?: number; nv?: number } = {}) => {
+  const [a0, a1] = o.a ?? [0, TAU],
+    [v0, v1] = o.v ?? [0, 1];
+  b.surf(o.nu ?? 14, o.nv ?? 12, (u, v) => onLast(L, lerp(a0, a1, u), lerp(v0, v1, v), o.out ?? 0, o.sq), { closed: !o.a, flip: true });
+};
+const pair = (b: Builder, x: number, y: number, z: number, yaw: number, gap: number, f: (side: number) => void) =>
+  b.at(x, y, z, yaw, () => {
+    for (const s of [1, -1]) {
+      b.push()
+        .t((s * gap) / 2, 0, 0)
+        .ry(s * 0.09);
+      f(s);
+      b.pop();
+    }
+  });
+/** a pair of heels, or only the right one (one: -1) */
+export const heels = (b: Builder, x: number, y: number, z: number, yaw: number, col = '#6a3a24', trim = '#c89a3c', one = 0) => {
+  const L: Last = (v) => {
+    const y0 = 0.066 * (1 - soft(v / 0.62)) + 0.003,
+      w = v < 0.7 ? lerp(0.017, 0.037, soft(v / 0.62)) : 0.037 * Math.sqrt(Math.max(0, 1 - ((v - 0.7) / 0.3) ** 2));
+    return [
+      lerp(-0.105, 0.122, v),
+      w,
+      y0,
+      y0 + (v < 0.5 ? lerp(0.05, 0.021, soft(v / 0.5)) : lerp(0.021, 0.03, soft((v - 0.5) / 0.2)) * (v > 0.8 ? 1 - (v - 0.8) * 2.6 : 1)),
+    ];
+  };
+  pair(b, x, y, z, yaw, 0.1, (s) => {
+    if (one && s !== one) return;
+    b.use(paintM(), col);
+    lasted(b, L);
+    b.cyl(0, 0.003, -0.09, 0.0085, 0.017, 0.07, 10);
+    b.use(darkM(), '#2a1a12');
+    lasted(b, L, { a: [-1.0, 1.0], v: [0.07, 0.6], out: 0.0014, nu: 6, nv: 8 });
+    b.cyl(0, 0, -0.09, 0.0095, 0.0095, 0.004, 10);
+    b.use(paintM(), trim);
+    const q = onLast(L, 0, 0.67, 0.002);
+    b.box(0, q[1] - 0.002, q[2], 0.03, 0.007, 0.012, { r: 0.003 });
+  });
+};
+/** a pair of canvas sneakers. paint: what somebody has dropped on them */
+export const sneakers = (b: Builder, x: number, y: number, z: number, yaw: number, col = '#8a7a5c', sole = '#d8d0bc', paint?: string) => {
+  const w = (v: number) =>
+      v < 0.08
+        ? lerp(0.024, 0.034, v / 0.08)
+        : v < 0.68
+          ? lerp(0.034, 0.046, soft((v - 0.08) / 0.55))
+          : 0.046 * Math.sqrt(Math.max(0, 1 - ((v - 0.68) / 0.32) ** 2)),
+    L: Last = (v) => [lerp(-0.12, 0.146, v), w(v), 0.012, v < 0.42 ? lerp(0.094, 0.078, soft(v / 0.42)) : lerp(0.078, 0.04, soft((v - 0.42) / 0.5))],
+    low: Last = (v) => [lerp(-0.124, 0.15, v), w(v) + 0.004, 0, 0.026];
+  pair(b, x, y, z, yaw, 0.112, (s) => {
+    b.use(paintM(), sole);
+    lasted(b, low, { sq: 0.45, nu: 16 });
+    lasted(b, L, { v: [0.84, 1], out: 0.0022, nv: 5 });
+    b.use(clothM(), col);
+    lasted(b, L);
+    b.use(darkM(), '#1c1612');
+    lasted(b, L, { a: [-0.95, 0.95], v: [0.05, 0.4], out: 0.0014, nu: 6, nv: 6 });
+    b.use(paintM(), '#efe8d8');
+    for (let i = 0; i < 5; i++) {
+      const q = onLast(L, 0, 0.47 + i * 0.075, 0.002);
+      b.box(0, q[1] - 0.002, q[2], 0.044 - i * 0.003, 0.004, 0.006);
+    }
+    if (!paint) return;
+    b.use(paintM(), paint);
+    const r = rng(s + 5);
+    for (let i = 0; i < 9; i++) {
+      const q = onLast(L, r.r(-1, 1), r.r(0.55, 0.92), 0.0026),
+        k = r.r(0.002, 0.0065);
+      b.sphere(q[0], q[1], q[2], k, 0.0016, k * r.r(1, 1.7), 7, 4);
+    }
+  });
+};
 /** a sleeping bag along z, head at -z. rolled: tied up for the day */
 export const sleepingBag = (b: Builder, col = '#3f6a5a', lining = '#c8602f', rolled = false) => {
   b.use(clothM(), col);

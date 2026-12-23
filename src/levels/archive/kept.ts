@@ -465,6 +465,6 @@ function pavement(w: World, v: ArchiveV) {
   b.use(woodM(), '#6a5a44');
   b.box(0, -Hh / 2 - 0.03, 0.08, W + 0.1, 0.03, 0.14);
   b.pop();
-  w.light(6.7, 2.05, 3.05, c, dark ? 3.2 : v === 'after' ? 9 : 6, dark ? 4 : 5.5, { tag: 'street' });
+  w.light(6.7, 2.05, 3.05, c, dark ? 2 : v === 'after' ? 9 : 6, dark ? 4 : 5.5, { tag: 'street' });
   O.pavement = V(7.0, 2.2, 3.05);
 }

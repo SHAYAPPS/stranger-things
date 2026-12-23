@@ -1,5 +1,6 @@
 // Everything written down in the archive: the labels on the thirty-six boxes, the map, the visitors' book, and what people tucked under the model.
 import { fit, F } from '../../kit/signs';
+import { calendar } from '../../kit/current';
 import { noise2, rng, TAU } from '../../core/util';
 import { pin, rule, sheet, write, type Sheet } from '../works/kit';
 type G = CanvasRenderingContext2D;
@@ -9,32 +10,37 @@ const INK = '#2a221a',
   PENCIL = '#5a5650';
 /** four: Thursday, ten past four. late: the same evening. after: when they have all come for their things */
 export type ArchiveV = 'four' | 'late' | 'after';
-/** what is in each box. It is nearly always the same */
+/** what is in each box: what somebody had on their feet that evening (the list of the thirty-six in src/play/finds says who they were) */
+const FOUND: Record<number, string> = {
+  1953: 'boots, 1 pr. scarf',
+  1954: 'shoes, black',
+  1956: 'shoes, gray',
+  1957: 'shoes, brown',
+  1958: 'moccasins',
+  1959: 'rubber boots',
+  1960: 'heels, brown',
+  1962: 'shoes, for work',
+  1963: 'boots. a sign',
+  1966: 'shoes, shiny',
+  1967: 'boots, Army',
+  1969: 'shoes, brown',
+  1970: 'boots, red laces',
+  1971: 'heels. car radio',
+  1975: 'boots, red laces',
+  1976: 'sneakers. paint',
+  1977: 'boots, white',
+  1978: 'sneakers',
+  1979: 'slippers, pink',
+  1980: 'shoes, brown',
+  1981: 'boots, western',
+  1983: 'silver shoe, right',
+  1984: 'shoes, white',
+  1985: 'boots, 1 pr. lamp',
+};
 export const BOXES: [year: number, what: string][] = [
   [1951, 'nothing'],
   [1951, 'statement, 1'],
-  ...Array.from({ length: 34 }, (_, i): [number, string] => {
-    const y = 1952 + i;
-    return [
-      y,
-      (
-        {
-          1953: 'boots, 1 pr. scarf',
-          1956: 'shoes, brown',
-          1960: 'boots, 1 pr. hat',
-          1963: 'shoes. a sign',
-          1966: 'skates (?)',
-          1968: 'boots, left',
-          1971: 'shoes. car radio',
-          1974: 'slippers',
-          1976: 'boots, 1 pr.',
-          1979: 'boots, right',
-          1984: 'shoes, white',
-          1985: 'boots, 1 pr. lamp',
-        } as Record<number, string>
-      )[y] || 'boots, 1 pr.',
-    ];
-  }),
+  ...Array.from({ length: 34 }, (_, i): [number, string] => [1952 + i, FOUND[1952 + i] || 'boots, 1 pr.']),
 ];
 /** where the pins are on the map (0..1 from the lower left) and which way the shoes pointed. The road goes into the water at DOWN */
 export const DOWN: [number, number] = [0.47, 0.7];
@@ -429,40 +435,8 @@ export const sheets = (v: ArchiveV): Sheet[] => [
       pin(g, w / 2, 9);
     },
   ],
-  [
-    'oct',
-    300,
-    250,
-    (g, w, h) => {
-      sheet(g, w, h, '#f4eede', 23, 0.08);
-      g.fillStyle = '#23406a';
-      g.fillRect(0, 0, w, 44);
-      g.fillStyle = '#f4eede';
-      fit(g, 'October 1986', w / 2, 23, w * 0.8, 25, F.cap);
-      for (let d = 1; d <= 31; d++) {
-        const i = d + 2,
-          x = 24 + (i % 7) * 42,
-          y = 68 + Math.floor(i / 7) * 38;
-        g.fillStyle = INK;
-        fit(g, String(d), x, y, 30, 17, F.ov, 700);
-        g.strokeStyle = RED;
-        g.lineWidth = 2.4;
-        if (d < 23) {
-          g.beginPath();
-          g.moveTo(x - 11, y + 10);
-          g.lineTo(x + 11, y - 11);
-          g.stroke();
-        }
-        if (d === 26)
-          for (const R of [16, 19]) {
-            g.beginPath();
-            g.arc(x + R - 17, y - 1, R, 0.3 * R, 6 + 0.3 * R);
-            g.stroke();
-          }
-      }
-      write(g, ['clocks back'], 88, h - 14, 0, 16, 140, { f: F.mk, c: RED });
-    },
-  ],
+  /* the feed store's October, as everywhere. She has marked the night with two of the same hour in it */
+  ['oct', 270, 360, (g, w, h) => calendar(g, w, h, v === 'after' ? 'week' : 'thu', { 26: 'clocks back' })],
   [
     'pad',
     230,
