@@ -137,7 +137,12 @@ export class Machine {
     this.moths.mesh.visible = this.moths.m.uniforms.uOn.value > 0.02;
     /* it can be heard as long as it turns */
     const on = this.sp > 0.03 && near;
-    if (on && !this.snd) this.snd = A.loop('whir', { p: new THREE.Vector3(this.plate.position.x, LENS.y, this.plate.position.z), v: 0.5 }) as any;
+    /* the sound that counts also knows what a projector sounds like; the older one has a small motor */
+    if (on && !this.snd)
+      this.snd = A.loop('counting' in A ? 'projector' : 'whir', {
+        p: new THREE.Vector3(this.plate.position.x, LENS.y, this.plate.position.z),
+        v: 0.5,
+      }) as any;
     if (this.snd) {
       this.snd.vol(on ? 0.5 * this.sp : 0);
       this.snd.rate(0.55 + 0.45 * this.sp);

@@ -68,13 +68,13 @@ machine.come = 1; // the moths come to it. 0: they leave
 
 ### The people: `o.aud`
 
-Thirty-five seats have somebody in them, one for each of the lost up to 1985 (Linnea's is empty, `clear` is called for 1984). The seats between them are kept with coats and hats: nobody else may sit there, because the town counts its people. They are one skinned mesh, one draw call, about 90 000 triangles.
+Thirty-four seats have somebody in them, one for each of the lost from 1951 to 1985. Linnea's (1984) is empty, and Wren is not here. The seats between them are kept with coats and hats: nobody else may sit there, because the town counts its people. They are one skinned mesh, one draw call, 47 000 triangles (38 000 at Low).
 
 - `await aud.obey('hats')` does what a slide says. `hats` hats off and into the lap; `leave` / `walk` all of them get up and fill both aisles; `sit` back to their seats; `turn` they look up at the booth; `left` they look at the organ; `count` they count the seats and look at yours; `hush look chew cry drop lean feet part saucer close down sigh tip talk` are small things. `null` ends it.
 - `aud.rise()` and `aud.sit()` are the same without a slide. They stand in two files in each aisle with a gap down the middle, and make room for the player.
 - `aud.mind({ who: () => E.player.pos, on: (k) => ui.threat(k, 1), seen: () => s.fail('seen'), secs: 1.7 })`: in the light they notice who moves. Nothing happens in the dark or to somebody who stands still. `aud.mind(null)` ends it.
 - `aud.look(point | null, { r, only })`, `aud.hats(off)`.
-- `aud.of(1962)` is one of them (`.p` where, `.seat`, `.who`). `aud.clear(1962)` takes that one out of the crowd so that you can put a real actor there; `aud.back(1962)`. Do not add anybody: thirty-five and Linnea is all there are.
+- `aud.of(1962)` is one of them (`.p` where, `.seat`, `.who`). `aud.clear(1962)` takes that one out of the crowd so that you can put a real actor there; `aud.back(1962)`. Do not add anybody: with Linnea and Wren these are all thirty-six.
 - `aud.onDo = (what, at) => ...` for a sound: `rise sit hat turn`.
 
 **The usher** is the Lamplighter. His round: `s.hunter({ at: 'lyric.u5', patrol: ['lyric.u6', ... 'lyric.u12', 'lyric.u1', ...], run: 2.6, walk: 0.9, sight: 6 })`, twelve marks, down one aisle, along the front, up the other. Twenty-two places to crouch between the rows and behind the low wall at the back; they are only offered while `s.stealth` is on, which `s.hunter` does.
@@ -109,7 +109,7 @@ Lights by tag: `….aisle` `….house` `vista.stars` `vista.work` (the one lamp 
 ## The Vista on Main Street
 
 In dusk, night, fest and late the right-hand pair of doors opens for whoever walks up to it, and you can go in; by day and in `final` they are shut (she opens at four). The left-hand pair has been stuck since the frost of '79. The corridor has a rope across it: the hall itself is only in `cinema('both')`.
-`w.obj.vista` has `open`, `light` (the sign), `chase.on` (the running bulbs), `doors.open(k)` / `doors.close()`, `foyer`, and `star` = `{p, yaw, w, h}`: the frame IN PERSON TONIGHT, empty since 1961, made for one sheet of paper 0.33 by 0.44 m. Lights: `shop vista.chase .neon .port .tickets .foyer .popcorn`.
+`w.obj.vista` has `open`, `light` (the sign), `chase.on` (the running bulbs), `doors.open(k)` / `doors.close()`, `foyer`, and `star` = `{p, yaw, w, h}`: the frame TONIGHT IN PERSON, empty since 1961, made for one sheet of paper 0.33 by 0.44 m. Lights: `shop vista.chase .neon .port .tickets .foyer .popcorn`.
 Marks: `vista.entry` in front of the doors that open, `vista.in` behind them, `vista.queue` at the ticket window, `vista.window` behind the glass (Marisol does her algebra there), `vista.usher` under the plywood usher's hand (four feet eight: child's price), `vista.star`, `vista.letters`, `vista.bulb`, and the foyer marks from above. `vista.door` and `marquee` belong to the street.
 `vistaLife(s)` goes next to `townLife(s)`; ids `vis-usher vis-letters vis-star vis-bulb`, and inside `vis-popcorn` and so on.
 
@@ -143,15 +143,17 @@ Cameras `D.cams`: `sign gate field rows screen corner play car last water back l
 
 ## Decided, please leave it so
 
-- Thirty-five people and fifty-odd kept seats, not a full house: the story counts to thirty-six, and somebody will count.
+- Thirty-four people and fifty-odd kept seats, not a full house: the story counts to thirty-six, and somebody will count.
 - Linnea's seat is simply empty. No scarf, no flower.
 - No moon over the drive-in: it is a thin one, and it is not up before midnight.
 - Water, lamps and beam in the Lyric are bright enough to walk by. No plants, no ash: somebody still sweeps.
-- What it costs, high quality, nobody else in it: Lyric up to 200 draw calls and 530 000 triangles (the people), booth 115 to 135 calls, foyers 125 to 215; drive-in 55 to 170 on Wednesday, 135 to 210 with the power on.
+- The usher sawn out of plywood on Main Street wears a mustard coat, a moustache and boots. No red jacket, no round cap: everybody has seen that one.
+- What it costs, nobody else in it, High and Low: Lyric 111 draw calls and 294 000 triangles, 106 and 246 000 (the people); booths 130 to 165 calls, below 200 000; foyers below 100 and 100 000; drive-in up to 208 calls and 340 000 with the power on, 204 and 258 000 at Low.
 
 ## Traps
 
 - The shoes in `film.ts` are the shoes in `src/play/finds/thirtysix.ts`. Change them there.
 - `w.key` is only read when a level opens; the lit screen writes to `E.pool.key` instead, and so should you.
-- The people of the Lyric hang in `w.scene`, not in the hall: their shadows have to reach the screen of the Vista as well.
+- Only somebody you put there yourself (an actor) throws a shadow into the beam and onto both screens. What came with the house is left out of it (`under` in `cinema/beam.ts`): it never reaches up that far, and it cost a third of the picture.
+- A room throws its other shadows only while the camera is in it (`Airs.sort`). Something you add to the scene later is not sorted and always does.
 - `s.shot` with `dof` blurs the back rows; the cameras above are meant with `dof: 0`.
