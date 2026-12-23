@@ -13,18 +13,23 @@ export async function lab(app: HTMLElement) {
   const tI = performance.now();
   E.init(app);
   const [l, v] = (q.get('lab') || 'shore:gold').split(':');
-  const t0 = performance.now();
-  const w = LEVELS[l](v);
-  const t1 = performance.now();
-  E.setWorld(w);
-  const t2 = performance.now();
   const n3 = (s: string | null, d: number[]) => (s ? s.split(',').map(Number) : d);
-  for (const c of (q.get('cast') || '').split(';').filter(Boolean)) {
-    const [id, x, z, yaw, mode, y] = c.split(',');
-    const a = new Actor(id);
-    a.add(w).put(+x, y ? +y : w.phys.ground(+x, +z, n3(q.get('at'), [0, 2, 0])[1]), +z, +yaw || 0);
-    if (mode) a.an.mode = mode as any;
-  }
+  let t0 = 0,
+    t1 = 0;
+  const go = (l: string, v: string, q: URLSearchParams) => {
+    t0 = performance.now();
+    const w = LEVELS[l](v);
+    t1 = performance.now();
+    E.setWorld(w);
+    for (const c of (q.get('cast') || '').split(';').filter(Boolean)) {
+      const [id, x, z, yaw, mode, y] = c.split(',');
+      const a = new Actor(id);
+      a.add(w).put(+x, y ? +y : w.phys.ground(+x, +z, n3(q.get('at'), [0, 2, 0])[1]), +z, +yaw || 0);
+      if (mode) a.an.mode = mode as any;
+    }
+  };
+  go(l, v, q);
+  const t2 = performance.now();
   (window as any).E = E;
   E.cine = true;
   /** stand somewhere else in the same level: one page can take many pictures */
@@ -46,6 +51,12 @@ export async function lab(app: HTMLElement) {
     E.tick(1 / 30);
     E.tick(1 / 30);
     E.r.getContext().finish();
+  };
+  /** another level in the same page: surfaces and shaders are there already, so it takes seconds instead of minutes */
+  (window as any).__go = (lab: string, s: string) => {
+    const [l, v] = lab.split(':');
+    go(l, v, new URLSearchParams(s));
+    (window as any).__stand(s);
   };
   stand(q);
   let k = 0;
