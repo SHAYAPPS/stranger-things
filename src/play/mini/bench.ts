@@ -1,7 +1,7 @@
 // The workbench that the small hands-on games share: how big the picture is, what a hand is doing (mouse, keys, pad or thumb),
 // ink, paper and wood, and the noises of small things. The games themselves are one file each.
 import type { Vector3 } from 'three';
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { A } from '../../core/audio';
 import { ui } from '../../ui/ui';
 import { Mini } from '../../story/mini';
@@ -42,6 +42,8 @@ export abstract class Bench<T> extends Mini<T> {
   private dev = '';
   private last: number[] | null = null;
   private rows: { kb: Row[]; pad: Row[]; touch: Row[] } = { kb: [], pad: [], touch: [] };
+  /** for people who cannot keep a key down (`settings.press`): one press is as good as holding it, until the next one */
+  latch = false;
   constructor(wide: [number, number] = [960, 600], tall: [number, number] = [460, 720]) {
     super(...(upright() ? tall : wide));
     this.tall = upright();
@@ -60,6 +62,7 @@ export abstract class Bench<T> extends Mini<T> {
   /** what to press, for each way of playing. The line under the picture follows the hand that is being used */
   protected keys(kb: Row[], touch: Row[], pad: Row[] = kb) {
     this.rows = { kb, pad, touch };
+    this.latch = false;
     this.dev = E.input.dev;
     this.help = this.rows[E.input.dev];
     if (this.cv.isConnected) ui.mini(this.cv, this.help, this.cls);
@@ -68,7 +71,8 @@ export abstract class Bench<T> extends Mini<T> {
     const i = E.input;
     if (i.dev !== this.dev && !this.held) this.keys(this.rows.kb, this.rows.touch, this.rows.pad);
     this.press = i.hit.has('use') || (this.click && !i.locked);
-    this.down = i.down.has('use') || this.held;
+    if (i.hit.has('use')) this.latch = settings.press && !this.latch;
+    this.down = this.latch || this.held || (i.down.has('use') && !settings.press);
     this.move = [i.mx, i.my];
     const l = i.locked || this.held ? null : this.last;
     this.way = l ? [this.cx - l[0], this.cy - l[1]] : [this.dx, this.dy];
@@ -610,6 +614,8 @@ export const on = (o: Sn, f: (d: AudioNode, t: number, v: number, r: number) => 
   const c = A.c;
   if (c && c.state === 'running') f(A.node({ v: 1, rev: o.rev ?? 0.06, p: o.p, ref: o.ref }), c.currentTime + 0.004, o.v ?? 1, o.r ?? 1);
 };
+/** a small knock in the hand, on phones and pads whose `Input` can do it */
+export const bump = (ms = 12, k = 0.4) => (E.input as any).buzz?.(ms, Math.min(1, k));
 export const snd = {
   /** a wire over a corner, a bead, a small catch */
   tick: (o: Sn = {}) =>
@@ -617,20 +623,24 @@ export const snd = {
       A.nz(d, t, 0.018, 0.16 * v, { f: 2900 * r, q: 2.4 });
       A.osc(d, t, 940 * r, 0.03, 0.05 * v, { w: 'triangle', to: 620 * r });
     }),
-  /** wood on wood */
-  knock: (o: Sn = {}) =>
+  /** wood on wood. The hand feels it too */
+  knock(o: Sn = {}) {
+    bump(9, 0.35 * (o.v ?? 1));
     on(o, (d, t, v, r) => {
       A.osc(d, t, 210 * r, 0.09, 0.34 * v, { to: 128 * r });
       A.nz(d, t, 0.03, 0.2 * v, { f: 900 * r, q: 1.2 });
-    }),
-  /** something heavy and metal closes */
-  clunk: (o: Sn = {}) =>
+    });
+  },
+  /** something heavy and metal closes. The hand feels it too */
+  clunk(o: Sn = {}) {
+    bump(16, 0.6 * (o.v ?? 1));
     on({ rev: 0.12, ...o }, (d, t, v, r) => {
       A.osc(d, t, 120 * r, 0.16, 0.5 * v, { to: 62 * r });
       A.nz(d, t, 0.05, 0.3 * v, { f: 1500 * r, q: 0.9 });
       A.osc(d, t + 0.012, 1340 * r, 0.11, 0.05 * v, { w: 'triangle' });
       A.osc(d, t + 0.012, 2117 * r, 0.07, 0.03 * v, { w: 'triangle' });
-    }),
+    });
+  },
   /** a blade over enamel, sandpaper, a pencil: `r` higher is finer */
   scrape: (o: Sn & { len?: number } = {}) =>
     on(o, (d, t, v, r) => A.nz(d, t, o.len ?? 0.09, 0.14 * v, { f: 3300 * r, to: 4600 * r, q: 1.3, a: 0.012 })),

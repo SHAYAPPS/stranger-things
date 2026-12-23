@@ -1,9 +1,10 @@
 // JUNE. The carbon arc in the old Lyric's projector: throw the switch, touch the rods, draw them apart, keep them on the marks while they burn away.
 // A real light, so the moths come. When they have come, it burns well.
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { A, type Loop } from '../../core/audio';
 import { smooth, wrapA } from '../../core/util';
 import {
+  bump,
   Bench,
   arrow,
   box,
@@ -123,9 +124,15 @@ export class Arc {
     this.flash = damp(this.flash, 0, 5, dt);
     const g = this.gap,
       w = this.wild,
-      fl = 1 - w * (0.12 + 0.62 * noise2(this.t * 13, 3)),
+      /* it flickers; for people who do not want flashes it only breathes */
+      fl = 1 - w * (settings.flash ? 0.12 + 0.62 * noise2(this.t * 13, 3) : 0.3 + 0.2 * noise2(this.t * 1.5, 3)),
       q = g < 0.02 ? 0.3 : g < 0.8 ? lerp(0.34, 1, smooth(0.02, 0.72, g)) : lerp(1, 0.46, smooth(1.3, 2.4, g));
-    this.light = damp(this.light, this.lit ? q * lerp(0.42, 1, this.hot) * fl + this.flash * 0.5 : 0, this.lit ? 16 : 7, dt);
+    this.light = damp(
+      this.light,
+      this.lit ? q * lerp(0.42, 1, this.hot) * fl + this.flash * (settings.flash ? 0.5 : 0.1) : 0,
+      this.lit ? (settings.flash ? 16 : 5) : 7,
+      dt,
+    );
   }
   /** 0..1, how restless the flame is: too far apart, or too close */
   get wild() {
@@ -474,6 +481,7 @@ export class ArcLamp extends Bench<ArcOut> {
     if (e === 'touch') snd.tick({ v: 1, r: 0.7 });
     if (e === 'strike') {
       o.tries++;
+      bump(30, 0.7);
       A.sfx('zap', { v: 0.9 });
       A.sfx('pop', { v: 0.5, r: 0.6 });
       E.shake = Math.max(E.shake, 0.08);

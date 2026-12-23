@@ -1,6 +1,6 @@
 // JUNE. The box of courtesy slides from the old Lyric: choose one, breathe on it, wipe it with a sleeve, turn it over twice (it goes in upside down and
 // backwards), push it into the light, and see what they do. There is one clean glass in the box too, and a grease pencil.
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import type { Loop } from '../../core/audio';
 import { smooth } from '../../core/util';
 import {
@@ -334,6 +334,8 @@ export class Slides extends Bench<SlidesOut> {
   }
   // ---- what to press
   private help0() {
+    const breathe = settings.press ? 'Breathe on it' : 'Hold to breathe on it',
+      draw = settings.press ? 'Pencil down, pencil up' : 'Hold and draw';
     const arc: [string, string][] = this.o.arc ? [['alt', 'Rods together']] : [],
       arcT: [string, string][] = this.o.arc ? [['Tap the lamp', 'Rods together']] : [],
       arcP: [string, string][] = this.o.arc ? [['alt', 'Rods together']] : [];
@@ -345,15 +347,15 @@ export class Slides extends Bench<SlidesOut> {
       );
     else if (this.st === 'clean')
       this.keys(
-        [['use', 'Hold to breathe on it'], ['Mouse', 'Wipe'], ['act', 'Good enough'], ...arc],
-        [['Hold still', 'Breathe on it'], ['Rub', 'Wipe'], ...arcT],
-        [['use', 'Hold to breathe on it'], ['Left stick', 'Wipe'], ['act', 'Good enough'], ...arcP],
+        [['use', breathe], ['Mouse', 'Wipe'], ['act', 'Good enough'], ...arc],
+        [[settings.press ? 'Tap' : 'Hold still', 'Breathe on it'], ['Rub', 'Wipe'], ...arcT],
+        [['use', breathe], ['Left stick', 'Wipe'], ['act', 'Good enough'], ...arcP],
       );
     else if (this.st === 'write')
       this.keys(
-        this.text === '' ? [['use', 'Hold and draw'], ['act', 'Done'], ...arc] : [['Mouse', 'Write'], ...arc],
+        this.text === '' ? [['use', draw], ['act', 'Done'], ...arc] : [['Mouse', 'Write'], ...arc],
         this.text === '' ? [['Drag', 'Draw'], ...arcT] : [['Rub', 'Write'], ...arcT],
-        this.text === '' ? [['use+Left stick', 'Hold and draw'], ['act', 'Done'], ...arcP] : [['Left stick', 'Write'], ...arcP],
+        this.text === '' ? [settings.press ? ['use', draw] : ['use+Left stick', draw], ['act', 'Done'], ...arcP] : [['Left stick', 'Write'], ...arcP],
       );
     else if (this.st === 'turn')
       this.keys(
@@ -639,11 +641,13 @@ export class Slides extends Bench<SlidesOut> {
     const [x, y] = this.local(),
       d = Math.hypot(x - c.x, y - c.y);
     c.still = d > 1.6 ? 0 : c.still + dt;
+    if (settings.press && this.click) this.latch = true;
     const breath = this.bot ? this.simT < 0.62 : this.down && (E.input.down.has('use') || c.still > 0.09);
     if (breath) {
       if (c.br === 0) snd.huff({ v: 1.3, len: 0.9 });
       c.br += dt;
-      if (c.br > 1.1) c.br = 0;
+      /* one press is one breath */
+      if (c.br > 1.1) ((c.br = 0), (this.latch = false));
       const was = q.seen;
       q.breathe(x, y, 46 + 120 * smooth(0, 0.7, c.br), dt);
       if (q.seen && !was) this.o.onGhost?.();
@@ -711,7 +715,7 @@ export class Slides extends Bench<SlidesOut> {
     /* the hand moves, and the letters come */
     const moved =
         Math.hypot(this.dx, this.dy) + (E.input.dev !== 'touch' && !E.input.locked ? Math.hypot(x - this.pen0[0], y - this.pen0[1]) * p.s : 0),
-      keys = Math.hypot(this.move[0], this.move[1]) > 0.35 || E.input.down.has('use');
+      keys = Math.hypot(this.move[0], this.move[1]) > 0.35 || E.input.down.has('use') || this.latch;
     this.pen0 = [x, y];
     const was = this.wrote,
       v = Math.min(980 * dt, moved * 1.15) + (keys || this.bot ? 470 * dt : 0);

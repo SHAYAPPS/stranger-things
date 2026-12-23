@@ -1,5 +1,5 @@
 // DEZ. A loop antenna out of a coat hanger, a crate and forty turns of wire: wind it, scrape the enamel off, find the turn that sings.
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { A } from '../../core/audio';
 import { hz } from '../../core/sound';
 import * as B from './bench';
@@ -137,11 +137,12 @@ export class Aerial extends Bench<AerialOut> {
   }
   private tell() {
     const pad = (s: string): [string, string][] => [['Left stick', s]];
+    const hold = settings.press ? 'Or press once' : 'Or just hold';
     if (this.st === 'wind')
       this.keys(
         [
           ['Mouse', 'Round and round'],
-          ['use', 'Or just hold'],
+          ['use', hold],
         ],
         [
           ['Drag', 'Round and round'],
@@ -149,7 +150,7 @@ export class Aerial extends Bench<AerialOut> {
         ],
         [
           ['Left stick', 'Round and round'],
-          ['use', 'Or just hold'],
+          ['use', hold],
         ],
       );
     else if (this.st === 'bare')

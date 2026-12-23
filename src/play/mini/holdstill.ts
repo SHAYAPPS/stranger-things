@@ -11,7 +11,7 @@ import { oneMoth } from '../../story/kit';
 import { ui } from '../../ui/ui';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
-import { on, snd } from './bench';
+import { bump, on, snd } from './bench';
 type At = THREE.Vector3 | number[] | string;
 export interface HoldStillOpts {
   /** who comes, looks and reads */
@@ -101,6 +101,10 @@ export class HoldStill {
   private v = 0;
   private live = false;
   private held = false;
+  /** for people who cannot keep a key down (`settings.press`): one press holds her breath until he looks away, or until the next one */
+  latch = false;
+  private tapped = false;
+  private her = false;
   private holdT = 0;
   private gasp = 0;
   private cyc = 0;
@@ -216,6 +220,7 @@ export class HoldStill {
     this.offs.push(() => (E.late = E.late.filter((f) => f !== late)));
     /* one thumb does both: it lies on the glass while she holds her breath, and it slides to keep the hand steady */
     const dn = (e: PointerEvent) => {
+        if (settings.press && this.touch.id < 0) this.tapped = true;
         if (e.pointerType === 'mouse') this.mouseHeld = e.button === 0;
         else if (this.touch.id < 0) this.touch = { id: e.pointerId, x: e.clientX, dx: 0 };
       },
@@ -645,7 +650,7 @@ export class HoldStill {
         ],
         [
           ['Slide', b],
-          ['Press and hold', 'Hold your breath'],
+          [settings.press ? 'Tap' : 'Press and hold', 'Hold your breath'],
         ],
         [
           ['Left stick', b],
@@ -701,8 +706,14 @@ export class HoldStill {
     }
     this.clapper(dt);
     // --- the breath
+    const her = this.eyes === 'her';
+    if (i.hit.has('use') || this.tapped) this.latch = settings.press && !this.latch;
+    this.tapped = false;
+    if (this.gasp > 0 || (this.her && !her)) this.latch = false;
+    this.her = her;
     const was = this.held,
-      want = this.bot ? (this.eyes === 'her' || this.tt >= 0) && this.air > 0.08 : i.down.has('use') || this.mouseHeld || this.touch.id >= 0;
+      hand = settings.press ? this.latch : i.down.has('use') || this.mouseHeld || this.touch.id >= 0,
+      want = this.bot ? (her || this.tt >= 0) && this.air > 0.08 : hand;
     this.gasp = Math.max(0, this.gasp - dt);
     this.held = want && this.gasp <= 0 && this.air > 0;
     if (this.held) {
@@ -857,6 +868,7 @@ export class HoldStill {
   }
   private ring() {
     this.out.rang++;
+    bump(35, 0.8);
     if (this.o.bell === false) snd.squeak({ v: 1.1, len: 0.2, r: 0.7 });
     else ting(0.55, this.hp);
     /* she catches it */
@@ -1098,8 +1110,8 @@ export class HoldStill {
     }
     const t = this.t;
     c.position.copy(this.cp);
-    c.position.x += 0.006 * Math.sin(t * 0.8);
-    c.position.y += 0.005 * Math.sin(t * 1.1 + 1);
+    c.position.x += 0.006 * settings.sway * Math.sin(t * 0.8);
+    c.position.y += 0.005 * settings.sway * Math.sin(t * 1.1 + 1);
     c.up.set(0, 1, 0);
     c.lookAt(this.cl);
     const sh = E.shake * settings.shake;
