@@ -92,6 +92,7 @@ export function inside(): World {
                 : 'concrete';
   /* one shadow for the hall, one for the gallery, one for each stairwell, and four along the corridor with the rooms beside it: a lamp only reaches one or two of them */
   return finish(w, {
+    min: 0.0007,
     part: (x, z) =>
       z > 5.9 ? 'hall' : z > 1.5 ? 'gal' + (Math.abs(x) < 8.4 ? 0 : Math.sign(x)) : 'cor' + (x < -9.5 ? 0 : x < 0.6 ? 1 : x < 10 ? 2 : 3),
   });

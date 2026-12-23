@@ -17,7 +17,8 @@ const off = stationLife(s); // the small things one can touch. Optional; `off()`
 show the three things that need a scene. `?try=touchall&place=dam` touches all of it twice and says what was out of reach. A still: `lab=dam:inside&at=-3.2,1.5,-2.2&look=-6.6,1.2,-7&fov=62`.
 
 **The rules of `…Life(s)`.** Call it after `s.play`. Everything in it is a `side` prompt: it never blocks, it steps back while the scene wants something, it is not offered through a wall, and it answers
-**whoever is being played**. Scenes that are only a cutscene, or in which somebody is hunted, leave it away. `{ doors: false }` leaves out the prompts on the doors.
+**whoever is being played**. Scenes that are only a cutscene, or in which somebody is hunted, leave it away. `stationLife` and `damLife` take
+`{ doors: false }`, which leaves out the prompts on the doors.
 
 Metres, +Z is the front, yaw 0 looks to +Z. Marks bring the way to face: `s.actor('vic', 'boothL')`.
 
@@ -41,20 +42,20 @@ z    ┌────────────────────────
                  porch · van · two lamps · the road · the lake
 ```
 
-| `station(v)` | When                              | What is different                                                                                                                                                                        |
-| ------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `night`      | Tuesday, 11:58 pm                 | on the air: every meter alive, the desk lamp, the trouble light over the sleeping bag. On the blackboard only Vic's week                                                                 |
-| `day`        | Wednesday, 4:10 pm                | gray light, lamps in the rooms, nobody on the air. The blackboard is wiped, blankets on the couch, four people slept here                                                                |
-| `sat`        | Saturday, 4:10 pm                 | low sun. The van stands aside so that the window has its lake; two chairs at the desk; one box is missing from the shelf by date and lies on the desk; its tape hangs out of the machine |
-| `final`      | the hour that happens twice, 1:03 | lamps out, a red emergency lamp, the moon at the window. `s.lights('gear', false)` takes the current from every meter, the reels and the valve, `true` wakes them                        |
-| `after`      | Friday, October 31, 7:40 pm       | on the air, clear sky. The poster is gone from the lobby, two more lines in the guest book, two pasties                                                                                  |
+| `station(v)` | When                              | What is different                                                                                                                                                                                    |
+| ------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `night`      | Tuesday, 11:58 pm                 | on the air: every meter alive, the desk lamp, the trouble light over the sleeping bag. On the blackboard only Vic's week                                                                             |
+| `day`        | Wednesday, 4:10 pm                | gray light, strip lights and the desk lamp on, nobody on the air. The blackboard is wiped, blankets on the couch, four people slept here                                                             |
+| `sat`        | Saturday, 4:10 pm                 | low sun. The van stands aside so that the window has its lake; two chairs at the desk; one box is missing from the shelf by date and lies on the desk; its tape hangs out of the machine             |
+| `final`      | the hour that happens twice, 1:03 | lamps out, a red emergency lamp in the hall (`emerg`), the moon in every window (`moonin`). `s.lights('gear', false)` takes the current from every meter, the reels and the valve, `true` wakes them |
+| `after`      | Friday, October 31, 7:40 pm       | on the air, clear sky. The poster is gone from the lobby, two more lines in the guest book, two pasties                                                                                              |
 
 **What moves.** `w.obj`:
 
 | Name                                        | What you can do with it                                                                                                                                                                                                                                                                                                                                 |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `doors.studio live lib rack front back`     | `open(k)`, `close()`, `snap(k)`. They stand open. **Shut the studio and the lobby goes quiet**: every sound of a room goes through its door (`plan`)                                                                                                                                                                                                    |
-| `onair.on`                                  | the "On air" lamps, all three                                                                                                                                                                                                                                                                                                                           |
+| `onair`                                     | `s.lights('onair', true)` lights all the "On air" lamps. `onair.on` alone is only the box in the studio                                                                                                                                                                                                                                                 |
 | `vuL`                                       | 0…1: how lively the needles are when nobody speaks. When somebody talks within 1.7 m of the microphone they follow the voice by themselves, and so does the valve                                                                                                                                                                                       |
 | `chalk`                                     | the blackboard. `await chalkRule(s, n)` writes rule 1…4 with the sound of it, 2.6 seconds each; `chalk.k[0] = 1; chalk.draw()` puts the first one there at once; `chalk.wiped = true` leaves a smear; `chalk.notes = ['…']` something else. `night` has Vic's notes on it, `day` an empty, wiped board, and from Saturday on all four rules stand there |
 | `spill(k)`                                  | Saturday: how much tape hangs out of the machine, 1 all of it, 0 none. Turn it down while Ray winds with the pencil                                                                                                                                                                                                                                     |
@@ -77,7 +78,7 @@ New: `guest cards vend` (lobby) `seat tapes turntables log` (studio; `seat` is t
 - `one-coat-hanger`: the board is empty. Dez or Wren writes: `await Promise.all([s.say('wren', 'One. It counts us.'), chalkRule(s, 1)])`.
 - `the-last-call`: Vic on `chair` (seat .5), Ray on `seat` (.47). Shelf `tapes`, machine `eater`, `spill`. From [1.75, 1.5, 1.2] towards [.3, 1.15, 4.4] one has both chairs, the desk and the lake; from
   [−.5, 1.5, 4.2] towards [1.1, 1.15, 2.6] whoever sits on `seat`, with the shelf by date behind. The studio door stands open into the room at x −1.4: a camera left of it sees only the door.
-- `if-you-can-hear-this`: turn on `gear`, `desk`, `in`, then `onair.on = true`, `vuL = .3`.
+- `if-you-can-hear-this`: turn on `gear`, `desk`, `in` and `onair` with `s.lights(tag, true)`, then `w.obj.vuL = .3`.
 
 ## 2. The archive
 
@@ -167,14 +168,23 @@ Prompts `shaft plates next slippers board forks count buoy bell`.
 
 ### The road on top: `dam('gate')`
 
-As before, and on purpose with nothing to touch. The lamps along the crest (tag `crest`) have moths, which leave when a lamp goes out. `gates gateCol`, marks `door start mid climb gate truckfar truckin truckstop`, four hiding places.
+As before, and on purpose with nothing to touch. Four boxes of sand for the winter stand where the four covers were. The lamps along the crest (tag `crest`) have moths, which leave when a lamp goes out. `gates gateCol`, marks `door start mid climb gate truckfar truckin truckstop`, four hiding places.
 
 ---
 
 ## 4. What it costs
 
-Everything that stands still is merged and throws one merged shadow (`finish(w)`); all indicator lamps of a place are one mesh, all papers one texture, all needles one mesh. Rooms have one lamp with shadows, and it is
-the one in the room where the camera is (`Plan.key`). Indoors the three stay under 180 draw calls. If you add furniture with `w.b`, it costs nothing extra; every `part(…)`, every new `mat(…)` and every `glow(…)` costs one to three calls.
+Everything that stands still is merged and throws merged shadows (`finish(w)`; a large place cuts them into pieces with `finish(w, { part: (x, z) => 'room' })`, so that only those of the room are drawn); all indicator lamps of a place are one
+mesh, all papers one texture, all needles one mesh. If you add furniture with `w.b`, it costs nothing extra; every `part(…)`, every new `mat(…)` and every `glow(…)` costs one to three calls.
+Worst view at high, nobody in it: station 147 draw calls (`after`, from the car park) and 143 inside, archive 89, dam 157, shaft 61, crest road 93. Triangles: 191, 79, 217, 120 and 100 thousand. Each opens in under a second of processor time.
+
+**Lamps.** The game has six lights for a whole place and one that throws shadows. `Plan` hands them out: `plan.room(name, x0, z0, x1, z1)`, `plan.link(a, b, { d: door })`, `plan.key(room, from, to, color, strength, angle, far, { l: lamp })`.
+Lamps in rooms nobody can see leave the race, those of the room itself come first. So a room may have three lamps of its own, not more. A lamp close to paper burns it white: 2 to 4 is enough at arm's length, and nobody can read under 9.
+
+**Surfaces** (`works/kit.ts`): `metalM` painted steel, `wornM` the same with the paint coming off (sparingly: from two steps away flakes look like bullet holes), `woodM paintM darkM chromeM aluM paneM`, `clothM` with a weave, `softM` without.
+In the dam also `conM boardM` (concrete, cast and with the marks of the boards) and `raw('#8f958a')`: both are dark by nature, `raw` makes a tint light enough to be seen under a lamp.
+
+**The air** (`w.env`): `...air({ cold, floors })` and `post.stock` (`'works'`, on the road `'night'`) are for the new picture (branch `wt/graphics`): breath in the cold, mist over the floor levels, the film. Without it they do nothing.
 
 ## 5. How to add something
 
