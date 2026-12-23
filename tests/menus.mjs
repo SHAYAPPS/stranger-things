@@ -1,8 +1,11 @@
 // Goes through everything that is not the story, the way a person does, and says what it could not do.
-//   node tests/menus.mjs outdir [desk|phone|upright|small|keys|pad|thumb|end ...]       several at once share one turn
+//   node tests/menus.mjs outdir [desk|phone|upright|small|keys|pad|thumb|end|words ...]       several at once share one turn
 // desk, phone (844 x 390), upright (390 x 844), small (360 x 640): the first screen, the comfort step, the lines of the pause menu, with pictures.
 // keys, pad, thumb: the same way with nothing but the keyboard, a pad, or one finger. No pictures: it checks where the light is and what happened.
-// end: the first screen after the last episode.
+// end: the first screen after the last episode. words: every goal in the story, whether it is short and names the thing (needs no browser).
+import { readFileSync, readdirSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 import { finish, open, sheets } from './lib.mjs';
 const [, , out = '.', ...kinds] = process.argv,
   SIZE = {
@@ -60,7 +63,7 @@ async function one(kind) {
     go = (f, a) => p.evaluate(f, a),
     where = () =>
       go(() =>
-        (document.activeElement?.innerText || document.activeElement?.closest?.('.row')?.innerText || document.activeElement?.tagName || '')
+        (document.activeElement?.innerText || document.activeElement?.closest?.('.frow')?.innerText || document.activeElement?.tagName || '')
           .split('\n')[0]
           .trim(),
       );
@@ -83,7 +86,7 @@ async function one(kind) {
     const l = await go((touch) => {
       const o = [];
       for (const b of document.querySelectorAll('.menu button:not(:disabled), .menu input')) {
-        const box = b.closest('.rows, .lines, .tape, .panel'),
+        const box = b.closest('.rows, .lines, .bigtape, .panel'),
           r = b.getBoundingClientRect(),
           q = box?.getBoundingClientRect(),
           t = (b.innerText || b.id || '').split('\n')[0].slice(0, 24);
@@ -283,6 +286,28 @@ async function one(kind) {
   say('done');
   await p.close();
 }
-for (const k of kinds.length ? kinds : ['desk']) await one(k);
+/** every goal in the story: six words at most, and it names the thing. Needs no browser */
+function words() {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'story');
+  let n = 0;
+  for (const f of readdirSync(dir).filter((x) => /^(ep\d|kit).*\.ts$/.test(x))) {
+    const lines = readFileSync(join(dir, f), 'utf8').split('\n');
+    lines.forEach((l, i) => {
+      for (const m of l.matchAll(/(?:\bgoal\(|\bs\.go\(|\bgoal: )(['"`])((?:\\.|(?!\1).)+)\1/g)) {
+        const t = m[2].replace(/\$\{[^}]*\}/g, 'one').replace(/[*\\]/g, '');
+        n++;
+        const why =
+          t.split(/\s+/).length > 6
+            ? 'more than six words'
+            : /^(now|go!?|look again|again|wait|(go to|call|find|follow|help|get|talk to) (her|him|it|them))[.!]?$/i.test(t)
+              ? 'does not name the thing'
+              : '';
+        if (why) console.log(`words ${f}:${i + 1} "${t}": ${why}`);
+      }
+    });
+  }
+  console.log(`words ${n} goals looked at`);
+}
+for (const k of kinds.length ? kinds : ['desk']) k === 'words' ? words() : await one(k);
 console.log(bad ? bad + ' things are wrong' : 'everything went well');
 await finish(bad ? 1 : 0);

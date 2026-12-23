@@ -27,11 +27,11 @@
   scrollbar-width: thin;
   scrollbar-color: #7b8079 transparent;
 }
-.setup .row {
+.setup .frow {
   grid-template-columns: 1fr minmax(0, 270px);
   min-height: 52px;
 }
-.setup .row.wide {
+.setup .frow.wide {
   grid-template-columns: 1fr minmax(0, 320px);
 }
 .setup h3 {
@@ -218,11 +218,11 @@
   .tabs button {
     font-size: 15px;
   }
-  .setup .row,
-  .setup .row.wide {
+  .setup .frow,
+  .setup .frow.wide {
     grid-template-columns: 1fr minmax(0, 56%);
   }
-  .setup .row.wide {
+  .setup .frow.wide {
     grid-template-columns: 1fr;
   }
   .krow {

@@ -74,12 +74,12 @@ class UI {
       this.prompts.el,
       this.prompts.two,
       this.lessons.el,
-      mk('ask'),
+      mk('grab'),
       mk('pov'),
       this.talk.caps,
       this.talk.sub,
-      mk('ring'),
-      mk('save'),
+      mk('skipbar'),
+      mk('saving'),
       mk('ept'),
       mk('mini'),
       this.talk.walk,
@@ -91,9 +91,9 @@ class UI {
       mk('note'),
       mk('cred'),
     );
-    this.q.save.innerHTML = MOTH;
-    this.q.ring.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>';
-    this.q.ask.textContent = 'Click to look around';
+    this.q.saving.innerHTML = MOTH;
+    this.q.skipbar.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>';
+    this.q.grab.textContent = 'Click to look around';
     this.q.menu.hidden = true;
     this.q.cred.hidden = true;
     guess();
@@ -345,11 +345,11 @@ class UI {
   private skipT = 0;
   skipRing(k: number) {
     this.skipK = k;
-    this.set('ring', k > 0 || this.skipT > 0);
-    const kb = this.q.ring.querySelector('kbd');
+    this.set('skipbar', k > 0 || this.skipT > 0);
+    const kb = this.q.skipbar.querySelector('kbd');
     if (kb && k > 0) kb.textContent = E.input.label('skip');
     this.thumbs?.ring(k);
-    (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
+    (this.q.skipbar.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
   }
   /** somebody presses something while people are talking: say how to get past it */
   private skipHint(dt: number) {
@@ -357,10 +357,10 @@ class UI {
     if (!E.cine || !this.root.classList.contains('quiet') || this.blockPause) this.skipT = 0;
     else if (i.hit.size || i.mouse.down) this.skipT = 2.5;
     else this.skipT = Math.max(0, this.skipT - dt);
-    this.set('ring', this.skipK > 0 || this.skipT > 0);
+    this.set('skipbar', this.skipK > 0 || this.skipT > 0);
   }
   saved() {
-    this.set('save', true);
+    this.set('saving', true);
     this.saveT = 2.2;
   }
   threat(v: number, hot: number, x = 0.5, y = 0.5) {
@@ -574,10 +574,10 @@ class UI {
     if (!this.menu && !E.paused) {
       if (!E.cine && !this.root.classList.contains('quiet') && !this.chosen && !this.docOpen && !this.holding) this.lessons.step(dt);
       if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
-      if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
+      if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('saving', false);
       this.skipHint(dt);
     }
-    this.set('ask', !!(i as any).ask && !this.menu);
+    this.set('grab', !!(i as any).ask && !this.menu);
     this.thumbs?.step(dt, {
       menu: !!this.menu,
       busy: !!this.chosen || this.docOpen || this.holding || this.root.classList.contains('mining'),

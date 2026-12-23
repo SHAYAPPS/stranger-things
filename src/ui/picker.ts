@@ -116,7 +116,7 @@ export function seasonTape(o: PickO): Menu {
     el.append(
       h(
         'div',
-        { class: 'tape' },
+        { class: 'bigtape' },
         h('div', { class: 'spine', 'aria-hidden': 'true' }, h('b', {}, NAME)),
         ...[EPISODES.slice(0, 4), EPISODES.slice(4)].map((l, i) => h('div', { class: 'side' }, h('h3', {}, 'Side ' + 'AB'[i]), ...l.map(track))),
         h(

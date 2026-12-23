@@ -263,7 +263,7 @@ export const WORDS: Record<string, Word> = {
     s.spread(0);
   },
   /* Toby is right */
-  async ELEVEN(s) {
+  async LAMPS(s) {
     const g = made(s, V(6.2, -0.55, 8.6), (b) => {
         b.use(mat('metal', { rough: 0.7 }), '#3a4240');
         b.cyl(0, 0, 0, 0.07, 0.045, 3.3, 10);
@@ -276,7 +276,7 @@ export const WORDS: Record<string, Word> = {
     g.add(ball, h);
     const on = (v: boolean) => ((ball.visible = h.visible = v), (l.on = v));
     on(false);
-    s.say('toby', 'Nine. Ten. *Eleven.*', 2.4);
+    s.say('toby', 'Eight. Nine. Ten. *And one.*', 2.6);
     await s.until(2.1);
     A.sfx('bulbin', { v: 0.6 });
     on(true);
@@ -360,7 +360,7 @@ export const WORDS: Record<string, Word> = {
   },
 };
 /** the same for a thumb: three knocks at the door bring one after the other */
-const ROUND = ['TOAST', 'LOON', 'BISCUIT', 'MOOSE', 'PASTY', 'DUANE', 'ELEVEN', 'BELL', 'HERE', 'FROG', 'WINDROW', 'WREN'];
+const ROUND = ['TOAST', 'LOON', 'BISCUIT', 'MOOSE', 'PASTY', 'DUANE', 'LAMPS', 'BELL', 'HERE', 'FROG', 'WINDROW', 'WREN'];
 let round = 0;
 export const knocked = () => ROUND[round++ % ROUND.length];
 

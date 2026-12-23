@@ -70,7 +70,7 @@ async function glass(s: Dir) {
     /* somebody to talk to: full while there is something new, an outline afterwards */
     async bubble() {
       let n = 0;
-      talker(s, toby, [[['toby', 'I counted again. *Eleven.*']]], { after: ['Still eleven.'], on: (k) => (n = k) });
+      talker(s, toby, [[['toby', 'I counted again. Ten *and one.*']]], { after: ['Still one too many.'], on: (k) => (n = k) });
       await s.until(() => n > 0, { k: 'use', p: toby.pos, r: 1.2 });
       await some(3);
     },

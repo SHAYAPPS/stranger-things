@@ -21,7 +21,7 @@ const SOUTH = Math.PI,
   NORTH = 0;
 /** eight steps, one an episode: 93, 85, 69, 51, 37, 27, 18 and 11 metres */
 export const LAMP_STEPS: LampStep[] = [
-  { scene: 'three-dollars', ep: 1, day: 'mon', at: [55.6, -6.98, SOUTH], y: 0.14, lit: false, note: 'Toby counts eleven lamps, and he is right' },
+  { scene: 'three-dollars', ep: 1, day: 'mon', at: [55.6, -6.98, SOUTH], y: 0.14, lit: false, note: 'Toby counts ten lamps and one, and he is right' },
   {
     scene: 'everything-beeps',
     ep: 2,

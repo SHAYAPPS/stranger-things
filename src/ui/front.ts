@@ -241,12 +241,12 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
           'div',
           { class: 'comfort' },
           plate('four', ...four(true)),
-          h('button', { type: 'button', class: 'go', 'data-first': true, onclick: () => start() }, 'Start episode one'),
+          h('button', { type: 'button', class: 'begin', 'data-first': true, onclick: () => start() }, 'Start episode one'),
           small,
           less,
         )
       : h('div', {}, h('div', { class: 'list' }, ...o.lines()), small, less);
-  body.querySelectorAll<HTMLElement>('.row, .go, .list button, .long, .less').forEach((e, i) => e.style.setProperty('--i', String(i)));
+  body.querySelectorAll<HTMLElement>('.frow, .begin, .list button, .long, .less').forEach((e, i) => e.style.setProperty('--i', String(i)));
   const tag = h('p', { class: 'tag', html: fmt(eerie ? `It’s ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}. Again.` : o.greeting) }),
     sw = h(
       'button',
@@ -260,7 +260,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       : o.picture
         ? h('figure', { class: 'snap' }, h('img', { src: o.picture.src, alt: '' }), o.picture.cap ? h('figcaption', {}, o.picture.cap) : null)
         : o.fresh
-          ? h('div', { class: 'keys' })
+          ? h('div', { class: 'legend' })
           : null,
     el = h(
       'div',
@@ -274,7 +274,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   if (!o.dark) sw.remove();
   else body.hidden = true;
   const legend = () => {
-    const k = ui.root && (el.querySelector('.keys') as HTMLElement | null);
+    const k = ui.root && (el.querySelector('.legend') as HTMLElement | null);
     if (k)
       k.innerHTML = (
         [
@@ -442,7 +442,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     ptr.x = e.clientX;
     ptr.y = e.clientY;
     const t = e.target as Element;
-    if (t.closest('button:not(.wall),input,.deck')) return;
+    if (t.closest('button:not(.wall),input,.facia')) return;
     if (at >= 0 && at < 98 && body.hidden) return press();
     if (o.dark && at < 0) return press();
     if (body.hidden) return;
@@ -540,8 +540,8 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       ring -= dt;
       if (ring <= 0) {
         /* it rings once when the plate comes, and goes on for as long as somebody stays on that row */
-        const f = document.activeElement?.closest('.row');
-        if (ring > -1 || f === body.querySelector('.row')) bell();
+        const f = document.activeElement?.closest('.frow');
+        if (ring > -1 || f === body.querySelector('.frow')) bell();
         ring = 5;
       }
     }

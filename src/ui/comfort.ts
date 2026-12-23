@@ -49,7 +49,7 @@ export const pair = () => {
   return b;
 };
 let n = 0;
-const row = (name: HTMLElement, o: RowO, ctl: HTMLElement) => h('div', { class: 'row ' + (o.cls || '') }, name, ctl);
+const row = (name: HTMLElement, o: RowO, ctl: HTMLElement) => h('div', { class: 'frow ' + (o.cls || '') }, name, ctl);
 const words = (tag: 'label' | 'span', a: any, label: string, note?: string) =>
   h(tag, { class: 'nm', ...a }, label, note ? h('small', { html: fmt(note) }) : null);
 /** a fader for a number in the settings */
@@ -93,7 +93,7 @@ export function keys(k: string, label: string, opts: [any, string][], o: RowO = 
 }
 /** the plate everything is screwed to */
 export const plate = (cls: string, ...k: (HTMLElement | null)[]) =>
-  h('div', { class: 'deck ' + cls }, h('i', { class: 'scr', 'aria-hidden': 'true' }), ...k);
+  h('div', { class: 'facia ' + cls }, h('i', { class: 'scr', 'aria-hidden': 'true' }), ...k);
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** a bell to set the loudness by */
 export const bell = () => ui.snd('bell', { v: 0.55 });

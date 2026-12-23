@@ -1,5 +1,5 @@
 /* the season as the inlay of a cassette, and the three cassettes themselves */
-.tape {
+.bigtape {
   width: min(1080px, 100%);
   background: var(--paper);
   color: #231c12;
@@ -9,7 +9,7 @@
   grid-template-columns: clamp(74px, 10vw, 128px) 1fr 1fr;
   overflow: hidden;
 }
-.spine {
+.bigtape .spine {
   background: var(--lake);
   color: var(--cream);
   position: relative;
@@ -18,15 +18,15 @@
   justify-content: center;
   overflow: hidden;
 }
-.spine b {
+.bigtape .spine b {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font:
-    400 clamp(34px, 5vw, 62px)/1 Caprasimo,
+    400 clamp(26px, 3.9vw, 48px)/1 Caprasimo,
     Georgia,
     serif;
 }
-.spine::after {
+.bigtape .spine::after {
   content: '';
   position: absolute;
   left: 0;

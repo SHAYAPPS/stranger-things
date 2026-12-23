@@ -61,7 +61,7 @@ export function halves(t: string): string[] {
 export class Talk {
   sub = h('div', { class: 'sub', role: 'status', 'aria-live': 'polite' });
   pick = h('div', { class: 'pick', role: 'group', 'aria-label': 'Your answer' });
-  walk = h('div', { class: 'walk' });
+  walk = h('div', { class: 'handset' });
   caps = h('div', { class: 'caps' });
   /** the last sixty lines, newest at the end */
   private log: Said[] = [];

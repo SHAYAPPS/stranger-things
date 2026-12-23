@@ -57,7 +57,7 @@
   fill: none;
 }
 /* who is on the walkie-talkie */
-.walk {
+.handset {
   left: var(--el);
   bottom: var(--eb);
   display: flex;
@@ -77,10 +77,10 @@
     color 0.3s;
   z-index: 5;
 }
-.walk.v {
+.handset.v {
   opacity: 0.92;
 }
-.walk .set {
+.handset .set {
   width: 17px;
   height: 29px;
   margin-top: -9px;
@@ -90,17 +90,17 @@
   stroke-linecap: round;
   opacity: 0.85;
 }
-.walk span {
+.handset span {
   padding-top: 3px;
 }
-.walk small {
+.handset small {
   display: block;
   margin-top: 1px;
   font-size: 13px;
   font-weight: 600;
   opacity: 0.8;
 }
-.walk.lit {
+.handset.lit {
   opacity: 1;
   background: var(--lamp);
   color: #20140a;
@@ -248,7 +248,7 @@
 }
 /* fingers answer at the bottom edge, and nobody's face is covered */
 @media (pointer: coarse) {
-  .walk {
+  .handset {
     display: none;
   }
   .pick {

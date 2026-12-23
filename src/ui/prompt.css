@@ -144,7 +144,7 @@
   box-shadow: 0 0 0 2px var(--teal);
 }
 /* the mouse belongs to somebody else */
-.ask {
+.grab {
   left: 50%;
   top: 56%;
   transform: translateX(-50%);
@@ -157,10 +157,10 @@
   transition: opacity 0.25s;
   z-index: 6;
 }
-.ask.v {
+.grab.v {
   opacity: 1;
 }
-:is(.cine, .quiet, .holding) > :is(.dot, .stay, .ask, .lesson) {
+:is(.cine, .quiet, .holding) > :is(.dot, .stay, .grab, .lesson) {
   opacity: 0 !important;
 }
 @media (pointer: coarse) {

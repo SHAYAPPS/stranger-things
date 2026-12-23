@@ -206,7 +206,7 @@ export class Thumbs {
     pause.onclick = () => i.press('pause');
     const moth = h(
       'button',
-      { type: 'button', class: 'moth', 'aria-label': 'Lost? Send a moth' },
+      { type: 'button', class: 'guide', 'aria-label': 'Lost? Send a moth' },
       h('span', { html: MOTH }),
       h('small', {}, 'Lost?'),
     );

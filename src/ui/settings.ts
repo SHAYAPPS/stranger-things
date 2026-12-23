@@ -35,7 +35,7 @@ const ACTIONS: [string, string][] = [
 /** the quality this page was opened with: another one needs a new page */
 const loaded = settings.quality;
 const row = (label: string, note: string, ctl: HTMLElement) =>
-  h('div', { class: 'row' }, h('span', { class: 'nm' }, label, note ? h('small', {}, note) : null), ctl);
+  h('div', { class: 'frow' }, h('span', { class: 'nm' }, label, note ? h('small', {}, note) : null), ctl);
 const button = (label: string, f: (b: HTMLButtonElement) => void) => {
   const b: HTMLButtonElement = h('button', { type: 'button', class: 'push', onclick: () => (ui.snd('uiok'), f(b)) }, label);
   return b;

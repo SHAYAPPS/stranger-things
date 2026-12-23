@@ -221,7 +221,7 @@ button:focus-visible {
     0 0 6px 2px var(--lamp),
     0 0 18px 6px rgba(255, 170, 70, 0.55);
 }
-:is(.cine, .quiet, .holding) > :is(.goal, .walk, .prompt) {
+:is(.cine, .quiet, .holding) > :is(.goal, .handset, .prompt) {
   opacity: 0 !important;
 }
 /* a free afternoon: a slip of paper with things to cross out */
@@ -326,7 +326,7 @@ kbd {
     0 2px 9px rgba(0, 0, 0, 0.5);
   text-shadow: none;
 }
-.ring {
+.skipbar {
   padding: 5px 12px 4px;
   border-radius: 10px;
   background: var(--plate);
@@ -343,13 +343,13 @@ kbd {
   z-index: 7;
   right: auto;
 }
-.ring.v {
+.skipbar.v {
   opacity: 0.95;
 }
-.cine .ring {
+.cine .skipbar {
   bottom: max(1.6vh, 8px);
 }
-.ring s {
+.skipbar s {
   display: block;
   width: 90px;
   height: 4px;
@@ -357,14 +357,14 @@ kbd {
   background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
 }
-.ring s::after {
+.skipbar s::after {
   content: '';
   display: block;
   height: 100%;
   width: var(--k, 0%);
   background: var(--lamp);
 }
-.save {
+.saving {
   right: var(--er);
   bottom: var(--eb);
   width: 34px;
@@ -373,18 +373,18 @@ kbd {
   transition: opacity 0.4s;
   z-index: 7;
 }
-.save.v {
+.saving.v {
   opacity: 0.95;
 }
-.save svg {
+.saving svg {
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-.save.v .wl {
+.saving.v .wl {
   animation: fl 0.16s linear infinite alternate;
 }
-.save.v .wr {
+.saving.v .wr {
   animation: fr 0.16s linear infinite alternate;
 }
 @keyframes fl {
@@ -503,7 +503,7 @@ kbd {
     visibility: hidden;
   }
 }
-.menued > :is(.goal, .lesson, .prompt, .stay, .dot, .ask, .pov, .sub, .ring, .mini, .touch, .ept, .note, .walk, .pick, .found, .cred) {
+.menued > :is(.goal, .lesson, .prompt, .stay, .dot, .grab, .pov, .sub, .skipbar, .mini, .touch, .ept, .note, .handset, .pick, .found, .cred) {
   visibility: hidden;
 }
 .logo {
@@ -599,7 +599,7 @@ kbd {
   margin-left: 14px;
   color: var(--dim);
 }
-.keys {
+.legend {
   position: absolute;
   right: clamp(20px, 4vw, 64px);
   bottom: clamp(28px, 7vh, 84px);
@@ -610,7 +610,7 @@ kbd {
   align-items: center;
   color: var(--dim);
 }
-.keys kbd {
+.legend kbd {
   justify-self: end;
   font-size: 13px;
 }
@@ -907,10 +907,10 @@ kbd {
   }
 }
 @media (max-width: 760px) {
-  .keys {
+  .legend {
     display: none;
   }
-  .tape {
+  .bigtape {
     grid-template-columns: 1fr;
   }
   .spine {
@@ -979,8 +979,8 @@ kbd {
 }
 @media (pointer: coarse) {
   /* the button for it fills by itself (touch.css) */
-  .keys,
-  .ring {
+  .legend,
+  .skipbar {
     display: none;
   }
   /* every line of a menu is as high as a thumb */
