@@ -511,8 +511,12 @@ class UI {
     q.classList.add('on');
     this.root.classList.add('menued');
     E.input.unlock();
-    const f = this.items()[m.at ?? -1] || m.el.querySelector<HTMLElement>('[data-first]') || m.el.querySelector<HTMLElement>('button');
-    if (!isTouch()) f?.focus({ preventScroll: true });
+    if (!isTouch()) (this.items()[m.at ?? -1] || this.first())?.focus({ preventScroll: true });
+  }
+  /** the line the light stands on when nobody has chosen one yet */
+  private first() {
+    const l = this.items();
+    return l.find((e) => e.hasAttribute('data-first')) || l[0];
   }
   /** back to the game: the mouse belongs to the view again */
   relock() {
@@ -632,8 +636,14 @@ class UI {
     }
     this.way = now;
     if (go) this.move(cur, all, go);
-    if ((hit.has('use') || hit.has('skip')) && cur && cur.tagName === 'BUTTON') cur.click();
-    else if (hit.has('pause') || (hit.has('crouch') && i.dev === 'pad')) this.back();
+    if (hit.has('use') || hit.has('skip')) {
+      if (cur?.tagName === 'BUTTON') cur.click();
+      else if (!cur) {
+        /* somebody has clicked beside everything: the light comes back, and where there is one thing to press, that is what they mean */
+        if (all.length === 1) all[0].click();
+        else this.first()?.focus({ preventScroll: true });
+      }
+    } else if (hit.has('pause') || (hit.has('crouch') && i.dev === 'pad')) this.back();
     else if (this.menu?.turn && i.dev === 'pad' && (hit.has('alt') || hit.has('run'))) this.menu.turn(hit.has('alt') ? -1 : 1);
   }
   private move(cur: HTMLElement | null, all: HTMLElement[], way: string) {

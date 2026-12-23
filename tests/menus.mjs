@@ -245,22 +245,23 @@ async function one(kind, get) {
       if ((await go(() => window.__g.settings.subs)) !== 1.55) wrong('a finger on the biggest letters changes nothing');
       await tap('Start episode one');
       await playing();
-      const at = await go(() => window.__g.E.player.pos.toArray());
-      /* a thumb on the left, pushed up */
       const c = await p.context().newCDPSession(p),
         T = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-      await T('touchStart', 140, 280);
-      await T('touchMove', 140, 225);
-      await run(1.2);
-      await T('touchEnd');
-      const d = await go((a) => Math.hypot(window.__g.E.player.pos.x - a[0], window.__g.E.player.pos.z - a[2]), at);
-      if (d < 0.5) wrong(`the thumb only walks ${d.toFixed(2)} m`);
+      /* the right thumb first: a few steps further something may begin that nobody can look away from */
       const yaw = await go(() => window.__g.E.player.cy);
       await T('touchStart', 600, 180);
       await T('touchMove', 690, 180);
       await run(0.2);
       await T('touchEnd');
-      if (Math.abs((await go(() => window.__g.E.player.cy)) - yaw) < 0.1) wrong('the other thumb does not turn the view');
+      if (Math.abs((await go(() => window.__g.E.player.cy)) - yaw) < 0.1) wrong('the right thumb does not turn the view');
+      const at = await go(() => window.__g.E.player.pos.toArray());
+      /* a thumb on the left, pushed up */
+      await T('touchStart', 140, 280);
+      await T('touchMove', 140, 225);
+      await run(1.2);
+      await T('touchEnd');
+      const d = await go((a) => Math.hypot(window.__g.E.player.pos.x - a[0], window.__g.E.player.pos.z - a[2]), at);
+      if (d < 0.5) wrong(`the left thumb only walks ${d.toFixed(2)} m`);
       await p.tap('.touch [aria-label=Pause]').catch(() => wrong('no button for the pause'));
       await run(0.1);
       if (!(await go(() => window.__g.E.paused))) wrong('the pause button does not pause');
@@ -273,7 +274,7 @@ async function one(kind, get) {
       await run(2.6);
       await pause(300);
       if (!(await where()).startsWith('Start')) wrong(`the light stands on "${await where()}", not on Start`);
-      await walk('can only scare me', 'up', null);
+      await walk('can catch me', 'up', null);
       const loud = await go(() => window.__g.settings.loud);
       for (let i = 0; i < 6 && !(await where()).startsWith('Loudness'); i++) await press('up');
       await press('left');
