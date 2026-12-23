@@ -137,6 +137,7 @@ async function tryRace(s: Dir) {
     b.v = 0;
     if (!E.player.bike) E.player.ride(b);
     E.player.cy = -PI / 2;
+    (window as any).__raceOn = out.length + 1;
     const r = await raceLamps(s, {
       road,
       lamps: [...w.obj.main, ...w.obj.lamps],

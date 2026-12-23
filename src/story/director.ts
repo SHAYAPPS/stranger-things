@@ -168,6 +168,10 @@ export class Dir {
     for (const r of [...this.rej]) r(e);
     this.rej.clear();
   }
+  /** for the test players: caught right now, whatever the settings say */
+  caught(e: any) {
+    this.abort(e);
+  }
   /** cancellable promise */
   p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> {
     if (this.dead) {
@@ -400,8 +404,11 @@ export class Dir {
       start?: () => void;
     } = {},
   ): Promise<void> {
-    const pri = o.pri ?? 2;
+    const pri = o.pri ?? 2,
+      cuts = this.cuts;
     while (this.waits(pri)) if (!(await this.turn(pri))) return;
+    /* something from before the cut that never got its turn: nobody wants to hear it now */
+    if (pri < 2 && cuts !== this.cuts && !this.cine) return;
     const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 };
     const g0 = this.get(id) as any,
       a = (g0?.an ? g0 : undefined) as Actor | undefined;
@@ -420,7 +427,11 @@ export class Dir {
       a.an.talk = 1;
       this.talkers.add(a);
     }
-    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
+    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} },
+      /* for the tests: what was said when, and for how long it could be read */
+      book = (globalThis as any).__lines as any[] | undefined,
+      note = book && { at: this.label, t: +this.t.toFixed(1), id, pri, text, need: +d.toFixed(2), shown: 0, cine: E.cine, late: cuts !== this.cuts };
+    if (note) book.push(note);
     this.line = me;
     let last = true;
     try {
@@ -442,6 +453,7 @@ export class Dir {
     } finally {
       /* another line may have begun in the meantime: then the words on the screen are not ours any more */
       last = this.line === me;
+      if (note) note.shown = +me.t.toFixed(2);
       if (last) this.line = null;
       for (let q = 0; q < Math.max(pri, 1); q++) this.quiet[q] = this.t + (o.after ?? 0.16) + 0.35;
       if (a && (last || this.line?.id !== id)) {
@@ -499,7 +511,7 @@ export class Dir {
     this.bg(this.say(id, text, o));
   }
   // ---- cutscenes
-  /** how many cuts there have been. A line that a cut broke off is not said again */
+  /** how many cuts there have been, short looks at something (`keep`) not counted. A line that a cut broke off, or that was still waiting for its turn, is not said any more */
   cuts = 0;
   /**
    * The game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set,
@@ -509,12 +521,13 @@ export class Dir {
   async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean; keep?: boolean } = {}) {
     const first = !this.cine;
     if (first && !o.keep) for (const c of this.chats) c.stop();
-    if (first && !o.now && !this.stealth && !this.fast && this.line) {
+    /* the street does not get to finish: the story waits for nobody who only wanted to say something */
+    if (first && !o.now && !this.stealth && !this.fast && this.line?.pri) {
       const L = this.line,
         end = this.breath(L, 4);
       await this.until(() => this.line !== L || L.t >= end);
     }
-    if (first) this.cuts++;
+    if (first && !o.keep) this.cuts++;
     this.cine++;
     E.cine = true;
     /* the street falls silent when the story begins to speak, and so does whoever was in the middle of something. Only a shout may run on into it */

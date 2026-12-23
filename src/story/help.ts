@@ -51,7 +51,8 @@ export class Help {
   private chat = 0;
   private think = 0;
   private panel = 0;
-  private offered = false;
+  /** a panel that does not come right: somebody has offered to do it */
+  offered = false;
   private solve = false;
   private fly: (() => void) | null = null;
   constructor(private s: Dir) {}

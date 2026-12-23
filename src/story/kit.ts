@@ -117,6 +117,8 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
           await s.wait(gap);
           t0 = 0;
         }
+        /* for the tests: what nobody ever got to hear */
+        if (i < ls.length) (globalThis as any).__lost?.push({ at: s.label, t: +s.t.toFixed(1), n: ls.length - i, id: ls[i][0], text: ls[i][1] });
       } finally {
         s.chats.delete(c);
         done();

@@ -438,8 +438,11 @@ export async function raceLamps(s: Dir, o: LampRace): Promise<{ won: boolean; by
     },
     off = s.hook((dt) => {
       t += dt;
-      front += v * dt;
+      /* far ahead they take their time: a race that is lost still ends with the two of you in one street */
+      front += v * (mine < 0 && front > me + 22 ? 0.78 : 1) * dt;
       me = Math.max(me, road.on(P.pos));
+      /* whoever rides like this is not lost */
+      if (P.bike && P.bike.v > 2) s.help.pause(4);
       while (k < ls.length && ls[k].m <= front) light(0.9);
       for (const c of calls)
         if (c.m <= front) {
