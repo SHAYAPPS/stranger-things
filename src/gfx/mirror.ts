@@ -1,10 +1,11 @@
-// What stands upside down in a puddle and in the lake. One small extra picture (half size, at most `MAX` things, no new shadows), only at
-// high quality and only in levels that are wet or have a lake. `pick` chooses the things: what is large and near, never the ground itself.
+// What stands upside down in a puddle and in the lake. One small extra picture (half size, at most `MAX` things, no new shadows, every other frame), only
+// at high quality and only in levels that are wet or have a lake. `pick` chooses the things: what is large, near and cheap, never the ground itself.
 import * as THREE from 'three';
 import type { World } from '../core/world';
 import { U } from './materials';
 import { E } from '../core/engine';
-const MAX = 70,
+const MAX = 48,
+  /** nothing with more triangles than this: trim and railings are not missed down there. Lit windows always are */ HEAVY = 6000,
   /** things on this layer are seen in the mirror */ LAYER = 5;
 const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1),
   p = new THREE.Vector3(),
@@ -24,6 +25,11 @@ class Mirror {
   private due = 0;
   private scan = 0;
   private yE = 0;
+  /** frames since the last picture, and from where it was taken */
+  private old = 9;
+  private at = new THREE.Vector3();
+  private dir = new THREE.Vector3();
+  private of: THREE.Camera | null = null;
   constructor() {
     this.cam.layers.set(LAYER);
     this.cam.matrixAutoUpdate = false;
@@ -42,6 +48,8 @@ class Mirror {
     /* stones and sand are dark a hand's breadth above the water */
     U.uTide.value.set(this.y ?? 0, fit ? 0.24 : 0);
     this.due = this.scan = 0;
+    this.old = 9;
+    for (const a of this.all) a.o.layers.disable(LAYER);
     this.all = [];
     U.uMk.value = 0;
   }
@@ -63,6 +71,7 @@ class Mirror {
     return false;
   }
   private look(w: World) {
+    for (const a of this.all) a.o.layers.disable(LAYER);
     this.all = [];
     const skip = /^(leaf|grass|leaves|dirt|pebbles|sand|silt|asphalt|concrete|shingle|line)/;
     const go = (o: THREE.Object3D) => {
@@ -78,7 +87,10 @@ class Mirror {
             if (!g.boundingSphere) g.computeBoundingSphere();
             s.copy(g.boundingSphere!).applyMatrix4(o.matrixWorld);
           }
-          if (s.radius > 0.12 && Number.isFinite(s.radius)) this.all.push({ o, r: s.radius, p: s.center.clone(), still: !(m as any).isSkinnedMesh });
+          const g = m.geometry,
+            tris = Math.min(g?.index?.count ?? g?.attributes.position?.count ?? 0, g?.drawRange.count ?? 0) / 3;
+          if (s.radius > 0.12 && Number.isFinite(s.radius) && (tris < HEAVY || name.startsWith('panels')))
+            this.all.push({ o, r: s.radius, p: s.center.clone(), still: !(m as any).isSkinnedMesh });
         } else if (o.userData.mirror) this.all.push({ o, r: 1e8, p: new THREE.Vector3(), still: false });
       }
       for (const c of o.children) go(c);
@@ -110,6 +122,18 @@ class Mirror {
       U.uMk.value = 0;
       return;
     }
+    /* in turn with the shadow of the lamp. A picture that is one frame old still lies in the right place, because it brings its own matrix */
+    cam.getWorldPosition(p);
+    cam.getWorldDirection(d);
+    const calm = this.of === cam && this.at.distanceToSquared(p) < 0.1 && this.dir.dot(d) > 0.997 && this.rt?.width === W >> 1;
+    if (calm && (this.old < 1 || (this.old < 2 && E.pool.key.shadow.needsUpdate))) {
+      this.old++;
+      return;
+    }
+    this.old = 0;
+    this.of = cam;
+    this.at.copy(p);
+    this.dir.copy(d);
     const now = U.uTime.value;
     if (now < this.due - 5) this.due = this.scan = 0;
     if (now >= this.scan) {
