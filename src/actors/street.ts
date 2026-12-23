@@ -443,14 +443,21 @@ export class Street {
             const vx = P.vel.x,
               vz = P.vel.z,
               t = vx * -dz + vz * dx < 0 ? -1 : 1,
-              sp = Math.hypot(vx, vz) * dt * 0.75;
-            P.pos.x = p.x + dx * R - dz * t * sp;
-            P.pos.z = p.z + dz * R + dx * t * sp;
+              v = Math.hypot(vx, vz),
+              sp = v * dt * 0.75,
+              /* whoever finds themselves in the middle of somebody is eased out of them, not thrown; and nobody gets faster by brushing past */
+              ox = P.pos.x - vx * dt,
+              oz = P.pos.z - vz * dt,
+              nx = p.x + dx * R - dz * t * sp - ox,
+              nz = p.z + dz * R + dx * t * sp - oz,
+              e = Math.min(1, (Math.max(2, v * 1.1) * dt) / (Math.hypot(nx, nz) || 1));
+            P.pos.x = ox + nx * e;
+            P.pos.z = oz + nz * e;
             w.phys.resolve(P.pos, me?.r ?? 0.28, 1.4);
-            if (Math.hypot(vx, vz) > 0.5) {
-              if (a.bump > 0.3) a.stepAside(-dz * -t, dx * -t, 0.5, 1.3);
+            if (v > 0.5) {
+              if (a.bump > 0.12) a.stepAside(-dz * -t, dx * -t, 0.45, 1.5);
               /* never let anybody be walled in: after a moment they give way whatever they are doing */
-              if (a.bump > 1.1 || Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < R - 0.12) a.ghost = 1.2;
+              if (a.bump > 0.6) a.ghost = 1.2;
             }
           }
         } else a.bump = Math.max(0, a.bump - dt);

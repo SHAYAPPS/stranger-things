@@ -105,7 +105,7 @@ const PARTS = {
   lids: [0.5, 1],
   lash: [0.5, 0],
   brow: [0.36, 3],
-  mouth: [0.42, 3],
+  mouth: [0.42, 0],
   teeth: [0.5, 0],
   hair: [0.9, 9],
   locks: [0.9, 9],
