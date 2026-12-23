@@ -34,7 +34,7 @@ export interface Look {
   /** what makes this face theirs (see head.ts). Whatever is left out follows from age, build and seed */ face?: Partial<Face>;
   /** the face they have when nothing happens (see face.ts) */ rest?: Row;
   /** how they talk and how they wait (see anim.ts) */ manner?: Partial<Manner>;
-  /** which way (see hair.ts): short crop side mop fade curly afro bald / bob bobr wave big braids bunches bun pony / none */ hair: {
+  /** which way (see hair.ts): short crop side mop fade curly afro bald / bob bobr wave big braids loops bunches bun pony / none */ hair: {
     s: string;
     c: string;
     c2?: string;

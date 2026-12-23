@@ -958,6 +958,8 @@ const STYLES: Record<string, Style> = {
     },
     below: { end: (q) => -0.36 + 0.05 * Math.cos(q), from: 1.0 },
   },
+  /** the same, but each braid is looped up and tied beside the ear, the way it was done for school in 1951 */
+  loops: { cut: (g) => STYLES.braids.cut(g), below: { end: (q) => lerp(-0.02, -0.24, smooth(1.0, 2.0, Math.abs(q))), from: 0.95 } },
   /** two bunches, for small girls */
   bunches: {
     cut(g) {
@@ -1012,7 +1014,8 @@ const lum = (c: string) => {
 export const HAIR = [...Object.keys(STYLES), 'none'];
 
 /** does it lie over the ears? */
-export const covers = (s: string, fem: number) => ['bob', 'bobr', 'wave', 'big', 'braids', 'bunches'].includes(s) || (s === 'curly' && fem > 0.4);
+export const covers = (s: string, fem: number) =>
+  ['bob', 'bobr', 'wave', 'big', 'braids', 'loops', 'bunches'].includes(s) || (s === 'curly' && fem > 0.4);
 
 /** hair on a head, whatever is on top of it */
 export function hair(g: Groom) {
@@ -1066,6 +1069,7 @@ export function hair(g: Groom) {
     }
   }
   if (L.hair.s === 'braids') braids(g);
+  if (L.hair.s === 'loops') loops(g);
 }
 /** two braids over the shoulders, down to the chest */
 function braids(g: Groom) {
@@ -1225,9 +1229,68 @@ export function moustache(g: Groom, full: boolean) {
 }
 
 /** a ribbon tied in a bow, at the side of the head where it is parted */
+function loops(g: Groom) {
+  const { rig, L, r, H, hp } = g;
+  for (const s of [1, -1]) {
+    const p0 = hp([s * 0.37, -0.12, -0.03]),
+      n = 15,
+      long = 0.098 * H,
+      wide = 0.03 * H,
+      at = (t: number) => {
+        const f = t * TAU,
+          o = wide * Math.sin(f);
+        return new THREE.Vector3(p0[0] + s * (0.01 * H + 0.72 * o), p0[1] - (long * (1 - Math.cos(f))) / 2, p0[2] + 0.004 * H + 0.69 * o);
+      },
+      side = new THREE.Vector3(-0.69 * s, 0, 0.72);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.4) / n,
+        C = at(t),
+        T = at(t + 0.01)
+          .sub(at(t - 0.01))
+          .normalize(),
+        N = new THREE.Vector3().crossVectors(side, T).normalize(),
+        R = 0.0138 * H;
+      for (const q of [-1, 1]) {
+        const cl = g.c0.clone().multiplyScalar(r.r(0.78, 1.2)),
+          v = new THREE.Vector3();
+        rig.grid('hair', 8, 5, (u, w) => {
+          const a = u * TAU,
+            b = (w - 0.5) * PI,
+            X0 = Math.sin(a) * Math.cos(b),
+            Y0 = Math.sin(b),
+            Z0 = Math.cos(a) * Math.cos(b);
+          v.copy(C)
+            .addScaledVector(N, q * R * 0.42 + X0 * R * 0.8 + Y0 * q * R * 0.4)
+            .addScaledVector(T, (q > 0 ? -R * 0.6 : 0) + Y0 * R * 1.1)
+            .addScaledVector(side, Z0 * R * 0.75);
+          return { p: [v.x, v.y, v.z], w: HEAD, c: cl.clone().multiplyScalar(0.8 + 0.25 * Y0) };
+        });
+      }
+    }
+    /* the bow, where it is tied */
+    const K = at(0).add(new THREE.Vector3(s * 0.008 * H, -0.004 * H, 0.004 * H)),
+      blob = (x: number, y: number, z: number, a: number, b: number, d: number) =>
+        rig.grid('trim', 8, 5, (u, w) => {
+          const f = u * TAU,
+            e = (w - 0.5) * PI;
+          return {
+            p: [K.x + (x + Math.sin(f) * Math.cos(e) * a) * H, K.y + (y + Math.sin(e) * b) * H, K.z + (z + Math.cos(f) * Math.cos(e) * d) * H],
+            w: HEAD,
+          };
+        });
+    rig.at('gear');
+    rig.col.set(L.ribbon || '#8c2f2a');
+    blob(0, 0, 0, 0.0085, 0.0085, 0.0085);
+    for (const q of [-1, 1]) {
+      blob(s * 0.004, 0.003, q * 0.017, 0.0045, 0.0105, 0.0125);
+      blob(s * 0.005, -0.018, q * 0.008, 0.003, 0.014, 0.005);
+    }
+    rig.at('hair');
+  }
+}
 export function bow(g: Groom) {
   const { L, hs } = g;
-  if (['braids', 'bunches', 'pony'].includes(L.hair.s) || L.hat) return;
+  if (['braids', 'loops', 'bunches', 'pony'].includes(L.hair.s) || L.hat) return;
   const c = new THREE.Color(L.ribbon),
     a = 1.15,
     d = hs.bare(a, 0.3),

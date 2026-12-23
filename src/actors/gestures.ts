@@ -845,7 +845,23 @@ export const GESTURES: Record<string, Gesture> = {
     full: false,
     pose(b, t) {
       const H = b.H,
-        y = 0.735 * H - 0.03 * H * smooth(0.8, 2.6, t);
+        y = 0.735 * H - 0.03 * H * smooth(0.8, 2.6, t),
+        k = b.side === 'L' ? 1 : -1;
+      if (b.an.B.L.hair.s === 'loops') {
+        /* they hang beside the ear: one finger through the loop, and a little pull */
+        const f = spots(b);
+        put(b, b.side, k * 0.47 * f.hh, f.mouth - (0.22 + 0.03 * Math.sin(t * 2.6)) * f.hh, f.lips - 0.4 * f.hh, {
+          on: 'head',
+          at: 'tips',
+          f: [-0.4, 0.8, -0.2],
+          n: [-0.7, 0, -0.7],
+          el: [0.7, -1, 0.1],
+          hand: 'pinch',
+          k: 28,
+        });
+        b.a('head', 0.05, 0, -k * 0.05);
+        return;
+      }
       put(b, b.side, 0.055 * H, y, b.d.front(y) + 0.022 * H, { on: 'chest', h: [0.1, 1, 0.05], n: [-0.5, 0, -0.85], r: 0.016, el: [0.7, -1, 0] });
       b.a('head', 0.07, 0, 0.03);
     },

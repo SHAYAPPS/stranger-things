@@ -286,38 +286,54 @@ const wool =
       g.fillRect((i * 71.7) % w, (i * 39.1) % h, 3, 2);
     }
   };
-const coatW: Painter = front((g, w, h, r) => {
-  wool('#27384f')(g, w, h, r);
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.fillRect(w * 0.53, 0, 3, h);
-  for (const x of [0.468, 0.52])
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = '#c9b48a';
-      g.beginPath();
-      g.arc(w * x, h * (0.14 + i * 0.2), 10, 0, TAU);
-      g.fill();
-      g.fillStyle = '#5a4a2e';
-      for (const [a, b] of [
-        [-3, -3],
-        [3, -3],
-        [-3, 3],
-        [3, 3],
-      ])
-        g.fillRect(w * x + a - 1, h * (0.14 + i * 0.2) + b - 1, 2.4, 2.4);
-    }
-}, wool('#27384f'));
-const skirtCoat: Painter = (g, w, h) => {
-  g.fillStyle = '#27384f';
+/** oatmeal tweed with a wine-red edge and big wooden buttons: Wren's coat, and nobody else's */
+const tweed = (g: CanvasRenderingContext2D, w: number, h: number, k: number, edge = true) => {
+  g.fillStyle = '#bda988';
   g.fillRect(0, 0, w, h);
-  shade(g, w, h, 0.22);
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.fillRect(w * 0.53, 0, 4, h);
-  g.fillStyle = '#c9b48a';
-  for (const x of [0.468, 0.52]) {
-    g.beginPath();
-    g.arc(w * x, h * 0.2, 8, 0, TAU);
-    g.fill();
+  shade(g, w, h, k);
+  const flecks = ['rgba(92,66,40,.30)', 'rgba(255,246,222,.34)', 'rgba(110,42,51,.26)', 'rgba(66,74,62,.24)'];
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = flecks[i % 4];
+    g.fillRect((i * 71.7) % w, (i * 39.1 + (i % 7) * 13) % h, 2 + (i % 3), 2);
   }
+  if (!edge) return;
+  g.fillStyle = '#6e2a33';
+  g.fillRect(w * 0.53, 0, 5, h);
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  g.fillRect(w * 0.53 + 5, 0, 3, h);
+};
+const woodButton = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  g.beginPath();
+  g.arc(x + 1.5, y + 2.5, r, 0, TAU);
+  g.fill();
+  g.fillStyle = '#5b3a22';
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+  g.strokeStyle = '#8a6238';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(x, y, r * 0.66, 0, TAU);
+  g.stroke();
+  g.fillStyle = '#d9c49c';
+  g.fillRect(x - 3.5, y - 1, 2.5, 2.5);
+  g.fillRect(x + 1.5, y - 1, 2.5, 2.5);
+};
+const coatW: Painter = front(
+  (g, w, h) => {
+    tweed(g, w, h, 0.18);
+    for (let i = 0; i < 3; i++) woodButton(g, w * 0.5, h * (0.18 + i * 0.27), 13);
+  },
+  (g, w, h) => {
+    tweed(g, w, h, 0.18, false);
+    g.fillStyle = '#6e2a33';
+    g.fillRect(0, h * 0.95, w, h * 0.05);
+  },
+);
+const skirtCoat: Painter = (g, w, h) => {
+  tweed(g, w, h, 0.2);
+  woodButton(g, w * 0.5, h * 0.2, 11);
 };
 const cardigan: Painter = front(
   (g, w, h) => {
@@ -508,7 +524,7 @@ export const CAST: Record<string, Look> = {
   },
   wren: {
     name: 'Wren',
-    age: 11,
+    age: 12,
     h: 1.42,
     skin: '#e6c2ad',
     eye: '#7c8a92',
@@ -549,11 +565,11 @@ export const CAST: Record<string, Look> = {
     },
     manner: { hands: 0.2, head: 0.6, side: 'R', habit: ['braid', 'shiver'], stance: 'front' },
     rest: { bi: 0.3, bo: -0.05, up: -0.1 },
-    hair: { s: 'braids', c: '#2a1e18', c2: '#3e2c22' },
-    ribbon: '#9c2f2c',
-    top: { p: coatW, fit: 0.55, collar: 'shirt', collarC: '#e6dfcd', hem: 0.05 },
+    hair: { s: 'loops', c: '#73553a', c2: '#a07c52' },
+    ribbon: '#6e2a33',
+    top: { p: coatW, fit: 0.55, collar: 'shirt', collarC: '#6e2a33', hem: 0.05 },
     skirt: { p: skirtCoat, len: 0.2, flare: 0.045 },
-    pants: { p: plain('#8d8578', 0.1), fit: 0.0 },
+    pants: { p: plain('#5f5146', 0.1), fit: 0.0 },
     shoes: { c: '#3a2418', sole: '#1f1611', t: 'shoe' },
     whistle: true,
   },

@@ -18,7 +18,7 @@ const PAGES: Page[] = [
   {
     date: '31 October 1951',
     head: 'Bell-Ringer and Daughter Not on Truck',
-    sub: 'Elias Calloway, 41, and Wren, 11, unaccounted for.',
+    sub: 'Elias Calloway, 41, and Wren, 12, unaccounted for.',
     body: 'A child told Navy officers that Wren Calloway was seen boarding. Her father went back down the hill to look regardless. Neither has been found.',
     hot: true,
     pic: 'face',
@@ -330,7 +330,7 @@ export const EP4: Episode = {
         A.sfx('paper', { v: 0.7 });
         await s.doc({
           kind: 'hand',
-          title: 'Statement of Ada Virtanen, age eleven',
+          title: 'Statement of Ada Virtanen, age twelve',
           date: '29 October 1951',
           body: [
             'Wren is my best friend. We were the last ones to get on the trucks because we were saying goodbye to things.',
