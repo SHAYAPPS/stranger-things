@@ -1,7 +1,7 @@
 // Things to do with the hands, numbers 8 to 13: ?try=stoveclock, knot, tug, longwinch, telephone, nametag, scales.
 // &pace=1 lets the test player play at a person's speed (for pictures). longwinch: &quiet=1 leaves out what people say, &secs=60 makes it short.
 // tug: &place=below. telephone: &kind=booth|desk|wall &n=0136 (what the test player dials) &day=sat &who=toby &ring=1 &dimes=3 &flap=1 &note=1;
-// &shop=heron: whatever hangs in that shop on Main Street.
+// &shop=heron: whatever hangs in that shop on Main Street, if you can go in.
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
@@ -78,8 +78,10 @@ async function telephone(s: Dir) {
     who = q.get('who') || 'june',
     day = (q.get('day') || 'mon') as When;
   if (shop) {
-    await s.level(() => LEVELS.town('day'));
-    const a = s.actor(who, shop + '.a'),
+    const w = await s.level(() => LEVELS.town('day')),
+      at = ['.a', '.till', '.in'].map((q) => shop + q).find((q) => w.marks[q]);
+    if (!at) throw new Error(`nobody can go into "${shop}"`);
+    const a = s.actor(who, at),
       p = a.pos;
     s.play(a);
     s.shot({ from: p.clone().add(V(-1.6, 1.7, 2.2)), look: p.clone().add(V(0, 1.2, 0)), fov: 46, dur: 400, dof: 0 });

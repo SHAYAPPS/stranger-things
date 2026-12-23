@@ -409,7 +409,12 @@ export class Telephone extends Bench<TelOut> {
       else if (!this.queue.length && !this.digits && this.mode === 'rest') this.queue = [...(b === '0' ? '0' : last4(b))];
     }
     if (p === 'coins') this.tap = true;
-    if ((p === 'busy' && this.pt > 1.5) || (p === 'ring' && this.will === 'none' && this.pt > 6)) {
+    /* nobody there, or not enough in his pocket: he hangs up and goes */
+    if (
+      (p === 'busy' && this.pt > 1.5) ||
+      (p === 'ring' && this.will === 'none' && this.pt > 6) ||
+      (p === 'coins' && this.dimes < 2 && this.pt > 1)
+    ) {
       this.o.bot = '';
       this.other = true;
     }
