@@ -7,7 +7,7 @@ import type { World } from '../../core/world';
 import { print } from './prints';
 import { YEARS } from './photos';
 import { cloth } from './prints';
-import { at, coat } from './kitchen';
+import { at, coat, pack } from './kitchen';
 const wood = () => mat('wood', { rough: 0.6 }),
   paint = () => mat(null, { rough: 0.55, key: 'ipaint' }),
   black = () => mat(null, { rough: 0.45, key: 'iblack' }),
@@ -119,17 +119,19 @@ export function hall(w: World) {
   S.pic(b, 'pad', 0, -0.005, 0.0125, 0.108, 0.153);
   b.pop();
   w.obj.pad = V(-0.75, 1.42, -1.32);
-  /* hooks: a coat from Detroit, a coat for here, his jacket for the dam */
+  /* hooks: the only yellow coat in the county, his jacket for the dam, and what was bought for a winter somebody described to them */
   b.use(wood(), '#8a5a34');
   b.box(-0.78, 1.62, 3.74, 0.04, 0.12, 0.84);
   for (let i = 0; i < 4; i++) {
     b.use(chrome(), '#b89a5a');
     b.bar(-0.77, 1.66, 3.4 + i * 0.22, -0.7, 1.7, 3.4 + i * 0.22, 0.009, 6);
   }
-  at(b, [-0.745, 1.69, 3.42, PI / 2 + 0.3], () => coat(b, '#c8802c', { L: 0.98, k: 0.92, btn: '#5a3416' }));
-  at(b, [-0.745, 1.69, 3.64, PI / 2 + 0.16], () => coat(b, '#2f4a5c', { L: 0.84, k: 1.04, collar: '#c8b48c', zip: true }));
+  at(b, [-0.745, 1.69, 3.42, PI / 2 + 0.3], () => coat(b, '#d9a53a', { L: 1.02, k: 0.92, btn: '#6a4418', belt: '#b8862a', collar: '#c08f2c' }));
+  at(b, [-0.745, 1.69, 3.64, PI / 2 + 0.16], () => coat(b, '#3d4a42', { L: 0.84, k: 1.04, collar: '#2f3a34', zip: true }));
   at(b, [-0.745, 1.69, 3.98, PI / 2 - 0.1], () => coat(b, '#a8342a', { L: 0.78, k: 0.8, zip: true }));
-  /* boots on newspaper. The new pair is for a winter somebody at the hardware store described to them */
+  /* and a boy's backpack, where he drops it: on the nearest thing that will hold it */
+  at(b, [-0.72, 1.24, 3.86, PI / 2 - 0.3], () => pack(b, '#3f5d3a'));
+  /* boots on newspaper. The new pair is for that winter too */
   b.use(paint(), '#ddd6c2');
   b.push().t(-0.52, 0.002, 3.72).ry(0.06);
   b.box(0, 0, 0, 0.42, 0.003, 0.72);

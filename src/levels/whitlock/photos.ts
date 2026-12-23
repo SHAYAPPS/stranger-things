@@ -396,8 +396,8 @@ const VIOLA = '#80543a',
   EZRA = '#5c3a28',
   IDA = '#966444',
   OTIS = '#573624',
-  LOR = '#8e5a3a',
-  MARC = '#6a4129',
+  LOR = '#7f4e32',
+  MARC = '#74462c',
   DEZ = '#7a4a2e';
 /** Ezra and Viola Prentiss, Detroit, 1916. He is seated because he was taller and the photographer charged by the plate */
 const p1916: Painter = (g, W, H) => {

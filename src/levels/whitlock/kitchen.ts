@@ -24,7 +24,7 @@ export const at = (b: Builder, p: P4, f: () => void) => {
   b.pop();
 };
 /** a coat on a hook. The hook is the origin, the wall is behind it at -z */
-export function coat(b: Builder, c: string, o: { L?: number; k?: number; collar?: string; btn?: string; zip?: boolean } = {}) {
+export function coat(b: Builder, c: string, o: { L?: number; k?: number; collar?: string; btn?: string; zip?: boolean; belt?: string } = {}) {
   const L = o.L ?? 0.92,
     k = o.k ?? 1,
     W = (q: number) => k * (q < 0.17 ? 0.045 + 0.135 * Math.sin((q / 0.17) * (PI / 2)) : 0.18 + 0.055 * ((q - 0.17) / 0.83)),
@@ -74,6 +74,49 @@ export function coat(b: Builder, c: string, o: { L?: number; k?: number; collar?
     b.use(paint(), o.btn || '#2a2018');
     for (let i = 1; i < 6; i++) b.sphere(0.03, seam[i][1], seam[i][2] - 0.001, 0.01, 0.01, 0.005, 8, 5);
   }
+  if (o.belt) {
+    b.use(fabric(), o.belt);
+    b.surf(
+      22,
+      2,
+      (u, v) => {
+        const a = u * TAU,
+          q = 0.46 + v * 0.045;
+        return [Math.sin(a) * W(q) * f(a, q) * 1.02, -q * L, 0.05 + Math.cos(a) * D(q) * f(a, q) * 1.05];
+      },
+      { closed: true, flip: true },
+    );
+    /* tied, not buckled, and one end longer */
+    b.box(0.02, -0.5 * L, 0.05 + D(0.48) * 1.1, 0.03, 0.05, 0.02, { r: 0.008 });
+    b.push()
+      .t(0.035, -0.5 * L - 0.13, 0.05 + D(0.6) * 1.1)
+      .rz(0.12);
+    b.box(0, 0, 0, 0.028, 0.15, 0.005);
+    b.pop();
+  }
+}
+/** a school backpack that has been hung up by one strap. The hook is at y .42 above it */
+export function pack(b: Builder, c: string) {
+  b.use(fabric(), c);
+  b.push().rz(0.09);
+  b.box(0, -0.2, 0.1, 0.3, 0.36, 0.13, { r: 0.05 });
+  b.box(0, -0.17, 0.185, 0.22, 0.17, 0.05, { r: 0.024 });
+  b.use(fabric(), '#2c4229');
+  b.box(0, 0.075, 0.105, 0.31, 0.1, 0.145, { r: 0.045 });
+  for (const s of [1, -1])
+    b.tube(
+      [
+        [s * 0.085, 0.13, 0.04],
+        [s * 0.06, s > 0 ? 0.28 : 0.2, 0.0],
+        [s * 0.02, s > 0 ? 0.43 : 0.1, -0.012],
+        [s * 0.1, -0.1, 0.02],
+      ],
+      0.011,
+      6,
+    );
+  b.use(chrome(), '#b8b4a8');
+  b.box(0, -0.055, 0.215, 0.12, 0.006, 0.006);
+  b.pop();
 }
 /** a bit of steam over a pot: a few soft sprites that rise and thin out. One draw call */
 export function steam(w: World, p: THREE.Vector3, n = 9, size = 0.2, h = 0.75, op = 0.2) {

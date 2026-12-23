@@ -13,11 +13,11 @@ import { bench, counter, papers, photographs, radio, sewing, steam, stove, wallC
 import { box, hall, living, stairs } from './whitlock/rooms';
 import { cloth, clothMat, print } from './whitlock/prints';
 import { outside } from './whitlock/outside';
-import { LORRAINE, MARCUS, MARCUS_OUT } from './whitlock/people';
+import { looks } from './whitlock/people';
 import { glassDoor, letLightIn } from './whitlock/door';
 export { FORTY } from './whitlock/lanterns';
 export { BIRTHDAY, NOTES } from './whitlock/prints';
-export { LORRAINE, MARCUS, MARCUS_OUT, SAYS } from './whitlock/people';
+export { SAYS } from './whitlock/people';
 export { DATES, drawCurtain, findBirthday, whitlockLife } from './whitlock/life';
 /** `thu`: five in the afternoon, the sun still over the hill. `dark`: the same evening, two hours later */
 export type WhitlockV = 'thu' | 'dark';
@@ -426,7 +426,7 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   m('sofa', -4.28, 2.65, PI / 2);
   m('plant', -3.7, 0.95, -PI / 2);
   w.obj.cam = CAM;
-  w.obj.looks = { marcus: MARCUS, marcusOut: MARCUS_OUT, lorraine: LORRAINE };
+  w.obj.looks = looks();
   w.build();
   /* from the sink you count what is out there, not what is in here */
   letLightIn(w);
