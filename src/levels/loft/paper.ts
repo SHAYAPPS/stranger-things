@@ -1160,7 +1160,7 @@ JARS.forEach(
       ),
     ]),
 );
-/* masking tape on what the neighbors brought */
+/* masking tape on what the neighbors brought. Nobody's hand here may look like Linnea's */
 ['HALE. 350', 'M. KOSKI. EAT', 'LUND', 'the Ahos', "Laine. It's noodles"].forEach(
   (t, i) =>
     (P['dish' + i] = [
@@ -1169,7 +1169,7 @@ JARS.forEach(
       (g, w, h) => {
         g.fillStyle = '#e4d6b0';
         g.fillRect(0, 0, w, h);
-        hand(g, (['ray', 'mom', 'ray', 'mom', 'june'] as Hand[])[i], t, w / 2, h / 2 + 1, 24, {
+        hand(g, (['ray', 'dez', 'ray', 'wren', 'june'] as Hand[])[i], t, w / 2, h / 2 + 1, 24, {
           align: 'center',
           w: w - 16,
           col: '#33302c',
@@ -1341,6 +1341,40 @@ for (let i = 0; i < 36; i++) {
     },
   ];
 }
+/* lace: a net, and a flower in every second hole */
+P.lace = [
+  190,
+  190,
+  (g, w, h) => {
+    g.fillStyle = '#e2d6c0';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,253,246,.75)';
+    g.lineWidth = 1.3;
+    for (let i = -h; i < w + h; i += 9.5) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + h, h);
+      g.moveTo(i, 0);
+      g.lineTo(i - h, h);
+      g.stroke();
+    }
+    g.fillStyle = '#fffdf6';
+    const dot = (x: number, y: number, r: number) => (g.beginPath(), g.arc(x, y, r, 0, TAU), g.fill());
+    for (let j = 0; j < 5; j++)
+      for (let i = 0; i < 5; i++) {
+        const x = 19 + i * 38,
+          y = 19 + j * 38;
+        if ((i + j) % 2) {
+          dot(x, y, 3.4);
+          continue;
+        }
+        for (let k = 0; k < 6; k++) dot(x + 7.6 * Math.sin((k / 6) * TAU), y + 7.6 * Math.cos((k / 6) * TAU), 5.2);
+        g.fillStyle = '#d8caae';
+        dot(x, y, 2.6);
+        g.fillStyle = '#fffdf6';
+      }
+  },
+];
 const N = 2048,
   at: Record<string, [number, number, number, number]> = {};
 let NH = 2048;

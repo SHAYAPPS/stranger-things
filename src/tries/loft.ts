@@ -1,7 +1,7 @@
 // The loft by itself. For a person: ?try=loft&day=mon&who=toby&at=garage. For the machine: loft-ways, loft-line, loft-touch, loft-check.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
-import { climb, loft, loftLife } from '../levels/loft';
+import { climb, fall, loft, loftLife } from '../levels/loft';
 import type { Domino } from '../levels/loft/domino';
 import type { Beep } from '../levels/loft/things';
 import type { Below } from '../levels/loft/light';
@@ -101,8 +101,7 @@ async function ways(s: Dir) {
 /** the whole line, first without its last piece, then with it */
 async function line(s: Dir) {
   const { w } = await open(s, q.get('day') || 'sat', 'toby', 'last'),
-    D: Domino = w.obj.domino,
-    c = w.obj.cams;
+    D: Domino = w.obj.domino;
   await s.fadeIn(0.2);
   if (!q.has('whole')) {
     D.setLast(false);
@@ -111,19 +110,10 @@ async function line(s: Dir) {
     await s.wait(0.6);
   }
   D.reset().setLast(true);
-  let k = 0;
-  const cuts: [number, any][] = [[0, c.first], [60, c.sofa], [150, c.line], [215, c.room], [300, c.last]]; // prettier-ignore
-  const t0 = s.t;
-  s.cut(async () => {
-    const rang = await D.run((i, n) => {
-      if (k < cuts.length && i >= cuts[k][0]) s.shot({ ...cuts[k++][1], dur: 9 });
-      if (i === n - 1) say('last piece at', (s.t - t0).toFixed(1), 's of', n);
-    });
-    say('rang', rang);
-    if (!rang) throw new Error('no bell');
-  });
-  await s.until(() => D.fallen && !D.running);
-  await s.wait(2.5);
+  const t0 = s.t,
+    rang = await fall(s, { onStep: (i, n) => i === n - 1 && say('last piece at', (s.t - t0).toFixed(1), 's of', n) });
+  say('rang', rang);
+  if (!rang) throw new Error('no bell');
 }
 /** five things that beep, one after the other */
 async function beeps(s: Dir) {

@@ -96,7 +96,7 @@ const JUNK: Record<number, (b: Builder, r: R) => void> = {
       const a = u * TAU,
         R = 0.034 * (1 + 0.12 * Math.cos(a * 10)) * Math.sqrt(Math.max(0, 1 - (k * 1.02 - 0.02) ** 4));
       return [Math.sin(a) * R, 0.1 + k * 0.125, Math.cos(a) * R];
-    }, { closed: true, flip: true });
+    }, { closed: true });
     b.col('#d8607a');
     b.sphere(0.012, 0.226, 0.008, 0.013, 0.009, 0.013, 8, 5);
   },

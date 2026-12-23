@@ -29,8 +29,9 @@ export const envOf = (v: LoftV): Env =>
     tue: base({
       sky: { top: '#8496a4', mid: '#b4c0c6', low: '#ccd2d0', cloud: 1, cloudCol: '#8e999e', cloudLit: '#d4dcdc' },
       fog: { c: '#a4aeb2', d: 0.005, max: 0.8 },
-      sun: { c: '#d4e2ec', i: 3.4, dir: SUN.tue },
-      hemi: { s: '#9cb0c0', g: '#70747a', i: 0.98 },
+      /* hardly a sun: just enough to say which way the window is */
+      sun: { c: '#d4e2ec', i: 1.5, dir: SUN.tue },
+      hemi: { s: '#9cb0c0', g: '#70747a', i: 1.06 },
       env: 0.45,
       rim: '#2a343c',
       post: { exposure: 1.12, bloom: 0.42, sat: 0.84, shadow: '#6e7e90', high: '#868886', vig: 0.5 },

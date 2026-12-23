@@ -29,7 +29,8 @@ const RAIL: [i: number, x: number, y: number, z: number, fov: number, lead: numb
   [328, 1.0, 0.96, 2.24, 46, 7],
   [350, 1.12, 0.9, 2.76, 44, 6],
   [370, 1.3, 0.8, 3.08, 38, 0],
-  [440, 1.36, 0.76, 2.94, 42, 0],
+  [396, 1.36, 0.8, 2.94, 42, 0],
+  [462, 1.16, 1.04, 2.02, 54, 0],
 ];
 export class Ride {
   /** which piece is falling, with a fraction, and running on after the last one */
@@ -93,7 +94,7 @@ export class Ride {
     const e = clamp((this.i - (last - 9)) / 9);
     want.lerp(V(0.84, F + 0.53, 4.15), e * e);
     const up = clamp((this.after - 1.3) / 3.2);
-    want.lerp(V(0.62, F + 0.76, 4.2), up * up * (3 - 2 * up));
+    want.lerp(V(0.36, F + 1.22, 4.3), up * up * (3 - 2 * up));
     this.a.lerp(want, 1 - Math.exp(-5.5 * Math.min(dt, 1e3)));
     this.range = 0.45 + 0.5 * clamp(this.p.distanceTo(this.a) - 0.4);
   }

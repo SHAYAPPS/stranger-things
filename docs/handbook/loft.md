@@ -4,7 +4,7 @@ The kids' own place, over the garage of Maki Towing at the west end of Main Stre
 Files: `src/levels/loft.ts` (marks, film spots, what is on `w.obj`) and one file per subject in `src/levels/loft/`.
 
 ```ts
-import { climb, loft, loftLife } from '../levels/loft';
+import { climb, fall, loft, loftLife } from '../levels/loft';
 const w = await s.level(() => loft('mon'));
 s.play(s.actor('june', 'start'));
 const life = loftLife(s, { dog: moose, skip: ['tapes'] }); // everything that can be touched, minus what the scene needs for itself
@@ -30,25 +30,26 @@ Four places to talk where nobody stands in front of anybody: `talk1` to `talk4`.
 Down: `garage` (inside the middle door), `street` (outside it), `foot` (of the ladder), `truck`, `bench`, `desk` (seat), `counter` (beside the desk, standing), `stove`, `pit`, `cooler`, `den` (the other office, behind the workbench, only on hands and knees), `bay` (where the truck stands, so only on `tue` and `night`).
 `walk1` to `walk8` is somebody looking behind things, about a minute in this order. `walk2` and `walk3` only without the truck.
 
+- Two numbers `[x, z]` always mean the loft. For a place in the garage write three, `[x, 0, z]`, or a mark.
 - `s.walk(a, mark)` ends up to 0.7 m short, because the path finder leaves out the goal itself. When it matters, take the last step straight: `await s.walk(a, 'jars'); await s.walk(a, 'jars', 1, false);`
 - To film: `s.shot({ ...w.obj.cams.room, dur: 8 })`. Up: `room eye back window top line first sofa last ladder`. Down: `below` (the ladder) `garage desk`. `top` is the whole line from above.
 
 ## On `w.obj`
 
-| Name           | What it is                                                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ladder`       | `climb(actor, up, {v, cam})` a promise, `finish()`, `on = false` (somebody is holding on to it), `onClimb`                                              |
-| `creaks`       | three boards with a chalk cross: `p`, `onCreak(i, p)`, `v` how loud                                                                                     |
-| `domino`       | the line, see below                                                                                                                                     |
-| `beeps`        | `watch phone radio toy smoke`, see below                                                                                                                |
-| `below`        | somebody with a flashlight in the garage, see below                                                                                                     |
-| `daylight`     | `set(k, seconds)`: 0 takes away the sun, the patch on the floor and the light in the air. On Monday the nine minutes can end when the scene wants       |
-| `shelf`        | where found things go, see below                                                                                                                        |
-| `door` `hatch` | `door.open(1.5)` is the middle door of the garage; `hatch.open(k)`, `.shut()`, `.snap(k)` with k from 0 to 1                                            |
-| `attic`        | `lamps {head bulb june dez bed}` (`.on`; `bed` only on `tue`), `lanterns` (six hooks), `drawer.open(k)`, `basket.p`, `hum` (the jar)                    |
-| `garage`       | `lamps {bench desk pit}`, `p` (places of `phone radio can stove keys frog calendar bench cooler photo prices`), `frog.hop()`, `den`, `truck` or null    |
-| `window`       | the town outside: `lamps` (ten), `on(v, gap)` lights them one after the other, `extra(true, k)` shows the eleventh, which goes out when it is stared at |
-| `things`       | `spy.open(k)`, `crystal.set(u)`, `setTime('4:05')` for everything with red numbers                                                                      |
+| Name           | What it is                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ladder`       | `climb(actor, up, {v, cam})` a promise, `finish()`, `on = false` (somebody is holding on to it), `onClimb`                                                                           |
+| `creaks`       | three boards with a chalk cross: `p`, `onCreak(i, p)`, `v` how loud                                                                                                                  |
+| `domino`       | the line, see below                                                                                                                                                                  |
+| `beeps`        | `watch phone radio toy smoke`, see below                                                                                                                                             |
+| `below`        | somebody with a flashlight in the garage, see below                                                                                                                                  |
+| `daylight`     | `set(k, seconds)`: 0 takes away the sun, the patch on the floor and the light in the air. On Monday the nine minutes can end when the scene wants                                    |
+| `shelf`        | where found things go, see below                                                                                                                                                     |
+| `door` `hatch` | `door.open(1.5)` is the middle door of the garage; `hatch.open(k)`, `.shut()`, `.snap(k)` with k from 0 to 1                                                                         |
+| `attic`        | `lamps {head bulb june dez bed}` (`.on`; `bed` only on `tue`), `lanterns` (six hooks), `drawer.open(k)`, `basket.p`, `hum` (the jar)                                                 |
+| `garage`       | `lamps {bench desk pit}`, `p` (places of `phone radio can stove keys frog calendar bench cooler photo prices jobs`), `frog.hop()`, `basin.run(on)` (the tap), `den`, `truck` or null |
+| `window`       | the town outside: `lamps` (ten), `on(v, gap)` lights them one after the other, `extra(true, k)` shows the eleventh, which goes out when it is stared at                              |
+| `things`       | `spy.open(k)`, `crystal.set(u)`, `setTime('4:05')` for everything with red numbers                                                                                                   |
 
 Lamp tags for `s.lights`: `loft` (all lamps upstairs), `bed`, `lanterns`, `garage`, `stove`, `daylight`. Each floor is only lit by its own lamps; that follows the camera and needs no help.
 
@@ -59,7 +60,7 @@ await climb(s, true); // a goal for the player: up. climb(s, false) is down. The
 void w.obj.ladder.climb(ray, true); // somebody else
 ```
 
-Whoever is under 1.56 m can crawl under the workbench. The prompt is there by itself; they crouch as long as they are under it.
+Whoever is under 1.56 m can crawl under the workbench: in on the right-hand side, then left, to the other office. The prompt is there by itself; they crouch as long as they are under it. The test player does not find that way by itself, so never make it part of a goal.
 
 ## The dominoes
 
@@ -75,7 +76,8 @@ D.reset();
 
 - Nobody can knock it over by walking. Whoever pushes against it makes it shiver, and `D.onTouch(i, p)` is called: a good moment for "Nobody move it."
 - There are two ways across: the bridge in the middle and the crate that is a tunnel, east of the lamp.
-- For the hands-on push give it to `dominoRun(s, w.obj.domino, { who: 'june' })` (hands-on games): it has the `pts` and the `run` that game asks for.
+- To see all of it fall: `const rang = await fall(s, { onStep })`. The camera rides along from the first piece to the bell, through this room and nobody's head, and whoever skips it gets all of it lying down. `D.ride()` is that camera by itself.
+- With a finger that pushes: `dominoRun(s, w.obj.domino, { who: 'june' })` from the hands-on games. The line has everything that game asks for (`pts run tall lean wobble finish ride`).
 - A line somewhere else: `new Domino(w, { line, missing: 0, y, ghost: true })`.
 
 ## What beeps
@@ -96,14 +98,15 @@ There are real gaps between the boards, so the light comes through. `below.up` (
 ## The shelf
 
 `w.obj.shelf.putFinds(ids)` fills it, without a list from `season.found`; the level does that when it opens, a scene does it again after `keep(...)`. Until something is found its place holds the junk that was there before.
-Places: 36 belongings on three boards on each side of the window, in the order of `FINDS`; 12 tapes in the rack on June's table; 24 cards pegged to the string beside Dez; one loon on the sill, and a chalk line for each; a red pin per wrong lamp on Dez's map; notes on the slope below the dogs. `.at(id)` is where a thing stands, `.n` how many of each kind.
+Places: 36 belongings on three boards on each side of the window, in the order of `FINDS`; 12 tapes in the rack on June's table; 24 cards pegged to the string beside Dez; one loon on the sill, and a chalk line for each; a little flashlight bulb pressed into Dez's map for each wrong lamp; notes on the slope below the dogs. `.at(id)` is where a thing stands, `.n` how many of each kind.
 
 ## What can be touched
 
 `loftLife(s, { skip, dog })` answers `{ toys, used, off(toy?), touch(toy) }`. `touch('drawer')` plays one from a scene. The prompts are called `loft.<toy>`. Who is being played changes what is said, and most things have a second line. None of it matters to the story.
 
-Up: `rules` (there is room for a tenth) `board` `drawer` `can` `jar` `crystal` `tapes` `dominoes` `dress` `maps` `window` (binoculars, counting lamps) `spy` `lamp` `bulb` `armchair` `telephone` `moose` (only with a `dog`) `shelf` (only when something has been found).
-Down: `can2` `phone` `radio` `calendar` `keys` `photo` `cooler` `frog` `periscope`, and `stove` and `horn` on the days there are any.
+Up: `rules` (there is room for a tenth) `board` `drawer` `can` `jar` `crystal` `tapes` `dominoes` `dress` `maps` `window` (binoculars, counting lamps) `spy` `lamp` `bulb` `armchair` `telephone` `moose` (only with a `dog`) `shelf` and `cards` (only when some have been found).
+Down: `can2` `phone` `radio` `calendar` `keys` `photo` `basin` `cooler` `frog` `periscope`, and `stove` and `horn` on the days there are any.
+The tapes: `playTape(s)` from `loft/toys.ts` asks which one, `playTape(s, n)` plays number n of `TAPE`. While Toby is away the blank one stays on: he is on it.
 Flags: `loft.rule` 0, 1 or 2 (the tenth rule, chosen once, on the trapdoor ever after), `loft.pasty` (Wren ate half of Toby's emergency pasty on Tuesday; he finds it on Saturday).
 
 ## What is written up here
@@ -111,6 +114,8 @@ Flags: `loft.rule` 0, 1 or 2 (the tenth rule, chosen once, on the trapdoor ever 
 Do not contradict these. The line has 371 pieces, the last one included. June's rules: 3. No grown ups. 3a. Mom can. 5. Toby gets ONE vote. 8. NOBODY MOVE IT. The board: Toby 1.265, June 1.50, in Linnea's hand until September 1984, then in June's. The shoe box: White, 7 1/2.
 June still needs for _Sounds of Home_ on Monday: Moose awake, the shore (3), Dez thinking, the lamps coming on, and a tenth she has not thought of. By `week` only the tenth is open (`WANTED` in `paper.ts`, `CROSSED` in `attic.ts`).
 Nobody mentions the dress. In `week` one line may.
+Linnea's hand is in more places than anybody points at: every label on the jars of screws ("Ray's mystery parts"), the note over the basin ("Hands, Ray. L."), the photograph ("She runs! May 77"), the board on the post ("If we ever move, this comes too."), the old calendar page. And one key tag says "L., house.": whoever is played stops there, each in their own words. Wren says nothing at the photograph and nothing at the calendar, on purpose.
+The board with the day's jobs, in the garage: two boats and a ditch on Monday, and "Kids 5:30". On Tuesday it is wiped and says only "Toby". On Saturday there is a check mark behind it. In `week`: lanterns, pie, plates (more).
 
 ## To add something
 
@@ -122,4 +127,4 @@ Nobody mentions the dress. In `week` one line may.
 
 ## Try it
 
-`?try=loft&day=sat&who=toby&at=garage` to walk about, `&finds=60` with a full shelf. For the machine: `loft-ways` (ladder, crawling, boards), `loft-line`, `loft-beeps`, `loft-shelf`, `loft-below`, `loft-touch&day=&who=&only=`, `loft-check` (every mark and every prompt on every day).
+`?try=loft&day=sat&who=toby&at=garage` to walk about, `&finds=60` with a full shelf. For the machine: `loft-ways` (ladder, crawling, boards), `loft-line` (`&whole` for the fall alone), `loft-beeps`, `loft-shelf`, `loft-below`, `loft-tapes`, `loft-touch&day=&who=&only=`, `loft-check` (every mark and every prompt on every day).

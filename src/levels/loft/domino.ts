@@ -195,7 +195,7 @@ export class Domino {
   at: Stand[];
   n: number;
   /** how tall a piece is */
-  h = PIECE.h;
+  tall = PIECE.h;
   /** a camera that rides along with the fall and knows the room: `hit(i)`, `step(dt)`, then `p`, `a`, `fov`, `range` */
   ride = () => new Ride(this);
   /** the pieces that are in the air right now have a place here: how far over each one is, 0 to 1 */
@@ -301,9 +301,17 @@ export class Domino {
     for (let j = -4; j <= 4; j++)
       if (this.sh[i + j] !== undefined && !this.a[i + j]) this.sh[i + j] = Math.max(this.sh[i + j], k * (1 - Math.abs(j) / 5));
   }
+  /** the first piece under somebody's finger: 0 = it stands, 1 = there is no way back. The push itself is `run` */
+  lean(k: number) {
+    this.tip = clamp(k);
+    this.pose(0);
+    this.flush();
+  }
+  private tip = 0;
   /** stand them all up again */
   reset() {
-    this.stopRun?.();
+    this.tip = 0;
+    this.stopRun?.(false);
     this.a.fill(0);
     this.sh.fill(0);
     for (let i = 0; i < this.n; i++) this.pose(i);
@@ -314,7 +322,8 @@ export class Domino {
   /** all of them lie there, at once. True when the last one is among them (and then the bell has been rung) */
   finish(): boolean {
     const ok = !this.missing;
-    this.stopRun?.();
+    this.tip = 0;
+    this.stopRun?.(ok);
     for (let i = 0; i < this.n - this.missing; i++) ((this.a[i] = 1), this.pose(i));
     this.flush();
     this.front.copy(this.pos(this.n - 1 - this.missing));
@@ -324,7 +333,7 @@ export class Domino {
   get fallen() {
     return this.a[Math.max(0, this.n - 1 - this.missing)] > 0.9;
   }
-  private stopRun: (() => void) | null = null;
+  private stopRun: ((ok: boolean) => void) | null = null;
   /**
    * Push it. `onStep` hears about every piece as it goes: its number, how many there are, where it is, and what it stands on (`q.on`).
    * Resolves true when the bell has rung, false when the line stopped short because a piece is missing.
@@ -333,7 +342,8 @@ export class Domino {
     onStep?: (i: number, n: number, p: THREE.Vector3, q: Stand) => void,
     o: { from?: number; to?: number; speed?: number; quiet?: boolean } = {},
   ): Promise<boolean> {
-    this.stopRun?.();
+    this.stopRun?.(false);
+    this.tip = 0;
     this.running = true;
     const end = Math.min(o.to ?? this.n, this.n - this.missing);
     let i = o.from ?? 0,
@@ -348,7 +358,7 @@ export class Domino {
         this.running = false;
         res(ok);
       };
-      this.stopRun = () => done(false);
+      this.stopRun = done;
       this.step = (dt) => {
         t += dt * (o.speed ?? 1);
         while (i < end && t >= nx) {
@@ -429,7 +439,8 @@ export class Domino {
     }
     /* how far it can lean before the next one stops it: less uphill, more downhill, flat at the end of the line */
     const lim = i === this.n - 1 - this.missing && this.missing ? PI / 2 : i === this.n - 1 ? 2.2 : q.up > 0.01 ? 0.72 : q.up < -0.01 ? 1.3 : 1.12;
-    let lean = a * lim;
+    /* 0.15: a piece this tall and this thick goes over by itself from there */
+    let lean = Math.max(a * lim, i ? 0 : this.tip * 0.15);
     if (this.sh[i] > 0) lean += 0.11 * this.sh[i] * Math.sin(this.sh[i] * 26);
     const d = PIECE.d / 2,
       j = i * 0.618 - Math.floor(i * 0.618) - 0.5;

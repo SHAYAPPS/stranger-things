@@ -148,7 +148,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       await measure(s);
       await say(k, {
         june: day === 'week' ? [["Same. It's been six *days*."]] : day === 'sat' ? [['Same.', ['toby', 'I was gone five days.'], 'I know. I counted.']] : [['Same as Friday.', ['toby', 'I was on my toes on Friday.']]],
-        toby: day === 'sat' ? [["Nothing. I thought I'd be *taller*."]] : day === 'week' ? [["A *bit*. June says it's the hat."]] : [['One. I grew. Two. You just can\'t see it from there.']],
+        toby: day === 'sat' ? [["Nothing. I thought I'd be taller."]] : day === 'week' ? [["A *bit*. June says it's the hat."]] : [['One. I grew. Two. You just can\'t see it from there.']],
         dez: [["Subtract the hair. I want that on the record.", ['june', "It's *on* the record."]]],
         wren: [['The same line twice.', "Ask me again next year."]],
       }); // prettier-ignore
@@ -198,7 +198,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       } else if (me() === 'toby' && day === 'sat') await tell(s, { toby: half ? ['Somebody ate half of my emergency.', '...They did the *corners*.'] : ['Five days old. Still an emergency pasty.'] });
       else if (!k)
         await tell(s, {
-          june: ['Chalk, string, and a pasty with a date on it.', ['toby', "It's for *emergencies*."]],
+          june: ['Chalk, string, and a pasty with a date on it.', ['toby', "It's for emergencies."]],
           toby: ['One pasty. One flashlight. One string. That is a kit.'],
           dez: ["The flashlight works if you shake it. So does the pasty."],
         }); // prettier-ignore
@@ -224,7 +224,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
           ? { toby: [['toby', "Garage? It's the loft."], ['ray', "Who's this."], ['toby', "It's *Toby*."], ['ray', '...Good.']], june: [['june', 'Garage.'], ['ray', 'Is he eating?'], ['june', "He's on his fourth."], ['ray', 'Good.']] } // prettier-ignore
           : day === 'week'
             ? { june: [['june', 'Garage?'], ['ray', "There's pie."]], toby: [['toby', 'Garage? What kind?'], ['ray', 'Who told you?'], ['toby', 'I can *smell* it, over.']], wren: [['wren', 'Good evening. Is that the garage?'], ['ray', "It's the pie."]], dez: [['dez', 'Loft to garage. Status.'], ['ray', 'Pie.']] } // prettier-ignore
-            : { june: [['june', 'Garage, this is the loft.'], ['ray', 'This is the garage.'], ['june', "That's all."], ['ray', 'Copy.']], toby: [['toby', 'Garage, do you *want* anything?'], ['ray', 'Quiet.'], ['toby', "We're out of that, over."]], dez: [['dez', 'Mr. Maki? Radio check.'], ['ray', "It's a can, Dez."]] }; // prettier-ignore
+            : { june: [['june', 'Garage, this is the loft.'], ['ray', 'This is the garage.'], ['june', "That's all."], ['ray', 'Copy.']], toby: [['toby', 'Garage, do you want anything?'], ['ray', 'Quiet.'], ['toby', "We're out of that, over."]], dez: [['dez', 'Mr. Maki? Radio check.'], ['ray', "It's a can, Dez."]] }; // prettier-ignore
       const l = talks[me()];
       if (l && !k) for (const [id, t] of l) await T0(id, t, id === 'ray', id === 'ray' ? {} : { to: p });
       else {
@@ -286,7 +286,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       });
       await s.wait(2.6);
       await say(k, {
-        june: day === 'week' ? [['Nothing. Just water.']] : [["It's an A. It was an A when we filled it.", ['toby', "It's a *little* bit of lake. It doesn't know it's not in the lake."]]],
+        june: day === 'week' ? [['Nothing. Just water.']] : [["It's an A. It was an A when we filled it.", ['toby', "It's a little bit of lake. It doesn't know it's not in the lake."]]],
         toby: day === 'week' ? [["It stopped on Sunday. I'm going to put it back."]] : day === 'sat' ? [["It's lower than it was. I'm not going to think about that."]] : [["It's a little bit of lake. It doesn't know it's not in the lake."]],
         dez: day === 'week' ? [["Statistically, jars don't hum. This is a normal jar now."]] : [["I tested nine jars. It's not the jar."]],
         wren: day === 'week' ? [['There. It has let go.']] : [['I know that note.']],
@@ -326,9 +326,9 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     async (k) => {
       await ride(s);
       await say(k, {
-        june: day === 'tue' ? [] : day === 'week' ? [[['toby', 'This one goes over the *canoe*.'], 'Of course it does.']] : [[['toby', 'Three weeks.'], ['toby', 'It fell down twice. Once was a *cough*.']]],
-        toby: day === 'week' ? [['This one goes over the *canoe*.']] : [['Three weeks. It fell down twice. Once was a *cough*.']],
-        dez: day === 'week' ? [["This one goes over the canoe. I've seen the drawings."]] : [['Three hundred and seventy, and a space.']],
+        june: day === 'tue' ? [] : day === 'week' ? [[['toby', 'This one goes over the *canoe*.'], 'Of course it does.']] : day === 'sat' ? [here(s, 'toby') ? [['toby', 'Nobody moved it.'], 'There was a rule.'] : ['Five days. Nobody moved it.']] : [[['toby', 'Three weeks.'], ['toby', 'It fell down twice. Once was a cough.']]],
+        toby: day === 'week' ? [['This one goes over the *canoe*.']] : day === 'sat' ? [['Nobody moved it.', ['june', 'There was a rule.']]] : [['Three weeks. It fell down twice. Once was a cough.']],
+        dez: day === 'week' ? [["This one goes over the canoe. I've seen the drawings."]] : day === 'sat' ? [['Five days and one dog, and nobody moved it.']] : [['Three hundred and seventy, and a space.']],
         wren: day === 'week' ? [['I did four of these. He let me.']] : [["It wants one more. Doesn't it?"]],
       }); // prettier-ignore
     },
@@ -379,7 +379,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       await look([1.42, up(1.42), -2.62], [2.72, up(1.36), -2.74], 40, 3);
       await say(k, {
         june: [['He did the puddles in *pen*.']],
-        toby: [["The red one's us."], ["He did all the drains. I held the *other end*."]],
+        toby: [["The red one's us."], ["He did all the drains. I held the other end."]],
         dez: [["It's not finished. A town is never finished."]],
         wren: day === 'tue' ? [["It's very good. You've left out the rest, though.", "...The bit in the blue."]] : [["He's drawn in the rest. In pencil, he says, until he's seen it."]],
       }); // prettier-ignore
@@ -411,7 +411,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     'Slide the lid',
     async (k) => {
       await spyDown(s);
-      if (day === 'mon') await say(k, { june: [['It was a knot. Dez only *helped* it.']], dez: [['It was a knot. I helped it along.']], toby: [["That's how you know if it's pie."]] }); // prettier-ignore
+      if (day === 'mon') await say(k, { june: [['It was a knot. Dez only helped it.']], dez: [['It was a knot. I helped it along.']], toby: [["That's how you know if it's pie."]] }); // prettier-ignore
     },
     { r: 0.95 },
   );
@@ -486,7 +486,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
           wren: ['Go on, then. Show me.'],
         });
         await trick(s, d);
-        if (first) await tell(s, { june: [['toby', 'He has never knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. *Good* boy.'] }); // prettier-ignore
+        if (first) await tell(s, { june: [['toby', 'He has never knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. Good boy.'] }); // prettier-ignore
         await s.wait(1);
         it.on = true;
       },
@@ -612,7 +612,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       A.sfx('bubble', { p, v: 0.25, r: 1.6 });
       await s.wait(0.6);
       await say(k, {
-        june: [['It says "Loon". Nobody knows what kind of *fruit* that is.']],
+        june: [['It says "Loon". Nobody knows what kind of fruit that is.']],
         toby: [['It tastes like blue.'], ['Two is the limit. Dad says it was one.']],
         dez: [["The bottle's worth ten cents. That's most of it."]],
         wren: [['We had birch beer. It was angrier.']],
@@ -681,7 +681,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
           yaw = Math.max(-0.1, Math.min(1.75, yaw - x * 0.7));
         },
       });
-      await say(k, { toby: [["If you see boots, they're Dad's. Those are friendly."]], june: [["It's two milk cartons and a mirror. It *works*."]], dez: [['Two mirrors at forty-five degrees. Everything else is milk.']], wren: [['Nobody about. Oh, that is *satisfying*.']] }); // prettier-ignore
+      await say(k, { toby: [["If you see boots, they're Dad's. Those are friendly."]], june: [["It's two milk cartons and a mirror. It works."]], dez: [['Two mirrors at forty-five degrees. Everything else is milk.']], wren: [['Nobody about. Oh, that is *satisfying*.']] }); // prettier-ignore
     },
     { r: 1.1 },
   );
@@ -698,7 +698,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
         for (let i = 0; i < 9; i++) D.wobble(Math.floor((i / 9) * n0), 0.7);
         await s.wait(0.9);
         const t = w.actors.find((q: any) => q.id === 'toby' && q.pos.y > 2) as any;
-        if (t && me() !== 'toby' && !k) await s.say('toby', 'NOBODY *MOVE* IT!', { name: 'Upstairs' });
+        if (t && me() !== 'toby' && !k) await s.say('toby', 'NOBODY MOVE IT!', { name: 'Upstairs' });
         else if (here(s, 'ray')) await s.say('ray', k ? '*No.*' : 'No.');
       },
       { r: 1.05 },
@@ -723,7 +723,7 @@ const KEYS: Partial<Record<Who, string[]>> = {
     '"L., house."',
   ],
   toby: [
-    '"Church, side door." I know where that *goes*.',
+    '"Church, side door." I know where that goes.',
     '"Bus 2, spare." It says that on four of them.',
     '"L., house." That one is Mom\'s. It still works. I checked.',
   ],

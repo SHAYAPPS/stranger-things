@@ -4,11 +4,13 @@ import * as N from '../../kit/int';
 import { Builder } from '../../gfx/builder';
 import { cone, halo } from '../../gfx/fx';
 import { glow, mat } from '../../gfx/materials';
-import { C, clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
+import { C, clamp, damp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import { lantern } from '../../kit/signs';
 import { F, HIGH, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, Z } from './plan';
+import { dress } from './dress';
 import { lit, M } from './mats';
+import { Nap } from './nap';
 import { paperMat, stick, uv, WANTED } from './paper';
 import { stood } from './days';
 type B = Builder;
@@ -251,7 +253,8 @@ export interface Attic {
   /** where a paper lantern can hang: the point its string is tied to. On `week` something hangs there already */
   lanterns: THREE.Vector3[];
   drawer: { open(k?: number): void; k: number; g: THREE.Object3D; p: THREE.Vector3 };
-  basket: { p: THREE.Vector3; yaw: number };
+  /** where Moose sleeps. `nap.now()` puts him there asleep, `nap.wake()` makes him lift his head */
+  basket: { p: THREE.Vector3; yaw: number; nap: Nap };
   hum: THREE.Vector3;
 }
 export function attic(w: World, v: LoftV): Attic {
@@ -994,7 +997,7 @@ export function attic(w: World, v: LoftV): Attic {
         R = 0.24 + Math.cos(q) * 0.1;
       return [Math.sin(a) * R, 0.1 + Math.sin(q) * 0.1, Math.cos(a) * R];
     },
-    { closed: true, flip: true },
+    { closed: true },
   );
   b.use(M.cloth(), '#c87a3a');
   b.sphere(0, 0.14, 0, 0.22, 0.075, 0.22, 18, 8);
@@ -1225,9 +1228,9 @@ export function attic(w: World, v: LoftV): Attic {
   carton(b, 4.2, 0, -0.62, -PI / 2 + 0.1, 0.56, 0.4, 0.44, 'box5', true);
   /* the broomstick rail: winter coats, and the dress in its bag. Hub caps all round */
   b.use(M.wood(), '#b8905c');
-  b.bar(-2.3, 1.78, -4.1, -1.02, 1.78, -4.1, 0.014, 8);
+  b.bar(-2.66, 1.78, -4.1, -1.02, 1.78, -4.1, 0.014, 8);
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#b8a478');
-  for (const x of [-2.2, -1.12]) b.bar(x, 1.78, -4.1, x, roofAt(x) - 0.1, -4.16, 0.005, 5);
+  for (const x of [-2.52, -1.12]) b.bar(x, 1.78, -4.1, x, roofAt(x) - 0.1, -4.16, 0.005, 5);
   const garment = (x: number, W: number, H: number, c: string, m: THREE.Material, flare = 1.1, z = -4.1) => {
     b.use(M.dark(), '#4a4640');
     b.tube(
@@ -1250,18 +1253,47 @@ export function attic(w: World, v: LoftV): Attic {
           d = 0.055 * lerp(0.5, 1, sh) * (1 + 0.25 * Math.sin(a * 5 + x * 9) * k);
         return [x + Math.sin(a) * hw, 1.73 - k * H, z + Math.cos(a) * d];
       },
-      { closed: true, us: 1.4, vs: H },
+      { closed: true, flip: true, us: 1.4, vs: H },
     );
   };
-  garment(-2.12, 0.42, 0.95, '#5a4a3c', M.cloth());
-  garment(-1.98, 0.4, 0.82, '#3f5a4a', M.cloth(), 1.05, -4.12);
+  /* a coat is not a sack: it has arms, a collar, and one button that does not match */
+  const coat = (x: number, W: number, H: number, c: string, z: number, odd: number) => {
+    garment(x, W, H, c, M.cloth(), 1.06, z);
+    for (const s of [1, -1]) {
+      b.use(M.cloth(), c);
+      b.surf(
+        10,
+        5,
+        (u, v) => {
+          const a = u * TAU,
+            r = lerp(0.05, 0.043, v) * smooth(-0.2, 0.12, v);
+          return [x + s * (W * 0.42 + 0.05 * Math.sin(v * 1.6)) + Math.sin(a) * r, 1.69 - v * 0.62, z + 0.03 + 0.03 * v + Math.cos(a) * r];
+        },
+        { closed: true, flip: true, shade: (u) => 0.82 + 0.18 * Math.cos(u * TAU) },
+      );
+      b.col('#2c2620');
+      b.box(x + s * (W * 0.42 + 0.05), 1.075, z + 0.06, 0.094, 0.05, 0.094, { r: 0.03 });
+      /* the collar lies open */
+      b.push()
+        .t(x + s * 0.045, 1.66, z + 0.068)
+        .rz(s * 0.42)
+        .rx(-0.12);
+      b.box(0, -0.12, 0, 0.055, 0.17, 0.014, { r: 0.006 });
+      b.pop();
+    }
+    b.use(M.dark(), '#1a1614');
+    for (let i = 0; i < 4; i++) {
+      if (i === odd) b.use(M.chrome(), '#b89048');
+      b.sphere(x, 1.47 - i * 0.12, z + 0.072, 0.013, 0.013, 0.006, 8, 5);
+      if (i === odd) b.use(M.dark(), '#1a1614');
+    }
+  };
+  coat(-2.38, 0.42, 0.95, '#5a4a3c', -4.1, 2);
+  coat(-2.12, 0.4, 0.82, '#3f5a4a', -4.13, -1);
   /* white, long, a little lace; it looks at nobody */
-  garment(-1.52, 0.36, 1.34, '#e8e2d4', M.paint(), 1.75);
-  b.use(M.paint(), '#f4efe4');
-  b.surf(16, 2, (u, k) => [-1.52 + Math.sin(u * TAU) * (0.1 + 0.075 * k), 1.72 - 0.16 * k, -4.1 + Math.cos(u * TAU) * (0.05 + 0.02 * k)], {
-    closed: true,
-    us: 3,
-  });
+  b.use(M.dark(), '#4a4640');
+  b.bar(-1.52, 1.8, -4.1, -1.52, 1.72, -4.1, 0.003, 4);
+  dress(b, -1.52, 1.73, -4.1);
   if (!week) {
     b.cast = false;
     b.use(mat(null, { rough: 0.12, transparent: true, opacity: 0.2, env: 1.8, side: THREE.DoubleSide, key: 'drybag' }), '#e4eef0');
@@ -1277,7 +1309,7 @@ export function attic(w: World, v: LoftV): Attic {
           -4.1 + Math.cos(a) * (0.03 + 0.075 * sh) * (1 + 0.16 * Math.sin(a * 7 + k * 8)),
         ];
       },
-      { closed: true },
+      { closed: true, flip: true },
     );
     b.cast = true;
     b.push().t(-1.52, 1.5, -3.995).rx(-0.02);
@@ -1285,8 +1317,8 @@ export function attic(w: World, v: LoftV): Attic {
     b.pop();
   } else {
     /* he has taken the bag off. The ticket is still on the hanger */
-    b.push().t(-1.36, 1.68, -4.085).rz(-0.14); // prettier-ignore
-    b.bar(-0.1, 0.055, 0, 0, 0.028, 0, 0.001, 3);
+    b.push().t(-1.325, 1.735, -4.03).rz(-0.14); // prettier-ignore
+    b.bar(-0.19, 0.025, -0.07, 0, 0.028, 0, 0.001, 3);
     stick(b, 'cleaners', 0, 0, 0, 0.1);
     b.pop();
   }
@@ -1499,6 +1531,7 @@ function lanterns(w: World, at: THREE.Vector3[]) {
   w.light(0.6, F + 1.68, -0.4, '#ffbe88', 8, 7, { tag: 'lanterns', pri: 1.4, fl: 'fire' });
 }
 /** wicker, with a jacket in it that says Maki on the back */
+const PAD = 0.06;
 function basket(w: World) {
   const b = w.b,
     p = V(0.98, F, 0.18),
@@ -1526,8 +1559,11 @@ function basket(w: World) {
   b.box(0, 0, 0, 0.13, 0.008, 0.05, { r: 0.003 });
   b.pop();
   b.pop();
-  w.phys.cyl(p.x, p.z, 0.3, F, F + 0.46, { nocam: true });
-  return { p, yaw };
+  /* a floor to lie on, and nobody's feet in it: what keeps people out begins above his ears */
+  w.phys.cyl(p.x, p.z, 0.24, F, F + PAD);
+  w.phys.cyl(p.x, p.z, 0.3, F + 0.48, F + 0.9, { nocam: true });
+  p.y = F + PAD;
+  return { p, yaw, nap: new Nap(w, p, yaw) };
 }
 /** three drawers. The middle one has been stuck since before anybody was born */
 function kickDrawer(w: World, x: number, y: number, z: number) {
