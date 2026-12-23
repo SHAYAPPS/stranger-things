@@ -132,7 +132,7 @@ function face(g: CanvasRenderingContext2D, p: Who, S: number) {
     g.fill();
   };
   /* cheeks, sockets, under the nose, under the chin */
-  g.globalAlpha = 0.28;
+  g.globalAlpha = 0.16;
   for (const s of [1, -1]) {
     e(0.5 + s * 0.2, 0.36, 0.1, 0.07, '#b4513c');
     e(0.5 + s * 0.155, 0.53, 0.1, 0.065, tone(p.skin, 0.5));
@@ -219,7 +219,7 @@ function face(g: CanvasRenderingContext2D, p: Who, S: number) {
       });
   }
   if (p.f && k < 60) {
-    g.globalAlpha = 0.22;
+    g.globalAlpha = 0.14;
     for (const s of [1, -1]) e(0.5 + s * 0.2, 0.37, 0.07, 0.045, '#c8503c');
     g.globalAlpha = 1;
   }
@@ -383,6 +383,43 @@ class Mesher {
     this.c.set(c);
     this.cell = [(CLOTH.indexOf(k) + 0.03) / COLS, 5.05 / 8, 0.94 / COLS, 1.9 / 8];
   }
+  /** normals from the faces, for everything since vertex v0 and index i0. `wrap`: rings that close after so many steps */
+  smooth(v0: number, i0: number, wrap = 0) {
+    const P = this.p,
+      N = this.nr,
+      n = this.p.length / 3;
+    for (let i = v0 * 3; i < n * 3; i++) N[i] = 0;
+    for (let i = i0; i < this.ix.length; i += 3) {
+      const [a, b, c] = [this.ix[i] * 3, this.ix[i + 1] * 3, this.ix[i + 2] * 3],
+        x1 = P[b] - P[a],
+        y1 = P[b + 1] - P[a + 1],
+        z1 = P[b + 2] - P[a + 2],
+        x2 = P[c] - P[a],
+        y2 = P[c + 1] - P[a + 1],
+        z2 = P[c + 2] - P[a + 2],
+        x = y1 * z2 - z1 * y2,
+        y = z1 * x2 - x1 * z2,
+        z = x1 * y2 - y1 * x2;
+      for (const q of [a, b, c]) {
+        N[q] += x;
+        N[q + 1] += y;
+        N[q + 2] += z;
+      }
+    }
+    if (wrap)
+      for (let j = v0; j + wrap < n; j += wrap + 1)
+        for (let k = 0; k < 3; k++) N[j * 3 + k] = N[(j + wrap) * 3 + k] = N[j * 3 + k] + N[(j + wrap) * 3 + k];
+    for (let i = v0; i < n; i++) {
+      const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
+      for (let k = 0; k < 3; k++) N[i * 3 + k] /= l;
+    }
+  }
+  /** a flat piece, front towards you, counter-clockwise */
+  flat(pts: number[][], w: Wt) {
+    const st = this.p.length / 3;
+    for (const [x, y, z] of pts) this.v(x, y, z, 0, 0.15, 1, 0.5 + x * 2, 0.5, w);
+    for (let i = 1; i < pts.length - 1; i++) this.ix.push(st, st + i, st + i + 1);
+  }
   /** a tube through rings, open at both ends unless told otherwise */
   loft(rings: Ring[], seg: number, o: { cap0?: boolean; cap1?: boolean; us?: number; v0?: number; v1?: number; a0?: number; arc?: number } = {}) {
     const st: number[] = [],
@@ -416,7 +453,8 @@ class Mesher {
         );
       }
     });
-    const down = rings[0].c[1] > rings[n - 1].c[1];
+    const down = rings[0].c[1] > rings[n - 1].c[1],
+      i0 = this.ix.length;
     for (let j = 0; j < n - 1; j++)
       for (let i = 0; i < seg; i++) {
         const a = st[j] + i,
@@ -426,6 +464,7 @@ class Mesher {
         if (down) this.ix.push(a, c, b, b, c, d);
         else this.ix.push(a, b, c, b, d, c);
       }
+    this.smooth(st[0], i0, arc > TAU - 0.01 ? seg : 0);
     for (const [on, j, up] of [
       [o.cap0, 0, down],
       [o.cap1, n - 1, !down],
@@ -527,19 +566,118 @@ function body(m: Mesher, p: Who, i: number) {
     12,
     { us: 1, cap1: !long },
   );
-  /* collar, scarf */
-  if (p.scarf) m.cloth('knit', p.scarf);
-  else m.c.set(p.c).multiplyScalar(p.top === 'parka' ? 1 : 0.82);
-  if (p.top === 'parka' && !p.scarf) m.cloth('wool', '#b09a72');
-  m.loft(
-    [
-      { c: [0, 1.53, 0.0], rx: 0.071, rz: 0.075, w: [[CHEST, 1], [HEAD, 0.6]] },
-      { c: [0, 1.5, 0.0], rx: 0.09, rz: 0.095, w: [[CHEST, 1], [HEAD, 0.3]] },
-      { c: [0, 1.445, 0.0], rx: 0.102, rz: 0.102, w: [[CHEST, 1]] },
-      { c: [0, 1.425, 0.0], rx: 0.07, rz: 0.08, w: [[CHEST, 1]] },
-    ],
-    9,
-  );
+  /* scarf or fur go right round; everybody else has a shirt, lapels and buttons */
+  const zf = (y: number) => {
+    const R = [
+      [1.475, 0.05],
+      [1.452, 0.063],
+      [1.415, D * 0.78 - 0.012],
+      [1.33, D * 0.98 - 0.005],
+      [1.22, D * (f ? 1.14 : 1.05) + (f ? 0.012 : 0.002)],
+      [1.06, D * (1 + belly * 2) + 0.004 + belly * 0.5],
+      [0.92, D * 1.12 + 0.004],
+    ];
+    for (let q = 0; q < R.length - 1; q++) if (y <= R[q][0] && y >= R[q + 1][0]) return lerp(R[q][1], R[q + 1][1], (R[q][0] - y) / (R[q][0] - R[q + 1][0]));
+    return R[R.length - 1][1];
+  };
+  const Cw: Wt = [[CHEST, 1]],
+    neck = p.scarf || p.top === 'parka';
+  if (!neck) {
+    const sh = p.f ? tone(p.c, 1.7) : p.y < 1968 || p.age > 50 ? '#d8d0bc' : tone(p.hc, 1.9),
+      vy = p.top === 'robe' ? 1.3 : p.f ? 1.36 : 1.27;
+    m.plain(sh);
+    m.flat(
+      [
+        [0, vy, zf(vy) + 0.004],
+        [0.05, 1.45, zf(1.45) + 0.012],
+        [0.03, 1.49, 0.056],
+        [-0.03, 1.49, 0.056],
+        [-0.05, 1.45, zf(1.45) + 0.012],
+      ],
+      Cw,
+    );
+    if (!f && p.y < 1965 && p.cl !== 'plaid' && p.cl !== 'oil') {
+      m.plain(['#5a1f22', '#2c3a4c', '#4a4a2c'][p.y % 3]);
+      m.flat(
+        [
+          [0, vy, zf(vy) + 0.008],
+          [0.013, vy + 0.04, zf(vy + 0.04) + 0.01],
+          [0.009, 1.462, 0.07],
+          [-0.009, 1.462, 0.07],
+          [-0.013, vy + 0.04, zf(vy + 0.04) + 0.01],
+        ],
+        Cw,
+      );
+    }
+    m.cloth(p.cl, tone(p.c, 0.78));
+    for (const s of [1, -1]) {
+      const L = [
+        [s * 0.004, vy - 0.02, zf(vy - 0.02) + 0.007],
+        [s * 0.088, vy + 0.085, zf(vy + 0.085) + 0.004],
+        [s * 0.075, 1.425, zf(1.425) + 0.014],
+        [s * 0.062, 1.488, 0.03],
+        [s * 0.042, 1.485, 0.062],
+        [s * 0.05, 1.45, zf(1.45) + 0.016],
+      ];
+      m.flat(s > 0 ? L : L.reverse(), Cw);
+    }
+    /* round the back of the neck */
+    m.loft(
+      [
+        { c: [0, 1.505, -0.006], rx: 0.064, rz: 0.066, w: [[CHEST, 1], [HEAD, 0.3]] },
+        { c: [0, 1.45, -0.012], rx: 0.084, rz: 0.078, w: [[CHEST, 1]] },
+      ],
+      8,
+      { a0: PI * 0.42, arc: PI * 1.16 },
+    );
+  } else {
+    if (p.scarf) m.cloth('knit', p.scarf);
+    else m.cloth('wool', '#a08c68');
+    m.loft(
+      [
+        { c: [0, 1.522, 0.002], rx: 0.066, rz: 0.07, w: [[CHEST, 1], [HEAD, 0.5]] },
+        { c: [0, 1.5, 0.002], rx: 0.08, rz: 0.086, w: [[CHEST, 1], [HEAD, 0.25]] },
+        { c: [0, 1.452, 0.002], rx: 0.092, rz: 0.092, w: [[CHEST, 1]] },
+        { c: [0, 1.428, 0.0], rx: 0.07, rz: 0.076, w: [[CHEST, 1]] },
+      ],
+      9,
+    );
+    if (p.scarf)
+      m.flat(
+        [
+          [0.0, 1.2, zf(1.2) + 0.008],
+          [0.05, 1.2, zf(1.2) + 0.006],
+          [0.055, 1.46, 0.088],
+          [0.01, 1.46, 0.094],
+        ],
+        Cw,
+      );
+  }
+  if (p.cl !== 'knit' && p.top !== 'robe') {
+    m.plain(tone(p.c, 0.3));
+    for (const y of [1.21, 1.11, 1.01]) {
+      const z = zf(y) + 0.006,
+        w: Wt = y > 1.1 ? Cw : [[CHEST, 0.5], [HIP, 0.5]];
+      m.flat(
+        [
+          [-0.006, y - 0.007, z],
+          [0.007, y - 0.007, z],
+          [0.007, y + 0.007, z],
+          [-0.006, y + 0.007, z],
+        ],
+        w,
+      );
+      m.flat(
+        [
+          [0.0135, y - 0.05, z - 0.003],
+          [0.0165, y - 0.05, z - 0.003],
+          [0.0165, y + 0.05, z - 0.003],
+          [0.0135, y + 0.05, z - 0.003],
+        ],
+        w,
+      );
+    }
+  }
   /* ---- arms */
   for (const s of [0, 1]) {
     const sx = s ? -1 : 1,
@@ -616,12 +754,14 @@ function body(m: Mesher, p: Who, i: number) {
         fv = Math.abs(a) > PI / 2 ? 0.85 : v;
       m.v(q[0], q[1], q[2], Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b), fu, fv, w);
     }
+  const hi = m.ix.length;
   for (let j = 0; j < NV; j++)
     for (let k = 0; k < NU; k++) {
       const a = st + j * (NU + 1) + k,
         c = a + NU + 1;
       m.ix.push(a, a + 1, c, a + 1, c + 1, c);
     }
+  m.smooth(st, hi, NU);
   m.plain(tone(p.skin, 0.92));
   for (const s of [1, -1])
     m.loft(
@@ -907,8 +1047,8 @@ export class Crowd {
       for (const s of [1, -1]) {
         const x = s * 0.0305,
           y = 1.6265,
-          a = p.specs ? 0.02 : 0.0098,
-          b = p.specs ? 0.0172 : 0.0064,
+          a = p.specs ? 0.02 : 0.0082,
+          b = p.specs ? 0.0172 : 0.0058,
           z = p.specs ? 0.1075 : 0.1005,
           st = e.p.length / 3;
         e.cell = [0, 0, 1, 1];
@@ -970,7 +1110,7 @@ export class Crowd {
     sk.computeBoneTexture();
     sk.update = () => {};
     this.m = sk.boneMatrices as Float32Array;
-    const M = patch(new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), { rim: 0.7, nodeep: true });
+    const M = patch(new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), { rim: 0.6 });
     this.mesh = new THREE.SkinnedMesh(geo(g), M);
     const em = new THREE.ShaderMaterial({
       uniforms: { ...U, tF: { value: show.tex }, uK: { value: 0 } } as any,
@@ -1025,13 +1165,16 @@ export class Crowd {
           const a = u * 2 - 1,
             t = v * 2.6,
             /* along: from the hem behind, over the top, to the seat in front */
-            y = t < 1.2 ? lerp(hb, 0.985, smooth(0, 1.2, t)) : t < 1.5 ? 0.985 + 0.028 * Math.sin(((t - 1.2) / 0.3) * PI) : lerp(0.985, 0.5, (t - 1.5) / 1.1),
-            z = t < 1.2 ? -0.185 - 0.03 * (1 - t / 1.2) : t < 1.5 ? lerp(-0.185, -0.07, (t - 1.2) / 0.3) : lerp(-0.07, 0.1, Math.pow((t - 1.5) / 1.1, 1.3)),
+            y = t < 1.2 ? lerp(hb, 0.975, smooth(0, 1.2, t)) : t < 1.5 ? 0.975 + 0.03 * Math.sin(((t - 1.2) / 0.3) * PI) : lerp(0.975, 0.5, (t - 1.5) / 1.1),
+            q = clamp((y - 0.36) / 0.6),
+            behind = -0.062 - q * 0.115,
+            front = 0.034 - q * 0.115 + Math.sin(Math.min(1, q * 1.15) * PI) * 0.055 * (1 - 0.8 * Math.pow(Math.abs(a), 3)),
+            z = t < 1.2 ? behind - 0.02 * (1 - t / 1.2) : t < 1.5 ? lerp(behind, front, (t - 1.2) / 0.3) : front,
             x = a * (w0 + 0.03 * (t < 1.2 ? 1 - t / 1.2 : 0)) + dr * (1 - y),
             drop = 0.05 * Math.pow(Math.abs(a), 3) * smooth(0.6, 1.2, y + 0.2);
           return [x, y - drop + 0.008 * Math.sin(a * 9 + s.i), z - 0.012 * Math.cos(a * 11 + s.i * 2)];
         },
-        { us: 0.8, vs: 1.4, shade: (u, v) => (0.72 + 0.28 * Math.cos((u - 0.5) * 14 + s.i)) * (v < 0.05 || v > 0.96 ? 0.6 : 1) },
+        { flip: true, us: 0.8, vs: 1.4, shade: (u, v) => (0.72 + 0.28 * Math.cos((u - 0.5) * 14 + s.i)) * (v < 0.05 || v > 0.96 ? 0.6 : 1) },
       );
       /* one sleeve hangs into the row */
       const sd = r.s();
@@ -1272,7 +1415,7 @@ export class Crowd {
     if (this.keptGo !== 0 || this.kept[0]?.off) this.hang(dt, t);
     if (!seen) return;
     for (const s of this.souls) this.pose(s, t, dt);
-    (this.eyes.material as any).uniforms.uK.value = this.show.on * 1.15;
+    (this.eyes.material as any).uniforms.uK.value = this.show.on * 0.85;
     this.sk.boneTexture!.needsUpdate = true;
   }
   private go(s: Soul, dt: number) {
@@ -1509,9 +1652,9 @@ export class Crowd {
     this.put(o, HAT, k, HX, HY, HZ, hatP);
     const sh = new THREE.Vector3(),
       pole = new THREE.Vector3();
-    pole.copy(cz).multiplyScalar(-1).addScaledVector(cx, 0.75).addScaledVector(by, -0.5);
+    pole.copy(cz).multiplyScalar(-1).addScaledVector(cx, 0.34).addScaledVector(by, -0.6);
     this.limb(o, ARM, k, S(1, sh), hl, L_ARM * k, L_FORE * k + 0.05, pole, -1);
-    pole.copy(cz).multiplyScalar(-1).addScaledVector(cx, -0.75).addScaledVector(by, -0.5);
+    pole.copy(cz).multiplyScalar(-1).addScaledVector(cx, -0.34).addScaledVector(by, -0.6);
     this.limb(o, ARM + 2, k, S(-1, sh), hr, L_ARM * k, L_FORE * k + 0.05, pole, -1);
     /* ---- feet. The bone ends where the sole is */
     const fl = from(mix(a.fl, b.fl), new THREE.Vector3()),

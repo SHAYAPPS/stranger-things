@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, glow } from '../../gfx/materials';
-import { pool } from '../../gfx/fx';
+import { pool, poolTex } from '../../gfx/fx';
 import { board, fit, F, paint } from '../../kit/signs';
 import * as N from '../../kit/int';
 import { fbm, lerp, noise2, PI, rng, smooth, TAU } from '../../core/util';
@@ -12,6 +12,10 @@ import type { Show } from './film';
 import { HALL as H, LENS, PER_ROW, PICTURE, SEATS, seatName, slope, type House } from './plan';
 import { beam, drift, screen, type Lit } from './beam';
 import { carpetTex, crestTex, muralTex } from './paper';
+import * as K from './things';
+import { FREE } from './crowd';
+import type { Door } from '../../kit/int';
+import type { LightDef, Room } from '../../core/world';
 /* one material for everything painted, one for everything cast or turned, one for everything sewn: colour comes from the vertices */
 const paintM = () => mat(null, { rough: 0.6, key: 'cinpaint' }),
   iron = () => mat(null, { rough: 0.42, metal: 0.35, key: 'ciniron' }),
@@ -174,8 +178,14 @@ export interface Hall {
   seats: Seats;
   screen: THREE.Mesh;
   beam: THREE.Mesh;
-  /** switch groups: stars in the ceiling, little lamps in the ends of the rows, the sign over the way out */
   g: THREE.Group;
+  room: Room;
+  /** the way out beside the stage */
+  door: Door;
+  /** put the hands somewhere else */
+  clock: (h: number, m: number) => void;
+  /** the lamps in the shells. Whatever they do, the room does too */
+  house: LightDef[];
 }
 const signOf = (t: string, bg: string, fg: string) =>
   paint('cin' + t + bg, 256, 96, (g, w, h) => {
@@ -205,11 +215,16 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     deep = h.deep,
     r = rng(deep ? 51 : 86),
     id = h.id;
-  const seats = new Seats(h, T);
+  const seats = new Seats(h, T),
+    things = new THREE.Group(),
+    house: LightDef[] = [];
+  let door!: Door;
   const room = w.room(o.x, o.z + 7, 40, (b) => {
     const keep = w.b;
     w.b = b;
     b.push().t(o.x, o.y, o.z);
+    /* the light of the picture comes from the front and must not be stopped by the room it falls into: only what stands in the hall throws a shadow */
+    b.cast = false;
     /* ---- floor: carpet down the aisles and across the back, boards under the seats */
     const lie = (m: THREE.Material, tint: string, x0: number, x1: number, z0: number, z1: number, up: number, nx: number, nz: number, tile: number) => {
       b.use(m, tint);
@@ -243,11 +258,24 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
           shade: deep ? (u, v) => 0.62 + 0.5 * noise2(u * 9 + s, v * 5) : undefined,
         });
       };
-      wall(-1, 1.02, 0, H.backZ, mat('board', { rough: 0.7, bump: 0.5 }), T.dado, 1.6);
-      wall(1.02, H.H, 0, H.backZ, mat('plaster', { rough: 0.95 }), T.wall);
-      w.phys.box(o.x + s * (X + 0.15), o.z + 7.6, 0.3, 15.8, o.y - 2, o.y + H.H);
-      b.use(paintM(), T.trim);
-      b.box(s * (X - 0.03), 1.0, H.stageZ / 2, 0.06, 0.09, H.stageZ, { r: 0.012 });
+      const dz = H.exitZ - 0.25,
+        d0 = dz - 0.47,
+        d1 = dz + 0.47,
+        dy = slope(H.exitZ) + 2.08,
+        lo = mat('board', { rough: 0.7, bump: 0.5 }),
+        hi = mat('plaster', { rough: 0.95 });
+      for (const [z0, z1] of s < 0 ? [[0, d0], [d1, H.backZ]] : [[0, H.backZ]]) {
+        wall(-1, 1.02, z0, z1, lo, T.dado, 1.6);
+        wall(1.02, H.H, z0, z1, hi, T.wall);
+        w.phys.box(o.x + s * (X + 0.15), o.z + (z0 + z1) / 2, 0.3, z1 - z0 + (z0 ? 0.6 : 0.3), o.y - 2, o.y + H.H);
+        b.use(paintM(), T.trim);
+        const zz = Math.min(z1, H.stageZ);
+        if (zz > z0) b.box(s * (X - 0.03), 1.0, (z0 + zz) / 2, 0.06, 0.09, zz - z0, { r: 0.012 });
+      }
+      if (s < 0) {
+        wall(dy, H.H, d0, d1, hi, T.wall);
+        w.phys.box(o.x + s * (X + 0.15), o.z + dz, 0.3, d1 - d0, o.y + dy, o.y + H.H);
+      }
       /* pilasters, three steps each, and a plaster shell on top that hides a lamp */
       for (const z of [0.5, 2.86, 10.24, 12.3]) {
         b.use(paintM(), T.trim);
@@ -287,6 +315,7 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
       b.pop();
     }
     /* ---- the back wall, with two double doors under two small windows and the hole the pictures come out of */
+    b.cast = true;
     const doors = [-H.aisle, H.aisle],
       DW = 1.44,
       DH = 2.14;
@@ -381,10 +410,13 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
       ])
         b.solid(x, y, z + 0.1, ww, 0.93, 0.34, { nocam: true });
     }
+    b.cast = false;
     /* the glass of those lamps, and the light they throw on the carpet */
     const lampM = glow('#ffb765', deep ? 1.5 : 2.4);
     b.use(lampM);
     for (const p of lampPos) b.box(p.x, p.y - 0.018, p.z, 0.016, 0.036, 0.11);
+    for (const s of [1, -1])
+      for (const z of [3.4, 6.4, 9.4]) w.light(s * H.aisle, slope(z) + 0.42, z, '#ffae5c', deep ? 1.5 : 1.1, 3.4, { tag: id + '.aisle' });
     /* ---- the stage */
     const sz = H.stageZ,
       sy = H.stageY,
@@ -417,7 +449,6 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
       for (const s of [1, -1]) b.box(s * (x + t / 2), sy - 1, z, t, y + 1 - sy + t, dz);
       b.box(0, y, z, 2 * x, t, dz);
     };
-    b.cast = false;
     b.use(mat('plaster', { rough: 0.95 }), T.wall);
     for (const s of [1, -1]) b.box(s * ((X + op) / 2 + 0.2), sy - 1, sz + 0.1, X - op - 0.1, H.H + 1 - sy, 0.2);
     b.box(0, 6.0, sz + 0.1, 2 * op + 0.6, H.H - 6.0, 0.2);
@@ -438,7 +469,6 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     }
     b.box(0, P.y + P.h, zb - 0.02, P.w + 1.2, 1.1, 0.05);
     b.box(0, sy, zb - 0.02, P.w + 1.2, P.y - sy, 0.05);
-    b.cast = true;
     /* ---- the curtain, pulled back */
     b.use(mat('curtain', { rough: 0.95, side: THREE.DoubleSide }), T.drape);
     for (const s of [1, -1])
@@ -484,27 +514,52 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
       .t(-X + 0.05, slope(H.exitZ), H.exitZ - 0.25)
       .ry(PI / 2);
     b.use(paintM(), T.trim);
-    for (const q of [1, -1]) b.box(q * 0.52, 0, 0, 0.1, 2.08, 0.1);
-    b.box(0, 2.08, 0, 1.14, 0.1, 0.1);
-    b.use(mat('metal', { rough: 0.75 }), '#5a4a3c');
-    b.box(0, 0, -0.01, 0.94, 2.08, 0.05);
-    b.use(brass(), '#a8925c');
-    b.box(0, 1.0, 0.045, 0.78, 0.05, 0.05, { r: 0.015 });
+    for (const q of [1, -1]) b.box(q * 0.52, 0, -0.01, 0.1, 2.08, 0.12);
+    b.box(0, 2.08, -0.01, 1.14, 0.1, 0.12);
     b.use(iron(), T.iron);
     b.box(0, 2.24, 0.0, 0.68, 0.26, 0.09);
     b.use(glow('#ffffff', deep ? 0.55 : 1.1, { map: signOf('WAY OUT', '#5a1410', '#ffd9a0') }));
     b.pic(0, 2.37, 0.052, 0.62, 0.22);
     b.pop();
+    door = K.exit(w, b, h);
+    /* ---- and what stands about */
+    b.cast = true;
+    K.organ(w, b, h, things);
+    K.clockRim(b);
+    K.starSockets(b);
+    if (deep) K.popcornSky(h, things);
+    else {
+      K.workLight(w, b, h, things);
+      K.kept(b, FREE.kept);
+    }
+    /* the shells on the wall, if somebody turns the house lights up */
+    const shells: THREE.Mesh[] = [];
+    for (const s of [1, -1]) {
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.26), glow('#ffd9a0', deep ? 0.7 : 2.6, { map: poolTex(), add: true, side: THREE.DoubleSide }));
+      const im = new THREE.InstancedMesh(sm.geometry, sm.material, 4);
+      [0.5, 2.86, 10.24, 12.3].forEach((z, i) =>
+        im.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-PI / 2).setPosition(o.x + s * (X - 0.24), o.y + 2.8, o.z + z)),
+      );
+      im.computeBoundingSphere();
+      things.add(im);
+      shells.push(im as unknown as THREE.Mesh);
+    }
+    [2.86, 10.24].forEach((z, i) => {
+      for (const s of [1, -1]) house.push(w.light(s * (X - 0.5), 3.05, z, '#ffcf98', deep ? 6 : 9, 8.5, { tag: id + '.house', on: false, mesh: i ? undefined : shells[s > 0 ? 0 : 1] }));
+    });
     b.pop();
     w.b = keep;
   });
-  room.g.add(seats.g);
+  room.g.add(seats.g, things);
+  const clock = K.clock(w, h, things),
+    stars = deep ? null : K.stars(w, h, things);
+  void stars;
   /* ---- the picture and the light on its way to it */
-  const sc = screen(lit, { w: PICTURE.w, h: PICTURE.h, off: deep ? undefined : new THREE.Vector3().sub(o), gain: deep ? 1.5 : 1.6 });
+  const sc = screen(lit, { w: PICTURE.w, h: PICTURE.h, off: deep ? undefined : new THREE.Vector3().sub(o), gain: deep ? 1.9 : 1.6 });
   sc.position.set(o.x + PICTURE.x, o.y + PICTURE.y + PICTURE.h / 2, o.z + H.screenZ);
   sc.rotation.y = PI;
   room.g.add(sc);
-  const bm = beam(lit, { lens: LENS, ...PICTURE, z: H.screenZ, off: deep ? undefined : new THREE.Vector3().sub(o), k: deep ? 0.62 : 0.4, steps: 12 });
+  const bm = beam(lit, { lens: LENS, ...PICTURE, z: H.screenZ, off: deep ? undefined : new THREE.Vector3().sub(o), k: deep ? 0.42 : 0.34, steps: 12 });
   bm.position.copy(o);
   room.g.add(bm);
   const dust = drift(lit, deep ? 900 : 420, {
@@ -537,6 +592,6 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     room.g.add(st);
   }
   w.ups.push((dt) => seats.tick(dt));
-  void [board, pool, N, seatName, id, r, show];
-  return { seats, screen: sc, beam: bm, g: room.g as THREE.Group };
+  void [board, pool, N, seatName, r, show];
+  return { seats, screen: sc, beam: bm, g: room.g as THREE.Group, room, door, clock, house };
 }

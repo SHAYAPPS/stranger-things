@@ -190,7 +190,7 @@ export const crestTex = () =>
   });
 // ---------------------------------------------------------------- the valley
 const HILL = (x: number, k: number) => fbm(x * 0.0021 * (1 + k * 0.6) + k * 9.1, k * 3.7, 4);
-/** the valley as it was, painted 1938 for the picture house below. `side` 0 is the left-hand wall, 1 the right-hand one.
+/** the valley as it was, painted 1933 for the picture house below. `side` 0 is the left-hand wall, 1 the right-hand one.
  *  The one in the Vista was painted over in 1952 with what had become of the valley, and the first picture is coming through */
 export const muralTex = (side: 0 | 1, below: boolean) =>
   paint('mural' + side + below, 1024, 452, (g, W, H) => {
@@ -467,4 +467,293 @@ export const muralTex = (side: 0 | 1, below: boolean) =>
     g.fillRect(0, 0, W, H);
     age(g, W, H, 1.2, 8 + side);
   });
-void [canvasTex, canvas, F, fit, smooth];
+// ---------------------------------------------------------------- the booth
+/** somebody's hand, in pencil. Everybody leans another way */
+function pencil(g: G, t: string, x: number, y: number, px: number, k: { lean?: number; rot?: number; c?: string; font?: string; wt?: number } = {}) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(k.rot ?? 0);
+  g.transform(1, 0, k.lean ?? -0.12, 1, 0, 0);
+  g.font = `${k.wt ?? 400} ${px}px ${k.font || F.mk}`;
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  /* a pencil presses a groove into soft wood, and the groove catches the light */
+  g.fillStyle = 'rgba(255,226,170,.28)';
+  g.fillText(t, 0.8, 1);
+  g.fillStyle = k.c || 'rgba(46,38,34,.86)';
+  g.fillText(t, 0, 0);
+  g.restore();
+}
+/** what can be read on the wall of names from where you stand: size, line, and how it leans */
+const LOUD: [string, number, number][] = [
+  ['Reino N. 1933-51', 27, -0.14],
+  ['Reino N. 1952-60', 27, -0.14],
+  ['(new town, same Reino)', 20, -0.14],
+  ['T. Ruiz 1952 -', 34, 0.02],
+  ['Rosa R. 1964', 23, -0.24],
+  ['ALWAYS hot in here', 21, 0],
+  ['Tino R. 1986', 19, 0.1],
+  ['Marisol R. HELPED (6)', 24, 0.06],
+  ['H. Pruitt, manager. One evening. Never again.', 17, -0.2],
+  ['E. Calloway 1946, thunder and bells', 18, -0.18],
+  ['W. Tunstall, Sept 1952. Most instructive.', 15, -0.3],
+  ['J. Beaudry, for the warm, winter 55', 17, 0.05],
+  ['Wally Pelto 1949. Going to get my own.', 19, -0.08],
+  ['Tina P. (9) saw how', 20, 0.12],
+  ['Reel 3 before reel 2. Nobody noticed.', 16, -0.22],
+  ['I love Aune', 22, -0.1],
+  ['Aune is married. R.N.', 14, -0.14],
+  ['Bert T. & a broken toe', 17, 0.04],
+  ['Arvid 1939 1940 1941', 18, -0.16],
+  ['Lempi A. won a bet', 18, -0.26],
+  ['Helmi A. lost it', 18, 0.14],
+  ['Gus F. slept here', 19, 0],
+  ['nobody touch the big wheel', 16, -0.1],
+  ['Swede. Too tall for it.', 20, 0.08],
+];
+const SOFT =
+  'Emil S. 34|Toivo M.|Ed Kivela|Alma K. 1937|O. Laine|Urho|Bessie Trevarrow|Lars|C. Fontaine 48|Ole H.|Martha 41|Eino K.|Sulo P.|Ray M. 1958|J. Penhale|Vieno 36|Mr. Ostrander|Dot B. 63|Anton|Pete O.|Carlo Z.|Lou Z. 1960|H. Halvorsen|Ina|Kaarlo 35|Ned|A. Peltier 54|Fern, once|Ruth & Ruth|S. Dahl|Matt J.|Hannes|Ella 39|Vic S. 69|Taisto|Ivar|Jennie P.|Bill T.|Nels|Rauha 1943|Percy|Tyyne|Alf 47|G. Aalto|Hugo|Impi|Mrs. Niemi|K. Lindq.|Bruno 38|Agnes|Oskar|Lyle K.|Wm. Hale|Senja 40|Curt 71|Frank D.|Selma|Reijo|Della 66|August|Hilja|Jos. Brandt|Clara B. left the light on|Nettie|Knut|Arvo 53|Veikko|M. Ochoa|Edith 1944|Otto (fixed meter)|Sam|Walt L.|Ines R. (4)|Ines R. (17)|Ines R. 1986|D. P. 1983|Gil helped him down'.split(
+    '|',
+  );
+/** a hundred names, more or less. Everybody who has shown a picture in this booth, in either town. They sawed the boards out of the old wall and nailed them to the new one */
+export const namesTex = () =>
+  paint('cinnamesT', 1024, 512, (g, W, H) => {
+    const r = rng(1933);
+    /* five boards with nail holes, and the ends of the grain dark where water stood once */
+    for (let i = 0; i < 5; i++) {
+      const y = (i * H) / 5,
+        h = H / 5;
+      g.fillStyle = ['#b08a5c', '#a88256', '#b89264', '#a47e50', '#ae8860'][i];
+      g.fillRect(0, y, W, h);
+      strokes(g, 60, 40 + i, (q) => [q() * W, y + 4 + q() * (h - 8), q.r(80, 420), q.r(0.6, 2.2), q.r(-0.006, 0.006), q() < 0.6 ? 'rgba(90,56,26,.22)' : 'rgba(240,208,150,.2)']);
+      disc(g, r.r(80, W - 80), y + h * r.r(0.3, 0.7), r.r(5, 9), 'rgba(70,40,18,.7)', r.r(3, 6));
+      g.fillStyle = 'rgba(34,18,8,.8)';
+      g.fillRect(0, y + h - 2.5, W, 2.5);
+      for (const x of [16, W - 16]) for (const q of [0.25, 0.75]) disc(g, x, y + h * q, 3.4, 'rgba(26,18,14,.9)');
+    }
+    /* the loud ones first, each on the first free place it finds, the quiet ones in between */
+    const used: number[][] = [];
+    const free = (x: number, y: number, w: number, h: number) => !used.some(([a, b, c, d]) => x < a + c + 6 && x + w + 6 > a && y < b + d + 3 && y + h + 3 > b);
+    const put = (t: string, px: number, lean: number, font: string, wt: number, c: string) => {
+      g.font = `${wt} ${px}px ${font}`;
+      const w = g.measureText(t).width;
+      for (let k = 0; k < 90; k++) {
+        const bd = r.i(0, 4),
+          x = r.r(26, W - 26 - w),
+          y = (bd * H) / 5 + r.r(px * 0.95, H / 5 - 6);
+        if (!free(x, y - px * 0.86, w, px * 1.06)) continue;
+        used.push([x, y - px * 0.86, w, px * 1.06]);
+        pencil(g, t, x, y, px, { lean, rot: r.r(-0.022, 0.022), font, wt, c });
+        return true;
+      }
+      return false;
+    };
+    LOUD.forEach(([t, px, l], i) => put(t, px, l, i % 3 === 1 ? F.cp : F.mk, i % 3 === 1 ? 700 : 400, `rgba(${r.i(34, 60)},${r.i(30, 46)},${r.i(30, 46)},.9)`));
+    for (const t of SOFT) put(t, r.r(12, 19), r.r(-0.34, 0.16), r.pick([F.mk, F.cp, F.mk, F.ov]), r.pick([400, 700]), `rgba(${r.i(40, 74)},${r.i(34, 56)},${r.i(32, 52)},${r.r(0.55, 0.85)})`);
+    /* fires: none. One stroke a year */
+    pencil(g, 'fires:', 760, H - 14, 15, { lean: 0 });
+    for (let i = 0; i < 53; i++) {
+      const x = 806 + i * 3.7 + Math.floor(i / 5) * 2;
+      g.strokeStyle = 'rgba(46,38,34,.7)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      if (i % 5 === 4) {
+        g.moveTo(x - 16, H - 15);
+        g.lineTo(x + 1, H - 24);
+      } else {
+        g.moveTo(x, H - 13);
+        g.lineTo(x + r.r(-0.8, 0.8), H - 26);
+      }
+      g.stroke();
+    }
+  });
+/** on the inside of the door */
+export const RULES = [
+  ['1.', 'No smoking.'],
+  ['2.', 'No visitors.'],
+  ['3.', 'Marisol may visit.'],
+  ['4.', 'If it catches fire, shut the little doors first. Then yourself.'],
+  ['5.', 'Never look into the lamp. Not even once to see.'],
+  ['6.', 'If the picture stops, do not run. They can hear you run.'],
+  ['7.', 'Marisol may not thread the machine.'],
+];
+export const rulesTex = () =>
+  paint('cinrulesT', 420, 540, (g, W, H) => {
+    g.fillStyle = '#ece0c0';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#7a2f28';
+    g.lineWidth = 4;
+    g.strokeRect(12, 12, W - 24, H - 24);
+    g.fillStyle = '#7a2f28';
+    fit(g, 'RULES OF THE BOOTH', W / 2, 46, W * 0.82, 34, F.ov, 800);
+    let y = 88;
+    for (const [n, t] of RULES) {
+      g.fillStyle = '#2f2824';
+      g.font = `700 20px ${F.cp}`;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(n, 32, y);
+      let a = '';
+      for (const w of t.split(' ')) {
+        if (g.measureText(a + ' ' + w).width > W - 110) {
+          g.fillText(a, 66, y);
+          y += 23;
+          a = w;
+        } else a = a ? a + ' ' + w : w;
+      }
+      g.fillText(a, 66, y);
+      y += 36;
+    }
+    /* somebody short has answered the last one */
+    g.strokeStyle = 'rgba(50,60,110,.85)';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(196, y - 34);
+    g.lineTo(236, y - 37);
+    g.stroke();
+    pencil(g, 'she did. it was fine', 96, y + 4, 23, { lean: 0.1, rot: -0.03, c: 'rgba(48,62,128,.9)' });
+    g.fillStyle = '#2f2824';
+    pencil(g, 'T. Ruiz', 262, H - 34, 27, { lean: -0.2, c: '#2a2a3a' });
+    age(g, W, H, 1.6, 21);
+  });
+export const calendarTex = () =>
+  paint('cincalT', 384, 576, (g, W, H) => {
+    /* October. The picture is of a fish, held by somebody whose head did not fit */
+    down(g, 0, 0, W, 236, '#7fb0c0', '#cfe0d4');
+    down(g, 0, 128, W, 108, '#3f7480', '#24505e');
+    poly(g, [[0, 132], [70, 106], [150, 126], [240, 98], [W, 130], [W, 136], [0, 136]], '#4a6a3f');
+    poly(g, [[146, 236], [156, 118], [180, 96], [234, 96], [258, 118], [268, 236]], '#b0402c');
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = 'rgba(30,20,20,.35)';
+      g.fillRect(146, 104 + i * 20, 122, 7);
+      g.fillRect(152 + i * 16, 96, 5, 140);
+    }
+    poly(g, [[190, 96], [224, 96], [221, 66], [193, 66]], '#d8a27c');
+    disc(g, 207, 44, 25, '#d8a27c', 32);
+    g.fillStyle = '#eee4cc';
+    g.fillRect(0, 0, W, 30);
+    g.fillStyle = '#8a3a24';
+    fit(g, 'KIVELA HARDWARE', W / 2, 17, W * 0.8, 20, F.ov, 800);
+    g.save();
+    g.translate(206, 168);
+    g.rotate(-0.06);
+    disc(g, 0, 0, 104, '#8fa08c', 27);
+    disc(g, 0, 9, 96, '#d8d8c0', 15);
+    poly(g, [[-96, 0], [-134, -26], [-134, 26]], '#7f927e');
+    disc(g, 76, -5, 4.4, '#181818');
+    for (let i = 0; i < 26; i++) disc(g, -70 + i * 5.4, -10 + ((i * 7) % 11), 2.6, '#c8b04a');
+    g.restore();
+    for (const x of [116, 292]) disc(g, x, 172, 15, '#d8a27c', 19);
+    g.fillStyle = '#f2ead6';
+    g.fillRect(0, 236, W, H - 236);
+    g.fillStyle = '#8a3a24';
+    fit(g, 'OCTOBER 1986', W / 2, 262, W * 0.8, 32, F.ov, 800);
+    const cw = (W - 24) / 7,
+      ch = 50;
+    'SMTWTFS'.split('').forEach((d, i) => {
+      g.fillStyle = i % 6 ? '#6a5a4a' : '#8a3a24';
+      fit(g, d, 12 + cw * (i + 0.5), 290, cw, 15, F.ov, 800);
+    });
+    for (let d = 1; d <= 31; d++) {
+      const k = d + 2,
+        x = 12 + (k % 7) * cw,
+        y = 302 + Math.floor(k / 7) * ch;
+      g.strokeStyle = 'rgba(90,70,50,.4)';
+      g.lineWidth = 1;
+      g.strokeRect(x, y, cw, ch);
+      g.fillStyle = k % 7 ? '#3a302a' : '#8a3a24';
+      g.font = `800 17px ${F.ov}`;
+      g.textAlign = 'left';
+      g.textBaseline = 'top';
+      g.fillText(String(d), x + 5, y + 5);
+      if (d < 23) {
+        g.strokeStyle = 'rgba(40,52,110,.65)';
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(x + 7, y + ch - 8);
+        g.lineTo(x + cw - 7, y + 9);
+        g.stroke();
+      }
+    }
+    const at = (d: number): [number, number] => [12 + ((d + 2) % 7) * cw, 302 + Math.floor((d + 2) / 7) * ch];
+    const [lx, ly] = at(24);
+    g.strokeStyle = '#c23b26';
+    g.lineWidth = 3.4;
+    g.beginPath();
+    g.ellipse(lx + cw / 2, ly + ch / 2, cw * 0.56, ch * 0.55, 0.1, 0.4, TAU + 0.7);
+    g.stroke();
+    pencil(g, 'LANTERN', lx + 1, ly + 41, 11, { c: '#c23b26' });
+    for (const [d, t] of [
+      [6, 'carbons'],
+      [14, 'M. test'],
+      [21, 'no show'],
+      [26, 'clocks'],
+      [31, '1 bulb'],
+    ] as const) {
+      const [x, y] = at(d);
+      pencil(g, t, x + 3, y + 41, 11.5, { c: 'rgba(40,52,110,.95)' });
+    }
+    age(g, W, H, 1.1, 12);
+  });
+const strip = (g: G, x: number, y: number, w: number, h: number, t: string, r: ReturnType<typeof rng>) => {
+  g.fillStyle = r.pick(['#e8dab2', '#e2d2a4', '#ece2c4', '#dccb9c']);
+  g.fillRect(x, y, w, h);
+  g.fillStyle = 'rgba(120,80,30,.16)';
+  g.fillRect(x, y + h - 5, w, 5);
+  g.fillStyle = r.pick(['#241c1a', '#2a2a48', '#4a1c18']);
+  g.save();
+  g.translate(x + w / 2, y + h / 2 + 2);
+  g.rotate(r.r(-0.02, 0.02));
+  fit(g, t, 0, 0, w * 0.9, h * 0.78, F.mk);
+  g.restore();
+};
+export const CANS = [
+  'PIER NINE 1',
+  'PIER NINE 2',
+  'PIER NINE 3 loud!',
+  'PIER NINE 4',
+  'PIER NINE 5 of 5',
+  'coming soon (1979)',
+  'PETUNIA 1',
+  'PETUNIA 2 goat',
+  'MOON IS LATE 1',
+  'MOON IS LATE 2',
+  'leader, short ends',
+  'NO SOUND, hum it',
+  'SEND BACK 1968',
+  'newsreel, sorry',
+  'Ines 1st birthday',
+  'do not open. bees',
+];
+/** strips of tape on the edges of film cans: 0 the names of films (2 by 8), 1 the years 1951 to 1986 (2 by 18) */
+export const canTex = (k: 0 | 1 = 0) =>
+  k
+    ? paint('cincanT1', 256, 576, (g, W) => {
+        const r = rng(51);
+        for (let i = 0; i < 36; i++) strip(g, (i % 2) * (W / 2), Math.floor(i / 2) * 32, W / 2, 32, String(1951 + i), r);
+      })
+    : paint('cincanT0', 512, 256, (g, W) => {
+        const r = rng(52);
+        CANS.forEach((t, i) => strip(g, (i % 2) * (W / 2), Math.floor(i / 2) * 32, W / 2, 32, t, r));
+      });
+/** 0: what is burnt into the lid of the box of slides. 1: the strip of tape under the four switches */
+export const labelTex = (k: 0 | 1 = 0) =>
+  k
+    ? paint('cinlabelT1', 512, 64, (g, W, H) => {
+        g.fillStyle = '#e8dab2';
+        g.fillRect(0, 0, W, H);
+        ['HOUSE', 'AISLES', 'STARS', 'not this one'].forEach((t, i) => {
+          g.fillStyle = i === 3 ? '#a82a1c' : '#241c1a';
+          fit(g, t, W * (0.125 + i * 0.25), H / 2 + 2, W * 0.225, 38, F.mk);
+        });
+      })
+    : paint('cinlabelT0', 512, 128, (g, W, H) => {
+        g.fillStyle = '#e6d8b0';
+        g.fillRect(0, 0, W, H);
+        g.strokeStyle = '#4a2a18';
+        g.lineWidth = 5;
+        g.strokeRect(8, 8, W - 16, H - 16);
+        g.fillStyle = '#4a2a18';
+        fit(g, 'COURTESY SLIDES', W / 2, 48, W * 0.86, 52, F.ov, 800);
+        fit(g, 'hold by the edges, like people', W / 2, 95, W * 0.84, 29, F.mk);
+      });
