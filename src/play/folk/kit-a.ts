@@ -7,7 +7,7 @@ import { Builder } from '../../gfx/builder';
 import { E } from '../../core/engine';
 import { V, wrapA } from '../../core/util';
 import { thing } from '../../story/kit';
-import type { Ctx, Day } from '../folk';
+import type { Ctx, Day } from './who';
 import { converse, pick, type Line, type Talk } from '../talk';
 import { FINDS, show } from '../finds';
 import { flag, keep, setFlag } from '../state';

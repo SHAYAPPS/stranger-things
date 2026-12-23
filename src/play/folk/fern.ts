@@ -20,9 +20,8 @@ import { V } from '../../core/util';
 import { F, fit } from '../../kit/signs';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { define } from '../finds';
-import { neighbours, TOWN, type Ctx } from '../folk';
+import { LIGHTS, neighbours, TOWN, type Ctx } from './who';
 import type { Talk } from '../talk';
-import { LIGHTS } from './lights';
 import { asker, carry, carrying, gain, hold, scene, walkingOff, wear } from './kit-a';
 import * as T from './things-a';
 

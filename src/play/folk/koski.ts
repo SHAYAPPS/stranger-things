@@ -22,8 +22,7 @@ import { thing } from '../../story/kit';
 import type { Talk } from '../talk';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { FINDS } from '../finds';
-import { neighbours, type Ctx } from '../folk';
-import { LIGHTS } from './lights';
+import { LIGHTS, neighbours, type Ctx } from './who';
 import { asker, carry, carrying, hold, offer, scene, walkingOff } from './kit-a';
 import * as T from './things-a';
 /** his bench is the one furthest west. This is where the box stands on it: to his left */
