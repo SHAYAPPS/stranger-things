@@ -34,7 +34,10 @@ if (part === 'season') {
   const real = () => Number(process.hrtime.bigint()) / 1e6,
     until = real() + 1.5e6,
     { SILENT, Still } = await import('./still.mjs'),
-    { game } = await import('./nodraw.mjs'),
+    { game } = await import('./nodraw.mjs').catch(() => {
+      say('This part needs tests/nodraw.mjs, the game without a browser');
+      process.exit(1);
+    }),
     T = await game(`bot=1&only=1&q=low&ep=${list[0]}`, { window: SILENT }),
     { A } = T.g,
     where = () => T.g.dir()?.label || 'before the first scene';
