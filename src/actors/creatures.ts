@@ -4,6 +4,7 @@ import { mat, glow, patch } from '../gfx/materials';
 import { halo, cone } from '../gfx/fx';
 import { clamp, damp, dampA, lerp, smooth, wrapA, PI, TAU, rng, noise2 } from '../core/util';
 import type { World, LightDef } from '../core/world';
+import { LampBody, type Act } from './lamp';
 const V3 = THREE.Vector3;
 /** THE LAMPLIGHTER. Stands like a street lamp. Is not a street lamp. */
 export class Lamplighter {
@@ -12,16 +13,8 @@ export class Lamplighter {
   yaw = 0;
   w: World;
   light: LightDef;
-  head = new THREE.Group();
-  core: THREE.Mesh;
-  hal: THREE.Sprite;
-  con: THREE.Mesh;
-  neckM: THREE.Mesh;
-  legs: THREE.Object3D[][] = [];
-  arms: THREE.Object3D[][] = [];
-  coat: THREE.Group;
-  hips = new THREE.Group();
-  chest = new THREE.Group();
+  /** what it looks like and how it moves: lamp.ts */ body: LampBody;
+  /** where its light is. `head.getWorldPosition(v)` */ head: THREE.Group;
   /** 0 = lamp-post, 1 = unfolded and hunting */
   open = 0;
   openT = 0;
@@ -30,8 +23,7 @@ export class Lamplighter {
   /* 0 amber, 1 white */ stun = 0;
   speed = 0;
   state: 'post' | 'lure' | 'search' | 'hunt' | 'stun' | 'script' = 'post';
-  ph = 0;
-  t = Math.random() * 50;
+  t = 0;
   path: THREE.Vector3[] = [];
   repath = 0;
   target: THREE.Object3D | null = null;
@@ -56,187 +48,9 @@ export class Lamplighter {
   scale = 1;
   constructor(w: World) {
     this.w = w;
-    const wet = mat(null, { rough: 0.34, metal: 0.08, rim: 2.4, side: THREE.DoubleSide, sway: true }),
-      hide = mat('bark', { rim: 2, bump: 1.4 }),
-      bone = mat(null, { rough: 0.5, rim: 1.6 }),
-      seg = (l: number, r0: number, r1: number, kn = 1) => {
-        const b = new Builder(),
-          r = rng(l * 99 + r0 * 1e4);
-        b.use(hide, '#8f8a80');
-        const p: number[][] = [];
-        for (let i = 0; i <= 8; i++) p.push([r.r(-0.008, 0.008), -(l * i) / 8, r.r(-0.008, 0.008)]);
-        b.tube(p, (t) => lerp(r0, r1, t) * (1 + 0.55 * kn * Math.exp(-((t / 0.09) ** 2)) + 0.22 * Math.sin(t * 9) * 0.3), 8);
-        return b.build();
-      };
-    for (const s of [1, -1]) {
-      const th = seg(1.02, 0.062, 0.042),
-        sh = seg(1.06, 0.044, 0.026);
-      sh.position.y = -1.02;
-      th.add(sh);
-      const f = new Builder();
-      f.use(hide, '#8f8a80');
-      for (const a of [-0.5, 0, 0.5])
-        f.tube(
-          [
-            [0, 0, 0],
-            [Math.sin(a) * 0.09, -0.03, Math.cos(a) * 0.1],
-            [Math.sin(a) * 0.19, -0.075, Math.cos(a) * 0.24],
-          ],
-          (t) => lerp(0.024, 0.007, t),
-          5,
-        );
-      f.tube(
-        [
-          [0, 0, 0],
-          [0, -0.05, -0.1],
-          [0, -0.08, -0.14],
-        ],
-        (t) => lerp(0.02, 0.006, t),
-        5,
-      );
-      const ft = f.build();
-      ft.position.y = -1.06;
-      sh.add(ft);
-      th.position.set(s * 0.1, 0, 0);
-      this.hips.add(th);
-      this.legs.push([th, sh, ft]);
-    }
-    const tb = new Builder();
-    tb.use(hide, '#7c776c');
-    tb.surf(
-      14,
-      14,
-      (u, v) => {
-        const a = u * TAU,
-          rib = 1 + 0.07 * Math.sin(v * 46) * smooth(0.35, 0.6, v),
-          rx = lerp(0.1, 0.19, smooth(0, 0.75, v)) * (v > 0.86 ? lerp(1, 0.35, (v - 0.86) / 0.14) : 1) * rib;
-        return [Math.sin(a) * rx, v * 0.92, Math.cos(a) * rx * 0.72 - 0.14 * v * v * 0.4];
-      },
-      { closed: true, us: 2, vs: 1 },
-    );
-    tb.build(this.chest);
-    this.hips.position.y = 2.06;
-    this.root.add(this.hips);
-    this.hips.add(this.chest);
-    for (const s of [1, -1]) {
-      const u = seg(0.86, 0.044, 0.03),
-        l = seg(0.98, 0.032, 0.021);
-      l.position.y = -0.86;
-      u.add(l);
-      const h = new Builder();
-      h.use(hide, '#a09a8c');
-      for (let i = 0; i < 4; i++) {
-        const a = -0.42 + i * 0.28;
-        h.tube(
-          [
-            [0, 0, 0],
-            [Math.sin(a) * 0.05, -0.12, Math.cos(a) * 0.03],
-            [Math.sin(a) * 0.085, -0.27, 0.05],
-            [Math.sin(a) * 0.09, -0.42, 0.015],
-          ],
-          (t) => lerp(0.014, 0.0045, t),
-          5,
-        );
-      }
-      h.tube(
-        [
-          [0, 0, 0],
-          [-s * 0.07, -0.07, 0.04],
-          [-s * 0.09, -0.19, 0.07],
-        ],
-        (t) => lerp(0.013, 0.005, t),
-        5,
-      );
-      const hd = h.build();
-      hd.position.y = -0.98;
-      l.add(hd);
-      u.position.set(s * 0.17, 0.8, -0.05);
-      this.chest.add(u);
-      this.arms.push([u, l, hd]);
-    }
-    // coat: overlapping wet oilskin strips from the shoulders
-    this.coat = new THREE.Group();
-    const cb = new Builder(),
-      r = rng(13);
-    cb.use(wet);
-    for (let i = 0; i < 17; i++) {
-      const a = (i / 17) * TAU + 0.15,
-        len = r.r(1.55, 2.25),
-        wd = r.r(0.17, 0.28),
-        k = r.r(0.05, 0.12);
-      cb.col(new THREE.Color('#20262a').multiplyScalar(r.r(0.6, 1.5)));
-      cb.surf(4, 12, (u, v) => {
-        const R = lerp(0.17, 0.33, Math.pow(v, 0.6)) + k * v,
-          q = a + (u - 0.5) * (wd / R) * (1 - 0.35 * v),
-          rag = v > 0.99 ? 0.12 * noise2(u * 9 + i * 7, 3) : 0;
-        return [Math.sin(q) * R, 0.86 - v * len + rag, Math.cos(q) * R * 0.86 - 0.06 + 0.02 * Math.sin(u * 9 + v * 7)];
-      });
-    }
-    cb.build(this.coat);
-    this.chest.add(this.coat);
-    const mt = patch(new THREE.MeshStandardMaterial({ color: '#57524a', roughness: 0.75 }), { rim: 2 });
-    const ng = new THREE.BufferGeometry();
-    const N = 15 * 9;
-    ng.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    ng.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    const ix: number[] = [];
-    for (let i = 0; i < 14; i++)
-      for (let j = 0; j < 8; j++) {
-        const q = i * 9 + j;
-        ix.push(q, q + 1, q + 10, q, q + 10, q + 9);
-      }
-    ng.setIndex(ix);
-    this.neckM = new THREE.Mesh(ng, mt);
-    this.neckM.frustumCulled = false;
-    this.neckM.castShadow = true;
-    this.root.add(this.neckM);
-    // head: an enamel-shade carapace over a cage of finger-bones, with the light inside
-    const hb = new Builder();
-    hb.use(mat(null, { rough: 0.4, rim: 1.5, side: THREE.DoubleSide }), '#2c3433');
-    hb.lathe(
-      0,
-      0,
-      0,
-      [
-        [0.235, -0.02],
-        [0.225, 0.0],
-        [0.15, 0.075],
-        [0.075, 0.125],
-        [0.05, 0.17],
-        [0.001, 0.18],
-      ],
-      24,
-    );
-    hb.use(bone, '#cfc3a4');
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * TAU + 0.2,
-        q = r.r(0.9, 1.1);
-      hb.tube(
-        [
-          [Math.sin(a) * 0.14, 0.02, Math.cos(a) * 0.14],
-          [Math.sin(a) * 0.165 * q, -0.09, Math.cos(a) * 0.165 * q],
-          [Math.sin(a) * 0.12, -0.2, Math.cos(a) * 0.12],
-          [Math.sin(a) * 0.035, -0.275 * q, Math.cos(a) * 0.035],
-        ],
-        (t) => lerp(0.0125, 0.004, t),
-        5,
-      );
-    }
-    hb.build(this.head);
-    this.core = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 14), glow('#ffb454', 9));
-    this.core.scale.y = 1.25;
-    this.core.position.y = -0.09;
-    this.head.add(this.core);
-    this.hal = halo('#ffb060', 2.2, 0.9);
-    this.hal.position.y = -0.09;
-    this.head.add(this.hal);
-    this.con = cone('#ffb868', 1.7, 3.4, 0.2, 0.2);
-    this.head.add(this.con);
-    this.root.add(this.head);
-    this.root.traverse((m: any) => {
-      if (m.isMesh && m !== this.core && m !== this.con) m.castShadow = true;
-    });
-    this.light = w.light(0, -50, 0, '#ffae5a', 46, 15, { pri: 1.6 });
+    this.body = new LampBody(w, this.root);
+    this.light = this.body.light;
+    this.head = this.body.head;
     w.scene.add(this.root);
     w.obj.lamp = this;
   }
@@ -262,6 +76,13 @@ export class Lamplighter {
     this.vis = v;
     this.root.visible = v;
     this.light.on = v;
+    this.body.show(v);
+    return this;
+  }
+  /** good manners: `tip` raises its hat, `bow`, `offer` holds out a hand, `wait` one hand over the other, `peek` bends down to look at `at`, `sit` on a bench
+   * whose seat is at `at`, `letgo` opens its hand and steps back, `''` nothing */
+  do(a: Act, at: THREE.Vector3 | null = null) {
+    this.body.do(a, at);
     return this;
   }
   hear(p: THREE.Vector3, loud = 1) {
@@ -370,105 +191,11 @@ export class Lamplighter {
     this.pose(dt);
   }
   private pose(dt: number) {
-    this.open = damp(this.open, this.openT, this.openT > this.open ? 3.2 : 2, dt);
+    /* two seconds to unfold, a second and a half to be a lamp again */
+    const to = this.openT - this.open;
+    this.open += Math.sign(to) * Math.min(Math.abs(to), dt * (to > 0 ? 0.52 : 0.7));
     this.hot = damp(this.hot, this.state === 'stun' ? 0.6 : this.hotT, 4, dt);
-    const o = this.open,
-      t = this.t,
-      st = this.state === 'stun' ? 1 : 0,
-      pf = this.ph;
-    this.ph += (this.speed * dt * TAU) / 3.1;
-    const f = this.ph,
-      sp = clamp(this.speed / 1.4),
-      run = smooth(2, 4, this.speed);
-    if (Math.floor(pf / PI) !== Math.floor(f / PI) && this.speed > 0.3) this.onStep?.(this.pos);
-    const s = Math.sin(f),
-      c = Math.cos(f);
-    this.hips.position.y = lerp(2.06, 1.62, o) - 0.1 * run + sp * 0.05 * Math.cos(2 * f) - st * 0.2;
-    this.hips.rotation.set(lerp(0, 0.3 + 0.25 * run, o), 0, sp * 0.05 * c);
-    this.legs.forEach(([a, b, g], i) => {
-      const k = i ? -1 : 1,
-        ss = s * k,
-        cc = c * k;
-      a.position.x = k * lerp(0.035, 0.12, o);
-      a.rotation.set(lerp(0, -0.72, o) - this.hips.rotation.x * 0.8 - 0.5 * ss * sp, 0, k * lerp(0.0, 0.09, o));
-      b.rotation.x = lerp(0, 1.05, o) + sp * 0.75 * Math.max(0, cc);
-      g.rotation.x = -(a.rotation.x + b.rotation.x + this.hips.rotation.x) * 0.9 + 0.3 * sp * Math.max(0, -ss);
-    });
-    this.chest.rotation.set(lerp(0, 0.34, o) + 0.02 * Math.sin(t * 1.3), 0.05 * s * sp, 0.02 * Math.sin(t * 0.7));
-    this.arms.forEach(([a, b, h], i) => {
-      const k = i ? -1 : 1,
-        r = this.reachK;
-      a.position.x = k * lerp(0.09, 0.19, o);
-      a.rotation.set(
-        lerp(-0.03, -0.62, o) + 0.34 * s * k * sp - 1.0 * run * (0.6 + 0.4 * Math.sin(t * 9 + i * 2)) - r * 0.9 + st * -1.4,
-        0,
-        k * (lerp(0.01, 0.28, o) + st * 0.5),
-      );
-      b.rotation.x = lerp(-0.02, -0.62, o) + r * 0.3 - st * 1.2;
-      h.rotation.x = lerp(0, 0.3, o) + 0.06 * Math.sin(t * 3 + i);
-      h.scale.setScalar(lerp(0.8, 1, o));
-    });
-    this.coat.scale.set(lerp(0.52, 1.12, o), lerp(1.12, 1, o), lerp(0.52, 1.12, o));
-    // neck: gooseneck when it is being a lamp; a reaching thing when it isn't
-    this.root.updateMatrixWorld(true);
-    const A = this.root.worldToLocal(this.chest.localToWorld(new V3(0, 0.88, -0.1)));
-    const jit = st * 0.12;
-    const top = new V3(
-        lerp(0, 0.1 * Math.sin(t * 0.9), o) + jit * Math.sin(t * 41),
-        lerp(3.96, 3.02 - 0.35 * run, o) + 0.03 * Math.sin(t * 1.1) + jit * Math.sin(t * 37),
-        lerp(0.12, 0.42 + 0.3 * run, o),
-      ),
-      tip = new V3(
-        lerp(0, 0.16 * Math.sin(t * 0.7), o) + jit * Math.sin(t * 53),
-        lerp(3.72, 2.62 - 0.55 * run - 0.4 * this.reachK, o) + jit * Math.sin(t * 47),
-        lerp(0.72, 0.98 + 0.45 * run + 0.5 * this.reachK, o),
-      );
-    const cv = new THREE.CubicBezierCurve3(
-      A,
-      new V3(A.x, lerp(A.y + 0.62, A.y + 0.42, o), lerp(A.z, A.z - 0.22, o)),
-      new V3(top.x, top.y + 0.2, top.z + lerp(0.12, 0.05, o)),
-      tip,
-    );
-    const P = this.neckM.geometry.attributes.position as THREE.BufferAttribute,
-      Nn = this.neckM.geometry.attributes.normal as THREE.BufferAttribute,
-      pt = new V3(),
-      tn = new V3(),
-      nx = new V3(1, 0, 0),
-      bn = new V3(),
-      q = new V3();
-    for (let i = 0; i < 15; i++) {
-      const u = i / 14;
-      cv.getPoint(u, pt);
-      cv.getTangent(u, tn);
-      bn.crossVectors(tn, nx).normalize();
-      const R = lerp(0.058, 0.03, u) * (1 + 0.16 * Math.sin(u * 60) * o);
-      for (let j = 0; j < 9; j++) {
-        const a = (j / 8) * TAU;
-        q.copy(nx).multiplyScalar(Math.cos(a)).addScaledVector(bn, Math.sin(a));
-        Nn.setXYZ(i * 9 + j, q.x, q.y, q.z);
-        P.setXYZ(i * 9 + j, pt.x + q.x * R, pt.y + q.y * R, pt.z + q.z * R);
-      }
-    }
-    P.needsUpdate = Nn.needsUpdate = true;
-    this.head.position.copy(tip);
-    this.head.rotation.set(
-      lerp(0, -0.55 - 0.3 * run + 0.12 * Math.sin(t * 1.9), o) + jit * Math.sin(t * 60),
-      0.35 * o * Math.sin(t * 0.8) * (1 - run),
-      lerp(0, 0.2 * Math.sin(t * 0.63), o),
-    );
-    const fl = st ? (Math.sin(t * 60) > 0 ? 0.25 : 1.1) : 0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 7),
-      am = new THREE.Color('#ffae5a').lerp(new THREE.Color('#dfeeff'), this.hot);
-    (this.core.material as any).color.copy(am).multiplyScalar(9 * fl * this.bright);
-    this.hal.material.color.copy(am);
-    this.hal.material.opacity = 0.9 * fl * this.bright;
-    this.hal.scale.setScalar(2.2 + this.hot * 1.4);
-    const cu = (this.con.material as any).uniforms;
-    cu.uC.value.copy(am);
-    cu.uI.value = 0.2 * fl * (1 - 0.35 * o) * this.bright;
-    this.light.c.copy(am);
-    this.light.i = (46 + 40 * this.hot) * fl * this.bright;
-    this.head.getWorldPosition(this.light.p);
-    this.light.p.y -= 0.35;
+    this.body.step(dt, this);
   }
 }
 /** MOOSE. Four kilos of dog. */

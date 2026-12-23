@@ -575,7 +575,7 @@ export const CAST: Record<string, Look> = {
   },
   ada: {
     name: 'Ada',
-    age: 46,
+    age: 47,
     h: 1.69,
     skin: '#dcaa8a',
     eye: '#5a7d94',
@@ -912,7 +912,7 @@ export const CAST: Record<string, Look> = {
   },
   adakid: {
     name: 'Ada',
-    age: 11,
+    age: 12,
     h: 1.44,
     skin: '#ecc3a4',
     eye: '#5a7d94',
