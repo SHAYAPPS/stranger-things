@@ -1094,7 +1094,7 @@ class Shoebox {
     const inlay = h('div', { class: 'liner' }),
       lines = [0, 1, 2].map(() => h('p'));
     Object.assign(inlay.style, { height: inlayH + 'px' });
-    inlay.append(...lines);
+    inlay.append(h('div', { class: 'run' }, ...lines));
     q.el.append(cass, inlay);
     let shown = -2,
       on: boolean | null = null;
@@ -1725,11 +1725,12 @@ class MapSheet {
     const vw = innerWidth,
       vh = innerHeight,
       pad = phone ? 0 : 26;
-    /* on a small screen it is larger than the glass, and you push it around */
+    /* on a small screen it is larger than the glass, and you push it around. The strip that folds it up stands above it if there is room */
     const fit = Math.min((vw - pad * 2) / MAT.w, (vh - pad * 2 - (phone ? 0 : 34)) / MAT.h),
-      k = (this.k = phone ? Math.max(fit, 0.86) : fit),
+      k = (this.k = phone ? Math.max(fit, 0.86, Math.min(1.25, (vh - 90) / MAT.h)) : fit),
       w = MAT.w * k,
       hh = MAT.h * k,
+      top = phone ? clamp(vh - hh, 0, 58) : 0,
       c = D.sheet(w, hh, (g) => {
         g.scale(k, k);
         drawMap(g, k * D.dpr(), m);
@@ -1737,7 +1738,7 @@ class MapSheet {
     this.ring = h('i', { class: 'spot' });
     this.ring.hidden = true;
     this.sheet = h('div', { class: 'paper' }, c, this.ring);
-    Object.assign(this.sheet.style, { width: w + 'px', height: hh + 'px' });
+    Object.assign(this.sheet.style, { width: w + 'px', height: hh + 'px', ...(phone && { marginTop: top + 'px' }) });
     this.view = h('div', { class: 'view' }, this.sheet);
     this.note = h('p', { class: 'placename' });
     this.note.hidden = true;
@@ -1760,7 +1761,12 @@ class MapSheet {
     else if (p) {
       const { x, y } = foot({ x: p[0], z: p[1], look: 'booth' } as Place);
       this.view.scrollTo({ left: x * k - vw / 2, top: y * k - vh / 2 });
-    } else if (phone) this.view.scrollTo({ left: (w - vw) * 0.42, top: (hh - vh) * 0.6 });
+    } else if (phone) {
+      /* in the middle of what has been drawn so far */
+      const l = this.there().map(foot),
+        mid = (a: 'x' | 'y', none: number) => (l.length ? l.reduce((s, f) => s + f[a], 0) / l.length : none) * k;
+      this.view.scrollTo({ left: mid('x', MAT.w * 0.45) - vw / 2, top: mid('y', MAT.h * 0.55) - vh / 2 });
+    }
   }
   private there = () => PLACES.filter(this.m.been);
   private near(x: number, y: number) {

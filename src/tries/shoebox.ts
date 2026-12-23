@@ -234,7 +234,7 @@ async function run(codes: string) {
 async function shoebox(s: Dir) {
   dry();
   await s.level(() => emptyRoom('shoebox', ''));
-  s.play(s.actor('june', [0, 0], 0));
+  s.play(s.actor('june', [0, 0, 0], 0));
   await fill(s, num('n', 12));
   await s.fadeIn(0.05);
   const shut = openShoebox({ at: q.get('at') || undefined });
