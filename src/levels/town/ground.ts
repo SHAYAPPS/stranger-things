@@ -5,7 +5,7 @@ import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, lay, stick } from '../../kit/signs';
 import { height, PATH, run, TRACK, type Town } from './plan';
-import { C, fbm, lerp, noise2, PI, rng, smooth } from '../../core/util';
+import { fbm, lerp, noise2, PI, rng, smooth } from '../../core/util';
 const inside = (x: number, z: number, a: number[]) => x > a[0] && x < a[2] && z > a[1] && z < a[3];
 /** gravel, and what it is */
 const GRAVEL = [
@@ -44,44 +44,49 @@ export const surf = (x: number, z: number) =>
       : z > 51 || GRAVEL.some((g) => inside(x, z, g)) || (z < -20 && onPath(x, z) < 1)
         ? 'gravel'
         : 'leaves';
+/** how far inside the nearest of these rectangles; below zero outside */
+const within = (x: number, z: number, l: number[][]) => {
+  let d = -1e9;
+  for (const a of l) d = Math.max(d, Math.min(x - a[0], a[2] - x, z - a[1], a[3] - z));
+  return d;
+};
 export function ground(T: Town) {
-  const { w, b } = T,
-    lawn = mat('grass'),
-    leaves = mat('leaves'),
-    grav = mat('dirt'),
-    con = mat('concrete'),
-    col = C('#fff');
+  const { w } = T,
+    shade = (x: number, z: number, c: THREE.Color, k = 1) => c.setRGB(1, 1, 1).multiplyScalar((0.9 + 0.3 * noise2(x * 0.24, z * 0.24)) * k);
   w.phys.height = height;
   w.surf = surf;
-  X.terrain(
+  X.soil(
     w,
     [-120, -120, 150, 66],
     3,
-    (x, z) =>
-      z > 51
-        ? mat('pebbles')
-        : GRAVEL.some((g) => inside(x, z, g)) || (z < -30 && onPath(x, z) < 1.6)
-          ? grav
-          : PAVED.some((g) => inside(x, z, g))
-            ? con
-            : z < -36
-              ? run(x, z) > 0.5
-                ? lawn
-                : leaves
-              : fbm(x * 0.09, z * 0.09 + 3, 3) > 0.56
-                ? leaves
-                : lawn,
-    (x, z) => {
-      col.setRGB(1, 1, 1).multiplyScalar(0.9 + 0.3 * noise2(x * 0.24, z * 0.24));
-      /* nobody has mown the ski hill since it closed: straw and rust */
-      const k = z < -34 ? run(x, z) * smooth(-34, -44, z) : 0;
-      if (k) {
-        col.r *= lerp(1, 1.42, k);
-        col.g *= lerp(1, 1.14, k);
-        col.b *= lerp(1, 0.86, k);
-      }
-      return col;
-    },
+    [
+      { m: mat('pebbles'), f: (x, z) => z - 51.4 + (noise2(x * 0.4, 9) - 0.5) * 1.4, tint: (x, z, c) => shade(x, z, c) },
+      { m: mat('dirt'), f: (x, z) => within(x, z, GRAVEL) + (noise2(x * 0.6, z * 0.6) - 0.5) * 1.1, tint: (x, z, c) => shade(x, z, c) },
+      { m: mat('concrete'), f: (x, z) => within(x, z, PAVED), tint: (x, z, c) => shade(x, z, c, 0.92) },
+      {
+        /* fallen leaves: in the woods, and in drifts on the lawns, thin at the edge */
+        m: mat('leaves'),
+        f: (x, z) => (z < -36 ? 0.5 - run(x, z) : (fbm(x * 0.09, z * 0.09 + 3, 3) - 0.56) * 4) + (noise2(x * 0.5, z * 0.5) - 0.5) * 0.22,
+        tint: (x, z, c, f) => {
+          shade(x, z, c);
+          const k = 1 - smooth(0, 0.3, f);
+          c.r *= 1 - 0.22 * k;
+          c.b *= 1 - 0.1 * k;
+        },
+      },
+      {
+        m: mat('grass'),
+        tint: (x, z, c) => {
+          shade(x, z, c);
+          /* nobody has mown the ski hill since it closed: straw and rust */
+          const k = z < -34 ? run(x, z) * smooth(-34, -44, z) : 0,
+            d = z < -34 ? 0 : smooth(0.44, 0.56, fbm(x * 0.09, z * 0.09 + 3, 3));
+          c.r *= lerp(1, 1.42, Math.max(k, d));
+          c.g *= lerp(1, 1.14, k);
+          c.b *= lerp(1, 0.86, k);
+        },
+      },
+    ],
     -0.02,
   );
   roads(T);

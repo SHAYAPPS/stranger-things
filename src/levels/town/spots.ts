@@ -1,8 +1,12 @@
-// Places for things to find, places for bottles, places to stand that belong to nothing else. All in world coordinates; `null` = on the ground.
+// Places for things to find, and the bottles. All in world coordinates; `null` = on the ground.
 //
 //   w.marks.spot1 ...   a thing lies exactly there and looks along the yaw. What is around each of them is written next to it (and in the handbook)
-//   w.obj.bottles       twenty-two places where somebody has left a bottle: { p, yaw, lie, at }. Nothing lies there until a scene puts something there
-import { PI, V } from '../../core/util';
+//   w.obj.bottles       bottles somebody has left: they lie there on every day of the week. `take()` picks one up
+import * as THREE from 'three';
+import { Builder } from '../../gfx/builder';
+import { mat } from '../../gfx/materials';
+import { bottles } from '../../kit/street';
+import { PI, rng } from '../../core/util';
 import { height, VIEW, type Town } from './plan';
 type Spot = [x: number, y: number | null, z: number, yaw: number, where: string];
 const UP = VIEW.y + 0.16;
@@ -44,14 +48,16 @@ export const SPOTS: Spot[] = [
 export interface BottleAt {
   /** where it stands, or lies */
   p: [number, number, number];
-  yaw: number;
-  /** on its side */
-  lie?: boolean;
   at: string;
+  /** still there */
+  left: boolean;
+  take(): void;
+  put(): void;
 }
 type Bottle = [x: number, y: number | null, z: number, lie: 0 | 1, at: string];
+/** close to where people walk first, further out later */
 const BOTTLES: Bottle[] = [
-  [-49.35, 0.14, -19.5, 0, 'beside the bin near the bank'],
+  [-49.35, 0.14, -19.5, 0, 'beside the bin near the drugstore'],
   [27.1, 0.14, -19.55, 0, 'beside the bin near the arcade'],
   [-13.5, 0.14, -18.85, 1, 'under the second bench'],
   [51.55, 0.14, -18.85, 1, 'under the fourth bench'],
@@ -66,20 +72,64 @@ const BOTTLES: Bottle[] = [
   [77.0, null, -24.3, 1, 'under a bench on the square'],
   [59.9, null, 13.7, 1, 'under the swings'],
   [77.7, null, 4.2, 0, 'by the bench at the playground'],
+  [78.4, null, 7.2, 1, 'in the leaves behind that bench'],
   [35.6, 0.1, 54.4, 0, 'by the bandstand'],
   [6.3, 0.1, 48.15, 1, 'under a bench on the promenade'],
   [60.8, null, 45.2, 0, 'next to the other booth'],
   [10.95, 0.12, 71.5, 0, 'on the pier, against the rail'],
+  [18.9, null, 54.2, 0, 'by the log on the beach'],
+  [18.7, null, 54.45, 1, 'by the log on the beach'],
+  [-16.3, 0.1, 50.4, 0, "behind Captain Lund's hut"],
   [-76.6, null, -6.6, 0, 'at the corner of the garage'],
-  [10.4, null, -22.6, 1, 'in the weeds by the boat'],
+  [-75.7, null, -13.5, 1, 'behind the car seat at the garage'],
+  [11.6, null, -27.4, 1, 'in the weeds by the boat'],
   [23.95, null, -30.6, 1, 'where the path begins'],
+  [VIEW.x - 2.9, UP, VIEW.z - 1.2, 0, 'at the overlook'],
 ];
 export function spots(T: Town) {
-  const { w } = T;
+  const { w } = T,
+    r = rng(29);
   SPOTS.forEach(([x, y, z, yaw], i) => w.mark('spot' + (i + 1), x, z, yaw, y ?? w.phys.height(x, z) + 0.01));
   w.obj.spots = SPOTS.map((s) => s[4]);
-  w.obj.bottles = BOTTLES.map(([x, y, z, lie, at], i): BottleAt => ({ p: [x, y ?? height(x, z) + 0.01, z], yaw: i * 1.7, lie: !!lie, at }));
-  /* the way uphill, one mark at every other turn: for somebody who walks up there with you */
-  w.mark('path', 25.3, -20.0, PI).mark('path.half', 16.4, -58.0, PI);
-  void V;
+  // ---- the bottles: one drawing for all of them
+  const b = new Builder();
+  bottles(b, 0, 0, 0, 1, 1);
+  const g = b.merged(),
+    c = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < c.count; i++) c.setXYZ(i, 1, 1, 1);
+  const m = new THREE.InstancedMesh(g, mat(null, { key: 'bottle' }), BOTTLES.length),
+    o = new THREE.Object3D(),
+    k = new THREE.Color();
+  m.name = 'bottles';
+  w.obj.bottles = BOTTLES.map(([x, y, z, lie, at], i): BottleAt => {
+    const p: [number, number, number] = [x, y ?? height(x, z) + 0.01, z],
+      yaw = r() * 6,
+      set = (s: number) => {
+        o.position.set(p[0], p[1] + (lie ? 0.034 : 0), p[2]);
+        o.rotation.set(lie ? PI / 2 : 0, 0, lie ? yaw : 0, 'YXZ');
+        o.rotation.y = yaw;
+        o.scale.setScalar(s);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+        m.instanceMatrix.needsUpdate = true;
+      };
+    set(1);
+    m.setColorAt(i, k.set(r.pick(['#3f7a4c', '#6a3f1c', '#8fb0a4'])));
+    const q: BottleAt = {
+      p,
+      at,
+      left: true,
+      take() {
+        q.left = false;
+        set(0);
+      },
+      put() {
+        q.left = true;
+        set(1);
+      },
+    };
+    return q;
+  });
+  m.computeBoundingSphere();
+  w.scene.add(m);
 }

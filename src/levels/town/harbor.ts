@@ -3,7 +3,7 @@ import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { bandstand, fishTable, nets, oldPosts, shanty, tug } from '../../kit/harbour';
 import { cut, fit, F, age, stick } from '../../kit/signs';
-import { bottles, crate, price, small } from '../../kit/street';
+import { crate, price, small } from '../../kit/street';
 import { steps } from './ground';
 import type { Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
@@ -167,7 +167,6 @@ export function harbor(T: Town) {
   nets(b, -9.4, 0.1, 53.0, 0, 4.4);
   shanty(w, -20.7, 51.7, PI - 0.1, '#8a5a3a', 'Do not knock', 0.1);
   shanty(w, -18.4, 51.5, PI + 0.06, '#c8a848', 'Knock', 0.1);
-  bottles(b, -16.3, 0.1, 50.4, 4, 21);
   crate(b, -11.6, 0.1, 50.6, 0.2, 'empties', 4);
   // ---- the bandstand, facing the town
   apron(20.8, 38.2, 57.1);
@@ -245,7 +244,6 @@ export function harbor(T: Town) {
       b.sphere(x, w.phys.height(x, z) + q * 0.2, z, q, q * 0.6, q * r.r(0.7, 1), 6, 4);
     }
   });
-  bottles(b, 18.9, w.phys.height(18.9, 54.2) + 0.01, 54.2, 3, 31);
   /* a log to sit on */
   b.push()
     .t(17.0, w.phys.height(17, 55.4) + 0.16, 55.4)

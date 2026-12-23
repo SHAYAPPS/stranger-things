@@ -313,7 +313,6 @@ function shopside(T: Town) {
     b.pop();
   });
   w.mark('bakery.step', 22, -4.45, PI, y).mark('hobby.step', 14, -4.45, PI, y);
-  bottles(b, 13.5, y, S - 0.3, 1, 44);
   w.mark('marquee', -7, -17.2, 0, y);
   /* a goal of pipe and fishing net. On Saturdays it stands in the way */
   b.push();
@@ -468,6 +467,73 @@ function roofs(T: Town, fronts: Front[]) {
     }
     b.pop();
   }
+  /* the three that are built elsewhere get their tar and gravel here */
+  for (const [x, W, D, H] of [
+    [34, 11.6, 13, 6.58],
+    [-7, 22, 12, 9.86],
+    [56, 18, 12, 8.26],
+  ]) {
+    const zc = FRONT[1] - D / 2 - (x === -7 ? 1 : 0);
+    b.push().t(x, 0, zc);
+    b.use(mat('concrete'), '#6a665e').box(0, H - 0.04, 0, W - 0.4, 0.06, D - 0.4);
+    b.use(mat('brick'), x === 56 ? '#e0d4b8' : '#c8a090');
+    for (const q of [1, -1]) b.box(q * (W / 2 - 0.14), H - 0.02, 0, 0.28, 0.42, D);
+    b.box(0, H - 0.02, -D / 2 + 0.14, W, 0.42, 0.28);
+    b.use(paint(), '#a8b0aa').box(W * 0.2, H + 0.02, -1.2, 1.7, 1.1, 1.3, { r: 0.02 });
+    b.use(iron(), '#7c827e');
+    b.cyl(-W * 0.18, H, 1.4, 0.34, 0.34, 0.5, 12).cyl(-W * 0.18, H + 0.5, 1.4, 0.46, 0.3, 0.2, 12);
+    b.cyl(W * 0.08, H, -3.2, 0.12, 0.12, 0.8, 8).cyl(-W * 0.32, H, -2.6, 0.12, 0.12, 0.6, 8);
+    /* a hut over the stairs */
+    if (x !== 34) {
+      b.use(mat('board'), '#7a7468').box(-W * 0.36, H, -D * 0.16, 1.9, 2.1, 1.6);
+      b.use(mat('shingle'), '#4a4844').box(-W * 0.36, H + 2.1, -D * 0.16, 2.1, 0.1, 1.8);
+    }
+    b.pop();
+  }
+  /* the whole back wall of the Vista. Somebody painted it when there was a road behind the town */
+  const wall = cut('wall', 700, 268, (g, W, H) => {
+    g.fillStyle = '#6f9a72';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e9e2be';
+    g.fillRect(14, 12, W - 28, H - 24);
+    g.fillStyle = '#6f9a72';
+    g.fillRect(20, 18, W - 40, H - 36);
+    g.save();
+    g.translate(W * 0.36, H * 0.46);
+    g.rotate(-0.05);
+    g.fillStyle = '#f1ebcc';
+    fit(g, 'Muskeg', 0, 0, W * 0.6, 150, F.cap);
+    g.restore();
+    g.fillStyle = '#f1ebcc';
+    fit(g, 'lime. mostly.', W * 0.37, H * 0.8, W * 0.4, 44, F.mk);
+    g.textAlign = 'center';
+    fit(g, 'SOLD', W * 0.82, H * 0.24, 130, 34, F.ov, 800);
+    fit(g, 'WHERE THE', W * 0.82, H * 0.4, 150, 28, F.ov, 800);
+    fit(g, 'LIGHT', W * 0.82, H * 0.57, 160, 52, F.cap);
+    fit(g, 'IS ON', W * 0.82, H * 0.76, 150, 40, F.ov, 800);
+    /* thirty winters: it comes off brick by brick */
+    g.globalCompositeOperation = 'destination-out';
+    const q = rng(41);
+    for (let i = 0; i < 1500; i++) {
+      const y = Math.floor(q() * 34) * 8,
+        x = Math.floor(q() * 40) * 18 + (y % 16 ? 9 : 0),
+        edge = Math.min(x, W - x, y * 1.6, (H - y) * 1.1) / 90;
+      if (q() < edge * 0.55) continue;
+      g.fillStyle = `rgba(0,0,0,${q.r(0.5, 1)})`;
+      g.fillRect(x, y, 17, 7);
+    }
+    for (let i = 0; i < 60; i++) {
+      /* and in streaks under the roof */
+      g.fillStyle = 'rgba(0,0,0,.8)';
+      g.fillRect(q() * W, 0, q.r(1, 4), q.r(10, 90));
+    }
+    g.globalCompositeOperation = 'source-over';
+  });
+  b.push()
+    .t(-7, 0, FRONT[1] - 13.012)
+    .ry(PI);
+  stick(b, wall, 0.4, 5.7, 0, 15.4, 5.9, '#cfc8bc');
+  b.pop();
 }
 function alley(T: Town, fronts: Front[]) {
   const { w, b, on, day, G, L } = T;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, stick } from '../../kit/signs';
-import { bicycle, bottles, crate, ladder, price, small } from '../../kit/street';
+import { bicycle, crate, ladder, price, small } from '../../kit/street';
 import { parkedCar } from '../../kit/cars';
 import { loon } from '../../kit/landmarks';
 import { BACK, FAMILY, HOUSES, number, type Town } from './plan';
@@ -215,7 +215,6 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     T.keep.push([L.x - 14, L.z - 5, L.x - 7, L.z + 2]);
     woodpile(T, -6.6, 2.4, PI / 2, 4.6, 1.5);
     woodpile(T, -7.6, 2.4, PI / 2, 4.6, 1.3);
-    bottles(b, -6.1, 0.0, 5.0, 2, 4);
   },
   /* the Dunns, in the Halvorsens' house: what their children left out, and what the Halvorsens did */
   (T, L) => {

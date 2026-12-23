@@ -51,6 +51,86 @@ export function terrain(
       b.tri(ix[0], ix[2], ix[3]);
     }
 }
+export interface Layer {
+  m: THREE.Material;
+  /** above zero = this layer lies here. The edge follows zero, so give something that changes evenly: a distance, or soft noise. The last layer has none and takes the rest */
+  f?: (x: number, z: number) => number;
+  /** paint the corner; `f` is the value there, so that a layer can thin out towards its edge */
+  tint?: (x: number, z: number, c: THREE.Color, f: number) => void;
+}
+/** ground in layers, first come first served, with borders that run where they like instead of along a grid */
+export function soil(w: World, a: number[], step: number, L: Layer[], y0 = 0) {
+  const b = w.b,
+    h = w.phys.height,
+    nx = Math.round((a[2] - a[0]) / step),
+    nz = Math.round((a[3] - a[1]) / step),
+    n = L.length,
+    e = 0.4,
+    c = new THREE.Color(),
+    grid: number[][] = [];
+  /* a corner: place, normal, then what each layer thinks of it, then each layer's color */
+  for (let j = 0; j <= nz; j++)
+    for (let i = 0; i <= nx; i++) {
+      const x = a[0] + i * step,
+        z = a[1] + j * step,
+        q = [x, h(x, z) + y0, z, h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)];
+      for (const l of L) q.push(l.f ? l.f(x, z) : 1);
+      L.forEach((l, k) => {
+        c.setRGB(1, 1, 1);
+        l.tint?.(x, z, c, q[6 + k]);
+        q.push(c.r, c.g, c.b);
+      });
+      grid.push(q);
+    }
+  const put = (k: number, p: number[][]) => {
+    if (p.length < 3) return;
+    b.use(L[k].m);
+    const t = 1 / b.g.tile,
+      o = 6 + n + k * 3,
+      ix = p.map((q) => {
+        b.tint.setRGB(q[o], q[o + 1], q[o + 2]);
+        return b.v(q[0], q[1], q[2], q[3], q[4], q[5], q[0] * t, q[2] * t);
+      });
+    for (let i = 1; i + 1 < ix.length; i++) b.tri(ix[0], ix[i], ix[i + 1]);
+  };
+  /* the part of a shape where layer k is above zero, and the part where it is not */
+  const cut2 = (p: number[][], k: number) => {
+    const A: number[][] = [],
+      B: number[][] = [],
+      f = 6 + k;
+    p.forEach((q, i) => {
+      const r = p[(i + 1) % p.length];
+      (q[f] > 0 ? A : B).push(q);
+      if (q[f] > 0 !== r[f] > 0) {
+        const t = q[f] / (q[f] - r[f]),
+          m = q.map((v, d) => v + (r[d] - v) * t);
+        A.push(m);
+        B.push(m);
+      }
+    });
+    return [A, B];
+  };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const s = j * (nx + 1) + i,
+        q = [grid[s], grid[s + nx + 1], grid[s + nx + 2], grid[s + 1]];
+      let k = 0;
+      while (k < n - 1 && q.every((p) => p[6 + k] <= 0)) k++;
+      if (q.every((p) => p[6 + k] > 0)) put(k, q);
+      else
+        for (const t of [
+          [q[0], q[1], q[2]],
+          [q[0], q[2], q[3]],
+        ]) {
+          let rest = t;
+          for (let l = k; l < n && rest.length > 2; l++) {
+            const [A, B] = cut2(rest, l);
+            put(l, A);
+            rest = B;
+          }
+        }
+    }
+}
 /** strip along a polyline, draped on the terrain */
 export function strip(
   w: World,

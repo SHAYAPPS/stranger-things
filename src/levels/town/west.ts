@@ -4,7 +4,7 @@ import type { World } from '../../core/world';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { board, cut, fit, F, age, stick } from '../../kit/signs';
-import { bottles, ladder, price, small, bicycle } from '../../kit/street';
+import { ladder, price, small, bicycle } from '../../kit/street';
 import { church, police } from '../../kit/landmarks';
 import { parkedCar } from '../../kit/cars';
 import { glowsOf } from '../../kit/glows';
@@ -253,7 +253,6 @@ function garage(T: Town) {
   /* his truck, when he is in */
   if (T.v === 'day' || T.v === 'late') parkedCar(b, 'wrecker', '#2f5a4a', -2.9, 0.02, Z + 3.7, 0.04);
   bicycle(b, 1.55, 0.02, Z + 0.34, PI / 2, '#3f6a8a', { lean: 0.2 });
-  bottles(b, 1.1, 0.0, Z + 0.28, 3, 12);
   /* round the back: a ladder up to the hatch, which is the children's own front door */
   b.use(wood(), '#6a4a38').box(0.6, 3.55, -Z - 0.03, 1.1, 1.2, 0.06);
   b.use(paint(), cream);

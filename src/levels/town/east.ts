@@ -5,7 +5,7 @@ import * as X from '../../kit/ext';
 import { cruiser } from '../../kit/harbour';
 import { clinic, driveScreen, memorial, school } from '../../kit/landmarks';
 import { cut, fit, F, age, stick } from '../../kit/signs';
-import { bicycle, bikeRack, bottles, logBench, price, small } from '../../kit/street';
+import { bicycle, bikeRack, logBench, price, small } from '../../kit/street';
 import { clock, type Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
@@ -129,7 +129,6 @@ function boatLot(T: Town) {
   b.pop();
   w.obj.someday = b.world(8.6, 1.6, -24.9);
   w.mark('boatlot', 6.4, -20.0, PI, 0.14);
-  bottles(b, 11.6, 0, -27.4, 2, 9);
   /* it has weeds of its own, and a mullein taller than Posy */
   T.fl.grass([4.6, -28.6, 13, -21.6], 90, (x, z) => Math.abs(x - 6.2) < 0.9 && z > -22.4, undefined, 0.5, 'weed');
   T.keep.push([4, -29, 13.5, -20]);
@@ -273,7 +272,6 @@ function playground(T: Town) {
   X.bench(b, 77.6, 0, 5.6, -PI / 2);
   X.bin(b, 65.6, 0, -2.6);
   b.use(paint(), '#d8a83a').sphere(66.2, 0.12, 9.3, 0.12, 0.12, 0.12, 10, 7);
-  bottles(b, 78.4, 0, 7.2, 3, 17);
   /* maples round it, older than the town is here */
   for (const [x, z, h, s] of [
     [58.2, 20.4, 9, 61],

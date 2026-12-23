@@ -4,7 +4,7 @@ import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { plow, telescope, waterTower } from '../../kit/landmarks';
 import { cut, fit, F, age, stick, lay } from '../../kit/signs';
-import { bottles, logBench, price, small } from '../../kit/street';
+import { logBench, price, small } from '../../kit/street';
 import { height, hides, onHill, PLOW, run, TOWER, VIEW, type Town } from './plan';
 import { onPath } from './ground';
 import { far, kept } from './nature';
@@ -143,7 +143,6 @@ function overlook(T: Town) {
   w.mark('overlook', x + 1.4, z + 1.55, 0, y)
     .mark('overlook.bench', x - 0.6, z - 0.7, 0, y)
     .mark('overlook.rail', x - 0.4, z + 2.4, 0, y);
-  bottles(b, x - 2.9, y, z - 1.2, 2, 5);
   small(b, () => {
     b.use(wood(), '#6a5a44').box(x - 3.62, y - 0.02, z + 0.4, 0.11, 1.06, 0.11);
     b.push()
