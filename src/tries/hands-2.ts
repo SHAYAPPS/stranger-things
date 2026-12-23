@@ -9,7 +9,7 @@ import { Flora } from '../kit/flora';
 import * as X from '../kit/ext';
 import { emptyRoom } from '../levels/empty';
 import { still } from '../levels/oldtown';
-import { folk } from '../actors/cast';
+import { folk, plaid, plain } from '../actors/cast';
 import * as N from '../kit/int';
 import { ui } from '../ui/ui';
 import { Aerial } from '../play/mini/aerial';
@@ -302,14 +302,17 @@ async function hold(s: Dir, o: { bell?: boolean; keeper?: boolean; hard?: number
         : s.actor('kivela', 'desk', -2, {
             ...folk(77, 86),
             name: 'Mrs. Kivela',
-            age: 71,
-            h: 1.58,
-            fem: 0.8,
-            skin: '#e6c2ad',
-            hair: { s: 'bun', c: '#c9c5bb' },
+            age: 79,
+            h: 1.48,
+            fem: 0.75,
+            skin: '#ecc8b2',
+            hair: { s: 'bun', c: '#eceae4', c2: '#d8d5cc' },
             hat: undefined,
             scarf: undefined,
-            glasses: { c: '#6a4a3a', round: true },
+            glasses: { c: '#8a5a3a', round: false },
+            top: { p: plaid('#33405a', '#d8a8a0', '#2a344c'), fit: 0.35, collar: 'crew', collarC: '#e8e0cc', hem: -0.05 },
+            jacket: { p: plain('#6e5a3c', 0.3), sp: plain('#6e5a3c', 0.3), fit: 1.25, open: 0.44, collar: 'none', hem: -0.22 },
+            skirt: { p: plaid('#33405a', '#d8a8a0', '#2a344c'), len: 0.27, flare: 0.05 },
           });
   await s.fadeIn(0.3);
   const r = await run<HoldStillOut>(

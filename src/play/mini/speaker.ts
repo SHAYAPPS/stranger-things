@@ -167,7 +167,8 @@ class Counting {
     this.m = this.to = null;
   }
 }
-const pv = V();
+const pv = V(),
+  rv = V();
 /** what can be made out from a distance: the end of it first, all of it close by */
 const tail = (t: string, k: number) => {
   const w = t.match(/[^ -]+[ -]?/g) ?? [],
@@ -420,8 +421,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     fin = false,
     crack = 0,
     ended: (v: WhisperOut) => void = () => 0;
-  const side = E.player.side,
-    loud = o.v ?? 1.1,
+  const loud = o.v ?? 0.75,
     /* the words, in the air over the speaker they come from */
     air = make('div', { class: 'heard' }),
     seen = { k: 0, on: 0, text: '', cut: 0 };
@@ -442,7 +442,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
   };
   const begin = () => {
     if (now < 0) return;
-    voice = new Counting(num, o.voice ?? 'toby', o.say ?? ((n) => (n % 23 === 1 ? '' : spell(n))), o.ref ?? 2.2, P[now].p);
+    voice = new Counting(num, o.voice ?? 'toby', o.say ?? ((n) => (n % 23 === 1 ? '' : spell(n))), o.ref ?? 3, P[now].p);
     voice.vol(loud);
   };
   /** he can be read as well: from nine metres on, and from further away for somebody who has looked for long */
@@ -476,7 +476,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     air.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
   };
   // ---- the speaker in his hand
-  const hand = { i: -1, k: 0, to: 0, g: null as THREE.Object3D | null, t: V(), y: 0, f: 0, rope: null as { off(): void } | null };
+  const hand = { i: -1, k: 0, q: 0, to: 0, g: null as THREE.Object3D | null, t: V(), y: 0, f: 0, rope: null as { off(): void } | null };
   const lift = (i: number) => {
     const a = E.player.a!,
       b = new Builder();
@@ -513,15 +513,13 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
   const pose = (dt: number) => {
     if (!hand.g) return;
     hand.k = clamp(hand.k + (dt / 0.42) * (hand.to ? 1 : -1));
-    const q = hand.k * hand.k * (3 - 2 * hand.k),
+    const q = (hand.q = hand.k * hand.k * (3 - 2 * hand.k)),
       p = P[hand.i];
     hand.g.position.lerpVectors(p.p, hand.t, q);
     hand.g.position.y += 0.07 * Math.sin(q * PI);
     hand.g.rotation.set(-0.42 * q, p.yaw + wrapA(hand.y - p.yaw) * q, 0.05 * q * Math.sin(E.t * 1.7), 'YXZ');
     const Pl = E.player,
       a = Pl.a;
-    /* the camera steps over to his left shoulder and back again */
-    Pl.side = lerp(side, -1.35, q);
     if (hand.to) Pl.cp = damp(Pl.cp, 0.08, 4, dt);
     if (a) {
       a.an.reach.L = hand.g.position.clone().add(V(0, -0.11, 0));
@@ -535,13 +533,28 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         delete a.an.reach.L;
         a.lookAt(null);
       }
-      Pl.side = side;
       field?.set(hand.i);
       o.hide?.(hand.i, false);
       snd.clunk({ v: 0.5, r: 1.1 });
       hand.i = -1;
     }
   };
+  /** the camera steps over to his left shoulder, where the dial is, and back again. On an upright phone the dial comes into the middle */
+  const late = () => {
+    const Pl = E.player,
+      a = Pl.a;
+    if (!hand.g || !a) return;
+    const x = -Math.cos(Pl.cy),
+      z = Math.sin(Pl.cy),
+      c = E.cam.position,
+      have = (c.x - Pl.pos.x) * x + (c.z - Pl.pos.z) * z,
+      want = E.cam.aspect < 1 ? 0.27 : 0.42,
+      room = w.phys.ray(pv.set(Pl.pos.x, Pl.pos.y + a.look.h * 0.9, Pl.pos.z), rv.set(-x, 0, -z), want + 0.18, true) - 0.18,
+      d = (-Math.min(want, Math.max(0, room)) - have) * hand.q;
+    c.x += x * d;
+    c.z += z * d;
+  };
+  E.late.push(late);
   const pickLine = (i: number) => {
     let j = talk.findIndex((t) => typeof t !== 'string' && t.row === P[i].row);
     if (j < 0) j = talk.findIndex((t) => typeof t === 'string' || !t.row);
@@ -560,18 +573,21 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     try {
       lift(i);
       Pl.camLock = P[i].p.clone().add(V(Math.sin(hand.f) * 9, 0, Math.cos(hand.f) * 9));
-      Pl.zoom = z * 0.66;
+      Pl.zoom = z * (E.cam.aspect < 1 ? 0.54 : 0.66);
       await s.wait(0.55);
       if (right) {
         if (!voice) begin();
         const c = voice!,
           n = c.done;
-        c.vol(loud * 1.5, 0.3);
+        c.vol(loud * 1.25, 0.3);
         /* one number to the end, close to his ear */
         if (!s.fast) await s.until(() => c.done > n);
         await s.wait(0.5);
         res.found.push(i);
+        /* a little softer while somebody talks */
+        c.vol(loud * 0.6, 0.4);
         await o.onFind?.(k, i);
+        c.vol(loud * 1.25, 0.2);
         /* and then it breaks off in the middle of a word */
         if (!s.fast) await s.until(() => !c.crack && c.k > 0.4 && c.k < 0.7);
         num = c.n;
@@ -707,7 +723,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       field?.set(hand.i);
       o.hide?.(hand.i, false);
     }
-    E.player.side = side;
+    E.late = E.late.filter((f) => f !== late);
     w.lights = w.lights.filter((l) => l !== lit);
     D.g.removeFromParent();
     beacon.removeFromParent();

@@ -891,7 +891,7 @@ export class Labels extends Bench<LabelsOut> {
     g.fill();
     g.restore();
   }
-  /** a girl of eleven in a glass pane: parting, braids, ribbons, a coat that was new once */
+  /** a girl of twelve in a glass pane: parting, braids, ribbons, a coat that was new once */
   private girl(k: G) {
     const hair = 'rgba(42,28,22,.58)',
       coat = 'rgba(30,42,62,.5)';
@@ -999,7 +999,7 @@ export class Labels extends Bench<LabelsOut> {
     }
     g.restore();
   }
-  /** her hand: she is eleven, and it is cold in town halls */
+  /** her hand: she is twelve, and it is cold in town halls */
   private fingers(g: G) {
     const h = this.hand;
     if (h.on < 0.02) return;
