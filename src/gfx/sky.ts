@@ -78,7 +78,12 @@ const VS = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4
 export class Sky {
   mesh: THREE.Mesh;
   u = mkUni();
-  envRT: THREE.WebGLRenderTarget | null = null;
+  /** what makes light out of a sky: one for the whole game, its shaders take longer to make than its pictures */
+  private gen: THREE.PMREMGenerator | null = null;
+  /** the light of the last few skies, the newest last: a level that is built again finds its own */
+  private kept = new Map<string, THREE.WebGLRenderTarget>();
+  /** how many are kept (4 MB each) */
+  keep = 6;
   /** the whole sky as a small picture in six parts, for water to look into */
   private cube = new THREE.WebGLCubeRenderTarget(192, {
     type: THREE.HalfFloatType,
@@ -131,18 +136,32 @@ export class Sky {
       u.uML.value.set(-0.78 * q, -0.62 * q, c);
     } else u.uMI.value = 0;
     u.uGround.value.set(d.ground ?? d.low);
-    const s = this.small.clear(),
-      m = this.mesh.clone();
-    m.layers.set(0);
-    s.add(m);
-    const g = new THREE.PMREMGenerator(this.r);
-    this.envRT?.dispose();
-    this.envRT = g.fromScene(s, 0.02, 0.1, 10);
-    g.dispose();
+    if (!this.small.children.length) {
+      const m = this.mesh.clone();
+      m.layers.set(0);
+      this.small.add(m);
+    }
+    const key = JSON.stringify(d);
+    let e = this.kept.get(key);
+    if (e) this.kept.delete(key);
+    else e = (this.gen ??= new THREE.PMREMGenerator(this.r)).fromScene(this.small, 0.02, 0.1, 10);
+    this.kept.set(key, e);
+    for (const [k, o] of this.kept) {
+      if (this.kept.size <= this.keep) break;
+      o.dispose();
+      this.kept.delete(k);
+    }
     this.north = d.aurora ?? 0;
     this.look();
     U.tSky.value = this.cube.texture;
-    return this.envRT.texture;
+    return e.texture;
+  }
+  /** the graphics chip has lost everything: nothing that was made is still there */
+  forget() {
+    for (const o of this.kept.values()) o.dispose();
+    this.kept.clear();
+    this.gen?.dispose();
+    this.gen = null;
   }
 }
 /** the lake from below: a rippling ceiling of light over the drowned town */

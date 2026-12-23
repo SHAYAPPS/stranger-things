@@ -214,6 +214,10 @@ class Engine {
     } else w.scene.environment = this.sky.set({ top: e.hemi.s, mid: e.hemi.s, low: e.hemi.g });
     w.scene.environmentIntensity = e.env ?? 0.5;
     if (e.bg !== undefined) w.scene.background = new THREE.Color(e.bg);
+    /* a lamp that is not in the pool costs a second or two: every shader in the level counts its lamps */
+    w.scene.traverse((o: any) => {
+      if (o.isLight) console.error(`${w.name || 'level'}: a ${o.type} of its own. Use w.light(...), or w.beams for headlights`);
+    });
     this.pool.apply(w);
     this.grade(e.post || {});
   }

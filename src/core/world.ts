@@ -27,6 +27,11 @@ export interface LightDef {
   /** how much of it the walls send back into the room, 1 is usual. A light with `noPool: true` is nothing but this: a warm floor, a sunny wall */
   bounce?: number;
 }
+/** a pair of headlights that looks along +z of `o`. The lamps for them are in the pool, so no shader changes when a truck comes; the nearest pair gets them */
+export interface Beam {
+  o: THREE.Object3D;
+  i: number;
+}
 export interface Inter {
   id: string;
   p: THREE.Vector3;
@@ -98,6 +103,7 @@ export class World {
   b: Builder;
   ups: ((dt: number, t: number) => void)[] = [];
   lights: LightDef[] = [];
+  beams: Beam[] = [];
   inter: Inter[] = [];
   marks: Record<string, [number, number, number, number]> = {};
   obj: Record<string, any> = {};

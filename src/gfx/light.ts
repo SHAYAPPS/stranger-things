@@ -1,6 +1,6 @@
 // The lamps of a level, the sun, the sky's own light and the flashlight.
 import * as THREE from 'three';
-import type { LightDef, World } from '../core/world';
+import type { Beam, LightDef, World } from '../core/world';
 import { E } from '../core/engine';
 import { clamp, damp } from '../core/util';
 import { Contact } from './contact';
@@ -18,6 +18,8 @@ export class LightPool {
   hemi = new THREE.HemisphereLight(0xffffff, 0, 0);
   torch = new THREE.SpotLight(0xffffff, 0, 26, 0.42, 0.65, 1.6);
   key = new THREE.SpotLight(0xffffff, 0, 14, 1.2, 0.8, 1.6);
+  /** headlights (`w.beams`): always here, mostly dark. A lamp that comes or goes would have every shader in the level made again */
+  beam = new THREE.SpotLight('#ffe2b0', 0, 48, 0.55, 0.7, 1.4);
   g = new THREE.Group();
   torchOn = 0;
   /** nothing flickers: every unsteady lamp holds 0.8 (the setting "Flashing lights") */
@@ -83,7 +85,7 @@ export class LightPool {
       was.call(ks, l);
       l.distance = r;
     };
-    this.g.add(this.sun, this.sun.target, this.hemi, this.feet.g, this.breath.mesh, this.shafts.mesh);
+    this.g.add(this.beam, this.beam.target, this.sun, this.sun.target, this.hemi, this.feet.g, this.breath.mesh, this.shafts.mesh);
   }
   apply(w: World) {
     w.scene.add(this.g);
@@ -235,6 +237,22 @@ export class LightPool {
       draw.call(m, [k], this.cast, cam);
     };
   }
+  private head(w: World, cam: THREE.Vector3) {
+    let by: Beam | null = null,
+      m = 1e9;
+    for (const b of w.beams) {
+      const d = b.i > 0 && b.o.visible ? b.o.position.distanceToSquared(cam) : 1e9;
+      if (d < m) {
+        m = d;
+        by = b;
+      }
+    }
+    this.beam.intensity = by ? by.i : 0;
+    if (!by) return;
+    by.o.updateWorldMatrix(true, false);
+    this.beam.position.set(0, 0.95, 2.5).applyMatrix4(by.o.matrixWorld);
+    this.beam.target.position.set(0, 0.1, 16).applyMatrix4(by.o.matrixWorld);
+  }
   /** how much of the lamp that throws the shadow still arrives behind things */
   private spill(w: World) {
     return w.env.sky ? 0.2 : 0.42;
@@ -331,6 +349,7 @@ export class LightPool {
       U.uLC.value[n++].copy(p.color).multiplyScalar(p.intensity);
     }
     for (; n < 4; n++) U.uLC.value[n].setScalar(0);
+    this.head(w, cam);
     this.torch.intensity = damp(this.torch.intensity, this.torchOn, 18, dt);
     this.torch.shadow.autoUpdate = this.torch.intensity > 0.5;
   }

@@ -296,6 +296,15 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 		pointLight.color = twin(pointLight, geometryPosition);
 		#endif`,
 );
+/* Most of the lamps do not reach most of the picture: outside their circle they bring exactly nothing. Nothing need not be worked out, nor its shadow */
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replaceAll(
+  'light.visible = true;',
+  'light.visible = ( light.color != vec3( 0.0 ) );',
+);
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /^(\s*)(RE_Direct\( directLight,.*)$/gm,
+  '$1if ( directLight.visible ) $2',
+);
 /** textured, tinted-by-vertex-colour, fogged PBR material */
 export function mat(kind: string | null, o: MOpt = {}): THREE.MeshStandardMaterial {
   const key = o.key || kind + JSON.stringify(o, (k, v) => (v && v.isTexture ? v.uuid : v));

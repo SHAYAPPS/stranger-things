@@ -4,7 +4,7 @@ import { mat, glow } from '../gfx/materials';
 import { halo, cone } from '../gfx/fx';
 import { carBody } from '../kit/cars';
 import { clamp, damp, lerp, smooth, PI } from '../core/util';
-import type { World } from '../core/world';
+import type { Beam, World } from '../core/world';
 /** Ray's tow truck: a '77 wrecker with a hand-painted door */
 export class Truck {
   root = new THREE.Group();
@@ -20,7 +20,8 @@ export class Truck {
   hook = new THREE.Object3D();
   beaconOn = false;
   roll = 0;
-  lamp = new THREE.SpotLight('#ffe2b0', 0, 48, 0.55, 0.7, 1.4);
+  /** the headlights, for `w.beams`: the lamps themselves belong to the pool */
+  lamp: Beam = { o: this.root, i: 0 };
   maxV = 13;
   pitch = 0;
   constructor() {
@@ -66,9 +67,6 @@ export class Truck {
       this.root.add(c);
       this.beams.push(h, c);
     }
-    this.lamp.position.set(0, 0.95, 2.5);
-    this.lamp.target.position.set(0, 0.1, 16);
-    this.root.add(this.lamp, this.lamp.target);
     this.root.traverse((m: any) => {
       if (m.isMesh && !m.material.isShaderMaterial) {
         m.castShadow = true;
@@ -79,11 +77,12 @@ export class Truck {
   lights(on: boolean) {
     this.on = on;
     for (const b of this.beams) b.visible = on;
-    this.lamp.intensity = on ? 260 : 0;
+    this.lamp.i = on ? 260 : 0;
     return this;
   }
   add(w: World) {
     w.scene.add(this.root);
+    w.beams.push(this.lamp);
     this.lights(this.on);
     w.ups.push((dt, t) => {
       this.beacon.visible = this.beaconOn && Math.sin(t * 7) > -0.2;

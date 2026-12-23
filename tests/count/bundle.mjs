@@ -1,7 +1,7 @@
 // Turns the game's sources into one module that plain Node can run, with page.js in front of it. Works on any checkout:
 //   const { E, LEVELS, THREE } = await load('/path/of/checkout');
 import { createRequire } from 'module';
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, realpathSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -48,5 +48,3 @@ export async function load(root = ROOT, o = {}) {
     rmSync(dirname(f), { recursive: true, force: true });
   }
 }
-export const has = (root, f) => existsSync(join(root, f));
-export const write = writeFileSync;

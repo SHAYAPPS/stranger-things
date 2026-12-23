@@ -33,7 +33,6 @@ const KNOWN = {
   'high station draws': 413,
   'low station draws': 410,
   'low station tris': 273,
-  'light src/actors/truck.ts:23': 1,
 };
 /** where people really stand in the town */
 const STREET = { west: [-40, -12], heron: [-30, -12], square: [0, -12], east: [34, -12], 'shoreline road': [-20, 32], alley: [0, -36] };
