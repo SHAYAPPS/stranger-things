@@ -1,14 +1,20 @@
 # The season, scene by scene
 
-`PLAN.md` says what Moths Don’t Lie is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
+`PLAN.md` says what Goodnight, Marrow is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
 Scenes that already exist are listed by id and keep their words unless a line below says otherwise.
 
 ## What stays true
 
-- Moths Don’t Lie is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
+- Goodnight, Marrow is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
   and from the town itself. When a beat could remind somebody of a scene they have watched elsewhere, change the beat: that is why breakfast is about a pasty and not a toaster, and why the kids in the loft build dominoes and do not sit round a board game.
 - The rules of the lake never bend: it counts; one every October; warm lights lie; moths only come to real lights; it hates bells; don't sit down; there is an hour that happens twice.
 - **The lost do not come back alive.** Only Toby and Wren do. When the others can finally leave, they leave as moths, and each goes to a light it knows. Do not soften it and do not explain it out loud.
+- **Nobody hunts Wren.** No vans, no agents, no house-to-house search for a strange girl. The whole town is out looking for *Toby*: neighbors with flashlights, thermoses and casseroles, going through every attic, shed and loft and calling his name. The kids keep Wren away from people who are being kind, for three reasons:
+  the old ones would know her face, and she has had it since 1951; June has not told her father that she sent Toby home alone; and Wren will not be made to wait in a chair. "Everybody who's kind to you wants you to sit *down*." The Navy is one lonely old man with a clipboard and two bored sailors who guard a dam.
+- **Wren has no powers.** She is a bell-ringer's daughter with a trained ear, who can hold one note until the bell stops, because her father made her. Anybody could learn it: Dez's wobbles, June's breaks. What a clean note does is physics: it cracks Vic's good drinking glass, and that is how they come to ask what the Lamplighter's head is made of.
+  She is **twelve**, like June and Dez, and so was Ada. She does not break lamps, move things or bleed, and nobody stares at her in wonder: she thinks *they* are odd. She calls her father **Da**.
+- **Toby counts.** He counts stairs, lamps and peas, and he counts when he is scared. He never loses count, so when he does it is on purpose: the Lamplighter has to finish every sum it hears, and he makes it start over. "Thirty-four, thirty-five, thirty-*four*. No. Hang on. I lost count. *One*..." He does not sing to it.
+- **The number eleven does not appear**, as a word, a figure or a joke, in anything a player can read or hear: another story owns it. (Use nine, ten, twelve, thirteen.)
 - Optional things colour the story and never block it. No line may take for granted that the player did something optional: ask `has`, `met`, `fav` first.
 - Every scene changes something. If it is only nice, it is an optional corner of another scene.
 
@@ -23,7 +29,7 @@ Scenes that already exist are listed by id and keep their words unless a line be
 ## How people talk
 
 - American English: flashlight, yard, parking lot, radio, harbor, antenna, aluminum, elevator, neighbor, honey. One exception on purpose: the Calloways are Cornish, like the miners who brought the pasty to the Upper Peninsula, so Wren and her father say
-  "I expect", "needn't" and "love". One line pays for it: "Papa's from Cornwall."
+  "I expect", "needn't" and "love". One line pays for it: "Da's from Cornwall."
 - At most 90 characters a line, and `*stress*` in at most one line in five, never twice in a row.
 - No real people, teams, brands, songs, shows or films. Invented ones sound like Marrow.
 
@@ -61,28 +67,34 @@ the ocean. On the last morning one moth does not stop at any house. It goes over
 
 ## Side stories (each has a first step on Monday, a beat on Wednesday, Friday and Saturday, and a light in `if-you-can-hear-this`)
 
-1. **Mr. Koski, 74**, lies awake. His mother kept a lamp in the window so his father could find the door in fog. It has not worked since the move. His father went back for it in 1953; it was in the son's suitcase all along. Monday: he has it in a shoebox on the bench. Wednesday: Dez finds what it
+1. **Mr. Koski, 74** (Tauno; his father was Eino), lies awake. His mother kept a lamp in the window so his father could find the door in fog. It has not worked since the move. His father went back for it in 1953; it was in the son's suitcase all along. Monday: he has it in a shoebox on the bench. Wednesday: Dez finds what it
    needs. Friday: his is the name Vale had in pencil for this October. Saturday: Toby brings it back. Sunday: the first light, and one moth on the glass that stays. "Evening, Isä."
 2. **Fern** and the fourth pasty.
 3. **Wally Pelto** owns the drive-in; in June his daughter **Tina** opened Second Reel, and they do not speak. Each has half of a home movie of Old Marrow, 1951. You carry the halves. On Friday it is shown on the wall of the town hall, and Wren sees her father wave. On Sunday they light the big screen.
 4. **Deputy Gil** told his friend Danny about the good spot by the lake. He tagged the boots himself.
 5. **Posy Dunn**, 6, has waved at "the low one" since Tuesday, and nobody listens. Her mother has Linnea's old job, and has kept the bag from her locker for two years because she does not know how to give it back.
-6. **Vic's insomniacs**: Lou the baker, a night nurse, a county plow driver known only as Blue Blade. One call an episode, on any radio you pass.
-7. **Otto Brandt** read the electricity meters for forty years and knows what every lamp costs: eleven cents a night. His own house is always dark; his wife Clara used to leave every light on. For two years he has read the Makis' meter as if there were no porch light. His is the last dark
+6. **Vic's insomniacs**: Lou the baker, a night nurse, a county plow driver known only as Windrow. One call an episode, on any radio you pass. Only an attentive ear finds out that two of them are people you know by day: the nurse is Mrs. Dunn, at Linnea's old desk, and Windrow is Vera Niemi, the crossing guard, who counts children across the road.
+7. **Otto Brandt** read the electricity meters for forty years and knows what every lamp costs: twelve cents. His own house is always dark; his wife Clara used to leave every light on. For two years he has read the Makis' meter as if there were no porch light. His is the last dark
    house on the road, long after everybody else. Then *every* light in it comes on.
 8. **Helmi and Lempi Aho**, 71 and 69: one house, one porch light, not a word since the truck in 1951. Everybody else carries the messages, and you may carry them faithfully, kindly or badly. On Sunday, two hands on one switch.
 
 Everybody else in town has one line for each free afternoon and no more.
 
-**Running jokes.** Gerald, a plastic lawn loon, belongs on the Halvorsens' lawn and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
-enough is a find (`kind: 'lamp'`), and nobody in the scene mentions it. The quarter Toby owes Dez. The walkie-talkies are on channel 14, with handles: June is Needle, Dez is Statistics, Toby is Frog One whether they like it or not.
+**The houses on Shoreline Road**, from the west: 0 the Aho sisters, 1 the Dunns (in the Halvorsens' house), 2 the Makis, 3 the Whitlocks, 4 Armand Peltier, 5 Mr. Koski, 6 Otto Brandt (dark until the last night), 7 Nora and Arlo Laine, 8 the Ruiz family, 9 Mayor Hale.
+
+**Every name is called but one.** While June and Dez ride home on Monday every child on the road is called in from a porch ("Arlo! Lamps!"), and nobody remarks that one name was missing. From Tuesday on every child is held by a hand. On the Friday after, the calls are back, all of them, and the last one is Ray: "Toby! Wren! Lamps!"
+
+**Tuesday, Wednesday and Thursday night the street is empty on purpose.** It only frightens somebody who has seen it full.
+
+**Running jokes.** Duane, a plastic lawn loon, belongs on the Halvorsens' lawn (they are in Florida until May; the Dunns rent the house) and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
+enough is a find (`kind: 'lamp'`), and nobody in the scene mentions it. The quarter Toby owes Dez. The walkie-talkies are on channel 14, with handles: June is Needle, Dez is Statistics, Toby is Frog Nine, because he is nine, whether they like it or not.
 
 ## Episode 1, Home by Dark (Monday)
 
 1. `last-goodnight` Wren, 1951. The cold open. The title comes as the light goes out.
 2. **NEW `three-dollars`** June, Toby at her heels. *Main Street, half past three; the first free afternoon.* Dad's list: a bulb from Kivela's ("Sixty watts, clear, same as always"), supper from the Blue Heron, and what is left is hers for a blank tape. It is forty-nine cents short. Bottles bring ten cents each, the phone box may have a coin in it,
    Fern pays a quarter for a pie carried to Mr. Koski, Dez lends Toby a quarter that he will owe him for the rest of the season. Fern packs four pasties, June hands one back, and the camera, not June, sees her slip it in again. Toby cannot choose between three hockey cards, and the player picks: that very card comes out of the lake on
-   Tuesday. He counts street lamps: "Eleven." "There's ten, Toby." Three errands in any order, five minutes if you hurry, twenty if you like.
+   Tuesday. He counts street lamps: "There's one too many." "There's ten, Toby." "Ten *and one*." Three errands in any order, five minutes if you hurry, twenty if you like.
 3. **NEW `nobody-move-it`** June. *The loft over the garage.* The kids' own place. Toby's dominoes. Moose, who is a very small dog, does what he is told once. Record his bark: this teaches the deck somewhere safe. A box marked "White, 7 1/2". Dad calls up the ladder. "Nobody move it."
 4. `road-into-the-lake` (without the title and the six empty seconds) 5. `beat-the-lamps` (the lake is down nine feet) 6. `three-plates` (she lays them by hand, reaches for a fourth and puts it back)
 7. `a-shortcut` (small wet footprints come up the road; the mailbox at the corner is stuffed full) 8. `twelve-past-three` (do not touch).
@@ -94,13 +106,14 @@ Toby has to be gone by the fifteenth minute of a straight playthrough.
 1. `fourteen-hours` Ada. Becomes a search: post the volunteers along the shore by pointing, and ask five of them what they saw at half past five. Everybody saw a light, and everybody's is different: over the Heron's back door, Toivo's mother's, the one the Ahos had in the old house. Lay the pins on the map on the hood of the car: "Five people. Five porches.
    *No porch.*" Posy is the only good witness: "It didn't have any moths." Then the bicycle, with the card you picked. The divers want to come up. "They say there's a street lamp down there." "There's a whole street down there, Gil." "...They say it's *on*."
 2. **NEW `here`** Dez. *School, nine o'clock.* Nobody knows what to say, so they are showing a filmstrip. He collects the attendance slips. In the first room it is "The Dam and You", 1952, with a cassette that beeps when it is time to turn the knob, and he has to turn it: "Everyone agreed it was a very nice town. Everyone agreed it was in the way." The tape
-   slows, a bell rings on it, and in the next frame somebody tall is standing under the street lamp. Turn it back, and there is only a lamp. In the second room the teacher reads the roll without thinking, gets to "Maki, Toby", and stops. The prompt is "Here." In the office a man from the Navy is asking about any child who is new, or who gets the year wrong. Lose June's
-   slip in the wrong tray, walk past him with a hall pass, get on the bike.
+   slows, a bell rings on it, and in the next frame somebody tall is standing under the street lamp. Turn it back, and there is only a lamp. In the second room the teacher reads the roll without thinking, gets to "Maki, Toby", and stops. The prompt is "Here." In the office a very polite old man with a clipboard is asking the secretary how many children are in the building. He comes every October. "Two hundred and eleven, Dr. Vale, and two out." "And is there anybody extra?" "*Extra?*" "It happens, in a move. One forgets to take
+   somebody off. Or to put somebody on." June is not at school, and her slip says so: lose it in the wrong tray, walk past him with a hall pass, get on the bike.
 3. `toast` June. Breakfast becomes the fourth pasty: the one thing in the house that has not changed since 1951. "Who's the fourth one for?" Keep "I haven't eaten since Sunday." "It's Tuesday." "...Which one?" and the man in the box who was sorry about the weather. The clock on the video recorder has flashed 12:00 for two years: "Mom's the one who knew how."
+   Then there is a knock. It is only Fern and Wally Pelto, who are doing cellars on this side of the road, and who have brought a casserole, and who would both know that face anywhere. Out the back.
    (The thread runs on in `third-plate`, `the-sum`, `quarter-moon`, `facing-the-front`: "Thank you for the fourth one.")
-4. **NEW `everything-beeps`** Wren. *The loft, afternoon.* June plays her the bell from Monday. "That's me. I rang it so he'd look at me instead." She hears her own voice: "I don't sound like that." Then a sailor walks into the garage below, June goes down to be charming at him, Dez hangs on to the ladder with both hands, and everything in 1986 *beeps*: a watch, a toy, a clock
-   radio, the telephone, a smoke alarm with a tired battery. Wren has to find and quiet each one, crouching, between the dominoes. "The one with the red numbers! No, the *other* red numbers!" Moose's bark, out of the window, sends the sailor away.
-5. `three-gardens` June. Uses the bark on purpose. 6. `midnight-to-six` Vic. Hands on the desk first: a record, a level, a call.
+4. **NEW `everything-beeps`** Wren. *The loft, afternoon.* June plays her the bell from Monday. "That's me. I rang it so he'd look at me instead." She hears her own voice: "I don't sound like that." Then Deputy Gil walks into the garage below. They are doing every loft in town, and he is so sorry, and he is looking for *Toby*. June goes down to be charming at him, Dez hangs on to the ladder with both hands, and everything in 1986 *beeps*: a watch, a toy, a clock
+   radio, the telephone, a smoke alarm with a tired battery. Wren has to find and quiet each one, crouching, between the dominoes. "The one with the red numbers! No, the *other* red numbers!" Moose's bark, out of the window, takes him off down the street at a run, because he thinks he knows whose dog that is. Nobody laughs for long.
+5. `three-gardens` June. Two neighbors with flashlights are going through the backyards, calling her brother's name, and she has to hide from them. Every time they call, somebody ought to answer. She uses the bark on purpose. At the end of the alley stands the lamp that nobody put there. 6. `midnight-to-six` Vic. Hands on the desk first: a record, a level, a call.
 
 Tag: Ray sweeps the moths off the step and goes in. The street lamp across the road bends down and looks through the window.
 
@@ -109,7 +122,7 @@ Tag: Ray sweeps the moths off the step and goes in. The street lamp across the r
 1. **NEW `have-you-seen-him`** June and Dez. *Main Street after school; the second free afternoon.* Posters for eight windows, five will do. Each owner says where, and each gives something: a coat hanger, a crate, wire. That is the antenna. The photograph is a bad one of Toby. Mrs. Dunn has a bag. Fern starts to say something about that night, and does not.
 2. `one-coat-hanger` Dez. Starts at the table with the parts: build the loop while Wren tells the four rules. 3. `three-bearings` Vic. The best balanced scene in the season; leave it.
 4. `shoreline-road` Ray. Halfway there is a station wagon in the ditch: Wally Pelto swerved for "a street lamp that wasn't there Monday". Winch him out, a friendly lesson before the frightening one. He gives Ray the key to his drive-in: "If he's hiding anywhere, he's in the booth. Mine always was."
-5. **NEW `row-f`** Ray. *The drive-in, closed for the season, no power.* A flashlight and rows of speaker posts, and one of them is singing, very faintly, a song about a frog. Find the louder one, post by post, towards the screen; a needle on the speaker helps people without sound. Row F was where he and Linnea parked: "You could see the picture and the lake." The last speaker hangs at
+5. **NEW `row-f`** Ray. *The drive-in, closed for the season, no power.* A flashlight and rows of speaker posts, and one of them is *counting*, very faintly, in a small voice: "...four thousand and six. Four thousand and seven." Find the louder one, post by post, towards the screen; "He counts when he's scared." He has been counting since Monday; a needle on the speaker helps people without sound. Row F was where he and Linnea parked: "You could see the picture and the lake." The last speaker hangs at
    the fence, and beyond it a light is standing on the water.
 6. `on-the-line` Ray. His own act: let the cable run, so that it trips. 7. `third-plate` Ray. June has laid three. Pull out the third chair for a girl you have never seen.
 
@@ -123,8 +136,8 @@ Tag: black, and a small voice. "Okay. Things I know. One."
    just like theirs. Then the picture jumps. When they moved the town they moved the projector, and June has struck the arc lamp in the booth of the Vista. Something flutters in the beam. Moths: it is *real*. Then a hand as big as a house, with a plaster on the thumb. The game goes back and forth between them: his voice comes out of Dez's receiver, her answers go down the beam. She has a box
    of old courtesy slides, and the audience down there still does what the screen says. PLEASE REMOVE YOUR HATS, and they do. INTERMISSION, FIVE MINUTES, and all of them get up and fill the aisles, and a small boy can walk between them. An usher walks the aisles too, very tall, with a light, bending over every row. Last slide, grease pencil on glass, from the girl who always told him to be quiet:
    KEEP TALKING. Then the usher turns round and looks up the beam, and in the booth the moths leave the lamp. Pull the rods apart.
-5. **NEW `please-do-not-touch`** Wren. *The History Room in the town hall, late afternoon.* She has come to find a girl of eleven called Ada, and June cannot bring herself to say it. A museum of her own childhood, with the labels wrong, and Mrs. Kivela, who once grew a two-hundred-pound pumpkin, to explain 1951 to her. Put four labels right. She knows the people in the photographs by their noses,
-   and has just met half of the noses on the stairs. The class photograph has eleven faces and ten names. Dr. Vale comes in to look at the old map, and the only place to be is the glass schoolroom, among the dummies, holding still, in the coat she has on anyway. A moth lands on her nose. He reads the label and says to the figure in the case: "I did count. I should like you to know that I counted."
+5. **NEW `please-do-not-touch`** Wren. *The History Room in the town hall, late afternoon.* She has come to find a girl of twelve called Ada, and June cannot bring herself to say it. A museum of her own childhood, with the labels wrong, and Mrs. Kivela, who once grew a two-hundred-pound pumpkin, to explain 1951 to her. Put four labels right. She knows the people in the photographs by their noses,
+   and has just met half of the noses on the stairs. The class photograph has thirteen faces and twelve names. Dr. Vale comes in to look at the old map, and the only place to be is the glass schoolroom, among the dummies, holding still, in the coat she has on anyway. A moth lands on her nose. He reads the label and says to the figure in the case: "I did count. I should like you to know that I counted."
    Mrs. Kivela dusts her. The stairs go down to the archive.
 6. `you-got-old` Ada. One thing to do with the hands: put the statement back in the drawer.
 
@@ -154,7 +167,7 @@ Tag: they are laughing on the shore. One bell stroke from under the water. Toby 
    fourth pasty and the five minutes. At the station Ada opens the first one: "Dear Ada. I hope the new house has a better gutter." She gives him twenty-two cents, and then the other thirty-four times.
 3. **NEW `the-last-call`** Vic, with Ray. *The station, afternoon; two years tonight.* A tape that the machine has eaten: wind it back with a pencil, find the place, and there is Linnea on the request line, talking all the way through a song, and she laughs in the middle. "It never laughed. On the dock." Vic tells him what she said on the air that night about the pretty light. "Play it again," he says.
 4. **NEW `saturday-league`** Ada. *Marrow Lanes, evening.* She pulls the plug on the jukebox, lays a blank score sheet on the projector, and writes names until the wall is full of them. People stand up. When she gets to the last line she tells it, and that is
-5. `under-the-blanket` Ada, age 11. Back in the quiet, Mr. Koski: "You could have asked *me*. I'd have brought a lamp."
+5. `under-the-blanket` Ada, age 12. Back in the quiet, Mr. Koski: "You could have asked *me*. I'd have brought a lamp."
 6. `hour-nobody-counts` June. Controls within 25 seconds: salt shakers and pasties on a tablecloth that is the lake, and the player puts everybody in their place. Ray turns back the stove clock. Toby: "Then it doesn't *count*." Everybody looks at him.
 7. **NEW `by-the-door`** June. Midnight. The second half of what used to be the plan scene, word for word: Toby in bed, the bell in his sweater, Ray and the bulb.
 
