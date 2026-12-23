@@ -220,7 +220,7 @@ function playground(T: Town) {
   w.phys.cyl(74.2, 2.2, 0.2, -1, 1);
   b.pop();
   w.mark('carousel', 72.3, 2.2, PI / 2, 0);
-  /* The sturgeon: concrete over chicken wire, poured by the class of 1961. You can sit in a row of eleven */
+  /* The sturgeon: concrete over chicken wire, poured by the class of 1961. You can sit in a row of twelve */
   b.push().t(71.6, 0.42, 16.4).ry(0.9);
   b.use(mat('concrete'), '#8aa09a');
   const spine: number[][] = [
