@@ -14,7 +14,7 @@ await each(jobs, +(process.env.PAR || 2), async ([n, q]) => {
   let p;
   try {
     p = await open(q, { view: { viewport: { width: W, height: H } }, log: n });
-    await p.waitForFunction(() => window.__ready, null, { timeout: 100000 });
+    await p.waitForFunction(() => window.__ready, null, { timeout: +(process.env.WAIT || 100) * 1000 });
     await p.screenshot({ path: `${dir}/${n}.png` });
     console.log(n, ((Date.now() - t) / 1000).toFixed(1) + 's');
   } catch (e) {
