@@ -144,9 +144,11 @@ export const STORY: Table = {
         [0, 62, 1],
         [0.19, 54, 0.66],
       ]) {
-        S.osc(d, t + q, f * r, 0.16, 0.7 * v, { to: f * 0.62 * r });
-        S.knock(d, t + q, 'soft', f * 2.4 * r, 0.7 * v);
-        S.nz(d, t + q, 0.05, 0.24 * v, { k: 'pink', f: 420 * r, q: 0.8, a: 0.006 });
+        S.osc(d, t + q, f * r, 0.16, 0.6 * v, { to: f * 0.62 * r });
+        S.knock(d, t + q, 'soft', f * 2.4 * r, 0.6 * v);
+        /* a telephone has no such deep notes: these are the ones that make you think that you hear them */
+        S.osc(d, t + q, f * 4.6 * r, 0.1, 0.62 * v, { to: f * 2.9 * r, w: 'triangle', a: 0.007 });
+        S.nz(d, t + q, 0.07, 0.8 * v, { k: 'pink', f: 430 * r, q: 0.9, a: 0.007 });
       }
     },
   ],
@@ -277,10 +279,12 @@ export const STORY: Table = {
     -17,
     0.7,
     (S, d, t, r) => {
-      S.osc(d, t, 84 * r, 1.6, 1, { to: 25 });
-      S.nz(d, t, 0.5, 0.9, { k: 'brown', ty: 'lowpass', f: 420 * r, q: 0.6 });
-      S.nz(d, t, 0.4, 0.6, { k: 'pink', f: 680 * r, to: 300, q: 0.7 });
-      S.osc(d, t, 336 * r, 0.55, 0.24, { to: 110, w: 'triangle' });
+      S.osc(d, t, 84 * r, 1.6, 0.85, { to: 25 });
+      S.nz(d, t, 0.5, 0.8, { k: 'brown', ty: 'lowpass', f: 420 * r, q: 0.6 });
+      /* what a small speaker makes of it */
+      S.nz(d, t, 0.7, 1.5, { k: 'pink', f: 700 * r, to: 320, q: 0.7 });
+      S.osc(d, t, 340 * r, 0.9, 0.5, { to: 120, w: 'triangle' });
+      S.osc(d, t, 508 * r, 0.6, 0.26, { to: 190, w: 'triangle' });
     },
     true,
   ],
@@ -288,9 +292,10 @@ export const STORY: Table = {
     -26,
     0.2,
     (S, d, t, r) => {
-      S.osc(d, t, 108 * r, 0.2, 0.6, { to: 46 });
+      S.osc(d, t, 108 * r, 0.2, 0.5, { to: 46 });
       S.knock(d, t, 'hollow', 180 * r, 0.6);
-      S.nz(d, t, 0.07, 0.4, { k: 'pink', f: 480 * r, q: 0.6 });
+      S.knock(d, t, 'wood', 330 * r, 0.35, { cut: 0.05 });
+      S.nz(d, t, 0.09, 0.9, { k: 'pink', f: 560 * r, q: 0.6 });
     },
   ],
   rumble: [

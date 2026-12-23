@@ -219,6 +219,7 @@ export class Sound extends Syn {
     this.beyond.tick(t, ear, quiet);
     if ((this.look -= dt) > 0) return;
     this.look = 0.25;
+    if (this.here.name) this.here.set(this.here.name, 0.9, -99, this.near.own);
     if (this.beyond.name && E.world) this.beyond.behind(this.walls.look(E.world as World, ear));
   }
   /** where the listener is */ readonly head = new THREE.Vector3();
@@ -454,7 +455,7 @@ export class Sound extends Syn {
     const p = PLACES[n],
       out = p.out || !w || p.room === 'none' ? '' : outside('', w);
     if (n === this.here.name && out === this.beyond.name) return;
-    this.here.set(n, 0.9, -99, w && new Set(w.sounds.map((x) => x.loop)));
+    this.here.set(n, 0.9, -99, this.near.own);
     /* through a wall only the loudest of it is left */
     this.beyond.set(out, 0.9, -43);
     this.room?.set(p.room);

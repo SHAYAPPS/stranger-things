@@ -7,7 +7,13 @@ import type { NoiseO } from './emit';
 import { hourOf, rains } from './places';
 
 /** what it is called, where it is, what June writes on the tape, how it sounds, and when: words out of dawn day noon dusk night dry rain */
-type Thing = [id: string, where: string, label: string, o: NoiseO & { up?: number }, when?: string];
+type Thing = [
+  id: string,
+  where: string,
+  label: string,
+  o: NoiseO & { up?: number; /** only while this is so */ if?: (w: World) => boolean },
+  when?: string,
+];
 export const THINGS: Record<string, Thing[]> = {
   town: [
     ['dockwater', 'pier', 'Water under the pier', { loop: 'dockwater', r: 45 }],
@@ -36,6 +42,30 @@ export const THINGS: Record<string, Thing[]> = {
     ['gutter', 'bank.side', 'The downpipe at the bank', { loop: 'stream', v: 0.45, pitch: 1.2, up: 0.3 }, 'rain'],
     ['bandroof', 'bandstand', 'Rain on the bandstand', { loop: 'rainroof', v: 0.8, up: 4 }, 'rain'],
     ['cooling', 'pump', 'The roof of the gas station, cooling down', { name: 'ping', every: [9, 34], up: 3.5 }, 'dusk'],
+    // in the shops
+    ['grill', 'heron.stove', 'The grill at the Heron. Somebody is having breakfast', { loop: 'grill', up: 0.95, tag: 'heron' }, 'dawn day noon dusk'],
+    [
+      'coffee',
+      'heron.pack|heron.counter',
+      'The coffee at the Heron, on since five this morning',
+      { loop: 'coffee', up: 1.1, tag: 'heron' },
+      'dawn day noon dusk',
+    ],
+    ['pinball', 'arcade.pinball', 'The pinball machine, when nobody plays', { loop: 'pinball', v: 0.8, up: 0.9, tag: 'cab' }],
+    ['slush', 'arcade.snack', 'The slush machine. Blue is a flavor', { loop: 'slush', up: 1, tag: 'cab' }],
+    [
+      'popcorn',
+      'reel.popcorn',
+      'Popcorn that should have come out a minute ago',
+      { name: 'pops', every: [6, 25], v: 0.8, up: 1.1, tag: 'reel' },
+      'day noon dusk',
+    ],
+    [
+      'ladder',
+      'hardware.paint',
+      'The ladder on rails, wanting to be somewhere else',
+      { name: 'creak', every: [14, 49], v: 0.6, pitch: 1.2, up: 1.5 },
+    ],
   ],
   shore: [
     ['flagrope', 'flag|@flag', 'The rope on the flagpole', { every: [4, 16], up: 3 }],
@@ -90,8 +120,33 @@ export const THINGS: Record<string, Thing[]> = {
     ['relay', 'log|rack', 'The transmitter, clearing its throat', { every: [9, 38], v: 0.7, up: 1.2 }],
   ],
   drivein: [
-    ['light', 'light', 'The light on the last post', { loop: 'streetlamp', up: 2.6 }, 'dusk night'],
+    [
+      'wronglamp',
+      'light',
+      'A light a long way out on the water. Nothing taps on it',
+      { loop: 'lamp', up: 3.7, r: 130, if: (w) => w.obj.water?.k > 0.05 },
+    ],
+    ['swing', 'swings', 'The swings under the big screen', { every: [9, 33], v: 0.6 }],
+    ['roundabout', 'roundabout', 'The merry-go-round. It wants a push', { name: 'creak', every: [15, 52], v: 0.6, pitch: 0.75, up: 0.4 }],
+    ['screen', 'screen.back', 'The big screen, from behind: boards and wind', { name: 'strain', every: [17, 56], v: 0.8, pitch: 0.6, up: 6, r: 70 }],
+    ['wires', 'last', 'The wire between the posts', { name: 'signchain', every: [8, 31], v: 0.6, pitch: 1.5, up: 1.2 }],
+    ['gutter', 'bar.window', 'The roof of the snack bar', { loop: 'rainroof', v: 0.6, up: 2.4 }, 'rain'],
     ['signchain', 'gate|sign', 'The chain across the entrance', { every: [8, 29], pitch: 0.9, up: 0.8 }],
+  ],
+  police: [
+    ['policeradio', 'radio', 'The police radio, which mostly breathes', { name: 'radio', every: [12, 47], v: 0.8, up: 1.1 }],
+    ['coffee', 'coffee', 'Coffee the color of the lake', { loop: 'coffee', v: 0.8, up: 1 }],
+    ['raining', 'streetwin', 'Friday, against a window', { loop: 'rainglass', up: 1.5 }, 'rain'],
+    ['raining', 'window', 'Friday, against the other window', { loop: 'rainglass', v: 0.8, pitch: 0.9, up: 1.6 }, 'rain'],
+  ],
+  lanes: [
+    ['balls', 'rack', 'The ball return, bringing everybody back', { name: 'balldown', every: [9, 34], v: 0.7, up: 0.5 }],
+    ['juke', 'juke', 'The jukebox between two songs', { loop: 'hum', v: 0.3, up: 1 }],
+    ['projector', 'projector', 'The lamp that writes on the wall, and its fan', { loop: 'fan', v: 0.7, pitch: 1.35, up: 1 }],
+  ],
+  whitlock: [
+    ['kettle', 'stove', "Mrs. Whitlock's kettle, nearly", { loop: 'kettle', v: 0.8, up: 1 }],
+    ['hifi', 'hifi', 'The hi-fi, switched on and thinking', { loop: 'groove', v: 0.35, up: 0.7 }],
   ],
   oldtown: [
     ['signchain', '@signP|sign', 'The sign of a shop. No wind down here', { every: [7, 27], pitch: 0.55, v: 0.9, up: 2 }],
@@ -151,15 +206,17 @@ export function furnish(w: World): string[] {
   let miss = done.get(w);
   if (miss) return miss;
   done.set(w, (miss = []));
+  /* whoever built the level has the last word: what makes a noise there already is left alone */
+  const had = [...w.sounds];
   const now = [hourOf(w.env), rains(w) ? 'rain' : 'dry'];
   for (const [id, at, label, o, when] of THINGS[w.name] ?? []) {
     const q = when?.split(' ') ?? [],
       wants = (l: string[]) => !q.some((x) => l.includes(x)) || q.some((x) => l.includes(x) && now.includes(x));
     if (!wants(['dawn', 'day', 'noon', 'dusk', 'night']) || !wants(['rain', 'dry'])) continue;
-    const { up, ...n } = o,
+    const { up, if: only, ...n } = o,
       p = where(w, at, up);
-    if (p) w.sound(id, p, label, n);
-    else miss.push(`${id} at ${at}`);
+    if (!p) miss.push(`${id} at ${at}`);
+    else if (!had.some((x) => x.id === id && x.p.distanceTo(p) < 14)) w.sound(id, p, label, only ? { ...n, on: () => only(w) } : n);
   }
   if (w.name === 'town') edge(w);
   return miss;

@@ -418,7 +418,7 @@ export class Air {
   set(name: string, k = 0.9, least = -99, own?: Set<string | undefined>) {
     const p = PLACES[name],
       l = airOf(p).filter((b) => b.lv >= least && !own?.has(b.n));
-    if (name === this.name && l.length === this.rows.size) return;
+    if (name === this.name && l.length === this.rows.size && l.every((b) => this.rows.has(b.n))) return;
     if (name !== this.name) this.next = Math.max(this.next, (this.S.c?.currentTime ?? 0) + this.S.rand(3, 0.6 * (p?.gap ?? HILL)[1]));
     this.name = name;
     for (const [n, r] of this.rows) if (!l.some((b) => b.n === n)) this.end(n, r, k);

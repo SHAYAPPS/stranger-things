@@ -41,6 +41,8 @@ export class Near {
   private clock = 0;
   private most = 0;
   private lit = new Map<string, boolean>();
+  /** the loops that run beside you, in the same room: the place itself leaves these out (`Air.set`) */ own = new Set<string | undefined>();
+  private zone = new WeakMap<Noise, ReturnType<World['zoneAt']>>();
   constructor(private S: Sound) {}
   /** how loud a noise is where it is, LUFS */
   private level(n: Noise) {
@@ -71,6 +73,7 @@ export class Near {
   clear() {
     for (const x of this.m.values()) x.l?.stop(0.25);
     this.m.clear();
+    this.own = new Set();
     this.w = null;
   }
   frame(dt: number, cam: THREE.Vector3) {
@@ -88,12 +91,18 @@ export class Near {
     this.lit.clear();
     for (const l of w.lights) if (l.tag) this.lit.set(l.tag, (this.lit.get(l.tag) ?? false) || l.on);
     const all: [Noise, Live][] = [],
-      ears = this.S.ears;
+      ears = this.S.ears,
+      own = new Set<string | undefined>(),
+      here = w.zoneAt(cam);
     for (const n of w.sounds as Noise[]) {
       n.move?.(n.p, cam);
       const d = n.p.distanceTo(cam);
       let x = this.m.get(n);
       const far = d > (n.r || 60) || !this.runs(n);
+      if (n.loop && !far && d < (this.own.has(n.loop) ? 32 : 25)) {
+        if (!this.zone.has(n)) this.zone.set(n, w.zoneAt(n.p));
+        if (this.zone.get(n) === here) own.add(n.loop);
+      }
       if (far) {
         if (x) this.quiet(n, x);
         continue;
@@ -104,6 +113,7 @@ export class Near {
       if (ears.on) x.lv += 26 * ears.aimed(n.p, cam) - 4;
       all.push([n, x]);
     }
+    this.own = own;
     all.sort((a, b) => b[1].lv - a[1].lv);
     const most = (this.most ||= isTouch() ? 4 : 6);
     let k = 0,
