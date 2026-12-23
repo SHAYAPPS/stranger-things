@@ -1,4 +1,4 @@
-// Eleven shop windows on Main Street, seen from the pavement: what stands in them, who is behind the glass, and the one small thing that happens there.
+// The shop windows on Main Street, seen from the pavement: what stands in them, who is behind the glass, and the one small thing that happens there.
 // Each is painted in a space of 1000 by 700 that is laid over the pane so that it fills it; the floor of the window is at y = 640.
 import { A } from '../../core/audio';
 import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';

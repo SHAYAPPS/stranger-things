@@ -53,6 +53,15 @@ export interface Trick {
   view(t: number): { p: THREE.Vector3; a: THREE.Vector3; fov: number; range?: number };
   cues?: [number, () => void][];
 }
+/** a camera that belongs to a row and knows the room it is in. It is told which piece has just been hit, and says where it wants to be */
+export interface DominoRide {
+  p: THREE.Vector3;
+  a: THREE.Vector3;
+  fov: number;
+  range?: number;
+  hit(i: number): void;
+  step(dt: number): void;
+}
 /** any row the run can work with: where the pieces stand in the world, in the order they fall, and a way to let them go. The loft's `w.obj.domino` is one */
 export interface DominoLike {
   pts: THREE.Vector3[];
@@ -64,8 +73,10 @@ export interface DominoLike {
   lean?(k: number): void;
   /** a shiver at piece i */
   wobble?(i: number, k?: number): void;
-  /** everything lies there at once: for somebody who skips it */
-  finish?(): void;
+  /** everything lies there at once: for somebody who skips it. `false` = without the last one */
+  finish?(): boolean | void;
+  /** its own camera. Without one the run looks for a view with nothing in front of it */
+  ride?(): DominoRide;
 }
 // prettier-ignore
 const PIPS: [number, number][][] = [
@@ -1139,7 +1150,7 @@ export interface DominoRunO {
   who?: string;
   /** no push: it goes by itself */
   push?: boolean;
-  /** seconds the camera stays when all is still again (1.2) */
+  /** seconds the camera stays when all is still again (1.2, or 4 for a row with a camera of its own, which has something to show at the end) */
   stay?: number;
   /** from piece number i on, look at it like this: one of the views, a camera of your own, or null = as it would have done by itself */
   cuts?: [i: number, how: View | Stand | null][];
@@ -1182,8 +1193,10 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     t = 0,
     secs = 0;
   const cam = { p: V(), a: V(), fov: 36, range: 0.6 },
-    want = { p: V(), a: V(), fov: 36, range: 0.6 };
-  let key = '';
+    want = { p: V(), a: V(), fov: 36, range: 0.6 },
+    hid = new Set<THREE.Object3D>();
+  let key = '',
+    ride: DominoRide | null = null;
   const side = V(dir.z, 0, -dir.x);
   const aim = (cut: string, dt: number, v = 5) => {
     if (cut !== key) {
@@ -1300,7 +1313,8 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       aim('trick' + leg, dt, 9);
       return;
     }
-    if (t < 1.1) {
+    if (ride) ride.step(dt);
+    if (t < (ride ? 0.45 : 1.1)) {
       want.p
         .copy(P[0])
         .addScaledVector(dir, -0.17)
@@ -1324,6 +1338,19 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       cut = c;
       hold = 0;
       aim('cut' + c![0], dt, 4);
+      return;
+    }
+    if (ride && !told) {
+      /* it comes away from the finger without a cut, and then it is that camera */
+      want.p.copy(ride.p);
+      want.a.copy(ride.a);
+      want.fov = ride.fov;
+      want.range = ride.range ?? 0.6;
+      const back = key.startsWith('cut') || key.startsWith('part');
+      if (back) (cam.p.copy(want.p), cam.a.copy(want.a));
+      key = 'ride';
+      cut = undefined;
+      aim('ride', dt, back ? 60 : 3 + 40 * smooth(0.45, 2.2, t));
       return;
     }
     if (!own || told) {
@@ -1392,6 +1419,14 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     E.post.p.dof = 0.8;
     E.post.p.focus = cam.p.distanceTo(cam.a);
     E.post.p.range = cam.range;
+    /* whoever stands where the camera goes through is not there for a moment */
+    for (const a of s.w.actors) {
+      const g = (a as { root?: THREE.Object3D }).root;
+      if (!g) continue;
+      const near = Math.hypot(g.position.x - cam.p.x, g.position.z - cam.p.z) < 0.4 && Math.abs(g.position.y + 0.8 - cam.p.y) < 1.1;
+      if (near && g.visible) (hid.add(g), (g.visible = false));
+      else if (!near && hid.delete(g)) g.visible = true;
+    }
   };
   try {
     await s.cut(async () => {
@@ -1408,6 +1443,7 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
         if (!s.skipping) tries = await s.mini(new Push(line, hand, tip, dir, o.onTry));
       }
       o.onPush?.();
+      ride = line.ride?.() ?? null;
       t = 0.001;
       let part = 1,
         away = 0,
@@ -1416,6 +1452,7 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       const step = (i: number, p: THREE.Vector3) => {
         next = i + 1;
         i0 = i;
+        ride?.hit(i);
         o.onStep?.(i, n, p);
         for (; part < 4 && i >= (n * part) / 4; part++) o.onPart?.((part / 4) as 0.25);
         if (i === n - 1) o.onLast?.();
@@ -1427,23 +1464,25 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
         if (away > 1.2) hand.removeFromParent();
       });
       const all = Promise.resolve(line.run((i, _n, p) => open && step(i, p))).then((r) => {
-        if (r === false) whole = false;
+        /* somebody who has skipped it has his answer already */
+        if (open && r === false) whole = false;
         done = true;
       });
       s.bg(all);
       await s.until(() => done || s.skipping || s.fast);
       if (!done) {
-        line.finish?.();
         /* a row that cannot be hurried goes on by itself; nobody has to hear about it any more */
-        while (next < n) step(next, P[next]);
         open = false;
+        whole = line.finish?.() !== false;
+        while (next < n) step(next, P[next]);
       }
       off();
-      await s.wait(o.stay ?? 1.2);
+      await s.wait(o.stay ?? (ride && whole ? 4 : 1.2));
     });
   } finally {
     hand.removeFromParent();
     E.late = E.late.filter((f) => f !== late);
+    for (const g of hid) g.visible = true;
   }
   return { n, tries, secs: Math.round(secs * 10) / 10, whole: whole && own?.whole !== false };
 }

@@ -328,7 +328,7 @@ export const CARDS: Card[] = [
   c(7, 'Hector Soucis', 'boude', 31, 'G', {
     build: '5 ft 9, 151 lb',
     born: 'Lac-qui-Boude, 1957',
-    last: [40, 26, 11, 2.9],
+    last: [40, 26, 12, 2.9],
     fact: 'He worries. In 1985 he worried nine games in a row and won them all.',
     toby: "You'd be good in goal, June.",
     mug: { skin: 0, head: 'egg', hair: ['curl', '#3b2a20'], eyes: 'wide', brow: 1, nose: 'long', mouth: 'sad', hat: 'mask', also: ['sweat'] },
@@ -354,7 +354,7 @@ export const CARDS: Card[] = [
     bg: 'studio',
   }),
   c(9, 'Arvo Suolampi', 'stoves', 15, 'LW', {
-    build: '5 ft 11, 178 lb',
+    build: '5 ft 10, 178 lb',
     born: 'Three Stoves, 1961',
     last: [42, 14, 19, 22],
     fact: 'Has a twin brother in Lower Hand. To tell them apart, look at the ears.',
@@ -363,7 +363,7 @@ export const CARDS: Card[] = [
     bg: 'studio',
   }),
   c(10, 'Arvi Suolampi', 'lower', 15, 'LW', {
-    build: '5 ft 11, 178 lb',
+    build: '5 ft 10, 178 lb',
     born: 'Three Stoves, 1961',
     last: [42, 19, 14, 22],
     fact: 'He is the other one.',
@@ -371,7 +371,7 @@ export const CARDS: Card[] = [
     mug: { skin: 0, head: 'round', hair: ['bowl', '#d9bd7c'], eyes: 'open', nose: 'button', mouth: 'grin', teeth: '11110111', ears: 0.72 },
     bg: 'studio',
   }),
-  c(11, 'Eddie Mulvehill', 'otto', 7, 'LW', {
+  c(31, 'Eddie Mulvehill', 'otto', 7, 'LW', {
     build: '5 ft 8, 170 lb',
     born: 'Saint Otto, 1962',
     last: [44, 38, 12, 40],
@@ -430,7 +430,7 @@ export const CARDS: Card[] = [
   c(16, 'Cyrus Pettibone', 'nearly', 30, 'G', {
     build: '6 ft 2, 180 lb',
     born: 'Point Taken, 1958',
-    last: [44, 11, 31, 5.9],
+    last: [44, 13, 29, 5.9],
     fact: 'Keeps a photograph of every goal he has let in. He had to buy the house next door.',
     toby: "I bet he's got *doubles*.",
     mug: {
@@ -512,8 +512,8 @@ export const CARDS: Card[] = [
     mug: { skin: 3, head: 'jaw', hair: ['mullet', '#1c1413'], eyes: 'half', look: [-0.9, 0], brow: -0.2, nose: 'wide', mouth: 'flat', hat: 'band' },
     bg: 'pines',
   }),
-  c(23, 'Lucien Vadeboncoeur-Latulippe', 'boude', 11, 'LW', {
-    build: '5 ft 11, 183 lb',
+  c(23, 'Lucien Vadeboncoeur-Latulippe', 'boude', 20, 'LW', {
+    build: '6 ft, 183 lb',
     born: 'Lac-qui-Boude, 1956',
     last: [44, 20, 26, 28],
     fact: 'His name does not fit on a sweater. He wears the rest of it on the sleeve.',
@@ -609,7 +609,7 @@ export const CARDS: Card[] = [
   c(29, 'Phil Dorrance', 'maybe', 26, 'D', {
     build: '6 ft, 194 lb',
     born: 'Lower Hand, 1958',
-    last: [43, 5, 11, 33],
+    last: [43, 5, 12, 33],
     fact: 'This is Al. He drives the bus. Phil had gone for coffee.',
     toby: 'I like Al. He looks like he knows the way.',
     mug: { skin: 3, head: 'round', eyes: 'open', nose: 'round', mouth: 'grin', teeth: '11111111', beard: 'brush', hat: 'cap', old: 0.5 },
@@ -617,7 +617,7 @@ export const CARDS: Card[] = [
     shot: 'driver',
   }),
   c(30, 'Merle Dinsdale', 'modest', 24, 'RW', {
-    build: '5 ft 11, 180 lb',
+    build: '5 ft 10, 180 lb',
     born: 'Ironbed, 1959',
     last: [44, 13, 13, 13],
     fact: 'He has asked us to use his good side.',
@@ -627,7 +627,8 @@ export const CARDS: Card[] = [
     shot: 'back',
   }),
 ];
-export const cardOf = (n: number) => CARDS[(((n - 1) % CARDS.length) + CARDS.length) % CARDS.length];
+/** by its number: 1 to 10 and 12 to 31, there are thirty. Any other number is folded into the set */
+export const cardOf = (n: number) => CARDS.find((k) => k.n === n) || CARDS[(((n - 1) % CARDS.length) + CARDS.length) % CARDS.length];
 export const clubOf = (k: Card): Club => CLUBS[k.club];
 export const LEAGUE = 'Iron & Timber Hockey League';
 
@@ -1693,7 +1694,7 @@ function seasons(k: Card) {
                 : Math.round(x * f),
       );
     if (goalie && back) v[2] = Math.max(0, v[0] - v[1] - r.i(0, 3));
-    return [`${85 - back}-${86 - back}`, ...v.map((x, i) => (goalie && i === 3 ? x.toFixed(1) : String(x)))];
+    return [`${85 - back}-${86 - back}`, ...v.map((x, i) => (goalie && i === 3 ? x.toFixed(1) : String(x === 11 ? 12 : x)))];
   });
 }
 /** the back of card number n, printed in one colour and black */
@@ -1717,7 +1718,7 @@ export function cardBack(g: G, w: number, h: number, n: number, o: CardLook = {}
   oval(g, 74, 76, 44, 28, '#17120f');
   oval(g, 74, 68, 44, 28, '#2f2826');
   g.fillStyle = pale;
-  word(g, String(n), 74, 70, 60, 40, FONT.ov, 800);
+  word(g, String(k.n), 74, 70, 60, 40, FONT.ov, 800);
   word(g, k.name, 130, 53, 338, 40, FONT.cap, 400, 'left');
   word(g, `${LONG[k.pos]}, ${C.town} ${C.name}`, 131, 95, 338, 27, FONT.ov, 600, 'left');
   g.fillStyle = ink;
@@ -1865,7 +1866,7 @@ const DOODLES: Record<number, [number, string][]> = {
     ],
     [0, 'M-44,-10L-62,-10M-54,-18L-62,-10L-54,-2'],
   ],
-  11: [
+  31: [
     [1, 'M-34,22C-22,10 -28,-34 0,-36C28,-34 22,10 34,22Z'],
     [
       0,

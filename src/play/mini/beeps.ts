@@ -570,7 +570,7 @@ const MODEL: Record<string, () => Model> = {
       },
     };
   },
-  /** wood that is not wood, and red numbers that are wrong by eleven minutes */
+  /** wood that is not wood, and red numbers that have been wrong since the last power cut */
   radio() {
     const [cv, g] = canvas(256, 96),
       tex = canvasTex(cv),

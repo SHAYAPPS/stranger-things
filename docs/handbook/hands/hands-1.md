@@ -37,7 +37,7 @@ setFlag('card', r.n); // src/play/state.ts. On Tuesday it comes out of the lake:
 
 | Option                                                          |                                                                                       |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `cards` `[12, 25, 20]`                                          | two to five of them, by number, 1 to 30                                               |
+| `cards` `[12, 25, 20]`                                          | two to five of them, by the number on the back: 1 to 10 and 12 to 31                  |
 | `on` `'counter'`                                                | what is behind the hand: a shop counter with three dollars on it, or `'dark'`         |
 | `note` `'BULB'`                                                 | what he wrote on his hand so as not to forget it                                      |
 | `gum` `true`                                                    | `false`: no gum                                                                       |
@@ -101,14 +101,15 @@ const r = await dominoRun(s, w.obj.domino, { who: 'june', cuts: [[60, w.obj.cams
 
 | Option                                                         |                                                                                                                                                                                                                |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `who` `'june'`, `push` `true`, `stay` 1.2                      | whose finger; `push: false` lets it go by itself; seconds the camera stays afterwards                                                                                                                          |
+| `who` `'june'`, `push` `true`, `stay` 1.2                      | whose finger; `push: false` lets it go by itself; seconds the camera stays afterwards (4 with a `ride`)                                                                                                        |
 | `cuts`                                                         | `[[from piece number, how], ...]`. How: `'above' 'chase' 'ahead' 'side' 'right'`, a camera `{ from, look, fov }` (without `look` it turns after the falling piece), or `null`: as it would have done by itself |
 | `onTry(n)` `onPush()` `onStep(i, n, p)` `onPart(k)` `onLast()` | `onPart`: 0.25, 0.5, 0.75 of the way. `onLast`: the last one is down                                                                                                                                           |
 
 Gives back `{ n, tries, secs, whole }`. `whole: false`: it stopped short, because the last piece is missing.
 
 It works with **any row** that has `pts` (where the pieces stand, in the order they fall) and `run(onStep)`: the loft's `w.obj.domino` is one.
-`tall`, `lean(k)`, `wobble(i, k)` and `finish()` are used if it has them.
+`tall`, `lean(k)`, `wobble(i, k)`, `finish()` and `ride()` are used if it has them. `ride()` is a camera that knows the room (the loft has one): then
+`cuts` are only needed where you want something else. Without one the run looks for a view with nothing in front of it.
 
 **A row of your own**, for a floor, a table, a school corridor:
 
@@ -189,7 +190,7 @@ Gives back `{ right, early, late, saw, back, looked, secs }`. `saw`: he stood th
 
 ## Things that beep (`beeps.ts`)
 
-_Everything in 1986 beeps. A watch in a coat, a clock radio that is wrong by eleven minutes, a fire engine that drives in circles, a telephone,
+_Everything in 1986 beeps. A watch in a coat, a clock radio that has been wrong since the last power cut, a fire engine that drives in circles, a telephone,
 a smoke alarm that would like a new battery and has said so since spring. Each has its rhythm, its light and one way of its own to be made to stop.
 Every cry writes its word in the air, and a ring runs over the floor until it reaches somebody's ears._
 
