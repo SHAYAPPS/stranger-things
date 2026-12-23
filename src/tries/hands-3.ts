@@ -52,7 +52,7 @@ async function lantern(s: Dir) {
   const p = at[k];
   s.play(s.actor('wren', [p.x, p.z - 3.2], 0));
   swapLantern(w, k, keptLantern('try', { name: name || 'Calloway', sketch: 'bell' }), { side: Math.PI, light: 4 });
-  /* and the neighbours', each in its own hand */
+  /* and the neighbors', each in its own hand */
   const near = at.map((_, i) => i).filter((i) => i !== k && at[i].distanceTo(p) < 7);
   ['Aho', 'Pelto', 'Kivela', 'Dunn', 'Maki', 'Aho'].forEach((n, i) => {
     if (near[i] !== undefined)
@@ -185,17 +185,17 @@ async function penciltape(s: Dir) {
   gave('penciltape', r);
   await s.wait(1);
 }
-/** names on a wall. The list here is only for this sandbox: the true thirty-six belong to the scene. &hand=36: all by hand */
+/** names on a wall: the thirty-six, as in src/play/finds/thirtysix.ts (1963 has no name and gets a line). &hand=36: all by hand */
 async function scoresheet(s: Dir) {
   const list = [
-      'Elias Calloway,Walter Tunstall,Eino Koski,Impi Lindqvist,Carl Lindqvist,Hazel Doyle,Roy Tamminen,Joseph Beaudry,Aune Aalto',
-      'Peter Nowak,Lyle Hatch,Bernadette Roy,Somebody (yellow scarf),Orrin Teague,Saima Lahti,Ted Brandvold,Nils Ostberg,Clara Munn',
-      'Dale Purvis,Ilse Rautio,Dorothy Voss,Henry Cobb,Matti Salo,June Whitcomb,Albert Finch,Rosa Marchetti,Glen Aho,Edna Prewitt',
-      'Teodor Wojcik,Lois Haskell,Arvo Niemi,Pat Donnelly,Vernon Sykes,Linnea Maki,Danny Pruett,Wren Calloway',
+      'Elias Calloway,Walter Tunstall,Eino Koski,Mabel Trudeau,Harold Lindstrom,Elma Aalto,Irene Wojcik,Joseph Beaudry,George Nadeau',
+      'Betty Salo,Arvo Hautala,Ruth Ann Pell,,Francis Deschenes,Peggy Sundberg,Gus Perotti,Marvin Teague,Hazel Quist',
+      'Dale Kemppainen,Janet Moberg,Dorothy Voss,Vernon Stroud,Marlene Lutz,Leonard Maskey,Frances Oyama,Raymond Tull,Gloria Hedman',
+      'Pete Dombrowski,Marguerite Gagnon,Nancy Ojala,Earl Stubbs,Thomas Achterberg,Yvonne Carter,Linnea Maki,Danny Pruett,Wren Calloway',
     ]
       .join()
       .split(','),
-    mine = [0, 2, 7, 8, 20, 33, 34, 35],
+    mine = [0, 2, 7, 12, 20, 33, 34, 35],
     all = +(q.get('hand') ?? 8),
     names: Named[] = list.map((name, i) => ({ name, year: i === 35 ? 1951 : 1951 + i, hand: all > 8 || mine.includes(i) })),
     w = await s.level(() => {

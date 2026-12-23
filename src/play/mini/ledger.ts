@@ -784,7 +784,7 @@ export class Ledger extends Stage<Reckoned> {
         A.nz(d, t, 0.05, 0.16, { f: 700, q: 1.2 });
       });
       this.o.onWrong?.(it.t, l);
-      /* after the second time something small and gray comes to the lamp, and sits down on the right line. They do not lie */
+      /* after the second time something small and gray comes to the lamp, and sits down on the right line */
       if (it.wrong >= 2) this.callMoth(it);
       return;
     }

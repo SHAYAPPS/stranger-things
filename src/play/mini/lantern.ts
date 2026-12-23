@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, patch } from '../../gfx/materials';
 import { halo } from '../../gfx/fx';
+import { current } from '../../kit/current';
 import { A } from '../../core/audio';
 import { E, store } from '../../core/engine';
 import type { LightDef, World } from '../../core/world';
@@ -1271,41 +1272,36 @@ export class Lantern extends Stage<Painted> {
 const M1 = new THREE.Matrix4(),
   M2 = new THREE.Matrix4();
 const wrapC = (d: number) => (d > CW / 2 ? d - CW : d < -CW / 2 ? d + CW : d);
-/** what the table is covered with: last week's paper, as far as anybody can read it */
+/** what the table is covered with: Monday's paper, opened out. The front page is the town's own (src/kit/current.ts), the back of it is small print */
 let newsC: HTMLCanvasElement | null = null;
 function oldNews() {
   if (newsC) return newsC;
   const [c, g] = canvas(1024, 708),
     r = rng(1951);
-  g.drawImage(paper('#d9cfb4', 512, 354, { seed: 8, old: 0.8 }), 0, 0, 1024, 708);
-  g.fillStyle = '#2c2822';
-  g.textAlign = 'center';
-  g.font = '700 58px Caprasimo,Georgia,serif';
-  g.fillText('The Marrow Current', 512, 70);
-  g.fillRect(40, 92, 944, 3);
-  g.font = '700 34px Overpass,sans-serif';
-  g.textAlign = 'left';
-  g.fillText('LANTERNS UP FRIDAY, RAIN OR NO RAIN', 44, 140);
-  g.font = '700 22px Overpass,sans-serif';
-  g.fillText('Lake lowest since the gates', 700, 180);
-  g.fillText('Lost: one glove, left', 700, 462);
-  g.fillStyle = '#b7ab8e';
-  g.fillRect(360, 166, 310, 210);
-  g.fillStyle = '#8d8269';
-  for (let i = 0; i < 9; i++) {
-    g.beginPath();
-    g.arc(385 + i * 33, 230 + 22 * Math.sin(i * 0.9), 13, 0, TAU);
-    g.fill();
-  }
-  g.fillRect(360, 330, 310, 46);
+  g.fillStyle = '#dcd2b8';
+  g.fillRect(0, 0, 1024, 708);
+  g.save();
+  g.translate(512, 0);
+  current(g, 512, 708, 'mon');
+  g.restore();
   g.fillStyle = 'rgba(44,40,34,.62)';
   for (const [x, y, w, n] of [
-    [44, 170, 290, 34],
-    [360, 398, 310, 18],
-    [700, 200, 284, 14],
-    [700, 484, 284, 13],
+    [36, 34, 214, 43],
+    [272, 34, 206, 16],
+    [272, 474, 206, 14],
   ])
     for (let i = 0; i < n; i++) g.fillRect(x, y + i * 15, w * (i % 7 === 6 ? r.r(0.3, 0.8) : r.r(0.95, 1)), 4.5);
+  g.fillStyle = '#b7ab8e';
+  g.fillRect(272, 284, 206, 172);
+  g.fillStyle = '#8d8269';
+  g.fillRect(272, 402, 206, 54);
+  /* the fold */
+  const f = g.createLinearGradient(496, 0, 528, 0);
+  f.addColorStop(0, 'rgba(60,46,30,0)');
+  f.addColorStop(0.5, 'rgba(60,46,30,.34)');
+  f.addColorStop(1, 'rgba(60,46,30,0)');
+  g.fillStyle = f;
+  g.fillRect(496, 0, 32, 708);
   for (let i = 0; i < 26; i++) {
     g.fillStyle = r.pick(['#231b1e', '#b0341f', '#1d6c6c', '#d98a1c']);
     g.globalAlpha = r.r(0.5, 0.9);
