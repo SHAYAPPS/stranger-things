@@ -359,32 +359,49 @@ const hums = (c: Ctx): Talk =>
     async (t) => {
       const { s } = c,
         S = shop(s),
-        W = s.get('wally') as Actor | undefined;
-      await t.say(
-        ['wally', 'Tell her the left speaker in there hums.'],
-        ['me', "She's right there."],
-        ['wally', 'Say a customer said.'],
-        ['me', 'Am I a customer?', { after: 0.4 }],
-      );
+        W = (t.here('wally') || c.a) as Actor,
+        me = E.player.a!,
+        out = W.yaw + PI / 2,
+        /* `x` metres on along the front from him, `z` out into the street */
+        at = (x: number, z: number, y = 0) =>
+          V(W.pos.x + Math.sin(W.yaw) * x + Math.sin(out) * z, W.pos.y + y, W.pos.z + Math.cos(W.yaw) * x + Math.cos(out) * z),
+        put = (o: Actor | undefined, p: THREE.Vector3) => o?.put(p.x, p.y, p.z, Math.atan2(W.pos.x - p.x, W.pos.z - p.z)),
+        /* her face, from under the ladder on the side to which she looks down */
+        up = (on: number) => t.here('tina') && t.see(t.here('tina')!.headPos(), out + 1.2, { d: 1.5, h: -0.55, fov: 30, on, push: 0.05 });
+      /* on his free side: a ladder with somebody on it stands between nobody and nobody */
+      put(me, at(-0.15, 1.3));
+      put(t.here('june'), at(-0.85, 1.5));
+      t.see(at(0.25, 0, 1.8), out + 0.4, { d: 3.4, h: -0.4, fov: 44, on: 3, push: 0.05, dof: 0 });
+      await t.say(['wally', 'Tell her the left speaker in there hums.'], ['me', "She's right there."], ['wally', 'Say a customer said.']);
+      await t.hold('me', 0, { on: 1 });
+      await t.say(['me', 'Am I a customer?', { after: 0.4 }]);
       const k = await t.ask(['A customer says your speaker hums.', "Your dad's been standing there since nine."], 'Tell Tina');
       setFlag('pelto.said', k ? 'dad' : 'customer');
       if (!k) {
-        await t.say(
-          ['tina', 'Tell the customer I know it hums. He wired it.', { after: 0.5 }],
-          ['wally', 'I could look at it.'],
-          ['me', 'He could look at it.'],
-          ['tina', 'I *heard* him.', { after: 0.7 }],
-        );
+        up(1);
+        await t.say(['tina', 'Tell the customer I know it hums. He wired it.', { after: 0.5 }]);
+        await t.hold('wally', 0, { on: 1 });
+        await t.say(['wally', 'I could look at it.']);
+        await t.hold('me', 0, { on: 1 });
+        await t.say(['me', 'He could look at it.']);
+        up(1);
+        await t.say(['tina', 'I *heard* him.', { after: 0.7 }]);
         return;
       }
-      await t.hold('tina', 1.2);
-      await t.say(['tina', '...Has he eaten?'], ['me', "I've got nine pies."]);
+      up(1);
+      await s.wait(1.2);
+      await t.say(['tina', '...Has he eaten?']);
+      await t.hold('me', 0, { on: 1 });
+      await t.say(['me', "I've got nine pies."]);
       if (S.chair) S.chair(true);
       else chairOut(s);
       A.sfx('thud', { v: 0.35 });
       await s.wait(0.4);
-      await t.say(['tina', "Tell him that's a chair."], ['wally', "I can see it's a chair.", { to: t.or('tina'), after: 0.6 }]);
-      if (W) {
+      up(1);
+      await t.say(['tina', "Tell him that's a chair."]);
+      await t.hold('wally', 0, { on: 1 });
+      await t.say(['wally', "I can see it's a chair.", { to: t.or('tina'), after: 0.6 }]);
+      if (t.here('wally')) {
         const p = chairAt(s);
         W.put(p.x, p.y, p.z, PI);
         seat(W, 0.45);

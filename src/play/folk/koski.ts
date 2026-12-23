@@ -319,7 +319,8 @@ neighbours({
     tue: { at: [-3.4, -9.6], yaw: 0.2 },
     wed: { at: 'barber.chair1', or: [-6.7, 0.14, -4.75], do: 'sit' },
     fri: { at: 'cider.bench', or: [-47.5, 0.14, -18.5], do: 'sit' },
-    sat: { at: [-45.2, -6.3], yaw: Math.PI + 0.1 },
+    /* at the curb, between two parked cars, and from there one sees the bench */
+    sat: { at: [-49.2, -6.7], yaw: 2.95 },
     satdusk: { at: 'lanes.seat1', do: 'sit' },
     week: { at: 'cider.bench', or: [-47.08, 0.14, -18.5], do: 'sit' },
   },

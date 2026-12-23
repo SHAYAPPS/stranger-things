@@ -145,8 +145,8 @@ export interface Telling {
   /** `id` if they are here, otherwise 'me': for something somebody has to say */
   or(id: string): string;
   here(id: string): Actor | undefined;
-  /** nobody says anything: the camera stays on somebody's face */
-  hold(id: string, secs: number, how?: { e?: Parameters<Actor['expr']>[0]; d?: number; push?: number }): Promise<void>;
+  /** nobody says anything: the camera stays on somebody's face. `on`: also during the next `on` lines, whoever says them */
+  hold(id: string, secs: number, how?: { e?: Parameters<Actor['expr']>[0]; d?: number; push?: number; on?: number }): Promise<void>;
   /** something flat and small held out to the player: it fills the picture for the next `on` lines. Gives back how to put it away */
   held(draw: (b: Builder) => void, o?: { on?: number; d?: number; fov?: number; by?: string; thumb?: boolean }): () => void;
   /** look at a thing. `yaw`: the side it is seen from, 0 = from +z. The next line keeps this picture when `on`; a number: the next so many */
@@ -178,10 +178,20 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       beside(s, m, a, o, i);
       o.lookAt(a);
     }
+    /** on which side of the two of them there is room to step back far enough for both: 1, -1, or 0 between shelves */
+    const room = () => {
+      const p = a.headPos(),
+        d = m.headPos().sub(p).setY(0),
+        L = d.length() || 1,
+        c = p.clone().addScaledVector(d, 0.5);
+      d.divideScalar(L);
+      return [1, -1].find((k) => s.w.phys.ray(c, V(-d.x * 0.39 - d.z * k * 0.92, 0, -d.z * 0.39 + d.x * k * 0.92), 2.7, true) > 0.99 * L + 0.75) ?? 0;
+    };
     const shot = (w: Actor, to: Actor, n: number) => {
       /* the camera is put where they are going to look: they turn to whoever they mean before it is chosen */
       if (w !== to) w.lookAt(to);
-      if (!k && n > 2) s.two(a, m, { side: 1, d: 1.9, dur: 16, fov: 36 });
+      const side = !k && n > 2 ? room() : 0;
+      if (side) s.two(a, m, { side, d: 1.9, dur: 16, fov: 36 });
       else if (k % 3 === 2 || w === to) s.close(w, { ang: w === m ? -0.4 : 0.4, d: 1.05, dur: 16, push: 0.12 });
       else s.over(to, w, { dur: 16, d: 0.75 });
       k++;
@@ -217,10 +227,11 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         const w = here(id);
         if (!w) return;
         if (how.e) w.expr(how.e);
-        s.close(w, { ang: w === m ? -0.4 : 0.4, d: how.d ?? 1.05, dur: secs + 5, push: how.push ?? 0.14 });
+        s.close(w, { ang: w === m ? -0.4 : 0.4, d: how.d ?? 1.05, dur: secs + (how.on ? 12 : 5), push: how.push ?? 0.14 });
         k = Math.max(k, 1);
         last = '';
-        await s.wait(secs);
+        if (how.on) keepShot = how.on;
+        if (secs) await s.wait(secs);
       },
       held(draw, o = {}) {
         const by = (o.by && here(o.by)) || a,
