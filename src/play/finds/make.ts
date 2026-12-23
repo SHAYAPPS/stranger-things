@@ -10,7 +10,7 @@ import type { Find } from './finds';
 export type G = CanvasRenderingContext2D;
 export type Art = (g: G, w: number, h: number) => void;
 const files = import.meta.glob<Record<string, any>>(
-  ['../mini/h3-things.ts', '../mini/h3-hand.ts', '../mini/cards.ts', '../mini/exchange.ts', '../../kit/landmarks.ts'],
+  ['../mini/h3-things.ts', '../mini/h3-hand.ts', '../mini/cards.ts', '../mini/exchange.ts', '../../kit/landmarks.ts', '../../ui/desk.ts'],
   { eager: true },
 );
 const file = (n: string) => Object.entries(files).find(([k]) => k.endsWith('/' + n + '.ts'))?.[1];

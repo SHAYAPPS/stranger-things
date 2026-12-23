@@ -2,19 +2,24 @@
 // words (`where`), and the handbook has the table. A level that has none of these marks (an old one, or one that somebody is still building) hides nothing.
 import type { Dir } from '../../story/director';
 import { V } from '../../core/util';
+import { has } from '../state';
 import { drop, FINDS } from './finds';
-import { hidden, place, type Place } from './hide';
-type How = NonNullable<Parameters<typeof drop>[3]>;
+import { everywhere, place, under, type Place } from './hide';
+type How = NonNullable<Parameters<typeof drop>[3]> & {
+  /** it lies on whatever is there: `y` only says from how high to look down, and how deep at most (metres) */
+  rest?: boolean | number;
+};
 type Where = string | ((s: Dir) => Place | null | undefined);
 /** every place, for whoever wants to walk from one to the next (src/tries/secrets.ts) */
 export const LIES: { id: string; scene: string; at: Where; how: How }[] = [];
-const lies = (id: string, at: Where, how: How = {}, scene = FINDS_SCENE[id]) => LIES.push({ id, scene, at, how });
+export const lies = (id: string, at: Where, how: How = {}, scene: string | string[] = FINDS_SCENE[id]) =>
+  [scene].flat().forEach((x) => LIES.push({ id, scene: x, at, how }));
 import { thirtySix } from './thirtysix';
 const FINDS_SCENE: Record<string, string> = Object.fromEntries(thirtySix.map((l) => [l.id, l.scene]));
 /** on the ground */
 const low = (s: Dir, x: number, z: number, up = 0): Place => [x, s.w.phys.height(x, z) + up, z];
 /** only where the level is the new one: it has this mark */
-const if_ = (mark: string, f: (s: Dir) => Place | null | undefined) => (s: Dir) => (s.w.marks[mark] ? f(s) : null);
+export const if_ = (mark: string, f: (s: Dir) => Place | null | undefined) => (s: Dir) => (s.w.marks[mark] ? f(s) : null);
 /** in front of a house of the drowned street (`w.obj.homes`): x along its front from the door, up from its floor, and out from the wall */
 const home = (i: number, x: number, up: number, out: number) => (s: Dir) => {
   const h = s.w.obj.homes?.[i];
@@ -30,13 +35,12 @@ lies('keep-1967', (s) => (s.w.obj.phonebook ? [s.w.obj.phonebook.x + 0.03, s.w.o
   tilt: 0.05,
   label: 'Pull it out',
 });
-/* on the spike with the receipts, down in the garage */
+/* on the spike with the receipts, on the desk down in the garage */
 lies(
   'keep-1972',
-  if_('window', (s) => (s.w.marks.ladder ? [3.72, 0.846, spike(s), 0.5] : null)),
-  { tilt: -1.5, label: 'Look through the receipts' },
+  if_('desk', () => [3.72, 1.1, -3.76, 0.5]),
+  { rest: true, tilt: -1.5, label: 'Look through the receipts' },
 );
-const spike = (s: Dir) => (s.w.obj.spike?.z as number | undefined) ?? -2.38;
 lies(
   'keep-1955',
   if_('ramp', (s) => low(s, 7.05, -19.62)),
@@ -60,7 +64,7 @@ lies(
 // ---------------------------------------------------------------- Tuesday
 lies(
   'keep-1958',
-  if_('volunteers', (s) => low(s, 3.9, -2.4)),
+  if_('vol4', (s) => low(s, -25.42, 3.28)),
   { yaw: 0.4 },
 );
 lies(
@@ -70,8 +74,8 @@ lies(
 );
 lies(
   'keep-1969',
-  if_('tv', () => [-1.17, 0.36, 3.9, -2.262 + Math.PI]),
-  { tilt: 0.02, label: 'Look behind the television' },
+  if_('tv', () => [-1.08, 0.46, 3.386, 2.448]),
+  { tilt: 0.02, r: 1.6, label: 'Look behind the television' },
 );
 // ---------------------------------------------------------------- Wednesday
 lies('keep-1982', (s) => place(s, 'spot1'), { yaw: 0.6 });
@@ -157,7 +161,7 @@ lies('keep-1975', (s) => place(s, 'keep21'), {});
 lies('keep-1980', (s) => place(s, 'keep19'), { tilt: -1.5 });
 lies(
   'keep-1981',
-  if_('keep12', (s) => (s.w.obj.signP ? [s.w.obj.signP.x - 0.95, 1.3, s.w.obj.signP.z - 0.09, Math.PI - 0.25] : null)),
+  if_('keep12', (s) => (s.w.obj.signP ? [s.w.obj.signP.x - 0.92, s.w.obj.signP.y - 0.78, s.w.obj.signP.z - 0.222, Math.PI - 0.25] : null)),
   { tilt: 0 },
 );
 lies(
@@ -166,10 +170,15 @@ lies(
   { yaw: 0.8 },
 );
 
-for (const l of LIES)
-  hidden(l.scene, (s) => {
-    if (!FINDS.has(l.id)) return;
-    const p = place(s, typeof l.at === 'string' ? l.at : [], typeof l.at === 'string' ? null : l.at(s));
-    if (p)
-      drop(s, l.id, [p[0], p[1], p[2]], { yaw: p[3] ?? 0, ...l.how, ...(l.how.yaw !== undefined && p[3] !== undefined ? { yaw: l.how.yaw } : 0) });
-  });
+/** put down what lies in this scene. Called when it opens, by everything that is listed above and in the other files of this folder */
+export function lay(s: Dir) {
+  for (const l of LIES) {
+    if (l.scene !== s.id || !FINDS.has(l.id) || has(l.id) || s.fast) continue;
+    const p = place(s, typeof l.at === 'string' ? l.at : [], typeof l.at === 'string' ? null : l.at(s)),
+      { rest, ...how } = l.how;
+    if (!p) continue;
+    const y = rest ? (under(s.w, p[0], p[2], p[1], rest === true ? 0.6 : rest) ?? p[1]) : p[1];
+    drop(s, l.id, [p[0], y, p[2]], { yaw: p[3] ?? 0, ...how });
+  }
+}
+everywhere(lay);

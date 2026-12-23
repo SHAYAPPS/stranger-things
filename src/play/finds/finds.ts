@@ -218,6 +218,8 @@ export function drop(
   g.rotation.set(o.tilt ?? (sheet(f) ? -Math.PI / 2 : 0), o.yaw ?? 0, 0, 'YXZ');
   if (o.scale) g.scale.setScalar(o.scale);
   g.position.copy(p);
+  /* what a Builder has made does not notice by itself that it has been moved */
+  g.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(g);
   g.position.y += p.y - b.min.y + 0.004;
   w.scene.add(g);

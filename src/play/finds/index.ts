@@ -8,3 +8,5 @@ import './placed';
 import './remember';
 import './lamps';
 import './loon';
+import './tapes';
+import './cards';
