@@ -9,6 +9,7 @@ import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
+import type { SayO } from '../core/sound';
 export class Cancel extends Error {}
 export class Fail extends Error {}
 export interface Want {
@@ -171,6 +172,10 @@ export class Dir {
       }),
     );
   }
+  /** wait for the next bar line of the music, so that a cut, a lamp or a bell lands on it. `max` seconds at most, and no time at all in a scene that is being skipped */
+  beat(max = 2.5): Promise<void> {
+    return this.wait(this.fast ? 0 : A.beat(max));
+  }
   // ---- world
   /** swap in a level. dispose the last one */
   async level(make: () => World): Promise<World> {
@@ -279,7 +284,7 @@ export class Dir {
   async say(
     id: string,
     text: string,
-    o: {
+    o: Pick<SayO, 'borrowed' | 'dev' | 'shout' | 'breathless' | 'aside'> & {
       e?: Expr;
       g?: string;
       to?: Actor | THREE.Vector3;
@@ -304,7 +309,7 @@ export class Dir {
     this.lineDone?.();
     const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
     ui.sub(o.name ?? v.n, v.c, text);
-    A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad });
+    A.say(v.p, text, d, { ...o, who: id, pace: (v as any).pace, pos: a && !E.cine ? () => a.headPos() : undefined });
     if (a) {
       a.an.talk = 1;
       this.talkers.add(a);
