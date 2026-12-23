@@ -1,7 +1,8 @@
 // June's shoebox, the camera and the prints, by themselves (docs/handbook/shoebox.md). Nothing in here is written to the saved game.
 //   ?try=shoebox&n=3      the box with n things in it: 0, 3, 12, 100. What the game has comes first; the rest is made up, and only here
 //        &at=<find id>    what is taken out first     &pics=4 &who=6   so many pictures and people     &fresh=1  nothing has been looked at yet
-//   ?try=camera           the viewfinder, with company     &who=june,toby  &level=town:dusk  &at=x,z,yaw
+//        &town=1          real pictures of the town (slow: it is built for them). Otherwise painted ones
+//   ?try=camera           the viewfinder, with company     &who=june,ray  &level=town:dusk  &at=x,z,yaw
 //   ?try=print            a print that develops in your hand
 import type { Dir } from '../story/director';
 import { progress } from '../story/director';
@@ -106,30 +107,98 @@ async function fill(s: Dir, n: number) {
   progress.done = n >= 50;
   progress.seen = n < 4 ? [] : ['beat-the-lamps', 'three-plates', 'toast'];
   progress.ep = Math.max(1, Math.min(8, Math.round(n / 12)));
-  /* pictures: the town as it stands, from a few places */
   const pics = num('pics', n < 3 ? 0 : n < 50 ? 3 : 24);
   if (!pics) return;
+  const CAP = ['Harbor Street, Monday', 'The pier, Monday', 'Main Street, Wednesday night'],
+    shots = q.has('town') ? await snaps(s) : [0, 1, 2, 3, 4].map(evening);
+  album.length = 0;
+  for (let i = 0; i < pics; i++) await own(shots[i % shots.length], i < 3 ? CAP[i] : i % 4 ? `Number ${i + 1}` : '');
+}
+/** the town as it stands, from three places. It takes its time: the whole town is built for it */
+async function snaps(s: Dir) {
   await s.level(() => LEVELS.town('dusk'));
   await s.wait(0.2);
   E.draw = true;
   const cam = E.cam.clone(),
-    SEEN: [number[], number[], string][] = [
-      [[-6, 1.7, -14], [14, 2.6, -9], 'Harbor Street, Monday'],
-      [[0, 1.2, -4], [2, 2.2, 14], 'The pier, Monday'],
-      [[22, 3.4, -16], [-8, 2, -10], 'Main Street, Wednesday night'],
-    ],
-    shots: HTMLCanvasElement[] = [];
+    out: HTMLCanvasElement[] = [];
   cam.aspect = 4 / 3;
-  for (const [p, l] of SEEN.slice(0, pics)) {
+  for (const [p, l] of [
+    [
+      [-6, 1.7, -14],
+      [14, 2.6, -9],
+    ],
+    [
+      [0, 1.2, -4],
+      [2, 2.2, 14],
+    ],
+    [
+      [22, 3.4, -16],
+      [-8, 2, -10],
+    ],
+  ]) {
+    // prettier-ignore
     cam.position.set(p[0], p[1], p[2]);
     cam.lookAt(l[0], l[1], l[2]);
     cam.updateProjectionMatrix();
     const c = await expose(640, 480, { cam, keep: true });
-    if (c) shots.push(c);
+    if (c) out.push(c);
   }
-  if (!shots.length) shots.push(canvas(640, 480)[0]);
-  album.length = 0;
-  for (let i = 0; i < pics; i++) await own(shots[i % shots.length], i < 3 ? SEEN[i][2] : i % 4 ? `Number ${i + 1}` : '');
+  return out.length ? out : [evening(0)];
+}
+/** an evening by the lake, painted: a picture that is there at once */
+function evening(i: number) {
+  const [c, g] = canvas(640, 480),
+    R = rng(i + 5),
+    sky = g.createLinearGradient(0, 0, 0, 300),
+    H = [262, 236, 290, 220, 250][i % 5];
+  sky.addColorStop(0, `hsl(${H},45%,16%)`);
+  sky.addColorStop(0.65, `hsl(${H + 60},48%,42%)`);
+  sky.addColorStop(1, 'hsl(26,82%,62%)');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 640, 300);
+  const sea = g.createLinearGradient(0, 300, 0, 480);
+  sea.addColorStop(0, 'hsl(22,60%,46%)');
+  sea.addColorStop(0.3, `hsl(${H + 40},36%,26%)`);
+  sea.addColorStop(1, `hsl(${H},40%,10%)`);
+  g.fillStyle = sea;
+  g.fillRect(0, 300, 640, 180);
+  g.fillStyle = `hsl(${H},34%,12%)`;
+  g.beginPath();
+  g.moveTo(0, 302);
+  for (let x = 0; x <= 640; x += 8) g.lineTo(x, 296 - R() * 10 - 26 * Math.max(0, Math.sin(x * 0.006 + i * 1.7)));
+  g.lineTo(640, 302);
+  g.fill();
+  for (let k = 0; k < 70; k++) {
+    g.fillStyle = `hsla(30,90%,70%,${0.04 + R() * 0.2})`;
+    g.fillRect(R() * 640, 304 + R() * R() * 170, 8 + R() * 60, 1.5);
+  }
+  /* a lamp, and somebody small under it */
+  const x = 130 + ((i * 173) % 390),
+    shine = g.createRadialGradient(x, 150, 4, x, 150, 210);
+  shine.addColorStop(0, 'rgba(255,214,140,.95)');
+  shine.addColorStop(0.08, 'rgba(255,190,110,.5)');
+  shine.addColorStop(1, 'rgba(255,170,90,0)');
+  g.fillStyle = 'hsl(250,30%,8%)';
+  g.fillRect(0, 420, 640, 60);
+  g.fillRect(x - 3, 150, 6, 280);
+  g.fillRect(x - 16, 140, 32, 7);
+  const who = (px: number, h: number, coat: string) => {
+    g.fillStyle = coat;
+    g.beginPath();
+    g.ellipse(px, 424 - h * 0.42, h * 0.17, h * 0.3, 0, 0, 7);
+    g.fill();
+    g.fillRect(px - h * 0.11, 424 - h * 0.25, h * 0.09, h * 0.25);
+    g.fillRect(px + h * 0.02, 424 - h * 0.25, h * 0.09, h * 0.25);
+    g.fillStyle = '#2a1c1c';
+    g.beginPath();
+    g.arc(px, 424 - h * 0.86, h * 0.13, 0, 7);
+    g.fill();
+  };
+  who(x + 46, 128, '#7a2f2a');
+  if (i % 2 === 0) who(x + 96, 100, '#2f4a6a');
+  g.fillStyle = shine;
+  g.fillRect(0, 0, 640, 480);
+  return c;
 }
 /** what a hand on the keys would do, for the test player: every corner, every button, and out again */
 const press = (code: string) =>
@@ -160,12 +229,13 @@ async function shoebox(s: Dir) {
 }
 async function camera(s: Dir) {
   dry();
-  const [l, v] = (q.get('level') || 'town:dusk').split(':');
+  const [l, v] = (q.get('level') || 'house:evening').split(':'),
+    home = l === 'house';
   await s.level(() => LEVELS[l](v));
-  s.id = 'beat-the-lamps';
-  const [x, z, yaw] = (q.get('at') || '-8,-12,1.6').split(',').map(Number);
-  (q.get('who') || 'june,toby').split(',').forEach((id, i) => {
-    const a = s.actor(id, i ? [x + 1.5 * i, z + 0.5 * i] : [x, z], i ? yaw + 2.7 : yaw);
+  s.id = home ? 'three-plates' : 'beat-the-lamps';
+  const [x, z, yaw] = (q.get('at') || (home ? '-1.15,-1.2,-1.9' : '-8,-12,1.6')).split(',').map(Number);
+  (q.get('who') || (home ? 'june,ray' : 'june,toby')).split(',').forEach((id, i) => {
+    const a = s.actor(id, i ? [x + (home ? -1.1 : 1.5) * i, z + 0.5 * i] : [x, z], i ? yaw + (home ? 2.4 : 2.7) : yaw);
     if (!i) s.play(a);
   });
   E.player.cy = num('cy', yaw + 0.7);
@@ -187,8 +257,9 @@ async function camera(s: Dir) {
 }
 async function print(s: Dir) {
   dry();
-  await s.level(() => LEVELS.town('dusk'));
-  s.play(s.actor('june', [-8, -12], 1.6));
+  await s.level(() => LEVELS.house('evening'));
+  s.play(s.actor('june', [-1.15, -1.2], -1.9));
+  s.actor('ray', [-2.2, -0.7], 0.5);
   await s.fadeIn(0.05);
   await s.wait(0.3);
   const { Print } = await import('../ui/print');
@@ -197,7 +268,7 @@ async function print(s: Dir) {
   if (!c) throw new Error('nothing to print');
   const p = new Print(c, {
     w: Math.min(innerWidth - 40, 780, (innerHeight - 40) * 1.3),
-    cap: 'Main Street, Monday',
+    cap: 'Three plates, Monday',
     date: 'OCT 86',
     seed: 12,
     edit: () => {},

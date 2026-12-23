@@ -575,7 +575,12 @@ function printed(g: G) {
     g.restore();
   }
   (g as any).letterSpacing = '0px';
-  /* the frame, and what a diner has to say */
+  /* the frame makes room for what a diner has to say */
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, w, h);
+  g.rect(184, 0, 632, 60);
+  g.clip('evenodd');
   g.lineWidth = 2;
   g.strokeStyle = TEALI;
   g.beginPath();
@@ -586,8 +591,7 @@ function printed(g: G) {
   g.beginPath();
   g.roundRect(20.4, 19.6, w - 40, h - 40, 10);
   g.stroke();
-  g.fillStyle = '#f1e8d2';
-  g.fillRect(172, 8, 656, 26);
+  g.restore();
   g.textAlign = 'center';
   g.font = '33px Caprasimo, serif';
   g.fillStyle = 'rgba(181,72,42,.35)';
@@ -639,10 +643,14 @@ export function drawMap(g: G, k: number, o: MapO) {
   g.clip();
   g.drawImage(c, 0, 0, w, h);
   g.restore();
-  const taken: number[][] = [
-    [160, 10, 840, 72],
-    [30, 26, 240, 110],
-  ];
+  const road = onMat(0, 40)[1],
+    main = onMat(0, -12)[1],
+    taken: number[][] = [
+      [160, 10, 840, 72],
+      [30, 26, 240, 110],
+      [20, road - 9, w - 20, road + 9],
+      [200, main - 11, 850, main + 11],
+    ];
   const there = PLACES.filter(o.been);
   for (const p of there) {
     const f = foot(p);
@@ -653,7 +661,7 @@ export function drawMap(g: G, k: number, o: MapO) {
     taken.push(
       p.look === 'pier'
         ? [f.x - 8, f.y - 16, f.x + 22, f.y + 60]
-        : [f.x - f.w / 2, f.y - f.h * 0.8, f.x + f.w / 2, f.y + (p.look === 'under' ? 16 : 1)],
+        : [f.x - f.w / 2, f.y - f.h * 0.8, f.x + f.w / 2, f.y + (p.look === 'under' ? 16 : p.look === 'dam' ? 11 : 1)],
     );
   }
   for (const l of o.lamps || []) {

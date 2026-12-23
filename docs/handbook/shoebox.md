@@ -2,17 +2,17 @@
 
 Where what you found is kept, looked at and shown to somebody. Try it: `?try=shoebox&n=12` (0, 3, 12, 100 things), `?try=camera`, `?try=print`.
 
-| File | What it is |
-|---|---|
-| `src/ui/shoebox.ts` | June's shoebox. `openShoebox({ at? })` |
-| `src/ui/over.ts` | A sheet over everything, with the keys to itself. The box and the camera are two of them |
+| File                       | What it is                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/ui/shoebox.ts`        | June's shoebox. `openShoebox({ at? })`                                                            |
+| `src/ui/over.ts`           | A sheet over everything, with the keys to itself. The box and the camera are two of them          |
 | `src/ui/desk.ts`, `map.ts` | What it is made of: wood, board, cloth, tin, cassettes, pencil; the place mat with the town on it |
-| `src/ui/hold.ts` | One small thing under a lamp, drawn by the game's own renderer: `thumb`, `bust`, `Hand` |
-| `src/ui/known.ts` | "People I know": who has a page, and what is on it |
-| `src/ui/print.ts` | A photograph as paper: drawing, developing, saving |
-| `src/play/album.ts` | The pictures themselves: taking, keeping, forgetting |
-| `src/play/camera.ts` | June's camera. `openCamera()`, or V |
-| `src/play/places.ts` | The town as a map: houses, who lives there, where you have been |
+| `src/ui/hold.ts`           | One small thing under a lamp, drawn by the game's own renderer: `thumb`, `bust`, `Hand`           |
+| `src/ui/known.ts`          | "People I know": who has a page, and what is on it                                                |
+| `src/ui/print.ts`          | A photograph as paper: drawing, developing, saving                                                |
+| `src/play/album.ts`        | The pictures themselves: taking, keeping, forgetting                                              |
+| `src/play/camera.ts`       | June's camera. `openCamera()`, or V                                                               |
+| `src/play/places.ts`       | The town as a map: houses, who lives there, where you have been                                   |
 
 ## The box
 
@@ -26,16 +26,16 @@ It reads `season.found`, `season.fresh`, `album`, the people you have talked to 
 **A new thing needs no work here**: define a `Find` (`src/play/finds/finds.ts`), and it has its place. Tapes stand on edge, cards are in the tin,
 `keep` lies on the cloth by year, `loon` stands on the rim, `note` and `lamp` are papers. These fields make it better, and all can be left out:
 
-| Field | What the box does with it |
-|---|---|
-| `who, year, age, job` | "1954. Aune Lehto, 41, baker." and the order on the cloth |
-| `where` | "Found under the pier." Written so that it fits behind "Found" |
-| `hint` | What stands on the card while the thing is only an outline |
-| `tie: [who, line]` | The line stands beside the thing, and on that person's page, once you have talked to them |
-| `back` | The back of a card. Without one there is a plain one |
-| `song` | The tape plays it (`SONGS`), and its words run along the inlay |
+| Field                       | What the box does with it                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `who, year, age, job`       | "1954. Aune Lehto, 41, baker." and the order on the cloth                                 |
+| `where`                     | "Found under the pier." Written so that it fits behind "Found"                            |
+| `hint`                      | What stands on the card while the thing is only an outline                                |
+| `tie: [who, line]`          | The line stands beside the thing, and on that person's page, once you have talked to them |
+| `back`                      | The back of a card. Without one there is a plain one                                      |
+| `song`                      | The tape plays it (`SONGS`), and its words run along the inlay                            |
 | `rec: { len, words, play }` | A tape with a voice on it: `play` starts the sound and gives back something with `stop()` |
-| `at: [x, z]` | A lamp without moths: where it goes on the map. Otherwise `LAMP_STEPS` says it |
+| `at: [x, z]`                | A lamp without moths: where it goes on the map. Otherwise `LAMP_STEPS` says it            |
 
 Outlines of missing things are only drawn when there are three of that kind, and never for a later episode. Totals only when half is found.
 Every model is drawn **once**, 160 pixels wide; only the thing in the lid is drawn again, and the game behind it not at all. A model may cost
@@ -50,7 +50,7 @@ A new house: one line in `PLACES`, with the middle of its front in metres of the
 ## The album
 
 It takes pictures by itself: one to three a scene, in cutscenes, when the shot is calm, sharp and has a face in it. **24 at 640 x 480.** When it is
-full the quiet ones go first, then the oldest that nobody asked for; the player's own never go by themselves until there is nothing else.
+full, the ones it took by itself go first, then the oldest a scene has asked for (`take`). The player's own only go for another one of the player's own.
 
 ```ts
 import { take, from, named, own, expose } from '../play/album';
@@ -59,6 +59,8 @@ from(3); // pictures of episode three that are not the player's own, in order: f
 await own(canvas, 'Photo booth'); // one of the player's own, from any canvas
 await expose(1152, 864, { cam }); // the world as it stands, any size, any eye. Call it right after a picture was drawn
 ```
+
+Several tapes, one shelf: `openAlbum(1)` shows the pictures of the second tape and puts new ones there, `emptyAlbum(1)` throws them out. The first tape is 0. Do not keep a copy of `album` anywhere else: every picture lies in the storage by itself (`porchlight.album.<id>`), and the list only names them.
 
 It never fills the storage: 160 000 letters always stay free for the saved game, and when somebody else needs the room (`store.room`) pictures go.
 A picture that cannot be stored is `loose`: it is there until the game is closed, and says so.
@@ -70,7 +72,7 @@ edge. Not a white square with a broad lower edge: that one is somebody's tradema
 its `<img class="real">` is the finished file, 1248 x 960, so pressing it for a while or a right click saves it.
 
 **Saving** (`savePrint`) goes three ways, in this order: `claude.use('downloads')` in the published page, a link with `download` everywhere else, and always
-the real picture. *Whoever publishes the page has to declare the capability* (`capabilities: { downloads: true }`), or the first way is not there.
+the real picture. _Whoever publishes the page has to declare the capability_ (`capabilities: { downloads: true }`), or the first way is not there.
 Call it straight from the click. `declined` is an answer, not an error: it is never asked again by itself.
 
 ## The camera
