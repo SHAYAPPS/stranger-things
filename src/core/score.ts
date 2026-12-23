@@ -386,7 +386,7 @@ export class Score extends Sound {
     const s = c.createGain();
     s.gain.value = q.rev ?? 0.28;
     dl.connect(s);
-    s.connect(this.revIn);
+    s.connect(this.bus.musicRev);
     this.cue = { n: n!, g, next: t + 0.15, i: 0, f: q.f, b: q.b };
   }
   private playing: { s: Song; g: GainNode; next: number; i: number; again: boolean; end?: () => void }[] = [];
