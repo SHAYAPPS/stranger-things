@@ -119,7 +119,7 @@ export function falling(w: World, x: number, y: number, z: number, yaw: number, 
       fragmentShader: `varying vec2 vQ;varying vec3 vWP;uniform vec2 uS;uniform float uTime,uP;${NOISE}${FOG_PARS}
        void main(){vec2 p=vQ;float t=uTime;p.x+=.05*sin(p.y*2.+t*.7);
         float a=n2(vec2(p.x*7.,p.y*.9+t*5.2)),b=n2(vec2(p.x*17.+3.,p.y*1.7+t*7.4)),c=n2(vec2(p.x*38.,p.y*4.+t*9.)),d=n2(vec2(p.x*1.6+9.,p.y*.35+t*2.6));
-        float f=smoothstep(.42,.95,a*.5+b*.32+c*.18+d*.22);float up=1.-p.y/uS.y;
+        float f=smoothstep(.42,.95,a*.5+b*.32+c*.18+d*.22);float up=max(0.,1.-p.y/uS.y);
         vec3 q=mix(vec3(.015,.05,.06),vec3(.62,.86,.86),f*(.35+.75*up));q+=vec3(.10,.22,.22)*pow(up,2.);q+=vec3(.9,1.,.95)*pow(max(b*c,0.),6.)*2.*up;
         gl_FragColor=vec4(fogApply(q*uP*1.15,vWP),1.);}`,
     }),
@@ -165,9 +165,9 @@ export function portholes(w: World, l: number[][]) {
         'varying vec2 vQ;varying vec3 vC,vWP;void main(){vQ=uv;vC=color;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: `varying vec2 vQ;varying vec3 vC,vWP;uniform float uTime,uK[${l.length}];${FOG_PARS}
        void main(){vec2 p=vQ;float r=length(p);if(r>1.)discard;int i=int(vC.g+.5);float k=uK[i];float x=p.x/.62;vec3 c=vec3(.10,.045,.012)*(1.2-r);
-        if(abs(x)<1.){float a=asin(clamp(x,-1.,1.)),sh=.25+.75*pow(cos(a),.8);float g=.72+.12*sin(p.y*60.)*.5;c=vec3(.95,.62,.30)*sh*g;
-         float q=a-uTime*vC.r;q=mod(q+3.14159,6.28318)-3.14159;float w=.34-abs(p.y)*.0;float ar=step(abs(q),.17)*step(p.y,.22)*step(-.6,p.y)+step(.22,p.y)*step(abs(q),.42*(.62-p.y)/.40)*step(p.y,.62);c=mix(c,vec3(1.,.97,.86)*sh*1.25,clamp(ar,0.,1.));}
-        c*=.93+.07*sin(uTime*24.);c*=smoothstep(1.,.86,r)*1.5*k;gl_FragColor=vec4(fogApply(c+vec3(.01),vWP),1.);}`,
+        if(abs(x)<1.){float a=asin(clamp(x,-1.,1.)),sh=.25+.75*pow(max(cos(a),0.),.8);float g=.72+.06*sin(p.y*60.);c=vec3(.95,.62,.30)*sh*g;
+         float q=a-uTime*vC.r;q=mod(q+3.14159,6.28318)-3.14159;float ar=step(abs(q),.17)*step(p.y,.22)*step(-.6,p.y)+step(.22,p.y)*step(abs(q),.42*(.62-p.y)/.40)*step(p.y,.62);c=mix(c,vec3(1.,.97,.86)*sh*1.25,clamp(ar,0.,1.));}
+        c*=.93+.07*sin(uTime*24.);c*=(1.-smoothstep(.86,1.,r))*1.5*k;gl_FragColor=vec4(fogApply(c+vec3(.01),vWP),1.);}`,
     }),
     q = new Builder(),
     b = w.b;
