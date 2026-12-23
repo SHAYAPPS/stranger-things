@@ -15,7 +15,7 @@ export const CEIL = 26;
 const deepEnv = (o: any = {}): Env => ({
   deep: true,
   silt: 0.2,
-  bg: '#154650',
+  bg: '#1f606a',
   fog: { c: '#1f606a', sun: '#5cb8a6', d: 0.0205, k: 0.012, y: 0, max: 0.965 },
   sun: { c: '#c8f2e2', i: 2.1, dir: [0.16, 0.86, 0.42] },
   hemi: { s: '#7cc4be', g: '#33463e', i: 1.15 },
@@ -25,7 +25,7 @@ const deepEnv = (o: any = {}): Env => ({
   rim: '#3f9088',
   amb: 'deep',
   surface: 'silt',
-  post: { exposure: 1.12, bloom: 0.7, sat: 1.04, contrast: 1.06, shadow: '#5c868a', high: '#a09268', vig: 0.5, ca: 0.0014 },
+  post: { stock: 'lake', exposure: 1.12, bloom: 0.7, sat: 1.04, contrast: 1.06, shadow: '#5c868a', high: '#a09268', vig: 0.5, ca: 0.0014 },
   ...o,
 });
 export const ENV: Record<OldV, Env> = {
@@ -51,7 +51,7 @@ export const ENV: Record<OldV, Env> = {
     wet: 0,
     rim: '#9a6a50',
     amb: 'sundown',
-    post: { exposure: 1.04, bloom: 0.62, sat: 1.02, contrast: 1.04, shadow: '#8a86a0', high: '#ac8c64', vig: 0.42 },
+    post: { stock: 'old', exposure: 1.04, bloom: 0.62, sat: 1.02, contrast: 1.04, shadow: '#8a86a0', high: '#ac8c64', vig: 0.42 },
   },
   flood: {
     sky: { top: '#101a34', mid: '#22324c', low: '#3a4a5c', cloud: 1, cloudCol: '#1a2438', cloudLit: '#4a5c74', moon: [0.42, 0.5, 0.4], moonI: 1.1 },
@@ -63,13 +63,13 @@ export const ENV: Record<OldV, Env> = {
     wet: 0.85,
     rim: '#5a74a0',
     amb: 'flood',
-    post: { exposure: 1.5, bloom: 0.65, sat: 0.9, contrast: 1.04, shadow: '#6c7c98', high: '#90846e', vig: 0.5 },
+    post: { stock: 'old', exposure: 1.5, bloom: 0.65, sat: 0.9, contrast: 1.04, shadow: '#6c7c98', high: '#90846e', vig: 0.5 },
   },
   deep: deepEnv(),
   hour: deepEnv({
     amb: 'hour',
     silt: 0.12,
-    bg: '#3a5f70',
+    bg: '#4f8290',
     fog: { c: '#4f8290', sun: '#e8cf9a', d: 0.0135, k: 0.014, y: 0, max: 0.95 },
     sun: { c: '#fff0cf', i: 3.0, dir: [0.12, 0.62, 0.62] },
     hemi: { s: '#b4d2da', g: '#5c5648', i: 1.5 },
@@ -77,7 +77,7 @@ export const ENV: Record<OldV, Env> = {
     caus: '#8ab4a0',
     wind: 3.4,
     rim: '#b8b890',
-    post: { exposure: 1.1, bloom: 0.8, sat: 1.05, contrast: 1.05, shadow: '#6a8698', high: '#b89a68', vig: 0.44, ca: 0.0016 },
+    post: { stock: 'lake', exposure: 1.1, bloom: 0.8, sat: 1.05, contrast: 1.05, shadow: '#6a8698', high: '#b89a68', vig: 0.44, ca: 0.0016 },
   }),
 };
 const NET = /* glsl */ `
