@@ -12,7 +12,7 @@
 // The list from the bag is a find: `dunn-list`.
 import { advance, fav, flag, has, keep, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
-import { define, FINDS, ofKind, show } from '../finds';
+import { define, ofKind } from '../finds';
 import { LOCALS, plain, VOICE } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { V } from '../../core/util';
@@ -64,9 +64,6 @@ define({
   },
 });
 
-const list = async (t: Telling) => {
-  if (!has('dunn-list')) await show(t.s, FINDS.get('dunn-list')!, true);
-};
 // ---------- Posy
 const crack = async (t: Telling) => {
   const kid = t.or('toby');
@@ -114,7 +111,7 @@ const wave = async (t: Telling) => {
   await t.lines(['dez', '...Can we do the other side of the street?', { to: 'me' }], ['posy', 'It *bends*, though.', { after: 0.6 }]);
   /* whoever looks gets the lamp of this episode, if somebody has hidden one */
   const f = ofKind('lamp').find((x) => x.ep === 3 && !has(x.id));
-  if (f) await show(s, f, true);
+  if (f) await t.find(f.id);
 };
 const past = async (t: Telling) => {
   await t.lines(
@@ -155,7 +152,7 @@ const bag = async (t: Telling) => {
       ['me', 'Hand cream.', { after: 0.7 }],
       ['me', "...And there's a list."],
     );
-    await list(t);
+    await t.find('dunn-list');
     await t.lines(['dez', "Clear. That's what your dad always...", { to: 'me' }], ['me', 'I know.', { to: 'dez', after: 0.6 }]);
     a.drop('R');
   }
@@ -197,7 +194,7 @@ const nights = async (t: Telling) => {
 };
 const kept = async (t: Telling) => {
   await t.lines(['dunn', 'You said one more day. That was Wednesday.', { to: 'june' }], ['june', "I'll take it now.", { after: 0.6 }]);
-  await list(t);
+  await t.find('dunn-list');
   await t.lines(['june', 'She was going to the *store*.', { to: 'me', after: 0.8 }]);
   setFlag('dunn.bag', 'given');
 };

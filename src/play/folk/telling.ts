@@ -6,7 +6,8 @@ import { E } from '../../core/engine';
 import { V } from '../../core/util';
 import type { Ctx, Day } from './who';
 import { minds, pick, type Line, type Says, type Talk } from '../talk';
-import { flag, setFlag } from '../state';
+import { flag, has, keep, setFlag } from '../state';
+import { FINDS, show } from '../finds';
 
 export type Who = 'june' | 'toby' | 'dez' | 'wren' | 'ada' | 'vic';
 /**
@@ -59,6 +60,8 @@ export interface Telling {
   both(x: string, y: string): void;
   /** a thing on somebody or beside them, close: what to look at and from where, in metres from between their feet (x to their left, y up, z in front) */
   detail(id: string, at: number[], from: number[], d?: number, fov?: number): Promise<void>;
+  /** something is handed over that goes into the shoebox: it is kept, and looked at. Nothing happens if they already have it */
+  find(id: string): Promise<void>;
   /** nobody speaks: the camera stays on somebody */
   hold(id: string, d: number, e?: Parameters<Actor['expr']>[0]): Promise<void>;
 }
@@ -146,6 +149,12 @@ export function scene(c: Ctx, f: (t: Telling) => Promise<void>, also: string[] =
         last = '';
         await s.wait(d);
       },
+      async find(id) {
+        const f = FINDS.get(id);
+        if (!f || has(id)) return;
+        keep(id);
+        await show(s, f, true);
+      },
       async hold(id, d, e) {
         const w = here(id);
         if (!w) return;
@@ -181,8 +190,18 @@ export const steps = (c: Ctx, ...l: [key: string, when: unknown, f: (t: Telling)
         async (t) => {
           await f(t);
           tell(c, key);
-          /* two people can have the same thing to tell (the sisters): whoever is standing by asks themselves again what is left */
-          for (const m of minds(c.s).all) if (m.a !== c.a) ((m.asked = false), (m.key = ''));
+          /* two people can have the same thing to tell (the sisters): then neither of them has it any more. The others think again about what is left */
+          for (const m of minds(c.s).all) {
+            if (m.a === c.a) continue;
+            const l = m.says.talks || [],
+              i = l.findIndex((f) => String(f) === 'talk ' + key);
+            if (i >= 0) {
+              m.says = { ...m.says, talks: l.filter((_, k) => k !== i) };
+              if (i < m.n) m.n--;
+            }
+            m.asked = false;
+            m.key = '';
+          }
         },
         also,
       ) as () => Promise<void>;
@@ -193,7 +212,7 @@ export const steps = (c: Ctx, ...l: [key: string, when: unknown, f: (t: Telling)
 type Pair = [who: string, text: string][];
 /**
  * Two people who are talking to each other, not to the player: heard once in a level, by whoever comes within `r` meters. No camera, no button.
- * It waits for a gap in the story, and nothing waits for it.
+ * It waits for a gap in the story, and nothing waits for it. If a conversation starts in the middle of it they stop, and begin again later.
  */
 export function overheard(c: Pick<Ctx, 's'>, key: string, what: Pair | (() => Pair), r = 4.5) {
   const { s } = c,
@@ -202,24 +221,37 @@ export function overheard(c: Pick<Ctx, 's'>, key: string, what: Pair | (() => Pa
   tell(c, key);
   const get = (id: string) => s.get(id) as Actor | undefined,
     pair = () => (typeof what === 'function' ? what() : what),
-    near = () => {
+    free = () => !E.cine && !s.modal,
+    near = (k = 1) => {
       const a = get(pair()[0][0]),
         P = E.player;
-      return !!a && !!P.a && !E.cine && !s.modal && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < r;
-    };
-  s.bg(
-    (async () => {
-      await s.until(() => s.w !== w || near());
+      return !!a && !!P.a && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < r * k;
+    },
+    /* from the first word to the last, or not at all */
+    heard = async () => {
       const l = pair();
       for (const [i, [id, text]] of l.entries()) {
         const a = get(id),
           b = get(l[i + 1]?.[0] ?? l[i - 1]?.[0]);
-        if (!a || s.w !== w) return;
+        if (!a || s.w !== w) return true;
+        if (!free() || !near(1.8)) return false;
         a.lookAt(b || null);
-        await s.say(id, text, { to: b, pri: 0 });
+        let said = false;
+        await s.say(id, text, { to: b, pri: 0, start: () => (said = true) });
+        if (!said) return false;
         await s.wait(0.3);
       }
-      for (const [id] of l) get(id)?.lookAt(null);
+      return true;
+    };
+  s.bg(
+    (async () => {
+      for (let done = false; !done && s.w === w;) {
+        await s.until(() => s.w !== w || (free() && near()));
+        if (s.w !== w) return;
+        done = await heard();
+        for (const [id] of pair()) get(id)?.lookAt(null);
+        if (!done) await s.wait(4);
+      }
     })(),
   );
 }

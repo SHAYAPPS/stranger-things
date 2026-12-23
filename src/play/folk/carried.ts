@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import type { Actor } from '../../actors/actor';
 import type { BoneName } from '../../actors/character';
 import type { World } from '../../core/world';
+import type { Dir } from '../../story/director';
+import { E } from '../../core/engine';
+import { V } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { PI, TAU, rng } from '../../core/util';
@@ -72,6 +75,34 @@ export function beside(w: World, a: Actor, x: number, z: number, draw: Draw, yaw
   g.position.set(X, y === undefined ? w.phys.ground(X, Z, a.pos.y + 0.4) : a.pos.y + y, Z);
   g.rotation.y = a.yaw + yaw;
   return g;
+}
+/**
+ * Two people hand in hand, by id, for as long as they stand or sit side by side: whoever turns to somebody else, or walks, lets go.
+ * `y`: how high their hands meet, in metres above the ground. Say it once, in `here`; the other one may come later.
+ */
+export function together(s: Dir, one: string, two: string, y = 0.62) {
+  const w = s.w,
+    side = (a: Actor, b: Actor) => ((b.pos.x - a.pos.x) * Math.cos(a.yaw) - (b.pos.z - a.pos.z) * Math.sin(a.yaw)) / (a.pos.distanceTo(b.pos) || 1),
+    P = V();
+  let on: [Actor, 'L' | 'R'][] = [];
+  const off = s.hook(() => {
+    if (s.w !== w) return off();
+    const a = s.get(one) as Actor | undefined,
+      b = s.get(two) as Actor | undefined,
+      p = a && b ? side(a, b) : 0,
+      q = a && b ? side(b, a) : 0,
+      still = (x: Actor) => !x.path.length && !x.follow && x !== E.player.a;
+    const hold = !!a && !!b && still(a) && still(b) && a.pos.distanceTo(b.pos) < 1.15 && Math.abs(p) > 0.55 && Math.abs(q) > 0.55;
+    if (hold && !on.length) {
+      on = [[a, p > 0 ? 'L' : 'R'], [b, q > 0 ? 'L' : 'R']]; // prettier-ignore
+      P.lerpVectors(a.pos, b.pos, 0.5);
+      P.y = Math.min(a.pos.y, b.pos.y) + y;
+      for (const [x, h] of on) x.an.reach[h] = P;
+    } else if (!hold && on.length) {
+      for (const [x, h] of on) if (x.an.reach[h] === P) delete x.an.reach[h];
+      on = [];
+    }
+  });
 }
 
 // ---------- paper
@@ -645,6 +676,21 @@ export const skipper =
       const a = (u - 0.5) * 2.1;
       return [Math.sin(a) * (0.098 + v * 0.012), -v * 0.004, (Math.cos(a) - 0.92) * 0.1 + v * 0.052 * Math.cos(a)];
     });
+    b.pop();
+  };
+
+/** the white hat of the Navy, on somebody's head. `tip`: how far it sits forward (+) or back (-) */
+export const whiteHat =
+  (h: number, tip = 0.1, roll = 0): Draw =>
+  (b) => {
+    b.push()
+      .t(0, 0.952 * h, 0.0)
+      .rx(tip)
+      .rz(roll);
+    b.use(mat('fabric'), '#f2efe6');
+    b.lathe(0, 0, 0, [[0.099, 0.0], [0.1, 0.03], [0.096, 0.058], [0.07, 0.078], [0.03, 0.085], [0.001, 0.086]], 22); // prettier-ignore
+    /* the brim, turned up all the way round */
+    b.lathe(0, 0, 0, [[0.1, -0.004], [0.112, 0.004], [0.119, 0.046], [0.116, 0.05], [0.108, 0.046], [0.1, 0.012]], 22); // prettier-ignore
     b.pop();
   };
 

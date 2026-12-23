@@ -12,9 +12,9 @@
 // pie.helmi, pie.lempi   true   Toby has both of them, and the leaf is the same leaf
 // aho.wren        true        Wren has told them what they used to talk about
 // The reward is a find: `aho-card`.
-import { advance, fav, flag, has, setFlag } from '../state';
+import { advance, fav, flag, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
-import { define, FINDS, show } from '../finds';
+import { define } from '../finds';
 import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { F, fit } from '../../kit/signs';
@@ -227,7 +227,7 @@ const week = async (t: Telling) => {
       ['lempi', "It's been on this whole time.", { to: 'helmi', after: 0.8 }],
     );
   await t.lines(['lempi', "Here. We won't be needing these.", { g: 'offer' }]);
-  if (!has('aho-card')) await show(t.s, FINDS.get('aho-card')!, true);
+  await t.find('aho-card');
   setFlag('aho.card');
 };
 

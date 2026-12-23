@@ -9,10 +9,10 @@
 // brandt.toby     0 | 1 | 2   what Toby said to the page: do we owe you eighty dollars | I won't tell | what does that sign say
 // brandt.wren     true        Wren has told him about the lamp in the tower that was on no meter
 // The page itself is a find: `brandt-page`.
-import { advance, fav, flag, has, setFlag } from '../state';
+import { advance, fav, flag, setFlag } from '../state';
 import type { Actor } from '../../actors/actor';
 import { neighbours, LIGHTS } from './who';
-import { define, FINDS, show } from '../finds';
+import { define } from '../finds';
 import { workJacket, plain, shirt } from '../../actors/cast';
 import { F, fit } from '../../kit/signs';
 import { asker, steps, type Telling } from './telling';
@@ -164,7 +164,7 @@ const sat = async (t: Telling) => {
     );
   await t.lines(['brandt', "Here. That page is full. I'd only throw it out.", { g: 'offer' }]);
   advance('brandt', 3);
-  if (!has('brandt-page')) await show(t.s, FINDS.get('brandt-page')!, true);
+  await t.find('brandt-page');
 };
 const sat2 = async (t: Telling) => {
   await t.lines(
