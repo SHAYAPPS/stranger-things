@@ -180,7 +180,7 @@ export function peltier(w: World, l: Lot, v: When) {
       surf: 'wood',
       exposure: 1.1,
       floor: mat('parquet'),
-      floorCol: '#c89a6a',
+      floorCol: '#d8ae80',
       wallIn: mat('stripes'),
       wallCol: '#a8a27c',
       ceilCol: '#e4dcc4',
@@ -238,13 +238,14 @@ export function peltier(w: World, l: Lot, v: When) {
           ...o,
         });
       /** something round that lies on its back until you hang it up */
-      const drum = (x: number, y: number, z: number, r: number, d: number, seg = 18) =>
-        b
-          .push()
+      const drum = (x: number, y: number, z: number, r: number, d: number, seg = 18) => {
+        b.push()
           .t(x, y, z)
-          .rx(PI / 2)
-          .cyl(0, 0, 0, r, r, d, seg)
-          .pop();
+          .rx(PI / 2);
+        /* what is thick enough to be a case has a back, too */
+        d > 0.012 ? rod(b, 0, 0, 0, r, r, d, seg) : b.cyl(0, 0, 0, r, r, d, seg);
+        b.pop();
+      };
       const rim = (x: number, y: number, z: number, r: number, t: number, d: number, seg = 22) =>
         b
           .push()
@@ -650,7 +651,7 @@ export function peltier(w: World, l: Lot, v: When) {
       // ---------- the room
       function room() {
         /* dark boards up to the hip, a rail, and paper that was green in 1952 */
-        b.use(mat('panel'), '#b09078');
+        b.use(mat('panel'), '#e0c4a8');
         b.box(-3.735, 0, -4.7, 0.02, 1.08, 9.2);
         b.box(3.735, 0, -4.7, 0.02, 1.08, 9.2);
         b.box(0, 0, BACK + 0.012, 7.5, 1.08, 0.02);
@@ -1521,7 +1522,10 @@ export function peltier(w: World, l: Lot, v: When) {
           ['number', px - 0.24, CZ + 0.08, 0.13],
         ] as [string, number, number, number][]) {
           b.push().t(x, TOP, z).rx(-0.35);
-          art.pic(b, n, 0, (W * art.cells[n].h) / art.cells[n].w / 2, 0, W);
+          const h = (W * art.cells[n].h) / art.cells[n].w;
+          b.use(M.dull(), '#d8ccb0');
+          b.box(0, 0, -0.004, W, h, 0.005);
+          art.pic(b, n, 0, h / 2, 0, W);
           b.pop();
         }
         /* a glass and a teaspoon. "At the tone it is" */
@@ -1586,8 +1590,8 @@ export function peltier(w: World, l: Lot, v: When) {
         b.use(M.wood(), EBONY);
         b.box(0, 0, 0, 0.2, 0.015, 0.1);
         b.push().rx(-0.12);
+        b.box(0, 0.012, 0.0065, 0.21, 0.27, 0.009);
         art.pic(b, 'strap', 0, 0.14, 0.012, 0.2);
-        b.box(0, 0.012, 0, 0.21, 0.27, 0.008);
         b.pop();
         b.pop();
       }
@@ -1827,6 +1831,9 @@ export function peltier(w: World, l: Lot, v: When) {
         b.push()
           .t(x + 0.06, 0.6, z + 0.198)
           .rx(-0.1);
+        const h = (0.25 * art.cells.depot.h) / art.cells.depot.w;
+        b.use(M.dull(), '#c8b890');
+        b.box(0, -h / 2, -0.003, 0.25, h, 0.004);
         art.pic(b, 'depot', 0, 0, 0, 0.25);
         b.pop();
       }
@@ -1906,8 +1913,19 @@ export function peltier(w: World, l: Lot, v: When) {
         here(-3.725, 2.28, -1.18, PI / 2, () => round('station', 0.24, { c: '#2c2a28', sec: true, off: 0 }));
         /* an umbrella stand: two umbrellas that were left while somebody waited */
         b.use(M.brass(), '#a8803c');
-        b.cyl(3.45, 0.012, -4.35, 0.1, 0.115, 0.42, 14, { cap: false });
-        b.cyl(3.45, 0.02, -4.35, 0.098, 0.098, 0.004, 14);
+        b.lathe(
+          3.45,
+          0.012,
+          -4.35,
+          [
+            [0.1, 0],
+            [0.115, 0.42],
+            [0.11, 0.42],
+            [0.095, 0.01],
+            [0.001, 0.01],
+          ],
+          16,
+        );
         for (const [q, c] of [
           [1, '#1c1c20'],
           [-1, '#5a2a30'],
@@ -2035,9 +2053,9 @@ export function peltier(w: World, l: Lot, v: When) {
         b.col('#e8b858');
         b.push()
           .t(0, -0.9, -0.014)
-          .rx(PI / 2)
-          .cyl(0, 0, 0, 0.125, 0.125, 0.026, 18)
-          .pop();
+          .rx(PI / 2);
+        rod(b, 0, 0, 0, 0.125, 0.125, 0.026, 18);
+        b.pop();
         b.col('#f4d080');
         b.push()
           .t(0, -0.9, 0.011)
@@ -2198,7 +2216,7 @@ export function peltier(w: World, l: Lot, v: When) {
       ],
       28,
     );
-    b.cyl(0, -0.012, 0, r * 0.16, r * 0.16, 0.04, 12);
+    rod(b, 0, -0.012, 0, r * 0.16, r * 0.16, 0.04, 12);
     b.pop();
     for (let i = 0; i < 5; i++)
       b.push()
@@ -2213,9 +2231,9 @@ export function peltier(w: World, l: Lot, v: When) {
     b.use(M.chrome(), '#a8a8a0');
     b.push()
       .t(0, 0, -0.13)
-      .rx(PI / 2)
-      .cyl(0, 0, 0, 0.008, 0.008, 0.27, 7)
-      .pop();
+      .rx(PI / 2);
+    rod(b, 0, 0, 0, 0.008, 0.008, 0.27, 7);
+    b.pop();
   };
   const WX = -0.95,
     WZ = -2.65,
