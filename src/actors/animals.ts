@@ -332,7 +332,11 @@ class Quad<K extends string> extends Animal {
   /** hold yourself like this from now on. `now`: at once, behind a fade */
   be(p: K, now = false) {
     this.now = p;
-    if (now) for (const k in this.v) this.v[k] = k === p ? 1 : 0;
+    if (now) {
+      for (const k in this.v) this.v[k] = k === p ? 1 : 0;
+      /* and drawn like that before anybody has moved a muscle */
+      this.pose(0);
+    }
     return this;
   }
   /** a bit further towards the pose they want: fills this.m */
@@ -756,7 +760,7 @@ export class Cat extends Quad<CatPose> {
   }
   protected pose(dt: number) {
     const go = clamp(this.speed / 0.4);
-    if (go > 0.2 && this.now !== 'stand') this.now = 'stand';
+    if (go > 0.2 && this.path.length) this.now = 'stand';
     const m = this.blend(dt, this.now === 'stretch' ? 4.5 : 3.4),
       C = this.v.curl,
       O = this.v.loaf,
@@ -1100,7 +1104,7 @@ export class Hound extends Quad<HoundPose> {
   }
   protected pose(dt: number) {
     const go = clamp(this.speed / 0.7);
-    if (go > 0.15) this.now = 'stand';
+    if (go > 0.15 && (this.path.length || this.follow)) this.now = 'stand';
     const m = this.blend(dt, 3),
       D = this.v.lie,
       S = this.v.sit,
