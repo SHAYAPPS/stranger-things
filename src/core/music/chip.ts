@@ -51,12 +51,14 @@ export class Machine implements Tune {
   /** nothing is written beyond this moment */
   private edge = Infinity;
   private last = 69;
+  private o: TuneOptions;
   constructor(
     private H: Host,
     readonly id: string,
-    private o: TuneOptions,
+    how: TuneOptions,
   ) {
-    const S = (this.S = SONGS[id]);
+    const S = (this.S = SONGS[id]),
+      o = (this.o = { ...how });
     this.k = S.chip!;
     this.bar_ = S.beats * 4;
     let t = 0;
@@ -72,11 +74,14 @@ export class Machine implements Tune {
     this.v = o.v ?? 0.8;
     this.next = H.now() + 0.05 + (o.late ?? 0);
     if (typeof o.from === 'number') this.i = Math.round(o.from * 4) % this.total;
-    const c = H.c;
-    if (!c) {
-      this.g = null as unknown as GainNode;
-      return;
-    }
+    this.g = null as unknown as GainNode;
+    this.plug();
+  }
+  /** four channels and some dust. Without sound the machine only counts */
+  private plug() {
+    const { H, S, o } = this,
+      c = H.c;
+    if (!c) return;
     const b = (this.box = box(c, o.medium ?? S.medium ?? 'cabinet', !o.p)),
       w = H.place({ p: o.p, ref: o.ref ?? 1.6, rev: o.rev ?? b.rev });
     this.g = w.g;
@@ -111,6 +116,12 @@ export class Machine implements Tune {
       kick: make(osc('sine')),
       dust: make(dust, hp),
     };
+  }
+  come(jump: number) {
+    this.next += jump;
+    this.quiet += jump;
+    this.edge += jump;
+    if (this.on) this.plug();
   }
   /** one note of one channel: it starts at once and gets a little softer */
   private hit(c: Channel, t: number, m: number, d: number, v: number, hold = 0.55, glide = 0) {
@@ -314,6 +325,7 @@ export interface Eight {
   vol(v: number, t?: number): Eight;
   stop(t?: number): void;
   tick(now: number): void;
+  come(jump: number): void;
   near(x: number, y: number, z: number): number;
   readonly on: boolean;
 }
@@ -373,6 +385,10 @@ export class Chorus implements Eight {
   }
   tick(now: number) {
     for (const m of this.m) m?.tick(now);
+  }
+  come(jump: number) {
+    this.t0 += jump;
+    for (const m of this.m) m?.come(jump);
   }
   near(x: number, y: number, z: number) {
     return this.on

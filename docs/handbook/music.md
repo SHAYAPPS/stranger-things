@@ -196,6 +196,8 @@ p.record(radios, where);                        // the needle goes down: everybo
 p.line(); p.bar(); p.vol(0.5); p.stop(2);       // the refrain is 30 s long and goes round
 ```
 
+`A.load('porches')` a scene earlier has all eleven voices ready; otherwise the first light may wait a few seconds for its music.
+
 ## The arcade
 
 `A.song('mothrun', { p })` plays the machine: `mothrun` Moth Run, `loonlake` Loon Dive, `nightmail` Rural Route, `sawmill` Saw Mill, `rustbelt` Rust Belt, `muskie` Muskie Patrol, `deepshaft` Copper Cage, `starpike` Star Pike. They go round until stopped.
@@ -383,3 +385,29 @@ Copy the one that is nearest and change it. What makes it fit:
 - `b.turn` (the how-manieth time a section comes round) and `b.r()` (a die that always falls the same way) are there so that the second verse is not the first one again.
 - `ONLY=name node tests/music.mjs cues` tells you the level. Under dialogue it should be −26 to −30 LUFS (`v` moves all of it, `seats` one player), and it must not lose more than 8 dB on a phone: a tune that only a bass plays is not there at all.
 - The phrase A E D B may be heard in it. It does not come home.
+
+## How it works, for whoever has to repair it
+
+```
+score:  note > chair (how loud, left or right) > layer of danger > tape wobble > fader > steps back for a song > bus.music > steps back for speech > out
+                                      \ > hall of the chair ------------------------------------------------------> bus.musicRev > the same > reverb > out
+song:   recording of a part > box it comes out of > volume > place in the world -----------------------------> bus.music (and a little to the reverb)
+```
+
+- **The score.** Every instrument is recorded once, a few notes of it, in the background (`bank.ts`). A note in a cue is then one recording and one volume, however rich it sounds. `Stage` in `cue.ts` writes one bar after the other, two and a half seconds ahead, so that a level can be built
+  without a hole in the music. When the plan changes, everything that hangs there after the change is taken down again. Notes that belong to a layer of danger are decided only a third of a second before they sound.
+- **A song** is played once, part by part, into recordings (`band.ts`), a few bars at a time so that no picture waits for it, and kept as long as there is room (seven minutes of music). A machine in the arcade is not recorded: four channels, written a fifth of a second ahead, because it has to react to the game.
+- **Before the first key or click** a browser gives no sound at all. The score remembers what was wanted; songs, radios and machines keep time, and with the first key they can be heard, at the place they have got to.
+- **In tests** (`?bot=1`) that is how it stays: a song has its words, its length and its end, on the clock of the game, so a scene may wait for them. Only the score knows no bars then: `A.beat()`, `A.finish()`, `A.hit()` return 0, `A.five()` 2.5.
+- **In a hidden tab** everything stands still, and goes on where it was.
+- `mute`, the pause menu, silences effects and voices. Music goes on.
+- Bells outside the score are tuned to it: `bell` is the A at 220 Hz (times `r`; the church uses 0.5), `deepbell` the A at 55 Hz, `chime` the A at 880 Hz.
+
+## Tests
+
+- `node tests/music.mjs [cues,danger,titles,songs,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some, `PAR=2` uses two pages at once. It complains if something is silent, too loud to talk over, gone on a phone
+  (more than 8 dB lost without the bass), late, if danger does not grow, if a hit in the titles is more than 50 ms off, or if one of the rules on this page is broken.
+- `?try=listen` puts everything on buttons, `?try=radio` is a street with a radio on five porches, `?try=porches` the end of episode eight in small.
+- In the console: `__g.A.music('deep')`, `__g.A.tension = 0.7`, `__g.A.hit('wrong')`, `__g.A.playing`.
+
+<!-- prettier-ignore-end -->

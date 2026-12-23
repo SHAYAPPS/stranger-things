@@ -19,8 +19,8 @@ async function page() {
     G.E.ff = 0;
     G.E.draw = false;
     G.E.paused = true;
-    /** a sound system of its own on an offline recording; at(t) sets its clock */
-    window.make = (sec, rate = 32000) => {
+    /** a sound system of its own on an offline recording; at(t) sets its clock. `before(X)` happens while there is no sound yet */
+    window.make = (sec, rate = 32000, before = () => {}) => {
       const c = new OfflineAudioContext(2, Math.round(rate * sec), rate);
       let now = 0;
       Object.defineProperty(c, 'state', { value: 'running', configurable: true });
@@ -29,6 +29,7 @@ async function page() {
         return c;
       };
       const X = new G.A.constructor();
+      before(X);
       X.unlock();
       window.AudioContext = Real;
       return {
@@ -123,7 +124,7 @@ async function page() {
     window.play = async (sec, f, each = () => {}, o = {}) => {
       const keep = G.settings.music;
       if (o.music !== undefined) G.settings.music = o.music;
-      const m = window.make(sec);
+      const m = window.make(sec, undefined, o.before);
       const r = f(m.X, m.c);
       let ms = 0;
       for (let t = 0; t < sec; t += 0.05) {
@@ -415,6 +416,62 @@ if (what.includes('rules'))
           },
         );
         say('until() finds the last word of a line', Math.abs(at - 11.3) < 0.3 && line.includes('late'), `${at.toFixed(2)} s, "${line}"`);
+      }
+      // without sound, in tests and before the first key, music keeps time
+      {
+        const X = new A.constructor(),
+          cam = window.__g.E.cam,
+          run = (sec, each = () => {}) => {
+            for (let i = 0; i < sec * 20; i++) (X.frame(0.05, cam, false), each());
+          },
+          lines = new Set();
+        let over = 0;
+        const t = X.song('linnea', { form: 'C', end: () => over++ }),
+          r = X.radio([new V(2, 0, 0)], { list: 'thursday' }),
+          o = X.opening(true),
+          wait = t.until('it’s late', -1);
+        run(12, () => lines.add(t.line()));
+        const mid = [t.pos(), o.t()];
+        run(24, () => lines.add(t.line()));
+        say(
+          'without sound a song has its words and its end, the radio its programme, the opening its pictures',
+          over === 1 &&
+            !t.on &&
+            lines.size > 4 &&
+            Math.abs(wait - 4) < 0.5 &&
+            Math.abs(mid[0] - 12) < 0.2 &&
+            Math.abs(mid[1] - 12) < 0.2 &&
+            o.done &&
+            r.pos() > 35 &&
+            r.now().who + r.now().song,
+          `${lines.size} lines, "late" after ${wait.toFixed(1)} s, at 12 s: ${mid.map((x) => x.toFixed(2)).join(' and ')}; on the air: ${JSON.stringify(r.now())}`,
+        );
+      }
+      {
+        let r;
+        const cam = window.__g.E.cam,
+          at = [],
+          early = await window.play(
+            8,
+            () => r,
+            (_, t, r) => Math.abs(t - 4) < 0.02 && at.push(r.pos()),
+            { before: (X) => ((r = X.song('smelt')), Array.from({ length: 100 }, () => X.frame(0.05, cam, false))) },
+          ),
+          with_ = await window.play(8, (X) => X.song('smelt', { sync: -4.92 })),
+          a = window.onsets(early.b).filter((x) => x > 1),
+          b = window.onsets(with_.b),
+          same = a.filter((x) => b.some((y) => Math.abs(x - y) < 0.021)).length / Math.max(1, a.length);
+        say(
+          'what was put on before the first key comes on at the place it has got to',
+          a.length > 8 && same > 0.8 && Math.abs(at[0] - 8.92) < 0.1,
+          `${a.length} notes, ${Math.round(same * 100)} % in their place, at 4 s: ${at[0]?.toFixed(2)}`,
+        );
+      }
+      {
+        const m = window.make(1),
+          o = m.X.opening();
+        for (let i = 0; i < 100; i++) m.X.frame(0.05, window.__g.E.cam, false);
+        say('a sound device that never starts does not hold up the titles', o.t() > 3 && o.t() < 3.6, o.t().toFixed(2));
       }
       // the machines in the arcade
       {

@@ -6,7 +6,7 @@ import { CUES } from './music/cues';
 import { PLACES } from './music/places';
 import { Recorded, load, type Host, type Tune, type TuneOptions } from './music/player';
 import { PORCH, Refrain, type Porches } from './music/porches';
-import { Broadcast, type Radio, type RadioOptions, type Studio } from './music/radio';
+import { Broadcast, keepTime, type Radio, type RadioOptions, type Studio } from './music/radio';
 import { HITS, OPENING, OPENING_SHORT, TITLES, remembered, type HitName, type TitleHit } from './music/titles';
 import { chord } from './music/theory';
 import { Sound } from './sound';
@@ -61,7 +61,13 @@ export class Score extends Sound implements Studio {
   private old: Stage[] = [];
   private record: { n: string; t: Tune } | null = null;
   private waiting: { n: string; o: MusicOptions } | null = null;
-  private tunes: { on: boolean; tick(now: number, ear: THREE.Vector3): void; near(x: number, y: number, z: number): number; bar?(): number }[] = [];
+  private tunes: {
+    on: boolean;
+    tick(now: number, ear: THREE.Vector3): void;
+    come(jump: number): void;
+    near(x: number, y: number, z: number): number;
+    bar?(): number;
+  }[] = [];
   /** the last cue with a tune: 'previously' remembers it */
   private last = 'sad';
   private side: { dry: GainNode; wet: GainNode; now: number } | null = null;
@@ -74,15 +80,37 @@ export class Score extends Sound implements Studio {
   private hole = 0;
   private aloud = true;
   private seed = 0;
+  /** seconds of play. The clock of the music as long as there is no sound: before the first key, and in tests */
+  private still = 0;
+  /** by how much the clock jumped when the sound came on */
+  private jump = 0;
   constructor() {
     super();
     /* the orchestra tunes up while somebody reads the title. Test players and single scenes only fetch what they use */
     if (!/[?&](bot|lab|view|try)=/.test(location.search)) setTimeout(() => this.warm(), 1200);
+    /* nobody is looking, the game stands still: so does the clock of the music, and everything goes on where it was. (A song hangs ready half a minute ahead) */
+    document.addEventListener('visibilitychange', () => void (document.hidden ? this.c?.suspend() : this.c?.resume())?.catch(() => {}));
+  }
+  /** the first key. What has been playing without a sound can be heard from here on, at the place it has got to */
+  override unlock() {
+    const deaf = !this.c,
+      was = this.now(),
+      l = [...this.tunes];
+    super.unlock();
+    if (!deaf || !this.c) return;
+    this.jump = this.now() - was;
+    keepTime(this.jump);
+    for (const t of l) t.come(this.jump);
+  }
+  override frame(dt: number, cam: THREE.Camera, deep: boolean) {
+    super.frame(dt, cam, deep);
+    this.still += dt;
+    if (!this.c) this.sing(this.still, this.ear.copy(cam.position));
   }
   // ---- for the players in music/
-  /** the clock of everything musical, in seconds */
+  /** the clock of everything musical, in seconds. It jumps once, when the sound comes on */
   now() {
-    return this.c ? this.c.currentTime : performance.now() / 1000;
+    return this.c ? this.c.currentTime : this.still;
   }
   place(o: { p?: THREE.Vector3; ref?: number; rev?: number }) {
     const c = this.c!,
@@ -312,7 +340,7 @@ export class Score extends Sound implements Studio {
   }
   /** the porches of episode eight: people fall in one after the other on Linnea's refrain, then the record itself */
   porches(late = 0.1): Porches {
-    void this.load('porches');
+    if (this.c) void this.load('porches');
     return this.play(new Refrain(this, 'linnea', 'C', late));
   }
   /** eight machines at these places, silent until they are woken, all on one clock */
@@ -326,21 +354,28 @@ export class Score extends Sound implements Studio {
       at = (w: TitleHit['what']) => hits.find((h) => h.what === w)!.t,
       len = at('end'),
       self = this,
-      asked = this.now();
+      /* the first bell on the clock of the music, without the jump it makes when the sound comes on; and on the clock of the game, in case the other one stands still: no pictures without a loudspeaker would be a poor joke */
+      age = () => this.now() - this.jump;
     let t0 = Infinity,
+      g0 = Infinity,
       black = false;
+    const bell = (late: number) => {
+        t0 = age() + late;
+        g0 = this.still + late;
+      },
+      t = () => (t0 < Infinity ? Math.max(age() - t0, this.still - g0 - 1.5) : -1);
     if (this.c) {
-      this.leave(asked + 0.02, 0.3);
+      this.leave(this.now() + 0.02, 0.3);
       const names = Object.keys(TITLES.opening.seats),
         n = short ? 'short' : 'opening',
         mine = (this.waiting = { n, o: {} }),
         go = () => {
           if (t0 < Infinity) return;
-          t0 = this.now() + 0.1;
+          bell(0.1);
           /* somebody has asked for other music in the meantime: then the pictures are silent */
           if (this.waiting !== mine) return;
           this.waiting = null;
-          this.start(n, TITLES[n], t0, {});
+          this.start(n, TITLES[n], this.now() + 0.1, {});
         };
       if (ready(names)) go();
       else {
@@ -348,17 +383,17 @@ export class Score extends Sound implements Studio {
         /* nobody waits for an orchestra for more than four seconds: then the pictures start, and it comes in when it is there */
         setTimeout(go, 4000);
       }
-    } else t0 = asked + 0.1;
+    } else bell(0.1);
     return {
       hits,
       len,
-      t: () => (t0 < Infinity ? self.now() - t0 : -1),
+      t,
       skip() {
-        const now = self.now();
-        if (black || now - t0 > at('fourth')) return Math.max(0, at('name') - (now - t0));
+        if (black || t() > at('fourth')) return Math.max(0, at('name') - t());
         black = true;
-        t0 = now + 0.05 - at('fourth');
+        bell(0.05 - at('fourth'));
         if (self.c) {
+          const now = self.now();
           self.waiting = null;
           self.leave(now + 0.02, 0.15);
           self.start('skip', TITLES.skip, now + 0.05, {});
@@ -366,7 +401,7 @@ export class Score extends Sound implements Studio {
         return 0.05 + at('name') - at('fourth');
       },
       get done() {
-        return self.now() - t0 >= len;
+        return t() >= len;
       },
     };
   }
@@ -450,12 +485,7 @@ export class Score extends Sound implements Studio {
     // ---- songs, and how near the nearest is
     const L = c.listener,
       e = L.positionX ? this.ear.set(L.positionX.value, L.positionY.value, L.positionZ.value) : this.ear;
-    let near = 0;
-    for (const t of this.tunes) {
-      t.tick(now, e);
-      if (t.on) near = Math.max(near, t.near(e.x, e.y, e.z));
-    }
-    if (this.tunes.some((t) => !t.on)) this.tunes = this.tunes.filter((t) => t.on);
+    const near = this.sing(now, e);
     if (this.record && !this.record.t.on) this.record = null;
     // ---- the score
     if (this.side) {
@@ -478,4 +508,14 @@ export class Score extends Sound implements Studio {
     }
   }
   private swept = 0;
+  /** all songs, radios and machines, one step. How near the nearest is, 0..1 */
+  private sing(now: number, ear: THREE.Vector3) {
+    let near = 0;
+    for (const t of this.tunes) {
+      t.tick(now, ear);
+      if (t.on) near = Math.max(near, t.near(ear.x, ear.y, ear.z));
+    }
+    if (this.tunes.some((t) => !t.on)) this.tunes = this.tunes.filter((t) => t.on);
+    return near;
+  }
 }

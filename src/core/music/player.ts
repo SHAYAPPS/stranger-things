@@ -64,6 +64,8 @@ export interface Tune extends Loop {
   at(p: THREE.Vector3): Tune;
   /** for the player: called every frame */
   tick(now: number): void;
+  /** for the player: the sound has just been switched on, and the clock has jumped by so many seconds. Until then a tune only keeps time */
+  come(jump: number): void;
   /** how loud it is where you stand, 0..1 */
   near(x: number, y: number, z: number): number;
 }
@@ -146,12 +148,14 @@ export class Recorded implements Tune {
   private from = 0;
   private first: number;
   private v: number;
+  private o: TuneOptions;
   constructor(
     private H: Host,
     readonly id: string,
-    private o: TuneOptions,
+    how: TuneOptions,
   ) {
-    const S = (this.S = SONGS[id]);
+    const S = (this.S = SONGS[id]),
+      o = (this.o = { ...how });
     let f = (o.form ?? S.form).split(' '),
       a = 0;
     if (typeof o.from === 'string') {
@@ -178,18 +182,36 @@ export class Recorded implements Tune {
     this.v = o.v ?? 0.8;
     this.m.r = o.rate ?? 1;
     this.first = H.now() + 0.03 + (o.late ?? 0);
-    /* the part that is needed first is pressed first */
     this.slots = f.map(() => null as unknown as Slot);
-    if (H.c) {
-      const medium = o.medium ?? (o.small ? 'speaker' : (S.medium ?? 'air')),
-        b = (this.box = box(H.c, medium, !o.p));
-      const w = H.place({ p: o.p, ref: o.ref, rev: o.rev ?? b.rev });
-      this.g = w.g;
-      this.pan = w.pan;
-      this.g.gain.setTargetAtTime(this.v * (S.gain ?? 1), Math.max(H.now(), this.first), (o.fade ?? 0.03) / 3);
-      b.out.connect(this.g);
-      for (let k = 0; k < f.length; k++) this.slots[(this.i + k) % f.length] = want(id, f[(this.i + k) % f.length], o.by, k < 1);
-    } else this.g = null as unknown as GainNode;
+    this.g = null as unknown as GainNode;
+    this.plug();
+  }
+  /** a box, a place in the world, and the parts from the shelf. Without sound there is nothing to fetch: the song keeps time, has its words and its end, and nobody hears it */
+  private plug() {
+    const { H, S, o, form: f } = this;
+    if (!H.c) return;
+    const b = (this.box = box(H.c, o.medium ?? (o.small ? 'speaker' : (S.medium ?? 'air')), !o.p)),
+      w = H.place({ p: o.p, ref: o.ref, rev: o.rev ?? b.rev });
+    this.g = w.g;
+    this.pan = w.pan;
+    this.g.gain.setTargetAtTime(this.v * (S.gain ?? 1), Math.max(H.now(), this.first), (o.fade ?? 0.03) / 3);
+    b.out.connect(this.g);
+    /* the part that is needed first is pressed first */
+    for (let k = 0; k < f.length; k++) this.slots[(this.i + k) % f.length] = want(this.id, f[(this.i + k) % f.length], o.by, k < 1);
+  }
+  come(jump: number) {
+    this.first += jump;
+    this.m.t += jump;
+    if (this.o.sync !== undefined) this.o.sync += jump;
+    if (!this.on) return;
+    if (this.going) {
+      /* it comes in where it has got to */
+      this.i = this.index();
+      this.from = this.pos();
+      this.first = this.H.now();
+      this.going = false;
+    }
+    this.plug();
   }
   private posAt(t: number) {
     return this.going ? this.m.p + (t - this.m.t) * this.m.r : this.from;

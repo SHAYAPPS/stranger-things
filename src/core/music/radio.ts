@@ -77,6 +77,7 @@ export interface Radio extends Loop {
   /** other radios: when the player has moved to another part of town */
   points(p: THREE.Vector3[]): Radio;
   tick(now: number, ear: THREE.Vector3): void;
+  come(jump: number): void;
   near(x: number, y: number, z: number): number;
 }
 /** the radio's way to speak without making the score step back */
@@ -86,6 +87,8 @@ export interface Studio extends Host {
 const GAP = 0.6,
   /** the station's clock: every list goes on where it is, whether somebody listens or not */
   started = new Map<string, number>();
+/** the clock has jumped (the sound was switched on): the station goes on where it was */
+export const keepTime = (jump: number) => started.forEach((t, id) => started.set(id, t + jump));
 const talking = (s: string) => Math.min(7.2, Math.max(1.5, 0.95 + s.length * 0.056));
 type Entry = { from: number; to: number; song?: Item; talk?: [string, string, number?] };
 export class Broadcast implements Radio {
@@ -126,16 +129,19 @@ export class Broadcast implements Radio {
       this.t0 = started.get(id)!;
     }
     this.v = o.v ?? 0.6;
-    const c = H.c;
-    this.inner = { c, now: () => H.now(), place: () => ({ g: c!.createGain() }) };
-    if (!c) {
-      this.g = null as unknown as GainNode;
-      return;
-    }
+    this.g = null as unknown as GainNode;
+    this.inner = { c: null, now: () => H.now(), place: () => ({ g: this.g }) };
+    this.plug();
+  }
+  /** one box for the station, and three places to hear it from. Without sound the programme still goes on */
+  private plug() {
+    const { H, o, at_ } = this,
+      c = (this.inner.c = H.c);
+    if (!c) return;
     const b = (this.box = box(c, o.medium ?? 'am'));
     this.g = c.createGain();
     this.g.gain.value = 0;
-    this.g.gain.setTargetAtTime(this.v, now, 0.1);
+    this.g.gain.setTargetAtTime(this.v, H.now(), 0.1);
     b.out.connect(this.g);
     this.inner.place = () => {
       const g = c.createGain();
@@ -223,6 +229,16 @@ export class Broadcast implements Radio {
       s.g.gain.setTargetAtTime(1, now + 0.02, 0.1);
       s.busy = now + 0.5;
     }
+  }
+  come(jump: number) {
+    this.t0 += jump;
+    this.looked = 0;
+    if (!this.on) return;
+    /* what is on is put on again, at the place it has got to */
+    this.tune?.stop();
+    this.tune = null;
+    this.k = -1;
+    this.plug();
   }
   near(x: number, y: number, z: number) {
     if (!this.on) return 0;

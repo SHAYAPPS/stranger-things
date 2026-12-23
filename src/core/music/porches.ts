@@ -31,6 +31,7 @@ export interface Porches {
   stop(t?: number): void;
   readonly on: boolean;
   tick(now: number): void;
+  come(jump: number): void;
   near(x: number, y: number, z: number): number;
 }
 export class Refrain implements Porches {
@@ -105,6 +106,10 @@ export class Refrain implements Porches {
   }
   tick(now: number) {
     for (const x of this.l) x.t.tick(now);
+  }
+  come(jump: number) {
+    this.t0 += jump;
+    for (const x of this.l) x.t.come(jump);
   }
   near(x: number, y: number, z: number) {
     return this.on ? this.l.reduce((a, q) => Math.max(a, q.t.near(x, y, z)), 0) : 0;
