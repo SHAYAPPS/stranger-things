@@ -1082,7 +1082,9 @@ class Shoebox {
       shell = D.sheet(w, hh, (g) => {
         if (!f.art) return D.cassette(g, w, hh, f.name, by, seed);
         /* somebody else has written on this one. The reels in its picture stand still, so they go, and ours are behind the hole */
+        g.save();
         f.art(g, w, hh);
+        g.restore();
         g.globalCompositeOperation = 'destination-out';
         g.beginPath();
         g.roundRect(wx * w, wy * hh, ww * w, wh * hh, (wh * hh) / 2);

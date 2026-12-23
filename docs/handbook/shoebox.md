@@ -33,16 +33,22 @@ It reads `season.found`, `season.fresh`, `album`, the people you have talked to 
 **A new thing needs no work here**: define a `Find` (`src/play/finds/finds.ts`), and it has its place. Tapes stand on edge, cards are in the tin,
 `keep` lies on the cloth by year, `loon` stands on the rim, `note` and `lamp` are papers. These fields make it better, and all can be left out:
 
-| Field                       | What the box does with it                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| `who, year, age, job`       | "1954. Aune Lehto, 41, baker." and the order on the cloth                                 |
-| `where`                     | "Found under the pier." Written so that it fits behind "Found"                            |
-| `hint`                      | What stands on the card while the thing is only an outline                                |
-| `tie: [who, line]`          | The line stands beside the thing, and on that person's page, once you have talked to them |
-| `back`                      | The back of a card. Without one there is a plain one                                      |
-| `song`                      | The tape plays it (`SONGS`), and its words run along the inlay                            |
-| `rec: { len, words, play }` | A tape with a voice on it: `play` starts the sound and gives back something with `stop()` |
-| `at: [x, z]`                | A lamp without moths: where it goes on the map. Otherwise `LAMP_STEPS` says it            |
+| Field                       | What the box does with it                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `who, year, age, job`       | "1954. Aune Lehto, 41, baker." and the order on the cloth                                                           |
+| `where`                     | "Found under the pier." Written so that it fits behind "Found"                                                      |
+| `hint`                      | What stands on the card while the thing is only an outline                                                          |
+| `tie: [who, line]`          | The line stands beside the thing, and on that person's page, once you have talked to them                           |
+| `back`                      | The back of a card. Without one there is a plain one                                                                |
+| `art`                       | The front of something flat, any size. On a tape: the whole front, 1 to 0.637, as `cassette` in `desk.ts` paints it |
+| `grip`, `hear`              | How it is turned when it is taken out, and the sound it makes in the hand                                           |
+| `song`                      | The tape plays it (`SONGS`), and its words run along the inlay                                                      |
+| `rec: { len, words, play }` | A tape with a voice on it: `play` starts the sound and gives back something with `stop()`                           |
+| `at: [x, z]`                | A lamp without moths: where it goes on the map. Otherwise `LAMP_STEPS` says it                                      |
+
+`*A stressed word*` is stressed in every text, as in the subtitles. A long name on a tape is taken apart at its first full stop, comma or bracket
+("Dial by Dark. Vic talks over the start"): the name is written large, the remark small behind it. The hole in a cassette is cut by the box, so that the
+reels can turn behind it.
 
 Outlines of missing things are only drawn when there are three of that kind, and never for a later episode. Totals only when half is found.
 Every model is drawn **once**, 160 pixels wide; only the thing in the lid is drawn again, and the game behind it not at all. A model may cost

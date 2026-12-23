@@ -716,9 +716,10 @@ const wide = (g: G, t: string, px: number) => {
   g.font = `${px}px 'Permanent Marker', cursive`;
   return g.measureText(t).width;
 };
+const one = (g: G, t: string, px: number, w: number) => wide(g, t, px) * 0.8 < w || !t.includes(' ');
 /** a remark, squeezed in: one line, or two still smaller ones */
 function small(g: G, t: string, x: number, y: number, px: number, w: number, c: string) {
-  if (wide(g, t, px) * 0.8 < w || !t.includes(' ')) return marker(g, t, x, y, px, w, c);
+  if (one(g, t, px, w)) return marker(g, t, x, y, px, w, c);
   let i = -1;
   for (let k = t.indexOf(' '); k > 0; k = t.indexOf(' ', k + 1)) if (i < 0 || Math.abs(k - t.length / 2) < Math.abs(i - t.length / 2)) i = k;
   marker(g, t.slice(0, i), x, y - px * 0.42, px * 0.78, w, c);
@@ -854,9 +855,11 @@ export function cassette(g: G, w: number, h: number, t: string, by: string, seed
   g.fillRect(w * 0.075, h * 0.6, w * 0.85, h * 0.035);
   g.fillRect(w * 0.075, h * 0.65, w * 0.85, h * 0.06);
   g.restore();
+  /* above the window there is room for two lines, or for three if the remark is long and she has written it really small */
+  const [name, rest] = by || wide(g, t, h * 0.105) * 0.85 < w * 0.66 ? [t, ''] : parts(t),
+    three = rest && !one(g, rest, h * 0.066, w * 0.66);
   g.fillStyle = 'rgba(40,30,24,.3)';
-  g.fillRect(w * 0.2, h * 0.215, w * 0.68, 1);
-  g.fillRect(w * 0.2, h * 0.3, w * 0.68, 1);
+  for (const y of three ? [0.186, 0.244, 0.302] : [0.215, 0.3]) g.fillRect(w * 0.2, h * y, w * 0.68, 1);
   g.fillStyle = c;
   g.font = `${h * 0.15}px Caprasimo, serif`;
   g.textAlign = 'center';
@@ -864,11 +867,11 @@ export function cassette(g: G, w: number, h: number, t: string, by: string, seed
   g.fillText('A', w * 0.137, h * 0.19);
   g.textAlign = 'left';
   g.save();
-  g.translate(w * 0.205, h * 0.165);
+  g.translate(w * 0.205, h * (three ? 0.137 : 0.165));
   g.rotate(-0.008);
-  const [name, rest] = by || wide(g, t, h * 0.105) * 0.85 < w * 0.66 ? [t, ''] : parts(t);
-  marker(g, name, 0, 0, h * 0.105, w * 0.66);
-  if (rest) small(g, rest, 0, h * 0.104, h * 0.08, w * 0.66, INK);
+  marker(g, name, 0, 0, h * (three ? 0.092 : 0.105), w * 0.66);
+  if (three) small(g, rest, 0, h * 0.105, h * 0.066, w * 0.66, INK);
+  else if (rest) marker(g, rest, 0, h * 0.104, h * 0.08, w * 0.66);
   g.restore();
   if (by) {
     g.font = `400 ${h * 0.062}px 'Courier Prime', monospace`;
