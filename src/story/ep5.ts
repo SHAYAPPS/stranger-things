@@ -155,7 +155,7 @@ export const EP5: Episode = {
         s.play(wren);
         tag(june, wren, 1.7, 0.6);
         tag(dez, wren, 2.2, -0.6);
-        s.pov('wren', 'Eleven. Has been for some time.');
+        s.pov('wren', 'Twelve. Has been for some time.');
         await s.go('Walk out onto the ring', [-3.6, -5.6], 2.4);
         await s.cut(async () => {
           for (const a of [june, dez]) a.follow = null;
@@ -216,14 +216,14 @@ export const EP5: Episode = {
           s.close(wren, { ang: 0.35, d: 0.95, dur: 7 });
           wren.expr('happy');
           await W("That's my *school* bell!", { after: 0.3 });
-          await s.say('toby', '...and the Porcupines lost, and the *other* Porcupines lost, and this one\'s called "Song About a Frog"...', {
+          await s.say('toby', '...thirty-four, thirty-five, thirty-*four*. No. Hang on. I lost count. *One*...', {
             radio: true,
             name: 'The deep bell',
           });
           s.close(june, { ang: -0.35, d: 0.95, dur: 8 });
           june.expr('happy');
-          await s.say('june', "He's *singing* to it.", { sad: true, after: 0.5 });
-          await s.say('dez', "He's annoying it.", { e: 'smirk' });
+          await s.say('june', 'He never loses count.', { sad: true, after: 0.5 });
+          await s.say('dez', "He's making it start *over*.", { e: 'smirk' });
           keep();
           s.close(vale, { ang: 0.3, d: 1.0, dur: 9, push: 0.2 });
           vale.expr('worried');
