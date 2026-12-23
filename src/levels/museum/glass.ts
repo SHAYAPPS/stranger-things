@@ -184,16 +184,20 @@ export class Glass {
     this.big.visible = this.m.visible = false;
     r.shadowMap.autoUpdate = false;
     E.sky.mesh.position.copy(m.position);
-    r.setRenderTarget(this.rt);
-    r.clear();
-    r.render(this.w.scene, m);
-    r.setRenderTarget(old);
-    E.sky.mesh.position.copy(sky);
-    r.shadowMap.autoUpdate = sh;
-    this.big.visible = this.m.visible = true;
-    for (const o of hid) o.visible = true;
-    this.calls = r.info.render.calls - n0;
-    u.uM.value = this.rt.texture;
+    try {
+      r.setRenderTarget(this.rt);
+      r.clear();
+      r.render(this.w.scene, m);
+      this.calls = r.info.render.calls - n0;
+      u.uM.value = this.rt.texture;
+    } finally {
+      /* whatever happened: nothing in this room may stay hidden because of a mirror */
+      r.setRenderTarget(old);
+      E.sky.mesh.position.copy(sky);
+      r.shadowMap.autoUpdate = sh;
+      this.big.visible = this.m.visible = true;
+      for (const o of hid) o.visible = true;
+    }
   }
 }
 const box = new THREE.Box3(),
