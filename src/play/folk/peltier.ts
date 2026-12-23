@@ -300,6 +300,7 @@ neighbours(
       wed: { at: 'peltier.counter', or: [-24.2, -19.1], yaw: 0, do: 'tinker' },
       fri: { at: [54.2, -17.4], yaw: 0.5, do: 'watch' },
       sat: { at: [-22.6, -18.4], yaw: 0.2, do: 'watch' },
+      satdusk: { at: 'lanes.seat10', do: 'sit' },
       week: { at: 'peltier.door', or: [-25.4, -18.7], yaw: 0, do: 'watch' },
     },
     /* the glass he works with, pushed up on his forehead. He looks for it every morning */
@@ -366,6 +367,8 @@ neighbours(
             after: "Sunday. Two in the morning. I'll have the kettle on. For the hour.",
             again: 'Two in the morning.',
           };
+        case 'satdusk':
+          return { after: "Seven o'clock, the card said. I've got three watches on. Which seven?", again: 'Which seven?' };
         case 'week':
           return n >= 3
             ? { after: 'Ninety-three. One of them was right already.', again: 'It took no time at all.' }
@@ -405,7 +408,8 @@ neighbours(
     },
     c: '#b8d0c8',
     p: 0.76,
-    days: { week: { at: 'peltier.ladder', or: [-23.0, -18.8], yaw: 0, do: 'watch' } },
+    /* at the second bench, which has been his all along */
+    days: { week: { at: 'peltier.luc', or: [-23.0, -18.8], do: 'tinker' } },
     here({ s, a }) {
       if (fav('peltier') < 3) return a.remove();
       /* his lamp is on, and his apron is off its hook */

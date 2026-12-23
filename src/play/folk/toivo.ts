@@ -34,6 +34,7 @@ export const TOIVO: Lines = {
     any: ["He's half a beat behind. He was half a beat behind in 1958.", '~Half a beat.'],
   },
   sat: ['On the house. You went a long way around for it.', '~Nine on Monday. Bring the head.'],
+  satdusk: ["Sit where I can't see your hair, Chief. I'm off duty.", '~Off duty.'],
   week: ['I dreamed about that step. It was dry.', '~Bone dry.'],
 };
 neighbours({
@@ -64,11 +65,12 @@ neighbours({
   p: 0.74,
   light: 'barber',
   days: {
-    mon: { at: 'barber.work', or: [-5.4, -5.2], yaw: Math.PI, do: 'sweep' },
+    mon: { at: 'barber.work', or: [-5.4, 0.14, -5.2, Math.PI], do: 'sweep' },
     tue: { at: [-6.8, -12.2], yaw: 0.4 },
-    wed: { at: 'barber.work', or: [-5.4, -5.2], yaw: Math.PI, do: 'tinker' },
+    wed: { at: 'barber.work', or: [-5.4, 0.14, -5.2, Math.PI], do: 'tinker' },
     fri: { at: [45.6, -15.2], yaw: 1.9, do: 'watch' },
     sat: { at: [-3.4, -6.3], yaw: Math.PI, do: 'stand' },
+    satdusk: { at: 'lanes.seat9', do: 'sit' },
     week: { at: [45.6, -15.2], yaw: 1.9, do: 'watch' },
   },
   /* a comb behind the ear, and a striped towel over one shoulder that has been there since 1949 */

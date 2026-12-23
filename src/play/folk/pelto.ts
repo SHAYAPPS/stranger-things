@@ -549,8 +549,8 @@ neighbours(
     pace: 1.2,
     light: 'reel',
     days: {
-      mon: { at: 'reel.counter', or: [2.6, -5.1], yaw: PI, do: 'write' },
-      wed: { at: 'reel.work', or: [2.6, -5.1], yaw: PI, do: 'tinker' },
+      mon: { at: 'reel.counter', or: [2.6, 0.14, -5.1, PI], do: 'write' },
+      wed: { at: 'reel.work', or: [2.6, 0.14, -5.1, PI], do: 'tinker' },
       fri: { at: 'projector.plug', or: [49.3, -14.4], yaw: PI, do: 'tinker' },
       sat: { at: 'reel.door', or: [3.4, -4.9], yaw: 0, do: 'ladder' },
       satdusk: { at: 'lanes.seat5', do: 'sit' },

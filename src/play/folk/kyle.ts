@@ -24,6 +24,7 @@ export const CONNIE: Lines = {
     any: ["Tell him I'm not talking to him. Tell him slowly.", '~Slowly.'],
   },
   sat: ["There's tape in my hair because of you. ...Hi.", '~Hi.'],
+  satdusk: ["I'm not looking at anything. Lane four. Nothing.", '~Nothing.'],
   week: ["He asked me what my favorite kind of tape is. Nobody's ever asked me that.", '~The wide kind.'],
 };
 /**
@@ -128,6 +129,7 @@ neighbours(
       wed: { at: [5.7, -16.4], yaw: 0.6, do: 'stand' },
       fri: { at: [-9.0, -12.4], yaw: -1.3, do: 'watch' },
       sat: { at: [-13.6, -6.2], yaw: Math.PI - 0.25, do: 'stand' },
+      satdusk: { at: 'lanes.railR', do: 'watch' },
       week: { at: [-11.2, -13.2], yaw: -2.2, do: 'talk' },
     },
     here: ({ a, day }) => void (day === 'wed' && taping(a, 0, 0.6)),

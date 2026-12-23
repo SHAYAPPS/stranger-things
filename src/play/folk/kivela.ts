@@ -27,6 +27,7 @@ export const HILDA: Lines = {
     any: ["Don't lean on the scale. I know that trick.", '~I can see your elbow.'],
   },
   sat: ['Eat the edge first. The edge is butter.', '~Butter.'],
+  satdusk: ["I've got my good ears in. They can still speak up.", '~Speak up.'],
   week: ['Two hundred and thirty. The mayor came second.', '~Second.'],
 };
 /** Thursday, in the History Room, while she dusts */
@@ -88,6 +89,7 @@ neighbours({
     wed: { at: 'hardware.seat1', or: [-47.4, -18.6], do: 'knit', sits: true },
     fri: { at: [63.4, -18.3], yaw: 0.35, do: 'watch' },
     sat: { at: [-41.8, -17.6], yaw: 0.2, do: 'stand' },
+    satdusk: { at: 'lanes.seat16', do: 'knit', sits: true },
     week: { at: 'scales.keep', or: [66.2, -18.3], yaw: 0, do: 'watch' },
   },
   /* the other glasses, the ones for looking at people, on a chain */

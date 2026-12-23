@@ -36,7 +36,7 @@ export type Doing =
   | 'wave'
   | 'accordion';
 export interface Spot {
-  /** a mark ("heron.counter"), or [x, z], or [x, y, z] for somebody who sits on something solid */
+  /** a mark ("heron.counter"), or [x, z], or [x, y, z] for somebody who sits on something solid, or [x, y, z, yaw] */
   at: string | number[];
   /** where they stand instead as long as the open level has no such mark */
   or?: number[];

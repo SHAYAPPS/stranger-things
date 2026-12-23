@@ -31,6 +31,7 @@ export const ARVO: Lines = {
     any: ['She weighs it, I lift it. Forty years. Take a pumpkin.', '~Take a pumpkin.'],
   },
   sat: ['Your dad was in. He bought two bulbs. He never buys two.', '~Two.'],
+  satdusk: ["I brought one for lane five. Dot says it isn't regulation.", "~It's rounder than most of them."],
   week: ["Three left. I've started to like them.", '~Not those three.'],
 };
 const wick = (c: Ctx): Talk =>
@@ -119,6 +120,7 @@ neighbours({
     wed: { at: 'hardware.counter', or: [-43.4, -18.7], yaw: 0, do: 'write' },
     fri: { at: 'scales', or: [64.8, -16.6], yaw: 0.2 },
     sat: { at: [-40.0, -17.7], yaw: 0 },
+    satdusk: { at: 'lanes.seat15', do: 'sit' },
     week: { at: 'scales', or: [64.8, -16.6], yaw: 0.2, do: 'stand' },
   },
   /* a carpenter's pencil behind the ear. There is another one behind the other ear. He has not noticed yet */

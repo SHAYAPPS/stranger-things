@@ -24,6 +24,7 @@ export const ONNI: Lines = {
     any: ['Push it off gently. It wants to go. They all want to go.', '~Gently.'],
   },
   sat: ["The train's been slow all week. Go see if it's better.", "~It's been asking for you."],
+  satdusk: ['I sit behind the tall ones. That way nobody asks me to bowl.', '~Shh.'],
   week: ['They all got across. I was out at five with the net.', '~Every one.'],
 };
 /** a train with six wagons, all the way round, in his own colours: wool that was left over from other people's sweaters */
@@ -72,10 +73,11 @@ neighbours({
   pace: 0.85,
   light: 'hobby',
   days: {
-    mon: { at: 'hobby.work', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
-    wed: { at: 'hobby.work', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
+    mon: { at: 'hobby.counter', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
+    wed: { at: 'hobby.counter', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
     fri: { at: 'boats.keep', or: [30.5, -8.2], yaw: Math.PI, do: 'watch' },
     sat: { at: [13.6, -6.1], yaw: Math.PI, do: 'stand' },
+    satdusk: { at: 'lanes.seat18', do: 'sit' },
     week: { at: 'boats.keep', or: [30.5, -8.2], yaw: Math.PI, do: 'stand' },
   },
   /* a conductor's whistle, for the train */

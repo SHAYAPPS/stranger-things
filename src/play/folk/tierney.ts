@@ -450,6 +450,7 @@ neighbours({
     wed: { at: [-27.2, -5.5], yaw: PI - 0.35, do: 'fold' },
     fri: { at: [-23.6, -17.7], yaw: 0.35, do: 'watch' },
     sat: { at: [-27.2, -5.5], yaw: PI - 0.35, do: 'stand' },
+    satdusk: { at: 'lanes.seat14', do: 'sit' },
     week: { at: [-23.6, -17.7], yaw: 0.35, do: 'watch' },
   },
   /* a tape measure round her neck, and a pincushion on the wrist that is always in the way */
@@ -508,6 +509,8 @@ neighbours({
           after: n >= 2 ? 'Ready Saturday. I *said* so.' : "It's kept since 1963. It'll keep.",
           again: 'Ready Saturday.',
         };
+      case 'satdusk':
+        return { after: "That's gravy on your cuff, Chief. Bring it Monday.", again: 'Monday.' };
       case 'week':
         return n >= 2
           ? { after: "Her sister came for the coat. I'd kept it pressed.", again: 'It fit her.' }
