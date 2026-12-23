@@ -17,7 +17,7 @@ import { define, FINDS, ofKind, type Find, type Kind } from '../play/finds';
 import { season } from '../play/state';
 import { TOWN } from '../play/folk';
 import { PLACES } from '../play/places';
-import { album, expose, own, playAlbum } from '../play/album';
+import { album, expose, playAlbum } from '../play/album';
 import { openShoebox } from '../ui/shoebox';
 import { openCamera } from '../play/camera';
 import { wing } from '../ui/desk';
@@ -115,11 +115,23 @@ async function fill(s: Dir, n: number, o: { pics?: number; who?: number; fresh?:
   progress.seen = n < 4 ? [] : ['beat-the-lamps', 'three-plates', 'toast'];
   progress.ep = Math.max(1, Math.min(8, Math.round(n / 12)));
   const pics = o.pics ?? num('pics', n < 3 ? 0 : n < 50 ? 3 : 24);
-  playAlbum();
-  if (!pics) return;
+  if (!pics) return playAlbum();
   const CAP = ['Harbor Street, Monday', 'The pier, Monday', 'Main Street, Wednesday night'],
-    shots = q.has('town') ? await snaps(s) : [0, 1, 2, 3, 4].map(evening);
-  for (let i = 0; i < pics; i++) await own(shots[i % shots.length], i < 3 ? CAP[i] : i % 4 ? `Number ${i + 1}` : '');
+    shots = (q.has('town') ? await snaps(s) : [0, 1, 2, 3, 4].map(evening)).map((c) => c.toDataURL('image/jpeg', 0.84));
+  /* every third one is June's own, the others were taken in passing */
+  playAlbum(
+    Array.from({ length: pics }, (_, i) => {
+      const ep = 1 + ((i / 3) | 0),
+        mine = i < 3 || !(i % 3);
+      return {
+        id: mine ? `own.${i + 1}` : `${ep}.~try.${i}`,
+        ep,
+        n: ep * 1000 + i,
+        cap: CAP[i] ?? (mine ? '' : `Number ${i + 1}`),
+        src: shots[i % shots.length],
+      };
+    }),
+  );
 }
 /** the town as it stands, from three places. It takes its time: the whole town is built for it */
 async function snaps(s: Dir) {

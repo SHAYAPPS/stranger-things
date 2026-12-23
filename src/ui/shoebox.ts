@@ -772,7 +772,7 @@ class Shoebox {
   private empty() {
     this.put();
     const nothing = !this.all.some((t) => t.f || t.p || t.who);
-    this.say('', nothing ? 'Nothing yet. Keep your eyes open.' : 'Take something out. It will not mind.');
+    this.say('', nothing ? 'Nothing yet.\nKeep your eyes open.' : 'Take something out.\nIt will not mind.');
     this.lid.classList.add('empty');
   }
   /** put back what is in the lid */
@@ -1091,11 +1091,10 @@ class Shoebox {
       if (i === shown) return;
       shown = i;
       const W = mine ? this.deck.words : wordsOf(f);
-      const at = mine ? i : 0;
-      lines[0].textContent = W[at - 1]?.line ?? '';
-      lines[1].textContent = W[at]?.line ?? (mine && !W.length ? 'No words on this one.' : '');
-      lines[2].textContent = W[at + 1]?.line ?? '';
-      for (const p of lines) fits(p);
+      /* before anybody presses Play it is a sheet of paper that begins with the first two lines */
+      [lines[0].textContent, lines[1].textContent, lines[2].textContent] = mine
+        ? [W[i - 1]?.line ?? '', W[i]?.line ?? (W.length ? '' : 'No words on this one.'), W[i + 1]?.line ?? '']
+        : [W[0]?.line ?? '', W[1]?.line ?? '', ''];
       if (mine && !calm() && W.length)
         lines[1].animate?.(
           [
@@ -1486,13 +1485,6 @@ class Shoebox {
     e.addEventListener('pointerup', up);
     e.addEventListener('pointercancel', up);
   }
-}
-/** a line that is too long for its paper is written smaller, as far as one can still read it */
-function fits(p: HTMLElement, least = 11.5) {
-  p.style.fontSize = '';
-  if (p.scrollWidth <= p.clientWidth + 1 || !p.clientWidth) return;
-  const s = parseFloat(getComputedStyle(p).fontSize);
-  p.style.fontSize = Math.max(least, (s * p.clientWidth) / p.scrollWidth - 0.1) + 'px';
 }
 type Facts = (string | HTMLElement | false | null | undefined)[];
 /** the small print beside a belonging: when, whose, where, and who remembers */

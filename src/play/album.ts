@@ -117,11 +117,12 @@ export function emptyAlbum(who: string | number = '') {
   sort();
   list();
 }
-/** for the sandbox: an empty album that is forgotten when the page is closed, and leaves the real one alone */
-export function playAlbum() {
+/** for the sandbox: an album with nothing but these in it. It is forgotten when the page is closed, and leaves the real one alone */
+export function playAlbum(l: { id: string; ep: number; n?: number; cap?: string; src: string }[] = []) {
   dry = true;
-  all = [];
   mem.clear();
+  all = l.map((o) => new Pic(o));
+  all.forEach((p, i) => mem.set(p.key, l[i].src));
   sort();
 }
 function load() {
