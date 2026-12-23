@@ -4,10 +4,10 @@ import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
 import { plain } from './ui/dom';
 import { clock, loading, porch } from './ui/front';
-import { sideways } from './ui/touch';
+import { knock, sideways } from './ui/touch';
 import { NUM, ask, seasonTape, tapes, type PickO } from './ui/picker';
 import { album, take } from './play/album';
-import { ahead, finish, note, over, played, reach, shelve, swap, shelf } from './play/tapes';
+import { ahead, changed, finish, note, over, played, reach, shelve, swap, shelf } from './play/tapes';
 import { season } from './play/state';
 import { minds } from './play/talk';
 import { FINDS, count, ofEpisode } from './play/finds/finds';
@@ -707,13 +707,22 @@ async function boot() {
   settle(EPISODES);
   shelve();
   porchOff = progress.done;
+  /* somebody else's tape: nobody else's lines, and somebody new gets the first lessons again */
+  changed.push(() => {
+    ui.talk.forget();
+    if (!played()) ui.lessons.forget();
+  });
   hot()?.snapshot?.((): Note => ({
     ...(dir && !BOT ? { ep: progress.ep, sc: progress.at } : {}),
     ...(store.ok ? {} : { all: { progress, season } }),
   }));
   E.late.push((dt) => A.frame(dt, E.cam, !!E.world?.env.deep));
+  let caught = false;
   E.hooks.push((dt) => {
-    if (!E.paused && !ui.menu && dir && !BOT) ui.lessons.watch(dt, dir);
+    if (E.paused || ui.menu || !dir || BOT) return;
+    ui.lessons.watch(dt, dir);
+    if (dir.failT && !caught) knock(40);
+    caught = !!dir.failT;
   });
   ui.onPause = pause;
   E.broken = (err, what) => {

@@ -17,6 +17,17 @@ export const verb = (label: string) => {
   const w = t.split(/[\s,.]/)[0];
   return VERBS.test(w) ? w : 'Use';
 };
+/** a small knock in the hand: a ring is full, somebody has been caught */
+export const knock = (ms = 12) => {
+  if (!settings.buzz) return;
+  const i = E.input as any;
+  if (i.buzz) return void i.buzz(ms);
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* it can be played without */
+  }
+};
 export class Thumbs {
   el = h('div', { class: 'touch' });
   private b: Record<string, HTMLElement> = {};
@@ -50,7 +61,7 @@ export class Thumbs {
       }
       const r = far >= 0.75 && (i.thumb ? i.runOn : i.down.has('run'));
       this.stick.classList.toggle('run', r);
-      if (r && !ran) this.buzz(12);
+      if (r && !ran) knock();
       ran = r;
     };
     L.onpointerdown = (e) => {
@@ -189,7 +200,7 @@ export class Thumbs {
       hold('crouch', 'p1', 'Duck'),
       hold('light', 'p2', 'Light'),
       hold('act', 'p3', 'Bell'),
-      hold('talk', 'p4', 'Radio'),
+      hold('talk', 'p4', h('small', {}, 'Radio'), h('b')),
     );
     const pause = h('button', { type: 'button', 'aria-label': 'Pause' }, h('i', { class: 'ii' }));
     pause.onclick = () => i.press('pause');
@@ -224,17 +235,6 @@ export class Thumbs {
   private push = () => {};
   /** the left thumb lets go, whatever it is doing: a cut, a panel, a menu */
   let = () => {};
-  private buzz(ms: number) {
-    const i = E.input as any;
-    if (!settings.buzz) return;
-    if (i.buzz) i.buzz(ms);
-    else
-      try {
-        navigator.vibrate?.(ms);
-      } catch {
-        /* it can be felt without */
-      }
-  }
   /** `held`: the prompt in reach wants a finger that stays. `on`: is there one at all, and what does it say */
   step(dt: number, o: { menu: boolean; busy: boolean; on: boolean; label: string; hold?: number; bell: boolean; radio: boolean }) {
     const P = E.player,
@@ -248,6 +248,11 @@ export class Thumbs {
     this.push();
     this.b.act.hidden = !o.bell;
     this.b.talk.hidden = !o.radio;
+    if (o.radio) {
+      const T = this.ui.talk;
+      if (this.b.talk.lastChild!.textContent !== T.who) this.b.talk.lastChild!.textContent = T.who;
+      this.b.talk.classList.toggle('on', T.lit);
+    }
     this.b.light.hidden = !P.canLight;
     this.b.crouch.hidden = P.mode !== 'foot' || !P.canCrouch;
     this.b.crouch.classList.toggle('on', !!P.crouch);
@@ -264,7 +269,7 @@ export class Thumbs {
     m.classList.toggle('lit', o.on);
     m.style.setProperty('--h', clamp(o.hold || 0) * 360 + 'deg');
     const full = (o.hold || 0) > 0.97;
-    if (full && !this.full) this.buzz(12);
+    if (full && !this.full) knock();
     this.full = full;
   }
   ring(k: number) {

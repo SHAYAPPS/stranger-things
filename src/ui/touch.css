@@ -170,6 +170,21 @@
   background: var(--cream);
   color: #1a1712;
 }
+/* the radio says who is on it, and lights up when they have something new to say */
+.touch .p4 {
+  align-content: center;
+  gap: 3px;
+}
+.touch .p4 small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.touch .p4.on {
+  background: var(--lamp);
+  color: #20140a;
+  box-shadow: 0 0 18px rgba(255, 180, 84, 0.6);
+}
 /* lost, and stop */
 .touch .top {
   position: absolute;

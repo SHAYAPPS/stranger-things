@@ -212,7 +212,8 @@ export class Talk {
   // ---- the radio
   /** somebody is on the other end */
   onAir = false;
-  private who = '';
+  /** who that is */
+  who = '';
   private dev = '';
   private glow = 0;
   private rest = 0;
@@ -229,9 +230,6 @@ export class Talk {
     const c = name && HANDLE[name];
     this.walk.innerHTML = name ? `${AERIAL}${this.ui.keycap('talk')}<span>${c || name}${c ? `<small>${name}</small>` : ''}</span>` : '';
     this.walk.classList.toggle('v', !!name);
-  }
-  get handle() {
-    return HANDLE[this.who] || this.who;
   }
   /** they have something new to say: the plate lights up for three seconds and crackles, but not every other minute */
   news() {
