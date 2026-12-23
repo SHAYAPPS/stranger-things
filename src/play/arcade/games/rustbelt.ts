@@ -145,6 +145,8 @@ export class RustBelt extends Game {
   /** shifts gone by, and how many of them ended at the boat */
   n = 0;
   runs = 0;
+  /** how many of them stopped where they should */
+  marks = 0;
   phase: 'run' | 'dock' | 'crash' | 'last' = 'run';
   pt = 0;
   /** the front of the engine, along the line */
@@ -494,7 +496,7 @@ export class RustBelt extends Game {
       this.pt = 0;
       this.v = 0;
       const good = Math.abs(d) < 9;
-      if (good) (this.add(500 * (this.n + 1)), this.fx('all'));
+      if (good) (this.marks++, this.add(500 * (this.n + 1)), this.fx('all'));
       else this.fx('clear');
       this.why = good ? 'ON THE MARK' : d < 0 ? 'JUST ABOUT' : 'NEAR ENOUGH';
       this.ev(good ? 'mark' : 'dock', this.cars);
@@ -509,7 +511,8 @@ export class RustBelt extends Game {
     if (this.pt > 100 + this.cars * 7) {
       this.add(Math.max(0, Math.ceil(this.clock / 60)) * 10);
       this.n++;
-      if (++this.runs === 4) {
+      /* whoever has gentle hands is asked for something that must not be shaken */
+      if (++this.runs >= 5 && this.marks >= 4 && !this.saw) {
         this.saw = true;
         return this.line(true);
       }

@@ -63,6 +63,8 @@ The flag `starpike` says that it has happened (`flag('starpike')`); `insertCoin`
 ## The last pages
 
 Each of the five has an end that very few people see, and on it one sentence. June copies it down: a find (`last-pages`), one sheet for all five, which fills up. It belongs to no episode, so nobody misses it.
+Nobody gets there by staying long. Moth Run asks for every yard. Loon Dive has a bell, a long way down, and it has to be rung in a year in which you still get away. Rural Route wants six nights without a wrong door, Rust Belt five shifts and four stops exactly on the mark, Saw Mill eight logs without a splinter.
+The pretend player never gets there at skill 0, and about every second time at skill 1 (Saw Mill: every time).
 
 ## Adding or changing a game
 

@@ -157,8 +157,8 @@ export class SawMill extends Game {
     const n = this.n;
     this.phase = 'roll';
     this.pt = 0;
-    /* five logs without a splinter, and the river brings something else */
-    this.last = !this.saw && this.cleans >= 5 && n >= 8;
+    /* eight logs without a splinter, and the river brings something else */
+    this.last = !this.saw && this.cleans >= 8;
     this.log = this.last ? { name: 'NOT A TREE', half: BEAM } : (LOGS[this.kinds++] ?? this.r.pick(LOGS.slice(2)));
     /* a little quicker every time, and never by much */
     this.unit = this.last ? 9 : Math.max(4.4, 9.6 - n * 0.3);

@@ -221,6 +221,8 @@ export class RuralRoute extends Game {
   sun = 0;
   /** nobody bitten, no wrong door */
   clean = true;
+  /** how many nights without a wrong door */
+  cleans = 0;
   field: { x: number; y: number; bend: number; in: number } | null = null;
   lit = new Uint8Array(W * H);
   dim = new Uint8Array(W * H);
@@ -530,6 +532,7 @@ export class RuralRoute extends Game {
       if (!this.bag.length) {
         this.phase = 'morning';
         this.pt = 0;
+        if (this.clean) this.cleans++;
         const rest = Math.ceil(this.sun / 60);
         this.add(rest * 25 + this.matches * 100 + (this.clean ? 500 * (this.n + 1) : 0));
         this.fx('morning');
@@ -737,7 +740,8 @@ export class RuralRoute extends Game {
   private dawn() {
     if (this.phase === 'late' && this.lives <= 0) return void (this.over = true);
     if (this.phase === 'morning') this.n++;
-    if (this.phase === 'morning' && this.n === ROUNDS.length) {
+    /* a whole postal week without a wrong door, and there is one letter more */
+    if (this.phase === 'morning' && !this.saw && this.cleans >= 6) {
       this.saw = true;
       return this.start(true);
     }
