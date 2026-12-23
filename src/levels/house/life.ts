@@ -761,8 +761,9 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     room: 'stairs',
     r: 0.9,
     look: week
-      ? { yaw: -PI / 2, size: 0.32, x: 0.1, h: 0, fov: 40, at: [1.8, P.fam1986.y, P.fam1986.z] }
-      : { yaw: -PI / 2, size: 0.55, x: 0.2, h: -0.05, fov: 46, at: [1.8, P.fam1985.y - 0.1, P.fam1985.z + 0.25] },
+      ? { yaw: -PI / 2, size: 0.32, x: 0.1, h: 0, fov: 48, at: [1.8, P.fam1986.y, P.fam1986.z] }
+      : /* from the stairs, not through the railing */
+        { yaw: -PI / 2, size: 0.55, x: 0.12, h: 0, fov: 69, at: [1.8, P.fam1985.y - 0.12, P.fam1985.z + 0.25] },
     say: {
       june: ['Every September, on the front steps. Nobody told us to leave a space.'],
       toby: ["That's Mom's spot. You don't stand in it."],
@@ -941,7 +942,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     label: 'Read the form',
     after: 'tapes',
     r: 1.3,
-    look: { yaw: -PI / 2, size: 0.26, h: 0.0, at: [-0.985, P.contest.y, P.contest.z] },
+    look: { yaw: -PI / 2, size: 0.27, h: 0.0, at: [-0.985, P.contest.y + 0.055, P.contest.z] },
     say: { june: [d.n < 731 && !night && "It's due on Halloween. I've got ten minutes of it. I haven't got a title."] },
   });
   add('handles', {

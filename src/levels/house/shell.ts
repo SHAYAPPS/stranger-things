@@ -50,12 +50,26 @@ export function walls({ w }: Ctx) {
   N.wall(w, 5, -1.7, 5, 0.4, H, { in_: brd, ic: '#c8965c', ...out, base: null, ops: [pane(0.75, 0.5, undefined, 1.45, 1.9)] });
   N.wall(w, 5, 0.4, 5, 4.2, H, { in_: stripe, ic: '#c4ccb4', ...out, ops: [pane(1.9, 1.15, '#8a9a7a')] });
   // ---- inner walls downstairs
-  N.wall(w, -5, -0.2, -0.9, -0.2, H, { in_: stripe, ic: '#e0cc9c', out: flor, oc: '#efe4c8', ops: [{ u: 2.4, w: 1.7, k: 'arch', y1: 2.16 }] });
-  N.wall(w, -0.9, 4.2, -0.9, -0.2, H, { in_: pan, ic: HALL, out: stripe, oc: '#e0cc9c', ops: [{ u: 1.9, w: 1.7, k: 'arch', y1: 2.16 }] });
-  N.wall(w, -0.9, -0.2, -0.9, -4.2, H, { in_: pan, ic: HALL, out: flor, oc: '#efe4c8', ops: [{ u: 2.2, w: 0.92, k: 'door' }] });
-  N.wall(w, 1.9, -4.2, 1.9, -1.7, H, { in_: stripe, ic: '#d8ccac', out: pl, oc: '#c4d4d0', ops: [{ u: 0.9, w: 0.88, k: 'door' }] });
+  N.wall(w, -5, -0.2, -0.9, -0.2, H, {
+    crown: 'both',
+    in_: stripe,
+    ic: '#e0cc9c',
+    out: flor,
+    oc: '#efe4c8',
+    ops: [{ u: 2.4, w: 1.7, k: 'arch', y1: 2.16 }],
+  });
+  N.wall(w, -0.9, 4.2, -0.9, -0.2, H, {
+    crown: 'both',
+    in_: pan,
+    ic: HALL,
+    out: stripe,
+    oc: '#e0cc9c',
+    ops: [{ u: 1.9, w: 1.7, k: 'arch', y1: 2.16 }],
+  });
+  N.wall(w, -0.9, -0.2, -0.9, -4.2, H, { crown: 'both', in_: pan, ic: HALL, out: flor, oc: '#efe4c8', ops: [{ u: 2.2, w: 0.92, k: 'door' }] });
+  N.wall(w, 1.9, -4.2, 1.9, -1.7, H, { crown: 'both', in_: stripe, ic: '#d8ccac', out: pl, oc: '#c4d4d0', ops: [{ u: 0.9, w: 0.88, k: 'door' }] });
   N.wall(w, 1.9, -1.7, 1.9, 0.4, H, { in_: stripe, ic: '#d8ccac', out: brd, oc: '#c8965c' });
-  N.wall(w, 1.9, 0.4, 1.9, 4.2, H, { in_: stripe, ic: '#d8ccac', out: stripe, oc: '#c4ccb4', ops: [{ u: 2.7, w: 0.88, k: 'door' }] });
+  N.wall(w, 1.9, 0.4, 1.9, 4.2, H, { crown: 'both', in_: stripe, ic: '#d8ccac', out: stripe, oc: '#c4ccb4', ops: [{ u: 2.7, w: 0.88, k: 'door' }] });
   N.wall(w, 1.9, 0.4, 5, 0.4, H, { in_: stripe, ic: '#c4ccb4', out: brd, oc: '#c8965c' });
   N.wall(w, 1.9, -1.7, 5, -1.7, H, { in_: brd, ic: '#c8965c', out: pl, oc: '#c4d4d0', ops: [{ u: 0.65, w: 0.72, k: 'door', y1: 1.96 }] });
   // ceilings, with a hole over the stairs
@@ -69,10 +83,14 @@ export function walls({ w }: Ctx) {
     N.ceil(w, a, c, e, f, H, pl, '#f0e8d4');
   N.ceil(w, 1.9, -1.7, 5, 0.4, H - 0.12, brd, '#d0a068');
   b.use(pl, '#e8dcc4');
-  b.box(0.98, H, -0.25, 0.04, U - H, 4.5);
-  b.box(1.88, H, -0.25, 0.04, U - H, 4.5);
-  b.box(1.45, H, 2.0, 0.9, U - H, 0.04);
-  b.box(1.45, H, -2.5, 0.9, U - H, 0.04);
+  /* the edge of the hole: two millimeters above the ceiling, or the two flicker */
+  for (const [x, z, W, D] of [
+    [0.98, -0.25, 0.04, 4.5],
+    [1.88, -0.25, 0.04, 4.5],
+    [1.45, 2.0, 0.9, 0.04],
+    [1.45, -2.5, 0.9, 0.04],
+  ])
+    b.box(x, H + 0.002, z, W, U - H - 0.004, D);
   // ---- stairs, up towards the back. The ninth step creaks (see `life.ts`)
   {
     const n = 14,
@@ -127,8 +145,24 @@ export function walls({ w }: Ctx) {
   N.wall(w, -0.9, -4.2, 1.9, -4.2, UH, land);
   N.wall(w, 1.9, -4.2, 5, -4.2, UH, { ...bed, ops: [pane(1.5, 1.1, '#e8d8c8')] });
   N.wall(w, 5, -4.2, 5, 4.2, UH, bed);
-  N.wall(w, -0.9, 4.2, -0.9, -4.2, UH, { y: U, in_: flor, ic: '#e8dcc0', out: stripe, oc: '#b8c8c0', ops: [{ u: 4.0, w: 0.9, k: 'door' }] });
-  N.wall(w, 1.9, -4.2, 1.9, 4.2, UH, { y: U, in_: flor, ic: '#e8dcc0', out: flor, oc: '#e4c4bc', ops: [{ u: 0.9, w: 0.88, k: 'door' }] });
+  N.wall(w, -0.9, 4.2, -0.9, -4.2, UH, {
+    crown: 'both',
+    y: U,
+    in_: flor,
+    ic: '#e8dcc0',
+    out: stripe,
+    oc: '#b8c8c0',
+    ops: [{ u: 4.0, w: 0.9, k: 'door' }],
+  });
+  N.wall(w, 1.9, -4.2, 1.9, 4.2, UH, {
+    crown: 'both',
+    y: U,
+    in_: flor,
+    ic: '#e8dcc0',
+    out: flor,
+    oc: '#e4c4bc',
+    ops: [{ u: 0.9, w: 0.88, k: 'door' }],
+  });
   N.ceil(w, -5, -4.2, 5, 4.2, U + UH, pl, '#efe6d2');
   // the rail round the stairwell. One post is a hockey stick; that was a repair for a week, in 1979
   b.use(wood({ rough: 0.42 }), '#8a5a34');

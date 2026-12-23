@@ -48,6 +48,8 @@ export function wall(
     rail?: boolean;
     trim?: string;
     solid?: boolean;
+    /** the molding under the ceiling: on the inside, over every opening. 'both': also on the other side, for a wall between two rooms. false: none */
+    crown?: boolean | 'both';
   } = {},
 ) {
   const b = w.b,
@@ -72,7 +74,6 @@ export function wall(
       b.use(pt(), o.base || tr);
       b.box(c, 0, t / 2 + 0.008, W, 0.13, 0.018);
       b.box(c, 0, -t / 2 - 0.008, W, 0.13, 0.018);
-      if (h < 4) b.box(c, h - 0.07, t / 2 + 0.01, W, 0.07, 0.03);
       if (o.rail) b.box(c, 0.92, t / 2 + 0.014, W, 0.06, 0.028);
     }
   };
@@ -91,7 +92,8 @@ export function wall(
       b.box(p.u, y1, z, p.w + 0.2, 0.1, 0.03);
       b.box(a - 0.05, y0, z, 0.1, y1 - y0, 0.03);
       b.box(c + 0.05, y0, z, 0.1, y1 - y0, 0.03);
-      if (p.k === 'win') b.box(p.u, y0 - 0.05, z + s * 0.03, p.w + 0.24, 0.05, 0.12);
+      /* the sill stands two millimeters above the wall it lies on: two surfaces in one plane flicker */
+      if (p.k === 'win') b.box(p.u, y0 - 0.05, z + s * 0.03, p.w + 0.24, 0.052, 0.12);
     }
     b.box(a + 0.008, y0, 0, 0.018, y1 - y0, t);
     b.box(c - 0.008, y0, 0, 0.018, y1 - y0, t);
@@ -115,6 +117,19 @@ export function wall(
     u = c;
   }
   seg(u, L, 0, h, true);
+  if (h < 4 && o.base !== null && o.crown !== false) {
+    /* in one piece from corner to corner; only an opening that goes up to the ceiling interrupts it */
+    const cuts = (o.ops || [])
+      .filter((p) => (p.y1 ?? (p.k === 'win' ? 2.1 : 2.06)) > h - 0.09)
+      .map((p) => [p.u - p.w / 2, p.u + p.w / 2])
+      .sort((p, q) => p[0] - q[0]);
+    b.use(pt(), o.base || tr);
+    let a = 0;
+    for (const [c0, c1] of [...cuts, [L, L]]) {
+      if (c0 - a > 0.02) for (const s of o.crown === 'both' ? [1, -1] : [1]) b.box((a + c0) / 2, h - 0.07, s * (t / 2 + 0.01), c0 - a, 0.068, 0.03);
+      a = c1;
+    }
+  }
   b.pop();
 }
 export function curtains(b: Builder, x: number, y: number, z: number, W: number, H: number, col: string, open = 0.3) {
