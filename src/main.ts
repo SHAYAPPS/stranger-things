@@ -121,7 +121,7 @@ function interval(ep: number): Promise<'on' | 'break'> {
 }
 
 // ---- playing
-/** when the scene began, or the last place in it was kept: what a restart would cost */
+/** when the last place in this scene was kept, by the scene's own clock (it stands still in the pause menu): what a restart would cost */
 let since = 0,
   sinceMark = '';
 export interface PlayO {
@@ -443,10 +443,6 @@ function pause() {
     P = EPISODES[e - 1],
     S = P.scenes[i],
     n = after(e, i);
-  if (progress.mark !== sinceMark) {
-    sinceMark = progress.mark;
-    since = d.markT;
-  }
   /** seconds of play that would have to be done again */
   const cost = d.t - since;
   const way = d.want?.p && !E.cine && !d.modal && E.player.mode !== 'none';
@@ -719,6 +715,10 @@ async function boot() {
   E.late.push((dt) => A.frame(dt, E.cam, !!E.world?.env.deep));
   let caught = false;
   E.hooks.push((dt) => {
+    if (dir && progress.mark !== sinceMark) {
+      sinceMark = progress.mark;
+      since = dir.t;
+    }
     if (E.paused || ui.menu || !dir || BOT) return;
     ui.lessons.watch(dt, dir);
     if (dir.failT && !caught) knock(40);

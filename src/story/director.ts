@@ -730,14 +730,11 @@ export class Dir {
     this.goalText = t;
     ui.goal(t, list);
   }
-  /** when the last `mark` was reached, by the clock of this scene (`t`: it stands still while the game is paused) */
-  markT = 0;
   /** where to begin when this scene is started again: the last `mark` that was reached in it, or '' */
   from = '';
   /** keep this place inside the scene. Whoever comes back later finds it in `s.from`, and the scene has to know what to do with it */
   mark(id: string) {
     this.from = progress.mark = id;
-    this.markT = this.t;
     if (!this.fast) save();
   }
   /** walk somewhere */
