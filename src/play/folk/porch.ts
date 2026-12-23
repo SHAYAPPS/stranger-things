@@ -369,6 +369,7 @@ export async function porchLights(s: Dir, o: PorchLightsO = {}) {
     L.on(lamp);
     if (lamp === 'bakery' && has('oven')) L.on('oven', 0.8);
     if (lamp === 'clinic' && has('clinic.door')) L.on('clinic.door', 1.4);
+    if (lamp === 'lightbar' && has('police')) L.on('police', 1.2);
     A.sfx('switch', { v: far ? 0.3 : 0.6, r: r.r(0.85, 1.25), p });
     o.lit?.({ id, lamp }, p, on.length - 1);
     for (const who of stand.get(lamp)?.ids || []) {
@@ -416,8 +417,8 @@ export async function porchLights(s: Dir, o: PorchLightsO = {}) {
     async () => {
       const board = s.mini(b);
       s.bg(board);
-      /* one lamp has been burning for two years */
-      if (has('porch.maki')) L.on('porch.maki');
+      /* one lamp has been burning for two years. And up on Third Street somebody is sitting under another one, or nobody would hear anything */
+      for (const k of ['porch.maki', 'station']) if (has(k)) L.on(k);
       wide();
       if (o.words !== false) {
         await press(1e9);
@@ -579,7 +580,8 @@ export async function porchLights(s: Dir, o: PorchLightsO = {}) {
     { bars: false },
   );
   /* whoever has skipped it finds the town lit all the same */
-  for (const k of [...L.ids('house'), ...L.ids('shop'), ...L.ids('place')] as string[]) if (k !== 'blinker' && !L.is(k)) L.on(k);
+  for (const k of [...L.ids('house'), ...L.ids('shop'), ...L.ids('place'), 'station', 'police'] as string[])
+    if (k !== 'blinker' && has(k) && !L.is(k)) L.on(k);
   return {
     spoke: [...speak, last].filter((c) => c.lines.length).map((c) => c.id),
     secs: s.t - t0,

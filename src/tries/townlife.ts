@@ -27,7 +27,9 @@ import { hearing, PAIRS, person } from '../play/folk/overheard';
 import { atWindows, goIn } from '../play/folk/evening';
 import { admiral, herring, porcupine } from '../play/folk/pets';
 const q = new URLSearchParams(location.search);
-const town = LEVELS.town as (v?: string, day?: string) => ReturnType<typeof LEVELS.town>;
+/** the street of a day. Saturday evening is a day of its own only for the people: for the street it is `town('dusk', 'sat')` */
+const town = (v?: string, day?: string) =>
+  (LEVELS.town as (v?: string, day?: string) => ReturnType<typeof LEVELS.town>)(v, day === 'satdusk' ? 'sat' : day);
 const N = PI,
   S = 0,
   W = -PI / 2;

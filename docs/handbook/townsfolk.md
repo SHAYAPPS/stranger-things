@@ -24,7 +24,8 @@ Who somebody is, what they want and how they talk is in `folk/folk-a.md` and `fo
 
 ## Filling the street: `populate(s, day, options)`
 
-Days: `mon` after school, `tue` noon, `wed` dusk, `fri` Lantern Night, `sat` noon, `satdusk`, `week` (the Friday after). Whoever is near the player is there behind the fade, the others come one by one. Call it after
+Days: `mon` after school, `tue` noon, `wed` dusk, `fri` Lantern Night, `sat` noon, `satdusk`, `week` (the Friday after). `satdusk` goes with `town('dusk', 'sat')`,
+the others with the street of the same day. Whoever is near the player is there behind the fade, the others come one by one. Call it after
 `s.level` and `s.play`, and do not wait for it.
 
 | Option                                       |                                                                        |
