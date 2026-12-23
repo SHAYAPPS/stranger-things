@@ -15,8 +15,12 @@ export function hall(w: World, l: Lot, v: When) {
   b.solid(0, -1, -6, 18, 10, 12);
   b.use(mat('concrete'), '#e8e2d4');
   for (let i = 0; i < 4; i++) b.box(0, 0, 1.6 - i * 0.35, 7 - i * 0.4, 0.17 * (i + 1), 0.4);
+  /* the steps can be climbed, and the columns are not made of air */
+  w.phys.ramp(l.x, FRONT[l.side] - 0.8 + 1.15, 7, 1.3, 0.14 + 0.68, 0.14);
+  b.box(0, 0, 0.18, 5.8, 0.68, 0.36);
+  b.solid(0, -0.2, 0.2, 7, 0.88, 0.6);
   for (const k of [-2.6, -0.9, 0.9, 2.6]) {
-    b.cyl(k, 0.68, 0.45, 0.26, 0.22, 4.4, 16);
+    b.cyl(k, 0.68, 0.45, 0.26, 0.22, 4.4, 16, { solid: { nocam: true } });
     b.box(k, 5.05, 0.45, 0.62, 0.16, 0.62);
   }
   b.box(0, 5.2, 0.35, 7, 0.75, 1.5);
