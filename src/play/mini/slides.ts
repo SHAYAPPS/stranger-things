@@ -999,7 +999,8 @@ export class Slides extends Bench<SlidesOut> {
     let c = this.art.get(id);
     if (!c) {
       if (this.art.size > 7) this.art.delete(this.art.keys().next().value!);
-      c = bake(400, 300, this.q * (this.tall ? 1.1 : 1.35), (g) => slideArt(g, s, { n: i + 1 }));
+      /* one number is missing from the box: it is out in this game */
+      c = bake(400, 300, this.q * (this.tall ? 1.1 : 1.35), (g) => slideArt(g, s, { n: i < 10 ? i + 1 : i + 2 }));
       this.art.set(id, c);
     }
     return c;
