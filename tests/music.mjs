@@ -1,9 +1,9 @@
 // Listens to the music the only way a machine can: plays it into an offline recording, much faster than real time, and measures it.
 // Is every cue there, also on a phone? Does it leave room for speech? Does danger grow? Do the titles hit when the pictures do? Is it silent when the slider is at zero?
-// node tests/music.mjs [cues,danger,titles,songs,rules] [folder for a .wav of everything]       PAR=2 pages at once, ONLY=sad,town
+// node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder for a .wav of everything]       PAR=2 pages at once, ONLY=sad,town,koski
 import { writeFileSync } from 'fs';
 import { each, finish, open } from './lib.mjs';
-const what = (process.argv[2] || 'cues,danger,titles,songs,rules').split(','),
+const what = (process.argv[2] || 'cues,danger,titles,songs,porches,rules').split(','),
   out = process.argv[3],
   only = process.env.ONLY?.split(','),
   /* these may be loud: nobody talks over them */
@@ -163,6 +163,7 @@ const p0 = await page(),
   names = await p0.evaluate(() => ({
     cues: Object.keys(window.__g.A.CUES),
     songs: Object.entries(window.__g.A.SONGS).map(([id, s]) => ({ id, form: s.form })),
+    porch: Object.keys(window.__g.A.PORCH),
   })),
   jobs = [];
 const want = (n) => !only || only.includes(n);
@@ -291,6 +292,65 @@ if (what.includes('songs'))
           flag(r.pk < 0.95, 'TOO LOUD'),
       );
     });
+// what everybody in town plays on their porch, alone; then all of them, one after the other
+if (what.includes('porches')) {
+  for (const who of names.porch.filter(want))
+    jobs.push(async (p) => {
+      const r = await p.evaluate(
+        async ([who, w]) => {
+          const A = window.__g.A,
+            V = A.ear.constructor;
+          await A.load('porches', who);
+          const { b } = await window.play(16, (X) => X.porches(who).add(who, new V(0, 0, -3)));
+          return { all: await window.loud(b), small: await window.loud(b, true), pk: window.peak(b), wav: w && window.wav(b) };
+        },
+        [who, !!out],
+      );
+      save('porch-' + who, r.wav);
+      console.log(
+        `porch ${who.padEnd(9)} ${r.all} LUFS, on a phone ${r.small} (${(r.small - r.all).toFixed(1)}), peak ${r.pk}` +
+          flag(Math.abs(r.all + 26) < 3.5, 'LEVEL: about -26') +
+          flag(r.small - r.all > -8, 'LOST ON A PHONE'),
+      );
+    });
+  if (!only || only.includes('everybody'))
+    jobs.push(async (p) => {
+      const r = await p.evaluate(async (w) => {
+        const A = window.__g.A,
+          V = A.ear.constructor,
+          l = Object.keys(A.PORCH);
+        await A.load('porches');
+        const steps = [1, 4, 12, l.length],
+          at = [0, 8, 18, 30],
+          o = [];
+        let n = 0;
+        const { b, ms } = await window.play(
+          48,
+          (X) => X.porches('posy'),
+          (X, t, q) => {
+            for (let k = 0; k < 4; k++)
+              if (t >= at[k] && t < at[k] + 0.04) while (n < steps[k]) q.add(l[n++], new V(((n * 7) % 24) - 12, 0, -3 - (n % 5) * 3));
+            if (t >= 40 && t < 40.04) q.record([new V(0, 0, -4), new V(20, 0, -40)], new V(0, 0, 0));
+          },
+        );
+        for (const [a, e] of [
+          [2, 8],
+          [12.5, 18],
+          [25, 30],
+          [36, 40],
+          [43, 48],
+        ])
+          o.push(await window.loud(window.piece(b, a, e)));
+        return { o, ms, pk: window.peak(b), wav: w && window.wav(b) };
+      }, !!out);
+      save('porches', r.wav);
+      console.log(
+        `porches  1, 4, 12, everybody, the record: ${r.o.join(' ')} LUFS, peak ${r.pk}, ${r.ms} ms a second` +
+          flag(Math.abs(r.o[3] - r.o[1]) < 4 && Math.abs(r.o[2] - r.o[1]) < 4, 'THE STREET SHOUTS') +
+          flag(r.pk < 0.9, 'TOO LOUD'),
+      );
+    });
+}
 if (what.includes('rules'))
   jobs.push(async (p) => {
     const r = await p.evaluate(async () => {
@@ -526,7 +586,7 @@ if (what.includes('rules'))
                 (
                   await window.play(
                     14,
-                    (X) => X.porches(),
+                    (X) => X.porches('posy'),
                     (X, t, p) => {
                       if (t >= late && !p.n) t1 = t + p.add('posy', new V(0, 0, -3));
                     },

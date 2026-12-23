@@ -5,7 +5,7 @@ import { Stage, type Cue } from './music/cue';
 import { CUES } from './music/cues';
 import { PLACES } from './music/places';
 import { Recorded, load, type Host, type Tune, type TuneOptions } from './music/player';
-import { PORCH, Refrain, type Porches } from './music/porches';
+import { PORCH, plays, Refrain, type Porches } from './music/porches';
 import { Broadcast, keepTime, type Radio, type RadioOptions, type Studio } from './music/radio';
 import { HITS, OPENING, OPENING_SHORT, TITLES, remembered, type HitName, type TitleHit } from './music/titles';
 import { chord } from './music/theory';
@@ -16,7 +16,7 @@ import { clamp } from './util';
    the radio, the arcade, danger, hits on the beat. How to use it, and which scene plays what: docs/handbook/music.md */
 export { OPENING, OPENING_SHORT, type HitName, type TitleHit } from './music/titles';
 export { PROGRAMME, type Item, type Radio } from './music/radio';
-export { PORCH, type Porches } from './music/porches';
+export { PORCH, plays, type Porches } from './music/porches';
 export type { Eight } from './music/chip';
 export type { Tune, TuneOptions } from './music/player';
 export interface MusicOptions {
@@ -56,6 +56,8 @@ export class Score extends Sound implements Studio {
   readonly CUES: Record<string, Cue> = { ...CUES, ...PLACES, ...TITLES };
   /** every song there is: title, by, year, note */
   readonly SONGS = SONGS;
+  /** who plays what on their porch */
+  readonly PORCH = PORCH;
   /** the running cue, and the ones that are dying away */
   private on: Stage | null = null;
   private old: Stage[] = [];
@@ -173,9 +175,13 @@ export class Score extends Sound implements Studio {
   get heat() {
     return this.hot;
   }
-  /** fetch the instruments of a cue, or press a song, before it is needed. `A.load('sad')`, `A.load('linnea', 'accordion', 'C')`, `A.load('porches')`: everybody who can play the refrain */
+  /** fetch the instruments of a cue, or press a song, before it is needed. `A.load('sad')`, `A.load('linnea', 'accordion', 'C')`, `A.load('porches', 'posy gil koski')`: what these people play on their porches, in that order (without names: everybody) */
   async load(id: string, by?: string, form?: string): Promise<void> {
-    if (id === 'porches') return void (await Promise.all([undefined, ...Object.values(PORCH)].map((w) => load('linnea', w, 'C'))));
+    if (id === 'porches')
+      return void (await Promise.all([
+        ...(by?.split(/\s+/) ?? Object.keys(PORCH)).map((w) => load('linnea', plays(w)[0], 'C')),
+        load('linnea', '', 'C'),
+      ]));
     const r = RECORDS[id];
     if (r) return load(r.song, undefined, r.form);
     const q = this.CUES[id];
@@ -338,9 +344,9 @@ export class Score extends Sound implements Studio {
   radio(at: THREE.Vector3[], o: RadioOptions = {}): Radio {
     return this.play(new Broadcast(this, at, o));
   }
-  /** the porches of episode eight: people fall in one after the other on Linnea's refrain, then the record itself */
-  porches(late = 0.1): Porches {
-    if (this.c) void this.load('porches');
+  /** the porches of episode eight: people fall in one after the other on Linnea's refrain, then the record itself. `who`: the names of those who will come, in order, so that their music is ready */
+  porches(who?: string, late = 0.1): Porches {
+    if (this.c) void this.load('porches', who);
     return this.play(new Refrain(this, 'linnea', 'C', late));
   }
   /** eight machines at these places, silent until they are woken, all on one clock */

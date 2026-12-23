@@ -18,7 +18,7 @@ const src = (f) => JSON.stringify(join(root, 'src/core', f)),
   dir = mkdtempSync(join(tmpdir(), 'notes-')),
   code = [
     `import ${src('engine.ts')};`,
-    ...['cue', 'cues', 'places', 'titles', 'theory', 'band', 'desk', 'styles', 'porches'].map((f) => `export * from ${src(`music/${f}.ts`)};`),
+    ...['cue', 'cues', 'places', 'titles', 'theory', 'band', 'desk', 'styles', 'neighbors'].map((f) => `export * from ${src(`music/${f}.ts`)};`),
     `export { SONGS } from ${src('songs.ts')};`,
   ].join('\n');
 writeFileSync(join(dir, 'entry.ts'), code);
@@ -33,7 +33,7 @@ await build({
     lib: { entry: join(dir, 'entry.ts'), formats: ['es'], fileName: () => 'notes.mjs' },
   },
 });
-const { Stage, CUES, PLACES, TITLES, HITS, remembered, Band, Desk, STYLES, PORCH, SONGS, bars, line, beside } = await import(
+const { Stage, CUES, PLACES, TITLES, HITS, remembered, Band, Desk, STYLES, NEIGHBORS, SONGS, bars, line, beside } = await import(
   pathToFileURL(join(dir, 'out/notes.mjs')).href
 );
 rmSync(dir, { recursive: true, force: true });
@@ -173,6 +173,6 @@ for (const [id, S] of Object.entries(SONGS)) {
   }
   tell('song ' + id, n || Object.values(S.parts).reduce((a, P) => a + (P.lead ? line(P.lead).length : 0), 0), l);
 }
-if (!only || only.includes('linnea')) for (const by of new Set(Object.values(PORCH))) tell('  on a porch: ' + by, ...play('linnea', 'C', by));
+if (!only || only.includes('linnea')) for (const by in NEIGHBORS) tell('  on a porch: ' + by, ...play('linnea', 'C', by));
 console.log(bad ? `${bad} places to look at` : 'no wrong notes');
 process.exit(bad ? 1 : 0);

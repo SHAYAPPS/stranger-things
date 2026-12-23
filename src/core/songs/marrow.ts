@@ -29,7 +29,7 @@ song('loyly', {
 });
 song('hats', {
   title: 'Kindly Remove Your Hats',
-  by: 'Mrs. H. Pruitt at the Vista organ',
+  by: 'Mrs. Hedvig Nyholm at the Vista organ',
   year: 1986,
   gain: 0.59,
   note: 'Played before the picture, during the picture, and on request after the picture.',

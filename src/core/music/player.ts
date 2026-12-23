@@ -81,8 +81,9 @@ interface Slot {
 }
 const shelf = new Map<string, Slot>(),
   todo: Slot[] = [];
-/** keep at most so many seconds of music: every porch of episode eight at once, about 37 MB */
-const KEEP = 420;
+/** keep at most so many samples: every porch of episode eight at once, or ten minutes of records. 52 MB */
+const KEEP = 13e6,
+  size = (q: Slot) => q.v?.b?.length ?? 0;
 let busy = false;
 async function work() {
   if (busy) return;
@@ -91,13 +92,14 @@ async function work() {
     try {
       q.v = await q.run();
     } catch (e) {
+      /* it goes on in silence, so that nobody waits for its end for ever */
       console.error('[music] a song could not be played', q.key, e);
-      shelf.delete(q.key);
+      q.v = { head: 0, len: q.sec };
     }
     q.done();
     let sum = 0;
     for (const x of [...shelf.values()].sort((a, b) => b.used - a.used))
-      if ((sum += x.sec) > KEEP && x.v && performance.now() - x.used > 4000) shelf.delete(x.key);
+      if ((sum += size(x)) > KEEP && x.v && performance.now() - x.used > 4000) shelf.delete(x.key);
   }
   busy = false;
 }
@@ -123,8 +125,8 @@ function want(id: string, part: string, by = '', soon = false): Slot {
 /** press a song before it is needed: while a level is being built, or a scene ahead */
 export const load = (id: string, by?: string, form?: string) =>
   Promise.all([...new Set((form ?? SONGS[id].form).split(' '))].map((p) => want(id, p, by).p)).then(() => {});
-/** what is on the shelf, in seconds of music */
-export const stock = () => [...shelf.values()].filter((x) => x.v).reduce((a, x) => a + x.sec, 0);
+/** what is on the shelf, in megabytes */
+export const stock = () => ([...shelf.values()].reduce((a, x) => a + size(x), 0) * 4) / 1e6;
 /** a part hangs on the clock this long before it begins: long enough to build a level in the meantime */
 const LOOK = 2.6;
 export class Recorded implements Tune {
@@ -284,8 +286,12 @@ export class Recorded implements Tune {
           if (now > t) this.m.t += 0.05;
           break;
         }
-        const { b, head } = s.v,
-          q = c.createBufferSource(),
+        const { b, head } = s.v;
+        if (!b) {
+          this.i++;
+          continue;
+        }
+        const q = c.createBufferSource(),
           start = t - head / this.m.r,
           /* whoever comes in in the middle does so a moment from now, at the place the song will have reached by then */
           from = Math.max(now + 0.02, start);

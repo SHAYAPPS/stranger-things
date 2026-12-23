@@ -129,7 +129,7 @@ Media: `am` a kitchen radio, `tape` a cassette deck, `jukebox`, `speaker` a loud
 | `harbor` | Last One on the Pier | Dale Harju and the Pelicans, 1959 | jukebox | 127, slow dance |
 | `corner` | Save Me the Corner Piece | The Sunday Hats, 1967 | speaker | 79. Lorraine Whitlock's record |
 | `loyly` | Shut the Door, You're Letting the Löyly Out | The Steam Room Six, 1971 | am | 97. Polka |
-| `hats` | Kindly Remove Your Hats | Mrs. H. Pruitt at the Vista organ | hall | 77 |
+| `hats` | Kindly Remove Your Hats | Mrs. Hedvig Nyholm at the Vista organ | hall | 77 |
 | `quills` | Quills Up | Marrow Consolidated Pep Band, 1985 | gym | 72. The fight song of the Porcupines |
 | `frog` | Song About a Frog | Toby Maki, 1986 | tape | 47 |
 | `thirteen` | Thirteen-Ten | The Vic Sorensen Trio (all of them Vic), 1985 | am | 80. The theme of Dead Air. `ident` is the short one, 8 s |
@@ -191,7 +191,7 @@ Other people who can play it (`by`): `squeeze` or `accordion`, `piano`, `glock`,
 ```ts
 const p = A.porches();                          // a clock starts; nobody plays yet
 await s.wait(p.add('posy', porchOfTheDunns));   // her light goes on: she falls in on the next beat. Returns the seconds until she does
-p.add('koski', …); p.add('fern', …);            // posy, koski, fern, gil, dez, ray, june, toby, pruitt, school, street
+p.add('koski', …); p.add('fern', …);            // posy, koski, fern, gil, dez, ray, june, toby, nyholm, school, street
 p.record(radios, where);                        // the needle goes down: everybody listens, and the record itself comes from every porch, the far ones a little late
 p.line(); p.bar(); p.vol(0.5); p.stop(2);       // the refrain is 30 s long and goes round
 ```
@@ -290,7 +290,7 @@ Before every episode: `A.previously()` under "previously", then the opening, 36 
 | `somebody-elses-house` | `deep`; `A.tension` 0.35 while he sits, so that there is a heartbeat to get up by. `dread` at "Hide." |  | The letters, out at the back |
 | `thirty-five-octobers` | `invest`, once, over the folders. `sad` from "I was cold. I was _cold_"; out with the door |  | Her own statement, while it is read. "We're closed." |
 | `grade-six` | `deep` in the yard, danger from the distance. `wonder`, once, in the classroom. `chase`, `at: 'now'`. Then `A.previously('town')` from "Mom?": the tune of the house at home, remembered |  | "They're all just... facing the church." to "Those are clinic shoes." "Hide, baby." |
-| `same-projector` * | Below: `drowned`, danger from the usher; it is the organist's tune, much too slow | Above: the same tune as it should be, `A.song('hats', { p: organ })`, Mrs. Pruitt practicing for Friday. Cut from one to the other on `s.beat()` | When the hand is on the screen. From KEEP TALKING to the end: no more organ, only the projector |
+| `same-projector` * | Below: `drowned`, danger from the usher; it is the organist's tune, much too slow | Above: the same tune as it should be, `A.song('hats', { p: organ })`, Mrs. Nyholm practicing for Friday. Cut from one to the other on `s.beat()` | When the hand is on the screen. From KEEP TALKING to the end: no more organ, only the projector |
 | `please-do-not-touch` * | `museum`, once, as soon as she is alone with her own childhood |  | Dr. Vale comes in: `A.music(null, 0.2)`, she holds still and so does everything. "I counted." |
 | `you-got-old` | `hope`, once, from "You got _old_." |  | Until then. "Ada?" |
 | Tag | `A.hit('wrong')` on "_answering_ somebody" | The bulb |  |
