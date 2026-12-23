@@ -281,8 +281,8 @@ export class Score extends Sound implements Studio {
   }
   /**
    * Something happens, and the score says so in the key it is playing in: 'fright' and 'caught' at once, 'found', 'safe' and 'home' on the next beat.
-   * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'home' belongs to episode eight, and so do its two halves: 'ask' stops before the last note,
-   * 'answer' is the last note. Returns the seconds until it is heard
+   * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'goodnight' is the end of the theme, two bars for the two words of the game's name.
+   * 'home' belongs to episode eight, and so do its two halves: 'ask' stops before the last note, 'answer' is the last note. Returns the seconds until it is heard
    */
   hit(k: HitName, v = 1): number {
     const h = HITS[k];
@@ -429,7 +429,7 @@ export class Score extends Sound implements Studio {
       B.forEach((m, i) => {
         const q = t + late + i * 0.6;
         if (got[i]) {
-          /* the fourth and the fifth are neighbours: one stops when the other comes */
+          /* the fourth and the fifth are neighbors: one stops when the other comes */
           const d = i === 3 && got[4] ? 0.6 : 5;
           x.note('bell', q, m, d, 1.1);
           x.note('celesta', q, m + 12, Math.min(d, 3), 1);

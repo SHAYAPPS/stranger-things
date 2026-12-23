@@ -65,7 +65,7 @@ export class Band extends Desk {
   /** every chord of the part: chord, beat it starts on, its beats, bar number, which one in the bar */
   *each(): Generator<[Chord, number, number, number, number]> {
     for (const [i, cs] of this.bars.entries())
-      for (const [j, ch] of cs.entries()) yield [ch, i * this.beats + (j * this.beats) / cs.length, this.beats / cs.length, i, j];
+      for (const [j, ch] of cs.entries()) if (ch.q.length) yield [ch, i * this.beats + (j * this.beats) / cs.length, this.beats / cs.length, i, j];
   }
   at(beat: number) {
     beat = Math.max(0, beat);

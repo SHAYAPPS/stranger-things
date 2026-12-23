@@ -250,9 +250,9 @@ if (what.includes('titles'))
         [short, !!out],
       );
       save(short ? 'opening-12' : 'opening-36', r.wav);
-      /* the first bell is 0.1 s after the call. What comes in slowly, or is a silence, cannot be measured by its beginning */
+      /* the first bell is 0.1 s after the call. What comes in slowly cannot be measured by its beginning */
       const off = r.hits
-        .filter((h) => !['pedal', 'black', 'end', 'roll'].includes(h.what))
+        .filter((h) => !['pedal', 'end', 'roll'].includes(h.what))
         .map((h) => [h.what + (h.n ?? ''), h.t, Math.min(...r.on.map((x) => Math.abs(x - h.t - 0.1)))]);
       const worst = off.reduce((a, x) => (x[2] > a[2] ? x : a));
       console.log(

@@ -41,7 +41,7 @@ export const STYLES: Record<string, Style> = {
       }
       yield;
     }
-    /* bells ring on, but not into a neighbour */
+    /* bells ring on, but not into a neighbor */
     b.tune(P.lead).forEach((n, i, l) => ce(T(n.t), n.m, b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 0.8)));
     yield;
     const v = b.bus('voice', 1.39, 0.5);

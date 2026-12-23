@@ -14,6 +14,7 @@ The clocks, papers and calendars of the season run from **Monday 20 October 1986
 | **Duane**, the plastic lawn loon of the Halvorsens | Gerald | a loon beside a Gerald belongs to a film. The joke is an old one from every playground: "Knock knock." "Who's there?" "Duane." "Duane who?" "Duane the lake, I'm dwowning." |
 | **Mr. Ostrander** teaches the fourth grade (Toby's class) | Miss Lund | there are enough Lunds |
 | **Mr. Ormsby** ran the Lyric in 1951 | the Pruitts | too near to Danny Pruett, one of the lost |
+| **Mrs. Hedvig Nyholm** plays the organ at the Vista | Mrs. Pruitt | the same |
 | **Luisa "Lou" Zanetti**, baker: "ask about *her* knee" | he | |
 | **Dwight Hale**, mayor since 1974 | H. Hale | |
 | **Dr. Saimi Aalto**, dentist, sign "Dr. S. Aalto" | Dr. A. | |
@@ -28,6 +29,8 @@ The clocks, papers and calendars of the season run from **Monday 20 October 1986
 Main Street has **ten** street lamps, all on the lake-side sidewalk. Toby counts eleven (`src/play/finds/lamp.ts`). Marrow Lanes has **six** lanes; the seventh is a joke. The Makis live at **114 Shoreline Road**. Town sign: `pop. 2,913`; Old Marrow's: `pop. 214`, later 36.
 Real places may be named only as places far away (Marquette, Escanaba, Detroit, Duluth, Wisconsin). Everything one can walk into is ours.
 No real brand, band, film, game, team, club, chain or slogan, not even bent a little. Two phrases to stay away from although they sound like nobody's: "we'll leave the light on for you" and "be kind, rewind". The video shop's sign says: "Please rewind. He has a bad arm."
+
+**Bands, songs and arcade machines** are in `src/core/songs/`: title, who, year, and a line for the sleeve (`A.SONGS[id]`). Take the names for a poster, a jukebox or a cassette from there, exactly as they stand; what is on a T-shirt has to be playable.
 
 ## Numbers
 All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. Three are to be added: 0180 (the mother of Nancy Ojala), 0195 (Dr. Vale's office), 0196 (Dial-a-Story).

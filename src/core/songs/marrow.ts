@@ -187,7 +187,38 @@ song('elias', {
     E: { ch: 'Am | Am', lead: 'a4:2 e5 | c5:3', end: true, two: true },
   },
 });
-/* the filmstrip in grade six. The tone on the last beat means: next picture */
+/* The cassette in the local bin at Sound Barn. Corinne Gagnon hates accordions, out loud. The first time she gets as far as the third bar */
+song('noname', {
+  title: '(no name on it)',
+  by: 'nobody Corinne knows',
+  year: 1986,
+  gain: 0.62,
+  note: 'A C-60 from the local bin, seventy-five cents. Whoever it is begins twice.',
+  bpm: 104,
+  beats: 3,
+  style: 'squeeze',
+  medium: 'tape',
+  form: 'O A B A2 E',
+  parts: {
+    O: { ch: 'G | G/B | C - | - | -', lead: 'd5:2 g4 | b4:3 | e5 eb5:.5 -:1.5 | -:3 | -:3' },
+    A: {
+      ch: 'G | G/B | C | C | Am7 | D7 | G | G | Em | Em | A7 | A7 | Am7 | D7 | G | G7',
+      lead: 'd5:2 g4 | b4:3 | e5:2 d5 | c5:3 | c5 b4 a4 | f#5:2 e5 | d5:3 | -:2 d5 | g5:2 f#5 | e5:2 b4 | c#5:2 e5 | a5:3 | g5:2 e5 | c5 a4 f#4 | g4:3 | -:3',
+    },
+    B: {
+      ch: 'C | Cm6 | G/B | E7 | Am7 | D7 | G | G7 | C | Cm6 | G/B | E7 | A7 | D7 | G | D7',
+      lead: 'e5:2 g5 | eb5:3 | d5:2 b4 | g#4:2 b4 | c5:2 e5 | d5 c5 a4 | b4:3 | -:2 d5 | e5:2 g5 | a5:2 eb5 | d5:2 g5 | b5:3 | a5:2 g5 | f#5:2 c5 | b4:1.5 a4:.5 g4 | a4:3',
+    },
+    /* by now she has forgotten that the machine is on */
+    A2: {
+      ch: 'G | G/B | C | C | Am7 | D7 | G | G | Em | Em | A7 | A7 | Am7 | D7 | G | G',
+      lead: 'd5:2 g4 | b4:3 | e5:2 d5 | c5:3 | c5 b4 a4 | f#5:2 e5 | d5:3 | -:2 d5 | g5:2 f#5 | e5:2 b4 | c#5:2 e5 | a5:3 | g5:2 e5 | c5 a4 f#4 | g4:3 | -:2 d5',
+      two: true,
+    },
+    E: { ch: 'Cm6 | G', lead: 'eb5:2 a4 | g4:3', end: true, two: true },
+  },
+});
+/* the filmstrip in sixth grade. The tone on the last beat means: next picture */
 /* the parts with capital letters end in the beep that asks for the next picture. The same in small letters: only the music, for a filmstrip that beeps by itself */
 const DAM = {
   a: {

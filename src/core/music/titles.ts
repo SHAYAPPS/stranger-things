@@ -1,4 +1,5 @@
 // The frame around every episode: the opening titles, 'next time', 'previously', and the closing card with its five bells.
+// The name of the game is the end of its theme: two bars, 'd5:2 b4 | c5:2 c5'. Good- (two beats) night (one), Mar- (two) row. Nobody sings it.
 import type { Inst } from './bank';
 import type { Bar, Cue } from './cue';
 import { chordAt, danger, hold, root, sing } from './cues';
@@ -6,7 +7,7 @@ import { low, voice } from './theory';
 export interface TitleHit {
   /** seconds from the first bell */
   t: number;
-  what: 'bell' | 'pedal' | 'lamp' | 'theme' | 'second' | 'roll' | 'all' | 'answer' | 'black' | 'fourth' | 'name' | 'end';
+  what: 'bell' | 'pedal' | 'lamp' | 'theme' | 'second' | 'roll' | 'all' | 'answer' | 'black' | 'fourth' | 'name' | 'row' | 'end';
   /** for 'lamp': which of the five; for 'answer': which church bell */
   n?: number;
 }
@@ -27,6 +28,7 @@ export const OPENING: TitleHit[] = [
   { t: at(19), what: 'black' },
   { t: at(19, 2), what: 'fourth' },
   { t: at(20), what: 'name' },
+  { t: at(20, 2), what: 'row' },
   { t: at(22), what: 'end' },
 ];
 /** the version of twelve seconds, for every episode after the first */
@@ -39,6 +41,7 @@ export const OPENING_SHORT: TitleHit[] = [
   { t: at(6), what: 'black' },
   { t: at(6, 2), what: 'fourth' },
   { t: at(7), what: 'name' },
+  { t: at(7, 2), what: 'row' },
   { t: at(8.5), what: 'end' },
 ];
 /** bars 15 to 18 of the opening: everybody */
@@ -61,18 +64,27 @@ const everybody = (b: Bar) => {
 const church = (b: Bar, first: number) => {
   for (const [i, q] of FIVE.entries()) {
     const x = (b.all - first) * 3;
-    /* the fourth is damped when the fifth comes: they are neighbours */
-    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, i === 3 ? 1 : 5, 0.55);
+    /* the fourth is damped when the fifth comes: they are neighbors. And the fifth when everything stops */
+    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, [5, 4, 5, 1, 3][i], 0.55);
   }
 };
-/** the last two of the five, in the dark. The second one is the porch light, and the name */
-const lastTwo = (b: Bar) => {
-  if (!b.n) b.play('celesta', 2, 83, 1, 1.4);
-  if (b.n === 1) {
-    b.play('celesta', 0, 84, 8, 1.6);
-    b.play('felt', 0, 72, 8, 1);
-    b.play('bell', 0, 45, 9, 0.8);
-  }
+/** 'Good- night, Mar- row': the last two bars of the theme, bells in the dark. The third one is the porch light, and the name. `from`: how much of it has been said already */
+const goodnight = (b: Bar, from = 0) => {
+  const say = (beat: number, f: (t: number) => void) => {
+    const t = beat - from - b.n * 3;
+    if (beat >= from && t >= 0 && t < 3) f(t);
+  };
+  say(0, (t) => b.play('celesta', t, 86, 2, 1.1));
+  say(2, (t) => b.play('celesta', t, 83, 1, 1.4));
+  say(3, (t) => {
+    b.play('celesta', t, 84, 8, 1.6);
+    b.play('felt', t, 72, 8, 1);
+    b.play('bell', t, 45, 9, 0.8);
+  });
+  say(5, (t) => {
+    b.play('celesta', t, 84, 6, 0.9);
+    b.play('felt', t, 60, 6, 0.8);
+  });
 };
 const SEATS: Cue['seats'] = {
   pad: [0.8],
@@ -122,7 +134,7 @@ export const TITLES: Record<string, Cue> = {
           if (b.n === 3) for (let k = 0; k < 6; k++) b.hit('tom', 1.5 + k / 4, 0.2 + k * 0.09, 1 + k * 0.06);
         }
       } else if (b.sec === 'C') everybody(b);
-      else lastTwo(b);
+      else goodnight(b);
       church(b, 15);
     },
   },
@@ -142,28 +154,12 @@ export const TITLES: Record<string, Cue> = {
         for (const m of [33, 45, 52]) b.play('pad', 1, m, 2.2, 0.8);
         for (let k = 0; k < 6; k++) b.hit('tom', 1.5 + k / 4, 0.2 + k * 0.09, 1 + k * 0.06);
       } else if (b.sec === 'C') everybody(b);
-      else lastTwo(b);
+      else goodnight(b);
       church(b, 2);
     },
   },
-  /** what is left when somebody presses a key during the opening: the last two, at once */
-  skip: {
-    bpm: 100,
-    beats: 3,
-    key: 'Am',
-    form: 'X',
-    once: true,
-    v: 1.35,
-    ch: { X: 'Am | Am | Am' },
-    seats: SEATS,
-    bar: (b) => {
-      if (b.n) return;
-      b.play('celesta', 0, 83, 1, 1.4);
-      b.play('celesta', 1, 84, 8, 1.6);
-      b.play('felt', 1, 72, 8, 1);
-      b.play('bell', 1, 45, 9, 0.8);
-    },
-  },
+  /** what is left when somebody presses a key during the opening: '-night, Marrow', at once */
+  skip: { bpm: 100, beats: 3, key: 'Am', form: 'X', once: true, v: 1.35, ch: { X: 'Am | Am | Am' }, seats: SEATS, bar: (b) => goodnight(b, 2) },
   // ---- 'next time': ten seconds, and the light in it is wrong
   next: {
     bpm: 120,
@@ -245,7 +241,7 @@ const half = (t?: Record<string, string>) =>
     Object.entries(t).map(([k, s]) => [k, s.replace(/([a-g][#b]?\d|-)(?::([\d.]+))?/g, (_, n: string, d?: string) => `${n}:${(d ? +d : 1) / 2}`)]),
   );
 /** hits: what the score says when something happens. Written for the key of A, moved to the key of the cue that is running */
-export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'home' | 'ask' | 'answer' | 'wrong';
+export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'goodnight' | 'home' | 'ask' | 'answer' | 'wrong';
 type Stroke = [who: Inst, t: number, m: number, d: number, v: number];
 export const HITS: Record<
   HitName,
@@ -307,7 +303,21 @@ export const HITS: Record<
       ['celesta', 0.5, 84, 3, 0.8],
     ],
   },
-  /* only in the last episode: the phrase comes home */
+  /* 'Good- night, Mar- row': the end of the theme, as far as it gets before the last episode. For whoever has just said it, or is about to */
+  goodnight: {
+    when: 'beat',
+    len: 5,
+    notes: [74, 71, 72, 72].flatMap((m, i): Stroke[] => {
+      const t = [0, 0.9, 1.35, 2.25][i],
+        d = [1.2, 0.45, 5, 4][i];
+      return [
+        ['celesta', t, m + 12, d, [0.8, 0.9, 1.1, 0.6][i]],
+        ['felt', t, i === 3 ? 60 : m, d, 0.6],
+        ...(i === 2 ? [57, 64].map((q): Stroke => ['felt', t, q, 4, 0.4]) : []),
+      ];
+    }),
+  },
+  /* only in the last episode: the phrase comes home, and so does the name. Its words fall on 1.35, 2.25, 2.7 and 3.6 */
   home: {
     when: 'beat',
     len: 6,
@@ -322,6 +332,8 @@ export const HITS: Record<
           ['celesta', t, m + 12, ring(5), 0.8],
         ];
       }),
+      ['bell', 3.6, 57, 5, 0.6],
+      ['celesta', 3.6, 81, 4, 0.5],
       ...[57, 61, 64, 69].map((m): Stroke => ['pad', 2.7, m, 3.6, 1]),
       ...[45, 57, 61, 64].map((m): Stroke => ['felt', 2.7, m, 4, 0.7]),
       ['bass', 2.7, 45, 3, 1.1],
@@ -346,7 +358,7 @@ export const HITS: Record<
       ['bass', 3.1, 40, 4, 0.8],
     ],
   },
-  /* and the note that has been missing all season, with everybody under it */
+  /* and the note that has been missing all season, with everybody under it. 'Good- night' was the question, 'Mar- row' is this: the second half of the word is small, and it is dark already */
   answer: {
     when: 'now',
     len: 7,
@@ -354,6 +366,8 @@ export const HITS: Record<
       ['bell', 0, 69, 6, 1.2],
       ['bell', 0, 57, 7, 0.8],
       ['celesta', 0, 81, 4, 1.2],
+      ['celesta', 1.25, 69, 5, 0.8],
+      ['felt', 1.25, 57, 5, 0.6],
       ...[45, 57, 61, 64, 69].map((m, i): Stroke => ['felt', 0.03 * i, m, 6, 1]),
       ...[57, 64, 69, 73].map((m): Stroke => ['strings', 0, m, 4.5, 0.85]),
       ...[61, 64, 69].map((m): Stroke => ['oo', 0, m, 4.5, 0.9]),

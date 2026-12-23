@@ -14,7 +14,8 @@ Everything is made in code while the game runs; there are no recordings. Nobody 
 | `src/core/score.ts` | `A.…`: every call on this page |
 | `src/core/music/cues.ts`, `places.ts`, `titles.ts` | the score: main cues, one cue for every place, titles, hits, closing card |
 | `src/core/songs.ts`, `src/core/songs/` | the songs, as data: `SONGS[id]` with `title`, `by`, `year`, `note`, and `words`: line by line, with the second at which each is sung |
-| `src/core/music/radio.ts` | the station: what is on, and what Vic says in between |
+| `src/core/music/radio.ts` | the station: what is on, and what is said in between (the builder `radio` fills it) |
+| `src/core/music/neighbors.ts`, `porches.ts` | what everybody in town plays on their porch, and how they fall in together |
 | `src/core/music/` (the rest) | the instruments, the singer, the band, the boxes a song comes out of |
 
 ## Rules for scenes
@@ -26,6 +27,7 @@ Everything is made in code while the game runs; there are no recordings. Nobody 
 4. In an episode of 25 minutes: about half with score, a sixth with music in the world, a third with nothing. After something frightening there is nothing for a while.
 5. **The Lamplighter's signature** is Wren's five bells with a last note that is not right (`A.hit('wrong')`, and the top layer of danger). At most once an episode outside of danger.
 6. **The phrase never comes home** (A E D B **A**) before episode eight. Only Linnea's record, `final` and `A.hit('home')` may do that.
+7. **The name of the game is the end of that phrase**, two bars: _Good-_ (two beats) _night,_ (one) _Mar-_ (two) _row_. The opening ends on it, `A.hit('goodnight')` says it, and in the last episode it comes home. Nobody ever sings it.
 
 ## The score
 
@@ -57,8 +59,9 @@ lamp.on();
 | `'found'` | next beat | something found, something fits, a lamp comes on. `A.hit('found', 0.5)` is half as loud |
 | `'safe'` | next beat | out of the light; everybody breathes out |
 | `'wrong'` | next beat | the five bells, small and far away, and the last one is wrong. For a lamp without moths |
-| `'home'` | next beat | the phrase comes home. Episode eight only |
-| `'ask'`, `'answer'` | next beat, at once | the same phrase in two halves: it stops before the last note, and the player's hand on the last switch plays that note |
+| `'goodnight'` | next beat | the four notes of the name. For somebody who has just said it, on the air or on the road. The words fall on 0, 0.9, 1.35 and 2.25 s. Rarely |
+| `'home'` | next beat | the phrase comes home, and the name with it: its words fall on 1.35, 2.25, 2.7 and 3.6 s. Episode eight only |
+| `'ask'`, `'answer'` | next beat, at once | the same phrase in two halves. It stops on "night", and the player's hand on the last switch says "Marrow" |
 
 **Danger** is one number, 0 to 1, and the music has layers for it: from 0.1 a heartbeat, from 0.35 wings and dry ticks, from 0.6 the wrong bells with drums. It rises in half a second and sinks in four.
 
@@ -134,6 +137,7 @@ Media: `am` a kitchen radio, `tape` a cassette deck, `jukebox`, `speaker` a loud
 | `frog` | Song About a Frog | Toby Maki, 1986 | tape | 47 |
 | `thirteen` | Thirteen-Ten | The Vic Sorensen Trio (all of them Vic), 1985 | am | 80. The theme of Dead Air. `ident` is the short one, 8 s |
 | `elias` | The Bell Ringer's Waltz | Elias Calloway, 1949 | air | `'A W A E'` has the middle wrong, `'A B A E'` has it right. 71 |
+| `noname` | (no name on it) | nobody Corinne knows, 1986 | tape | 93. The cassette in the local bin at Sound Barn: an accordion, a waltz, and she begins twice. Vic plays it at two in the morning in the week after |
 | `dam` | The Dam and You | a filmstrip with its cassette, 1952 | speaker | 51, with a beep where the next picture is due (16.6, 33.7, 50.9 s). `form: 'a b a2'` is the music without the beeps |
 
 **One radio station for the whole town.** Give `A.radio` every radio that is on; it plays one broadcast, and the three nearest are heard, so a song goes on from porch to porch while you walk. It keeps its place between scenes.
@@ -176,27 +180,62 @@ The refrain is the theme of the score: its first line is Wren's five bells, its 
 | --- | --- |
 | ep 1 `three-plates`, a few bars in the kitchen, nobody says what it is | `A.song('linnea', { p: radio, form: 'V', v: 0.35 })`; gone before he sits down |
 | ep 3 `shoreline-road`, "Don't play that." He turns it off in the middle of "late" | `const r = A.song('linnea', { p: dash, form: 'I C' }); await s.wait(r.until("it's late", -1) + 0.6); r.stop(0.03);` That is 11.9 s after it starts. No music for the rest of the drive |
-| ep 6 `one-with-your-name-on-it`, the accordion slips into it once | `A.song('linnea', { p, by: 'squeeze', form: 'C' })` |
+| ep 6 `one-with-your-name-on-it`, Swede Moen's accordion slips into it once | `A.song('linnea', { p, by: 'squeeze', form: 'C' })` |
 | ep 7 `the-last-call`, she talks all the way through it | `A.song('linnea', { p: deck, medium: 'tape', v: 0.35, form: 'V C' })`, `rate(0.3)` and back while the tape is wound |
 | ep 7 `by-the-door`, June, under her breath | `A.song('linnea', { p: june, by: 'hum', form: 'C', v: 0.4 })` |
 | ep 8 `if-you-can-hear-this`, two bars, and she lifts the needle | `const r = A.song('linnea', { p, form: 'C' }); await s.wait(2.6); r.unplug(0.3);` |
-| ep 8 `if-you-can-hear-this`, the town answers | `A.porches()`, below |
+| ep 8 `if-you-can-hear-this`, the town answers | `A.porches(names)`, below |
 | ep 8 `everybodys-home`, the switch | `A.hit('ask')` when the prompt appears, `A.hit('answer')` when it is pressed. The light goes out on that note |
-| credits | `A.music('credits')`: refrain, second verse, refrain, ending, 105 s |
+| credits | `A.music('credits')`: refrain, second verse, refrain, ending, 105 s. `await A.load('credits')` while breakfast is still on the table, or the first line comes a few seconds after the picture |
 
-Other people who can play it (`by`): `squeeze` or `accordion`, `piano`, `glock`, `brass`, `guitar`, `chip` (a computer), `snare`, `hallelujah` (an organ), `hum`, `whistle`, `street` (a crowd without words).
+Other people who can play it (`by`): `squeeze` (Swede Moen, tune and all), or anything in the list below, by the name of the arrangement: `by: 'whistle'`.
 
 **The porches** of episode eight:
 
 ```ts
-const p = A.porches();                          // a clock starts; nobody plays yet
-await s.wait(p.add('posy', porchOfTheDunns));   // her light goes on: she falls in on the next beat. Returns the seconds until she does
-p.add('koski', …); p.add('fern', …);            // posy, koski, fern, gil, dez, ray, june, toby, nyholm, school, street
-p.record(radios, where);                        // the needle goes down: everybody listens, and the record itself comes from every porch, the far ones a little late
-p.line(); p.bar(); p.vol(0.5); p.stop(2);       // the refrain is 30 s long and goes round
+const p = A.porches('posy koski fern gil dunn'); // a clock starts; nobody plays yet. The names of those who will come, in order: their music is fetched now (or earlier, `A.load('porches', names)`)
+await s.wait(p.add('posy', porchOfTheDunns)); // her light goes on: she falls in on the next beat. Returns the seconds until she does: put the switch there
+p.record(radios, where); // the needle goes down: everybody listens, and the record itself comes from these radios, the far ones a little late
+p.line(); p.bar(); p.vol(0.5); p.stop(2); // the refrain is 30 s long and goes round
 ```
 
-`A.load('porches')` a scene earlier has all eleven voices ready; otherwise the first light may wait a few seconds for its music.
+Each press that answers a line is one `add`. The newest one stands out for four seconds, about as long as a porch fills the picture; after that they are one of many, and the street stays about as loud as four people, however many come out. Somebody who comes late is on the beat with the others.
+`add` takes the ids of `LIGHTS` and of the cast. Whoever is not in this list picks up something that is lying about, and always the same thing:
+
+| Who | What |
+| --- | --- |
+| `posy` (`nettie`) | toy bars of steel |
+| `koski` | his mother's kantele: strings on a box, and nobody stops them |
+| `fern` | coffee cups filled to different heights, and a spoon |
+| `gil` | the drum from the Fourth of July |
+| `dunn` | hums, over the telephone, from the ward |
+| `whitlock` (`lorraine`, `marcus`) | they sing in church, and know the words |
+| `aho` (`helmi`, `lempi`) | one hums a line, the other hums a line, and then together |
+| `dez` | a computer with one voice, exactly on the beat |
+| `curtis` | every machine in the arcade, on free play |
+| `wally` (`reino`) | whistles, through his own loudspeakers |
+| `tina`, `vic` | an electric piano that has been up since midnight |
+| `peltier` | ninety-four clocks, all right but one |
+| `lou` | her father's mandolin |
+| `tierney` | a piano a long way off, at the other end of a telephone |
+| `della` (`rose`, `tess`), `june` | hum, and do not know that anybody listens |
+| `vera` | a harmonica, from the cab of a snowplow |
+| `toivo` (`urho`) | the old men's bench. None of them would call it singing |
+| `kivela`, `arvo` | a saw and a bow; three paint buckets and the lid of a fourth |
+| `corinne` | an accordion. So it was hers |
+| `onni` | the valley as it was, and the train is on time |
+| `dot` | lane three. It rolls for half a line, and gets there on the beat |
+| `kyle`, `connie` | electric guitar and flute, one line each: they are not talking |
+| `hale` (`mayor`) | a tuba. He has never said so |
+| `lund` | the horn on the pier. It has one note, and he knows where it fits |
+| `aalto` | the good glasses, and a wet finger |
+| `laine` (`arlo`, `nora`) | a recorder, sixth grade |
+| `ruiz` (`ines`, `tomas`), `ray` | a guitar |
+| `swede`, `nyholm` | an accordion; the organ of the Vista, everything pulled out |
+| `school` (`ostrander`, `marisol`) | the pep band, as many as have found their shoes |
+| `toby` | a comb and a piece of sandwich paper |
+| `street` | the people who only came out to look: no words, a street of them |
+| `brandt` | last of all: his wife's piano. Nobody has opened it for years, and it has all its notes |
 
 ## The arcade
 
@@ -230,10 +269,13 @@ o.done;
 | `roll` | 24.3 | 0.9 |  |
 | `all` | 25.2 | 1.8 | everybody. The widest picture |
 | `answer` 0 to 4 | 27.0, 28.2, 28.8, 30.0, 30.6 | 3.6, 4.8, 5.4, 6.6, 7.2 | the church answers, a bar behind |
-| `black` | 32.4 | 9.0 | everything stops |
-| `fourth` | 33.6 | 10.2 | one bell in the dark |
+| `black` | 32.4 | 9.0 | everything stops, and one bell is left in the dark |
+| `fourth` | 33.6 | 10.2 | the next one |
 | `name` | 34.2 | 10.8 | the last bell: the porch light, and the name |
+| `row` | 35.4 | 12.0 | the same note once more, small |
 | `end` | 37.8 | 13.5 |  |
+
+The last four bells are the name of the game: `black` is _Good-_, `fourth` _night,_, `name` _Mar-_ and `row` _row_. A key during the opening goes to _night_.
 
 - **Closing card.** `A.five([tapes, cards, belongings, loon, lamp])`, five booleans. One after the other, 0.6 s apart: what was found rings, what was not is only the knock of a key. If all five ring, strings answer. Then the bed `card` by itself, until you call `A.music`. Returns the seconds until the fifth.
 - **Next time.** `A.music('next', { at: 'now' })`: 10 s; its bells fall at 0, 2, 3, 5 and 6 s, and the last one is wrong.
@@ -254,7 +296,7 @@ Before every episode: `A.previously()` under "previously", then the opening, 36 
 | `nobody-move-it` * | `loft`, once, while they build | Toby sings: `A.song('frog', { p: toby, form: 'V', v: 0.5 })`. Episode 3 needs us to know that song | Recording the dog. "Nobody move it." |
 | `road-into-the-lake` | None. Wind, water, two children |  | The bell under the water is the first note of the scene, and it has no company |
 | `beat-the-lamps` | `town` from the first push on the pedals; `A.finish()` when the last lamp comes on, so that "Lamps beat us." falls into the quiet | Porch radios along the road, `day`, under the calls to supper | From "Tell him yourself. He's..." |
-| `three-plates` | `invest`, once, from "Check upstairs." to the last thing she tries | The kitchen radio, `linnea`, a few bars, while she lays the plates; Ray turns it off when he comes in | "How long, June?" and all of the tape |
+| `three-plates` | `invest`, once, from "Check upstairs." to the last thing she tries | The kitchen radio, `linnea`, a few bars, while she lays the plates; Ray turns it off when he comes in. The cassettes on June's shelf, two seconds each: `t = A.song('dial', { p, medium: 'tape', from: 96 })`, `t.stop(0.05)` (also `noname`, `frog`, `loyly`) | "How long, June?" and all of the tape |
 | `a-shortcut` | `wonder` from "See whose light it is". It goes out together with the light, in the middle of a bar: `A.music(null, 0.3)`. `A.hit('wrong')` when 35 becomes 36 |  | From "My sister's going to be so..." |
 | `twelve-past-three` | None |  | All of it. Knocking, moths, a drip |
 
@@ -310,7 +352,7 @@ Before every episode: `A.previously()` under "previously", then the opening, 36 
 | Scene | Score | World | Nothing |
 | --- | --- | --- | --- |
 | `a-small-room` * | `A.previously('sad')` from "Start with the trapper." |  | All of it, until then. Things on a table, and what the weather was |
-| `one-with-your-name-on-it` * | None. The square has its own | `A.song('elias', { p: accordion, again: true })` with the wrong middle; once he slips into Linnea's refrain (see above). `quills` far away on the steps of the hall. `A.radio` is off tonight | "You're Elias's girl." The names along the lanterns: `vol(0.2)` |
+| `one-with-your-name-on-it` * | None. The square has its own | Swede Moen: `A.song('elias', { p: accordion, again: true })` with the wrong middle; when Wren has shown him (`swede.middle`) `form: 'A B A E'`; once he slips into Linnea's refrain (see above). `quills` far away on the steps of the hall. `A.radio` is off tonight | "You're Elias's girl." The names along the lanterns: `vol(0.2)` |
 | `live-for-once` | None until "The low one.": `A.hit('wrong')`, then `dread`, danger from the distance. `chase`, `at: 'now'`, when it comes | The loudspeakers: `corner`, `quills`. They go with the lights, `unplug()`, one after the other | "Posy. Where's the low one?" The lantern without moths |
 | `quarter-moon` | `chase` from doorway to doorway; out when the arcade's door is shut | `A.eight(cabinets)`: every machine she wakes falls in; `punch()`, and the glass goes on its last bell | After the glass. "It's _running_." and the tape |
 | `tidy` | `sad`, once, from her first step into the water; `A.finish()` when it closes over her |  | While she makes the bed and writes the note |
@@ -337,13 +379,13 @@ The Lamplighter has what it came for. No `wrong`, no `dread` in this episode.
 | --- | --- | --- | --- |
 | `thirty-yards` | `dock`, from the knots; out on "One.", `A.music(null, 0.2)`. `wonder` on the way down; `deep` behind the last lamp, danger from the distance |  | The minute after two o'clock. "Thirty-six." |
 | `somebody-wrote-sorry` | `invest`; `hope`, once, when the lights come on |  | The breaker with the note on it |
-| `if-you-can-hear-this` | None. The town does it | The needle goes down, two bars, she lifts it. Then the porches, one voice for each light in order (`A.porches()`); then `record()`, everybody at once. The refrain is 30 s, the microphone is held for 33 | "The thing I should have _said_." The last house. Then all lights, and it plays to its end |
+| `if-you-can-hear-this` | None. The town does it | The needle goes down, two bars, she lifts it. Then the porches: every press answers a line, a light goes on, `p.add(who, porch)`, and they play what they have in the house. Brandt last, `p.record()` with him, everybody at once | "The thing I should have _said_." Before Brandt: `p.vol(0.15, 2)`, a dark house, and nobody plays for as long as one can stand it. Then every light in it, `p.vol(1, 0.5)`, and the record goes to its end |
 | `facing-the-front` | `wonder` on the hill, `sad`, once, at Linnea, `deep` in the church; `hope` from "...I _do_ sound like that." |  | The tape with her own voice |
 | `goodnight-again` | `sad`, `loop: true`, with the toll at `rate: 2.76`; `hope`, once, after the last stroke | The bell | "The light's on, Mom." "Okay. Come _on_, then." |
 | `real-ones-have-moths` | `chase`: the church bell every 3.1 s is the first beat of its bars; let the first stroke and `A.music('chase', { at: 'now' })` begin together. When the bell stops, everything does: `A.music(null, 0.1)`. `chase` again on "_RUN!_" | The bell | "The bell stopped." Two and a half seconds of nothing |
 | `on-the-rope` * | `dock` with the winch, once. `A.hit('wrong')` after "Let go, honey." `A.hit('home')` when they are out and there are stars, then `final` |  | While "Let go" stands on the screen: the winch, and her voice. "She walked me to the _door_, Dad." |
 | `everybodys-home` | None in the house. `A.hit('ask')` when "Everybody's home" appears, `A.hit('answer')` on the switch. Black, two seconds. `A.music('credits')` |  | Breakfast. "You can come in, you know." |
-| `lantern-night-again` * | `town`, once, with its ending: this time every name has been called | `A.song('elias', { p: accordion, form: 'A B A E' })`: somebody has shown him how the middle goes. `quills`, `harbor` | "Hi. First-time caller." |
+| `lantern-night-again` * | `town`, once, with its ending: this time every name has been called. `A.hit('goodnight')` when Vic signs off, if she does | Swede Moen: `A.song('elias', { p: accordion, form: 'A B A E' })`, he has the middle right now. `quills`, `harbor`, and on the night program `noname` | "Hi. First-time caller." |
 
 ## Adding a song
 
@@ -362,7 +404,7 @@ song('pie', {
       ph: 'kEm In fOr @ kO fi …', // what the singer pronounces, one group of sounds for each note
       w: 'Came in for a coffee, …', // the same as people read it. '/' ends a line, in both
       up: 1, // beats that lie before the first bar
-      lead: '…', // the solo instrument. Some bands have a `riff` too; `str: true` strings or claps for the good part, `two: true` a second voice, `stop: 4` the band is quiet for four bars
+      lead: '…', // the solo instrument. Some bands have a `riff` too; `str: true` strings or claps for the good part, `two: true` a second voice, `stop: 4` the band is quiet for four bars. A bar with '-' instead of a chord: nobody plays
     },
   },
 });
@@ -396,7 +438,7 @@ song:   recording of a part > box it comes out of > volume > place in the world 
 
 - **The score.** Every instrument is recorded once, a few notes of it, in the background (`bank.ts`). A note in a cue is then one recording and one volume, however rich it sounds. `Stage` in `cue.ts` writes one bar after the other, two and a half seconds ahead, so that a level can be built
   without a hole in the music. When the plan changes, everything that hangs there after the change is taken down again. Notes that belong to a layer of danger are decided only a third of a second before they sound.
-- **A song** is played once, part by part, into recordings (`band.ts`), a few bars at a time so that no picture waits for it, and kept as long as there is room (seven minutes of music). A machine in the arcade is not recorded: four channels, written a fifth of a second ahead, because it has to react to the game.
+- **A song** is played once, part by part, into recordings (`band.ts`), a few bars at a time so that no picture waits for it, and kept as long as there is room (52 MB; the last ones stay). A machine in the arcade is not recorded: four channels, written a fifth of a second ahead, because it has to react to the game.
 - **Before the first key or click** a browser gives no sound at all. The score remembers what was wanted; songs, radios and machines keep time, and with the first key they can be heard, at the place they have got to.
 - **In tests** (`?bot=1`) that is how it stays: a song has its words, its length and its end, on the clock of the game, so a scene may wait for them. Only the score knows no bars then: `A.beat()`, `A.finish()`, `A.hit()` return 0, `A.five()` 2.5.
 - **In a hidden tab** everything stands still, and goes on where it was.
@@ -406,7 +448,7 @@ song:   recording of a part > box it comes out of > volume > place in the world 
 ## Tests
 
 - `node tests/notes.mjs [sad,linnea]` first, always: it needs no browser and no slot and takes four seconds. It reads every cue, every hit and every arrangement and names the bar where two notes rub or where the tune leans on the wrong chord. `LONG=0.45` is stricter (passing notes show up too).
-- `node tests/music.mjs [cues,danger,titles,songs,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some, `PAR=2` uses two pages at once. It complains if something is silent, too loud to talk over, gone on a phone
+- `node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some, `PAR=2` uses two pages at once. It complains if something is silent, too loud to talk over, gone on a phone
   (more than 8 dB lost without the bass), late, if danger does not grow, if a hit in the titles is more than 50 ms off, or if one of the rules on this page is broken.
 - `?try=listen` puts everything on buttons, `?try=radio` is a street with a radio on five porches, `?try=porches` the end of episode eight in small.
 - In the console: `__g.A.music('deep')`, `__g.A.tension = 0.7`, `__g.A.hit('wrong')`, `__g.A.playing`.
