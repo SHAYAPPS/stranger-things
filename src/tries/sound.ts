@@ -93,7 +93,6 @@ async function sounds(s: Dir) {
   key(how, 'both ears the same', (b) => ((settings.mono = !settings.mono), A.levels(), lit(b, settings.mono)));
 
   const place = row('Places. One small thing every 10 to 40 seconds');
-  key(place, 'silence', () => A.amb('silence'));
   for (const n of Object.keys(PLACES)) key(place, n, () => A.amb(n));
 
   const LINE = "It's not a light, Dez. It's *looking* for one.";

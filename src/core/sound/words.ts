@@ -80,7 +80,6 @@ export const WORDS: Record<string, string | [words: string, matters: 2]> = {
   powerup: 'the power comes back',
   // ---- small, and part of the story
   flap: ['a card in the spokes: one flap', 2],
-  projector: 'a projector',
   type: 'a typewriter',
   heart: 'your heart',
   cheer: 'people cheer',

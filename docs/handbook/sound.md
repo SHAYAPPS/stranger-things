@@ -16,7 +16,7 @@ Things of the kits bring theirs along: street lamps with their moths, fluorescen
 For a level that you do not want to touch there is a table, `src/core/sound/things.ts`: `[id, mark or '@name in w.obj', label, options, 'night rain' ...]`, with `if: (w) => boolean` for things that are not always there.
 What the level itself has already under the same id, within fourteen meters, is left out of the table.
 
-**What it costs.** A quarter of a millisecond a picture, about sixty nodes in a quiet place and four more for every thing that hums nearby (six at most, four on a phone). What takes longer is worked out before the first press, in little pieces, or on a clock beside the picture. Whatever a level started is gone with it.
+**What it costs.** Less than a quarter of a millisecond a picture. The desk has 39 nodes that are always there, a place 10 to 20 more, every thing that hums nearby about seven (six things at most, four on a phone). In a scene with music, steps and things nearby that makes 140 to 180, in the wildest seconds of the season 500. What takes longer is worked out before the first press, in little pieces, or on a clock beside the picture. Whatever a level started is gone with it.
 
 **It cannot break the game.** Every call goes through one gate (`gate.ts`): a number that is none is left out, a place that is none is not played, an error is said once in the console. An unknown name is reported once and makes a small tick.
 
@@ -136,5 +136,6 @@ people and animals `crowd` `murmur` `kids` `hum5` `purr` `hamster` `flies`; whee
 ## Tests
 
 `node tests/sound.mjs` measures everything against the plan. Parts: `fx` `loops` `places` `steps` `doors` `voices` `moments` `cost` `names`, one or several (`steps,doors`); a list of names after it: only those. `names` checks that every effect, loop and place that the code calls is there. `marks` builds every level and lists the noises whose mark is missing.
+`node tests/sound.mjs season 3` plays a whole episode with the sound on, without a browser (it needs `tests/nodraw.mjs`): what is left running, what breaks, how many nodes, what it costs. No turn in the queue, two minutes an episode.
 `tests/ear.mjs` is an ear for your own test: `await e.hear(4, "X.sfx('bell')")` says how loud, how long, how bright. `SOUND=1 node tests/playthrough.mjs` plays with the sound on; episode 2 always does.
 Sandboxes: `?try=sounds` (the board), `?try=lamps` (find the lamp without moths with your eyes shut), `?try=ears` (headphones on, in June's house).
