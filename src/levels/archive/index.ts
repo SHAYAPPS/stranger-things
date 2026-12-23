@@ -461,7 +461,7 @@ function cage(w: World, v: ArchiveV, P: Paper) {
           6,
         );
       }),
-      col = w.phys.box(4.55, Z1 + 0.05, 1.42, 0.1, 0, 2.3, 0, { nocam: true }) as any,
+      col = w.phys.box(4.55, Z1 + 0.05, 1.42, 0.1, 0, 2.3, 0, { nocam: true }),
       st = {
         k: 0,
         t: 0,
@@ -902,7 +902,7 @@ function bucket(w: World, v: ArchiveV, P: Paper) {
       new THREE.CircleGeometry(0.34, 22).rotateX(-PI / 2),
       new THREE.MeshStandardMaterial({ color: '#1a1c1a', roughness: 0.08, transparent: true, opacity: 0, envMapIntensity: 1.6, depthWrite: false }),
     ),
-    col = w.phys.cyl(XS[0], Z + 0.1, 0.15, 0, 0.28, { nocam: true } as any) as any;
+    col = w.phys.cyl(XS[0], Z + 0.1, 0.15, 0, 0.28, { nocam: true });
   g.add(water, ring);
   w.scene.add(drop, wet);
   wet.position.set(XS[0], 0.004, Z + 0.14);
@@ -938,8 +938,8 @@ function bucket(w: World, v: ArchiveV, P: Paper) {
     hit += dt;
     ring.position.set(0, y + 0.0015, -0.02);
     ring.scale.setScalar(R * clamp(hit * 1.6, 0.05, 1));
-    (ring.material as any).opacity = 0.5 * clamp(1 - hit * 1.7);
-    (wet.material as any).opacity = damp((wet.material as any).opacity, st.level > 0.94 || miss > 0 ? 0.55 : 0, 1.2, dt);
+    ring.material.opacity = 0.5 * clamp(1 - hit * 1.7);
+    wet.material.opacity = damp(wet.material.opacity, st.level > 0.94 || miss > 0 ? 0.55 : 0, 1.2, dt);
     wet.position.x = damp(wet.position.x, XS[st.drips], 9, dt);
     if (fall < 0) {
       T -= dt;

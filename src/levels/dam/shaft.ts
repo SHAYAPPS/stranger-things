@@ -199,12 +199,12 @@ export function shaft(): World {
   }
   // water, with something else's light in it
   {
-    const lk = lake(20, 20, { deep: '#04100f', sky: '#0e2a28', low: '#17403a', glit: '#6ad0b8', chop: 0.35 }) as any;
+    const lk = lake(20, 20, { deep: '#04100f', sky: '#0e2a28', low: '#17403a', glit: '#6ad0b8', chop: 0.35 });
     lk.position.set(0, -2.6, 0);
     w.scene.add(lk);
     w.obj.water = lk;
     w.light(0, -1.6, 0, '#5ad0b8', 60, 14, { tag: 'deep', fl: 'pulse', pri: 1.6 });
-    w.key = { p: V(-3.5, 14.2, -5.5), t: V(0.4, 1.5, 0.4), c: '#cfe8e4', i: 620, ang: 0.62, r: 26 } as any;
+    w.key = { p: V(-3.5, 14.2, -5.5), t: V(0.4, 1.5, 0.4), c: '#cfe8e4', i: 620, ang: 0.62, r: 26 };
     w.scene.add(shafts(6, [-3.6, -3.6, 3.6, 3.6], -2.6, 9, '#7ae0cc', 0.045, 4));
   }
   // Vale's console on the -x side

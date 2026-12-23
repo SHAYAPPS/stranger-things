@@ -106,7 +106,7 @@ function lakeIn() {
     [0, 0.72, 1.08, 1.8, 2.16].forEach((d, k) => {
       const t = A.c.currentTime + 2.6 + d * 1.5,
         f = hz(BELLS[k]) / 4;
-      A.osc(A.node({ v: 0.42, rev: 0.95 } as any), t, f, 2.6, 0.26, { a: 0.09, to: f / 4.02 > 0 ? f * 0.996 : f });
+      A.osc(A.node({ v: 0.42, rev: 0.95 }), t, f, 2.6, 0.26, { a: 0.09, to: f / 4.02 > 0 ? f * 0.996 : f });
     });
   return () => L.stop(0.5);
 }
@@ -967,7 +967,7 @@ function strikeFork(n: number, p: THREE.Vector3) {
   if (!A.c) return;
   const t = A.c.currentTime + 0.01,
     f = hz([84, 79, 76, 72, 69, 0, 57][n]),
-    d = A.node({ p, v: 0.5, rev: 0.7 } as any);
+    d = A.node({ p, v: 0.5, rev: 0.7 });
   A.osc(d, t, f, 3.4, 0.2, { a: 0.004 });
   A.osc(d, t, f * 6.27, 0.35, 0.035, { a: 0.002 });
 }

@@ -120,7 +120,7 @@ export function gate(): World {
     for (let i = 0; i <= n; i++) q.bar(lerp(x0, x1, i / n), 0, lerp(z0, z1, i / n), lerp(x0, x1, i / n), 2.75, lerp(z0, z1, i / n), 0.035, 7);
     for (const y of [0.1, 1.35, 2.6]) q.bar(x0, y, z0, x1, y, z1, 0.022, 6);
     if (g) {
-      (q as Builder).build(g as any);
+      (q as Builder).build(g);
     }
   };
   const GX = 32;
@@ -180,7 +180,7 @@ export function gate(): World {
   }
   parkedCar(b, 'pickup', '#5a6a72', -20, 0.03, -2.7, PI / 2);
   parkedCar(b, 'sedan', '#5a6a72', 13.6, 0.03, 2.7, -PI / 2);
-  const lk = lake(700, 500, { deep: '#050c14', sky: '#14243a', low: '#26384c', glit: '#b8d0f8', chop: 0.9 }) as any;
+  const lk = lake(700, 500, { deep: '#050c14', sky: '#14243a', low: '#26384c', glit: '#b8d0f8', chop: 0.9 });
   lk.position.set(0, -3.2, 256);
   w.scene.add(lk);
   X.hills(w, 330, 34, '#101a2c', -1.5, 1.5, -6, 3);
@@ -193,7 +193,7 @@ export function gate(): World {
   for (let i = 0; i < 40; i++) {
     const x = r.r(36, 86),
       z = r.s() * r.r(6.5, 34);
-    f.pine(x, z, { h: r.r(9, 17), seed: i, y: 0 } as any);
+    f.pine(x, z, { h: r.r(9, 17), seed: i, y: 0 });
   }
   f.grass([34, -14, 70, 14], 500, (_x, z) => Math.abs(z) < 4.4, undefined, 0.6);
   f.done();

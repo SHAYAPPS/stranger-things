@@ -226,7 +226,7 @@ function booths(w: World, P: Paper) {
   O.booth2 = curtain(Z[1]);
   O.booth2.snap(0.55);
   O.boothAt = V(6.2, 1.35, Z[0]);
-  w.hide(6.45, Z[1], -PI / 2, false, { kind: 'in', p: V(5.95, 0, Z[1]), eye: V(6.62, 1.24, Z[1]), box: O.booth2, slit: 0.06 } as any);
+  w.hide(6.45, Z[1], -PI / 2, false, { kind: 'in', p: V(5.95, 0, Z[1]), eye: V(6.62, 1.24, Z[1]), box: O.booth2, slit: 0.06 });
   cow(w, Z[0]);
   /* the way there */
   b.push()

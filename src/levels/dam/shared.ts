@@ -113,7 +113,7 @@ export function falling(w: World, x: number, y: number, z: number, yaw: number, 
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(W, H),
     new THREE.ShaderMaterial({
-      uniforms: { ...U, uS: { value: new THREE.Vector2(W, H) }, uP: { value: 1 } } as any,
+      uniforms: { ...U, uS: { value: new THREE.Vector2(W, H) }, uP: { value: 1 } },
       vertexShader:
         'varying vec2 vQ;varying vec3 vWP;uniform vec2 uS;void main(){vQ=uv*uS;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: `varying vec2 vQ;varying vec3 vWP;uniform vec2 uS;uniform float uTime,uP;${NOISE}${FOG_PARS}
@@ -132,7 +132,7 @@ export function falling(w: World, x: number, y: number, z: number, yaw: number, 
 /** the light such water throws on floors and walls. f draws the faces: uv in meters, color = how strong */
 export function rippling(w: World, f: (b: Builder) => void, col = '#8fd8d0') {
   const m = new THREE.ShaderMaterial({
-      uniforms: { ...U, uC: { value: new THREE.Color(col) }, uP: { value: 1 } } as any,
+      uniforms: { ...U, uC: { value: new THREE.Color(col) }, uP: { value: 1 } },
       vertexColors: true,
       transparent: true,
       depthWrite: false,
@@ -159,7 +159,7 @@ export function rippling(w: World, f: (b: Builder) => void, col = '#8fd8d0') {
 /** Windows into the turbines. A lamp behind the glass blinks as fast as the shaft turns, so the painted arrow stands still, or nearly. l: x, y, z, yaw, radius, how fast it seems to creep */
 export function portholes(w: World, l: number[][]) {
   const m = new THREE.ShaderMaterial({
-      uniforms: { ...U, uK: { value: l.map(() => 1) } } as any,
+      uniforms: { ...U, uK: { value: l.map(() => 1) } },
       vertexColors: true,
       vertexShader:
         'varying vec2 vQ;varying vec3 vC,vWP;void main(){vQ=uv;vC=color;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',

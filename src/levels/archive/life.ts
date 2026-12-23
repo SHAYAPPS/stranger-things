@@ -415,8 +415,8 @@ export function bulbSings(s: Dir, o: { v?: number; answer?: boolean; n?: number;
     if (!A.c) return;
     const t = A.c.currentTime + 0.01,
       f = hz(BELLS[k]);
-    if (far) return void A.osc(A.node({ v: 0.5 * (o.v ?? 1), rev: 0.9 } as any), t, f / 4, 1.7, 0.32, { a: 0.03, to: f / 4.02 });
-    const d = A.node({ p, v: 0.55 * (o.v ?? 1), rev: 0.35 } as any),
+    if (far) return void A.osc(A.node({ v: 0.5 * (o.v ?? 1), rev: 0.9 }), t, f / 4, 1.7, 0.32, { a: 0.03, to: f / 4.02 });
+    const d = A.node({ p, v: 0.55 * (o.v ?? 1), rev: 0.35 }),
       L = k === 4 ? 2.2 : 0.95;
     A.osc(d, t, f, L, 0.16, { a: 0.09, vib: 9, vf: 5.2 });
     A.osc(d, t, f * 2.003, L * 0.8, 0.045, { a: 0.12, vib: 14, vf: 6.1 });

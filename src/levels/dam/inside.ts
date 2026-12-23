@@ -939,11 +939,11 @@ function rooms(C: Ctx) {
     .link('cable', 'ctl', { k: 0.7 })
     .link('office', 'duct', {
       d: O.hatch
-        ? ({
+        ? {
             get a() {
               return O.hatch.k * 1.4;
             },
-          } as any)
+          }
         : undefined,
       k: 0.7,
     })
