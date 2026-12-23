@@ -339,7 +339,6 @@ class Overlay {
         this.spare.push(q);
         continue;
       }
-      if (!E.draw) continue;
       const a = q.m.geometry.getAttribute('position') as THREE.BufferAttribute,
         w = 0.014 + 0.028 * (1 - u);
       for (let i = 0; i <= SEG; i++) {
@@ -371,7 +370,6 @@ class Overlay {
         this.free.push(q);
         continue;
       }
-      if (!E.draw) continue;
       v.copy(q.p);
       v.y += 0.16;
       d.copy(v).sub(cam.position);
@@ -439,6 +437,34 @@ const floorAt = (w: World, p: THREE.Vector3) => {
   const y = w.phys.ground(p.x, p.z, p.y - 0.3);
   return Number.isFinite(y) && p.y - y < 3.2 ? y : p.y;
 };
+/**
+ * a place on the floor from which one can get at a thing. The way-finder looks for the spot that is nearest on the map; for something behind a table
+ * that can be a spot in the room above it, and then the moth and the test player climb the stairs
+ */
+function stand(w: World, p: THREE.Vector3, r: number) {
+  const u = E.player.pos,
+    to = V();
+  let best: THREE.Vector3 | null = null,
+    bd = 1e9;
+  for (const R of [0, 0.5, 0.75, 0.95, 1.15, 1.35]) {
+    if (R > r) break;
+    for (let i = 0; i < (R ? 16 : 1); i++) {
+      const a = (i / 16) * TAU,
+        q = V(p.x + Math.sin(a) * R, 0, p.z + Math.cos(a) * R);
+      q.y = w.phys.ground(q.x, q.z, p.y - 0.4);
+      if (p.y - q.y > 2.9) continue;
+      w.phys.resolve(to.copy(q), 0.3, 1.2);
+      if (Math.hypot(to.x - q.x, to.z - q.z) > 0.08) continue;
+      /* not through a wall. Over a table is all right */
+      const h = Math.min(Math.max(p.y, q.y + 0.95), q.y + 1.4),
+        d = R * 1.4 + 0.2 * Math.hypot(q.x - u.x, q.z - u.z) + 4 * Math.abs(q.y - u.y);
+      if (d >= bd || (R && !w.phys.sees(V(q.x, h, q.z), V(lerp(p.x, q.x, 0.12), h, lerp(p.z, q.z, 0.12))))) continue;
+      bd = d;
+      best = q;
+    }
+  }
+  return best;
+}
 // ---- the things themselves
 interface Model {
   root: THREE.Group;
@@ -884,12 +910,12 @@ export class Beeper {
     this.o.onQuiet?.(this);
     for (const f of [...this.quieted]) f(this);
   }
-  /** what has to be done next about it, and where. null: nothing */
+  /** what has to be done next about it, where, and from how near. null: nothing */
   next(): { p: THREE.Vector3; id: string; r: number; label: string } | null {
     const q = this.steps[this.step];
     if (!q || this.state !== 'on') return null;
     const far = this.stand && this.step >= 0 && q.p === this.p;
-    return { p: far ? this.stand! : q.p, id: this.id, r: far ? 0.55 : (q.r ?? 1.5) * 0.75, label: q.label };
+    return { p: far ? this.stand! : q.p, id: this.id, r: far ? 0.55 : (q.r ?? 1.5), label: q.label };
   }
   /** take it out of the room, and everything that belongs to it */
   remove() {
@@ -1455,7 +1481,7 @@ export class Ears {
     this.pop = Math.max(0, this.pop - dt * 3);
     const on = this.m > 0.1 && !E.cine;
     this.mark.visible = on;
-    if (on && E.draw) {
+    if (on) {
       const t = this.stage >= 3 ? '!' : this.stage === 2 ? '?!' : '?',
         k = 1 + 0.35 * this.pop;
       const q = markTex(t);
@@ -1467,6 +1493,7 @@ export class Ears {
       this.mark.scale.setScalar((0.22 + 0.24 * this.m) * k);
       this.mark.material.rotation = 0.09 * Math.sin(E.t * 2.3);
       this.mark.material.opacity = smooth(0.1, 0.22, this.m);
+      if (!E.draw) return;
       const v = V().copy(this.p).project(E.cam);
       ui.threat(this.m * 0.75, this.stage >= 3 ? 1 : 0, v.z > 1 ? 1 - clamp(v.x * 0.5 + 0.5) : clamp(v.x * 0.5 + 0.5), 0.86);
     }
@@ -1522,7 +1549,8 @@ export async function hush(s: Dir, list: Beeper[], o: HushO = {}): Promise<HushR
     calm = 0,
     told = false,
     goal = '',
-    mine: Want | null = null;
+    mine: Want | null = null,
+    near = { key: '', p: V() };
   const go = (b: Beeper | undefined, after = 0) => {
     if (!b || begun.has(b)) return;
     begun.add(b);
@@ -1576,8 +1604,13 @@ export async function hush(s: Dir, list: Beeper[], o: HushO = {}): Promise<HushR
     }
     if (best) {
       if (!s.want || s.want === mine) {
-        if (mine && s.want === mine && mine.id === best.id && mine.p === best.p) return false;
-        s.want = mine = { k: 'use', p: best.p, r: best.r, id: best.id };
+        const u = E.player.pos,
+          here = Math.hypot(best.p.x - u.x, best.p.z - u.z) < best.r * 0.9 && Math.abs(best.p.y - u.y - 0.9) < 1.9,
+          key = best.id + best.label + here;
+        if (mine && s.want === mine && key === near.key && (here || near.p.distanceTo(best.p) < 0.35)) return false;
+        near = { key, p: best.p.clone() };
+        const q = here ? null : stand(s.w, best.p, best.r - 0.05);
+        s.want = mine = q ? { k: 'use', p: q, r: 0.3, id: best.id } : { k: 'use', p: best.p, r: best.r * 0.95, id: best.id };
       }
     } else if (mine && s.want === mine) s.want = mine = null;
     return quiet.size === n;

@@ -24,14 +24,14 @@ export interface DominoO {
   /** one touched another, and nothing fell */
   onTouch?: () => void;
   onFall?: (k: number) => void;
-  /** too far away: a small finger pushes it closer */
+  /** too far from its mark: a small finger pushes it there */
   onNudge?: () => void;
   onSeven?: () => void;
   onThump?: () => void;
 }
 export interface DominoR {
   placed: number;
-  /** how many had to be stood up again, how often one touched, how many were too far away */
+  /** how many had to be stood up again, how often one touched, how many a small finger had to push to their mark */
   fell: number;
   touched: number;
   nudged: number;
@@ -42,7 +42,8 @@ export interface DominoR {
 const T = 0.17,
   W2 = 0.27,
   PITCH = 0.53,
-  FAR = 0.8,
+  /** so far beside its mark is still good enough: as much as a domino is thick */
+  NEAR = 0.17,
   CRIT = Math.atan(T),
   K = 58;
 interface Tile {
@@ -61,6 +62,10 @@ interface Tile {
   /** on its way back into the box, 0 to 1 */
   up: number;
   slide?: number;
+  /** which of the marks on the tape it stands for */
+  slot: number;
+  /** how fast it really turns. One that leans on another has a speed and goes nowhere */
+  mv?: number;
 }
 interface Block {
   x: number;
@@ -150,7 +155,7 @@ export class Domino extends Mini<DominoR> {
       count = o.last ? this.n - 1 : this.n;
     for (let i = 0; i < total; i++) this.slots.push(first + i * PITCH);
     this.slots.push(first + total * PITCH + 0.02);
-    for (let i = 0; i < total - count; i++) this.tiles.push(this.make(this.slots[i]));
+    for (let i = 0; i < total - count; i++) this.tiles.push(this.make(this.slots[i], false, i));
     this.placed = 0;
     for (let i = 1; i <= 3; i++) {
       const s = this.slots[i * 3 - 1] + PITCH / 2;
@@ -207,10 +212,10 @@ export class Domino extends Mini<DominoR> {
       t = -this.eye[2] / (Math.abs(d[2]) < 1e-3 ? -1e-3 : d[2]);
     return [this.eye[0] + d[0] * t, this.eye[1] + d[1] * t];
   }
-  private make(x: number, seven = false): Tile {
+  private make(x: number, seven = false, slot = -1): Tile {
     const r = this.rnd,
       c = r() < 0.52 ? 0 : r.i(1, 4);
-    return { x, y: 0, z: 0, yaw: 0, th: 0, om: 0, c: seven ? 5 : c, a: seven ? 7 : r.i(0, 6), b: seven ? 7 : r.i(0, 6), seven, age: -1, up: 0 };
+    return { x, y: 0, z: 0, yaw: 0, th: 0, om: 0, c: seven ? 5 : c, a: seven ? 7 : r.i(0, 6), b: seven ? 7 : r.i(0, 6), seven, age: -1, up: 0, slot };
   }
   start() {
     this.bg = layer(this.r.W, this.r.H, (g) => this.scenery(g), 1.5);
@@ -219,15 +224,21 @@ export class Domino extends Mini<DominoR> {
     this.hy = this.ty = 3.4;
     snd.box(0.7);
   }
+  /** the marks that have no domino yet. Nobody says that it has to go in order */
+  private free() {
+    const out: number[] = [];
+    for (let i = 0; i < (this.o.last ? 13 : 12); i++) if (!this.tiles.some((t) => t.slot === i && !t.up)) out.push(i);
+    return out;
+  }
   /** where the next one goes */
   private next() {
-    return this.slots[Math.min(12, this.count())];
+    return this.slots[this.free()[0] ?? 12];
   }
   private count() {
     return this.tiles.filter((t) => !t.up).length;
   }
   private get goal() {
-    return (this.o.last ? 13 : 12) - this.count();
+    return this.free().length;
   }
   private fetch() {
     const k = this.count(),
@@ -250,7 +261,7 @@ export class Domino extends Mini<DominoR> {
     return this.phase === 'done' ? null : [...this.p(this.next(), 0, 0), 46];
   }
   private busy() {
-    return this.tiles.some((t) => t.up || (t.age >= 0 && (Math.abs(t.th) > 0.02 || Math.abs(t.om) > 0.1)));
+    return this.tiles.some((t) => t.up || (t.age >= 0 && (Math.abs(t.th) > 0.02 || (t.mv || 0) > 0.1)));
   }
   step(dt: number) {
     if (this.phase !== 'done') this.secs += dt;
@@ -260,12 +271,14 @@ export class Domino extends Mini<DominoR> {
     h.step(dt);
     this.ph += dt;
     /* small steps, or fast tiles go through each other */
+    const was0 = this.tiles.map((t) => t.th);
     for (let k = 0; k < 4; k++) this.physics(dt / 4);
+    this.tiles.forEach((t, j) => (t.mv = Math.abs(t.th - was0[j]) / dt));
     this.collect(dt);
     this.quake = damp(this.quake, 0, 5, dt);
     for (const s of this.stops) {
       const k = this.stops.indexOf(s),
-        due = this.count() >= (k + 1) * 3 && !this.tiles.some((t) => t.up || Math.abs(t.th) > CRIT);
+        due = (this.free()[0] ?? 13) >= (k + 1) * 3 && !this.tiles.some((t) => t.up || t.slide !== undefined || Math.abs(t.th) > CRIT);
       if (this.phase === 'done') {
         s.gone = Math.max(0, s.gone + dt);
         const q = clamp((s.gone - 0.35 - (2 - k) * 0.26) / 0.3);
@@ -312,7 +325,7 @@ export class Domino extends Mini<DominoR> {
     if (this.bot) {
       const x = this.next();
       this.tx = x;
-      this.ty = Math.abs(this.hx - x) < 0.03 ? this.ty - dt * 1.6 : 1.6;
+      this.ty = Math.abs(this.hx - x) < 0.03 + 0.03 * hard ? this.ty - dt * 1.6 : 1.6;
       this.ty = Math.max(-0.02, this.ty);
     } else if (h.keys && (i.mx || i.my || this.ready)) {
       this.ready = true;
@@ -403,19 +416,27 @@ export class Domino extends Mini<DominoR> {
     c.age = 0;
     this.tiles.push(c);
     this.tiles.sort((a, b) => a.x - b.x);
-    this.placed++;
     snd.tick(0.5);
-    /* how far is it from the one before? */
-    const i = this.tiles.indexOf(c),
-      prev = this.tiles[i - 1],
-      want = this.next();
-    if (prev && c.x - prev.x > FAR) {
-      c.slide = prev.x + PITCH * 1.08;
-      this.nudged++;
-      this.o.onNudge?.();
-    } else if (!prev || c.x < prev.x + T) c.slide = want - PITCH;
+    /* a little beside its mark does not matter. More than that, and a small finger pushes it; and where there is no room at all it comes out again */
+    const f = this.free();
+    let j = -1;
+    for (const i of f) if (j < 0 || Math.abs(this.slots[i] - c.x) < Math.abs(this.slots[j] - c.x)) j = i;
+    const e = c.x - this.slots[j];
+    if (j < 0 || Math.abs(e) > 1.4 || this.tiles.some((t) => t !== c && !t.up && (t.x - c.x) * (this.slots[j] - t.x) > 0)) {
+      c.up = 0.001;
+      this.touched++;
+      this.o.onTouch?.();
+    } else {
+      c.slot = j;
+      if (Math.abs(e) > NEAR) {
+        c.slide = this.slots[j] + e * 0.2;
+        this.nudged++;
+        this.o.onNudge?.();
+      } else if ((j % 3 === 2 && e > 0.07) || (j && j % 3 === 0 && e < -0.07)) c.slide = this.slots[j] + e * 0.3; // the eraser needs a place too
+      this.placed++;
+      this.o.onPlace?.(this.placed, this.goal);
+    }
     const left = this.goal;
-    this.o.onPlace?.(this.placed, left);
     this.wait = 0.35;
     if (left <= 0) this.wait = 0.8;
     this.fetch();
@@ -473,7 +494,7 @@ export class Domino extends Mini<DominoR> {
       if (s.y > 0.3 || this.phase === 'done') continue;
       for (const t of L) {
         const d = s.x - t.x,
-          lim = Math.atan((Math.abs(d) - 0.09 - T / 2) / 0.44);
+          lim = Math.max(0, Math.atan((Math.abs(d) - 0.09 - T / 2) / 0.44));
         if (Math.abs(d) < 0.6 && d * t.th > 0 && Math.abs(t.th) > lim) {
           t.th = Math.sign(t.th) * lim;
           if (Math.abs(t.om) > 0.7) snd.pup();
@@ -497,11 +518,15 @@ export class Domino extends Mini<DominoR> {
   }
   /** what fell goes back into the box and has to be stood up again */
   private down = 0;
+  private lean = 0;
   private collect(dt: number) {
-    const f = this.tiles.filter((t) => Math.abs(t.th) > CRIT * 1.25 && !t.up),
-      moving = this.tiles.some((t) => !t.up && Math.abs(t.om) > 0.35);
+    /* over that edge nothing comes back by itself, not even with an eraser to lean on */
+    const f = this.tiles.filter((t) => Math.abs(t.th) > CRIT && !t.up),
+      moving = this.tiles.some((t) => !t.up && (t.mv || 0) > 0.12);
     this.down = f.length && !moving ? this.down + dt : 0;
-    if (this.down > 0.55) {
+    this.lean = f.length ? this.lean + dt : 0;
+    if (this.down > 0.55 || this.lean > 3) {
+      this.lean = 0;
       this.fell += f.length;
       this.o.onFall?.(f.length);
       f.forEach((t, i) => (t.up = 0.001 + i * 0.0001));
