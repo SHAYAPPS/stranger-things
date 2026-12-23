@@ -4,6 +4,7 @@ import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { damp, lerp, PI, TAU } from '../core/util';
 import type { World } from '../core/world';
+import type { Actor } from '../actors/actor';
 import { at, blk, ch, cloth, dial, fab, gloss, P, pt, put, shade, small, wood, ball } from './base';
 type B = Builder;
 // ---------- clothes, on hooks and on the floor
@@ -391,3 +392,116 @@ export const basket = (b: B, x: number, y: number, z: number, yaw = 0, o: { W?: 
       );
     });
   });
+// ---------- a moth, four feet tall
+/** one upper wing: muslin over wire with an eye painted on it, 0.5 long, its root at 0, 0, 0; it spreads towards +x and +y. Not `done`: still white, with the pins in it */
+export const mothwing = (b: B, done = true) => {
+  const f = (u: number, v: number) => {
+    const a = v * 1.9 - 0.35,
+      r = u * (0.42 + 0.1 * Math.cos(a * 2) - 0.05 * Math.sin(a * 5));
+    return [Math.cos(a) * r, Math.sin(a) * r, 0.02 * Math.sin(u * 7) * (0.4 + v)];
+  };
+  small(b, () => {
+    b.use(cloth(), done ? '#d8a860' : '#e8e0cc');
+    b.surf(8, 16, f, { flip: false, us: 0.6, vs: 0.9, shade: (u) => (done ? 0.75 + 0.45 * Math.abs(Math.sin(u * 7)) : 1) });
+    if (done)
+      for (const [r, q, k] of [
+        [0.062, '#3a2418', 0.004],
+        [0.042, '#c8502f', 0.007],
+        [0.018, '#f0e4c4', 0.01],
+      ] as [number, string, number][]) {
+        b.use(cloth(), q);
+        b.push().t(0.2, 0.17, 0.012);
+        dial(b, 0, 0, k, r, 0.001, 16);
+        b.pop();
+      }
+    else {
+      b.use(gloss(), '#c8402c');
+      for (let i = 0; i < 6; i++) {
+        const p = f(0.94, 0.12 + i * 0.15);
+        ball(b, p[0], p[1], p[2] + 0.006, 0.0055, 5);
+      }
+    }
+    b.use(ch(), '#8a8a84');
+    b.tube(
+      Array.from({ length: 15 }, (_, i) => f(1, i / 14)),
+      0.0035,
+      4,
+    );
+  });
+};
+/**
+ * All of it, on somebody who is in the level already: `const m = N.mothwings(toby)`. Four wings between the shoulder blades and two feelers on the head.
+ * They hang a little, open when he runs, and tremble when he stands still. `m.open`: 0 to 1 instead of that, `undefined` again: by themselves. `m.off()`
+ */
+export const mothwings = (a: Actor) => {
+  const B = a.B,
+    H = a.look.h,
+    k = H / 1.27,
+    y = lerp(B.J.chest.y, B.J.neck.y, 0.5),
+    g = new THREE.Group(),
+    m: { g: THREE.Group; open?: number; off(): void } = {
+      g,
+      off() {
+        g.removeFromParent();
+        feel.removeFromParent();
+        const i = a.w.ups.indexOf(tick);
+        if (i >= 0) a.w.ups.splice(i, 1);
+      },
+    };
+  g.position.set(0, y - B.J.chest.y, -B.dim.back(y) - 0.012 * k - B.J.chest.z);
+  /* the painted side looks at whoever walks behind him */
+  g.rotation.y = PI;
+  const two = [1, -1].map((s) => {
+    const b = new Builder(),
+      o = new THREE.Group();
+    b.push().s(s * k, k, k);
+    mothwing(b);
+    b.push().rz(-1.12).t(0, 0, -0.006).s(0.68, 0.68, 1);
+    mothwing(b);
+    b.pop();
+    b.pop();
+    o.add(b.build());
+    g.add(o);
+    return o;
+  });
+  B.bones.chest.add(g);
+  const q = new Builder(),
+    feel = new THREE.Group();
+  small(q, () => {
+    for (const s of [1, -1]) {
+      const p = (t: number) => [s * (0.035 + 0.075 * t), 0.13 * t - 0.035 * t * t, 0.03 + 0.05 * t * t];
+      q.use(blk(), '#3a2418');
+      q.tube(
+        Array.from({ length: 9 }, (_, i) => p(i / 8)),
+        0.0032,
+        5,
+      );
+      q.use(cloth(), '#c89858');
+      for (let i = 2; i < 9; i++) {
+        const c = p(i / 8),
+          L = 0.03 * Math.sin((i / 9.4) * PI);
+        q.quad([c[0] - L, c[1] + 0.012, c[2]], [c[0], c[1] - 0.004, c[2]], [c[0], c[1] + 0.004, c[2]], [c[0] - L, c[1] + 0.019, c[2]]);
+        q.quad([c[0], c[1] - 0.004, c[2]], [c[0] + L, c[1] + 0.012, c[2]], [c[0] + L, c[1] + 0.019, c[2]], [c[0], c[1] + 0.004, c[2]]);
+      }
+    }
+  });
+  feel.add(q.build());
+  feel.position.y = B.hh * 0.93;
+  feel.scale.setScalar(k);
+  B.bones.head.add(feel);
+  let t = 0,
+    now = 0.4;
+  const tick = (dt: number) => {
+    const run = Math.min(1, (a.speed || 0) / 2.6);
+    t += dt * (1.6 + 9 * run);
+    now = damp(now, m.open ?? 0.42 + 0.4 * run, 6, dt);
+    const w = now + (0.025 + 0.13 * run) * Math.sin(t) + 0.02 * Math.sin(t * 2.7);
+    two.forEach((o, i) => {
+      o.rotation.set(0.05, (i ? 1 : -1) * (1.25 - 1.15 * w), 0);
+    });
+    feel.rotation.x = 0.06 * Math.sin(t * 1.3 + 1);
+  };
+  tick(0);
+  a.w.ups.push(tick);
+  return m;
+};

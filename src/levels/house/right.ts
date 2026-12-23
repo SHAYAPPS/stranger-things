@@ -12,7 +12,7 @@ export function music(c: Ctx) {
     o = w.obj,
     at = o.at as Record<string, THREE.Vector3>;
   // ---- an upright with its lid down. Eight keys have a strip of tape, for somebody who was six
-  const p = N.piano(w, [3.42, 0, 0.79, 0], { col: '#6a3a22', name: 'Ahlgren & Daughter', tape: true });
+  const p = N.piano(w, [3.42, 0, 0.79, 0], { col: '#6a3a22', name: 'Ahlgren & Daughter', tape: true, open: d.date === 'week' });
   o.piano = p;
   at.piano = V(3.42, 0.8, 0.95);
   b.push().t(3.42, 0, 0.79);
@@ -121,7 +121,15 @@ export function washroom(c: Ctx) {
     at = o.at as Record<string, THREE.Vector3>;
   N.basin(w, [4.918, 0, -3.02, -PI / 2]);
   /* one toothbrush more than there were on Monday, as soon as Wren stays */
-  N.brushes(b, 4.843, 1.166, -2.84, ['#c8402c', '#e8a83a', '#3f7f9a', '#4a9a5a'].slice(0, d.brushes));
+  N.brushes(b, 4.843, 1.166, -2.84, ['#c8402c', '#e8a83a', '#3f7f9a', '#4a9a5a', '#e8dcc0'].slice(0, d.brushes), d.brushes > 4);
+  if (d.brushes > 4) {
+    /* five do not fit into the glass. It is the jar that nobody was allowed to open */
+    b.push()
+      .t(4.8045, 1.166 + 0.054, -2.84)
+      .ry(-PI / 2);
+    S.pic(b, 'jar3', 0, 0, 0.0006, 0.05, 0.026);
+    b.pop();
+  }
   at.brushes = V(4.8, 1.24, -2.86);
   small(b, () => {
     b.use(pt(), '#e8f0ec');
@@ -185,6 +193,18 @@ export function washroom(c: Ctx) {
     });
     S.pic(b, 'hook' + i, x, 0.075, 0.003, 0.13);
     if (i !== 1 || d.mom) N.towel(b, x, -0.004, 0.012, { c: T[i], c2: list[i], L: i === 3 ? 0.56 : 0.72, W: 0.21 });
+  }
+  if (d.date === 'week') {
+    /* the fifth hook has a board of its own, and a label that somebody made himself */
+    b.use(wood(), '#a87a4a');
+    b.box(-0.625, -0.06, 0.011, 0.17, 0.1, 0.02, { r: 0.005 });
+    small(b, () => {
+      b.use(ch(), '#c4c2ba');
+      b.bar(-0.625, -0.01, 0.02, -0.625, 0.004, 0.07, 0.006, 6);
+      ball(b, -0.625, 0.006, 0.072, 0.01, 7);
+    });
+    S.pic(b, 'hook4', -0.625, 0.075, 0.003, 0.13);
+    N.towel(b, -0.625, -0.004, 0.012, { c: '#3a5a80', c2: '#f0ece0', L: 0.52, W: 0.2 });
   }
   b.pop();
   at.towels = V(3.5, 1.4, -1.85);

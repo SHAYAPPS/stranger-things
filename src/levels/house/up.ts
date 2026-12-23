@@ -282,7 +282,7 @@ export function landing(c: Ctx) {
     b = w.b,
     at = w.obj.at as Record<string, THREE.Vector3>;
   // ---- where he sits from three to five: a chair, a thermos lid, field glasses, a spiral pad
-  N.foldchair(w, [0.05, y, 3.28, 0.32]);
+  if (d.date !== 'week') N.foldchair(w, [0.05, y, 3.28, 0.32]);
   b.use(wood(), '#e8dcc0');
   b.box(0.6, y + 0.855, 4.02, 1.06, 0.022, 0.2, { r: 0.005 });
   N.binoculars(b, 0.74, y + 0.877, 4.0, 2.6);
@@ -328,8 +328,9 @@ export function bedroom(c: Ctx) {
     b = w.b,
     o = w.obj,
     at = o.at as Record<string, THREE.Vector3>;
+  const week = d.date === 'week';
   // ---- the bed: made every morning by somebody who has not slept in it
-  N.bed(w, [3.88, y, 1.95, -PI / 2], { W: 1.38, c: '#b0808a', c2: '#e8dcc8', tidy: true, turn: d.mom ? 1 : 0, frame: '#7a4a28' });
+  N.bed(w, [3.88, y, 1.95, -PI / 2], { W: 1.38, c: '#b0808a', c2: '#e8dcc8', tidy: !week, slept: week, turn: d.mom ? 1 : 0, frame: '#7a4a28' });
   at.bed = V(3.7, y + 0.65, 1.95);
   N.rug(w, [2.5, y, 1.95, PI / 2], 1.7, 0.85, '#8a6a7a', '#e8d8b8', '#3f6a72');
   // ---- his side, by the door: a lamp and nothing. Her side, by the window: as she put it down
@@ -346,7 +347,7 @@ export function bedroom(c: Ctx) {
   o.bedLamp = N.lamp(w, [4.76, y + 0.522, 2.98, 0], 'table', { on: !!d.mom, i: 11, r: 6.5, shade: '#e8b8a0', tag: 'bedlamp' });
   at.bedLamp = V(4.7, y + 0.95, 2.95);
   N.lamp(w, [4.78, y + 0.522, 0.95, 0], 'table', { on: false, i: 11, r: 6.5, shade: '#e8cf9a', tag: 'bedlamp2' });
-  {
+  if (!week) {
     /* a book about moths, open on its face, two years over the date */
     b.push()
       .t(4.6, y + 0.525, 2.84)
@@ -386,7 +387,7 @@ export function bedroom(c: Ctx) {
   });
   o.wardrobe = W;
   at.wardrobe = V(4.25, y + 1.2, -2.98);
-  if (!d.mom) {
+  if (!d.mom || week) {
     const q = new Builder();
     q.cast = false;
     /* on the left door, seen from the front */
@@ -431,46 +432,16 @@ export function bedroom(c: Ctx) {
     b.cyl(3.74, y + 0.995, -3.86, 0.014, 0.014, 0.04, 9);
   });
   {
-    /* a moth's wing: muslin over wire, painted with an eye. For somebody four feet tall */
     const wing = (X: number, Y: number, Z: number, yaw: number, tilt: number, s: number, done: boolean) => {
       b.push().t(X, Y, Z).ry(yaw).rx(tilt).s(s, s, s);
-      b.use(cloth(), done ? '#d8a860' : '#e8e0cc');
-      const f = (u: number, v: number) => {
-        const a = v * 1.9 - 0.35,
-          r = u * (0.42 + 0.1 * Math.cos(a * 2) - 0.05 * Math.sin(a * 5));
-        return [Math.cos(a) * r, Math.sin(a) * r, 0.02 * Math.sin(u * 7) * (0.4 + v)];
-      };
-      small(b, () => {
-        b.surf(8, 16, f, { flip: false, us: 0.6, vs: 0.9, shade: (u) => (done ? 0.75 + 0.45 * Math.abs(Math.sin(u * 7)) : 1) });
-        if (done) {
-          for (const [r, q, k] of [
-            [0.062, '#3a2418', 0.004],
-            [0.042, '#c8502f', 0.007],
-            [0.018, '#f0e4c4', 0.01],
-          ] as [number, string, number][]) {
-            b.use(cloth(), q);
-            b.push().t(0.2, 0.17, 0.012);
-            dial(b, 0, 0, k, r, 0.001, 16);
-            b.pop();
-          }
-        } else {
-          b.use(gloss(), '#c8402c');
-          for (let i = 0; i < 6; i++) {
-            const p = f(0.94, 0.12 + i * 0.15);
-            ball(b, p[0], p[1], p[2] + 0.006, 0.0055, 5);
-          }
-        }
-        b.use(ch(), '#8a8a84');
-        b.tube(
-          Array.from({ length: 15 }, (_, i) => f(1, i / 14)),
-          0.0035,
-          4,
-        );
-      });
+      N.mothwing(b, done);
       b.pop();
     };
-    wing(3.02, y + 0.724, -3.62, 0.25, -PI / 2, 0.92, false);
-    wing(2.16, y + 1.02, -4.04, 0.0, -0.12, 1.0, true);
+    /* on the Friday after somebody is wearing them */
+    if (!week) {
+      wing(3.02, y + 0.724, -3.62, 0.25, -PI / 2, 0.92, false);
+      wing(2.16, y + 1.02, -4.04, 0.0, -0.12, 1.0, true);
+    }
     b.use(ch(), '#8a8a84');
     small(b, () => ball(b, 2.2, y + 1.5, -4.11, 0.006, 6));
     S.lie(b, 'pattern', 3.3, y + 0.7225, -3.62, 0.17, 0.2);
@@ -507,7 +478,9 @@ export function bedroom(c: Ctx) {
   at.mirror = V(2.1, y + 1.3, -1.2);
   // his shirts live on a chair by the door, so that he does not have to open the wardrobe
   N.chair(w, [2.3, y, -0.05, PI / 2 + 0.1], '#7a4a28');
+  if (!week) at.shirts = V(2.35, y + 0.65, -0.05);
   small(b, () => {
+    if (week) return;
     (
       [
         ['#7a3a30', 0.02],
@@ -526,7 +499,6 @@ export function bedroom(c: Ctx) {
       b.pop();
     });
   });
-  at.shirts = V(2.35, y + 0.65, -0.05);
   // the board has been up since the fall of 1984. He does her uniform on Sundays, when the boots are done
   N.ironing(w, [4.45, y, -0.75, PI / 2 + 0.05]);
   at.ironing = V(4.35, y + 0.95, -0.75);

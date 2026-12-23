@@ -22,7 +22,8 @@ export const SEATS: [number, number, number][] = [
   [-3.79, -2.02, -PI / 2],
   [-2.5, -2.0, PI / 2],
 ];
-const COL = ['#efe8d6', '#efe8d6', '#c9d8d4', '#e8c8a0'];
+const COL = ['#efe8d6', '#efe8d6', '#c9d8d4', '#e8c8a0'],
+  /* whatever they own beyond four came from the Heron, and has its red line */ FIFTH = ['#f6f4ec', '#b03a2c'];
 /** a pasty, and half of one with the inside showing */
 export const pasty = (b: Builder, x: number, y: number, z: number, yaw = 0, half = false) => {
   b.push().t(x, y, z).ry(yaw);
@@ -151,7 +152,8 @@ export class Plates {
         20,
       );
       b.box(0.2, 0.03, 0, 0.16, 0.012, 0.024, { r: 0.005 });
-    } else N.plate(b, 0, 0, 0, COL[i % 4]);
+    } else if (this.own > 4 && i > 3) N.plate(b, 0, 0, 0, ...FIFTH);
+    else N.plate(b, 0, 0, 0, COL[i % 4]);
     if (k === 'supper') pasty(b, 0.005, 0.012, 0.004, 0.35 + i);
     if (k === 'half') pasty(b, 0.01, 0.012, 0.0, 0.8 + i, true);
     if (k === 'toast') {

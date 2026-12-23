@@ -443,6 +443,8 @@ function card(g: G, w: number, h: number, i: number) {
   box(g, w * 0.36, h * 0.8, w * 0.5, 2.4, 'rgba(240,232,214,.75)');
   box(g, w * 0.36, h * 0.87, w * 0.34, 1.8, 'rgba(240,232,214,.5)');
 }
+/** the piece of the door frame that changes: how far down it begins, and how high it is, in points of the 470 that are 1.75 m */
+export const HW = [70, 24];
 /** the houses on the road that sent something. The Aho sisters live in one house and sent two */
 export const DISHES = ['DUNN', 'WHITLOCK', 'H. AHO', 'L. AHO', 'KOSKI', 'LAINE', 'RUIZ', 'HALE', 'PELTIER', 'PELTO'];
 export const BULBS = ['NOV 84', 'JAN 85', 'APR 85', 'JUN 85', 'SEP 85', 'DEC 85', 'MAR 86', 'JUN 86', 'SEP 86'];
@@ -461,7 +463,21 @@ export const makiPapers = (): Sheet =>
           counted(g, CW, CH, d, d);
         });
       }
+      /* and what is written into the last week of October when there is nothing left to count */
+      for (const [d, t, k, col] of [
+        [27, 'school', 'pen'],
+        [29, 'dentist', 'pen'],
+        [31, 'again!', 'marker', '#c8502f'],
+      ] as [number, string, 'pen' | 'marker', string?][]) {
+        const [x, y, a, b] = dayBox(d).map((v, i) => v * (i % 2 ? CH : CW));
+        S.add('w' + d, Math.round(a), Math.round(b), (g) => {
+          g.translate(-x, -y);
+          counted(g, CW, CH, 1, 0);
+          hand(g, t, x + a * 0.95, y + b * 0.86, b * 0.32, { k, align: 'right', col, max: a * 0.86 });
+        });
+      }
       for (const y of FAMS) S.add('fam' + y, 176, 140, mount);
+      S.add('fam86b', 176, 140, mount);
       S.add('wedding', 120, 156, mount);
       S.add('nurse', 96, 126, mount);
       S.add('family', 210, 158, mount);
@@ -721,6 +737,32 @@ export const makiPapers = (): Sheet =>
         });
         hand(g, "Ritva: took your Thu for Toby's tooth. L.", 12, 152, 10, { k: 'pen', max: w - 24 });
       });
+      S.add('rota2', 236, 158, (g, w, h) => {
+        /* the first one in two years with her name on it */
+        ground(g, w, h, '#f2f2e8', { folds: 1, seed: 3 });
+        print(g, 'MARROW CLINIC', 12, 17, 12, { wt: 800, col: '#3f6a62' });
+        print(g, 'Days, week of November 3, 1986', 12, 29, 8.5, { wt: 600 });
+        const D = ['M 3', 'T 4', 'W 5', 'T 6', 'F 7', 'S 8', 'S 9'],
+          N: [string, number[]][] = [
+            ['R. Salo', [0, 1, 0, 1, 0, 1, 1]],
+            ['H. Tervo', [0, 0, 1, 0, 1, 0, 0]],
+            ['L. Maki', [1, 0, 1, 0, 1, 0, 0]],
+            ['Dr. on call', [1, 1, 1, 1, 1, 1, 1]],
+          ],
+          X = 78,
+          cw = (w - X - 10) / 7;
+        D.forEach((t, i) => print(g, t, X + cw * (i + 0.5), 46, 7.6, { align: 'center', wt: 700 }));
+        N.forEach(([t, d], j) => {
+          const y = 52 + j * 22;
+          box(g, 10, y, w - 20, 22, 'rgba(70,90,84,.5)', 0.8);
+          print(g, t, 14, y + 14, 9, { wt: 600, max: X - 18 });
+          d.forEach((v, i) => {
+            box(g, X + cw * i, y, 0.8, 22, 'rgba(70,90,84,.4)');
+            if (v && j < 3) hand(g, 'x', X + cw * (i + 0.5), y + 16, 14, { k: 'pen', align: 'center', seed: i + j + 5 });
+          });
+        });
+        hand(g, "Days, like you asked. Same locker. It's still got your tape on it. Ritva", 12, 152, 10, { k: 'pen', max: w - 24 });
+      });
       S.add('due', 96, 132, (g, w, h) => {
         ground(g, w, h, '#efe3c0', { seed: 5 });
         print(g, 'MARROW LIBRARY', w / 2, 14, 9, { align: 'center', wt: 800, max: w - 12 });
@@ -810,7 +852,8 @@ export const makiPapers = (): Sheet =>
           print(g, t, w / 2, 17, 14, { f: F.cap, wt: 400, col: '#4a2a18', align: 'center', max: w - 10 });
         }),
       );
-      S.add('heights', 40, 470, (g, w, h) => {
+      /** a strip of the door frame. `more`: 1 on Sunday, when somebody has drawn a W; 2 on the Friday after, when he has done it again */
+      const frame = (g: G, w: number, h: number, more = 0) => {
         /* a strip of the door frame, 1.75 m high. Pencil, one line a birthday, and one that is not a birthday */
         ground(g, w, h, '#e8dcc0', { wear: 0.7 });
         const at = (m: number) => h - (m / 1.75) * h,
@@ -855,6 +898,30 @@ export const makiPapers = (): Sheet =>
           1.1,
           'rgba(85,82,78,.35)',
         );
+        for (let i = 0; i < more; i++)
+          stroke(
+            g,
+            [
+              [1, at(1.42 + i * 0.0085)],
+              [18, at(1.42 + i * 0.0085) - 0.4],
+            ],
+            1.1,
+            '#2f5aa0',
+            { seed: 140 + i, wob: 0.3 },
+          );
+        if (more) hand(g, 'W', 3, at(1.42 + (more - 1) * 0.0085) - 2.4, 8.4, { k: 'child', col: '#2f5aa0', max: 14 });
+      };
+      S.add('heights', 40, 470, (g, w, h) => frame(g, w, h));
+      for (const n of [1, 2])
+        S.add('heights' + n, 40, HW[1], (g) => {
+          g.translate(0, -HW[0]);
+          frame(g, 40, 470, n);
+        });
+      S.add('hook4', 72, 24, (g, w, h) => {
+        /* masking tape, and somebody who has just learned how it is spelled */
+        box(g, 0, 0, w, h, '#efe2b4');
+        box(g, 0, h - 1.6, w, 1.6, 'rgba(80,60,20,.25)');
+        hand(g, 'WREN', w / 2, 18, 17, { k: 'child', col: '#2f5aa0', align: 'center', max: w - 10 });
       });
       // ---- what came by mail, what came from the store
       S.add('florida', 176, 116, (g, w, h) => {

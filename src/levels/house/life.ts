@@ -18,8 +18,8 @@ import type { Dir } from '../../story/director';
 import { type Day, type Room, roomAt, U } from './plan';
 import { playPiano } from './waltz';
 type Line = [who: string, text: string, o?: any];
-/** a string is said by whoever is being played */
-type Talk = string | Line[];
+/** a string is said by whoever is being played. A function decides when somebody looks, not before */
+type Talk = string | Line[] | ((s: Dir) => string | Line[]);
 interface Look {
   /** the way the thing faces */
   yaw: number;
@@ -172,6 +172,107 @@ const ON_AIR: Partial<Record<number, string>> = {
   727: "Fifty-one degrees at the pier. That's the water and the air. Take your pick.",
   728: "If you own a flashlight and a pair of boots, they're meeting behind the town hall.",
   731: "He's home, Marrow. You can all go and lie down.",
+  737: 'Lantern Night is tonight, again. Same harbor, same lanterns. Bring the ones that got wet.',
+};
+/**
+ * Friday, October 31st. Nobody is missing, and nothing in here means what it meant. These are said instead of the lines further down;
+ * an empty list: that thing has nothing to say to them any more
+ */
+const FRIDAY: Record<string, Partial<Record<string, Talk[]>>> = {
+  calendar: {
+    june: [
+      [
+        ['june', "There's a dentist on it.", { after: 0.5 }],
+        ['june', "It's just a calendar now."],
+      ],
+    ],
+    toby: ["I wrote today's. It says *again*."],
+    ray: ['I keep picking up the pencil.'],
+    wren: ['He stopped. Now it says *dentist*.'],
+    dez: ["He stopped on twelve times sixty-one. That's a good place to stop."],
+  },
+  schedule: { june: ['Days. She asked for days. Ritva never gave her locker away.'] },
+  drawings: { june: ['He left room on the end. I asked who for. He said you just *do*.'], wren: ["That's me. He's given me very long arms."] },
+  postcard: { toby: ['I told Duane everything. He took it pretty well.'] },
+  jars: {
+    june: ['There were four. It turned out they were just blueberries.'],
+    toby: ["We don't vote on blueberries anymore. You just eat them."],
+    wren: ['Nobody knew what to do with the jar. I said toothbrushes.'],
+  },
+  heights: {
+    june: [
+      (s) =>
+        here(s, 'toby', 9)
+          ? [
+              ['june', 'Two lines. She *grew*.', { after: 0.4 }],
+              ['toby', "That's just the pencil."],
+              ['june', 'Toby.', { after: 0.2 }],
+            ]
+          : [
+              ['june', 'Two lines. She *grew*.', { after: 0.4 }],
+              ['june', "Toby says that's only the pencil. Nobody asked Toby."],
+            ],
+    ],
+    toby: ['That second line is just the pencil.'],
+    ray: ["I'm with Toby. That's the pencil."],
+    wren: ["That's me on Sunday. That's me on *Friday*."],
+    linnea: ["On my toes. I'd do it again."],
+  },
+  bottles: { june: ['He put those back. He said the crate looked lonely.'], toby: [] },
+  dishes: {
+    june: ["They've all got names on. They're going home one at a time."],
+    toby: ["I'm the one who takes them back. You get a cookie at most houses."],
+  },
+  vcr: {
+    june: ["It's right. I keep checking."],
+    toby: ['Mom fixed it. Now I have to go to bed at the right time.'],
+    dez: ["Mrs. Maki did that without the *book*. I've got questions."],
+  },
+  pegs: {
+    june: ['Two sticks now. We all just stood there and watched her chew.'],
+    toby: ['Five coats. I tried on all of them.'],
+    linnea: ['Who counts *gum?*'],
+    wren: [],
+  },
+  boots: { june: ['The gray ones are *muddy*.'] },
+  stairs: {
+    june: ["We did this year's over. There's no space in it."],
+    toby: ["I blinked. We're not doing it over again."],
+    ray: ['One picture. One was enough.'],
+    wren: ['Four, four, four, four, four. Three. *Five*.'],
+  },
+  freezer: { june: ['Venison, venison, smelt, venison. No Popsicle.'], toby: ['I ate it. It was mostly frost.'] },
+  rocker: { june: ['She read Wren the ore boats. The whole name, all the way past.'] },
+  towels: {
+    june: ["Five hooks. You can't even see them."],
+    toby: ["I made the label. It's tape, but it's good tape."],
+    wren: ['That says Wren. I went back and read it again.'],
+  },
+  brushes: { june: ["That's the blueberry jar. The glass got full."] },
+  sauna: { toby: ["Tomorrow. If you're new, you sit on the bottom."] },
+  map: { june: ["There's room for one more pin. I know which one."] },
+  contest: { june: ["It has to be in the mail by eight. It's short one sound."] },
+  guest: { june: ["Dad's building a bunk. So far it's a very good drawing."], wren: ['He drew me a bunk. It has a ladder in it.'] },
+  lamps: { june: ['Ten. He goes out and checks. It keeps being ten.'], toby: ['Ten. I still look for the other one.'] },
+  lookout: { june: ['He stopped on Saturday. In the middle of a page.'], toby: ["I don't have to look. She's *downstairs*."] },
+  bed: {
+    june: ["It isn't made. I'm not going to say anything."],
+    toby: ["You're allowed to jump on it now. Mom went first."],
+    ray: ['She still takes the middle.'],
+    wren: ['Nobody made it. It looks much better.'],
+  },
+  wardrobe: {
+    june: ["There's a scuff on the left one. Dad's thrilled."],
+    ray: ["She scuffed one. I'm leaving it."],
+    wren: ["They've been somewhere."],
+    linnea: ["He did these every Sunday. I've ruined them in four days."],
+  },
+  ironing: { june: ["She says he irons better than she does. He's unbearable about it."] },
+  wings: {
+    june: ["She let them out. He's been a moth since four o'clock."],
+    toby: ["I'm wearing them. I'm not supposed to sit down."],
+    wren: ['He asked me what moths do. I said mostly they bump into things.'],
+  },
 };
 export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) {
   const w = s.w,
@@ -180,7 +281,9 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     me = E.player.a?.id || 'june',
     /* the hours when everybody else is asleep, or should be. On Wednesday evening it is dark too, but the lamps are on */
     night = d.light === 'night' && !d.lamps.includes('lamps'),
-    dawn = !!d.mom,
+    /* the Friday after: nobody is missing, and nothing in here means what it meant */
+    week = d.date === 'week',
+    dawn = !!d.mom && !week,
     /* Monday evening: he has been gone for an hour, and he might be anywhere in here */
     mon = d.n === 726 && !night,
     gone = !d.toby,
@@ -188,7 +291,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   let busy = false;
   const add = (id: string, b: Bit) => {
     if (o.skip?.includes(id) || (o.only && !o.only.includes(id))) return;
-    const talks = (b.say?.[me] || []).filter((x): x is Talk => !!x);
+    const talks = ((week && FRIDAY[id]?.[me]) || b.say?.[me] || []).filter((x): x is Talk => !!x);
     if (!talks.length && !b.f && !(b.look && !b.say)) return;
     const p = (typeof b.at === 'string' ? P[b.at] : V(...b.at))?.clone();
     if (!p) return;
@@ -204,7 +307,8 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       const a = E.player.a;
       try {
         const again = b.f ? !!(await b.f(it, n)) : false,
-          t = talks[n],
+          k = talks[n],
+          t = typeof k === 'function' ? k(s) : k,
           ls: Line[] = (!t ? [] : typeof t === 'string' ? [[me, t] as Line] : t).map(([i, x, k]) => [
             i,
             x,
@@ -332,7 +436,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   });
   add('jars', {
     at: dawn ? [-3.36, 0.85, -2.2] : 'jars',
-    label: dawn ? 'Look at the open jar' : 'Look at the last jar',
+    label: dawn ? 'Look at the open jar' : week ? 'Look at the jars' : 'Look at the last jar',
     r: 1.3,
     say: {
       june: [
@@ -364,7 +468,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
             ],
       ],
       wren: ['Somebody stood on her toes.'],
-      ray: [dawn && 'Same line. Toes and all. I checked.'],
+      ray: [dawn && 'Same line. Toes and all. I checked.', dawn && "And a W. He didn't even wait for breakfast."],
     },
   });
   add('bottles', {
@@ -419,6 +523,21 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       r: 1.1,
       say: { june: ["That's the laundry's chair now."], wren: ['Whose chair is this? It has washing on it.'] },
     });
+  if (week) {
+    add('chairE', {
+      at: 'chairE',
+      label: 'Look at the fifth chair',
+      r: 1.1,
+      say: { june: ["That's his chair from the window. He doesn't need it up there."], toby: ["That's my chair. I'm *lending* it."] },
+    });
+    add('bag', {
+      at: 'bag',
+      label: 'Look in the bag',
+      r: 1.2,
+      after: 'dishes',
+      say: { june: ['Fern packed five. She said her hands just did it.'], toby: ['Five. I counted them on the way home.'] },
+    });
+  }
   if (d.table === 'kept')
     add('kept', { at: [-3.58, 0.85, -2.26], label: 'Read the note', r: 1.4, look: { yaw: 0, d: 0.22, x: 0.02, h: 0.34, fov: 32 } });
   {
@@ -438,7 +557,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
           if (v) {
             A.sfx('radio', { p: it.p, v: 0.35 });
             await s.wait(0.9);
-            const t = here(s, 'vic', 12) ? '' : ON_AIR[d.n];
+            const t = here(s, 'vic', 12) ? '' : ON_AIR[week ? 737 : d.n];
             if (!n && t && !E.cine) await s.say('radio', t, { radio: true, name: 'The kitchen radio' });
           }
           return true;
@@ -517,6 +636,12 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
         },
       );
   }
+  if (week)
+    add('couch', {
+      at: 'couch',
+      label: 'Look at the couch',
+      say: { june: ['It went back to being a couch.'], toby: ['You can sit on the whole thing now.'] },
+    });
   if (d.couch)
     add('couch', {
       at: 'couch',
@@ -577,6 +702,18 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     r: 1.1,
     say: { june: [!night && 'He sweeps *around* the gray ones.'], toby: ['Mine are the ones that fell over.'] },
   });
+  if (week)
+    add('hook5', {
+      at: 'hook5',
+      label: 'Look at the new hook',
+      r: 1.1,
+      say: {
+        june: ['Dad used screws. He only uses screws for things that are *staying*.'],
+        toby: ['I held the screws.'],
+        ray: ["Number eight screws. That's not coming out."],
+        wren: ['He asked me how high I wanted it.'],
+      },
+    });
   add('bulbs', {
     at: 'bulbs',
     label: 'Look at the old bulbs',
@@ -590,8 +727,8 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     },
   });
   add('stairs', {
-    at: 'fam1985',
-    label: 'Look at the school pictures',
+    at: week ? 'fam1986' : 'fam1985',
+    label: week ? 'Look at the new picture' : 'Look at the school pictures',
     room: 'stairs',
     r: 0.9,
     look: { yaw: -PI / 2, d: 0.78, x: 0.25, h: -0.05, fov: 46, at: [1.8, P.fam1985.y - 0.12, P.fam1985.z + 0.3] },
@@ -619,7 +756,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   // ------------------------------------------------------------------ her room downstairs
   add('piano', {
     at: 'piano',
-    label: night || dawn ? 'Look at the piano' : 'Lift the lid',
+    label: night || dawn ? 'Look at the piano' : week ? 'Play something' : 'Lift the lid',
     r: 1.25,
     say: night || dawn ? { june: ['Not now. It would wake the whole road.'], ray: ['Let them sleep.'] } : undefined,
     f:
@@ -628,7 +765,9 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
         : async (_, n) => {
             const r = await playPiano(s, { left: here(s, 'linnea', 4) });
             const say = (t: string) => s.say(me, t);
-            if (r.middle) await say(me === 'june' ? "So *that's* how it goes." : "That's the whole thing.");
+            if (week && me === 'june') {
+              if (!n) await say("Mom says slower. Dad's still counting.");
+            } else if (r.middle) await say(me === 'june' ? "So *that's* how it goes." : "That's the whole thing.");
             else if (me === 'june') {
               if (r.tune) await say("That's all I've got. She did the left hand.");
               else if (!n) await say('She stuck the numbers on. I was six.');
@@ -650,7 +789,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       wren: ['They look like people who are about to laugh.'],
     },
   });
-  lamp('pianolamp', 'piano', 'pianoLamp', 'pianoLamp', { june: [!night && !dawn && 'Nobody turns this one on.'] });
+  lamp('pianolamp', 'piano', 'pianoLamp', 'pianoLamp', { june: [!night && !d.mom && 'Nobody turns this one on.'] });
   add('rocker', {
     at: 'rocker',
     label: 'Look out of her window',
@@ -922,7 +1061,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'wings',
     label: 'Look at the sewing',
     r: 1.15,
-    look: { yaw: 0, d: 0.75, h: 0.42, fov: 40, at: [P.wings.x, P.wings.y - 0.08, P.wings.z] },
+    look: week ? undefined : { yaw: 0, d: 0.75, h: 0.42, fov: 40, at: [P.wings.x, P.wings.y - 0.08, P.wings.z] },
     say: {
       june: [!night && 'Toby was going to be a moth for Halloween. She got the wings done.'],
       toby: ["They don't fit. I tried."],
@@ -934,7 +1073,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'book',
     label: 'Look at her book',
     r: 1.05,
-    look: { yaw: -PI / 2, d: 0.34, x: 0, h: 0.4, fov: 34, at: [4.66, P.book.y - 0.06, P.book.z] },
+    look: P.book && { yaw: -PI / 2, d: 0.34, x: 0, h: 0.4, fov: 34, at: [4.66, P.book.y - 0.06, P.book.z] },
     say: {
       june: [!night && 'Due November 8, 1984. The library never said a word.'],
       ray: [dawn && 'She wants to go down there and pay the fine *herself*.'],

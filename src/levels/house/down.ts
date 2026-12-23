@@ -7,7 +7,7 @@ import * as N from '../../kit/int';
 import { ball, ch, dial, gloss, lit, pt, small, wood } from '../../kit/base';
 import { tube } from '../../play/tv';
 import { Ctx, frame, H, U } from './plan';
-import { DISHES, FAMS } from './papers';
+import { DISHES, FAMS, HW } from './papers';
 import { dayBox } from '../../kit/current';
 import { pasty, Plates, tablecloth, TOP } from './table';
 import './tv';
@@ -139,12 +139,20 @@ export function kitchen(c: Ctx) {
     o = w.obj,
     at = o.at as Record<string, THREE.Vector3>,
     on = (t: string) => d.lamps.includes(t);
+  /* the Friday after: five of everything, and one of each from somewhere else */
+  const five = d.table === 'five';
   // ---- the table and its four chairs. The third one can be pulled out; the fourth has not been needed
   N.table(w, [-3.15, 0, -2.0, 0], 1.5, 0.92, 0.75, '#b8834e');
   o.table = V(-3.15, 0.76, -2.0);
   N.chair(w, [-3.6, 0, -1.32, PI], '#b8834e');
   N.chair(w, [-3.57, 0, -2.7, 0.05], '#b8834e');
   N.chair(w, [-2.71, 0, -2.68, 0], '#b8834e');
+  if (five) {
+    /* the fifth one stood at the window upstairs for two years, from three to five every night */
+    N.foldchair(w, [-2.05, 0, -2.0, -PI / 2]);
+    w.mark('chairE', -2.05, -2.0, -PI / 2, 0);
+    at.chairE = V(-2.05, 0.75, -2.0);
+  }
   {
     /* chair B is a thing of its own: `w.obj.chairB.pull(k)`, 0 = at the table, 1 = somebody can sit down */
     const g = new THREE.Group(),
@@ -183,7 +191,20 @@ export function kitchen(c: Ctx) {
       N.bottle(q, -2.62, TOP, -2.2, '#3f6a3a', 0.24);
       N.saltpepper(q, -3.28, TOP, -2.08, 0.3);
     }
+    if (five) {
+      for (const [x, z, m] of [
+        [-3.4, -1.6, 1],
+        [-2.55, -1.6, 0],
+        [-3.36, -2.4, 1],
+        [-2.94, -2.38, 1],
+        [-2.74, -2.01, 1],
+      ])
+        N.glass(q, x, TOP, z, '#d8e4e0', !!m);
+      N.casserole(q, -3.14, TOP, -2.02, 0.2, { col: '#3f6a72', foil: false });
+      N.saltpepper(q, -3.42, TOP, -2.04, 0.3);
+    }
   });
+  if (five) T.own = 5;
   o.plates = T;
   const lay: Record<string, [number, any][]> = {
     supper: [
@@ -192,15 +213,14 @@ export function kitchen(c: Ctx) {
       [2, 'supper'],
     ],
     kept: [[2, 'kept']],
-    toast: [
-      [0, 'toast'],
-      [2, 'plate'],
-    ],
+    /* there have been three of them for two years, and Fern packs four */
+    toast: [[0, 'supper']],
     three: [
       [0, 'supper'],
       [1, 'supper'],
       [2, 'supper'],
     ],
+    five: [0, 1, 2, 3, 5].map((i) => [i, 'supper']),
     many: [
       [0, 'toast'],
       [2, 'plate'],
@@ -210,9 +230,11 @@ export function kitchen(c: Ctx) {
   for (const [i, k] of lay[d.table] || []) T.seat[i] = k;
   T.show();
   if (d.table === 'toast' || d.table === 'many') {
-    S.card(b, 'cereal', -3.02, TOP, -2.1, 0.19, 0.27, 0.065, pt(), '#d8b84a');
-    N.glass(b, -3.3, TOP, -1.7, '#d8e4e0', true);
-    N.bowl(b, -3.22, TOP, -1.94, '#7fa0a0', 0.075, '#f0e4c4');
+    /* on Tuesday nothing stands between the camera and what is on the plate */
+    const tue = d.table === 'toast';
+    S.card(b, 'cereal', tue ? -3.7 : -3.02, TOP, tue ? -2.24 : -2.1, 0.19, 0.27, 0.065, pt(), '#d8b84a');
+    N.glass(b, tue ? -3.16 : -3.3, TOP, tue ? -1.68 : -1.7, '#d8e4e0', true);
+    N.bowl(b, tue ? -3.42 : -3.22, TOP, tue ? -2.22 : -1.94, '#7fa0a0', 0.075, '#f0e4c4');
     N.jar(b, -2.8, TOP, -1.96, '#7a2030', 0.12, 0.6);
   }
   if (d.table === 'kept') N.mug(b, -2.8, TOP, -1.86, 0.8, '#3f5a58', true);
@@ -362,7 +384,7 @@ export function kitchen(c: Ctx) {
     o.kettle = k;
   }
   at.kettle = V(-4.45, 1.05, -2.93);
-  if (d.table === 'supper' || d.table === 'three') {
+  if (d.table === 'supper' || d.table === 'three' || five) {
     small(b, () => {
       b.use(gloss(), '#8c2f24');
       b.cyl(-4.49, 0.922, -2.57, 0.09, 0.105, 0.12, 16);
@@ -384,7 +406,7 @@ export function kitchen(c: Ctx) {
     b.pop();
     small(b, () => magnet(b, x, y + (my ?? W / S.ratio(n) / 2 - 0.015), 0.002, m));
   };
-  up('rota', 0.13, 1.43, 0.36, -0.015, '#c8402c');
+  up(five ? 'rota2' : 'rota', 0.13, 1.43, 0.36, -0.015, '#c8402c');
   up(d.toby ? 'five' : 'us', 0.12, 1.02, 0.34, 0.03, '#3f7f9a');
   up('biscuit', -0.13, 0.99, 0.18, -0.06, '#e8b84a');
   up('moose', 0.19, 0.74, 0.2, -0.04, '#23583e');
@@ -413,6 +435,14 @@ export function kitchen(c: Ctx) {
     b.pop();
     at.calendar = V(x, y, -4.1);
     layNights(c, d.n, b);
+    /* and after that it is a calendar */
+    if (d.date === 'week')
+      for (const n of [27, 29, 31]) {
+        const cell = dayBox(n);
+        b.push().t(x + (cell[0] - 0.5) * W, y + (0.5 - cell[1]) * hh, -4.118 + 0.0062);
+        S.pic(b, 'w' + n, (cell[2] * W) / 2, (-cell[3] * hh) / 2, 0, cell[2] * W, cell[3] * hh);
+        b.pop();
+      }
   }
   // ---- the corner by the back door
   N.crate(b, -1.2, 0, -0.55, 0.2, 0.4, 0.3);
@@ -460,8 +490,18 @@ export function kitchen(c: Ctx) {
   S.pic(b, 'heights', 0, 0, 0.0006, 0.088, 1.75);
   b.pop();
   at.heights = V(-1.0, 1.3, -2.9);
+  if (d.mom) {
+    /* on Sunday morning there is a new line, W, and on the Friday after another one a hair above it */
+    const k = 1.75 / 470,
+      h = HW[1] * k;
+    b.push()
+      .t(-1.0085, 1.815 - HW[0] * k - h / 2, -2.91)
+      .ry(-PI / 2);
+    S.pic(b, five ? 'heights2' : 'heights1', 0, 0, 0.0012, 0.088, h);
+    b.pop();
+  }
   // ---- supper from Fern, or what is left of it
-  if (d.table === 'supper' || d.table === 'kept') {
+  if (d.table === 'supper' || d.table === 'kept' || d.table === 'toast' || five) {
     b.push().t(-4.16, 0.9, -3.84).ry(0.35);
     small(b, () => {
       b.use(mat('kraft'), '#c8a47a');
@@ -469,6 +509,7 @@ export function kitchen(c: Ctx) {
     });
     S.pic(b, 'heron', 0, 0.13, 0.0612, 0.13);
     b.pop();
+    at.bag = V(-4.16, 1.1, -3.8);
   } else {
     // the pasty tin: it goes to the Heron empty and comes back full
     small(b, () => {
@@ -525,6 +566,12 @@ export function hall(c: Ctx) {
     ],
     { gap: 0.18, col: '#8a5a34', shelf: true },
   );
+  if (d.date === 'week') {
+    /* a fifth hook, on the other side of the door. He used screws */
+    N.pegs(w, [1.6, 1.48, 4.118, PI], [{ c: '#27384f', L: 0.8, k: 0.8, kind: 'coat', c2: '#e6dfcd' }], { gap: 0.2, col: '#8a5a34' });
+    at.hook5 = V(1.6, 1.25, 4.0);
+    N.boots(b, 1.62, 0, 3.94, PI + 0.1, { kind: 'shoe', c: '#3a2418', s: 0.76 });
+  }
   for (const [z, s, k, dust, kind] of [
     [3.96, 1, '#3a3024', false, 'work'],
     [3.76, 0.86, '#5f6a5a', dusty, 'rubber'],
@@ -580,7 +627,8 @@ export function hall(c: Ctx) {
   FAMS.forEach((y, i) => {
     const z = 1.66 - i * 0.62,
       yy = ((2.0 - z) * U) / 4.3 + 1.42;
-    frame(c, 1.82, yy, z, -PI / 2, 0.33, 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
+    /* on the Friday after, this year's has been done over */
+    frame(c, 1.82, yy, z, -PI / 2, 0.33, y === 1986 && d.date === 'week' ? 'fam86b' : 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
     at['fam' + y] = V(1.77, yy, z);
   });
   o.hallClock = N.clock(w, [1.815, 1.75, 2.28, -PI / 2], d.clock[0], d.clock[1]);

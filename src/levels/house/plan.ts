@@ -26,7 +26,7 @@ export const X = { left: -5, hall: -0.9, stair: 1.9, right: 5 },
 export type Light = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title';
 /** which day it is. The names on the left are what `house()` takes; `evening`, `night`, `day`, `home`, `dawn` are the ones the first scenes used */
 export type HouseV =
-  'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sundown' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'title' | 'kit';
+  'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sundown' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'week' | 'title' | 'kit';
 export interface Day {
   /** whose newspaper lies on the table */
   date: Date;
@@ -40,10 +40,10 @@ export interface Day {
   tv?: 'six' | 'goodnight6';
   /** the video recorder flashes 12:00 until somebody comes home who can set it */
   vcr?: string;
-  table: 'supper' | 'kept' | 'toast' | 'three' | 'many' | 'plan' | 'cleared' | 'morning';
+  table: 'supper' | 'kept' | 'toast' | 'three' | 'many' | 'plan' | 'cleared' | 'morning' | 'five';
   couch?: 'slept' | 'folded';
   /** toothbrushes in the glass */
-  brushes: 3 | 4;
+  brushes: 3 | 4 | 5;
   /** posters with his face on them: a stack to put up, or a stack that has been taken down */
   posters?: 'up' | 'down';
   /** dishes from the neighbors, and pies */
@@ -135,6 +135,22 @@ const EVE: Day = {
     toby: true,
     mom: true,
   };
+/** the Friday after. Nothing is counted any more, and five people live here */
+const WEEK: Day = {
+  ...EVE,
+  date: 'week',
+  n: 732,
+  clock: [5, 52],
+  vcr: '5:52',
+  table: 'five',
+  brushes: 5,
+  dishes: 3,
+  pies: 2,
+  guest: true,
+  whole: true,
+  toby: true,
+  mom: true,
+};
 export const DAYS: Record<Exclude<HouseV, 'kit'>, Day> = {
   evening: EVE,
   eve: EVE,
@@ -149,6 +165,7 @@ export const DAYS: Record<Exclude<HouseV, 'kit'>, Day> = {
   midnight: { ...SAT, light: 'night', clock: [0, 30], lamps: ['desk', 'hall'], table: 'cleared', sauna: false },
   dawn: SUN,
   sun: SUN,
+  week: WEEK,
   title: { ...NIGHT, light: 'title', tv: undefined },
 };
 export interface Ctx {

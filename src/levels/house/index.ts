@@ -292,7 +292,7 @@ function lightIn({ w, d }: Ctx, room: keyof typeof WIN) {
   }
 }
 /** the photographs on the walls are taken when the house has opened, of the people who live in it */
-function family({ w, S }: Ctx) {
+function family({ w, S, d }: Ctx) {
   const school = { back: '#5f7f92', fov: 26, d: 3.6, y: 1.42, ly: 1.12 };
   FAMS.forEach((year, i) => {
     /* June was six and Toby three on the first one; the last with their mother is from 1984 */
@@ -330,6 +330,20 @@ function family({ w, S }: Ctx) {
       { ...school, age: 0.55 - i * 0.05 },
     );
   });
+  if (d.date === 'week')
+    N.photo(
+      w,
+      S,
+      'fam86b',
+      [
+        { id: 'ray', x: -0.5, z: -0.2, yaw: 0.18, e: 'happy' },
+        { id: 'linnea', x: 0.2, z: -0.22, yaw: -0.06, e: 'happy' },
+        { id: 'june', x: -0.24, z: 0.2, yaw: 0.1, e: 'smirk' },
+        { id: 'wren', x: 0.16, z: 0.22, yaw: -0.02, e: 'happy' },
+        { id: 'toby', x: 0.54, z: 0.24, yaw: -0.22, e: 'happy' },
+      ],
+      { ...school, y: 1.44, ly: 1.16, d: 3.9, age: 0 },
+    );
   N.photo(
     w,
     S,
@@ -381,6 +395,8 @@ function marks(w: World) {
     .mark('dining', -3.1, -0.9, PI, 0)
     .mark('stove', -4.0, -2.75, -PI / 2, 0)
     .mark('sink', -3.1, -3.3, PI, 0)
+    /* on Tuesday a wet navy coat lies in it, with a label sewn in */
+    .mark('coat', -3.1, -3.3, PI, 0)
     .mark('calendar', -2.16, -3.2, PI, 0)
     .mark('fridge', -3.78, -0.74, -PI / 2, 0)
     .mark('backdoor', -1.45, -3.6, PI, 0)

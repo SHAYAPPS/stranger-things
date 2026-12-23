@@ -978,7 +978,7 @@ export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#
   });
   return c;
 };
-export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d6') => {
+export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d6', rim = '#7fa0a0') => {
   b.use(mat(null, { rough: 0.25, key: 'china' }), col);
   b.lathe(
     x,
@@ -994,7 +994,7 @@ export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d
     ],
     22,
   );
-  b.col('#7fa0a0');
+  b.col(rim);
   b.lathe(
     x,
     y + 0.0005,

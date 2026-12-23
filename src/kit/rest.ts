@@ -341,12 +341,14 @@ export const basin = (w: World, p: P, o: { col?: string; mirror?: boolean; W?: n
     b.solid(0, 0, 0.22, W, 0.84, 0.42, { nocam: true });
   });
 /** toothbrushes in a glass, one for each colour */
-export const brushes = (b: B, x: number, y: number, z: number, cols: string[]) =>
+/** toothbrushes in a glass. When there are many of them it is a jar (`jar`), 0.13 high */
+export const brushes = (b: B, x: number, y: number, z: number, cols: string[], jar = false) =>
   put(b, x, y, z, 0, () => {
+    const R = jar ? 0.029 : 0.024;
     cols.forEach((c, i) => {
-      const a = i * 2.1 + 0.6,
-        dx = Math.sin(a) * 0.024,
-        dz = Math.cos(a) * 0.024;
+      const a = i * (jar ? (Math.PI * 2) / cols.length : 2.1) + 0.6,
+        dx = Math.sin(a) * R,
+        dz = Math.cos(a) * R;
       b.use(gloss(), c);
       b.bar(-dx * 0.4, 0.01, -dz * 0.4, dx * 1.35, 0.165, dz * 1.35, 0.0038, 5);
       b.use(pt(), '#f4f2ea');
@@ -357,7 +359,10 @@ export const brushes = (b: B, x: number, y: number, z: number, cols: string[]) =
       b.pop();
     });
     b.use(clear(), '#d8e6e4');
-    b.cyl(0, 0, 0, 0.03, 0.035, 0.1, 12, { cap: false });
+    if (jar) {
+      b.cyl(0, 0, 0, 0.0375, 0.0375, 0.112, 14, { cap: false });
+      b.cyl(0, 0.112, 0, 0.0335, 0.0335, 0.016, 14, { cap: false });
+    } else b.cyl(0, 0, 0, 0.03, 0.035, 0.1, 12, { cap: false });
   });
 export const washer = (w: World, p: P, col = '#e6e2d4') =>
   at(w, p, (b) => {
