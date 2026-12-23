@@ -7,6 +7,9 @@ import { Actor } from '../actors/actor';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
+import { pick } from '../play/talk';
+import { runs, threat } from './stealth';
+import '../play/danger.css';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 export class Cancel extends Error {}
@@ -38,6 +41,30 @@ export interface Episode {
   next?: { who: string; text: string }[];
 }
 type P3 = THREE.Vector3 | number[] | string;
+/** who, what, how */
+export type Said = [who: string, text: string, how?: any];
+/** one stretch of a dangerous place, about half a minute long: somewhere to start again, and what happens from there */
+export interface Step {
+  id: string;
+  /** where somebody who was caught starts again: a mark, [x, z], [x, y, z], or a function that says so */
+  at: P3 | (() => P3);
+  /** which way they look there. A mark brings its own */
+  yaw?: number;
+  /** n counts the tries at this step, from 0. Keep long talk and papers for n === 0 */
+  run: (n: number) => Promise<void>;
+  /** what somebody says when a try starts again here, in turn. Wins over the list for the whole place */
+  say?: Said[];
+}
+export interface StepsO {
+  /** one short line after every failed try, in turn */
+  say?: Said[];
+  /** what a friend offers after two failures at the same step. `then` is said when the offer is taken */
+  friend?: { who: string; ask: string; yes?: string; no?: string; then?: Said; radio?: boolean };
+}
+/** ?fail=1: the test player is caught once in every step and every attempt. ?step=<id>: begin there */
+const Q = new URLSearchParams(location.search),
+  CLUMSY = Q.has('fail'),
+  FROM = Q.get('step');
 type ShotO = Parameters<typeof E.move>[0];
 /** One running scene. Every wait goes through here so a scene can be cancelled, failed, skipped or fast-forwarded. */
 const SKIN = new THREE.Color();
@@ -68,6 +95,10 @@ export class Dir {
   beats = 0;
   onBeat: ((n: string) => void) | null = null;
   caughtBy = '';
+  /** the easier way: guards look less closely, everybody who is after you is slower. Set by `steps` when a friend's offer is taken */
+  easy = false;
+  /** the step that is running, for the tests */
+  stepAt = '';
   label = '';
   /** the scene's own id */
   id = '';
@@ -793,24 +824,99 @@ export class Dir {
       }
     });
   }
-  /** black for a second, and the glass as clean as before the try */
-  private async again() {
+  /** black for a second, and the glass as clean as before the try. `clean` runs once it is dark */
+  private async again(clean?: () => void) {
+    const P = E.player;
     this.fails++;
     this.stealth = false;
     this.want = null;
     this.modal = 0;
     ui.goal('');
+    ui.hintOff();
     ui.mini(null);
+    ui.subOff();
+    if (this.caughtBy !== 'kind') A.sfx('fail', { v: 0.7 });
+    ui.fade(1, 0.25);
+    await this.wait(0.27);
     this.cine = 0;
     E.cine = false;
     E.shot = null;
+    E.pool.face.i = 0;
+    E.fovAdd = 0;
     ui.bars(false);
     ui.quiet(false);
-    if (this.caughtBy !== 'kind') A.sfx('fail', { v: 0.7 });
-    ui.fade(1, 0.25);
-    await this.wait(1);
-    E.player.frozen = false;
+    A.tension = 0;
+    clean?.();
+    if (P.hidden) P.hide(null);
+    P.crouch = false;
+    P.lookTgt = null;
+    P.vel.set(0, 0, 0);
+    await this.wait(0.75);
+    P.frozen = false;
     this.failT = 0;
+  }
+  /**
+   * Takes note of everything in the level. What it gives back takes away whatever has been added since (people, lights, prompts, loops,
+   * things in the scene) and puts the player's own switches back
+   */
+  private since() {
+    const w = this.w,
+      P = E.player,
+      hooks = new Set(this.hooks),
+      loops = new Set(this.loops),
+      lamp = this.lamp,
+      keep = <T>(a: T[]) => {
+        const had = new Set(a);
+        return (b: T[]) => b.filter((x) => had.has(x));
+      },
+      kids = new Set(w?.scene.children),
+      ups = keep(w?.ups || []),
+      upd = keep(w?.update || []),
+      lights = keep(w?.lights || []),
+      inter = keep(w?.inter || []),
+      actors = keep(w?.actors || []),
+      hides = keep(w?.hides || []),
+      zones = keep(w?.zones || []),
+      dyn = keep(w?.phys.dyn || []),
+      cols = w?.phys.cols.length || 0,
+      sw = { canRun: P.canRun, canCrouch: P.canCrouch, canLight: P.canLight, slow: P.slow, maxV: P.maxV, autoV: P.autoV },
+      at = { lead: P.lead, pathLock: P.pathLock, camLock: P.camLock, blockU: P.blockU };
+    return () => {
+      this.hooks = this.hooks.filter((h) => hooks.has(h));
+      for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
+      this.loops = this.loops.filter((l) => loops.has(l));
+      this.talkers.clear();
+      Object.assign(P, sw, at);
+      /* a set-up that opens the level again has nothing to clean */
+      if (!w || this.w !== w) return;
+      for (const c of [...w.scene.children])
+        if (!kids.has(c)) {
+          c.removeFromParent();
+          c.traverse((o: any) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose());
+        }
+      w.ups = ups(w.ups);
+      w.update = upd(w.update);
+      w.lights = lights(w.lights);
+      w.inter = inter(w.inter);
+      w.actors = actors(w.actors);
+      w.hides = hides(w.hides);
+      w.zones = zones(w.zones);
+      w.phys.dyn = dyn(w.phys.dyn);
+      for (const c of w.phys.cols.slice(cols)) c.off = true;
+      this.lamp = lamp;
+    };
+  }
+  /** ?fail=1: be caught once, a moment after the player has the controls. Gives back a function that calls it off */
+  private clumsy() {
+    if (!CLUMSY) return () => {};
+    let t = 0;
+    const off = this.hook((dt) => {
+      if (!E.cine && !this.modal && E.player.mode !== 'none' && (t += dt) > 0.5) {
+        off();
+        this.abort(new Fail());
+      }
+    });
+    return off;
   }
   /** run a dangerous stretch; being caught fades out and starts it again. For anything longer than half a minute use `steps` */
   async attempt(f: (n: number) => Promise<void>) {
@@ -818,20 +924,112 @@ export class Dir {
     const hooks = new Set(this.hooks),
       loops = new Set(this.loops);
     for (let n = 0; ; n++) {
+      const off = n ? () => {} : this.clumsy();
       try {
         await f(n);
+        off();
         this.stealth = false;
         return;
       } catch (e) {
         if (!(e instanceof Fail) || this.dead) throw e;
-        this.hooks = this.hooks.filter((h) => hooks.has(h));
-        for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
-        this.loops = this.loops.filter((l) => loops.has(l));
-        await this.again();
-        if (n) this.later(1, () => ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9));
+        await this.again(() => {
+          this.hooks = this.hooks.filter((h) => hooks.has(h));
+          for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
+          this.loops = this.loops.filter((l) => loops.has(l));
+        });
+        if (n) this.later(1, () => this.tooHard());
         this.later(0.35, () => ui.fade(0, 0.6));
       }
     }
+  }
+  private tooHard() {
+    if (!settings.story) ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9);
+  }
+  /**
+   * A dangerous place in short steps. `set` puts people, guards and doors where they are when a try begins at the step called `from`; it runs
+   * before the first try and after every failed one, and everything it (or a step) has added to the level is taken away again before that.
+   * Finished steps stay finished: somebody who is caught is back at the `at` of the step they were in, about two seconds later.
+   * `p` is that place. Let something be different from the second try on (n > 0): the guard at the other end, somebody gone for coffee.
+   * The level has to be open already
+   */
+  async steps(set: (from: string, n: number, p: THREE.Vector3) => Promise<void> | void, list: Step[], o: StepsO = {}) {
+    const clean = this.since(),
+      tries = list.map(() => 0),
+      P = E.player;
+    let k = Math.max(0, FROM ? list.findIndex((l) => l.id === FROM) : 0),
+      fresh = true,
+      said = 0,
+      offered = false;
+    const jumped = k > 0;
+    try {
+      while (k < list.length) {
+        const st = list[k],
+          n = tries[k];
+        this.stepAt = st.id;
+        let off = () => {};
+        try {
+          if (fresh) {
+            const at = typeof st.at === 'function' ? st.at() : st.at,
+              p = this.pt(at).clone();
+            await set(st.id, n, p);
+            const a = P.a;
+            if (a && P.mode === 'foot' && (n || jumped)) {
+              const yaw = st.yaw ?? (typeof at === 'string' ? this.yawOf(at) : a.yaw);
+              a.put(p.x, p.y, p.z, yaw);
+              P.yaw = P.cy = yaw;
+              P.cp = 0.1;
+              P.vel.set(0, 0, 0);
+            }
+            fresh = false;
+            if (n) {
+              this.later(0.1, () => ui.fade(0, 0.6));
+              const l = st.say ? st.say[(n - 1) % st.say.length] : o.say?.[said++ % o.say.length];
+              if (l && !offered) this.later(0.7, () => this.bark(l[0], l[1], l[2]));
+              if (n > 2) this.later(4, () => this.tooHard());
+              offered = false;
+            }
+          }
+          if (!n) off = this.clumsy();
+          await st.run(n);
+          off();
+          k++;
+        } catch (e) {
+          if (!(e instanceof Fail) || this.dead) throw e;
+          fresh = true;
+          tries[k]++;
+          await this.again(clean);
+          /* twice in the same place: somebody offers to make it easier, in the dark, where nothing can happen meanwhile */
+          if (tries[k] === 2 && !this.easy) offered = await this.offer(o.friend);
+        }
+      }
+    } finally {
+      this.stealth = false;
+      this.easy = false;
+      this.stepAt = '';
+    }
+  }
+  /** a friend asks whether they should make it easier. Without a friend it just gets easier. True if somebody has said something */
+  private async offer(f: StepsO['friend']) {
+    if (!f || this.fast) {
+      this.easy = true;
+      return false;
+    }
+    ui.root.classList.add('indark');
+    try {
+      await this.say(f.who, f.ask, { radio: f.radio, after: 0.1 });
+      /* nobody has to know what a choice is: after a while the kind answer is taken for you */
+      let t = 0;
+      const off = this.hook((dt) => {
+        if ((t += dt) > 14) ui.chosen?.(0);
+      });
+      const i = await pick(this, [f.yes || 'Yes, please', f.no || "I've nearly got it"]);
+      off();
+      this.easy = i === 0;
+      if (this.easy && f.then) await this.say(...f.then);
+    } finally {
+      ui.root.classList.remove('indark');
+    }
+    return true;
   }
   /**
    * Somebody has been caught: a moment to see it, black for a second, and on from the last place to start again.
@@ -882,40 +1080,81 @@ export class Dir {
       this.later(0.42, over);
     }
   }
-  hunter(o: { at?: P3; yaw?: number; state?: Lamplighter['state']; run?: number; walk?: number; sight?: number; patrol?: P3[] } = {}) {
+  /**
+   * The Lamplighter, with the rules it always keeps (docs/handbook/danger.md). `state: 'hunt'` starts a chase: it has seen you, however far
+   * away it is. Leave `run` out and its speed follows the distance: close behind somebody who runs well, on top of somebody who stops
+   */
+  hunter(
+    o: {
+      at?: P3;
+      yaw?: number;
+      state?: Lamplighter['state'];
+      /** a speed of its own instead of the one that follows yours */
+      run?: number;
+      walk?: number;
+      sight?: number;
+      patrol?: P3[];
+      /** how many seconds it stands as a lamp at each point of its round */
+      rest?: number;
+      /** never loses you: for a chase that ends at a door */
+      keen?: boolean;
+    } = {},
+  ) {
+    const P = E.player;
     let L = this.lamp;
     if (!L || L.w !== this.w) {
       L = new Lamplighter(this.w);
-      this.w.ups.push((dt) => L!.update(dt));
+      this.w.ups.push((dt) => {
+        L!.update(dt);
+        /* a glow at the edge while it is still making up its mind */
+        if (this.stealth && L!.vis && !E.cine && (L!.state === 'lure' || L!.state === 'search') && L!.seeT > 0.08 && !P.hidden)
+          threat(clamp(L!.seeT / 0.8) * 0.55, 0.3, V(L!.pos.x, L!.pos.y + 2.4, L!.pos.z));
+      });
       this.lamp = L;
       L.onStep = (p) => {
         A.sfx('lampstep', { p, v: 1.1, ref: 5 });
-        const d = p.distanceTo(E.player.pos);
+        const d = p.distanceTo(P.pos);
         if (d < 9) E.shake = Math.max(E.shake, 0.22 * (1 - d / 9));
       };
+      const head = () => V(L!.pos.x, L!.pos.y + 2.5, L!.pos.z);
       L.onState = (s) => {
-        const p = L!.pos.clone().setY(L!.pos.y + 2.5);
         if (s === 'hunt') {
-          A.sfx('lamphunt', { p, v: 1.1, ref: 9 });
+          A.sfx('lamphunt', { p: head(), v: 1.1, ref: 9 });
           A.tension = 1;
         } else if (s === 'search') {
-          A.sfx('lampwake', { p, v: 0.8, ref: 7 });
-          A.tension = 0.5;
-        } else if (s === 'stun') A.sfx('lampstun', { p, v: 1, ref: 8 });
+          /* unfolding to walk on is a smaller sound than being called */
+          A.sfx('lampwake', { p: head(), v: L!.heard ? 0.8 : 0.45, ref: 7 });
+          A.tension = L!.heard ? 0.5 : 0.25;
+        } else if (s === 'stun') A.sfx('lampstun', { p: head(), v: 1, ref: 8 });
         else A.tension = 0;
       };
+      /* the sounds a player learns: a flicker when it has noticed something, three taps while it counts, and the fold: it has lost you */
+      L.onBeat = (b, n) => {
+        const p = head();
+        if (b === 'notice') A.sfx('bulbping', { p, v: 0.7, ref: 7 });
+        else if (b === 'count' && n) A.sfx('lamptap', { p, v: 1, ref: 8, r: 0.94 + 0.06 * n });
+        else if (b === 'peer') A.sfx('strain', { p, v: 0.8, ref: 5 });
+        else if (b === 'fold') A.sfx('lamplose', { p, v: 1, ref: 10 });
+      };
       L.onCatch = () => this.fail('lamp');
-      L.hidden = () => !!E.player.hidden;
+      L.hidden = () => !!P.hidden;
+      L.quiet = () => (P.a && P.a.speed < 0.15 ? 0.1 : P.crouch ? 0.5 : 1);
+      L.lit = () => P.light;
     }
     L.show(true);
-    L.target = E.player.a?.root || null;
+    L.target = P.a?.root || null;
     L.safe = settings.story || this.fast;
     L.runV = o.run ?? 3.9;
+    L.pace = o.run === undefined ? () => runs() : null;
+    L.ease = this.easy ? 0.85 : 1;
+    L.keen = !!o.keen;
+    L.rest = o.rest ?? 0;
     L.walkV = o.walk ?? 1.5;
-    L.sight = o.sight ?? 13;
+    L.sight = o.sight ?? (o.state === 'hunt' ? 60 : 13);
     L.patrol = (o.patrol || []).map((p) => this.pt(p));
     L.pi = 0;
-    L.seeT = 0;
+    L.seeT = o.state === 'hunt' ? 1.5 : 0;
+    L.saw = 99;
     L.heard = null;
     L.reachK = 0;
     L.stun = 0;
@@ -923,6 +1162,7 @@ export class Dir {
       const p = this.pt(o.at);
       L.put(p.x, p.z, o.yaw ?? this.yawOf(o.at), p.y);
     }
+    L.last.copy(P.pos);
     L.state = 'script';
     L.set(o.state || 'post');
     this.stealth = true;

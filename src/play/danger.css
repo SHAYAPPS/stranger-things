@@ -1,0 +1,7 @@
+/* a friend's offer after two failures is heard and answered on a black screen */
+.indark :is(.sub, .pick) {
+  z-index: 31;
+}
+.indark .edge {
+  visibility: hidden;
+}
