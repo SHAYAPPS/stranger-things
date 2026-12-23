@@ -61,6 +61,8 @@ export class Machine extends Mini<number> {
   private left = 6;
   private bye = 0;
   private dirty: Box[] = [];
+  /** where people speak while somebody plays. It goes away with the machine */
+  private css = document.createElement('style');
   private fingers = new Map<number, { k: 'stick' | 'a' | 'b'; x0: number; y0: number; x: number; y: number }>();
   private mouse = { a: false, b: false };
   private tune: any = null;
@@ -114,7 +116,7 @@ export class Machine extends Mini<number> {
       this.go();
     };
     b.onpointerdown = (e) => e.stopPropagation();
-    root.append(this.rig, b);
+    root.append(this.css, this.rig, b);
     this.hands(root);
     (this as any).cv = root;
     const touch = E.input.dev === 'touch';
@@ -372,6 +374,13 @@ export class Machine extends Mini<number> {
     this.tube!.place(T.x, T.y, T.w, T.h, Math.min(d, 1500 / T.h));
     this.tg.setTransform(d, 0, 0, d, 0, 0);
     this.dirty = [];
+    /* what somebody says hides nothing that has to be seen: over the sign, or beside the tube on a phone that lies on its side. Where there is no room for that, over score and sky */
+    const col = Math.round(T.x - 30),
+      beside = `top:64px;left:calc(12px + env(safe-area-inset-left));width:calc(${col}px - env(safe-area-inset-left));transform:none;text-align:left`;
+    this.css.textContent =
+      L.kind === 'flat'
+        ? `.mining .sub.sub{${col > 140 ? beside : `top:4px;width:${Math.round(T.w)}px`};font-size:calc(15px*var(--sub));line-height:calc(1.264em + 7px)}.mining .sub.sub span{padding:3px 8px}`
+        : '.mining .sub.sub{top:4px}';
     /* the way out: where a thumb finds it and nothing is hidden */
     b.display = this.vt || !E.input.wantLock ? '' : 'none';
     b.left = L.kind === 'flat' || !this.vt ? 'calc(12px + env(safe-area-inset-left))' : '50%';
