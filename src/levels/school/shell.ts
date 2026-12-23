@@ -171,6 +171,25 @@ export class Shell {
     return this;
   }
 }
+/** all self-opening doors of a level. Whoever looks for a way there goes through them, also while they are shut */
+const selfs = new WeakMap<object, SelfDoor[]>();
+function ways(w: World, d: SelfDoor) {
+  const P = w.phys,
+    was = selfs.get(P);
+  if (was) return void was.push(d);
+  const l = [d],
+    path = P.path;
+  selfs.set(P, l);
+  P.path = (...a) => {
+    const shut = l.filter((q) => q.auto && !q.col.off);
+    for (const q of shut) q.col.off = true;
+    try {
+      return path.apply(P, a);
+    } finally {
+      for (const q of shut) q.col.off = false;
+    }
+  };
+}
 /**
  * A door that opens by itself when somebody comes near and shuts behind them, so that nobody ever stops at one. Same calls as the door in
  * kit/int (open, close, snap, col, onSnd). Hinge at its own left as you look along +z, wall along its x
@@ -216,6 +235,7 @@ export class SelfDoor {
     w.scene.add(this.g);
     this.p = this.mid = new THREE.Vector3(x, y + 1, z);
     this.col = w.phys.box(x, z, W, 0.1, y, y + H, yaw);
+    ways(w, this);
     w.ups.push((dt) => {
       if (this.auto && this.n-- < 0) {
         this.n = 5;

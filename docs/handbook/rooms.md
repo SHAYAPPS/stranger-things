@@ -152,6 +152,7 @@ With `shoe: false` the second shoe waits until the scene drops it.
 
 ## Good to know
 
+- **Walking**: `s.walk(who, 'six-6')` finds the way through every door that opens by itself, also while it is shut. The shared way-finder stops half a step before a mark (up to 0.85 m); for the exact spot give the last stretch as a list: `s.walk(who, [s.pt('office-door'), s.pt('vale')])`.
 - **Marks on furniture**: `s.actor` and `s.pt` keep the height of a mark. For a bare `[x, z]` indoors they take the highest thing there, which may be a cupboard: use a mark, or `[x, y, z]`.
 - **Which rooms are drawn** is decided once a frame from where the camera is (`area(name, sees, build)`). If a shot shows a hole, the function `sees` of that area is too narrow.
 - **One lamp casts shadows** (`w.key`): in the school the projector (`tue`), in the museum the sun does. Everything else is a pool of the nearest lamps, chosen by room, so that a lamp never shines through a wall.
