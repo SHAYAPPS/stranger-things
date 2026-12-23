@@ -12,7 +12,7 @@ import { ui } from '../../ui/ui';
 import type { Dir, Want } from '../../story/director';
 import type { World } from '../../core/world';
 import { Actor } from '../../actors/actor';
-import { FONT, play } from './h1-kit';
+import { FONT, play, spline, type P2 } from './h1-kit';
 /** a mark, [x, z], [x, y, z] or a vector, as everywhere */
 export type P3 = THREE.Vector3 | number[] | string;
 /** hold its button, take its battery out, put a pillow on it, pull its plug, pick it up and listen */
@@ -1485,9 +1485,8 @@ export class Ears {
     const on = this.m > 0.1 && !E.cine;
     this.mark.visible = on;
     if (on) {
-      const t = this.stage >= 3 ? '!' : this.stage === 2 ? '?!' : '?',
-        k = 1 + 0.35 * this.pop;
-      const q = markTex(t);
+      const k = 1 + 0.35 * this.pop,
+        q = earTex(Math.max(1, this.stage));
       if (this.mark.material.map !== q) {
         this.mark.material.map = q;
         this.mark.material.needsUpdate = true;
@@ -1502,20 +1501,41 @@ export class Ears {
     }
   }
 }
-function markTex(t: string) {
-  let q = words.get('mark' + t);
+/** an ear, drawn with a marker, and one, two or three waves that get to it */
+function earTex(n: number) {
+  let q = words.get('ear' + n);
   if (!q) {
-    const [cv, g] = canvas(160, 160);
-    g.font = `400 128px ${FONT.pen}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = 24;
-    g.strokeStyle = 'rgba(10,19,21,.92)';
-    g.strokeText(t, 80, 88, 140);
-    g.fillStyle = t === '!' ? '#ff6a48' : t === '?!' ? '#ffb454' : '#f7ecd6';
-    g.fillText(t, 80, 88, 140);
-    words.set('mark' + t, (q = canvasTex(cv)));
+    const [cv, g] = canvas(192, 192),
+      c = n > 2 ? '#ff6a48' : n > 1 ? '#ffb454' : '#f7ecd6',
+      dark = 'rgba(10,19,21,.92)',
+      ink = (w: number, col: string) => {
+        g.lineWidth = w;
+        g.strokeStyle = col;
+        g.stroke();
+      };
+    g.lineJoin = g.lineCap = 'round';
+    g.beginPath();
+    // prettier-ignore
+    spline(g, [[70, 168], [50, 158], [46, 136], [32, 108], [26, 74], [42, 40], [76, 26], [108, 40], [120, 74], [108, 104], [92, 122], [90, 146], [84, 162]], true);
+    ink(17, dark);
+    g.fillStyle = c;
+    g.fill();
+    // prettier-ignore
+    for (const l of [[[50, 96], [48, 72], [62, 52], [82, 52], [94, 70], [88, 90], [76, 104]], [[74, 74], [64, 92], [72, 112], [66, 130]]] as P2[][]) {
+      g.beginPath();
+      spline(g, l);
+      ink(9, dark);
+    }
+    for (const [w, col] of [
+      [20, dark],
+      [9, c],
+    ] as [number, string][])
+      for (let i = 0; i < n; i++) {
+        g.beginPath();
+        g.arc(70, 82, 66 + i * 22, -0.5 + i * 0.05, 0.42 - i * 0.05);
+        ink(w, col);
+      }
+    words.set('ear' + n, (q = canvasTex(cv)));
     q.userData.keep = true;
   }
   return q;

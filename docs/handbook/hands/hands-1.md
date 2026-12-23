@@ -242,8 +242,8 @@ if (r.heard > 0.9) {
 order `'worse'` one begins, then two, then another, and the last one waits until everybody has breathed out (`onSilence`). `'all'`: at once.
 Gives back `{ secs, heard, cries, order }`. `heard` 0 to 1: how sure he was at the worst moment.
 
-**`listener(s, { who, through, calm, onHear, onStage })`** is somebody in the next room (or a place). A `?` over his head grows with everything he hears; the stages
-are 0 nothing, 1 he lifts his head, 2 he stands and listens, 3 he is coming to look. `through` 0.5: how much gets through the wall. `ears.cover(6)`: for six seconds he hears
+**`listener(s, { who, through, calm, onHear, onStage })`** is somebody in the next room (or a place). An ear drawn over his head
+grows with everything he hears, with one, two or three waves at it; the stages are 0 nothing, 1 he lifts his head, 2 he stands and listens, 3 he is coming to look. `through` 0.5: how much gets through the wall. `ears.cover(6)`: for six seconds he hears
 nothing, because somebody has dropped a wrench or is asking him about his mother. `ears.ease()`: he forgets half of it. `ears.stop()` when the scene is over.
 
 `soundMark(s, p, 'thump', { reach: 5 })` shows any other sound the same way. `b.start()`, `b.quiet()`, `b.remove()`, `b.state` for a thing by itself.
