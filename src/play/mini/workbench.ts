@@ -110,8 +110,8 @@ export abstract class Bench<T = void> extends Mini<T> {
     this.ox = this.cx = this.W / 2;
     this.oy = this.cy = this.H / 2;
     this.held = this.click = false;
-    this.laid();
     this.measure();
+    this.laid();
   }
   /** after that: take the other layout, move what has a place in the picture, paint again */
   protected laid() {}
@@ -601,7 +601,7 @@ export function tape(
   h: number,
   a = 0,
   text = '',
-  o: { c?: string; ink?: string; size?: number; font?: string; seed?: number } = {},
+  o: { c?: string; ink?: string; size?: number; font?: string; seed?: number; pad?: number } = {},
 ) {
   const r = rng(o.seed ?? Math.round(x + y * 3 + w));
   g.save();
@@ -632,7 +632,7 @@ export function tape(
     g.font = `400 ${o.size ?? h * 0.62}px ${o.font || PM}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(text, 0, h * 0.06, w - 8);
+    g.fillText(text, 0, h * 0.06, w - (o.pad ?? 8));
     g.textBaseline = 'alphabetic';
   }
   g.restore();
@@ -1452,16 +1452,16 @@ export function poke(g: G, x: number, y: number, h: HandLook, from: P2, k = 0) {
   bent(g, [pt(d - 0.02, 138 * s), pt(d - 0.1 - k * 0.05, 78 * s), pt(d - 0.08, 42 * s), tip], 28 * s, c);
   nail(g, pt(d + 0.02, 11 * s), d, c, s);
 }
-/** words in a box */
-export function wrap(g: G, s: string, x: number, y: number, w: number, lh: number) {
+/** words broken into lines; gives back where the last one stands. `dry`: only find out how high it gets */
+export function wrap(g: G, s: string, x: number, y: number, w: number, lh: number, dry = false) {
   let l = '';
   for (const q of s.split(' ')) {
     if (l && g.measureText(l + ' ' + q).width > w) {
-      g.fillText(l, x, y);
+      if (!dry) g.fillText(l, x, y);
       y += lh;
       l = q;
     } else l = l ? l + ' ' + q : q;
   }
-  g.fillText(l, x, y);
+  if (!dry) g.fillText(l, x, y);
   return y;
 }

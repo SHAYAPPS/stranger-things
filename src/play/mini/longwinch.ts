@@ -128,7 +128,7 @@ const WIDE = {
     tip: [64, 128],
     deck: 474,
     tail: -20,
-    sh: [560, 640],
+    sh: [620, 484],
     lk: 0.55,
     lf: [-70, 610],
     rope: 14,
@@ -772,7 +772,11 @@ export class LongWinch extends Bench<WinchOut> {
       const code = this.o.code ?? ['stop', 'rope', 'home'];
       code.forEach((c, i) => {
         if (this.tall) tape(g, 172 + i * 116, y + 34, 108, 32, (i - 1) * 0.014, `${i + 1}  ${c}`, { size: 20, seed: i + 3 });
-        else tape(g, x0 + 120 + i * 150, y + 34, 136, 33, [-0.02, 0.013, -0.01][i], `${i + 1}  ${c}`, { size: 23, seed: i + 3 });
+        else
+          tape(g, x0 + 120 + i * 150, y + (this.fs(16) > 20 ? 28 : 34), 136, 33, [-0.02, 0.013, -0.01][i], `${i + 1}  ${c}`, {
+            size: 23,
+            seed: i + 3,
+          });
       });
     });
     const R = L.R;
@@ -1152,7 +1156,7 @@ export class LongWinch extends Bench<WinchOut> {
       n = Math.ceil(this.len / 50),
       x0 = this.tall ? 128 : L.tail + 66,
       x1 = this.tall ? L.W - 26 : 712,
-      y = L.H - (this.tall ? 20 : 11),
+      y = L.H - (this.tall ? 20 : s > 20 ? 7 : 11),
       cur = Math.ceil(this.left / 50) * 50;
     g.textAlign = 'center';
     g.font = `400 ${s}px ${PM}`;
@@ -1161,7 +1165,7 @@ export class LongWinch extends Bench<WinchOut> {
         x = lerp(x0, x1, n > 1 ? i / (n - 1) : 0),
         past = this.left < v - 0.5,
         now = v === cur || (!i && this.left >= this.len);
-      if (this.tall && n > 7 && i % 2) continue;
+      if ((this.tall || s > 20) && n > 7 && i % 2) continue;
       g.fillStyle = past ? 'rgba(240,226,190,.32)' : now ? '#fff2cf' : 'rgba(240,226,190,.74)';
       g.fillText(String(v), x, y);
       if (past) {

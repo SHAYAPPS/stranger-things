@@ -454,21 +454,30 @@ export class StoveClock extends Bench<ClockOut> {
       g.translate(nx, ny);
       g.rotate(-0.055);
       const w = tall ? 242 : 262,
-        h = tall ? 132 : 146;
-      sheet(g, -w / 2, -h / 2, w, h, { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
+        h = tall ? 132 : 146,
+        big = tall ? 24 : 29,
+        f = this.fs(tall ? 16.6 : 18),
+        lh = f * 1.16,
+        small = `400 ${f}px ${CP}`,
+        x0 = -w / 2 + 14,
+        y1 = h / 2 - (tall ? 30 : 38);
+      /* the paper is as long as what is printed on it */
+      g.font = small;
+      const y2 = wrap(g, nw[1], x0, y1, w - 26, lh, true);
+      sheet(g, -w / 2, -h / 2, w, Math.max(h, y2 + 13 + h / 2), { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
       g.fillStyle = '#231c15';
       g.textAlign = 'left';
-      const big = tall ? 24 : 29;
       g.font = `400 ${big}px ${CAP}`;
-      wrap(g, nw[0], -w / 2 + 14, -h / 2 + big + 8, w - 28, big * 1.02);
-      g.font = `400 ${this.fs(tall ? 16.6 : 18)}px ${CP}`;
-      wrap(g, nw[1], -w / 2 + 14, h / 2 - (tall ? 30 : 38), w - 26, tall ? 19 : 21);
+      wrap(g, nw[0], x0, -h / 2 + big + 8, w - 28, big * 1.02);
+      g.font = small;
+      wrap(g, nw[1], x0, y1, w - 26, lh);
       g.restore();
       tape(g, nx + 4, ny - h / 2 - 1, 74, 24, 0.05, '', { seed: 2, c: '#e9dcb4' });
       const [tx, ty] = L.tape;
       tape(g, tx, ty, tall ? 192 : 236, tall ? 38 : 46, 0.045, this.o.note ?? '5 min fast. On purpose.', {
-        size: this.fs(tall ? 18 : 20.5),
+        size: this.fs(tall ? 17 : 20),
         seed: 9,
+        pad: 22,
       });
       /* a tube light somewhere above it */
       g.fillStyle = grad(g, 0, 0, 0, H * 0.5, [0, 'rgba(255,248,220,.34)'], [1, 'rgba(255,248,220,0)']);

@@ -1204,6 +1204,11 @@ export class NameTag extends Bench<TagOut> {
     g.ellipse(0, 34, 26, 18, 0, PI, TAU);
     g.fill();
     g.fillStyle = '#6b4028';
+    for (const q of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(q * 12.6, -3, 2.6, 4, 0, 0, TAU);
+      g.fill();
+    }
     g.beginPath();
     g.ellipse(0, -4, 12.5, 16, 0, 0, TAU);
     g.fill();
@@ -1211,7 +1216,28 @@ export class NameTag extends Bench<TagOut> {
     g.beginPath();
     g.ellipse(0, -14, 13.5, 9, 0, PI, TAU);
     g.fill();
-    g.fillRect(-7, 3, 14, 3.6);
+    /* he was told not to smile, and nearly managed */
+    for (const q of [-1, 1]) {
+      g.fillStyle = '#1c120d';
+      g.beginPath();
+      g.ellipse(q * 5, -5, 1.5, 1.8, 0, 0, TAU);
+      g.fill();
+      g.fillRect(q * 5 - 3.2, -9.6 + (q > 0 ? -0.8 : 0), 6.4, 1.5);
+    }
+    g.strokeStyle = 'rgba(28,18,13,.6)';
+    g.lineWidth = 1.1;
+    g.lineCap = 'round';
+    line(g, [-1.6, 0.8], [0, 1.5], [1.6, 0.8]);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-7.4, 5.6);
+    g.quadraticCurveTo(0, 0.6, 7.4, 5.6);
+    g.quadraticCurveTo(0, 4.6, -7.4, 5.6);
+    g.fill();
+    g.beginPath();
+    g.moveTo(-4, 7.8);
+    g.quadraticCurveTo(1, 9.4, 5, 6.9);
+    g.stroke();
     g.fillStyle = '#241d16';
     g.font = `700 13px ${OV}`;
     g.fillText(c[1], 0, 46, 104);

@@ -547,7 +547,7 @@ export class Telephone extends Bench<TelOut> {
     });
   }
   private get head() {
-    return this.tall ? 86 : 70;
+    return this.tall ? 86 : 56 + this.fs(14);
   }
   private dialing(dt: number) {
     const L = this.L;
@@ -952,12 +952,14 @@ export class Telephone extends Bench<TelOut> {
     g.arc(x, y, r + 5 * s, 0, TAU);
     g.fill();
     g.textAlign = 'center';
+    /* on a small screen there is no room for the letters, only for the numbers */
+    const bare = this.fs(12) > 19 * s;
     for (let d = 1; d <= 10; d++) {
       const q = this.hole(d);
-      g.fillStyle = '#1d1815';
-      g.font = `800 ${25 * s}px ${OV}`;
-      g.fillText(String(d % 10), q[0], q[1] + (LETTERS[d - 1] ? 17 : 9) * s);
-      if (!LETTERS[d - 1]) continue;
+      g.fillStyle = bare && d === 10 ? '#a3261a' : '#1d1815';
+      g.font = `800 ${(bare ? 31 : 25) * s}px ${OV}`;
+      g.fillText(String(d % 10), q[0], q[1] + (bare ? 11 : LETTERS[d - 1] ? 17 : 9) * s);
+      if (bare || !LETTERS[d - 1]) continue;
       g.fillStyle = d === 10 ? '#a3261a' : '#6a5a48';
       g.font = `700 ${this.fs(12)}px ${OV}`;
       g.fillText(LETTERS[d - 1], q[0], q[1] - 5 * s, r * 0.32);
@@ -1195,7 +1197,7 @@ export class Telephone extends Bench<TelOut> {
     g.fillText('1986', w - 18, this.tall ? 38 : 30);
     g.textAlign = 'left';
     g.font = `600 ${this.fs(this.tall ? 17 : 14)}px ${OV}`;
-    g.fillText('All 555. In town the last four will do.', 18, this.tall ? 66 : 53, w - 36);
+    g.fillText('All 555. In town the last four will do.', 18, this.tall ? 66 : top - 17, w - 36);
     g.fillStyle = 'rgba(44,36,28,.75)';
     g.fillRect(18, top - 7, w - 36, 2);
     this.pages.forEach(([n, d], i) => {
