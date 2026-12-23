@@ -240,6 +240,8 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     w.mark('barber.cat', p.x, p.z, S.yaw(PI / 2), p.y);
   }
   X.cat = { window: S.at(-2.45, 0.6, -0.27), chair: () => X.chairs[1].p.clone() };
+  /* Herring asks the shop itself, as he does at the hardware store and at Peltier's (play/folk/pets.ts) */
+  (S as { cat?: BarberObj['cat'] }).cat = X.cat;
 }
 // ---- the left side: glass, basins, everything blue, green and brown that smells
 function backbar(b: Builder, S: Shop, L: THREE.Group, X: BarberObj, bulb: THREE.Material) {

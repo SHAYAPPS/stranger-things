@@ -66,7 +66,7 @@ Sixty-three films, every one invented, with a painted box, a line, a year, a run
 
 A train runs round the shop under the ceiling, through a hill. On the table stands Main Street, one to fifty-two, with ten lamps, each with its own moth on a wire, and one that is on.
 
-**More marks**: `train` (at the lever), `bend` (in front of the model street), `throw`, `step` (a child on the step by the train). **Shots**: `room counter onni customer bench table wall ships window street`.
+**More marks**: `train` (at the lever), `bend` (in front of the model street), `throw`. (`hobby.step`, where Arlo sits, is the crate outside: it belongs to the street.) **Shots**: `room counter onni customer bench table wall ships window street`.
 
 | Prompt                                                   | What it is                                                                                                      |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -78,8 +78,8 @@ A train runs round the shop under the ceiling, through a hill. On the table stan
 | `hobby.walkie`                                           | there were three. What you say comes out of the one on his bench                                                |
 | `hobby.faces`                                            | masks for Halloween, tried on in a mirror. Not on Saturday                                                      |
 
-**For scenes**: `X.cards[0..2]` where three hockey cards lie on the mat, turned by `X.cardsYaw`; `X.kits(n)` lantern kits left on their table; `X.train.set(0..3, true)`, `.whistle()`; `X.keep.visible` the note on Toby's step; `X.street.lamp`, `.boy`.
-**Days**: Wednesday the train crawls, two lantern kits are left and nobody sits on the step; Saturday the lamps on the model street are lit, and a boy and a dog are on it.
+**For scenes**: `X.cards[0..2]` where three hockey cards lie on the mat, turned by `X.cardsYaw`; `X.kits(n)` lantern kits left on their table; `X.train.set(0..3, true)`, `.whistle()`; `X.keep.visible` the note on the red step by the lever, where Toby always stands; `X.street.lamp`, `.boy`.
+**Days**: Wednesday the train crawls, two lantern kits are left and a note keeps Toby's red step by the lever free; Saturday the lamps on the model street are lit, and a boy and a dog are on it.
 
 ## Toivo's
 

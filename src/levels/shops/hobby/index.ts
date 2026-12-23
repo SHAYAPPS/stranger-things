@@ -991,11 +991,7 @@ function outside(w: World, S: Shop, X: HobbyObj) {
     mask(b, P, n, 0, 0.2, 0, 1.12, n === 'cat' ? '#d88a3a' : undefined);
     b.pop();
   });
-  /* a step under the window: low, warm in the afternoon, polished by the seats of pants */
-  b.use(M.wood(), '#8a5f3c');
-  b.box(-1.4, 0.24, 0.62, 1.5, 0.06, 0.34, { r: 0.012 });
-  for (const s of [1, -1]) b.box(-1.4 + s * 0.6, -0.02, 0.62, 0.08, 0.26, 0.28);
-  b.solid(-1.4, 0, 0.62, 1.5, 0.3, 0.34, { nocam: true });
+  /* the crate under the window, where Arlo sits, and the mark `hobby.step` belong to the street (levels/town/street.ts) */
   b.pop();
   b.cast = cast;
   const G = new THREE.Group();
@@ -1004,8 +1000,6 @@ function outside(w: World, S: Shop, X: HobbyObj) {
   G.rotation.y = S.yaw(0);
   G.updateMatrixWorld();
   X.horse = horse(w, G, P, -1.5, 0.55, -0.34, 1.35);
-  const p = S.at(-1.4, 0, 0.66);
-  w.mark('hobby.step', p.x, p.z, S.yaw(0), o.y);
   S.mark('window', -1.0, 1.25, PI);
   /* the poster hangs where he stands to look at the train */
   X.posterAt = S.at(0.24, 1.36, -8.6);
