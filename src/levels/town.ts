@@ -9,8 +9,11 @@ import { board, road, poster, missing, lantern, paint, fit, neon, F, age } from 
 import { parkedCar } from '../kit/cars';
 import { E } from '../core/engine';
 import { Builder } from '../gfx/builder';
+import { mainStreet } from './shops/index';
+import type { When } from './shops/shell';
+import { festival } from './festival';
 import { C, fbm, lerp, noise2, PI, smooth, V, rng, TAU } from '../core/util';
-export type TownV = 'dusk' | 'night' | 'fest' | 'late' | 'final';
+export type TownV = When;
 const nightEnv = (o: any = {}): Env => ({
   sky: {
     top: '#0a1024',
@@ -35,6 +38,27 @@ const nightEnv = (o: any = {}): Env => ({
   ...o,
 });
 const ENV: Record<TownV, Env> = {
+  day: {
+    sky: {
+      top: '#3f6ea6',
+      mid: '#93b4c8',
+      low: '#ecdcba',
+      sun: [-0.52, 0.42, 0.6],
+      sunCol: '#fff0d0',
+      sunSize: 0.35,
+      cloud: 0.55,
+      cloudCol: '#b4bcc4',
+      cloudLit: '#fff4e2',
+    },
+    fog: { c: '#b4c0c4', sun: '#f0dab0', d: 0.0034, k: 0.045, y: 0, max: 0.82 },
+    sun: { c: '#ffe0b0', i: 3.5, dir: [-0.5, 0.52, 0.56] },
+    hemi: { s: '#a4c0dc', g: '#8c7250', i: 1.35 },
+    env: 0.85,
+    wind: 1,
+    rim: '#7a90a0',
+    amb: 'town',
+    post: { exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
+  },
   dusk: {
     sky: {
       top: '#2c3a6a',
@@ -73,7 +97,8 @@ export function town(v: TownV): World {
     r = rng(1986);
   w.name = 'town';
   w.env = ENV[v];
-  const nt = v !== 'dusk',
+  const day = v === 'day',
+    nt = v !== 'dusk' && !day,
     fest = v === 'fest',
     fin = v === 'final';
   const flat = (x: number, z: number) => smooth(-100, -92, z) * 0 + 1;
@@ -335,136 +360,8 @@ export function town(v: TownV): World {
     }
   }
   X.shed(w, -44, 20.4, 0.2, { w: 1.1, d: 1.0, h: 0.75, col: '#a86a44' });
-  // ---- Main Street
-  const lm = nt && !fin;
-  const S = (x: number, side: 1 | -1, o: X.ShopO) =>
-    X.shop(w, x, side > 0 ? -20.2 : -3.8, side > 0 ? 0 : PI, { lit: lm, seed: Math.abs(x) + 3, ...o });
-  S(-54, 1, { name: 'Lund’s Drugs', w: 9, bg: '#2f5a4a', aw: ['#2f5a4a', '#e8e0cc'], neon: ['Rx', '#58e0a8'], goods: 'round' });
-  S(-44.6, 1, { name: 'Kivela’s Hardware', w: 9, bg: '#8c2f24', brick: '#e8c8b0', goods: 'box', aw: null });
-  S(-34.4, 1, {
-    name: 'Blue Heron',
-    sub: 'diner. pie all day',
-    w: 11,
-    bg: '#23405e',
-    fg: '#f4e6c8',
-    fl: 1,
-    neon: ['Open', '#ff7a5c'],
-    brick: '#b8c4c8',
-    aw: ['#23405e', '#e8e0cc'],
-  });
-  S(-24.2, 1, { name: 'Peltier & Son', sub: 'watches. clocks. repairs', w: 8, bg: '#3c3a2c', brick: '#d8b090' });
-  S(18, 1, { name: 'Marrow Current', sub: 'your daily since 1889', w: 9, bg: '#1c1f22', brick: '#c8b49c', font: F.cap });
-  // The Vista
-  {
-    const x = -7;
-    b.push().t(x, 0.14, -20.2);
-    b.use(mat('brick'), '#d8a890');
-    b.box(0, -0.3, -7, 22, 10, 12);
-    b.solid(0, -1, -7, 22, 12, 12);
-    for (const s of [1, -1]) {
-      b.box(s * 7.6, -0.3, -0.5, 6.8, 10, 1);
-    }
-    b.box(0, 4.2, -0.5, 9, 5.5, 1);
-    b.use(mat('stone'), '#c9bfa8');
-    b.box(0, 9.7, -0.4, 22.4, 0.4, 1.4);
-    b.use(mat(null, { rough: 0.5 }), '#6a241c');
-    b.box(0, 3.1, 1.0, 9.4, 1.35, 2.4, { r: 0.05 });
-    board(b, 0, 3.78, 2.23, 9.2, 1.18, 'Lantern Night', {
-      sub: 'late show: The Tenant of Pier Nine',
-      bg: '#f2ead2',
-      fg: '#1c1712',
-      font: F.ov,
-      wt: 800,
-      frame: null,
-      lit: lm ? 1.35 : undefined,
-    });
-    b.use(glow('#ffd28a', lm ? 5 : 0.4));
-    for (let i = 0; i < 24; i++) b.sphere(-4.6 + i * 0.4, 3.06, 2.2, 0.045, 0.045, 0.045, 6, 4);
-    b.use(mat(null, { rough: 0.5 }), '#8c2f24');
-    b.box(0, 4.6, 0.3, 1.5, 6.8, 0.7, { r: 0.08 });
-    const nm = neon('V  I  S  T  A', '#ff9a4a', F.cap);
-    const q = new Builder();
-    q.M.copy(b.M);
-    q.use(nm);
-    for (const s of [1, -1]) {
-      q.push()
-        .t(s * 0.77, 8, 0.3)
-        .ry((s * PI) / 2)
-        .rz(-PI / 2);
-      q.pic(0, 0, 0, 6, 0.8);
-      q.pop();
-    }
-    q.push()
-      .t(0, 8, 0.67)
-      .rz(-PI / 2);
-    q.pic(0, 0, 0, 6.2, 1.4);
-    q.pop();
-    const g = q.build(w.scene);
-    const l = w.light(0, 5.4, 3.4, '#ff9a5a', 26, 15, { mesh: g.children as any, tag: 'shop' });
-    l.on = lm;
-    const l2 = w.light(0, 2.6, 1.6, '#ffd090', 26, 9, { tag: 'shop' });
-    l2.on = lm;
-    b.use(mat('tile'), '#c8b89a');
-    b.box(0, 0, -0.9, 9, 0.02, 2);
-    for (let i = 0; i < 4; i++) X.door_(b, -2.4 + i * 1.6, 0, -1.0, '#5a2a1c', { glass: true, lit: lm, w: 1.2, h: 2.3 });
-    b.pop();
-  }
-  // Quarter Moon Arcade: you can go in
-  arcade(w, 34, -20.2, lm);
-  {
-    const x = 56;
-    b.push().t(x, 0.14, -21);
-    b.use(mat('stone'), '#d8d2c0');
-    b.box(0, -0.3, -6, 18, 8.4, 12);
-    b.solid(0, -1, -6, 18, 10, 12);
-    b.use(con, '#e8e2d4');
-    for (let i = 0; i < 4; i++) b.box(0, 0, 1.6 - i * 0.35, 7 - i * 0.4, 0.17 * (i + 1), 0.4);
-    for (const k of [-2.6, -0.9, 0.9, 2.6]) {
-      b.cyl(k, 0.68, 0.45, 0.26, 0.22, 4.4, 16);
-      b.box(k, 5.05, 0.45, 0.62, 0.16, 0.62);
-    }
-    b.box(0, 5.2, 0.35, 7, 0.75, 1.5);
-    b.push().t(0, 5.95, 0);
-    b.prism(
-      [
-        [-3.6, 0],
-        [3.6, 0],
-        [0, 1.35],
-      ],
-      -0.4,
-      1.1,
-    );
-    b.pop();
-    board(b, 0, 5.57, 1.12, 5.4, 0.5, 'Marrow Town Hall', { bg: '#d8d2c0', fg: '#3a3428', frame: null, font: F.cap });
-    X.door_(b, 0, 0.68, 0.06, '#4a3222', { w: 1.7, h: 2.7, glass: true, lit: lm });
-    for (const s of [1, -1])
-      for (const q of [5.4, 7.6])
-        for (const f of [1.4, 4.6])
-          X.window_(b, w, s * q, f, 0.02, 1.2, 2, { trim: '#e8e2d4', lit: lm && q === 5.4 && f < 2 ? '#8a7a4a' : undefined, tag: 'shop' });
-    b.pop();
-    w.mark('hall', 56, -17, PI, 0.14);
-  }
-  S(-54, -1, { name: 'Superior Savings', w: 9, bg: '#3c4a54', brick: '#d8d0c0', wall: 'stone' });
-  S(-44, -1, { name: 'Rose’s', sub: 'flowers & gifts', w: 7, bg: '#7a3a4a', aw: ['#7a3a4a', '#f0e6d8'], goods: 'pumpkin' });
-  S(-35.4, -1, {
-    name: 'Sound Barn',
-    sub: 'records. tapes. hi-fi',
-    w: 9,
-    bg: '#d9782a',
-    fg: '#1c1712',
-    neon: ['Tapes', '#58c8ff'],
-    brick: '#c8a890',
-  });
-  S(-26, -1, { name: 'Ideal Cleaners', w: 8, bg: '#4a7a7a', aw: ['#4a7a7a', '#efe8d6'] });
-  S(-16, -1, { name: 'Marrow Lanes', sub: 'bowling', w: 11, bg: '#23405e', neon: ['Bowl', '#ffb03a'], brick: '#a8b0b4', fl: 1 });
-  S(-5.4, -1, { name: 'Toivo’s', sub: 'barber', w: 7, bg: '#efe2c4', fg: '#8c2f24' });
-  S(3.4, -1, { name: 'North Star Realty', w: 8.6, bg: '#1f3b38', brick: '#e8d0b8' });
-  S(12.6, -1, { name: 'The Hobby Horse', sub: 'toys & models', w: 8.6, bg: '#8c2f24', aw: ['#e8b84a', '#8c2f24'] });
-  S(22, -1, { name: 'Bay Bakery', w: 8.6, bg: '#c8a05a', fg: '#2a1c10', aw: ['#f0e6d0', '#c8a05a'], goods: 'round' });
-  S(31.4, -1, { name: 'Dr. Aalto', sub: 'dentist', w: 8.6, bg: '#5a6a5c' });
-  S(41, -1, { name: 'Lake Loan', w: 8.6, bg: '#4a3a2c', neon: ['Cash', '#ffd23a'] });
-  S(50.6, -1, { name: 'VFW Post 1913', w: 8.6, bg: '#23405a', fl: 1 });
-  S(-0 + 45.4, 1, { name: 'Pine Star', sub: 'five & dime', w: 4.6, bg: '#2f5a5a', fl: 2 });
+  // ---- Main Street: every lot is a file of its own in src/levels/shops
+  mainStreet(w, v);
   for (let i = 0; i < 9; i++) {
     const x = -52 + i * 13.4;
     b.use(mat('metal'), ['#4a5a52', '#6a5a44', '#54605e'][i % 3]);
@@ -643,16 +540,18 @@ export function town(v: TownV): World {
   const lk = lake(
     900,
     420,
-    v === 'dusk'
-      ? { deep: '#2c3a54', sky: '#a8708a', low: '#ff9a68', glit: '#ffc08a', chop: 0.7 }
-      : { deep: '#0a1424', sky: '#1c2840', low: '#3a3a50', glit: '#a8b8e0', chop: 0.7 },
+    day
+      ? { deep: '#1f4656', sky: '#7fa8bc', low: '#d8dcc8', glit: '#fff2d0', chop: 0.8 }
+      : v === 'dusk'
+        ? { deep: '#2c3a54', sky: '#a8708a', low: '#ff9a68', glit: '#ffc08a', chop: 0.7 }
+        : { deep: '#0a1424', sky: '#1c2840', low: '#3a3a50', glit: '#a8b8e0', chop: 0.7 },
   ) as any;
   lk.position.set(20, -1.15, 264);
   lk.fit?.(20, -1.15, 264, w.phys.height);
   w.scene.add(lk);
-  X.hills(w, 330, 30, v === 'dusk' ? '#5a4a6a' : '#141c30', -1.5, 1.5, -2, 3);
-  X.hills(w, 230, 26, v === 'dusk' ? '#4a4258' : '#10182a', 1.7, 4.6, -1, 9);
-  w.scene.add(mist(18, [-100, 52, 130, 80], 0.4, 18, v === 'dusk' ? '#c08a94' : '#5a6a90', 0.1, 6));
+  X.hills(w, 330, 30, day ? '#7a8a94' : v === 'dusk' ? '#5a4a6a' : '#141c30', -1.5, 1.5, -2, 3);
+  X.hills(w, 230, 26, day ? '#6a6248' : v === 'dusk' ? '#4a4258' : '#10182a', 1.7, 4.6, -1, 9);
+  w.scene.add(mist(18, [-100, 52, 130, 80], 0.4, 18, day ? '#d8dcd8' : v === 'dusk' ? '#c08a94' : '#5a6a90', day ? 0.05 : 0.1, 6));
   {
     const lf = motes(120, [26, 9, 26], {
       c: '#d98a3a',
@@ -716,231 +615,4 @@ export function tower(w: World, x: number, z: number, H: number) {
     const l = w.light(0, 0, 0, '#ff4a30', 0, 1, { mesh: m, halo: h, fl: 'pulse', noPool: true, tag: 'tower' });
     l.p.copy(h.position);
   }
-}
-/** the arcade, open at the front, with cabinets that can be switched on one by one */
-function arcade(w: World, x: number, z: number, lit: boolean) {
-  const b = w.b,
-    y = 0.14,
-    W = 11.6,
-    D = 13,
-    H = 3.5;
-  b.push().t(x, y, z);
-  w.obj.arc = { cabs: [] as any[] };
-  b.use(mat('brick'), '#b8a0b0');
-  for (const s of [1, -1]) {
-    b.box(s * (W / 2 - 0.15), -0.3, -D / 2, 0.3, H + 3.4, D);
-    b.solid(s * (W / 2 - 0.15), -1, -D / 2, 0.3, 8, D);
-  }
-  b.box(0, -0.3, -D + 0.15, W, H + 3.4, 0.3);
-  b.solid(0, -1, -D + 0.15, W, 8, 0.3);
-  b.box(0, H - 0.6, -0.3, W, 3.7, 0.6);
-  for (const [a, c] of [
-    [-W / 2, -1.2],
-    [1.2, W / 2],
-  ]) {
-    b.box((a + c) / 2, -0.3, -0.3, c - a, 1.0, 0.6);
-    b.solid((a + c) / 2, -0.3, -0.3, c - a, 3.4, 0.6, { nocam: true });
-    b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.07, env: 1.4, key: 'arcglass' }), '#bcd0d0');
-    b.pic((a + c) / 2, 1.8, 0, c - a, 2.2);
-    b.use(mat('brick'), '#b8a0b0');
-  }
-  b.use(mat('carpet'), '#3a2f5a');
-  b.box(0, -0.2, -D / 2, W - 0.5, 0.215, D - 0.4);
-  b.solid(0, -1, -D / 2, W, 1.015, D);
-  b.use(mat('ceiling'), '#4a4a5a');
-  b.box(0, H, -D / 2, W, 0.15, D);
-  b.solid(0, H, -D / 2, W, 0.3, D);
-  b.use(mat('panel'), '#6a5a7a');
-  for (const s of [1, -1]) b.box(s * (W / 2 - 0.32), 0, -D / 2, 0.05, 1.2, D - 0.6);
-  board(b, 0, 4.0, 0.06, W * 0.9, 1.2, 'Quarter Moon', { bg: '#1c1838', fg: '#ffd05a', sub: 'arcade. snacks. no running', lit: lit ? 1.5 : 0.5 });
-  const mm = glow('#ffd05a', lit ? 4 : 0.6);
-  b.use(mm);
-  const cr: number[][] = [];
-  for (let i = 0; i <= 14; i++) {
-    const a = 0.9 + (i / 14) * 4.5;
-    cr.push([-W * 0.36 + Math.cos(a) * 0.8, 5.8 + Math.sin(a) * 0.8, 0.1]);
-  }
-  b.tube(cr, (t) => 0.02 + 0.11 * Math.sin(t * PI), 7);
-  const names = ['Moth Run', 'Sub Hunt', 'Dig Deep', 'Night Mail', 'Loon Lake', 'Saw Mill', 'Rust Belt', 'Star Pike'];
-  const cc = ['#58e0c8', '#5a9aff', '#ff9a4a', '#ffd84a', '#8a7aff', '#ff6a5a', '#7aff8a', '#ff7ac8'];
-  for (let i = 0; i < 8; i++) {
-    const s = i < 4 ? -1 : 1,
-      k = i % 4,
-      cx = s * (W / 2 - 0.85),
-      cz = -2.4 - k * 2.5;
-    b.push()
-      .t(cx, 0.02, cz)
-      .ry(s < 0 ? 0 : PI);
-    b.use(mat(null, { rough: 0.45, key: 'cab' }), ['#23202c', '#2c2438', '#1c2a34', '#34201c'][k]);
-    b.prism(
-      [
-        [-0.42, 0],
-        [0.42, 0],
-        [0.42, 0.95],
-        [0.5, 1.02],
-        [0.26, 1.32],
-        [0.2, 1.62],
-        [0.4, 1.9],
-        [0.34, 2.02],
-        [-0.42, 2.02],
-      ].map((p) => [p[0], p[1]]),
-      -0.38,
-      0.38,
-    );
-    b.pop();
-    const scr = paint('scr' + names[i], 128, 128, (g, a, h) => {
-      g.fillStyle = '#04060c';
-      g.fillRect(0, 0, a, h);
-      const q = rng(i * 77 + 3);
-      g.fillStyle = cc[i];
-      for (let n = 0; n < 26; n++) g.fillRect(Math.floor(q() * 16) * 8, Math.floor(q() * 13) * 8 + 16, 7, 7);
-      g.fillStyle = '#fff';
-      g.fillRect(56, 104, 16, 8);
-      fit(g, names[i], a / 2, 10, a * 0.9, 16, F.ov, 800);
-    });
-    const cg = new THREE.Group();
-    cg.position.copy(b.world(cx, 0.02, cz));
-    cg.rotation.y = (-s * PI) / 2;
-    const c2 = new Builder();
-    c2.use(glow('#fff', 1.7, { map: scr }));
-    c2.push().t(0, 1.47, 0.245).rx(-0.2);
-    c2.pic(0, 0, 0, 0.56, 0.44);
-    c2.pop();
-    const mq = paint('mq' + names[i], 256, 64, (g2, a, h) => {
-      g2.fillStyle = cc[i];
-      g2.fillRect(0, 0, a, h);
-      g2.fillStyle = '#0a0a14';
-      fit(g2, names[i], a / 2, h / 2 + 2, a * 0.92, 44, F.mk);
-    });
-    c2.use(glow('#fff', 1.5, { map: mq }));
-    c2.push().t(0, 1.96, 0.385).rx(-0.4);
-    c2.pic(0, 0, 0, 0.7, 0.13);
-    c2.pop();
-    c2.build(cg);
-    w.scene.add(cg);
-    const l = w.light(cx - s * 0.75, 1.5, cz, cc[i], 11, 5, { mesh: cg.children[0].children as any, tag: 'cab' });
-    l.on = lit;
-    const p = b.world(cx - s * 0.95, 1.2, cz);
-    w.obj.arc.cabs.push({ l, p, n: names[i] });
-    b.solid(cx, 0, cz, 0.95, 2, 0.85);
-  }
-  b.use(mat('panel'), '#7a5a44');
-  b.box(0, 0, -D + 1.3, 3.4, 1.05, 0.6, { solid: true, r: 0.02 });
-  b.use(mat(null, { rough: 0.3 }), '#c8b89a');
-  b.box(0, 1.05, -D + 1.3, 3.5, 0.05, 0.7);
-  board(b, 0, 2.5, -D + 0.34, 2.6, 0.6, 'Prizes', { bg: '#ffd05a', fg: '#1c1838', font: F.mk, frame: null, lit: lit ? 1.1 : 0.4 });
-  b.use(mat('metal'), '#7a807a');
-  b.box(3.9, 1.1, -D + 0.42, 0.55, 0.8, 0.16, { r: 0.01 });
-  w.obj.arc.breaker = b.world(3.9, 1.4, -D + 0.6);
-  w.mark('arcin', x, z - 2.2, PI, y)
-    .mark('arcback', x, z - 9.8, PI, y)
-    .mark('arcdoor', x, z + 2, PI, y)
-    .mark('arcmid', x, z - 6, 0, y);
-  const cl = w.light(0, 3.2, -4, '#b8a0ff', 34, 11, { tag: 'cab' });
-  cl.on = lit;
-  const cl2 = w.light(0, 3.2, -9.5, '#ffb890', 38, 11, { tag: 'cab' });
-  cl2.on = lit;
-  b.pop();
-}
-/** strings of paper lanterns, stalls, a stage */
-function festival(w: World, fl: Flora) {
-  const b = w.b,
-    r = rng(35);
-  const lg = new THREE.LatheGeometry(
-      [
-        [0.05, -0.2],
-        [0.09, -0.19],
-        [0.135, -0.155],
-        [0.17, -0.1],
-        [0.186, -0.05],
-        [0.19, 0],
-        [0.186, 0.05],
-        [0.17, 0.1],
-        [0.135, 0.155],
-        [0.09, 0.19],
-        [0.05, 0.2],
-      ].map((p) => new THREE.Vector2(p[0], p[1])),
-      20,
-    ),
-    n = 210;
-  const im = new THREE.InstancedMesh(lg, glow('#fff', 1.7, { map: lantern() }), n),
-    o = new THREE.Object3D(),
-    c = new THREE.Color();
-  let k = 0;
-  w.obj.lanterns = im;
-  w.obj.lanternPos = [] as THREE.Vector3[];
-  b.use(mat(null, { rough: 0.8, key: 'wire' }), '#1c1712');
-  for (let i = 0; i < 21; i++) {
-    const x = -58 + i * 5.4,
-      p: number[][] = [];
-    for (let j = 0; j <= 11; j++) {
-      const t = j / 11,
-        z = lerp(-20, -4, t),
-        y = 5.1 - 1.15 * 4 * t * (1 - t) + 0.2 * Math.sin(i * 2.1);
-      p.push([x + 0.6 * Math.sin(i), y, z]);
-      if (j > 0 && j < 11 && k < n) {
-        o.position.set(x + 0.6 * Math.sin(i), y - 0.27, z);
-        o.rotation.y = r() * 6;
-        o.scale.setScalar(r.r(0.8, 1.15));
-        o.updateMatrix();
-        im.setMatrixAt(k, o.matrix);
-        im.setColorAt(k, c.set(r.pick(['#ffffff', '#ffd8a8', '#ffc0a0', '#fff0c8'])));
-        w.obj.lanternPos.push(o.position.clone());
-        k++;
-      }
-    }
-    b.tube(p, 0.009, 3, false);
-    if (i % 2 === 0) {
-      const l = w.light(x, 3.4, -12 + (i % 4 ? 2.6 : -2.6), '#ffb060', 46, 14, { tag: 'lantern', fl: 'fire', pri: 0.9 });
-      void l;
-    }
-  }
-  im.count = k;
-  im.instanceMatrix.needsUpdate = true;
-  w.scene.add(im);
-  w.obj.lanternL = w.lights.filter((l) => l.tag === 'lantern');
-  const stall = (x: number, z: number, yaw: number, nm: string, c1: string, c2: string) => {
-    b.push().t(x, 0.03, z).ry(yaw);
-    b.use(mat('wood'), '#8a6a4a');
-    for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 1.35, 0, sz * 0.75, 0.07, 2.3 + (sz > 0 ? 0 : 0.35), 0.07);
-    b.use(mat('plank'), '#a8845c');
-    b.box(0, 0.88, 0.62, 2.7, 0.05, 0.6);
-    b.use(mat('fabric', { side: THREE.DoubleSide, rough: 0.95 }), c1);
-    b.box(0, 0.05, 0.85, 2.7, 0.8, 0.02);
-    for (let i = 0; i < 8; i++) {
-      b.col(i % 2 ? c1 : c2);
-      const a = -1.45 + i * 0.3625;
-      b.quad([a, 2.25, 1.05], [a + 0.3625, 2.25, 1.05], [a + 0.3625, 2.72, -0.8], [a, 2.72, -0.8]);
-      b.quad([a, 2.05, 1.06], [a + 0.3625, 2.05, 1.06], [a + 0.3625, 2.25, 1.05], [a, 2.25, 1.05]);
-    }
-    board(b, 0, 2.55, 1.08, 1.9, 0.36, nm, { bg: '#efe2c4', fg: '#2a2217', font: F.mk, frame: null });
-    for (let i = 0; i < 7; i++) {
-      b.use(mat(null, { rough: 0.6 }), r.pick(['#d9782a', '#a83a2c', '#e8d8b0', '#4a6a5a']));
-      const X0 = -1.1 + i * 0.36;
-      if (i % 3 === 0) X.pumpkin(b, X0, 0.93, 0.6, 0.11);
-      else b.cyl(X0, 0.93, 0.6, 0.06, 0.05, 0.14, 10);
-    }
-    b.solid(0, 0, 0.2, 2.8, 1.4, 1.4, { nocam: true });
-    w.light(0, 2, 0.4, '#ffb868', 13, 6, { tag: 'lantern', fl: 'fire' });
-    b.pop();
-  };
-  stall(-42, -14.9, 0.05, 'Hot cider', '#8c2f24', '#efe2c4');
-  stall(-30, -9.0, PI - 0.05, 'Pasties', '#2f5a5a', '#efe2c4');
-  stall(-14, -15, 0, 'Ring toss', '#d9a03a', '#efe2c4');
-  stall(2, -9.0, PI, 'Donuts', '#7a3a4a', '#efe2c4');
-  stall(16, -15, 0.04, 'Paper lanterns', '#c8502f', '#efe2c4');
-  b.push()
-    .t(68, 0.03, -12)
-    .ry(-PI / 2);
-  b.use(mat('plank'), '#8a7a62');
-  b.box(0, 0, 0, 7, 0.8, 4.4, { solid: true });
-  b.use(mat('curtain'), '#7a2a24');
-  b.box(0, 0.8, -2.1, 7, 3.2, 0.08);
-  board(b, 0, 4.35, -1.9, 6.6, 0.8, '35 Years of Marrow', { bg: '#efe2c4', fg: '#8c2f24' });
-  b.pop();
-  w.light(66, 3.6, -12, '#ffd090', 32, 12, { tag: 'lantern' });
-  void fl;
-  w.mark('remote', -50, -12.6, PI / 2, 0.03)
-    .mark('stage', 60, -12, PI / 2, 0.03)
-    .mark('westend', -61, -12, PI / 2, 0.03);
 }

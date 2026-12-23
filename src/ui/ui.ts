@@ -4,6 +4,7 @@ import { E, settings, saveSettings } from '../core/engine';
 import { A } from '../core/audio';
 import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
+import type { Find } from '../play/finds';
 type Kid = Node | string | null | undefined | false;
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, a: Record<string, any> = {}, ...k: (Kid | Kid[])[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -62,6 +63,9 @@ class UI {
       mk('save'),
       mk('ept'),
       mk('mini'),
+      mk('walk'),
+      mk('found'),
+      mk('pick'),
       mk('doc'),
       mk('menu', 'menu'),
       mk('fade'),
@@ -84,10 +88,17 @@ class UI {
     E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
     A.levels();
     A.sysVoice = (settings as any).spoken === true;
-    if (E.post) E.post.p.grain = settings.grain ? 0.05 : 0;
+    if (E.post) {
+      E.post.p.grain = settings.grain ? 0.05 : 0;
+      E.post.bright = settings.bright;
+    }
   }
   private set(n: string, v: boolean) {
     this.q[n].classList.toggle('v', v);
+  }
+  /** hide the goal, prompts and radio while people talk without the wide-screen bars */
+  quiet(on: boolean) {
+    this.root.classList.toggle('quiet', on);
   }
   bars(on: boolean) {
     this.root.classList.toggle('cine', on);
@@ -123,7 +134,7 @@ class UI {
     }, 260);
   }
   keycap(a: Act | string) {
-    const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'pause', 'skip'].includes(a)
+    const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'talk', 'pause', 'skip'].includes(a)
       ? E.input.label(a as Act)
       : E.input.dev === 'touch'
         ? (
@@ -268,6 +279,92 @@ class UI {
         );
     }
   }
+  // ---- small choices in a conversation
+  /** answers with this number; the test player uses it */
+  chosen: ((i: number) => void) | null = null;
+  /** offer a few answers. Call with null to take them away */
+  choose(opts: string[] | null, ask = ''): Promise<number> {
+    const d = this.q.pick;
+    d.innerHTML = '';
+    this.chosen = null;
+    this.set('pick', !!opts);
+    d.classList.toggle('on', !!opts);
+    if (!opts) return Promise.resolve(-1);
+    this.pickN = 0;
+    if (ask) d.append(h('p', { html: fmt(ask) }));
+    return new Promise((res) => {
+      this.chosen = (i) => {
+        this.choose(null);
+        res(i);
+      };
+      opts.forEach((o, i) =>
+        d.append(
+          h(
+            'button',
+            { type: 'button', onclick: () => this.chosen?.(i), onpointerenter: () => this.pickAt(i) },
+            h('kbd', {}, String(i + 1)),
+            h('span', { html: fmt(o) }),
+          ),
+        ),
+      );
+      E.input.unlock();
+      this.pickAt(0);
+    });
+  }
+  private pickN = 0;
+  private pickAt(i: number) {
+    const b = [...this.q.pick.querySelectorAll('button')];
+    this.pickN = (i + b.length) % b.length;
+    b.forEach((x, k) => x.classList.toggle('at', k === this.pickN));
+  }
+  // ---- something found
+  private foundRes: (() => void) | null = null;
+  /** the words beside something you are holding up; call with null to put it away */
+  found(o: { f: Find; first: boolean; n: number; of: number } | null): Promise<void> {
+    const d = this.q.found,
+      r = this.foundRes;
+    this.foundRes = null;
+    this.set('found', !!o);
+    d.classList.toggle('on', !!o);
+    this.root.classList.toggle('holding', !!o);
+    r?.();
+    if (!o) return Promise.resolve();
+    const kinds: Record<string, string> = {
+      tape: 'cassettes',
+      card: 'cards',
+      keep: 'keepsakes',
+      loon: 'loons',
+      lamp: 'lamps with no moths',
+      note: 'things to read',
+    };
+    d.innerHTML = '';
+    d.append(
+      h(
+        'div',
+        {},
+        h('h2', {}, o.f.name),
+        h('p', { html: fmt(o.f.text) }),
+        o.first ? h('p', { class: 'n' }, `${o.n} of ${o.of} ${kinds[o.f.kind]}`) : null,
+        h('p', { class: 'k', html: this.keycap('use') + (o.first ? ' Into the shoebox' : ' Put it back') }),
+      ),
+    );
+    return new Promise((res) => {
+      this.foundRes = res;
+      d.onclick = () => this.found(null);
+    });
+  }
+  get holding() {
+    return !!this.foundRes;
+  }
+  /** who is on the other end of the walkie-talkie; null when it is off */
+  walkie(name: string | null) {
+    this.onAir = !!name;
+    this.q.walk.innerHTML = name ? `${this.keycap('talk')}<span>${name}</span>` : '';
+    this.q.walk.dataset.n = name || '';
+    this.set('walk', !!name);
+  }
+  onAir = false;
+  private wdev = '';
   // ---- menus
   open(m: Menu, replace = false) {
     if (this.menu && !replace) this.stack.push(this.menu);
@@ -350,6 +447,28 @@ class UI {
       i.hit.clear();
       return;
     }
+    if (this.chosen) {
+      const n = this.q.pick.querySelectorAll('button').length;
+      if (i.hit.has('up') || i.hit.has('left')) this.pickAt(this.pickN - 1);
+      if (i.hit.has('down') || i.hit.has('right')) this.pickAt(this.pickN + 1);
+      let at = i.hit.has('use') ? this.pickN : -1;
+      (['n1', 'n2', 'n3', 'n4'] as Act[]).forEach((a, k) => {
+        if (i.hit.has(a) && k < n) at = k;
+      });
+      if (at >= 0) this.chosen(at);
+      if (!i.hit.has('pause')) {
+        i.hit.clear();
+        return;
+      }
+    }
+    if (this.foundRes && (i.hit.has('use') || i.hit.has('skip'))) {
+      this.found(null);
+      i.hit.clear();
+    }
+    if (this.onAir && this.wdev !== i.dev) {
+      this.wdev = i.dev;
+      this.walkie(this.q.walk.dataset.n || null);
+    }
     if (this.docRes && (i.hit.has('use') || i.hit.has('pause') || i.hit.has('skip'))) {
       this.closeDoc();
       i.hit.clear();
@@ -420,6 +539,7 @@ class UI {
       ],
       'Story: the Lamplighter can scare you but never catch you.',
     );
+    range('bright', 'Brightness', 0.7, 1.5, 0.05);
     range('sens', 'Look speed', 0.3, 2.5, 0.05);
     seg('invY', 'Look up/down', [
       [false, 'Normal'],
@@ -561,6 +681,7 @@ class UI {
     for (const [a, l, c] of [
       ['light', 'Light', ''],
       ['act', 'Bell', ''],
+      ['talk', 'Radio', ''],
       ['crouch', 'Duck', ''],
       ['use', 'Use', 'big'],
     ] as [Act, string, string][]) {
@@ -613,6 +734,7 @@ class UI {
     this.touchEls.moth.hidden = !free;
     this.touchEls.skip.hidden = !E.cine;
     this.touchEls.act.hidden = !this.hasBell;
+    this.touchEls.talk.hidden = !this.onAir;
     this.touchEls.light.hidden = !P.canLight;
     this.touchEls.crouch.hidden = P.mode !== 'foot' || !P.canCrouch;
   }
@@ -662,6 +784,9 @@ class UI {
   }
   clear() {
     this.hasBell = false;
+    this.choose(null);
+    this.found(null);
+    this.walkie(null);
     this.subOff();
     this.goal('');
     this.hintOff();
@@ -671,6 +796,7 @@ class UI {
     this.mini(null);
     this.set('pov', false);
     this.bars(false);
+    this.quiet(false);
     this.skipRing(0);
     const r = this.docRes;
     this.docRes = null;

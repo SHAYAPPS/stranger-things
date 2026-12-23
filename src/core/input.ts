@@ -1,5 +1,6 @@
 import { clamp, isTouch } from './util';
-export type Act = 'use' | 'run' | 'crouch' | 'light' | 'act' | 'alt' | 'pause' | 'skip' | 'up' | 'down' | 'left' | 'right';
+export type Act =
+  'use' | 'run' | 'crouch' | 'light' | 'act' | 'alt' | 'talk' | 'pause' | 'skip' | 'up' | 'down' | 'left' | 'right' | 'n1' | 'n2' | 'n3' | 'n4';
 const KEYS: Record<string, Act> = {
   KeyE: 'use',
   Enter: 'use',
@@ -10,6 +11,7 @@ const KEYS: Record<string, Act> = {
   KeyF: 'light',
   KeyR: 'act',
   KeyQ: 'alt',
+  KeyT: 'talk',
   Escape: 'pause',
   KeyP: 'pause',
   Space: 'skip',
@@ -17,6 +19,10 @@ const KEYS: Record<string, Act> = {
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
+  Digit1: 'n1',
+  Digit2: 'n2',
+  Digit3: 'n3',
+  Digit4: 'n4',
 };
 /** keyboard + mouse (pointer lock or drag), gamepad, touch — all reduced to actions, a move stick and a look delta */
 export class Input {
@@ -178,13 +184,14 @@ export class Input {
         [9, 'pause'],
         [8, 'skip'],
         [12, 'up'],
+        [12, 'talk'],
         [13, 'down'],
         [14, 'left'],
         [15, 'right'],
       ];
       for (const [i, a] of m) {
         const p = !!g.buttons[i]?.pressed,
-          id = 'b' + i;
+          id = 'b' + i + a;
         if (p && !this.pad[id]) {
           this.dev = 'pad';
           this.press(a);
@@ -214,11 +221,23 @@ export class Input {
   }
   label(a: Act): string {
     if (this.dev === 'pad')
-      return ({ use: 'A', run: 'RB', crouch: 'B', light: 'Y', act: 'X', alt: 'LB', pause: 'Start', skip: 'Select' } as any)[a] || a;
+      return ({ use: 'A', run: 'RB', crouch: 'B', light: 'Y', act: 'X', alt: 'LB', talk: 'Up', pause: 'Start', skip: 'Select' } as any)[a] || a;
     if (this.dev === 'touch')
       return (
-        ({ use: 'Tap', run: 'Push further', crouch: 'Duck', light: 'Light', act: 'Bell', alt: 'Moth', pause: 'II', skip: 'Skip' } as any)[a] || ''
+        (
+          {
+            use: 'Tap',
+            run: 'Push further',
+            crouch: 'Duck',
+            light: 'Light',
+            act: 'Bell',
+            alt: 'Moth',
+            talk: 'Radio',
+            pause: 'II',
+            skip: 'Skip',
+          } as any
+        )[a] || ''
       );
-    return ({ use: 'E', run: 'Shift', crouch: 'C', light: 'F', act: 'R', alt: 'Q', pause: 'Esc', skip: 'Space' } as any)[a] || a;
+    return ({ use: 'E', run: 'Shift', crouch: 'C', light: 'F', act: 'R', alt: 'Q', talk: 'T', pause: 'Esc', skip: 'Space' } as any)[a] || a;
   }
 }

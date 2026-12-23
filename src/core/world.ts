@@ -56,6 +56,30 @@ export interface Env {
   surface?: string;
   exposure?: number;
 }
+/** part of a level with its own air: a shop you can walk into, a porch, a cellar */
+export interface Zone {
+  n: string;
+  box: [x0: number, z0: number, x1: number, z1: number];
+  y0: number;
+  y1: number;
+  /** camera sits closer and wider, as in an indoor level */
+  interior: boolean;
+  /** ambience while you are in it */
+  amb?: string;
+  /** what footsteps sound like */
+  surf?: string;
+  /** times the level's own exposure while you are inside: above 1 lifts a room that is darker than the street */
+  exposure?: number;
+}
+/** something that is only worth drawing when somebody is near: the inside of a shop */
+export interface Room {
+  g: THREE.Object3D;
+  /** shown in its place while it is switched off */
+  alt?: THREE.Object3D;
+  p: THREE.Vector3;
+  r: number;
+  on: boolean;
+}
 export class World {
   scene = new THREE.Scene();
   phys = new Phys();
@@ -77,6 +101,11 @@ export class World {
   name = '';
   update: ((dt: number) => void)[] = [];
   noAuto = false;
+  zones: Zone[] = [];
+  rooms: Room[] = [];
+  /** the zone the player is in, kept up to date by the engine */
+  here: Zone | null = null;
+  onZone: ((z: Zone | null) => void) | null = null;
   constructor(chunk = 0) {
     this.b = new Builder(this.phys, chunk);
   }
@@ -108,6 +137,30 @@ export class World {
   hide(x: number, z: number, yaw: number, low = false, o: any = {}) {
     const p = this.b.world(x, 0, z);
     this.hides.push({ p, r: 1.3, yaw, low, ...o });
+  }
+  /** mark out a zone in world coordinates. Later zones win where they overlap */
+  zone(n: string, box: Zone['box'], o: Partial<Zone> = {}) {
+    const z: Zone = { n, box, y0: -5, y1: 50, interior: true, ...o };
+    this.zones.unshift(z);
+    return z;
+  }
+  zoneAt(p: THREE.Vector3) {
+    for (const z of this.zones) if (p.x > z.box[0] && p.x < z.box[2] && p.z > z.box[1] && p.z < z.box[3] && p.y > z.y0 && p.y < z.y1) return z;
+    return null;
+  }
+  /** what is underfoot at p, zones first */
+  foot(p: THREE.Vector3) {
+    return this.zoneAt(p)?.surf || this.surf(p.x, p.z);
+  }
+  /** build something with its own builder and draw it only when the camera is within r metres of its middle */
+  room(x: number, z: number, r: number, f: (b: Builder) => void) {
+    const b = new Builder(this.phys);
+    b.M.copy(this.b.M);
+    f(b);
+    const g = b.build(this.scene) as THREE.Object3D,
+      R: Room = { g, p: this.b.world(x, 1.5, z), r, on: true };
+    this.rooms.push(R);
+    return R;
   }
   build() {
     this.b.build(this.scene);

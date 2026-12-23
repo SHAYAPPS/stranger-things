@@ -750,7 +750,9 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
     b.box(0, -0.3, -D / 2 - 1.3, W, H + 0.3, D - 1.3);
     b.solid(0, -1, -D / 2, W, H + 1, D);
   }
-  for (const s of [1, -1]) b.box(s * (W / 2 - 0.22), -0.3, -0.7, 0.44, 3.6, 1.4);
+  /* somewhere you can walk into has slim pillars, so they do not stand in the room */
+  const pd = o.open ? 0.3 : 1.4;
+  for (const s of [1, -1]) b.box(s * (W / 2 - 0.22), -0.3, -pd / 2, 0.44, 3.6, pd);
   b.box(0, 3.3, -0.7, W, H - 3.3, 1.4);
   b.use(M.white(), o.bg || '#1f3b38');
   b.box(0, 2.72, 0.03, W - 0.1, 0.95, 0.12);

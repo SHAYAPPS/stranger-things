@@ -281,6 +281,27 @@ function pause() {
     back: resume,
   });
 }
+/** one small scene from the sandbox, by name */
+async function attempt(name: string) {
+  const { TRIES } = await import('./tries/index');
+  const f = TRIES[name];
+  if (!f) throw new Error(`no try called ${name}; there is ${Object.keys(TRIES).join(', ')}`);
+  tok++;
+  ui.close();
+  ui.blockPause = false;
+  E.input.wantLock = !isTouch();
+  const d = (dir = new Dir());
+  d.fast = BOT && !q.has('watch');
+  d.label = 'try ' + name;
+  try {
+    await f(d);
+    log.push({ n: name, ok: true, t: Math.round(d.t) }, { done: true });
+  } catch (e: any) {
+    if (!(e instanceof Cancel)) console.error('try ' + name, e);
+    log.push({ n: name, ok: false, err: String(e?.stack || e).slice(0, 900) }, { done: true });
+  }
+}
+const TRY = import.meta.env.VITE_RELEASE ? null : q.get('try');
 export async function title() {
   const me = ++titleTok;
   tok++;
@@ -385,7 +406,8 @@ async function boot() {
   if (BOT) {
     const { bot } = await import('./bot');
     bot(() => dir);
-    play(+(q.get('ep') || 1), +(q.get('sc') || 0));
+    if (TRY) attempt(TRY);
+    else play(+(q.get('ep') || 1), +(q.get('sc') || 0));
     E.run();
     return;
   }
@@ -394,6 +416,12 @@ async function boot() {
   await nextFrame();
   await nextFrame();
   E.run();
+  if (TRY) {
+    L.set(1);
+    L.done();
+    attempt(TRY);
+    return;
+  }
   if (q.has('ep')) {
     L.set(1);
     L.done();
@@ -406,6 +434,6 @@ async function boot() {
   L.set(1);
   L.done();
 }
-if (q.has('view')) import('./view').then((m) => m.view(q));
-else if (q.has('lab')) import('./lab').then((m) => m.lab(app));
+if (!import.meta.env.VITE_RELEASE && q.has('view')) import('./view').then((m) => m.view(q));
+else if (!import.meta.env.VITE_RELEASE && q.has('lab')) import('./lab').then((m) => m.lab(app));
 else boot();

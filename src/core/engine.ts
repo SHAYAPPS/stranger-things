@@ -6,6 +6,7 @@ import { initTextures } from '../gfx/textures';
 import { U } from '../gfx/materials';
 import { Sky } from '../gfx/sky';
 import { Player } from './player';
+import { A } from './audio';
 import { clamp, damp, isTouch, lerp, ease as E_, nextFrame } from './util';
 export const store = {
   get<T>(k: string, d: T): T {
@@ -37,6 +38,10 @@ export const settings = store.get('settings', {
   subs: 1,
   unlock: false,
   grain: true,
+  /** 0.7 (darker) to 1.5 (brighter) */
+  bright: 1,
+  /** the picture as an old video tape would show it */
+  tape: false,
 });
 export const saveSettings = () => store.set('settings', settings);
 type Shot = {
@@ -89,6 +94,7 @@ class Engine {
   ready = false;
   test = false;
   dofK = 0;
+  private zoneE = 1;
   onFrame: (() => void) | null = null;
   init(el: HTMLElement) {
     const qs = new URLSearchParams(location.search),
@@ -149,6 +155,8 @@ class Engine {
     this.world = w;
     if (!w) return;
     applyEnv(w);
+    w.here = null;
+    this.zoneE = 1;
     const e = w.env;
     if (e.sky) {
       w.scene.environment = this.sky.set(e.sky);
@@ -268,6 +276,30 @@ class Engine {
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
   }
+  /** which part of the level you are standing in: its air, its sound, how close the camera sits */
+  private zone(w: World, dt: number) {
+    if (w.zones.length && this.player.mode !== 'none') {
+      const z = w.zoneAt(this.player.pos);
+      if (z !== w.here) {
+        w.here = z;
+        w.onZone?.(z);
+        A.amb(z?.amb || w.env.amb || 'night');
+      }
+    }
+    this.zoneE = damp(this.zoneE, w.here?.exposure ?? 1, 2.5, dt);
+    this.post.zone = this.zoneE;
+  }
+  /** insides of things are only drawn while the camera is near them */
+  private rooms(w: World) {
+    for (const r of w.rooms) {
+      const d = Math.hypot(this.cam.position.x - r.p.x, this.cam.position.z - r.p.z);
+      if (r.on ? d > r.r + 2 : d < r.r) {
+        r.on = !r.on;
+        r.g.visible = r.on;
+        if (r.alt) r.alt.visible = !r.on;
+      }
+    }
+  }
   step(dt: number) {
     this.dt = dt;
     this.t += dt;
@@ -279,6 +311,7 @@ class Engine {
       this.player.update(dt);
       for (const a of [...w.actors]) if (a !== this.player.a) a.update(dt);
       for (const u of w.ups) u(dt, this.t);
+      this.zone(w, dt);
     }
     this.camera(dt);
     for (const h of [...this.late]) h(dt);
@@ -291,6 +324,7 @@ class Engine {
       const f = this.shot && this.cine ? this.aim : this.player.focus();
       this.pool.update(w, this.cam.position, f, dt * this.ff, this.t);
       this.sky.mesh.position.copy(this.cam.position);
+      this.rooms(w);
       this.r.info.reset();
       this.post.render(w.scene, this.cam, this.t);
     }

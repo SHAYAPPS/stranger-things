@@ -24,6 +24,10 @@ export class Post {
   useAO = true;
   msaa = 4;
   bloom = true;
+  /** the player's own brightness setting */
+  bright = 1;
+  /** the room you are in, eased by the engine */
+  zone = 1;
   // grade
   p = {
     exposure: 1,
@@ -83,7 +87,7 @@ export class Post {
     { t: { value: null }, tB: { value: null }, uR: { value: new THREE.Vector2() }, uK: { value: 1 } },
   );
   mFin = S(
-    `uniform sampler2D t,tA,tB,tD;uniform vec2 uR,uNF;uniform float uE,uB,uSat,uCon,uVig,uGr,uCA,uT,uAO,uDof,uFoc,uRng,uWarp,uFl,uMono,uFx;uniform vec3 uLift,uGain,uSh,uHi;
+    `uniform sampler2D t,tA,tB,tD;uniform vec2 uR,uNF;uniform float uE,uB,uSat,uCon,uVig,uGr,uCA,uT,uAO,uDof,uFoc,uRng,uWarp,uFl,uMono,uFx,uBr;uniform vec3 uLift,uGain,uSh,uHi;
    float L(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
    vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -95,7 +99,7 @@ export class Post {
     if(uCA>0.){vec2 o=q*r2*uCA*.05;c.r=sam(u+o).r;c.b=sam(u-o).b;}
     c+=texture2D(tB,u).rgb*uB;c*=uE;c+=uFl;c=aces(c);
     float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat*(1.-uMono));c=mix(c,c*uSh*2.,(1.-smoothstep(0.,.55,l))*.8);c=mix(c,1.-(1.-c)*(1.-uHi)*2.,smoothstep(.35,1.,l)*.5);c=(c-.18)*uCon+.18;c=c*uGain+uLift*(1.-c);
-    c*=1.-uVig*smoothstep(.12,.72,r2*1.35);c=pow(max(c,0.),vec3(1./2.2));float g=h(gl_FragCoord.xy+fract(uT*7.13)*311.)-.5;c+=g*uGr*(1.15-l);gl_FragColor=vec4(c,1.);}`,
+    c*=1.-uVig*smoothstep(.12,.72,r2*1.35);c=pow(max(c,0.),vec3(1./(2.2*uBr)));float g=h(gl_FragCoord.xy+fract(uT*7.13)*311.)-.5;c+=g*uGr*(1.15-l);gl_FragColor=vec4(c,1.);}`,
     {
       t: { value: null },
       tA: { value: null },
@@ -119,6 +123,7 @@ export class Post {
       uFl: { value: 0 },
       uMono: { value: 0 },
       uFx: { value: 0 },
+      uBr: { value: 1 },
       uLift: { value: new THREE.Color() },
       uGain: { value: new THREE.Color() },
       uSh: { value: new THREE.Color() },
@@ -213,7 +218,8 @@ export class Post {
     f.tD.value = D;
     f.uR.value.set(this.w, this.h);
     f.uNF.value.set(cam.near, cam.far);
-    f.uE.value = p.exposure;
+    f.uE.value = p.exposure * this.zone * (0.55 + 0.45 * this.bright);
+    f.uBr.value = 0.45 + 0.55 * this.bright;
     f.uB.value = p.bloom * 0.3;
     f.uSat.value = p.sat;
     f.uCon.value = p.contrast;

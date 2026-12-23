@@ -48,6 +48,8 @@ export class Player {
   hum = 0;
   lookOnly = false;
   private near = 1;
+  /** 1 = the level's own camera distance; eases towards a zone's */
+  private zd = 1;
   private snd: { k: string; l: Loop; at: number } | null = null;
   private load = 0;
   is(a: Actor) {
@@ -74,6 +76,7 @@ export class Player {
     this.dist = E.world?.env.interior ? 1.95 : 2.65;
     this.curD = this.dist;
     this.zoom = 1;
+    this.zd = 1;
     this.maxV = 99;
     this.pathLock = null;
     return this;
@@ -416,9 +419,10 @@ export class Player {
     }
     const cy = Math.cos(this.cp),
       dir = d.set(-Math.sin(this.cy) * cy, Math.sin(this.cp), -Math.cos(this.cy) * cy);
-    const inn = w.env.interior;
+    const inn = w.here ? w.here.interior : w.env.interior;
+    this.zd = damp(this.zd, ft && w.here ? (inn ? Math.min(1, 1.95 / this.dist) : Math.max(1, 2.65 / this.dist)) : 1, 3.2, dt);
     const run = a && ft ? smooth(3, 4.4, a.speed) : 0;
-    let D = this.dist * (w.camDist || 1) * this.zoom * lerp(1, 0.62, this.aiming) * (1 + run * 0.12);
+    let D = this.dist * this.zd * (w.camDist || 1) * this.zoom * lerp(1, 0.62, this.aiming) * (1 + run * 0.12);
     if (this.hidden) D *= 0.75;
     const sx = ft ? lerp(inn ? 0.3 : 0.38, 0.46, this.aiming) * this.side : 0;
     piv.set(p.x, p.y + h, p.z);

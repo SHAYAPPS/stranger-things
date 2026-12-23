@@ -165,7 +165,7 @@ export class Dir {
     const w = make();
     this.w = w;
     E.setWorld(w);
-    E.player.onStep = (r, p) => A.step(w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    E.player.onStep = (r, p) => A.step(w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
     A.amb(w.env.amb || 'night');
     await this.wait(0.01);
     return w;
@@ -199,7 +199,7 @@ export class Dir {
     a.lookAt(null);
     a.root.visible = true;
     a.add(this.w).put(p.x, p.y, p.z, yaw ?? this.yawOf(at));
-    a.stepSnd = (r, q) => A.step(this.w.surf(q.x, q.z), r * 0.7, q, 0.5);
+    a.stepSnd = (r, q) => A.step(this.w.foot(q), r * 0.7, q, 0.5);
     return a;
   }
   get(id: string): Actor | undefined {
@@ -207,7 +207,7 @@ export class Dir {
   }
   play(a: Actor) {
     E.player.is(a);
-    E.player.onStep = (r, p) => A.step(this.w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
     return a;
   }
   pov(id: string, line: string) {
@@ -294,7 +294,7 @@ export class Dir {
         };
         this.lineDone = fn;
         return this.hook((dt) => {
-          if (ui.docOpen) return;
+          if (ui.docOpen || ui.holding) return;
           t += dt;
           if (t >= lim || this.skipping || (this.cine > 0 && t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn();
         });
@@ -320,6 +320,7 @@ export class Dir {
     this.cine++;
     E.cine = true;
     if (o.bars !== false) ui.bars(true);
+    ui.quiet(true);
     ui.goal('');
     ui.prompt(null);
     ui.povOff();
@@ -355,6 +356,7 @@ export class Dir {
         E.shot = null;
         E.pool.face.i = 0;
         ui.bars(false);
+        ui.quiet(false);
         ui.goal(this.goalText);
         P.curD = P.dist * 0.7;
         for (const a of this.talkers) if (a.an) a.an.talk = 0;
@@ -742,6 +744,7 @@ export class Dir {
         E.cine = false;
         E.shot = null;
         ui.bars(false);
+        ui.quiet(false);
         A.sfx('fail');
         ui.fade(1, 0.35);
         await this.wait(1.5);
