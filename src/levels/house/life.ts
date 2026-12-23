@@ -280,12 +280,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       toby: [!gone && 'The last five are mine. The rest are Mom.'],
       wren: ["He's counting something. I'd stop at a hundred."],
       dez: ["He's never been off by one. I checked."],
-      ray: [
-        dawn && [
-          ['ray', 'Seven hundred and thirty-two.', { after: 0.8 }],
-          ['ray', "That'll do."],
-        ],
-      ],
+      ray: [dawn && "That's the last one of those."],
     },
   });
   add('schedule', {
@@ -965,7 +960,8 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   }
   // ------------------------------------------------------------------ a line of tape, and what it costs to cross it
   let side = 0,
-    owed = 0;
+    owed = 0,
+    three = mon && me === 'june';
   const other = me === 'june' ? 'toby' : 'june',
     own = me === 'toby' ? -1 : 1,
     BILL = ['Quarter.', 'Fifty cents.', "Seventy-five. I'm writing it *down*.", 'A dollar. You could just stay over there.'];
@@ -978,6 +974,11 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     for (const q of all)
       q.it.on =
         q.live && !busy && !story && q.room === r && (!q.after || !all.some((k) => k.id === q.after && !k.done && !(o.skip || []).includes(k.id)));
+    /* he only has three places, and he is in none of them */
+    if (three && !busy && !E.cine && ['search-couch', 'sauna', 'mybed'].every((id) => all.some((k) => k.id === id && k.done))) {
+      three = false;
+      s.bark('june', "That's all three. So he isn't *hiding*.", { e: 'worried' });
+    }
     if (r !== 'kids' || E.cine || (me !== 'june' && me !== 'toby')) return void (side = 0);
     const now = Math.abs(p.z) < 0.12 ? side : Math.sign(p.z);
     if (side && now !== side && now !== own && !night) {

@@ -621,8 +621,7 @@ export const EP3: Episode = {
       who: 'Ray',
       name: 'The third plate',
       run: async (s) => {
-        const w = await s.level(() => house('night'));
-        s.lights('lamps', true);
+        const w = await s.level(() => house('wed'));
         const ray = s.actor('ray', 'walk', PI),
           june = s.actor('june', [0.9, 0, 1.2], 0),
           wren = s.actor('wren', [-0.1, 0, 0.2], 0);

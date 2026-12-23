@@ -105,7 +105,7 @@ const ENV: Record<Light, Env> = {
     post: { exposure: 1.0, bloom: 0.55, sat: 1.06, shadow: '#7c7e92', high: '#968470', vig: 0.4 },
   }),
 };
-/** 114 Shoreline Road. `v` is a day: eve, night, tue, wed, home, sat, midnight, sun (see `DAYS` in plan.ts); `title` is only its outside */
+/** 114 Shoreline Road. `v` is a day: eve, night, tue, wed, home, sundown, sat, midnight, sun (see `DAYS` in plan.ts); `title` is only its outside */
 export function house(v: HouseV): World {
   if (v === 'kit') return showroom();
   const w = new World(0),
@@ -194,6 +194,11 @@ export function house(v: HouseV): World {
     };
     family(c);
   }
+  /* the clock in the hall and the one on the stove. Ray turns them back on Saturday night, before he goes to bed */
+  o.time = (h: number, m: number) => {
+    o.hallClock?.set(h, m);
+    o.stoveClock?.set(h, m);
+  };
   marks(w);
   if (inside) creak(w);
   w.build();

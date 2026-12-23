@@ -7,7 +7,7 @@ import { Bike } from '../actors/actor';
 import { oldtown } from '../levels/oldtown';
 import { shore } from '../levels/shore';
 import { town } from '../levels/town';
-import { house } from '../levels/house';
+import { house, houseLife } from '../levels/house';
 import { chat, glide, lampAt, near, rideAlong, rideOff, sit, stand, tag, when } from './kit';
 import { Rec, Toll } from './mini';
 export const EP1: Episode = {
@@ -496,6 +496,8 @@ export const EP1: Episode = {
           await R("Check upstairs. I'll do the yard and the truck.", { after: 0.3 });
         });
         s.play(june);
+        houseLife(s);
+        chat(s, [['june', "Behind the couch, behind the sauna stove, under a bed. He's only got three *spots*."]], 1.4);
         ray.lookAt(null);
         s.bg(
           ray.walk(s.pt('frontin'), 1.8).then(() => {

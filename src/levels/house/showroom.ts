@@ -109,6 +109,11 @@ export function showroom(): World {
   S.pic(b, 'note', 2.1, 1.25, 1.02, 0.2);
   S.pic(b, 'coupon', 2.45, 1.25, 1.02, 0.26);
   S.pic(b, 'card', 2.8, 1.25, 1.02, 0.26);
+  for (const [i, d] of (['mon', 'wed', 'sat'] as const).entries()) N.wallcalendar(b, d, 3.3 + i * 0.36, 1.2, 1.016, 0, 0.28);
+  // ---- a week of newspapers
+  N.table(w, [1.6, 0, 3.3, PI], 2.1, 0.5, 0.6);
+  for (const [i, d] of (['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const).entries())
+    N.newspaper(b, d, 2.42 - i * 0.33, 0.6, 3.3, PI + 0.05 * (i % 3) - 0.05);
   N.lamp(w, [-2.45, y, 1.75, 0], 'table', { on: true, i: 6, r: 4 });
   N.lamp(w, [2.55, y, -1.6, 0], 'table', { on: false, i: 6, r: 4 });
   // ---- doors that everybody may use

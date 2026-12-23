@@ -190,7 +190,7 @@ export const EP7: Episode = {
           await s.wait(2.8);
           await s.fadeOut(1.6);
         });
-        w = await s.level(() => house('evening'));
+        w = await s.level(() => house('sundown'));
         const t2 = s.actor('toby', [0.2, 0, 1.4], 0),
           r2 = s.actor('ray', [0.4, 0, 9.2], PI);
         A.music('invest', 4);
@@ -581,7 +581,7 @@ export const EP7: Episode = {
       who: 'June',
       name: 'The hour nobody counts',
       run: async (s) => {
-        const w = await s.level(() => house('evening'));
+        const w = await s.level(() => house('sat'));
         const U = w.obj.U as number,
           june = s.actor('june', 'chairA'),
           ada = s.actor('ada', 'chairC'),
@@ -606,14 +606,15 @@ export const EP7: Episode = {
           s.shot({ from: [-1.9, 1.5, 1.0], to: [-2.0, 1.48, 0.8], look: [-3.0, 1.05, -2.2], fov: 48, dur: 7, dof: 0.2, range: 3 });
           await J('Can we please talk about how we get her *back?*');
           await s.say('vale', "You can't. Thirty-six. If she leaves, it takes another. If they all leave, it takes *all* of us.", { to: june });
-          ray.put(-1.62, 0, -3.35, PI);
+          ray.put(-4.0, 0, -2.75, -PI / 2);
           ray.do('reach');
           A.sfx('dial', { v: 0.5, r: 0.7 });
           s.close(dez, { ang: -0.3, d: 1.05, dur: 6 });
           dez.lookAt(ray);
           await s.say('dez', 'Mr. Maki? What are you doing to the *stove?*', { e: 'neutral' });
-          s.close(ray, { ang: 0.5, d: 1.15, dur: 6 });
-          ray.face(dez);
+          w.obj.stoveClock.set(9, 4);
+          ray.put(-4.0, 0, -2.75, PI * 0.23);
+          s.close(ray, { ang: -0.25, d: 1.15, dur: 6 });
           await s.say('ray', 'Clocks go back tonight. I always do it before bed, or I forget till Easter.', { to: dez, after: 0.4 });
           A.music(null, 1.4);
           s.close(dez, { ang: -0.25, d: 1, dur: 9, push: 0.25 });
@@ -673,6 +674,9 @@ export const EP7: Episode = {
         stand(june);
         june.put(0, 0, 0.8, 0);
         june.expr('neutral');
+        /* he has done the stove. The one in the hall he does when he comes past it */
+        w.obj.hallClock.set(0, 30);
+        w.obj.stoveClock.set(11, 30);
         await s.note('Half past midnight', '', 1.8);
         await s.fadeIn(0.9);
         const toby = s.actor('toby', [-3.75, U + 0.5, -2.35], PI / 2);

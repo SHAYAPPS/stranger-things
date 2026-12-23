@@ -25,7 +25,8 @@ export const X = { left: -5, hall: -0.9, stair: 1.9, right: 5 },
   Z = { back: -4.2, sauna: -1.7, kitchen: -0.2, piano: 0.4, front: 4.2 };
 export type Light = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title';
 /** which day it is. The names on the left are what `house()` takes; `evening`, `night`, `day`, `home`, `dawn` are the ones the first scenes used */
-export type HouseV = 'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'title' | 'kit';
+export type HouseV =
+  'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sundown' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'title' | 'kit';
 export interface Day {
   /** whose newspaper lies on the table */
   date: Date;
@@ -143,6 +144,7 @@ export const DAYS: Record<Exclude<HouseV, 'kit'>, Day> = {
   tue: TUE,
   wed: WED,
   home: { ...SAT, light: 'home', clock: [11, 20], lamps: [], table: 'many', pies: 1, sauna: false },
+  sundown: { ...SAT, clock: [6, 47], table: 'supper', pies: 8 },
   sat: SAT,
   midnight: { ...SAT, light: 'night', clock: [0, 30], lamps: ['desk', 'hall'], table: 'cleared', sauna: false },
   dawn: SUN,

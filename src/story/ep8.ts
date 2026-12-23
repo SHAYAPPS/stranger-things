@@ -11,7 +11,7 @@ import { halo } from '../gfx/fx';
 import { shore } from '../levels/shore';
 import { station } from '../levels/station';
 import { oldtown, still } from '../levels/oldtown';
-import { house } from '../levels/house';
+import { house, houseLife } from '../levels/house';
 import { ELIAS } from './ep7';
 import { cable, chat, glide, lampAt, letGo, mothsAt, near, oneMoth, sit, stand, tag, thing, turners, wave, when } from './kit';
 import { Hold, Toll, Wires } from './mini';
@@ -1393,6 +1393,7 @@ export const EP8: Episode = {
         });
         s.play(ray);
         s.pov('ray', "Thirty-nine. Everybody's home.");
+        houseLife(s);
         await s.all(
           [
             {

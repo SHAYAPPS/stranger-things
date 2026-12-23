@@ -8,7 +8,7 @@ import { Bike, prop } from '../actors/actor';
 import { Truck } from '../actors/truck';
 import { shore } from '../levels/shore';
 import { town } from '../levels/town';
-import { house } from '../levels/house';
+import { house, houseLife } from '../levels/house';
 import { station } from '../levels/station';
 import { car, chat, decal, glide, inspect, near, sit, stand, tag, twin, when } from './kit';
 import { Hold, Tuner } from './mini';
@@ -273,6 +273,7 @@ export const EP2: Episode = {
         stand(june);
         wren.lookAt(null);
         s.pov('june', 'Twelve. Has not slept. Has a visitor.');
+        houseLife(s, { skip: ['calendar', 'tv'] });
         let found = 0;
         const J = (t: string, o: any = {}) => s.say('june', t, o),
           W = (t: string, o: any = {}) => s.say('wren', t, { to: june, ...o });
@@ -301,10 +302,9 @@ export const EP2: Episode = {
               },
             },
             {
-              at: 'phone',
+              at: [-2.16, 1.55, -3.95],
               label: 'Look at the calendar',
               r: 1.5,
-              h: 1.5,
               f: async () => {
                 await J('Come and see this. What year is it?');
                 await W('Is it a trick?');
@@ -314,7 +314,7 @@ export const EP2: Episode = {
               },
             },
             {
-              at: 'living',
+              at: 'tv',
               label: 'Turn off the television',
               r: 1.7,
               h: 0.7,
