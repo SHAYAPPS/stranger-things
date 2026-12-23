@@ -3,10 +3,10 @@
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import { createServer } from 'http';
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
 import { cpus } from 'os';
 import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { basename, dirname, join } from 'path';
 const require = createRequire(import.meta.url),
   root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let pw;
@@ -22,11 +22,13 @@ if (!pw) throw new Error('These tests need Playwright with Chromium');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- taking turns: one page = one slot, SLOTS of them for the whole machine
+// Whoever keeps a turn for more than LONG minutes moves aside (at most three at once), so that the others still have all of them.
 const SLOTS = +(process.env.SLOTS || Math.max(2, Math.min(5, cpus().length))),
+  LONG = +(process.env.LONG || 20) * 60000,
   held = new Set();
 const slotDir = () => {
   const m = join(root, 'node_modules'),
-    d = join(existsSync(m) ? realpathSync(m) : root, '.cache', 'porchlight-slots');
+    d = process.env.SLOTDIR || join(existsSync(m) ? realpathSync(m) : root, '.cache', 'porchlight-slots');
   mkdirSync(d, { recursive: true });
   return d;
 };
@@ -41,6 +43,12 @@ const alive = (pid) => {
 async function take() {
   const dir = slotDir();
   for (let told = 0, t0 = Date.now(); ;) {
+    let aside = 0;
+    for (const n of readdirSync(dir))
+      if (n.startsWith('long.')) {
+        if (alive(+n.split('.')[1])) aside++;
+        else drop(join(dir, n));
+      }
     for (let i = 0; i < SLOTS; i++) {
       const f = join(dir, String(i));
       try {
@@ -54,6 +62,9 @@ async function take() {
             const g = `${f}.old.${process.pid}`;
             renameSync(f, g);
             unlinkSync(g);
+          } else if (pid && aside < 3 && Date.now() - statSync(f).mtimeMs > LONG) {
+            renameSync(f, join(dir, `long.${pid}.${i}`));
+            aside++;
           }
         } catch {
           /* somebody else got there first */
@@ -67,13 +78,21 @@ async function take() {
     await sleep(250 + Math.random() * 400);
   }
 }
-function give(f) {
-  if (!held.delete(f)) return;
+const drop = (f) => {
   try {
     unlinkSync(f);
   } catch {
     /* already gone */
   }
+};
+function give(f) {
+  if (!held.delete(f)) return;
+  try {
+    if (+readFileSync(f, 'utf8') === process.pid) drop(f);
+  } catch {
+    /* it was moved aside */
+  }
+  drop(join(dirname(f), `long.${process.pid}.${basename(f)}`));
 }
 const giveAll = () => [...held].forEach(give);
 process.on('exit', giveAll);
