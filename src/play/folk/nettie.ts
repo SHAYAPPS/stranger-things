@@ -118,7 +118,7 @@ neighbours({
     week: { at: [19.6, -8.4], yaw: 2.6, do: 'tinker' },
   },
   dress: ({ s, a, day }) => {
-    wear(a, 'chest', 'tag', tag(a.look.h, 'Nettie'));
+    wear(a, 'chest', 'tag', tag(a, 'Nettie'));
     if (day === 'sat' && !flag('pie.nettie')) carryFlat(s, a, boxedPie());
   },
   here: (c) => {

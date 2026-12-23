@@ -123,7 +123,7 @@ const wed = async (t: Telling) => {
     ['me', 'On your *bag*?', { g: 'offer' }],
     ['brandt', 'I go to every door in the county. How many doors has a window been to?'],
   );
-  wear(a, 'chest', 'bag', satchel(a.look.h, { sign: true }));
+  wear(a, 'chest', 'bag', satchel(a, { sign: true }));
   await t.detail('brandt', [0.3, 0.74, 0.02], [0.82, 0.98, 0.62], 1.5);
   await t.lines(
     ['brandt', "While you're here. One lamp, porch, all night. There's a column for what it's for."],
@@ -267,8 +267,8 @@ neighbours({
   },
   dress: (c) => {
     const { a, day } = c;
-    wear(a, 'chest', 'bag', satchel(a.look.h, { sign: fav('brandt') >= 2 && day !== 'week' }));
-    wear(a, 'chest', 'light', lightOnCord(a.look.h));
+    wear(a, 'chest', 'bag', satchel(a, { sign: fav('brandt') >= 2 && day !== 'week' }));
+    wear(a, 'chest', 'light', lightOnCord(a));
     if (day === 'fri' && !flag('brandt.wren')) return void give(a, 'R', deadLantern(), { as: 'lantern' });
     if (day === 'fri') putBeside(c.s, a);
     book(a);

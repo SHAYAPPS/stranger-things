@@ -93,7 +93,7 @@ neighbours({
   dress: ({ a, day }) => {
     if (day === 'fri' || day === 'week') return;
     if (day === 'sat') a.busy('eat:pasty');
-    wear(a, 'chest', 'bag', satchel(a.look.h, { c: '#7a5230', flap: '#5a3a20', w: 0.36, hh: 0.27, d: 0.12, fill: '#efe9da' }));
+    wear(a, 'chest', 'bag', satchel(a, { c: '#7a5230', flap: '#5a3a20', w: 0.36, hh: 0.27, d: 0.12, fill: '#efe9da' }));
     if (day !== 'sat') give(a, 'R', letters(), { up: 1.6, carry: 'lantern' });
   },
   here: (c) => {

@@ -113,7 +113,7 @@ neighbours({
     week: { at: 'stage.mic', or: [66.4, -13.6], yaw: -Math.PI / 2, do: 'read', r: 3 },
   },
   dress: ({ s, a, day }) => {
-    if (day !== 'wed' && day !== 'sat') wear(a, 'chest', 'ribbon', ribbon(a.look.h, 'LANTERN NIGHT'));
+    if (day !== 'wed' && day !== 'sat') wear(a, 'chest', 'ribbon', ribbon(a, 'LANTERN NIGHT'));
     if (day === 'sat') return;
     const speech = sheets(day === 'week' ? 1 : 4, 'speech');
     if (day === 'wed' || !can('read')) return void give(a, 'L', speech, { up: 1.9, at: [0, 0, 0.06], carry: 'loop' });

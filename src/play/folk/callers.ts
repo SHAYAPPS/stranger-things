@@ -183,7 +183,7 @@ neighbours({
     week: { at: [48.6, -5.2], yaw: 2.6, do: 'watch' },
   },
   dress: ({ a, day }) => {
-    wear(a, 'chest', 'sash', sash(a.look.h));
+    wear(a, 'chest', 'sash', sash(a));
     if (day !== 'fri' && day !== 'week' && !can('paddle')) give(a, 'R', paddle(), { up: 1.35, carry: 'lantern' });
   },
   talk: oneLine(VERA),

@@ -590,17 +590,38 @@ export const deadLantern =
   };
 
 // ---------- on a strap
-/** a strap over somebody's right shoulder down to the left hip. h = their height */
-const strap = (b: Builder, h: number, c: string, w = 0.016, out = 0.155) => {
+/** a place on their clothes, in front (1) or on the back (-1): `x` and `y` in metres from between the feet, `off` above the cloth */
+const cloth = (a: Actor, x: number, y: number, s: number, off = 0) => {
+  const d = a.B.dim,
+    W = d.wide(y) + off,
+    F = d.front(y) + off,
+    K = d.back(y) + off;
+  /* bodies are rounder than a box and squarer than a barrel */
+  return new THREE.Vector3(
+    x,
+    y,
+    (F - K) / 2 + ((s * (F + K)) / 2) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / W), 2.35)), 1 / 2.35),
+  );
+};
+/** from the top of the right shoulder to the left hip, `low` of their height, over the chest (1) or the back (-1) */
+const across = (a: Actor, s: number, off: number, low = 0.5) => {
+  const h = a.look.h,
+    x0 = -0.06 * h;
+  let top = 0.86 * h;
+  while (top > 0.72 * h && a.B.dim.wide(top) + off < 0.062 * h) top -= 0.004 * h;
+  const x1 = a.B.dim.wide(low * h) + off;
+  return Array.from({ length: 21 }, (_, i) => cloth(a, lerp(x0, x1, Math.pow(i / 20, 0.92)), lerp(top, low * h, i / 20), s, off));
+};
+const xyz = (l: THREE.Vector3[]) => l.map((q) => [q.x, q.y, q.z]);
+/** a strap over the right shoulder down to the left hip */
+const strap = (b: Builder, a: Actor, c: string, w = 0.012, low = 0.5) => {
   b.use(plain(), c);
-  const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
-  b.tube([p(-0.062, 0.836, 0.0), p(-0.045, 0.8, out * 0.46), p(0.0, 0.7, out * 0.62), p(0.07, 0.6, out * 0.6), p(0.118, 0.5, 0.045)], w, 6, false);
-  b.tube([p(-0.062, 0.836, 0.0), p(-0.045, 0.8, -out * 0.46), p(0.0, 0.7, -out * 0.64), p(0.07, 0.6, -out * 0.6), p(0.118, 0.5, -0.03)], w, 6, false);
+  for (const s of [1, -1]) b.tube(xyz(across(a, s, w * 0.55, low)), w, 6, false);
 };
 /** a bag at the left hip. `sign`: hang the missing poster on it */
 export const satchel =
   (
-    h: number,
+    a: Actor,
     o: { c?: string; w?: number; hh?: number; d?: number; y?: number; flap?: string; sign?: boolean; words?: string; fill?: string } = {},
   ): Draw =>
   (b) => {
@@ -608,9 +629,10 @@ export const satchel =
       w = o.w ?? 0.28,
       hh = o.hh ?? 0.24,
       d = o.d ?? 0.09,
-      x = 0.128 * h + d / 2,
-      y = (o.y ?? 0.5) * h - hh;
-    strap(b, h, o.flap || c, 0.012);
+      h = a.look.h,
+      y = (o.y ?? 0.5) * h - hh,
+      x = Math.max(a.B.dim.wide(y + hh), a.B.dim.wide(y + hh * 0.4)) + 0.008 + d / 2;
+    strap(b, a, o.flap || c, 0.012, (o.y ?? 0.5) - 0.005);
     b.push()
       .t(x, y, 0.01)
       .ry(PI / 2);
@@ -636,43 +658,47 @@ export const satchel =
     }
     b.pop();
   };
+/** round the neck and down to the middle of the chest, to `y` of their height: the two halves of a cord, `x` of their height apart where they end */
+const cord = (b: Builder, a: Actor, w: number, y: number, x: number) => {
+  const h = a.look.h;
+  for (const k of [-1, 1])
+    b.tube(xyz(Array.from({ length: 9 }, (_, i) => cloth(a, k * h * lerp(0.046, x, i / 8), h * lerp(0.838, y, i / 8), 1, w + 0.002))), w, 5, false);
+};
 /** a flashlight on a cord round the neck */
 export const lightOnCord =
-  (h: number): Draw =>
+  (a: Actor): Draw =>
   (b) => {
-    const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
-    b.use(plain(), '#3a3028').tube([p(-0.045, 0.845, 0.02), p(-0.03, 0.78, 0.076), p(0, 0.7, 0.096), p(0.03, 0.78, 0.076), p(0.045, 0.845, 0.02)], 0.0035, 5, false); // prettier-ignore
-    b.col('#8f948f').cyl(0, 0.7 * h - 0.12, 0.1 * h, 0.014, 0.014, 0.11, 10);
-    b.col('#6a7074').cyl(0, 0.7 * h - 0.155, 0.1 * h, 0.023, 0.015, 0.036, 12);
+    const y = 0.7 * a.look.h,
+      z = cloth(a, 0, y - 0.06, 1, 0.018).z;
+    b.use(plain(), '#3a3028');
+    cord(b, a, 0.0035, 0.7, 0.004);
+    b.col('#8f948f').cyl(0, y - 0.12, z, 0.014, 0.014, 0.11, 10);
+    b.col('#6a7074').cyl(0, y - 0.155, z, 0.023, 0.015, 0.036, 12);
   };
-/** a flat band from the right shoulder to the left hip, front and back, lying on whatever they wear. `out`: how thick that is */
-const band = (b: Builder, h: number, w: number, out: number, front: THREE.Material, back = front) => {
+/** a flat band from the right shoulder to the left hip, front and back, lying on whatever they wear */
+const band = (b: Builder, a: Actor, w: number, front: THREE.Material, back = front) => {
   for (const s of [1, -1]) {
-    const c = new THREE.CatmullRomCurve3(
-      [
-        [-0.07, 0.835, 0],
-        [-0.052, 0.79, 0.54],
-        [-0.006, 0.7, 0.68],
-        [0.062, 0.6, 0.66],
-        [0.124, 0.5, 0.06],
-      ].map(
-        // prettier-ignore
-        ([x, y, z]) => new THREE.Vector3(x * h, y * h, z * out * h * s),
-      ),
-    );
+    const c = new THREE.CatmullRomCurve3(across(a, s, 0.007)),
+      d = a.B.dim;
     b.use(s > 0 ? front : back, '#ffffff');
     b.surf(
-      20,
-      2,
+      26,
+      4,
       (u, v) => {
         const p = c.getPoint(u),
-          n = new THREE.Vector3(p.x * 0.6, 0, p.z || 0.001 * s).normalize(),
+          W = d.wide(p.y),
+          D = (d.front(p.y) + d.back(p.y)) / 2,
+          n = new THREE.Vector3(p.x / (W * W), 0, (p.z - (d.front(p.y) - d.back(p.y)) / 2) / (D * D) || 0.001 * s).normalize(),
           q = c
             .getTangent(u)
             .cross(n)
             .normalize()
-            .multiplyScalar((0.5 - v) * w);
-        return [p.x + q.x + n.x * 0.005, p.y + q.y, p.z + q.z + n.z * 0.005];
+            .multiplyScalar((0.5 - v) * w)
+            .add(p),
+          /* wide ones bend with the chest, too */
+          k = Math.min(Math.abs(q.x), W) * Math.sign(q.x),
+          on = cloth(a, k, q.y, s, 0.007);
+        return [q.x, q.y, s > 0 ? Math.max(q.z, on.z) : Math.min(q.z, on.z)];
       },
       { us: 1, vs: 1 },
     );
@@ -680,7 +706,7 @@ const band = (b: Builder, h: number, w: number, out: number, front: THREE.Materi
 };
 /** the crossing guard's orange, with a strip on it that catches headlights */
 export const sash =
-  (h: number, c = '#e8742c'): Draw =>
+  (a: Actor, c = '#e8742c'): Draw =>
   (b) => {
     const m = flat(
       paint('sash' + c, 256, 32, (g, w, H) => {
@@ -690,11 +716,11 @@ export const sash =
         g.fillRect(0, H * 0.36, w, H * 0.28);
       }),
     );
-    band(b, h, 0.058, 0.168, m);
+    band(b, a, 0.058, m);
   };
 /** a ribbon with words on it, for somebody who is in charge of something */
 export const ribbon =
-  (h: number, words: string, c = '#8c2f2a', gold = '#e0bd6a'): Draw =>
+  (a: Actor, words: string, c = '#8c2f2a', gold = '#e0bd6a'): Draw =>
   (b) => {
     const t = (key: string, s: string) =>
       flat(
@@ -707,17 +733,22 @@ export const ribbon =
           if (s) fit(g, s, w * 0.5, H / 2 + 3, w * 0.62, 46, F.cap);
         }),
       );
-    band(b, h, 0.088, 0.15, t('ribbon', words), t('ribbon', ''));
+    band(b, a, 0.088, t('ribbon', words), t('ribbon', ''));
   };
 /** a card on the left side of the chest: a name tag, or a pass with a photograph on it */
 export const tag =
-  (h: number, name: string, o: { c?: string; photo?: boolean } = {}): Draw =>
+  (a: Actor, name: string, o: { c?: string; photo?: boolean } = {}): Draw =>
   (b) => {
-    const c = o.c || '#efe9da';
+    const c = o.c || '#efe9da',
+      h = a.look.h,
+      x = 0.056 * h,
+      y = 0.715 * h,
+      [l, r, up] = [cloth(a, x + 0.02, y, 1), cloth(a, x - 0.02, y, 1), cloth(a, x, y + 0.04, 1)],
+      p = cloth(a, x, y, 1, 0.003);
     b.push()
-      .t(0.058 * h, 0.715 * h, 0.098 * h)
-      .ry(0.32)
-      .rx(-0.08);
+      .t(x, y, p.z)
+      .ry(Math.atan2(r.z - l.z, 0.04))
+      .rx(Math.atan2(up.z - p.z, 0.04));
     b.use(plain(), c).box(0, 0, 0, o.photo ? 0.05 : 0.062, o.photo ? 0.068 : 0.024, 0.003);
     b.use(
       flat(
@@ -744,12 +775,12 @@ export const tag =
   };
 /** a newspaper camera on its strap, in front of the chest */
 export const camera =
-  (h: number): Draw =>
+  (a: Actor): Draw =>
   (b) => {
-    const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
-    b.use(plain(), '#2a1e18').tube([p(-0.045, 0.845, 0.0), p(-0.036, 0.78, 0.07), p(-0.032, 0.665, 0.098), p(-0.03, 0.655, 0.1)], 0.005, 5, false);
-    b.tube([p(0.045, 0.845, 0.0), p(0.036, 0.78, 0.07), p(0.032, 0.665, 0.098), p(0.03, 0.655, 0.1)], 0.005, 5, false);
-    b.push().t(0, 0.6 * h, 0.108 * h);
+    const h = a.look.h;
+    b.use(plain(), '#2a1e18');
+    cord(b, a, 0.005, 0.645, 0.034);
+    b.push().t(0, 0.6 * h, Math.max(cloth(a, 0, 0.6 * h, 1).z, cloth(a, 0, 0.6 * h + 0.07, 1).z) + 0.02);
     b.use(plain(), '#1d1b19').box(0, 0, 0, 0.135, 0.076, 0.036, { r: 0.006 });
     b.use(mat(null, { rough: 0.35, metal: 0.7 }), '#b4b0a6').box(0, 0.058, 0, 0.137, 0.02, 0.037, { r: 0.004 });
     b.box(0, 0.076, 0, 0.05, 0.016, 0.034, { r: 0.004 });

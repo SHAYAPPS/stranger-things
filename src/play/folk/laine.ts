@@ -149,7 +149,7 @@ neighbours(
     dress: ({ s, a, day }) => {
       const h = a.look.h;
       wear(a, 'head', 'pencil', hairPencil(h));
-      if (day !== 'wed') wear(a, 'chest', 'camera', camera(h));
+      if (day !== 'wed') wear(a, 'chest', 'camera', camera(a));
       /* she reads her own page one, to see what it looks like from outside */
       else if (can('read')) instead(s, a, 'paper', openPaper(day));
       else give(a, 'L', newspaper(day), { up: 1.4, carry: 'lantern' });
@@ -228,7 +228,7 @@ neighbours(
     dress: ({ s, a, day }) => {
       const h = a.look.h;
       /* down to his knees */
-      if (day !== 'sat') wear(a, 'chest', 'bag', satchel(h, { c: '#c9b88c', flap: '#b8a474', w: 0.36, hh: 0.34, d: 0.13, y: 0.56, words: 'Marrow/Current', fill: day === 'week' ? undefined : '#e4decb' })); // prettier-ignore
+      if (day !== 'sat') wear(a, 'chest', 'bag', satchel(a, { c: '#c9b88c', flap: '#b8a474', w: 0.36, hh: 0.34, d: 0.13, y: 0.56, words: 'Marrow/Current', fill: day === 'week' ? undefined : '#e4decb' })); // prettier-ignore
       if (day === 'mon' && !s.w.marks['hobby.step']) (beside(s.w, a, 0, -0.03, bundle(0.4)), (a.an.seat = 0.47));
       if (day === 'fri' || day === 'wed') give(a, 'R', newspaper(day), { at: [0, 0.05, 0.02] });
     },

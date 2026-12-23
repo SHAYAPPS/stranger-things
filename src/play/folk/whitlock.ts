@@ -317,7 +317,7 @@ neighbours(
       sat: { at: [69.4, -16.9], yaw: 0.9, do: 'stand' },
       week: { at: [19.4, -16.6], yaw: 0.4, do: 'tinker' },
     },
-    dress: ({ a }) => void wear(a, 'chest', 'pass', tag(a.look.h, 'Whitlock, M.', { photo: true })),
+    dress: ({ a }) => void wear(a, 'chest', 'pass', tag(a, 'Whitlock, M.', { photo: true })),
     talk: (c: Ctx) => (c.day === 'sat' ? { ...said(MARCUS, c), talks: steps(c, ['marcus', true, locker]) } : said(MARCUS, c)),
   },
 );
