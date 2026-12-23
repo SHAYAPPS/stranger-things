@@ -140,18 +140,18 @@ const high: Painter = (g, w, h) => {
   row(0.81, 'KYLE', '299', 'Tuesday, 2 a.m. Nobody saw it.');
   scrawl(g, 'I saw it.  D.', w * 0.52, h * 0.95, h * 0.05, { col: BLUE, up: 0.02 });
 };
-/** what the jukebox says it has: the letter and number to press, the record, whose it is. It plays the first one, whatever you press */
+/** what the jukebox says it has: the song, how it is written on the strip, whose it is. Four of the ten are the same record */
 export const RECORDS: [string, string, string][] = [
-  ['harbor', 'LAST ONE ON THE PIER', 'Dale Harju & the Pelicans'],
+  ['harbor', 'LAST ONE ON THE PIER', 'Dale Harju and the Pelicans'],
   ['pie', 'PIE ALL DAY', 'The Gravel Shoulders'],
   ['smelt', 'SMELT RUN', 'The Ice Augers'],
-  ['harbor', 'LAST ONE ON THE PIER (SLOW)', 'Dale Harju & the Pelicans'],
+  ['harbor', 'LAST ONE ON THE PIER (SLOW)', 'Dale Harju and the Pelicans'],
   ['corner', 'SAVE ME THE CORNER PIECE', 'The Sunday Hats'],
-  ['loyly', "YOU'RE LETTING THE L\u00d6YLY OUT", 'The Steam Room Six'],
+  ['loyly', "SHUT THE DOOR, YOU'RE LETTING THE", 'L\u00d6YLY OUT. The Steam Room Six'],
   ['harbor', 'LAST ONE ON THE PIER (POLKA)', 'The Steam Room Six'],
-  ['linnea', "COME IN, LOVE, IT'S LATE", 'The Larkspur Sisters'],
+  ['blast', 'BLAST THURSDAY', 'Lean Ore'],
   ['', 'HAPPY BIRTHDAY, DOT', 'everybody'],
-  ['harbor', 'LAST ONE ON THE PIER (KIDS)', 'Mrs. Dunn, 2nd grade'],
+  ['harbor', 'LAST ONE ON THE PIER (KIDS)', "Mr. Ostrander's class"],
 ];
 const strips: Painter = (g, w, h) => {
   g.fillStyle = '#f2e2b8';
@@ -565,6 +565,12 @@ export const prints = () =>
       g.fillStyle = '#3a2014';
       fit(g, 'SIX SHARP', w / 2, h * 0.77, w * 0.7, h * 0.09, F.ov, 800);
       scrawl(g, 'sharp, Wally', w * 0.18, h * 0.93, h * 0.075, { col: BLUE, max: w * 0.7 });
+    });
+    s.add('wet', 180, 200, (g, w, h) => {
+      ground(g, w, h, '#f4d878', 77, 0.5);
+      fit(g, 'FRESH', w / 2, h * 0.2, w * 0.82, h * 0.2, F.cap);
+      fit(g, 'OIL', w / 2, h * 0.42, w * 0.7, h * 0.24, F.cap);
+      ['That means', 'you, Kyle.'].forEach((q, i) => scrawl(g, q, w * 0.12, h * (0.7 + i * 0.17), h * 0.14, { col: BLUE, max: w * 0.78, up: 0.03 }));
     });
     s.add('hours', 200, 200, (g, w, h) => {
       ground(g, w, h, '#f0e6cc', 31);

@@ -67,71 +67,44 @@ export const bowler = (seed: number, team: Team, name = '', lod = 0.5): Look => 
   for (let i = 1; (q.age ?? 30) < 18; i++) q = folk(seed + i * 101, 86, lod);
   return dressed(q, team, name);
 };
-/** Dot Beaudry, 63. Has never sat down in front of a customer */
+/** Dot Beaudry, 63. Has never sat down in front of a customer. The folk writer's Dot replaces this one as soon as she is loaded */
 export const DOT: Look = {
-  ...folk(5058),
   name: 'Dot',
   age: 63,
   h: 1.57,
   lod: 0.75,
-  skin: '#b87c54',
-  blush: '#b8684a',
-  eye: '#2a1a10',
-  brow: '#6a625a',
-  lips: '#a0483c',
-  build: 1.06,
+  skin: '#b98a66',
+  blush: '#a8684c',
+  eye: '#3a2a1e',
+  brow: '#4a4038',
+  lips: '#a84a44',
+  build: 1.14,
   belly: 0.02,
   fem: 0.8,
-  seed: 5058,
-  hair: { s: 'bun', c: '#a8a49c' },
-  beard: undefined,
-  stache: undefined,
-  hat: undefined,
-  scarf: undefined,
-  skirt: undefined,
-  jacket: undefined,
-  glasses: { c: '#7a3a2c', round: false },
-  top: { p: bowling('second', 'Dot'), sp: plain(TEAMS.second.c, 0.14), fit: 0.6, sleeve: 0.42, collar: 'shirt', collarC: '#25605a' },
-  pants: { p: plain('#3b342c'), fit: 0.4 },
-  shoes: { c: '#8a2f24', sole: '#e8dcc0', t: 'shoe' },
+  seed: 6307,
+  hair: { s: 'afro', c: '#8a827a', c2: '#c8c2b8' },
+  top: { p: plain('#8a2f3a', 0.14), sp: plain('#8a2f3a', 0.14), fit: 0.8, sleeve: 0.46, collar: 'shirt', collarC: '#e0a83a', hem: -0.08 },
+  pants: { p: denim('#3a4458'), fit: 0.45 },
+  shoes: { c: '#8a2f3a', sole: '#e0a83a', t: 'shoe' },
 } as Look;
-/** Kyle, 17, on the rare occasions when there is more of him than legs */
+/** Kyle, 17, on the rare occasions when there is more of him than legs. A stand-in too */
 export const KYLE: Look = {
-  ...folk(5017),
   name: 'Kyle',
   age: 17,
-  h: 1.78,
-  lod: 0.75,
-  skin: '#e3b592',
-  build: 0.88,
-  belly: 0,
-  fem: 0,
-  seed: 5017,
+  h: 1.88,
+  lod: 0.65,
+  skin: '#ecc2a2',
+  blush: '#e08a74',
+  eye: '#6a8aa8',
+  brow: '#a88448',
+  build: 0.9,
   freckles: true,
-  hair: { s: 'mop', c: '#a86a34' },
-  beard: undefined,
-  stache: undefined,
-  glasses: undefined,
-  hat: undefined,
-  scarf: undefined,
-  skirt: undefined,
-  top: { p: plain('#d8d0bc'), fit: 0.4, collar: 'crew', collarC: '#c0402c' },
-  jacket: {
-    p: (g: any, w: number, h: number, r: any) => {
-      plain('#8a3a2c', 0.16)(g, w, h, r);
-      g.fillStyle = 'rgba(30,50,36,.5)';
-      for (let i = 0; i < 26; i++) g.fillRect((i / 26) * w, 0, w * 0.016, h);
-      for (let i = 0; i < 9; i++) g.fillRect(0, (i / 9) * h, w, h * 0.05);
-    },
-    sp: plain('#8a3a2c', 0.16),
-    fit: 0.6,
-    open: 0.5,
-    collar: 'flat',
-    collarC: '#7a3226',
-  },
-  pants: { p: denim('#3a4a66'), fit: 0.5, len: 0.94 },
-  socks: '#e8dfc8',
-  shoes: { c: '#d8cdb4', sole: '#f2ead8', t: 'sneaker' },
+  seed: 1731,
+  hair: { s: 'mop', c: '#d8b468', c2: '#b8904a' },
+  top: { p: plain('#e8e0cc'), fit: 0.4, collar: 'crew', collarC: '#3f6a8a' },
+  jacket: { p: plain('#5a6a3c'), sp: plain('#5a6a3c'), fit: 0.8, open: 0.56, collar: 'hood', collarC: '#5a6a3c', sleeve: 0.86 },
+  pants: { p: denim('#6a83a8'), fit: 0.4, len: 0.93 },
+  shoes: { c: '#8a2f3a', sole: '#e0a83a', t: 'shoe' },
 } as Look;
 /* Until the folk writer's Dot and Kyle are here, these two answer when they are called. Whoever comes later replaces them */
 LOCALS.dot ??= DOT;

@@ -88,7 +88,10 @@ const HEAD_AT = FOUL - HEAD;
  * The floor of a bowling alley. Vertex colour: r tints, g is how much oil there is, b how much light reaches it.
  * Uv: u across one lane (repeats), v from the foul line (0) to the end (1)
  */
-export function oiled(m: Mirror, l: { uLane: { value: number }; uDeck: { value: number }; uWall: { value: number } }) {
+export function oiled(
+  m: Mirror,
+  l: { uLane: { value: number }; uDeck: { value: number }; uWall: { value: number }; uPair: { value: THREE.Vector3 } },
+) {
   const q = new THREE.MeshStandardMaterial({ map: boards(), roughness: 0.42, metalness: 0, envMapIntensity: 0.35 });
   patch(q, {});
   const f = q.onBeforeCompile;
@@ -99,7 +102,7 @@ export function oiled(m: Mirror, l: { uLane: { value: number }; uDeck: { value: 
       'attribute vec2 oil;varying vec2 vOil;uniform mat4 uMir;varying vec4 vM;varying vec2 vLu;\n' +
       s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvOil=oil;vLu=uv;vM=uMir*vec4(vWP,1.);');
     s.fragmentShader =
-      'uniform sampler2D tMir;uniform float uMirOn,uLane,uDeck,uWall;varying vec2 vOil;varying vec4 vM;varying vec2 vLu;\n' +
+      'uniform sampler2D tMir;uniform float uMirOn,uLane,uDeck,uWall;uniform vec3 uPair;varying vec2 vOil;varying vec4 vM;varying vec2 vLu;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `{
@@ -114,8 +117,9 @@ export function oiled(m: Mirror, l: { uLane: { value: number }; uDeck: { value: 
   /* the hidden lamps over the lanes, the one over the pins, and whatever is written on the wall */
   float z_=vWP.z;float lp=.22;for(int i=0;i<4;i++){float d_=(z_-(-3.3-3.15*float(i)))/1.35;lp+=.62*exp(-d_*d_);}
   float in_=step(z_,-1.2)*.75+.25*smoothstep(1.6,-1.2,z_);
-  outgoingLight+=diffuseColor.rgb*vec3(1.,.84,.6)*(uLane*lp*.62*in_+uWall*.34*exp((z_+12.8)*-.22)*step(z_,-1.));
-  outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.78)*uDeck*1.15*smoothstep(-11.9,-13.3,z_);
+  float x_=vWP.x;float pr_=mix(mix(uPair.x,uPair.y,smoothstep(-2.5,-1.5,x_)),uPair.z,smoothstep(1.5,2.5,x_));
+  outgoingLight+=diffuseColor.rgb*vec3(1.,.84,.6)*(uLane*pr_*lp*.62*in_+uWall*.34*exp((z_+12.8)*-.22)*step(z_,-1.));
+  outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.78)*uDeck*pr_*1.15*smoothstep(-11.9,-13.3,z_);
   if(uMirOn>.5){
    vec2 q_=vM.xy/vM.w;q_.x+=(h_-.5)*.0052+(h2_-.5)*.0016;
    float d_=length(vWP-cameraPosition);

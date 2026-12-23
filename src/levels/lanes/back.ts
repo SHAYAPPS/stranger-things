@@ -10,7 +10,8 @@ import type { Sheet } from '../whitlock/sheet';
 import { at, coat } from '../whitlock/kitchen';
 import { glassDoor } from '../whitlock/door';
 import { BALLS, black, china, chrome, fabric, gloss, HW, paint, R, TOP, vinyl, wood } from './hall';
-import { PX } from './oil';
+import { FOUL, LX, PX } from './oil';
+import { has } from '../../play/state';
 import { TEAMS } from './prints';
 import { PROJ } from './wall';
 /** the two steps up, and where each floor begins */
@@ -233,38 +234,71 @@ function ballRack(w: World, x: number, n: number, seed: number) {
   const b = w.b,
     r = rng(seed),
     L = RACK.z1 - RACK.z0,
-    m = (RACK.z0 + RACK.z1) / 2;
-  b.use(paint(), '#7a3f1e');
-  b.box(x, 0, m, 0.3, 0.5, L * 0.72, { r: 0.03 });
+    m = (RACK.z0 + RACK.z1) / 2,
+    ring = 30,
+    pw = (q: number) => Math.sign(q) * Math.abs(q) ** 0.72;
+  /* a long tub on a foot, with a chrome lip. Rows: how wide, how high */
+  const shell = (rows: [number, number][]) =>
+    b.surf(ring, rows.length - 1, (u, v) => {
+      const a = u * TAU,
+        [k, y] = rows[Math.round(v * (rows.length - 1))];
+      return [x + pw(Math.sin(a)) * 0.245 * k, y, m + pw(Math.cos(a)) * (L / 2) * k];
+    });
+  b.use(black(), '#241a14');
+  shell([
+    [0.66, 0],
+    [0.66, 0.075],
+  ]);
+  b.use(gloss(), '#8a3f1c');
+  shell([
+    [0.68, 0.07],
+    [0.8, 0.09],
+    [0.87, 0.2],
+    [0.9, 0.3],
+  ]);
+  b.use(gloss(), '#f0dfb4');
+  shell([
+    [0.9, 0.3],
+    [0.912, 0.335],
+  ]);
   b.use(gloss(), '#d2652a');
-  /* the dish */
-  const ring = 26;
-  b.surf(ring, 3, (u, v) => {
-    const a = u * TAU,
-      k = [0.62, 0.9, 1, 1.02][Math.round(v * 3)],
-      y = [0.5, 0.505, 0.545, 0.6][Math.round(v * 3)],
-      cx = Math.cos(a) * 0.24 * k,
-      cz = Math.sin(a);
-    return [x + cx, y, m + cz * (L / 2) * k];
-  });
+  shell([
+    [0.912, 0.335],
+    [0.95, 0.44],
+    [1, 0.53],
+    [1, 0.59],
+    [0.985, 0.6],
+    [0.95, 0.6],
+  ]);
+  b.use(fabric(), '#4a3a30');
+  shell([
+    [0.95, 0.6],
+    [0.93, 0.56],
+    [0.86, 0.532],
+    [0.4, 0.525],
+    [0.001, 0.525],
+  ]);
   b.use(chrome(), '#c8c2b4');
   b.tube(
-    Array.from({ length: 29 }, (_, i) => [x + Math.cos((i / 28) * TAU) * 0.248, 0.603, m + Math.sin((i / 28) * TAU) * (L / 2) * 1.03]),
-    0.011,
+    Array.from({ length: ring + 1 }, (_, i) => {
+      const a = (i / ring) * TAU;
+      return [x + pw(Math.sin(a)) * 0.245, 0.6, m + pw(Math.cos(a)) * (L / 2)];
+    }),
+    0.0105,
     6,
     false,
   );
-  /* a fan for wet hands */
-  b.use(black(), '#2a2420');
-  b.cyl(x, 0.6, RACK.z1 - 0.02, 0.05, 0.05, 0.03, 14);
+  /* a fan for wet hands. The front half of the dish belongs to the ball that is in the game */
+  b.use(chrome(), '#c8c2b4');
+  b.cyl(x, 0.6, RACK.z1 - 0.045, 0.052, 0.058, 0.05, 16);
+  b.use(black(), '#1c1712');
+  b.cyl(x, 0.65, RACK.z1 - 0.045, 0.043, 0.043, 0.002, 16);
   const P: [number, number][] = [
-    [-0.1, 0.62],
-    [0.11, 0.42],
-    [-0.1, 0.2],
-    [0.1, -0.02],
-    [-0.09, -0.24],
+    [-0.115, 0.44],
+    [0.11, 0.35],
+    [-0.105, 0.2],
   ];
-  for (let i = 0; i < n; i++) ball(b, x + P[i][0], RACK.y + R * 0.35, m + P[i][1] - 0.18, r.i(0, 8), r() * 6);
+  for (let i = 0; i < n; i++) ball(b, x + P[i][0], RACK.y + 0.045, m + P[i][1] - 0.12, r.i(0, 8), r() * 6);
   w.phys.box(x, m, 0.5, L + 0.1, 0, 0.75, 0, { nocam: true } as any);
 }
 /** two shelves of house balls along each wall */
@@ -392,7 +426,7 @@ function shoes(w: World, S: Sheet) {
   w.obj.snowshoes = V(-4.4, 2.9, z - 0.1);
 }
 export const DESK = { x0: -5.8, x1: -2.95, z: 8.05, H: 1.04, D: 0.56 };
-function shoeCounter(w: World, S: Sheet) {
+function shoeCounter(w: World, S: Sheet, day: boolean) {
   const b = w.b,
     { x0, x1, z, H, D } = DESK,
     c = (x0 + x1) / 2,
@@ -533,7 +567,8 @@ function shoeCounter(w: World, S: Sheet) {
     b.use(fabric(), '#4a2f5e');
     b.sphere(0, 0.675, 0, 0.17, 0.04, 0.17, 16, 7);
   });
-  at(b, [-3.2, Y2, 8.75, PI], () => {
+  const can: [number, number, number, number] = day ? [PX[0] + 0.55, 0, -0.35, PI * 0.12] : [-3.2, Y2, 8.75, PI];
+  at(b, can, () => {
     b.use(gloss(), '#c05a28');
     b.box(0, 0, 0, 0.23, 0.3, 0.13, { r: 0.015 });
     b.use(black(), '#1c1712');
@@ -541,7 +576,8 @@ function shoeCounter(w: World, S: Sheet) {
     b.box(-0.03, 0.31, 0, 0.1, 0.016, 0.02);
     S.pic(b, 'oil', 0, 0.15, 0.0655, 0.215, 0.24);
   });
-  w.obj.oil = V(-3.2, Y2 + 0.2, 8.68);
+  w.obj.oil = V(can[0], can[1] + 0.2, can[2] - 0.07);
+  if (day) oiling(w, S);
   b.use(wood(), '#c8a06a');
   b.bar(-2.99, Y2 + 0.05, 10.3, -2.99, Y2 + 1.5, 10.52, 0.012, 7);
   b.use(fabric(), '#e8dcc0');
@@ -843,20 +879,63 @@ function snacks(w: World, S: Sheet) {
     b.box(0, 0, -0.008, 0.2, 0.25, 0.012);
     S.pic(b, 'trapper', 0, 0.125, 0, 0.168, 0.218);
     b.pop();
-    /* a tin cup, upside down so no dust gets in */
-    b.use(mat(null, { rough: 0.4, side: THREE.DoubleSide, key: 'enamel' }), '#c8ccc8');
+    /* and a clean ring in the dust, the size of a cup */
+    b.use(fabric(), '#b8946a');
+    for (const [x0, x1] of [
+      [-0.45, -0.335],
+      [-0.245, -0.18],
+    ])
+      b.box((x0 + x1) / 2, 0.0004, 0.01, x1 - x0, 0.0006, 0.2);
+    b.use(wood(), '#8a5a34');
     b.lathe(
       -0.29,
-      0,
+      0.0005,
       0.02,
       [
-        [0.045, 0],
-        [0.04, 0.075],
-        [0.001, 0.077],
+        [0.041, 0],
+        [0.045, 0.0008],
+        [0.041, 0.0012],
       ],
-      16,
+      24,
     );
   });
+  /* when somebody has found it, it stands where it belongs */
+  {
+    const q = new Builder();
+    q.cast = false;
+    q.push()
+      .t(HW - 0.13, 1.86, 7.28)
+      .ry(-PI / 2);
+    q.use(mat(null, { rough: 0.4, side: THREE.DoubleSide, key: 'enamel' }), '#b8beba');
+    q.lathe(
+      -0.29,
+      0.001,
+      0.02,
+      [
+        [0.001, 0.003],
+        [0.036, 0],
+        [0.04, 0.006],
+        [0.043, 0.075],
+        [0.0445, 0.077],
+        [0.041, 0.075],
+      ],
+      18,
+    );
+    q.tube(
+      [
+        [-0.332, 0.062, 0.02],
+        [-0.362, 0.058, 0.02],
+        [-0.362, 0.024, 0.02],
+        [-0.331, 0.018, 0.02],
+      ],
+      0.004,
+      5,
+    );
+    q.pop();
+    const cup = q.build(w.scene);
+    cup.visible = has('keep-1958');
+    w.obj.cup = cup;
+  }
   w.obj.thermos = V(HW - 0.2, 2.0, 7.4);
   w.obj.trapper = V(HW - 0.15, 1.99, 7.06);
   w.obj.bar = V(x, T, c);
@@ -1000,7 +1079,7 @@ function jukebox(w: World, S: Sheet) {
   };
 }
 // ---- the walls
-function walls(w: World, S: Sheet) {
+function walls(w: World, S: Sheet, day: boolean) {
   const b = w.b,
     H = TOP - Y2;
   /* three stripes that run on from the lanes, all the way round to the door */
@@ -1111,7 +1190,8 @@ function walls(w: World, S: Sheet) {
   b.use(chrome(), '#b8b2a4');
   b.bar(-2.95, 3.36, ZW - 0.24, 0.72, 3.36, ZW - 0.24, 0.011, 7);
   for (const x of [-2.9, -1.1, 0.68]) b.bar(x, 3.36, ZW - 0.24, x, 3.36, ZW - 0.08, 0.009, 5);
-  Object.keys(TEAMS).forEach((k, i) => shirt(b, S, k, -2.7 + i * 0.452, 3.35, ZW - 0.24));
+  /* on Saturdays two of them are at work */
+  Object.keys(TEAMS).forEach((k, i) => shirt(b, S, k, -2.7 + i * 0.452, 3.35, ZW - 0.24, !day && (k === 'night' || k === 'press')));
   w.obj.shirts = V(-1.1, 2.95, ZW - 0.3);
   // back wall, from the door to the snacks
   at(b, [3.12, Y2 + 1.18, ZW - 0.088, PI], () => S.card(b, 'league', 0, 0, 0.002, 0.42, 0.54, 0.003, paint(), '#e8a83c'));
@@ -1125,6 +1205,11 @@ function walls(w: World, S: Sheet) {
     [4.98, '#4a2f4a', { L: 1.0, k: 0.96, btn: '#c8a85a' }],
   ];
   for (const [x, c, o] of cs) {
+    if (day && x !== 4.06) {
+      b.use(mat(null, { rough: 0.35, metal: 0.85, key: 'brass' }), '#c8a04a');
+      b.box(x, Y2 + 1.53, ZW - 0.13, 0.014, 0.02, 0.06);
+      continue;
+    }
     b.use(mat(null, { rough: 0.35, metal: 0.85, key: 'brass' }), '#c8a04a');
     b.box(x, Y2 + 1.53, ZW - 0.13, 0.014, 0.02, 0.06);
     at(b, [x, Y2 + 1.52, ZW - 0.17, PI], () => coat(b, c, o));
@@ -1134,7 +1219,7 @@ function walls(w: World, S: Sheet) {
   b.use(black(), '#241f1a');
   b.box(4.4, Y2, ZW - 0.3, 1.7, 0.02, 0.36);
   const r = rng(12);
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < (day ? 1 : 5); i++)
     at(b, [3.75 + i * 0.32, Y2 + 0.02, ZW - 0.28, r.r(-0.2, 0.2)], () => {
       const c = ['#5a3a24', '#2a2a2a', '#4a5a3a', '#7a5a34', '#8a3024'][i],
         h = [0.2, 0.26, 0.3, 0.16, 0.24][i];
@@ -1212,7 +1297,7 @@ function frame(b: Builder, S: Sheet, n: string, W: number, H: number) {
   S.pic(b, n, 0, H / 2, 0.0095, W, H);
 }
 /** a bowling shirt on a hanger, its back to the room (the room is at -z) */
-function shirt(b: Builder, S: Sheet, k: string, x: number, y: number, z: number) {
+function shirt(b: Builder, S: Sheet, k: string, x: number, y: number, z: number, gone = false) {
   const T = TEAMS[k],
     sw = 0.05 * Math.sin(x * 9),
     dark = new THREE.Color(T.c).multiplyScalar(0.8);
@@ -1228,6 +1313,9 @@ function shirt(b: Builder, S: Sheet, k: string, x: number, y: number, z: number)
       0.003,
       5,
     );
+    for (const s of [1, -1]) b.bar(0, -0.07, 0, s * 0.17, -0.125, 0, 0.0045, 5);
+    b.bar(-0.17, -0.125, 0, 0.17, -0.125, 0, 0.003, 5);
+    if (gone) return;
     b.use(plastic(), T.c);
     /* the body: a flat tube with shoulders */
     b.surf(
@@ -1268,8 +1356,9 @@ function doorway(w: World, S: Sheet) {
   w.obj.doors = [L, Rr];
   w.obj.door = V(DOOR.x, Y2 + 1.05, ZW - 0.05);
   const b = w.b;
-  /* when she is open. It hangs on the glass and can be read from both sides, one of them backwards */
-  at(b, [DOOR.x - 0.43, Y2 + 1.36, ZW - 0.034, PI], () => S.card(b, 'hours', 0, 0, 0, 0.24, 0.24, 0.002, paint(), '#f0e6cc'));
+  /* when she is open: over the door, where one reads it on the way out */
+  at(b, [DOOR.x, Y2 + 2.3, ZW - 0.088, PI], () => S.card(b, 'hours', 0, 0, 0, 0.5, 0.5, 0.012, paint(), '#f0e6cc'));
+  w.obj.hours = V(DOOR.x, Y2 + 2.55, ZW - 0.1);
   b.use(fabric(), '#4a3a2c');
   b.box(DOOR.x, Y2, ZW - 0.62, 1.5, 0.014, 0.8);
   /* the lights */
@@ -1279,7 +1368,8 @@ function doorway(w: World, S: Sheet) {
   for (const s of [-0.028, 0.028]) b.box(0.76 + s, Y2 + 1.245, ZW - 0.1, 0.012, 0.028, 0.016);
   w.obj.switch = V(0.76, Y2 + 1.26, ZW - 0.12);
 }
-export function back(w: World, S: Sheet) {
+/** `day`: a weekday afternoon. Nobody's coat, nobody's boots, and the first two lanes are being oiled */
+export function back(w: World, S: Sheet, day = false) {
   const keep = w.b,
     b = (w.b = new Builder(w.phys));
   b.cast = false;
@@ -1307,14 +1397,14 @@ export function back(w: World, S: Sheet) {
   w.phys.box(0, (FL_ + ZA) / 2, HW * 2 + 1, ZA - FL_, -0.5, 0);
   w.phys.box(0, (ZA + ZB) / 2, HW * 2 + 1, ZB - ZA, -0.5, Y1);
   w.phys.box(0, (ZB + ZW + 3) / 2, HW * 2 + 1, ZW + 3 - ZB, -0.5, Y2);
-  walls(w, S);
+  walls(w, S, day);
   seats(w);
   scoreDesk(w, S, PX[0], 0);
   scoreDesk(w, S, PX[2], 1);
   trolley(w);
-  ballRack(w, PX[0], 5, 3);
+  ballRack(w, PX[0], 3, 3);
   ballRack(w, PX[1], 3, 12);
-  ballRack(w, PX[2], 4, 8);
+  ballRack(w, PX[2], 2, 8);
   ballShelf(w, -1);
   ballShelf(w, 1);
   at(b, [PX[1] + 0.31, 0, RACK.z1 - 0.12, 0.35], () => {
@@ -1348,7 +1438,7 @@ export function back(w: World, S: Sheet) {
     w.phys.box(c, 6.24, W, 0.16, Y2, Y2 + 1.0, 0, { nocam: true } as any);
   }
   shoes(w, S);
-  shoeCounter(w, S);
+  shoeCounter(w, S, day);
   snacks(w, S);
   jukebox(w, S);
   doorway(w, S);
@@ -1357,3 +1447,52 @@ export function back(w: World, S: Sheet) {
   return g;
 }
 const FL_ = 2.75;
+/** Wednesday afternoon: two lanes get their oil, with a lambskin as wide as a door, and there is a sign for the one person who never looks */
+function oiling(w: World, S: Sheet) {
+  const b = w.b;
+  at(b, [LX[1] - 0.08, 0, -1.75, 0.12], () => {
+    b.use(fabric(), '#ece2c8');
+    b.box(0, 0.003, 0, 0.92, 0.055, 0.13, { r: 0.025 });
+    b.use(wood(), '#7a4a28');
+    b.box(0, 0.055, 0, 0.8, 0.022, 0.07, { r: 0.006 });
+    b.use(wood(), '#c8a06a');
+    b.bar(0, 0.075, 0, 0.12, 0.016, 1.75, 0.0125, 8);
+  });
+  at(b, [LX[0] + 0.1, 0, FOUL + 0.34, -0.1], () => {
+    for (const s of [1, -1]) {
+      b.push()
+        .t(0, 0, s * 0.11)
+        .rx(s * -0.24);
+      b.use(paint(), '#e8b83c');
+      b.box(0, 0, 0, 0.3, 0.5, 0.012, { r: 0.004 });
+      if (s > 0) S.pic(b, 'wet', 0, 0.28, 0.0065, 0.27, 0.3);
+      b.pop();
+    }
+  });
+  w.phys.box(LX[0] + 0.1, FOUL + 0.34, 0.32, 0.28, 0, 0.6, 0, { nocam: true } as any);
+  w.obj.wet = V(LX[0] + 0.1, 0.32, FOUL + 0.5);
+  /* somebody has homework */
+  at(b, [HW - 0.62, 0, -0.5, 0.5], () => {
+    b.use(fabric(), '#5a6a4a');
+    b.box(0, 0, 0, 0.3, 0.33, 0.15, { r: 0.05 });
+    b.box(0, 0.05, 0.085, 0.22, 0.16, 0.05, { r: 0.022 });
+    b.use(fabric(), '#3a4632');
+    b.tube(
+      [
+        [-0.1, 0.32, -0.05],
+        [-0.12, 0.42, -0.1],
+        [0.02, 0.36, -0.2],
+        [0.12, 0.05, -0.22],
+      ],
+      0.012,
+      5,
+    );
+    b.use(paint(), '#8a3a2c');
+    b.push().t(0.32, 0, 0.1).ry(0.5);
+    b.box(0, 0, 0, 0.19, 0.032, 0.25, { r: 0.004 });
+    b.use(paint(), '#efe6d0');
+    b.box(0.004, 0.004, 0, 0.19, 0.024, 0.242);
+    b.pop();
+  });
+  w.obj.bag = V(HW - 0.62, 0.25, -0.45);
+}

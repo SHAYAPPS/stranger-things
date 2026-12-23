@@ -155,11 +155,12 @@ export const railPath = (x: number) => [
 ];
 /** where no lamp of the hall reaches, but the light of the pins does */
 const bright = (c: string) => new THREE.Color(c).multiplyScalar(2.1);
-export function hall(w: World, S: Sheet, M: Mirror) {
+/** `pairs`: how much light lanes 1+2, 3+4 and 5+6 get */
+export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, number] = [1, 1, 1]) {
   const keep = w.b,
     b = (w.b = new Builder());
   // ---- the floor
-  const u = { uLane: { value: 1 }, uDeck: { value: 1 }, uWall: { value: 0 } },
+  const u = { uLane: { value: 1 }, uDeck: { value: 1 }, uWall: { value: 0 }, uPair: { value: new THREE.Vector3(...pairs) } },
     fl = oiled(M, u),
     ps: Parameters<typeof planks>[0] = [];
   for (const x of LX) {
@@ -271,18 +272,19 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   const g = b.build(w.scene);
   w.b = keep;
   /* what hides behind each step in the ceiling, and what lights the pins */
-  const tube = (y: number, zz: number, c: string, i: number, W = HW * 2 - 0.5, h = 0.05) => {
-    const m = glow(c, i),
-      q = new THREE.Mesh(new THREE.BoxGeometry(W, h, 0.05), m);
-    q.position.set(0, y, zz);
-    w.scene.add(q);
-    return { q, m, c: new THREE.Color(c), i };
-  };
+  const whole = pairs[0] > 0.5,
+    tube = (y: number, zz: number, c: string, i: number, W = HW * 2 - 0.5, h = 0.05) => {
+      const m = glow(c, i),
+        q = new THREE.Mesh(new THREE.BoxGeometry(whole ? W : 3.4, h, 0.05), m);
+      q.position.set(0, y, zz);
+      w.scene.add(q);
+      return { q, m, c: new THREE.Color(c), i };
+    };
   const over = SOFFITS.map((q) => tube(TOP - 0.16, q - 0.1, '#ffdca0', 2.6)),
     deck = tube(0.735, WALL.z - 0.06, '#fff0d0', 3.2, HW * 2 - 0.4, 0.03);
   /* light that lies on the ceiling behind each step, as if thrown by it: cheaper than eight lamps and always there */
   const wash = new THREE.Mesh(
-    washGeo(),
+    washGeo(whole ? HW : 2.1),
     new THREE.MeshBasicMaterial({
       color: '#ffcf8a',
       transparent: true,
@@ -319,24 +321,30 @@ export const railY = (z: number) => {
     }
   return P[P.length - 1].y;
 };
-function washGeo() {
+function washGeo(half: number) {
   const p: number[] = [],
     c: number[] = [],
-    ix: number[] = [];
+    ix: number[] = [],
+    all = half === HW,
+    X = all ? [-HW, HW] : [-half - 1.3, -half, half, half + 1.3],
+    B = all ? [1, 1] : [0, 1, 1, 0],
+    m = X.length;
   for (const z of SOFFITS) {
     const n = 7;
     for (let i = 0; i <= n; i++) {
       const t = i / n,
         k = Math.exp(-t * 3.4);
-      for (const x of [-HW, HW]) {
+      X.forEach((x, j) => {
         p.push(x, TOP - 0.004, z - 0.06 - t * 2.4);
-        c.push(k, k, k);
-      }
-      if (i) {
-        const b = p.length / 3 - 4;
-        ix.push(b, b + 2, b + 3, b, b + 3, b + 1);
-      }
+        c.push(k * B[j], k * B[j], k * B[j]);
+      });
+      if (i)
+        for (let j = 0; j < m - 1; j++) {
+          const b = p.length / 3 - 2 * m + j;
+          ix.push(b, b + m, b + m + 1, b, b + m + 1, b + 1);
+        }
     }
+    if (!all) continue;
     /* and what comes down on the walls */
     for (const s of [-1, 1]) {
       const b0 = p.length / 3;

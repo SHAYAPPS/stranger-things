@@ -25,6 +25,8 @@ export class Wall {
   plate: THREE.Mesh;
   /** how bright the projector is: 0..1 */
   on = 1;
+  /** what it shows */
+  what: 'scores' | 'names' | 'other' = 'scores';
   private lit = 0;
   /** how much of the sheet is letting light through: 0 an empty sheet, 1 thirty-six names. The room follows it */
   full = 0.42;
@@ -100,8 +102,11 @@ export class Wall {
           'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: `uniform float uL,uTime,uF;varying vec2 vU;varying vec3 vP;
          float n(vec3 p){return .5+.5*sin(p.x*2.1+sin(p.z*1.3+uTime*.21)*1.7+uTime*.13)*sin(p.y*4.7+p.z*.9-uTime*.17+sin(p.x*3.1));}
-         void main(){float x=vU.x*2.-1.;float e=1.-x*x;float d=vP.z<${PROJ.z.toFixed(2)}?${PROJ.z.toFixed(2)}-vP.z:0.;
+         void main(){float x=vU.x*2.-1.;float e=1.-x*x;e*=e;float d=vP.z<${PROJ.z.toFixed(2)}?${PROJ.z.toFixed(2)}-vP.z:0.;
           float a=e*(.5+.5*n(vP))*(.030+.055*uF)/(.55+d*.34)*smoothstep(0.,.5,d)*smoothstep(15.8,9.,d);
+          /* a sheet seen from its edge is a line, and seen down its length it is a stripe: neither is dust */
+          vec3 N=normalize(cross(dFdx(vP),dFdy(vP)));vec3 V_=normalize(vP-cameraPosition);
+          a*=smoothstep(.02,.42,abs(dot(N,V_)))*smoothstep(.995,.8,abs(dot(V_,normalize(vP-vec3(${PROJ.x.toFixed(2)},${(PROJ.y + 0.62).toFixed(2)},${(PROJ.z - 0.12).toFixed(2)})))));
           a*=smoothstep(.0,.9,length(vP-cameraPosition)-.2);gl_FragColor=vec4(vec3(1.,.87,.64)*a*uL,1.);}`,
       }),
     );
@@ -209,10 +214,11 @@ export class Wall {
   /** league night: who is playing whom, and how it is going */
   scores(you?: { name: string; row: string[] }) {
     this.clear();
+    this.what = 'scores';
     const r = rng(10),
       T = [
-        [TEAMS.night, ['Wally', 'Marcus', 'Ray', 'Arvo']],
-        [TEAMS.press, ['Della', 'Helmi', 'Lempi', 'Vera']],
+        [TEAMS.night, ['Marcus', 'Bev', 'Lyle', 'Stan']],
+        [TEAMS.press, ['Corinne', 'Rose', 'Nettie', 'Vera']],
       ] as const,
       W = CW / 2;
     T.forEach(([t, who], k) => {
@@ -238,7 +244,7 @@ export class Wall {
             : Array.from({ length: 7 - ((i * 3 + k) % 2) }, () => r.pick(['X', '9 /', '8 1', '7 2', '9 -', 'X', '6 /', '7 /']));
         row.slice(0, 10).forEach((q, j) => this.hand(q, nx + j * fw + 8, y - 2, 30, { col: q === 'X' ? '#ffcf7a' : WARM, max: fw - 12 }));
       });
-      this.hand(k ? '...she is hot tonight' : 'Wally: feet.', x0 + 8, y0 + 4 * rh + 44, 28, { col: '#a8c4d8', max: 560 });
+      this.hand(k ? '...she is hot tonight' : 'Stan: feet.', x0 + 8, y0 + 4 * rh + 44, 28, { col: '#a8c4d8', max: 560 });
     });
     this.full = 0.42;
   }
@@ -253,6 +259,7 @@ export class Wall {
   blank() {
     this.names = [];
     this.clear();
+    this.what = 'names';
     this.lines();
     this.full = 0;
     this.slide = 1;
@@ -286,6 +293,7 @@ export class Wall {
   /** show somebody else's sheet. `neg` if it is dark writing on a light ground */
   show(c: CanvasImageSource, o: { neg?: boolean; full?: number } = {}) {
     this.clear();
+    this.what = 'other';
     this.g.drawImage(c, 0, 0, CW, CH);
     this.neg.value = o.neg ? 1 : 0;
     if (o.full !== undefined) this.full = o.full;

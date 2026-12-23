@@ -129,8 +129,12 @@ export class Alley {
     this.b.on = false;
     this.b.home = -1;
     this.b.v.set(0, 0, 0);
-    this.b.p.set(this.rx - 0.02, RACK.y + 0.045, RACK.z0 + 0.2);
+    this.b.p.copy(this.nest);
     this.place();
+  }
+  /** its place in the dish: the two lanes that share one keep to their own sides */
+  private get nest() {
+    return T1.set(this.rx + (this.l % 2 ? 0.115 : -0.115), RACK.y + 0.045, RACK.z0 + (this.l % 2 ? 0.2 : 0.34));
   }
   /** where a hand would take it from */
   get at() {
@@ -322,12 +326,24 @@ export class Alley {
       );
     }
     if (z >= z1) {
-      this.rackT = -1;
-      this.home();
-      snd(b.p, (g, q) => {
-        S.osc(g, q, 170, 0.12, 0.6, { w: 'triangle', a: 0.002, to: 120 });
-        S.nz(g, q, 0.05, 0.4, { ty: 'bandpass', f: 1300, q: 2 });
-      });
+      /* over the top and down into the dish, where it knocks against the others */
+      if (this.rackT === 0) {
+        this.rackT = b.home;
+        snd(b.p, (g, q) => {
+          S.osc(g, q + 0.2, 170, 0.12, 0.6, { w: 'triangle', a: 0.002, to: 120 });
+          S.nz(g, q + 0.2, 0.05, 0.4, { ty: 'bandpass', f: 1300, q: 2 });
+        });
+      }
+      const k = clamp((b.home - this.rackT) / 0.3),
+        x = b.p.x,
+        zz = b.p.z;
+      b.p.lerp(this.nest, 1 - Math.exp(-(4 + 14 * k) * dt));
+      this.turn(b.p.x - x, b.p.z - zz);
+      this.place();
+      if (k >= 1) {
+        this.rackT = -1;
+        this.home();
+      }
       return;
     }
     const y = railY(z) + 0.0095 + Math.sqrt(R * R - 0.055 * 0.055);

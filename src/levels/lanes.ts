@@ -6,52 +6,78 @@ import { E } from '../core/engine';
 import { Builder } from '../gfx/builder';
 import { glow, mat } from '../gfx/materials';
 import { motes } from '../gfx/fx';
-import { clamp, damp, lerp, PI, V } from '../core/util';
+import { clamp, damp, lerp, PI, rng, V } from '../core/util';
+import { parkedCar } from '../kit/cars';
 import { letLightIn } from './whitlock/door';
 import { lampPost } from './whitlock/outside';
+import { Alley } from './lanes/bowl';
+import { Kyle } from './lanes/kyle';
 import { prints } from './lanes/prints';
 import { FOUL, LX, PIT, PX } from './lanes/oil';
 import { Mirror } from './lanes/reflect';
-import { hall, HW, Pins, TOP } from './lanes/hall';
+import { hall, HW, paint, Pins, TOP } from './lanes/hall';
 import { AISLE, back, BAR, DESK, DOOR, FOUR, ROWA, ROWB, STOOLS, Y1, Y2, ZB, ZW } from './lanes/back';
 import { PROJ, Wall } from './lanes/wall';
 export { TEAMS } from './lanes/prints';
-/** `league`: Saturday evening, everybody is here. `open`: any other evening. Two lanes lit, nobody waiting */
+/** `league`: Saturday evening, everybody is here. `open`: a weekday after school. Two lanes lit, two being oiled, and it is quiet enough to hear the seventh */
 export type LanesV = 'league' | 'open';
-const env = (v: LanesV): Env => ({
-  interior: true,
-  sky: {
-    top: '#0e1830',
-    mid: '#24304e',
-    low: v === 'league' ? '#7a5a5e' : '#3a3a56',
-    cloud: 0.5,
-    cloudCol: '#1a2238',
-    cloudLit: '#6a5060',
-    sun: [-0.4, -0.1, -0.9],
-    sunCol: '#000000',
-    sunSize: 0,
-    stars: 0.5,
-  } as any,
-  fog: { c: '#2a2430', d: 0.004, max: 0.6 },
-  hemi: { s: '#c8a88a', g: '#6a4a34', i: 0.62 },
-  env: 0.42,
-  rim: '#5a4638',
-  amb: 'house',
-  post: { exposure: 1.06, bloom: 0.5, sat: 1.05, shadow: '#7c7684', high: '#988a6c', vig: 0.42 },
-});
+const env = (v: LanesV): Env =>
+  v === 'league'
+    ? {
+        interior: true,
+        sky: {
+          top: '#0e1830',
+          mid: '#24304e',
+          low: '#7a5a5e',
+          cloud: 0.5,
+          cloudCol: '#1a2238',
+          cloudLit: '#6a5060',
+          sun: [-0.4, -0.1, -0.9],
+          sunCol: '#000000',
+          sunSize: 0,
+          stars: 0.5,
+        } as any,
+        fog: { c: '#2a2430', d: 0.004, max: 0.6 },
+        hemi: { s: '#e0c4a4', g: '#8a6a50', i: 0.98 },
+        env: 0.46,
+        rim: '#5a4638',
+        amb: 'house',
+        post: { exposure: 1.08, bloom: 0.48, sat: 1.02, shadow: '#7c7a84', high: '#94896e', vig: 0.38 },
+      }
+    : {
+        interior: true,
+        sky: {
+          top: '#6c90b4',
+          mid: '#b4c4cc',
+          low: '#ead8b2',
+          cloud: 0.6,
+          cloudCol: '#b0b8bc',
+          cloudLit: '#f6ead2',
+          sun: [-0.4, 0.4, 0.8],
+          sunCol: '#000000',
+          sunSize: 0,
+        } as any,
+        fog: { c: '#c4c0b0', d: 0.003, max: 0.6 },
+        hemi: { s: '#ccc4b0', g: '#8c7052', i: 0.9 },
+        env: 0.42,
+        rim: '#4a4640',
+        amb: 'house',
+        post: { exposure: 1.06, bloom: 0.42, sat: 1.0, shadow: '#7c8086', high: '#928a72', vig: 0.38 },
+      };
 /** where the lamps with the orange shades hang: over the seats, over the counter, over the rest. And how bright */
 const PENDANTS: [x: number, y: number, z: number, i: number, r: number][] = [
-  [PX[0], 2.62, 4.4, 8, 5.6],
-  [PX[1], 2.62, 4.4, 8, 5.6],
-  [PX[2], 2.62, 4.4, 8, 5.6],
-  [-4.3, 2.62, 8.75, 9, 5.4],
-  [-0.9, 2.62, 8.3, 8, 5.6],
-  [1.8, 2.62, 9.2, 7, 5.2],
-  [4.9, 2.5, 8.2, 9, 5.2],
+  [PX[0], 2.62, 4.4, 11, 6.4],
+  [PX[1], 2.62, 4.4, 11, 6.4],
+  [PX[2], 2.62, 4.4, 11, 6.4],
+  [-4.3, 2.62, 8.75, 12, 6],
+  [-0.9, 2.62, 8.3, 12, 6.4],
+  [1.8, 2.62, 9.2, 10, 6],
+  [4.9, 2.5, 8.2, 11, 6],
 ];
 export function lanes(v: LanesV = 'league'): World {
   const w = new World(0),
-    S = prints();
+    S = prints(),
+    day = v === 'open';
   w.name = 'lanes';
   w.env = env(v);
   w.phys.height = () => -0.3;
@@ -65,8 +91,8 @@ export function lanes(v: LanesV = 'league'): World {
       mips: true,
       hide: () => [H.floor, behind, ...extra, ...w.actors.map((a: any) => a.root).filter((r) => r.position.z > 2.4)],
     }),
-    H = hall(w, S, M),
-    behind = back(w, S),
+    H = hall(w, S, M, day ? [0.05, 1, 0.05] : [1, 1, 1]),
+    behind = back(w, S, day),
     extra: THREE.Object3D[] = [],
     pins = new Pins(w),
     wall = new Wall(w);
@@ -79,13 +105,16 @@ export function lanes(v: LanesV = 'league'): World {
   const shade = mat(null, { rough: 0.45, side: THREE.DoubleSide, emissive: '#ff8a34', ei: 0.9, key: 'lanes shade' }) as THREE.MeshStandardMaterial,
     bulbs = glow('#ffd49a', 3.2),
     base = bulbs.color.clone(),
+    /* on a weekday nobody sits there, and Dot pays the bill herself */
+    dark = (n: number) => day && n < 3,
+    dead = mat(null, { rough: 0.45, side: THREE.DoubleSide, key: 'lanes shade off' }),
     q = new Builder();
   q.cast = false;
-  for (const [x, y, z] of PENDANTS) {
+  PENDANTS.forEach(([x, y, z], n) => {
     q.use(mat(null, { rough: 0.45, key: 'iblack' }), '#2a1a12');
     q.bar(x, y + 0.2, z, x, TOP, z, 0.005, 5);
     q.cyl(x, y + 0.17, z, 0.045, 0.03, 0.06, 14);
-    q.use(shade, '#c8501e');
+    q.use(dark(n) ? dead : shade, '#c8501e');
     q.lathe(
       x,
       y,
@@ -99,21 +128,24 @@ export function lanes(v: LanesV = 'league'): World {
       ],
       24,
     );
-    q.use(bulbs);
+    if (dark(n)) q.use(mat(null, { rough: 0.45, key: 'iblack' }), '#e8e0d0');
+    else q.use(bulbs);
     q.sphere(x, y + 0.055, z, 0.045, 0.045, 0.045, 12, 8);
-  }
+  });
   const lampG = q.build(w.scene);
   extra.push(lampG);
-  const house = PENDANTS.map(([x, y, z, i, r], n) => w.light(x, y - 0.12, z, '#ffb878', i, r, { tag: 'house', pri: n < 3 ? 1.15 : 1 }));
-  house.push(w.light(0, 2.95, 0.7, '#ffcf98', 9, 7.5, { tag: 'house', pri: 1.1 }));
+  const house = PENDANTS.map(([x, y, z, i, r], n) =>
+    w.light(x, y - 0.12, z, '#ffc48c', dark(n) ? 0 : i, r, { tag: 'house', pri: dark(n) ? 0.2 : n < 3 ? 1.15 : 1 }),
+  );
+  house.push(w.light(0, 2.95, 0.7, '#ffd6a4', day ? 7 : 10, 8, { tag: 'house', pri: 1.1 }));
+  if (day) w.light(DOOR.x, Y2 + 1.35, ZW - 0.75, '#dbe6ee', 13, 7.5, { tag: 'day', pri: 1.3 });
   const hi = house.map((l) => l.i);
   /* what comes back from the wall, on to everybody who is looking at it */
   const front = [-3.3, 0, 3.3].map((x) => w.light(x, 2.1, -1.7, '#ffe4b6', 0, 10.5, { tag: 'wall', pri: 1.5 })),
     plate = w.light(PROJ.x - 0.05, PROJ.y + 0.32, PROJ.z - 0.02, '#ffdca4', 0, 2.6, { tag: 'wall', pri: 1.3 });
   let level = 1,
     want = 1,
-    pace = 1.6,
-    lane = v === 'league' ? 1 : 0.45;
+    pace = 1.6;
   w.ups.push((dt) => {
     level = damp(level, want, pace, dt);
     const g = wall.glow;
@@ -122,7 +154,7 @@ export function lanes(v: LanesV = 'league'): World {
     bulbs.color.copy(base).multiplyScalar(0.03 + 0.97 * level);
     for (const l of front) l.i = 15 * g * (1 - 0.45 * level);
     plate.i = 2.2 * wall.on;
-    H.lanes(lerp(0.06, 1, level) * lane);
+    H.lanes(lerp(0.06, 1, level));
     H.pinsLit(lerp(0.16, 1, level));
     H.u.uWall.value = g;
     if (E.world === w) E.pool.hemi.intensity = w.env.hemi.i * lerp(0.3 + 0.3 * g, 1, level);
@@ -135,7 +167,7 @@ export function lanes(v: LanesV = 'league'): World {
   };
   w.obj.houseAt = () => want;
   // ---- outside
-  outside(w, extra);
+  outside(w, extra, day);
   // ---- marks: x, z, which way, and how high the floor is there
   const m = (n: string, x: number, z: number, a: number, y = 0) => w.mark(n, x, z, a, y);
   /* four seats on every bench, front row first, from her right to her left */
@@ -180,46 +212,76 @@ export function lanes(v: LanesV = 'league'): World {
   m('thermos', BAR.x - 0.62, 7.2, PI / 2, Y2);
   m('coats', 4.2, ZW - 0.85, 0, Y2);
   m('gate', HW - 0.45, -0.35, PI);
-  m('kyle', 0, PIT - 0.55, 0, 0);
-  m('kyleout', HW - 0.4, -1.6, 0, 0.03);
+  /* all of him: behind his gate, on the narrow boards along the wall */
+  m('kyle', HW - 0.3, -1.5, -0.2, 0.026);
+  m('pit', 0, PIT - 0.55, 0, 0);
   w.zone('lanes', [-HW, -16, HW, ZW], { y0: -1, y1: 5, interior: true });
+  /* people from town are sent here by the full name of the place */
+  for (const k of Object.keys(w.marks)) w.marks['lanes.' + k] = w.marks[k];
   w.obj.cam = CAM;
   w.build();
   letLightIn(w);
+  // ---- the boy behind the pins, and a game on any lane that wants one
+  const kyle = new Kyle(w),
+    alleys: Alley[] = [];
+  w.obj.kyle = kyle;
+  /** lane 1 to 6, ready to be played on */
+  w.obj.alley = (n: number) => (alleys[n - 1] ??= new Alley(w, pins, kyle, n - 1));
+  if (day) {
+    for (let l = 0; l < 6; l++) pins.rack(l);
+    wall.on = 0;
+  }
   const dust = motes(140, [10, 2.2, 12], { c: '#ffe0b0', size: 0.012, vel: [0.01, 0.006, 0], swirl: 0.03, add: true, op: 0.4 } as any);
   dust.position.set(0, 1.9, -3);
   w.scene.add(dust);
   extra.push(dust);
   return w;
 }
-/** a street at the end of a Saturday: wet road, one honest lamp, a wall with two windows in it */
-function outside(w: World, hide: THREE.Object3D[]) {
+/** the street: at the end of a Saturday it is wet and has one honest lamp; in the afternoon there is a truck, and somebody's leaves */
+function outside(w: World, hide: THREE.Object3D[], day: boolean) {
   const keep = w.b,
     b = (w.b = new Builder()),
     GY = Y2 - 0.12;
   b.cast = false;
-  b.use(mat('concrete'), '#7a7470');
+  b.use(mat('concrete'), day ? '#d4cab4' : '#7a7470');
   b.quad([-9, GY, ZW + 2.4], [12, GY, ZW + 2.4], [12, GY, ZW + 0.08], [-9, GY, ZW + 0.08]);
   b.box(1.5, GY - 0.12, ZW + 2.45, 21, 0.125, 0.14);
-  b.use(mat('asphalt', { rough: 0.5, env: 1.4, key: 'lanes road' }), '#4a4a52');
+  b.use(mat('asphalt', { rough: day ? 1 : 0.5, env: day ? 0.8 : 1.4, key: 'lanes road ' + day }), day ? '#a8a294' : '#4a4a52');
   b.quad([-9, GY - 0.12, ZW + 10], [12, GY - 0.12, ZW + 10], [12, GY - 0.12, ZW + 2.5], [-9, GY - 0.12, ZW + 2.5]);
-  b.use(mat('brick'), '#6a4a42');
-  b.box(1.5, GY, ZW + 13, 21, 6, 4);
-  const lit = glow('#ffb868', 0.9);
-  b.use(mat(null, { rough: 0.55, key: 'ipaint' }), '#8a8070');
+  b.use(mat('brick'), day ? '#d08a70' : '#6a4a42');
+  b.box(1.5, GY, ZW + 13, 21, day ? 4.4 : 6, 4);
+  b.use(paint(), day ? '#efe4c8' : '#8a8070');
   for (const x of [-3, 0.6, 4.4, 7.6]) b.box(x, 1.2, ZW + 10.96, 1.3, 1.7, 0.08);
-  b.use(mat(null, { rough: 0.1, env: 2 }), '#0e141a');
-  for (const x of [-3, 7.6]) b.box(x, 1.3, ZW + 10.94, 1.1, 1.5, 0.08);
-  b.use(lit);
-  for (const x of [0.6, 4.4]) b.box(x, 1.3, ZW + 10.94, 1.1, 1.5, 0.08);
+  b.use(mat(null, { rough: 0.1, env: 2 }), day ? '#2a363c' : '#0e141a');
+  for (const x of day ? [-3, 0.6, 4.4, 7.6] : [-3, 7.6]) b.box(x, 1.3, ZW + 10.94, 1.1, 1.5, 0.08);
+  if (!day) {
+    b.use(glow('#ffb868', 0.9));
+    for (const x of [0.6, 4.4]) b.box(x, 1.3, ZW + 10.94, 1.1, 1.5, 0.08);
+  } else {
+    parkedCar(b, 'pickup', '#7a9a8a', 2.7, GY - 0.11, ZW + 4.0, PI / 2);
+    const r = rng(31);
+    for (let i = 0; i < 46; i++) {
+      b.use(paint(), r.pick(['#d8902c', '#c8641e', '#e8b84a', '#a84a1c']));
+      b.push()
+        .t(r.r(-3, 6), GY + 0.006, ZW + 0.3 + r() * r() * 2.2)
+        .ry(r() * 6)
+        .rx(r.r(-0.3, 0.3));
+      b.box(0, 0, 0, 0.09, 0.003, 0.07);
+      b.pop();
+    }
+  }
   const g = b.build(w.scene);
   w.b = keep;
   hide.push(g);
   const h = w.phys.height;
   w.phys.height = () => GY;
-  const lamp = lampPost(w, -0.6, ZW + 2.2, PI, { y: GY, i: 46, tag: 'street', moths: true }),
+  const lamp = lampPost(w, -0.6, ZW + 2.2, PI, { y: GY, i: 46, tag: 'street', moths: !day }),
     extra = lampPost(w, 4.6, ZW + 8.8, 0, { y: GY, i: 40, tag: 'extra', moths: false, col: '#ffc88c' });
   w.phys.height = h;
+  if (day) {
+    lamp.l.on = false;
+    for (const p of [lamp.l.halo, lamp.l.cone, lamp.l.decal]) if (p) p.visible = false;
+  }
   extra.show(false);
   w.obj.street = lamp;
   /** one that nobody put there. Hidden until a scene wants it; it can be seen through the door */

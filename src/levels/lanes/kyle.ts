@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { damp, lerp, PI, V } from '../../core/util';
 import type { World } from '../../core/world';
+import { E } from '../../core/engine';
 import { paint } from './hall';
 import { PIT } from './oil';
 /** `sit`: on the plank, legs swinging. `up`: a ball is coming. `down`: standing in the pit, at work */
@@ -17,6 +18,17 @@ export class Kyle {
   hand: THREE.Vector3 | null = null;
   /** the lane he is busy with: there are six, and one of him */
   who: unknown = null;
+  /** a ball is coming: if all of him was standing about at the gate, he goes to the back now */
+  work() {
+    const a = this.whole();
+    if (!a) return;
+    a.root.visible = false;
+    E.world?.unuse('talk kyle');
+  }
+  /** Kyle with a face, if somebody has asked for him. As long as he is out here his legs are not back there */
+  private whole() {
+    return this.w.actors.find((a: any) => a.id === 'kyle' && a.root?.visible) as any;
+  }
   /** back on the plank, over the middle, where he can see who is coming in */
   rest() {
     this.who = this.hand = null;
@@ -31,7 +43,7 @@ export class Kyle {
   private sh = -1.5;
   private t = 0;
   private a = V(0, 1.2, PIT - 0.3);
-  constructor(w: World) {
+  constructor(private w: World) {
     const part = (f: (b: Builder) => void) => {
       const b = new Builder();
       b.cast = false;
@@ -47,7 +59,7 @@ export class Kyle {
       hip.position.x = s * 0.1;
       hip.add(
         part((b) => {
-          b.col('#3a4a66');
+          b.col('#6a83a8');
           b.tube(
             [
               [0, 0, 0],
@@ -62,7 +74,7 @@ export class Kyle {
       knee.position.y = -0.42;
       knee.add(
         part((b) => {
-          b.col('#3a4a66');
+          b.col('#6a83a8');
           b.tube(
             [
               [0, 0.01, 0],
@@ -73,7 +85,7 @@ export class Kyle {
             10,
           );
           /* turned up twice. His mother buys them to grow into */
-          b.col('#8a98b0');
+          b.col('#a8bace');
           b.lathe(
             0,
             -0.335,
@@ -93,12 +105,12 @@ export class Kyle {
           b.col(c1);
           b.cyl(0, -0.365, 0, 0.041, 0.0415, 0.016, 10);
           b.cyl(0, -0.395, 0, 0.04, 0.0405, 0.014, 10);
-          /* sneakers, written on in Study Hall */
-          b.col('#d8cdb4');
+          /* the house's own shoes. He has not paid for a pair since he was fifteen */
+          b.col('#8a2f3a');
           b.box(0, -0.475, 0.055, 0.088, 0.07, 0.25, { r: 0.03 });
-          b.col('#f2ead8');
+          b.col('#e0a83a');
           b.box(0, -0.488, 0.057, 0.094, 0.026, 0.262, { r: 0.01 });
-          b.col('#2a3c66');
+          b.col('#e0a83a');
           for (const [y, z] of [
             [-0.45, 0.1],
             [-0.435, 0.0],
@@ -114,8 +126,8 @@ export class Kyle {
     }
     this.arm.add(
       part((b) => {
-        /* flannel to the elbow, and a hand that has been hit by a pin before */
-        b.col('#8a3a2c');
+        /* a sleeve pushed up, and a hand that has been hit by a pin before */
+        b.col('#5a6a3c');
         b.tube(
           [
             [0, 0, 0.16],
@@ -125,8 +137,8 @@ export class Kyle {
           (k: number) => lerp(0.036, 0.052, k),
           9,
         );
-        b.col('#3a4a3a');
-        for (const z of [0.22, 0.32, 0.42]) {
+        b.col('#4c5a32');
+        for (const z of [0.18, 0.2, 0.42]) {
           b.push()
             .t(0, 0, z)
             .rx(PI / 2);
@@ -163,7 +175,6 @@ export class Kyle {
           6,
         );
         b.col('#f0e6cc');
-        b.cyl(-0.008, -0.0005, 0.0, 0.0001, 0.0001, 0.0001, 3);
         b.box(-0.008, -0.004, -0.012, 0.018, 0.009, 0.014, { r: 0.002 });
       }),
     );
@@ -174,6 +185,7 @@ export class Kyle {
       const d = this.to - this.x,
         v = Math.sign(d) * Math.min(Math.abs(d), dt * 2.4);
       this.x += v;
+      this.g.visible = !this.whole();
       this.pose(dt, dt > 0 ? v / dt : 0);
     });
   }
