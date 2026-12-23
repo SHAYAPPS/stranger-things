@@ -24,7 +24,7 @@ export function walls({ w }: Ctx) {
     brd = mat('board', { bump: 0.35 }),
     out = { out: sid, oc: SIDE };
   // ---- floors downstairs: each room has its own, so that you know where you are without looking up
-  N.floor(w, -5, -0.2, -0.9, 4.2, 0, mat('carpet'), '#a8845c');
+  N.floor(w, -5, -0.2, -0.9, 4.2, 0, mat('carpet', { bump: 0.45 }), '#a8845c');
   N.floor(w, -5, -4.2, -0.9, -0.2, 0, mat('lino'), '#d8c8a0');
   N.floor(w, -0.9, -4.2, 1.9, 4.2, 0, mat('parquet'), '#d8b890');
   N.floor(w, 1.9, 0.4, 5, 4.2, 0, mat('parquet'), '#c8a880');
@@ -80,7 +80,7 @@ export function walls({ w }: Ctx) {
       b.box(1.45, y - 0.035, z, 0.88, 0.035, Math.abs(z1 - z0) / n + 0.03);
       b.use(pt(), TRIM);
       b.box(1.45, y - U / n, z + 0.15, 0.88, U / n - 0.03, 0.02);
-      b.use(mat('carpet'), '#8a4a34');
+      b.use(mat('carpet', { bump: 0.45 }), '#8a4a34');
       b.box(1.45, y, z, 0.5, 0.012, Math.abs(z1 - z0) / n + 0.02);
       if (i < 11) {
         b.use(pt(), TRIM);

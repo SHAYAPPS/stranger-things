@@ -176,7 +176,7 @@ export const ironing = (w: World, p: P, o: { col?: string; iron?: boolean; H?: n
             const q = Math.sin(v * PI) ** 0.6 * 0.055;
             return [0.0, v * 0.21, (u - 0.5) * 2 * q];
           },
-          { flip: true },
+          { flip: false },
         );
         b.use(gloss(), '#3f6a72');
         b.surf(
@@ -187,7 +187,7 @@ export const ironing = (w: World, p: P, o: { col?: string; iron?: boolean; H?: n
               a = u * PI;
             return [0.004 + Math.sin(a) * 0.052 * Math.sin(v * PI) ** 0.5, v * 0.21, -Math.cos(a) * q];
           },
-          { flip: false },
+          { flip: true },
         );
         b.use(blk(), '#1c1a18');
         b.tube(
@@ -442,6 +442,17 @@ export const bucket = (b: B, x: number, y: number, z: number, yaw = 0, ladle = t
         return [Math.sin(a) * r, v * 0.21, Math.cos(a) * r];
       },
       { closed: true, shade: (u) => (Math.round(u * 18) % 2 ? 0.8 : 1) },
+    );
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.125, 0.21],
+        [0.116, 0.21],
+        [0.112, 0.165],
+      ],
+      18,
     );
     b.use(ch(), '#8a7a5a');
     for (const [q, r] of [

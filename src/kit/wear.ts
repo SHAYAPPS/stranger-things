@@ -173,8 +173,10 @@ export const boots = (b: B, x: number, y: number, z: number, yaw = 0, o: ShoeO =
         },
         { closed: true },
       );
+      /* what you look into: a dark lining a little below the edge */
       b.use(blk(), K === 'slipper' ? '#6a5a4a' : '#16130f');
-      b.cyl(0, top + 0.02 * s, -0.045 * s, 0.036 * s, 0.036 * s, 0.004, 9);
+      const r = (K === 'rubber' ? 0.05 : 0.041) * s;
+      b.cyl(0, top + 0.03 * s - 0.009, -0.045 * s, r * 1.02, r * 1.02, 0.004, 10);
       if (K !== 'rubber' && K !== 'slipper') {
         b.use(pt(), K === 'sneaker' || o.c === '#f2efe6' ? '#d8d4c8' : '#2a1c10');
         for (let i = 0; i < 3; i++) b.box(0, (0.075 - i * 0.012) * s, (0.02 + i * 0.026) * s, 0.052 * s, 0.006, 0.006);
@@ -362,17 +364,14 @@ export const basket = (b: B, x: number, y: number, z: number, yaw = 0, o: { W?: 
   put(b, x, y, z, yaw, () => {
     const W = o.W ?? 0.46;
     b.use(mat('kraft'), '#c8a060');
-    b.surf(
-      18,
-      5,
-      (u, v) => {
-        const a = u * TAU,
-          r = lerp(0.8, 1, v) * (1 + 0.012 * (Math.round(v * 5) % 2)),
-          q = Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
-        return [((Math.sin(a) * W) / 2) * r * (0.9 + 0.1 / q), v * 0.26, ((Math.cos(a) * W * 0.66) / 2) * r * (0.9 + 0.1 / q)];
-      },
-      { closed: true, shade: (u, v) => (Math.round(v * 5 + u * 18) % 2 ? 0.78 : 1) },
-    );
+    const side = (k: number, y0: number) => (u: number, v: number) => {
+      const a = u * TAU,
+        r = k * lerp(0.8, 1, v) * (1 + 0.012 * (Math.round(v * 5) % 2)),
+        q = Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+      return [((Math.sin(a) * W) / 2) * r * (0.9 + 0.1 / q), y0 + v * (0.26 - y0), ((Math.cos(a) * W * 0.66) / 2) * r * (0.9 + 0.1 / q)];
+    };
+    b.surf(18, 5, side(1, 0), { closed: true, shade: (u, v) => (Math.round(v * 5 + u * 18) % 2 ? 0.78 : 1) });
+    b.surf(18, 1, side(0.97, 0.1), { closed: true, flip: true, shade: (u) => (Math.round(u * 18) % 2 ? 0.5 : 0.62) });
     b.use(blk(), '#5a4226');
     b.box(0, 0.004, 0, W * 0.72, 0.004, W * 0.46);
     (o.full || []).forEach((c, i) => {

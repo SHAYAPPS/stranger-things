@@ -3,13 +3,15 @@
 //   ?try=hideout                                    something with a lamp comes through the living room. Shut a door, get out of sight
 //   ?try=piano&v=sat                                the eight keys, on Saturday with the middle that Wren wrote in
 //   ?try=plates                                     the table is laid until the plates run out
-//   ?try=touch&v=tue&who=june                       for tests: `__touch.ids`, `await __touch.go(id)` stands in front of one thing after the other
+//   ?try=touch&v=tue&who=june                       for tests, all days in one page: `await __touch.open('sat', 'ray', 'june,toby')`, `.ids`, `.stand(id)`, `.go(id)`,
+//                                                   `.view([x,y,z], [x,y,z], fov)` for a still, `.play()` gives the camera back
 //   ?try=kitroom                                    every piece of the kit in one room
-import type { Dir } from '../story/director';
+import { Dir } from '../story/director';
 import { house, houseLife, playPiano, type HouseV } from '../levels/house';
 import type { Plates } from '../levels/house/table';
 import { roomAt } from '../levels/house/plan';
 import { E } from '../core/engine';
+import type { World } from '../core/world';
 import { V } from '../core/util';
 import { ui } from '../ui/ui';
 const q = new URLSearchParams(location.search);
@@ -19,14 +21,14 @@ function place(s: Dir, d: string): any {
   const t = q.get('at') || d;
   return t.includes(',') ? t.split(',').map(Number) : t;
 }
-async function enter(s: Dir, v: HouseV, at: string) {
+async function enter(s: Dir, v: HouseV, d: string, id = q.get('who') || 'june', others = q.get('with') || '') {
   const w = await s.level(() => house(v)),
-    a = place(s, at),
+    a = place(s, d),
     p = typeof a === 'string' ? a : ([a[0], a[1]] as [number, number]),
-    who = s.actor(q.get('who') || 'june', p, typeof a === 'string' ? undefined : (a[2] ?? 0));
+    who = s.actor(id, p, typeof a === 'string' ? undefined : (a[2] ?? 0));
   if (typeof a !== 'string' && a[3]) who.put(a[0], w.obj.U, a[1], a[2]);
   s.play(who);
-  (q.get('with') || '').split(',').forEach((id, i) => id && s.actor(id, ['chairA', 'hall', 'living', 'chairC'][i % 4]));
+  others.split(',').forEach((o, i) => o && s.actor(o, ['chairA', 'hall', 'living', 'chairC'][i % 4]));
   return w;
 }
 async function live(s: Dir) {
@@ -75,51 +77,80 @@ async function plates(s: Dir) {
   await s.wait(1);
 }
 async function touch(s: Dir) {
-  const w = await enter(s, day(), 'hall');
-  houseLife(s);
-  await s.fadeIn(0);
+  let d = new Dir(),
+    w: World,
+    over = false;
   const all = () => w.inter.filter((i) => i.id.startsWith('side ')),
-    busy = () => (s as any).cine > 0 || (s as any).modal > 0;
-  let over = false;
-  (window as any).__touch = {
-    get ids() {
-      return all().map((i) => [i.id.slice(5), i.label, i.p.x, i.p.y, i.p.z, i.r]);
-    },
-    /** stand in front of it, as near as the furniture allows. Gives back whether the prompt would come up there */
-    stand(id: string) {
-      const i = all().find((k) => k.id === 'side ' + id);
-      if (!i) return null;
-      const f = i.p.y > w.obj.U ? w.obj.U : 0;
-      let best = 9,
-        at = V();
-      for (let r = 0.15; r < i.r; r += 0.1)
-        for (let a = 0; a < 6.28; a += 0.3) {
-          const x = i.p.x + Math.sin(a) * r,
-            z = i.p.z + Math.cos(a) * r,
-            y = w.phys.ground(x, z, f + 1),
-            u = V(x, y, z);
-          if (Math.abs(y - f) > (id === 'stairs' ? 9 : 0.3)) continue;
-          w.phys.resolve(u, 0.24, 1.4);
-          if (id !== 'stairs' && roomAt(u.x, f, u.z) !== roomAt(i.p.x, f, i.p.z)) continue;
-          const m = Math.hypot(u.x - x, u.z - z) + r * 0.1;
-          if (m < best) ((best = m), (at = u));
-        }
-      if (best > 8) return false;
-      E.player.a!.put(at.x, at.y, at.z, Math.atan2(i.p.x - at.x, i.p.z - at.z));
-      E.player.pos.copy(at);
-      E.player.cy = Math.atan2(i.p.x - at.x, i.p.z - at.z);
-      return [at.x, at.y, at.z, best];
-    },
-    go(id: string) {
-      all()
-        .find((k) => k.id === 'side ' + id)
-        ?.cb();
-    },
-    near: () => (s as any).near?.id || '',
-    busy,
-    end: () => (over = true),
-  };
+    T = {
+      /** another day, another person, in the same page. Gives back how long the house took to build and to set up, in milliseconds */
+      async open(v: HouseV, id = 'june', others = '') {
+        d.end();
+        d = new Dir();
+        const t0 = performance.now();
+        w = await enter(d, v, 'hall', id, others);
+        const ms = Math.round(performance.now() - t0);
+        houseLife(d);
+        ui.fade(0, 0);
+        return ms;
+      },
+      get dir() {
+        return d;
+      },
+      get ids() {
+        return all().map((i) => [i.id.slice(5), i.label, i.p.x, i.p.y, i.p.z, i.r]);
+      },
+      /** stand in front of it, as near as the furniture allows. Gives back where, or null when it is not there, false when nobody can get near */
+      stand(id: string) {
+        const i = all().find((k) => k.id === 'side ' + id);
+        if (!i) return null;
+        const f = i.p.y > w.obj.U ? w.obj.U : 0;
+        let best = 9,
+          at = V();
+        for (let r = 0.15; r < i.r; r += 0.1)
+          for (let a = 0; a < 6.28; a += 0.3) {
+            const x = i.p.x + Math.sin(a) * r,
+              z = i.p.z + Math.cos(a) * r,
+              y = w.phys.ground(x, z, f + 1),
+              u = V(x, y, z);
+            if (Math.abs(y - f) > (id === 'stairs' ? 9 : 0.3)) continue;
+            w.phys.resolve(u, 0.24, 1.4);
+            if (id !== 'stairs' && roomAt(u.x, f, u.z) !== roomAt(i.p.x, f, i.p.z)) continue;
+            const m = Math.hypot(u.x - x, u.z - z) + r * 0.1;
+            if (m < best) ((best = m), (at = u));
+          }
+        if (best > 8) return false;
+        T.put(at.x, at.z, Math.atan2(i.p.x - at.x, i.p.z - at.z), at.y);
+        return [at.x, at.y, at.z, best];
+      },
+      put(x: number, z: number, yaw: number, y = 0) {
+        E.player.a!.put(x, y, z, yaw);
+        E.player.pos.set(x, y, z);
+        E.player.yaw = E.player.cy = yaw;
+      },
+      go(id: string) {
+        all()
+          .find((k) => k.id === 'side ' + id)
+          ?.cb();
+      },
+      near: () => d.near?.id || '',
+      busy: () => (d as any).cine > 0 || (d as any).modal > 0,
+      /** a still, from anywhere */
+      view(from: number[], look: number[], fov = 58) {
+        E.cine = true;
+        E.move({ from: from as any, look: look as any, fov, dur: 9999, hand: 0, dof: 0, range: 6 });
+        for (let i = 0; i < 12; i++) E.step(1 / 30);
+        for (let i = 0; i < 24; i++) E.pool.update(w, E.cam.position, E.aim, 0.05, E.t);
+      },
+      play() {
+        E.cine = false;
+        E.shot = null;
+      },
+      end: () => (over = true),
+    };
+  (window as any).__touch = T;
+  await T.open(day(), q.get('who') || 'june', q.get('with') || '');
   await s.until(() => over || s.fast);
+  d.end();
 }
 async function kitroom(s: Dir) {
   await s.level(() => house('kit'));

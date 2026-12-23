@@ -158,7 +158,7 @@ export function washroom(c: Ctx) {
     }
   });
   // a mat, and scales that everybody pretends not to see
-  b.use(mat('carpet'), '#7a9a98');
+  b.use(mat('carpet', { bump: 0.45 }), '#7a9a98');
   b.box(4.05, 0.001, -3.02, 0.44, 0.016, 0.72, { r: 0.006 });
   small(b, () => {
     b.use(gloss(), '#c9d8d4');

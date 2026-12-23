@@ -239,17 +239,18 @@ export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string
     b.use(mat(null, { map: t, rough: 1, key: 'rug' + t.uuid, decal: true }));
     b.cast = false;
     if (round === true) {
-      b.push().t(0, 0.012, 0);
-      const n = 36;
-      b.surf(n, 1, (u, v) => [(Math.sin(u * TAU) * v * W) / 2, 0, (Math.cos(u * TAU) * v * W) / 2]);
-      b.pop();
-      b.quad(
-        [-W * 0.354, 0.013, W * 0.354],
-        [W * 0.354, 0.013, W * 0.354],
-        [W * 0.354, 0.013, -W * 0.354],
-        [-W * 0.354, 0.013, -W * 0.354],
-        [0.146, 0.146, 0.854, 0.146, 0.854, 0.854, 0.146, 0.854],
-      );
+      /* a disc with the target painted on it, not only the square that fits inside */
+      const p = (i: number) => [(Math.sin((i / 18) * PI) * W) / 2, 0.012, (Math.cos((i / 18) * PI) * W) / 2];
+      for (let i = 0; i < 36; i += 2) {
+        const q = [[0, 0.012, 0], p(i), p(i + 1), p(i + 2)];
+        b.quad(
+          q[0],
+          q[1],
+          q[2],
+          q[3],
+          q.flatMap(([x, , z]) => [0.5 + x / W, 0.5 - z / W]),
+        );
+      }
     } else {
       b.quad([-W / 2, 0.012, D / 2], [W / 2, 0.012, D / 2], [W / 2, 0.012, -D / 2], [-W / 2, 0.012, -D / 2], [0, 0, 1, 0, 1, 1, 0, 1]);
     }
@@ -915,12 +916,12 @@ export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d
     y,
     z,
     [
-      [0.001, 0.006],
-      [0.075, 0.007],
-      [0.12, 0.022],
-      [0.124, 0.024],
-      [0.07, 0.001],
       [0.001, 0],
+      [0.07, 0.001],
+      [0.124, 0.024],
+      [0.12, 0.022],
+      [0.075, 0.007],
+      [0.001, 0.006],
     ],
     22,
   );
@@ -930,8 +931,8 @@ export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d
     y + 0.0005,
     z,
     [
-      [0.105, 0.0165],
       [0.112, 0.0195],
+      [0.105, 0.0165],
     ],
     22,
   );

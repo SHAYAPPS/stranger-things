@@ -183,12 +183,12 @@ const INLAYS: [string, string, string][] = [
 const SOUNDS: [number, number, string, string, number][] = [
   [0.09, 0.2, '#c8402c', 'it hums. listen!', 1],
   [0.29, 0.2, '#3f7f86', 'halyard, windy', 1],
-  [0.47, 0.34, '#e8b84a', 'pie case, B flat', 1],
+  [0.42, 0.34, '#e8b84a', 'pie case, B flat', 1],
   [0.66, 0.17, '#c8402c', 'speaker 31', 1],
   [0.86, 0.32, '#3f7f86', 'gravel, truck, gone', -1],
-  [0.285, 0.555, '#d9682b', 'HOME (stairs, no. 9)', 1],
-  [0.17, 0.545, '#e8b84a', 'two doors, no talking', 1],
-  [0.51, 0.56, '#3f7f86', "Mr. Koski's gate", 1],
+  [0.28, 0.503, '#d9682b', 'HOME, stair no. 9', 1],
+  [0.1, 0.452, '#e8b84a', 'two doors, no talking', 1],
+  [0.53, 0.503, '#3f7f86', "Mr. Koski's gate", 1],
   [0.52, 0.76, '#c8402c', 'under the pier', 1],
   [0.24, 0.8, '#e8b84a', 'loon. 5:10. worth it', 1],
   [0.78, 0.76, '#d9682b', 'ice, thinking', 1],
@@ -196,10 +196,19 @@ const SOUNDS: [number, number, string, string, number][] = [
 function shoreMap(g: G, w: number, h: number) {
   ground(g, w, h, '#ecdfc0', { seed: 9, folds: 2 });
   /* the lake, in the side of a pencil */
-  crayon(g, 0, h * 0.64, w, h * 0.36, 'rgba(70,120,140,.42)', { a: 0.05, lw: 9, n: 52 });
   const shore = [0, 0.655, 0.1, 0.63, 0.22, 0.65, 0.35, 0.637, 0.5, 0.655, 0.62, 0.64, 0.75, 0.665, 0.88, 0.64, 1, 0.65],
     P: number[][] = [];
   for (let i = 0; i < shore.length; i += 2) P.push([shore[i] * w, shore[i + 1] * h]);
+  crayon(g, 0, h * 0.62, w, h * 0.38, 'rgba(70,120,140,.42)', {
+    a: 0.05,
+    lw: 9,
+    n: 60,
+    clip: (q) => {
+      q.moveTo(0, h);
+      for (const [x, y] of P) q.lineTo(x, y);
+      q.lineTo(w, h);
+    },
+  });
   stroke(g, P, 3, '#2f5a6a', { smooth: true, wob: 2 });
   const road = (p: number[][], k = 5) => {
     const q = p.map(([a, b]) => [a * w, b * h]);
@@ -236,8 +245,8 @@ function shoreMap(g: G, w: number, h: number) {
     [0.56, 0.392],
     [0.565, 0.59],
   ]);
-  hand(g, 'Shoreline Road', w * 0.7, h * 0.578, 11, { k: 'marker', col: '#4a3a2c' });
-  hand(g, 'Main Street', w * 0.34, h * 0.372, 11, { k: 'marker', col: '#4a3a2c' });
+  hand(g, 'Shoreline Road', w * 0.31, h * 0.627, 10.5, { k: 'marker', col: '#4a3a2c' });
+  hand(g, 'Main Street', w * 0.66, h * 0.432, 11, { k: 'marker', col: '#4a3a2c' });
   hand(g, 'Old 9', w * 0.912, h * 0.13, 11, { k: 'marker', col: '#4a3a2c' });
   /* houses along the road: ours is coloured in */
   for (let i = 0; i < 10; i++) {

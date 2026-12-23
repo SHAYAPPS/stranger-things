@@ -310,14 +310,38 @@ export function crayon(
   g.rotate(o.a ?? 0.7);
   g.strokeStyle = col;
   g.lineCap = 'round';
-  const L = Math.hypot(w, h) / 2;
+  const L = Math.hypot(w, h) / 2,
+    a = o.a ?? 0.7,
+    c = Math.cos(a),
+    z = Math.sin(a);
   for (let i = 0; i <= n; i++) {
-    const q = -L + (2 * L * i) / n;
-    g.lineWidth = (o.lw ?? 4) * r.r(0.7, 1.25);
+    const q = -L + (2 * L * i) / n,
+      lw = (o.lw ?? 4) * r.r(0.7, 1.25);
+    /* without a shape to stay in, a stroke begins and ends about where the rectangle does */
+    let s0 = -L,
+      s1 = L;
+    if (!o.clip)
+      for (const [d, m, e] of [
+        [c, -q * z, w / 2],
+        [z, q * c, h / 2],
+      ]) {
+        if (Math.abs(d) < 1e-4) {
+          if (Math.abs(m) > e) s1 = s0 - 1;
+          continue;
+        }
+        const a0 = (-e - m) / d,
+          a1 = (e - m) / d;
+        s0 = Math.max(s0, Math.min(a0, a1));
+        s1 = Math.min(s1, Math.max(a0, a1));
+      }
+    const j = [r.r(-0.3, 0.9), r.r(-0.9, 0.3), r.r(-3, 3), r.r(-3, 3), r.r(-3, 3)];
+    g.lineWidth = lw;
     g.globalAlpha = r.r(0.55, 0.95);
+    if (s1 <= s0) continue;
+    if (!o.clip) ((s0 += j[0] * lw), (s1 += j[1] * lw));
     g.beginPath();
-    g.moveTo(-L, q + r.r(-3, 3));
-    g.quadraticCurveTo(0, q + r.r(-3, 3), L, q + r.r(-3, 3));
+    g.moveTo(s0, q + j[2]);
+    g.quadraticCurveTo((s0 + s1) / 2, q + j[3], s1, q + j[4]);
     g.stroke();
   }
   g.restore();

@@ -22,7 +22,14 @@ export function kids(c: Ctx) {
   N.bed(w, [-4.4, y, 2.95, PI], { c: '#3f6a72', c2: '#d8c8a8', under: true, slept: d.light === 'night' });
   N.table(w, [-1.35, y, 3.0, -PI / 2], 1.2, 0.6, 0.74, '#9a6a3e');
   N.chair(w, [-1.95, y, 3.0, PI / 2 + 0.2], '#9a6a3e');
-  N.lamp(w, [-1.2, y + 0.74, 3.45, -PI * 0.7], 'desk', { on: on('desk'), i: 10, r: 5.5, shade: '#c8502f', tag: 'desk' });
+  /* its light is counted from in front of the shade. From inside, a hand's breadth from the wall, it would eat her map */
+  N.lamp(w, [-1.2, y + 0.74, 3.5, -PI * 0.7], 'desk', {
+    on: on('desk'),
+    i: d.light === 'night' ? 8.5 : 6.5,
+    r: 5.5,
+    shade: '#c8502f',
+    tag: 'desk',
+  }).p.set(-1.58, y + 1.2, 3.42);
   N.tapedeck(b, -1.3, y + 0.74, 2.8, -PI / 2, '#d9682b');
   N.headphones(b, -1.42, y + 0.74, 3.16, 0.6);
   N.cassettes(b, -1.12, y + 0.74, 2.5, 9, 3);
@@ -32,7 +39,7 @@ export function kids(c: Ctx) {
   b.push()
     .t(-0.982, y, 0)
     .ry(-PI / 2);
-  S.pic(b, 'map', 2.98, 1.46, 0.0012, 0.98);
+  S.pic(b, 'map', 2.98, 1.46, 0.0012, 0.98, undefined, '#cfc8ba');
   for (let i = 0; i < 6; i++) {
     const x = 2.52 + i * 0.165;
     b.push()

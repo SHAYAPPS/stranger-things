@@ -214,6 +214,7 @@ export const pie = (b: B, x: number, y: number, z: number, yaw = 0, fill = '#7a2
         [0.088, 0.001],
         [0.118, 0.032],
         [0.128, 0.034],
+        [0.12, 0.0365],
       ],
       18,
     );
@@ -247,7 +248,6 @@ export const pie = (b: B, x: number, y: number, z: number, yaw = 0, fill = '#7a2
       }
     }
   });
-/** a home-canned jar */
 /** preserves. `open`: the lid is off, for once */
 export const jar = (b: B, x: number, y: number, z: number, col = '#8a2f3a', h = 0.15, full = 0.92, open = false) => {
   b.use(gloss(), col);
@@ -263,7 +263,18 @@ export const jar = (b: B, x: number, y: number, z: number, col = '#8a2f3a', h = 
 export const mug = (b: B, x: number, y: number, z: number, yaw = 0, col = '#c8642f', full = true) =>
   put(b, x, y, z, yaw, () => {
     b.use(gloss(), col);
-    b.cyl(0, 0, 0, 0.036, 0.04, 0.092, 14, { cap: false });
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.036, 0],
+        [0.04, 0.092],
+        [0.037, 0.092],
+        [0.035, full ? 0.07 : 0.012],
+      ],
+      14,
+    );
     b.tube(
       [
         [0.036, 0.075, 0],
@@ -284,18 +295,20 @@ export const bowl = (b: B, x: number, y: number, z: number, col = '#c9a24a', r =
     y,
     z,
     [
-      [0.001, 0.012],
-      [r * 0.82, 0.03],
-      [r * 0.97, r * 0.74],
-      [r, r * 0.74],
-      [r * 0.62, 0.008],
       [r * 0.5, 0],
+      [r * 0.6, 0.006],
+      [r * 0.9, r * 0.34],
+      [r, r * 0.74],
+      [r * 0.95, r * 0.74],
+      [r * 0.84, r * 0.36],
+      [r * 0.5, r * 0.12],
+      [0.001, r * 0.1],
     ],
     16,
   );
   if (full) {
     b.use(pt(), full);
-    b.cyl(x, y + r * 0.45, z, r * 0.88, r * 0.88, 0.004, 14);
+    b.cyl(x, y + r * 0.45, z, r * 0.87, r * 0.87, 0.004, 14);
   }
 };
 export const saltpepper = (b: B, x: number, y: number, z: number, yaw = 0) =>
@@ -332,19 +345,31 @@ export const dishrack = (b: B, x: number, y: number, z: number, yaw = 0, n = 4, 
         0,
         0,
         [
-          [0.001, 0.006],
-          [0.07, 0.007],
-          [0.115, 0.02],
-          [0.118, 0.018],
-          [0.07, 0],
           [0.001, 0],
+          [0.07, 0],
+          [0.118, 0.018],
+          [0.115, 0.02],
+          [0.07, 0.007],
+          [0.001, 0.006],
         ],
         16,
       );
       b.pop();
     }
     b.use(ch(), '#c8c4b8');
-    b.cyl(0.15, 0.02, 0.05, 0.03, 0.036, 0.1, 10, { cap: false });
+    b.lathe(
+      0.15,
+      0.02,
+      0.05,
+      [
+        [0.03, 0],
+        [0.036, 0.1],
+        [0.034, 0.1],
+        [0.03, 0.03],
+        [0.001, 0.03],
+      ],
+      10,
+    );
     for (let i = 0; i < 4; i++) b.bar(0.14 + (i % 2) * 0.02, 0.05, 0.04 + (i > 1 ? 0.02 : 0), 0.12 + i * 0.02, 0.2, 0.03 + (i % 3) * 0.02, 0.004, 4);
   });
 export const bottle = (b: B, x: number, y: number, z: number, col = '#3f6a3a', h = 0.24) => {
@@ -358,6 +383,7 @@ export const bottle = (b: B, x: number, y: number, z: number, col = '#3f6a3a', h
       [0.031, h * 0.55],
       [0.013, h * 0.78],
       [0.012, h],
+      [0.001, h - 0.002],
     ],
     9,
   );
