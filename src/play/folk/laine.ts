@@ -113,7 +113,7 @@ neighbours(
       wed: { at: 'current.door', or: [18, -18.6], yaw: 0, do: 'read' },
       fri: { at: [-55.2, -13.9], yaw: -1.2, do: 'write' },
       sat: { at: [15.2, -17.7], yaw: 0.6, do: 'write' },
-      week: { at: [48.7, -16.6], yaw: 0.5, do: 'eat' },
+      week: { at: [48.5, -15.1], yaw: 0.2, do: 'eat' },
     },
     dress: ({ s, a, day }) => {
       const h = a.look.h;

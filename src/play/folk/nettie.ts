@@ -6,7 +6,7 @@ import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
 import { boxedPie, carryFlat, tag, takes, wear } from './carried';
 export const NETTIE: Lines = {
   mon: ["I don't count bottles. Tell me what you're short.", '~Near enough, my lovely.'],
@@ -85,6 +85,9 @@ neighbours({
   dress: ({ s, a, day }) => {
     wear(a, 'chest', 'tag', tag(a.look.h, 'Nettie'));
     if (day === 'sat' && !flag('pie.nettie')) carryFlat(s, a, boxedPie());
+  },
+  here: (c) => {
+    if (c.day === 'fri') overheard(c, 'this cord', [['marcus', 'What else is on this cord?'], ['nettie', 'The donuts.'], ['marcus', '...What *else?*'], ['nettie', 'I only sell them, my lovely.']], { r: 6, far: 10 }); // prettier-ignore
   },
   talk: (c: Ctx) => {
     const l = said(NETTIE, c);

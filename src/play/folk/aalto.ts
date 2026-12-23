@@ -5,7 +5,7 @@
 import { plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
 import { give, toothbrush } from './carried';
 export const AALTO: Lines = {
   mon: ['I can hear that taffy from here.', '~Both sides.'],
@@ -86,6 +86,9 @@ neighbours({
   },
   dress: ({ a, day }) => {
     if ((day === 'sat' && !flag('aalto.brush')) || day === 'fri') give(a, 'R', toothbrush(), { up: 1.2, carry: 'lantern' });
+  },
+  here: (c) => {
+    if (c.day === 'sat') overheard(c, 'pies or donuts', [['aalto', 'How many has he had?'], ['lou', 'Pies or donuts?'], ['aalto', "...I don't want to know."]], 5); // prettier-ignore
   },
   talk: (c: Ctx) => {
     const l = said(AALTO, c);

@@ -3,7 +3,7 @@
 import { plain, shirt } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours } from './who';
-import { oneLine, remembers, type Lines } from './telling';
+import { oneLine, overheard, remembers, type Lines } from './telling';
 import { can, give, instead, ribbon, sheets, wear } from './carried';
 export const HALE: Lines = {
   mon: ["Six hundred pasties. You can't un-order a pasty.", 'The pasties are us. The lanterns are a donation. ...From a donor.', '~Six hundred.'],
@@ -89,6 +89,9 @@ neighbours({
     /* on one hand, with a finger of the other under the word he has got to */
     a.busy('read:book');
     instead(s, a, 'book', speech);
+  },
+  here: (c) => {
+    if (c.day === 'fri') overheard(c, 'how long', [['mayor', 'How long is the waltz?'], ['swede', 'How long is the speech?'], ['mayor', 'Four minutes.'], ['swede', "Then it's a long waltz."]], 7); // prettier-ignore
   },
   talk: oneLine(HALE),
 });

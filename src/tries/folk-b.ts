@@ -226,6 +226,7 @@ async function places(s: Dir) {
 }
 /**
  * ?try=folk-b-check: every day once with everybody on it, and what is wrong with where they stand, in the console (LAB). &day=mon,wed for only these.
+ * &all: the others too, not only mine
  * &map: a plan of Main Street first, two characters to the metre: # something stands there, . sidewalk, blank street, = a step up, @ somebody. And all marks
  */
 async function check(s: Dir) {
@@ -259,7 +260,7 @@ async function check(s: Dir) {
       }
     }
     console.log(`LAB == ${d}: ${A.length} people. No place for: ${f.lost.join(', ') || 'nobody'}`);
-    for (const id of MINE) {
+    for (const id of q.has('all') ? f.all.keys() : MINE) {
       const a = f.all.get(id);
       if (!a) continue;
       const bad: string[] = [],

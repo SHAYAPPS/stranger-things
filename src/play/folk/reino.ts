@@ -3,7 +3,7 @@
 import { plain } from '../../actors/cast';
 import { fav } from '../state';
 import { neighbours, type Ctx } from './who';
-import { remembers, said, type Lines } from './telling';
+import { overheard, remembers, said, type Lines } from './telling';
 import { give, letters, satchel, wear } from './carried';
 export const REINO: Lines = {
   mon: ['Those two send each other postcards. Same house. Same box.', '~Same box.'],
@@ -66,6 +66,9 @@ neighbours({
     if (day === 'sat') a.busy('eat:pasty');
     wear(a, 'chest', 'bag', satchel(a.look.h, { c: '#7a5230', flap: '#5a3a20', w: 0.36, hh: 0.27, d: 0.12, fill: '#efe9da' }));
     if (day !== 'sat') give(a, 'R', letters(), { up: 1.6, carry: 'lantern' });
+  },
+  here: (c) => {
+    if (c.day === 'sat') overheard(c, 'narrow', [['reino', "That's the closest I've seen you two since '51."], ['lempi', "It's a narrow sidewalk."]], { r: 5, far: 8 }); // prettier-ignore
   },
   talk: (c: Ctx) => {
     /* the sisters only shout if somebody has got them talking */

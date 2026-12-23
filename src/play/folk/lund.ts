@@ -3,7 +3,7 @@
 import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours } from './who';
-import { oneLine, remembers, type Lines } from './telling';
+import { oneLine, overheard, remembers, type Lines } from './telling';
 import { cap, give, skipper, wear } from './carried';
 export const LUND: Lines = {
   mon: ['Four rowboats. That makes me a captain.', 'Three are sitting on the mud. The lake went down. I did not.', '~Captain will do.'],
@@ -93,6 +93,9 @@ neighbours({
   dress: ({ a, day }) => {
     if (day === 'sat' || day === 'satdusk') give(a, 'R', cap('#e6e0d0'), { up: 1.9, at: [0.06, 0.02, 0.05], carry: 'loop' });
     else wear(a, 'head', 'cap', skipper(a.look.h));
+  },
+  here: (c) => {
+    if (c.day === 'sat') overheard(c, 'go over', [['rose', 'You could go on over, Walt.'], ['lund', "He's got enough people."], ['rose', "That's not what I said."]], { r: 6, far: 8 }); // prettier-ignore
   },
   talk: oneLine(LUND),
 });

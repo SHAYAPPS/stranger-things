@@ -85,7 +85,7 @@ neighbours({
     mon: { at: [66, -6.0], do: 'stand', path: [[66, -6.0], [36.6, -6.0]], stop: 4 }, // prettier-ignore
     wed: { at: [64.2, -6.0], yaw: Math.PI, do: 'stand' },
     fri: { at: [34.2, -14.2], yaw: 0.9, do: 'stand' },
-    sat: { at: [44.2, -6.3], yaw: Math.PI, do: 'stand' },
+    sat: { at: [40.2, -6.0], yaw: Math.PI, do: 'stand' },
     week: { at: [34.2, -14.2], yaw: 0.9, do: 'stand' },
   },
   dress: ({ a, day }) => {
