@@ -34,7 +34,7 @@ naming the monster after something in a fantasy board game; a trap built round a
 clocks that mark victims; glowing red outlined serif titles that slide together; a pulsing synthesiser arpeggio as the main theme.
 
 **Use instead** what belongs to nobody, and to us: the drowned town, the bell, the count, the moths, the hour that happens twice; and the
-real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the VFW fish
+real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the Veterans' Hall fish
 fry, polka hour, school closings read out on the radio, CB handles, the swap shop phone-in, paper rounds, latchkeys, moon boots, corduroy,
 mixtapes, test cards, tracking lines, coupons, hand-drawn maps, a cassette inlay in your best handwriting.
 
