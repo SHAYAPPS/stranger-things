@@ -506,14 +506,6 @@ kbd {
 .menued > :is(.goal, .lesson, .prompt, .stay, .dot, .ask, .pov, .sub, .ring, .mini, .touch, .ept, .note, .walk, .pick, .found, .cred) {
   visibility: hidden;
 }
-.title {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: 100%;
-  padding: var(--edge) clamp(20px, 6vw, 104px) clamp(28px, 7vh, 84px);
-  background: linear-gradient(75deg, rgba(3, 9, 10, 0.82) 4%, rgba(3, 9, 10, 0.28) 48%, transparent 66%);
-}
 .logo {
   font:
     400 clamp(62px, 12.4vw, 212px)/0.86 Caprasimo,
@@ -559,12 +551,6 @@ kbd {
   62% {
     opacity: 0.35;
   }
-}
-.title .tag {
-  margin: clamp(12px, 2.2vh, 24px) 0 clamp(20px, 4.6vh, 48px);
-  font-size: clamp(18px, 1.7vw, 25px);
-  font-weight: 600;
-  color: var(--dim);
 }
 .list {
   display: flex;
@@ -735,7 +721,6 @@ kbd {
 .nogl p {
   max-width: 52ch;
 }
-/* the tape inlay */
 /* documents */
 .doc {
   inset: 0;

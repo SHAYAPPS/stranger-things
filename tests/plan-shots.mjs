@@ -56,7 +56,7 @@ await each(
       try {
         if (!ep) {
           /* the title screen, or a menu opened from it */
-          await p.waitForFunction(() => document.querySelector('.title .list'), null, { timeout: 60000 });
+          await p.waitForFunction(() => document.querySelector('.front .list'), null, { timeout: 60000 });
           await p.evaluate(() => {
             window.__g.E.draw = false;
           });

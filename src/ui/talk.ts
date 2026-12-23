@@ -30,30 +30,32 @@ export interface SubO {
   who?: string;
   radio?: boolean;
 }
-/** break a long line where somebody would breathe, in parts of about the same length */
+/** break a long line where somebody would breathe: at the end of a sentence, or at least at a comma, and in parts of about the same length */
 export function halves(t: string): string[] {
   const n = plain(t).length;
   if (n <= LONG) return [t];
-  const k = Math.ceil(n / LONG),
-    out: string[] = [];
-  let rest = t;
-  for (let i = k; i > 1; i--) {
-    const want = rest.length / i;
-    let best = -1,
-      score = 1e9;
-    for (const m of rest.matchAll(/([.!?…]['"’”)]?|[,;:]|\s[-–—])?\s+/g)) {
-      const at = m.index + (m[1]?.length || 0),
-        q = Math.abs(at - want) - (/[.!?…]/.test(m[1] || '') ? 26 : m[1] ? 14 : 0);
-      /* never in the middle of a stressed part */
-      if ((rest.slice(0, at).match(/\*/g)?.length || 0) % 2 || at > LONG + 6 || q >= score) continue;
-      score = q;
-      best = at;
+  /* every place where it can be cut, and how much of a pity that is. Never in the middle of a stressed part */
+  const cuts = [...t.matchAll(/([.!?…]+['"’”)*]?|[,;:]|\s[-–—])?\s+/g)]
+      .map((m) => ({ at: m.index + (m[1]?.length || 0), bad: /[.!?…]/.test(m[1] || '') ? 0 : m[1] ? 8 : 26 }))
+      .filter((c) => c.at > 0 && !((t.slice(0, c.at).match(/\*/g)?.length || 0) % 2)),
+    len = (a: number, b: number) => plain(t.slice(a, b).trim()).length;
+  let out = [t],
+    score = 1e9;
+  const go = (from: number, left: number, all: number, sum: number, at: number[]) => {
+    const part = (l: number) => Math.max(0, l - LONG + 4) * 4 + Math.abs(l - n / all) * 0.3;
+    if (sum >= score) return;
+    if (left === 1) {
+      const q = sum + part(len(from, t.length));
+      if (q < score) {
+        score = q;
+        out = [...at, t.length].map((e, i) => t.slice(at[i - 1] || 0, e).trim());
+      }
+      return;
     }
-    if (best < 0) break;
-    out.push(rest.slice(0, best).trim());
-    rest = rest.slice(best).trim();
-  }
-  return [...out, rest];
+    for (const c of cuts) if (c.at > from + 8) go(c.at, left - 1, all, sum + c.bad + part(len(from, c.at)), [...at, c.at]);
+  };
+  for (let k = Math.ceil(n / LONG); k < Math.ceil(n / LONG) + 2; k++) go(0, k, k, k * 6, []);
+  return out;
 }
 
 export class Talk {
