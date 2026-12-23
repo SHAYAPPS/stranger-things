@@ -540,10 +540,11 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     }
   };
   /** the camera steps over to his left shoulder, where the dial is, and back again. On an upright phone the dial comes into the middle */
-  const late = () => {
+  const step = () => {
     const Pl = E.player,
       a = Pl.a;
-    if (!hand.g || !a) return;
+    /* a shot of the scene is left alone */
+    if (!hand.g || !a || (E.cine && E.shot)) return;
     const x = -Math.cos(Pl.cy),
       z = Math.sin(Pl.cy),
       c = E.cam.position,
@@ -553,6 +554,11 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       d = (-Math.min(want, Math.max(0, room)) - have) * hand.q;
     c.x += x * d;
     c.z += z * d;
+  };
+  const late = (dt: number) => {
+    step();
+    E.cam.updateMatrixWorld();
+    caption(dt, E.player.pos);
   };
   E.late.push(late);
   const pickLine = (i: number) => {
@@ -643,7 +649,6 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     const p = E.player.pos;
     level = damp(level, at(p), 6, dt);
     pose(dt);
-    caption(dt, p);
     // ---- the nearest one wakes up
     let b = -1,
       m = 3.4;

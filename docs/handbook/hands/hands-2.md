@@ -17,7 +17,7 @@ const r = await s.mini(new Labels({ onRight: (id, n) => s.bark('wren', '...') })
 | Game         | Scene                 | Try                                 | Usual length                                               |
 | ------------ | --------------------- | ----------------------------------- | ---------------------------------------------------------- |
 | `Aerial`     | `one-coat-hanger`     | `aerial`                            | 40 s                                                       |
-| `whisperers` | `row-f`               | `speakerpost`                       | 25 s for each that sings                                   |
+| `whisperers` | `row-f`               | `speakerpost`                       | 25 s for each that counts                                  |
 | `ArcLamp`    | `same-projector`      | `arclamp`, `arcout`                 | 35 s, 8 s                                                  |
 | `Slides`     | `same-projector`      | `slides`, `slidelast`, `slideseats` | 25 s a slide                                               |
 | `Labels`     | `please-do-not-touch` | `labels`, `labels2`, `labels3`      | 35 s                                                       |
@@ -45,14 +45,14 @@ Gives back `{ turn, neat, slips, secs, heard }`. `neat` 0 to 1: how evenly it wa
 
 ## `whisperers` (`speaker.ts`)
 
-_Forty dead loudspeakers on posts in the moonlight. One of them is singing, about as loud as a refrigerator. You put your ear to the wrong
-one, and it tells you that you left your grandmother._
+_Forty dead loudspeakers on posts in the moonlight. One of them is counting, in a small voice, and he has got as far as four thousand and six. You
+put your ear to the wrong one, and it tells you that you left your grandmother._
 
 A helper for the field itself, not a panel. The player walks, listens, and takes a speaker off its post with `use`.
 
 ```ts
 const q = whisperers(s, POSTS, [4, 28, 40], {
-  goal: 'Find the one that sings',
+  goal: 'Find the one that counts',
   onFind: async (k) => {
     await s.say('ray', '...');
   },
@@ -60,24 +60,37 @@ const q = whisperers(s, POSTS, [4, 28, 40], {
 const r = await q.done;
 ```
 
+In our own drive-in (`src/levels/drivein.ts`), from the gate to the fence:
+
+```ts
+const way = TRAIL.map((id) => POSTS.findIndex((p) => p.id === id));
+const q = whisperers(s, POSTS, way.slice(0, 3), { hide: w.obj.field.hide });
+```
+
 `posts`: places on the ground, as `[x, z]`, `[x, y, z]`, a `Vector3`, or `{ p, yaw, row: 'F', n: 7 }` (`yaw` is where the speaker looks).
-`real`: the index of the one that sings, or several: when one is found it stops in the middle of a word, and the next one begins. Somebody who only
-follows his ears needs 15 to 60 seconds for each, so two or three are enough.
+`real`: the index of the one that counts, or several, one after the other. When one is found he says one number to the end, `onFind` runs, and he
+breaks off in the middle of a word; a moment later he goes on with the same number at the next post. Somebody who only follows his ears needs 15 to
+60 seconds for each, so two or three are enough.
 
 | Option                                       |                                                                                                                              |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `song` `'frog'`, `v` 1.1, `ref` 2.2          | what it sings, how loud, how far it carries (`ref` 5 is heard all over a field)                                              |
+| `from` 4006                                  | the number he begins with                                                                                                    |
+| `say(n)`                                     | what is said for a number, `''` for a crackle in the line. As it is: `spell(n)`, and one number in 23 is a crackle           |
+| `voice` `'toby'`, `v` 0.75, `ref` 3          | whose small voice (an id from the cast), how loud, how far it carries (`ref` 6 is heard all over a field)                    |
 | `talk`                                       | what the wrong ones say: `'...'` or `{ t: '...', row: 'F' }`. `OLD_TALK` is there already                                    |
 | `who` `'radio'`, `name(row, n)`              | the voice and the name in the subtitle                                                                                       |
 | `label` `'Listen'`, `goal`                   |                                                                                                                              |
 | `build`, `h` 1.08, `out` 0.16                | `build: true` puts up posts and speakers as well. `h`, `out`: height of the speaker, and how far it stands out from the post |
 | `hide(i, gone)`                              | for a place with speakers of its own: take this one off its post while he holds it, and put it back                          |
-| `onFind(k, i)` _waited for_                  | the k-th one is found (from 0)                                                                                               |
+| `onFind(k, i)` _waited for_                  | the k-th one is found (from 0). He counts on meanwhile, more softly                                                          |
 | `onWrong(i, n)` _waited for_, `onLost(secs)` | after a wrong one; after 30, 60 and 90 seconds without finding it                                                            |
 
-The handle: `done` (gives `{ found, wrong, said, secs }`), `level` 0 to 1, `real`, `holding`, `off()`. Without sound: the nearest speaker has a
-small lit dial, and its needle shows how near the singing is. After 30 seconds the song gets louder, and the speaker begins to glow green.
-Do not send the hint moth to the target: that would give it away.
+The handle: `done` (gives `{ found, wrong, said, secs }`), `level` 0 to 1, `real`, `number`, `holding`, `off()`. Without sound: the nearest speaker
+has a small lit dial, whose needle shows how near he is and nods with every word; and from nine metres on the words stand in the air over the right
+one, the end of them first ("...six."), all of them close by. After 30 seconds he gets louder, and the speaker begins to glow green. Do not send
+the hint moth to the target: that would give it away.
+
+`spell(4006)` is `'four thousand and six'`. For the number that never appears (`names.md`) it gives `''`.
 
 ## `ArcLamp` and `Arc` (`arclamp.ts`)
 
@@ -134,6 +147,9 @@ The twenty: `hats intermission quiet seats children popcorn crying villain befor
 thanks`. For any other screen: `slidePicture(slideOf('hats'), { sx: -1, sy: -1, dirt: 0.5 })` gives the same canvas (`-1` mirrored, on its head).
 The projectionist is Reino N., the manager Mr. Ormsby, the organist his wife.
 
+The real audience and the real machine (`src/levels/cinema.ts`) understand the same words: `onShow: (id, right, picture) =>
+w.obj.machine.slide(picture)` and `onDoes: (what) => void w.obj.aud.obey(what)`.
+
 ## `Labels` (`labels.ts`, the things in `things.ts`)
 
 _A glass case. Under a butter churn it says WASHING MACHINE, "Held one shirt". Slide the glass open and carry the card to the washing machine: it
@@ -152,7 +168,8 @@ await s.mini(new Labels({ onRight: (id, n) => ..., onMitten: () => ... }));
 | `mittenCard`                                                                                      | its card `{ t, b }`                                                                                                         |
 | `onOpen()` `onRead(id, under)` `onWrong(card, under)` `onRight(id, n)` `onAll()` `onMitten(pair)` |                                                                                                                             |
 
-Gives back `{ moves, wrong, first, read, mitten, secs }`. `first`: the first one that was right.
+Gives back `{ moves, wrong, first, read, mitten, secs }`. `first`: the first one that was right. Afterwards `w.obj.cards.fix()` puts the same four
+cards right in the History Room (`src/levels/museum.ts`).
 
 The twins, each under the other's card: `churn washer`, `pail pot`, `snowshoe beater`, `tongs curler`, `banjo warmer`, `jack trap`, `trumpet funnel`,
 `tureen spittoon`. For cases in 3D: `THINGS[id].draw(g, 0)` paints a thing on a 200 x 200 canvas, standing on y = 196; `.t` and `.b` are its card.
@@ -172,25 +189,35 @@ await s.mini(new HoldStill(s, { reader: vale, at: 'glass', from: 'door', keeper:
 | Option                                                                              |                                                                                                                                    |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `reader` _needed_                                                                   | the actor who comes, looks and reads                                                                                               |
-| `who`                                                                               | who holds still. Whoever is being played                                                                                           |
-| `at`, `from`                                                                        | where he stands (1.6 m in front of her), and where he comes in and goes out. Without `from` he is there already, and stays         |
+| `who`                                                                               | who holds still, looking at the glass. Whoever is being played                                                                     |
+| `at`, `from`, `to`                                                                  | where he stands (1.6 m in front of her), where he comes in, where he goes. Without `from` he is there already, and stays           |
 | `keeper`, `keeperName`, `dustAt`                                                    | the one with the feather duster. She explains away what he hears, and dusts everybody in the end. Without her, the radiators do it |
+| `door`                                                                              | `{ open(), close() }`: a glass door, which she opens to get at the girl, and shuts again                                           |
 | `others`                                                                            | the heads of the figures that really are plaster. He counts them, and then looks at her, and does not say it                       |
 | `glass` 0.6                                                                         | how far the glass is in front of her nose. `false`: none                                                                           |
-| `bell` `true`                                                                       | `false`: her hand is empty                                                                                                         |
+| `bell` `true`                                                                       | `false`: her raised hand is empty. A thing of the room: it is gone from there while she holds hers                                 |
 | `label`, `count`, `quiet`, `cover`, `words`                                         | what is said. `count`: he counts after this line of the label (from 0), -1 never. `quiet: []` leaves the quiet part out            |
 | `moth` `true`, `hard` 1                                                             |                                                                                                                                    |
 | `onLook(n)` `onRing(n)` `onCover(n)` `onMoth()` `onSneeze()` `onQuiet()` `onDust()` |                                                                                                                                    |
 
 Gives back `{ rang, breaths, sneezed, covers, perfect, secs }`. `perfect`: a better dummy than the dummies. It gets easier each time he notices something.
 
-What the room needs: a mark for her that faces the glass, 0.6 m behind it; 1 m of floor on the other side for him, with nothing tall in the first
-0.8 m behind him (the camera looks over his shoulder); half a metre free on her right for the keeper; colliders of the glass with `nocam`.
+In the History Room, with the girl on the mark `girl`:
+
+```ts
+const { hold, school } = w.obj;
+new HoldStill(s, { reader: vale, keeper: museumStaff(s).kivela, ...hold, to: 'door', door: school.door, bell: school.bell });
+```
+
+What any other room needs: a mark for her that faces the glass, half a metre behind it. On the other side a metre and a half of floor for him, and one
+more behind his back, with nothing tall there (the camera looks over his shoulder). Half a metre free at her left, for the keeper. Colliders of the glass with
+`nocam`. Marks under a ceiling with a `y` of their own, or people stand on the roof. The keeper may sit and be busy: she gets up for this, and goes back to it. He walks out by himself
+while the scene goes on.
 
 ## For whoever writes another one
 
-`bench.ts` is the bench these games share. `class X extends Bench<Answer>` has `play(dt)` for what happens and `paint(g)` for the picture. The test
+`bench.ts` is the workbench these games share. `class X extends Bench<Answer>` has `play(dt)` for what happens and `paint(g)` for the picture. The test
 player never calls `paint`, so nothing may happen there. The hand is read already: `press`, `down`, `move` (stick or keys), `cx, cy`, `byKeys`.
 `steer(dt, speed)` lets stick and keys push the pointer; if the class `Mini` ever does that by itself, take it out here. `keys(keyboard, touch, pad)`
-sets the line under the picture. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
+sets the line under the picture; `tall` says that it is an upright phone. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
 whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff pencil`.
