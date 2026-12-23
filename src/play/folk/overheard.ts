@@ -54,6 +54,10 @@ export function aloud(a: Actor, text: string, o: AloudO = {}) {
   a.an.talk = 1;
   return { d: q.d, off: q.off, hush: () => (a.an.talk = 0) };
 }
+/** who is in the middle of a talk with whom */
+const TALKING = new WeakMap<Actor, Actor>();
+/** the one somebody is talking to at this moment, if you can hear them */
+export const chatting = (a: Actor) => TALKING.get(a);
 /** what you are called by somebody who has just seen that you are listening */
 const NAME: Record<string, string> = { june: 'June.', toby: 'Toby.', dez: 'Desmond.', ada: 'Chief.', vic: 'Vic.', ray: 'Ray.', wren: 'Hello there.' };
 interface Pair {
@@ -80,6 +84,7 @@ class Ears {
   list: Pair[] = [];
   told = new Set<string>();
   now: Pair | null = null;
+  private with: Actor[] = [];
   /** seconds until the next line */
   private wait = 0;
   private stare = 0;
@@ -114,6 +119,8 @@ class Ears {
     this.who = null;
     this.now = null;
     this.wait = 2.4;
+    for (const a of this.with) TALKING.delete(a);
+    this.with = [];
     if (p) for (const a of l || this.people(p) || []) if (a.lookTgt && a.lookTgt !== E.player.a) a.lookAt(null);
   }
   private step(dt: number) {
@@ -144,6 +151,8 @@ class Ears {
       }
       if (!best) return;
       this.now = best;
+      this.with = this.people(best);
+      this.with.forEach((a, i) => TALKING.set(a, this.with[i ? 0 : 1] || a));
       /* whoever was interrupted long ago begins again */
       if (s.t - best.t > 8) best.i = 0;
       this.stare = this.hold = 0;
@@ -290,23 +299,34 @@ export const PAIRS: Record<string, Told> = {
     far: 3.4,
     hello: ['koski'],
   },
-  shoulders: {
+  'out of e': {
     days: ['mon'],
     say: [
-      ['ostrander', 'Shoulders, gentlemen.'],
-      ['ochoa', 'Yes, sir.'],
+      ['ines', "I'm out of E's."],
+      ['marisol', 'Use a three. Turn it around.'],
+      ['ines', 'Is that the algebra?'],
     ],
-    r: 7,
-    far: 2.6,
+    hello: ['marisol'],
   },
-  'did you sleep': {
-    days: ['mon', 'wed', 'sat'],
+  'what about now': {
+    days: ['mon'],
     say: [
-      ['reino', 'Did you sleep?'],
-      ['lou', 'I closed one.'],
+      ['posy', 'Is it dark yet?'],
+      ['dunn', "It's half past three."],
+      ['posy', 'What about now?'],
     ],
-    far: 4,
-    hello: ['lou'],
+    hello: ['dunn'],
+  },
+  'nothing for me': {
+    days: ['mon'],
+    say: [
+      ['della', 'Nothing for me?'],
+      ['reino', 'You ask me that every day.'],
+      ['della', "Every day there's nothing."],
+    ],
+    r: 6,
+    far: 3,
+    hello: ['reino'],
   },
   // ---- Tuesday, before it is light: the shore
   'go home': {
@@ -508,11 +528,12 @@ export const PAIRS: Record<string, Told> = {
     ],
     hello: ['kivela', 'There he is. Look at him.'],
   },
-  'you cried': {
+  'somebody cried': {
     days: ['sat'],
     say: [
-      ['connie', 'You cried.'],
-      ['kyle', 'It was the tape. It was on my arm.'],
+      ['connie', 'Somebody cried.'],
+      ['kyle', 'Somebody had tape on his arm.'],
+      ['connie', 'Somebody still does.'],
     ],
     hello: ['kyle', 'Hey, little man.'],
   },

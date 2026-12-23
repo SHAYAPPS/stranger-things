@@ -11,7 +11,7 @@ import { kept, minds, talker } from './talk';
 import { TOWN, type Ctx, type Day, type Local, type Spot } from './folk/who';
 import { childrenOf, type Children, type Part } from './folk/children';
 import { petsOf, type Pets } from './folk/pets';
-import { ears } from './folk/overheard';
+import { chatting, ears } from './folk/overheard';
 import './folk/all';
 export { TOWN, LIGHTS, neighbours } from './folk/who';
 export { lights } from './folk/all';
@@ -47,8 +47,9 @@ export interface PopulateO {
 }
 /** a mark, or a place on the ground (never on the roof above it). null: there is no such mark */
 export function spot(w: World, at: string | number[]) {
-  if (typeof at === 'string') return w.marks[at] ? { p: w.at(at), yaw: w.marks[at][3] } : null;
-  if (at.length > 2) return { p: V(at[0], at[1], at[2]), yaw: 0 };
+  /* a door's mark looks at the door. Whoever stands there looks at the street */
+  if (typeof at === 'string') return w.marks[at] ? { p: w.at(at), yaw: w.marks[at][3] + (at.endsWith('.door') ? Math.PI : 0) } : null;
+  if (at.length > 2) return { p: V(at[0], at[1], at[2]), yaw: at[3] ?? 0 };
   const [x, z] = at;
   return { p: V(x, w.phys.ground(x, z, w.phys.height(x, z) + 0.3), z), yaw: 0 };
 }
@@ -125,10 +126,13 @@ function stroll(s: Dir, W: Walk, dt: number) {
   /* you are standing in the way: they wait a moment, like anybody would */
   const way = !!you.a && !E.cine && a.path.length > 0 && Math.hypot(dx, dz) < 1 && Math.abs(wrapA(Math.atan2(dx, dz) - a.yaw)) < 0.9;
   W.polite = way ? W.polite + dt : Math.max(0, W.polite - dt * 0.3);
-  if (kept(a, s.t) || (way && W.polite < 2.5)) {
+  /* somebody they know has something to say to them, and they stop for it */
+  const mate = chatting(a);
+  if (kept(a, s.t) || mate || (way && W.polite < 2.5)) {
     if (a.path.length) {
       W.way = a.path;
       a.path = [];
+      if (mate) a.face(mate);
     }
     return;
   }

@@ -36,7 +36,7 @@ export type Doing =
   | 'wave'
   | 'accordion';
 export interface Spot {
-  /** a mark ("heron.counter"), or [x, z], or [x, y, z] for somebody who sits on something solid */
+  /** a mark ("heron.counter"), or [x, z], or [x, y, z] for somebody who sits on something solid, or [x, y, z, yaw] */
   at: string | number[];
   /** where they stand instead as long as the open level has no such mark */
   or?: number[];
@@ -69,6 +69,8 @@ export interface Local {
   /** subtitle colour and pitch (0.6 low, 1.7 a small child) */
   c: string;
   p: number;
+  /** who that is again, in three words at most: the subtitles say it with the name on their first two lines ("Fern, from the diner") */
+  who?: string;
   /** how fast they talk: 0.8 slow, 1.25 quick */
   pace?: number;
   /** which light is theirs on the last night: a number into HOUSES, a shop id, or a place of its own (see src/play/folk/porch.ts) */
@@ -109,6 +111,6 @@ export function neighbours(...l: Local[]) {
   for (const n of l) {
     TOWN[n.id] = n;
     LOCALS[n.id] = n.look;
-    VOICE[n.id] = { n: n.name, c: n.c, p: n.p, ...(n.pace ? { pace: n.pace } : 0) };
+    VOICE[n.id] = { n: n.name, c: n.c, p: n.p, who: n.who, ...(n.pace ? { pace: n.pace } : 0) };
   }
 }
