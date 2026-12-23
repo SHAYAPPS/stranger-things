@@ -552,7 +552,7 @@ const NOTES: Note[] = [
   ],
   ['sauna', '#d8e4c8', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Sauna Saturday', 'at the Ahos’', 'Bring a towel.', 'Bring wood.'])],
   ['bear', '#f4efdc', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['To whoever', 'feeds the bear', 'behind the', 'bakery: STOP'])],
-  ['choir', '#dcd6ea', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Choir needs', 'one bass.', 'We have', 'eleven altos.'], F.cap, '#4a3a6a')],
+  ['choir', '#dcd6ea', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Choir needs', 'one bass.', 'We have', 'nine altos.'], F.cap, '#4a3a6a')],
   ['kittens', '#f6e6b8', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Kittens', 'were 6', 'now 1', '(he bites)'])],
   ['shovel', '#e6ecf0', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Will shovel', 'roofs', 'Not yours, Eino', '555-0177'])],
   ['clocks', '#f0e8d0', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Sunday 2 am', 'Clocks go back', 'one hour.', 'So do you?'], F.ov, '#7a2a20')],

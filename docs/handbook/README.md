@@ -4,7 +4,7 @@ Read this first. It is the same for everybody who works on the game, whatever th
 
 ## 1. What we are making
 
-**Moths Don’t Lie** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
+**Goodnight, Marrow** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
 `docs/PLAN.md` holds the story, the world rules and the cast. It is the authority: do not contradict it.
 `docs/handbook/names.md` holds every name, date, price and number that more than one person needs. Look there before you invent one.
 

@@ -25,17 +25,18 @@ The clocks, papers and calendars of the season run from **Monday 20 October 1986
 | Ray Maki is **39**, Linnea was **34** | 41 | |
 
 ## Places
-Main Street has **ten** street lamps, all on the lake-side sidewalk. Toby counts eleven (`src/play/finds/lamp.ts`). Marrow Lanes has **six** lanes; the seventh is a joke. The Makis live at **114 Shoreline Road**. Town sign: `pop. 2,913`; Old Marrow's: `pop. 214`, later 36.
+Main Street has **ten** street lamps, all on the lake-side sidewalk. Toby counts "ten *and one*" (`src/play/finds/lamp.ts`). Marrow Lanes has **six** lanes; the seventh is a joke. The Makis live at **114 Shoreline Road**. Town sign: `pop. 2,913`; Old Marrow's: `pop. 214`, later 36.
 Real places may be named only as places far away (Marquette, Escanaba, Detroit, Duluth, Wisconsin). Everything one can walk into is ours.
 No real brand, band, film, game, team, club, chain or slogan, not even bent a little. Two phrases to stay away from although they sound like nobody's: "we'll leave the light on for you" and "be kind, rewind". The video shop's sign says: "Please rewind. He has a bad arm."
 
 ## Numbers
 All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. Three are to be added: 0180 (the mother of Nancy Ojala), 0195 (Dr. Vale's office), 0196 (Dial-a-Story).
-Thirty-six people, three o'clock twelve in the morning, eleven cents a night: 36, 3:12 and 11 are the numbers that come back.
+Thirty-six people, twelve minutes past three in the morning: 36 and 3:12 are the numbers that come back. **Eleven never appears**, as a word, a figure or a joke: another story owns it. When you need an odd number, take nine or thirteen.
+Wren, Ada (in 1951), June and Dez are all **twelve**. Ada is 47 in 1986. Wren calls her father **Da**.
 
 ## Prices (October 1986)
 Paper 25¢ · telephone two dimes · arcade 25¢ · stamp 22¢ · returned bottle 10¢ · bulb 79¢ · pie 95¢ · pasty $1.45 at the Heron, $1.25 at the Lanes, $1.10 at the drive-in · video $2.00 a night · gas 86.9¢ a gallon · blank tape $2.49 · sales tax 4 %, not on groceries: three dollars ring up as $3.12.
-Sixty watts, day and night, cost eleven cents: that is what the lamp on the Makis' porch costs, because it is never switched off.
+Sixty watts, day and night, cost twelve cents: that is what the lamp on the Makis' porch costs, because it is never switched off.
 
 ## American, and Northern
 The people of Marrow speak American: flashlight, neighbor, sixth grade, pounds and feet, "around town", "he's sitting". Finnish words in the older ones (sisu, sauna, Isä). The Calloways of 1951 may say "torch" and "Grade Six" on a label, nobody else does.
