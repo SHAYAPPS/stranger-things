@@ -216,7 +216,7 @@ export const EP5: Episode = {
           s.close(wren, { ang: 0.35, d: 0.95, dur: 7 });
           wren.expr('happy');
           await W("That's my *school* bell!", { after: 0.3 });
-          await s.say('toby', '...and the Tigers lost, and the *other* Tigers lost, and this one\'s called "Song About a Frog"...', {
+          await s.say('toby', '...and the Porcupines lost, and the *other* Porcupines lost, and this one\'s called "Song About a Frog"...', {
             radio: true,
             name: 'The deep bell',
           });

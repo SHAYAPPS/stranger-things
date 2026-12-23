@@ -63,21 +63,27 @@ the ocean. On the last morning one moth does not stop at any house. It goes over
 
 ## Side stories (each has a first step on Monday, a beat on Wednesday, Friday and Saturday, and a light in `if-you-can-hear-this`)
 
-1. **Mr. Koski, 74**, lies awake. His mother kept a lamp in the window so his father could find the door in fog. It has not worked since the move. His father went back for it in 1953; it was in the son's suitcase all along. Monday: he has it in a shoebox on the bench. Wednesday: Dez finds what it
+1. **Mr. Koski, 74** (Tauno; his father was Eino), lies awake. His mother kept a lamp in the window so his father could find the door in fog. It has not worked since the move. His father went back for it in 1953; it was in the son's suitcase all along. Monday: he has it in a shoebox on the bench. Wednesday: Dez finds what it
    needs. Friday: his is the name Vale had in pencil for this October. Saturday: Toby brings it back. Sunday: the first light, and one moth on the glass that stays. "Evening, Isä."
 2. **Fern** and the fourth pasty.
 3. **Wally Pelto** owns the drive-in; in June his daughter **Tina** opened Second Reel, and they do not speak. Each has half of a home movie of Old Marrow, 1951. You carry the halves. On Friday it is shown on the wall of the town hall, and Wren sees her father wave. On Sunday they light the big screen.
 4. **Deputy Gil** told his friend Danny about the good spot by the lake. He tagged the boots himself.
 5. **Posy Dunn**, 6, has waved at "the low one" since Tuesday, and nobody listens. Her mother has Linnea's old job, and has kept the bag from her locker for two years because she does not know how to give it back.
-6. **Vic's insomniacs**: Lou the baker, a night nurse, a county plow driver known only as Blue Blade. One call an episode, on any radio you pass.
+6. **Vic's insomniacs**: Lou the baker, a night nurse, a county plow driver known only as Windrow. One call an episode, on any radio you pass. Only an attentive ear finds out that two of them are people you know by day: the nurse is Mrs. Dunn, at Linnea's old desk, and Windrow is Vera Niemi, the crossing guard, who counts children across the road.
 7. **Otto Brandt** read the electricity meters for forty years and knows what every lamp costs: eleven cents a night. His own house is always dark; his wife Clara used to leave every light on. For two years he has read the Makis' meter as if there were no porch light. His is the last dark
    house on the road, long after everybody else. Then *every* light in it comes on.
 8. **Helmi and Lempi Aho**, 71 and 69: one house, one porch light, not a word since the truck in 1951. Everybody else carries the messages, and you may carry them faithfully, kindly or badly. On Sunday, two hands on one switch.
 
 Everybody else in town has one line for each free afternoon and no more.
 
-**Running jokes.** Gerald, a plastic lawn loon, belongs on the Halvorsens' lawn and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
-enough is a find (`kind: 'lamp'`), and nobody in the scene mentions it. The quarter Toby owes Dez. The walkie-talkies are on channel 14, with handles: June is Needle, Dez is Statistics, Toby is Frog One whether they like it or not.
+**The houses on Shoreline Road**, from the west: 0 the Aho sisters, 1 the Dunns (in the Halvorsens' house), 2 the Makis, 3 the Whitlocks, 4 Armand Peltier, 5 Mr. Koski, 6 Otto Brandt (dark until the last night), 7 Nora and Arlo Laine, 8 the Ruiz family, 9 Mayor Hale.
+
+**Every name is called but one.** While June and Dez ride home on Monday every child on the road is called in from a porch ("Arlo! Lamps!"), and nobody remarks that one name was missing. From Tuesday on every child is held by a hand. On the Friday after, the calls are back, all of them, and the last one is Ray: "Toby! Wren! Lamps!"
+
+**Tuesday, Wednesday and Thursday night the street is empty on purpose.** It only frightens somebody who has seen it full.
+
+**Running jokes.** Gerald, a plastic lawn loon, belongs on the Halvorsens' lawn (they are in Florida until May; the Dunns rent the house) and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
+enough is a find (`kind: 'lamp'`), and nobody in the scene mentions it. The quarter Toby owes Dez. The walkie-talkies are on channel 14, with handles: June is Needle, Dez is Statistics, Toby is Frog Nine, because he is nine, whether they like it or not.
 
 ## Episode 1, Home by Dark (Monday)
 
