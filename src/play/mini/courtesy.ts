@@ -1,4 +1,4 @@
-// The courtesy slides of the Lyric, 1933 to 1951: hand-tinted glass, written by the manager, Mr. Pruitt, who had been hurt by each of these things personally.
+// The courtesy slides of the Lyric, 1933 to 1951: hand-tinted glass, written by the manager, Mr. Ormsby, who had been hurt by each of these things personally.
 // Data and drawings. The game that uses them is slides.ts; a scene can paint one anywhere with `slideArt` or `slidePicture`.
 import { box, fibres, ink, lines, ring, rng, thing, words, CAP, CP, OV, PM, TAU, type G, type Pts } from './bench';
 /** what an audience does when it reads this */
@@ -668,7 +668,7 @@ export const SLIDES: Slide[] = [
   },
   {
     id: 'organ',
-    a: 'MRS. PRUITT/WILL NOW PLAY/THE ORGAN',
+    a: 'MRS. ORMSBY/WILL NOW PLAY/THE ORGAN',
     b: 'Please do not help.',
     does: 'left',
     col: ['#4a2c6a', '#180c28'],

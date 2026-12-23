@@ -768,7 +768,7 @@ export class ArcLamp extends Bench<ArcOut> {
             ['Reino N. 1933-51', 716, 378, 18, -0.02],
             ['Reino N. 1952-60', 712, 405, 18, 0.015],
             ['(new town, same Reino)', 708, 432, 16, -0.01],
-            ['Rosa R. 1964', 722, 466, 18, 0.03],
+            ['T. Ruiz 1952 -', 722, 466, 18, 0.03],
             ['ALWAYS hot in here', 712, 498, 17, -0.02],
             ['Tino R. 1986', 770, 528, 18, -0.04],
           ];

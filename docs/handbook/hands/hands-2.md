@@ -132,7 +132,7 @@ Gives back `{ id, text, clean, upside, mirrored, tries, shown, secs }`. The clea
 
 The twenty: `hats intermission quiet seats children popcorn crying villain before boots backrow glove dishes fire broken heat organ feet newsreel
 thanks`. For any other screen: `slidePicture(slideOf('hats'), { sx: -1, sy: -1, dirt: 0.5 })` gives the same canvas (`-1` mirrored, on its head).
-The projectionist is Reino N., the manager Mr. Pruitt, the organist his wife.
+The projectionist is Reino N., the manager Mr. Ormsby, the organist his wife.
 
 ## `Labels` (`labels.ts`, the things in `things.ts`)
 
