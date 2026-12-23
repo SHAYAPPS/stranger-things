@@ -386,10 +386,17 @@ export const lights = (l: LightDef, ...m: (THREE.Mesh | THREE.Mesh[])[]) => (l.m
 
 // ---------- sounds that only a shop makes
 /** build a sound on the spot. Nothing happens while the audio is still locked */
-export function snd(p: THREE.Vector3 | undefined, v: number, f: (d: AudioNode, t: number) => void, rev = 0.12, ref?: number) {
+export function snd(
+  p: THREE.Vector3 | undefined,
+  v: number,
+  f: (d: AudioNode, t: number) => void,
+  rev = 0.12,
+  ref?: number,
+  bus?: 'amb' | 'sfx' | 'music',
+) {
   const c = A.c;
   if (!c || c.state !== 'running') return;
-  f(A.node({ p, v, rev, ref }), c.currentTime + 0.005);
+  f(A.node({ p, v, rev, ref, bus }), c.currentTime + 0.005);
 }
 export const S_ = {
   /** the bell on a counter */
@@ -454,7 +461,7 @@ export function bed(
   key: string,
   sec: number,
   f: (l: Float32Array, r: Float32Array, sr: number) => void,
-  o: { p?: THREE.Vector3; v?: number; ref?: number; rev?: number; lp?: number } = {},
+  o: { p?: THREE.Vector3; v?: number; ref?: number; rev?: number; lp?: number; bus?: 'amb' | 'sfx' | 'music' } = {},
 ): Loop {
   const c = A.c;
   if (!c) return A.loop('');
@@ -464,7 +471,7 @@ export function bed(
     f(B.getChannelData(0), B.getChannelData(1), c.sampleRate);
     beds.set(key, B);
   }
-  const d = A.node({ p: o.p, v: 0, ref: o.ref, rev: o.rev, bus: 'amb' }) as GainNode,
+  const d = A.node({ p: o.p, v: 0, ref: o.ref, rev: o.rev, bus: o.bus || 'amb' }) as GainNode,
     s = c.createBufferSource(),
     fl = c.createBiquadFilter();
   fl.type = 'lowpass';

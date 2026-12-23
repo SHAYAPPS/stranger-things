@@ -528,6 +528,6 @@ function meadow(): Loop {
         return v * e * 0.13;
       });
     },
-    { v: 0.9 },
+    { v: 0.9, bus: 'music' },
   );
 }

@@ -135,6 +135,12 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
   if (a - L > 0.5) panes.push([L, a]);
   if (R - c > 0.5) panes.push([c, R]);
   out.use(paintM, bg);
+  /* too narrow for a pane: a panel, so that nobody looks through a slot beside the door */
+  for (const [p, q] of [
+    [L, a],
+    [c, R],
+  ])
+    if (q - p > 0.01 && q - p <= 0.5) out.box((p + q) / 2, -0.2, 0, q - p + 0.02, 2.92, 0.14);
   for (const [p, q] of panes) {
     const m = (p + q) / 2,
       pw = q - p;
@@ -208,7 +214,7 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
   /* a painted view for when the inside is switched off */
   const alt = new THREE.Group(),
     cm = card(o.id, o.card || '#e8bd7c', lit);
-  const back = lit ? glow('#ffffff', 0.9, { map: cm }) : mat(null, { map: cm, rough: 0.9, color: '#55504a', key: 'card' + o.id });
+  const back = lit ? glow('#ffffff', 0.9, { map: cm }) : mat(null, { map: cm, rough: 0.9, color: '#55504a', vc: false, key: 'card' + o.id });
   for (const [p, q] of panes) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(q - p, 2.7 - sill), back);
     m.position.copy(S.at((p + q) / 2, (sill + 2.7) / 2, -0.35));
@@ -279,7 +285,7 @@ function shopSign(open: boolean) {
       g.textBaseline = 'middle';
       g.fillText(open ? 'Open' : 'Closed', a / 2, h / 2 + 4);
     });
-    signs.set(open, (m = mat(null, { map: t, rough: 0.8, key: 'shopsign' + open })));
+    signs.set(open, (m = mat(null, { map: t, rough: 0.8, vc: false, key: 'shopsign' + open })));
   }
   return new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.18), m);
 }

@@ -1338,11 +1338,19 @@ export function soundbarn(w: World, l: Lot, v: When) {
     play(id) {
       bo.stop();
       bo.now = id;
-      snd(undefined, 0.35, (d, t) => {
-        A.osc(d, t, 90, 0.16, 0.6, { to: 50 });
-        A.nz(d, t + 0.1, 1.1, 0.12, { k: 'white', ty: 'highpass', f: 3200, a: 0.05 });
-        for (let i = 0; i < 5; i++) A.nz(d, t + 0.3 + i * 0.17, 0.008, 0.3, { f: 3000 + i * 300, q: 2 });
-      });
+      /* the needle comes down. On the music bus: everything else is shut out in here */
+      snd(
+        undefined,
+        0.35,
+        (d, t) => {
+          A.osc(d, t, 90, 0.16, 0.6, { to: 50 });
+          A.nz(d, t + 0.1, 1.1, 0.12, { k: 'white', ty: 'highpass', f: 3200, a: 0.05 });
+          for (let i = 0; i < 5; i++) A.nz(d, t + 0.3 + i * 0.17, 0.008, 0.3, { f: 3000 + i * 300, q: 2 });
+        },
+        0,
+        undefined,
+        'music',
+      );
       return (song = A.song(id, { v: 0.95, end: () => bo.now === id && bo.stop() } as any));
     },
     stop() {
