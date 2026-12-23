@@ -773,7 +773,7 @@ class Hand extends Mini<number> {
       g.fillText(t, x, y);
       g.globalAlpha = 1;
     };
-    if (this.st === 'aim' && this.left < 19.9)
+    if (this.st === 'aim' && this.left <= 10)
       line(String(Math.max(0, Math.ceil(this.left))), this.W / 2, 42, 30, 1, this.left < 5 ? '#ff9a6a' : '#ffe08a');
     if (this.wordT > 0) line(this.word, this.W / 2, 92, 24, clamp(this.wordT * 2.5), '#ffe08a');
   }

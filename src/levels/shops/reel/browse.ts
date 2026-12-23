@@ -74,7 +74,7 @@ export const back = (f: Film, note?: string) => (g: G, w: number, h: number) => 
   g.fillRect(8, 210, 98, 24);
   small(g, 'SECOND REEL', 13, 217, 60, 7.4, '#8c2f24', F.ov, 800, 'left');
   small(g, 'Main Street, Marrow', 13, 226, 70, 6, '#3a2f26', F.ov, 600, 'left');
-  small(g, 'No. ' + String(((f.y * 7 + f.m * 3) % 389) + 11), 101, 217, 26, 6.6, '#3a2f26', F.ov, 800, 'right');
+  small(g, 'No. ' + String(((f.y * 7 + f.m * 3) % 389) + 14).replace('11', '14'), 101, 217, 26, 6.6, '#3a2f26', F.ov, 800, 'right');
   g.fillStyle = '#ffffff';
   g.fillRect(112, 210, 40, 24);
   g.fillStyle = '#111';

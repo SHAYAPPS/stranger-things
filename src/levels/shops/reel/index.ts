@@ -6,13 +6,13 @@ import type { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
 import * as I from '../../../kit/int';
 import { missing } from '../../../kit/signs';
-import { PI, rng } from '../../../core/util';
+import { PI, rng, type RNG } from '../../../core/util';
 import { fav } from '../../../play/state';
 import { lit as after, type Lot, type Shop, type When } from '../shell';
-import { card, glaze, hoop, kind, M, part, path, shop, till, view, woken, worn, type Till } from '../common-b';
+import { card, glaze, hoop, kind, M, part, path, shop, till, view, woken, worn, type Sheet, type Till } from '../common-b';
 import { cover, SPINE } from './covers';
 import { onShelf, type ShelfId } from './films';
-import { loanTag, paper, PICK, TODAY, view as fromOutside } from './paper';
+import { loanTag, paper, PICK, SPINES, TODAY, view as fromOutside } from './paper';
 import { beads, popper, snail, telly } from './parts';
 export { reelLife } from './life';
 /** everything a scene can get hold of, in `w.obj.reel.obj` */
@@ -111,6 +111,22 @@ interface Rack {
   /** old shoe boxes on the bottom */
   shoes?: boolean;
 }
+const PITCH = 0.0303;
+/** `n` films that only show their backs, the first one at x */
+function backsOf(b: Builder, P: Sheet, r: RNG, x: number, y: number, n: number) {
+  for (let k = n; k > 0; k -= SPINES) {
+    const m = Math.min(k, SPINES),
+      [u0, v0, u1, v1] = P.uv('spines' + r.i(0, 3)),
+      q = (u1 - u0) / SPINES,
+      i = r.i(0, SPINES - m),
+      w = m * PITCH;
+    b.use(M.paint(), '#241c18');
+    b.box(x + w / 2, y, 0.12, w, 0.196, 0.12);
+    b.use(P.m);
+    b.pic(x + w / 2, y + 0.098, 0.1815, w, 0.196, u0 + q * i, v0, u0 + q * (i + m), v1);
+    x += w;
+  }
+}
 /** one section, 1.36 wide, its back at the origin, looking along +z */
 function rack(b: Builder, x: number, z: number, yaw: number, id: ShelfId | null, seed: number, o: Rack = {}) {
   const P = paper(),
@@ -130,29 +146,36 @@ function rack(b: Builder, x: number, z: number, yaw: number, id: ShelfId | null,
   /* a lip of brass on the two rows that matter */
   b.use(M.chrome(), '#b89a58');
   for (const y of faces) b.box(0, y - 0.018, D + 0.002, W - 0.05, 0.034, 0.004);
+  /* every film once with its face to you, and between them the ones that only show their backs */
+  const films = id ? onShelf(id) : [],
+    half = Math.ceil(films.length / faces.length),
+    CW = 0.158;
   faces.forEach((y, row) => {
-    const films = id ? onShelf(id) : [];
-    const n = films.length || 6;
-    for (let i = 0; i < n; i++) {
-      const f = films[row ? (i * 5 + 2) % n : i];
-      if (!f || (row && r() < 0.2)) continue;
-      const step = (W - 0.08) / n;
+    const here = films.slice(row * half, (row + 1) * half),
+      gaps = here.map(() => 0).concat(0);
+    /* `true` keeps a hand's width free at the end of its first row */
+    let left = Math.floor((W - 0.07 - here.length * (CW + 0.014) - (id === 'true' && !row ? 0.05 : 0)) / PITCH);
+    while (left > 2) {
+      const n = Math.min(left > 8 ? r.i(3, 6) : left, left);
+      gaps[r.i(0, gaps.length - 1)] += n;
+      left -= n;
+    }
+    let x = -W / 2 + 0.035;
+    gaps.forEach((n, i) => {
+      if (n) backsOf(b, P, r, x, y, n);
+      x += n * PITCH;
+      const f = here[i];
+      if (!f) return;
       b.push()
-        .t(-W / 2 + 0.04 + step * (i + 0.5) + r.r(-0.006, 0.006), y, 0.12 + (row ? r.r(-0.02, 0.02) : 0))
-        .ry(r.r(-0.04, 0.04))
+        .t(x + CW / 2 + 0.007, y, 0.125)
+        .ry(r.r(-0.05, 0.05))
         .rx(-0.09);
-      P.carton(b, f.id, 0, 0, 0, Math.min(0.158, step * 0.86), 0.034, SPINE[f.id][0]);
+      P.carton(b, f.id, 0, 0, 0, CW, 0.034, SPINE[f.id][0]);
       b.pop();
-    }
+      x += CW + 0.014;
+    });
   });
-  backs.forEach((y) => {
-    for (const s of [1, -1]) {
-      const n = r.i(0, 3);
-      b.use(M.paint(), '#241c18');
-      b.box(s * 0.323, y, 0.12, 0.636, 0.196, 0.12);
-      P.pic(b, 'spines' + n, s * 0.323, y + 0.098, 0.1815, 0.636, 0.196);
-    }
-  });
+  for (const y of backs) for (const x of [-0.641, 0.005]) backsOf(b, P, r, x, y, SPINES);
   if (id === 'true') {
     /* and one that says nothing at all, pushed in at the end */
     b.push()
@@ -281,7 +304,7 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
   corner(w, b, S, L, X);
   chairs(w, b, S);
   /* what is on the walls where there is no shelf */
-  (['moose', 'countess', 'row', 'earl'] as const).forEach((id, i) => {
+  (['robot', 'truck', 'waving', 'squint'] as const).forEach((id, i) => {
     b.push()
       .t(HW - 0.012, 2.56, -1.75 - i * 1.42)
       .ry(-PI / 2);
@@ -453,9 +476,9 @@ function counter(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
     .t(x + 0.281, 0, z)
     .ry(PI / 2);
   P.pic(b, 'rules', 0.72, 0.62, 0.002, 0.5);
-  P.pic(b, 'big countess', 0.12, 0.52, 0.002, 0.4);
+  P.pic(b, 'big silo', 0.12, 0.52, 0.002, 0.4);
   P.pic(b, 'big row', -0.38, 0.52, 0.002, 0.4);
-  P.pic(b, 'big earl', -0.88, 0.52, 0.002, 0.4);
+  P.pic(b, 'big canoe', -0.88, 0.52, 0.002, 0.4);
   b.pop();
   X.till = till(w, S, b, L, x + 0.02, Y, -3.52, -PI / 2, '#5a4a3a', [P, 'flag']);
   X.snail = snail(w, S, P, L, x + 0.04, Y, -4.32, 0.5);

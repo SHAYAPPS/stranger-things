@@ -913,7 +913,7 @@ function outside(w: World, S: Shop, X: HobbyObj) {
     b.push()
       .t((i - 1) * 0.05, 0.05, (i % 2) * 0.04)
       .rz(-(i - 1) * 0.3)
-      .ry(0.5 - i * 0.5);
+      .ry([-1.2, 1.25, 0.95][i]);
     b.use(M.wood(), '#c89a5a');
     b.bar(0, 0, 0, 0, 0.62, 0, 0.011, 6);
     b.use(M.cloth(), c);
@@ -939,8 +939,17 @@ function outside(w: World, S: Shop, X: HobbyObj) {
   P.pic(b, 'horse', -1.42, 0.66, -0.045, 0.42);
   P.pic(b, 'door', 1.24, 1.12, -0.05, 0.4);
   P.pic(b, 'saucer', 3.52, 0.74, -0.05, 0.34);
-  P.carton(b, 'mask moon', -3.26, 0.55, -0.2, 0.22, 0.02, '#d8b04a', 0.2);
-  P.carton(b, 'mask loon', -3.56, 0.55, -0.16, 0.22, 0.02, '#17191c', 0.35);
+  /* and three faces, on stands made from thread reels */
+  (['loon', 'cat', 'moon'] as const).forEach((n, i) => {
+    b.push()
+      .t(-3.66 + i * 0.27, 0.55, -0.24 + (i % 2) * 0.1)
+      .ry(0.3 - i * 0.14);
+    b.use(M.wood(), '#c89a5a');
+    b.cyl(0, 0, -0.012, 0.045, 0.04, 0.022, 14);
+    b.cyl(0, 0.022, -0.012, 0.011, 0.011, 0.12, 8);
+    mask(b, P, n, 0, 0.2, 0, 1.12, n === 'cat' ? '#d88a3a' : undefined);
+    b.pop();
+  });
   /* a step under the window: low, warm in the afternoon, polished by the seats of pants */
   b.use(M.wood(), '#8a5f3c');
   b.box(-1.4, 0.24, 0.62, 1.5, 0.06, 0.34, { r: 0.012 });

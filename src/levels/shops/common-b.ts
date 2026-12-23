@@ -88,21 +88,18 @@ export class Sheet {
   private one(n: string) {
     const { x, y, w, h, f } = this.spot.get(n)!,
       g = this.g,
-      c = g.canvas;
-    g.save();
-    g.beginPath();
-    g.rect(x, y, w, h);
-    g.clip();
-    g.translate(x, y);
-    f(g, w, h);
-    g.restore();
-    /* a rim of its own colour, so that neighbours do not shine through from far away */
-    for (let i = 1; i <= 3; i++) {
-      g.drawImage(c, x, y, w, 1, x, y - i, w, 1);
-      g.drawImage(c, x, y + h - 1, w, 1, x, y + h - 1 + i, w, 1);
-      g.drawImage(c, x, y, 1, h, x - i, y, 1, h);
-      g.drawImage(c, x + w - 1, y, 1, h, x + w - 1 + i, y, 1, h);
-    }
+      /* on a canvas of its own: a browser copies a whole sheet each time the sheet is drawn onto itself */
+      [own, o] = canvas(w, h);
+    f(o, w, h);
+    g.drawImage(own, x, y);
+    /* a rim of its own color, so that neighbors do not shine through from far away */
+    g.imageSmoothingEnabled = false;
+    g.drawImage(own, 0, 0, w, 1, x, y - 3, w, 3);
+    g.drawImage(own, 0, h - 1, w, 1, x, y + h, w, 3);
+    g.drawImage(own, 0, 0, 1, h, x - 3, y, 3, h);
+    g.drawImage(own, w - 1, 0, 1, h, x + w, y, 3, h);
+    g.imageSmoothingEnabled = true;
+    own.width = own.height = 0;
   }
   /** paint it all, now */
   now() {

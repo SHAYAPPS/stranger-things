@@ -514,6 +514,107 @@ const hats: Pt = (g, w, h) => {
     fit(g, t, (w * (i + 0.5)) / 8, h * 0.54, w * 0.115, h * 0.9, F.mk);
   });
 };
+/** the first one is free, and he keeps the first curl: who, when, what he wrote down, and the hair */
+const FIRSTS: [name: string, year: string, note: string, hair: string][] = [
+  ['Ray M.', '1949', 'Bit me.', '#4a2f1c'],
+  ['Dale', '1949', 'Ran.', '#c89a4a'],
+  ['Harold K.', '1950', 'Both ears. Sorry.', '#8a5a2c'],
+  ['Betty Ann', '1951', 'In the moving truck.', '#d8b468'],
+  ['Andy L.', '1953', 'For a photograph.', '#2a1c14'],
+  ['Tina P.', '1957', 'Paid in popcorn.', '#6a3a1c'],
+  ['Curtis B.', '1959', 'Fell asleep.', '#7a4a24'],
+  ['Danny P.', '1961', 'Sat still.', '#c87a34'],
+  ['Gil A.', '1961', 'Did not.', '#3a261a'],
+  ['A dog', '1962', 'Long story.', '#b8854a'],
+  ['Halvorsen', '1966', 'One of two.', '#e4c888'],
+  ['Halvorsen', '1966', 'The other one.', '#e4c888'],
+  ['Kyle', '1972', 'We both cried.', '#a8703a'],
+  ['Vic S.', '1972', 'Wanted the scissors.', '#8a3a1c'],
+  ['Mr. Lund', '1974', 'Not his, it turns out.', '#5a5048'],
+  ['June M.', '1976', 'Had started without me.', '#5a3018'],
+  ['Toby M.', '1980', 'Counted to nine, over and over.', '#b07a3c'],
+  ['Arlo L.', '1981', 'Wanted it back.', '#d89a4a'],
+  ['Aalto baby', '1985', 'Both of them.', '#f0dca0'],
+  ['', '', 'Next.', ''],
+];
+export const firsts: Pt = (g, w, h) => {
+  const r = rng(77);
+  g.fillStyle = '#2f4d3e';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.06)';
+    g.fillRect(r() * w, r() * h, w * 0.02, h * 0.003);
+  }
+  g.fillStyle = '#f0e0b4';
+  fit(g, 'First Haircuts', w / 2, h * 0.066, w * 0.5, h * 0.085, F.cap);
+  g.fillStyle = '#d8c890';
+  fit(g, 'The first one is free. I keep the curl. T. R.', w / 2, h * 0.957, w * 0.7, h * 0.042, F.mk);
+  FIRSTS.forEach(([n, y, t, c], i) => {
+    const W = w * 0.176,
+      H = h * 0.178;
+    g.save();
+    g.translate(w * (0.5 + ((i % 5) - 2) * 0.192), h * (0.222 + Math.floor(i / 5) * 0.208));
+    g.rotate(r.r(-0.035, 0.035));
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.fillRect(-W / 2 + W * 0.015, -H / 2 + W * 0.025, W, H);
+    g.fillStyle = r.pick(['#f1e6ca', '#ece0c2', '#f4ead2']);
+    g.fillRect(-W / 2, -H / 2, W, H);
+    g.strokeStyle = 'rgba(120,90,50,.32)';
+    g.lineWidth = Math.max(0.6, W * 0.006);
+    g.beginPath();
+    g.moveTo(-W / 2, -H / 2);
+    g.lineTo(0, H * 0.02);
+    g.lineTo(W / 2, -H / 2);
+    g.stroke();
+    if (!n) {
+      g.fillStyle = '#24406a';
+      fit(g, t, 0, 0, W * 0.8, H * 0.3, F.mk);
+      g.restore();
+      return;
+    }
+    /* the curl, under a strip of tape that has gone yellow */
+    const cx = -W * 0.31,
+      cy = -H * 0.13;
+    g.strokeStyle = c;
+    g.lineCap = 'round';
+    g.lineWidth = Math.max(0.7, H * 0.035);
+    if (i === 18)
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(cx + s * H * 0.05, cy + H * 0.16);
+        g.quadraticCurveTo(cx + s * H * 0.12, cy, cx + s * H * 0.03, cy - H * 0.16);
+        g.stroke();
+      }
+    else if (i === 9 || i === 14)
+      for (let k = 0; k < 9; k++) {
+        g.beginPath();
+        g.moveTo(cx + (k - 4) * H * 0.035, cy + H * 0.17);
+        g.lineTo(cx + (k - 4) * H * 0.05 + r.r(-0.03, 0.03) * H, cy - H * r.r(0.08, 0.2));
+        g.stroke();
+      }
+    else
+      for (const k of [1, 0.78, 0.56]) {
+        g.beginPath();
+        const a0 = r() * TAU;
+        for (let a = 0; a < TAU * 1.5; a += 0.3) {
+          const q = H * 0.2 * k * (1 - a / (TAU * 2.4)),
+            x = cx + Math.cos(a + a0) * q,
+            yy = cy + Math.sin(a + a0) * q;
+          a ? g.lineTo(x, yy) : g.moveTo(x, yy);
+        }
+        g.stroke();
+      }
+    g.fillStyle = 'rgba(216,190,120,.62)';
+    g.fillRect(cx - H * 0.27, cy - H * 0.05, H * 0.54, H * 0.12);
+    g.fillStyle = '#24406a';
+    fit(g, n, W * 0.13, -H * 0.27, W * 0.64, H * 0.27, F.mk);
+    g.fillStyle = '#4a4030';
+    fit(g, y, W * 0.13, -H * 0.02, W * 0.4, H * 0.19, F.cp, 700);
+    g.fillStyle = '#24406a';
+    fit(g, t, 0, H * 0.31, W * 0.92, H * 0.23, F.mk);
+    g.restore();
+  });
+};
 export const paper = () =>
   sheet('barber', 1024, 2048, () => {
     const L: Cell[] = [
@@ -521,6 +622,7 @@ export const paper = () =>
       ['cal', 240, 330, calendar('mon')],
       ['thermo', 96, 340, thermo],
       ['team', 280, 210, team],
+      ['firsts', 380, 290, firsts],
       ['plank', 330, 96, plank('mon')],
       ['clock', 170, 170, clock('mon')],
       ['fish', 230, 76, label(0)],

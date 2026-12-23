@@ -563,7 +563,7 @@ export const back =
       g.restore();
       g.fillStyle = '#2a4a5a';
       g.font = `600 ${h * 0.03}px ${F.ov}`;
-      g.fillText(String(1 + Math.floor((i / 11) * q.parts)), x + w * 0.016, z - h * 0.02);
+      g.fillText(String(1 + Math.floor((i / 11) * q.parts)).replace('11', '12'), x + w * 0.016, z - h * 0.02);
     }
     g.restore();
     g.fillStyle = 'rgba(60,40,24,.7)';

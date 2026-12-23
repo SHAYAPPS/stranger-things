@@ -12,7 +12,7 @@ import { kind, Life, quick, type Day, type LifeO } from '../common-b';
 import { leaf, Steps } from '../leaf';
 import type { Shop } from '../shell';
 import type { BarberObj } from './index';
-import { calendar, FISH, label, paper, plank, story, team, TEAMBACK, TOLD, told } from './paper';
+import { calendar, firsts, FISH, label, paper, plank, story, team, TEAMBACK, TOLD, told } from './paper';
 import type { Chair } from './parts';
 /** the county final of August 3, 1958, which the station plays again on slow afternoons. Two or three lines at a time */
 const GAME: Record<Day, string[][]> = {
@@ -197,6 +197,28 @@ export function barberLife(s: Dir, day: string, o: LifeO = {}): BarberLife {
   );
   /* ---- the nine of 1958 */
   L.side('team', X.team, 'Look at the team', () => leaf(s, [team, TEAMBACK], 680, 510), { r: 1.25 });
+  /* ---- twenty envelopes, one of them empty */
+  const CURL =
+    when === 'sat'
+      ? { june: 'He still does it out loud.', toby: 'I know more numbers now.', dez: 'He’s a filing system with scissors.', any: 'He kept them all.' }
+      : {
+          june: when === 'wed' ? 'Toby’s is so *small*.' : 'I was two. I had found the scissors.',
+          toby: 'I only knew up to nine.',
+          dez: 'Everybody’s in here. I’m in one in Detroit.',
+          vic: 'He never did give me the scissors.',
+          wren: 'Ray Maki bit *everybody*.',
+          any: 'He kept them all.',
+        };
+  L.side(
+    'firsts',
+    X.firsts,
+    'Read the envelopes',
+    async () => {
+      await leaf(s, [firsts], 940, 717);
+      await L.say(CURL);
+    },
+    { r: 1.35 },
+  );
   /* ---- October */
   L.side('calendar', X.cal, 'Look at the calendar', () => leaf(s, [calendar(day)], 480, 640), { r: 1.2 });
   /* ---- the board */

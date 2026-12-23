@@ -28,6 +28,8 @@ export interface BarberObj {
   /** play the move that Koski has been thinking about since August */
   move(done: boolean): void;
   team: THREE.Vector3;
+  /** the frame with everybody's first curl */
+  firsts: THREE.Vector3;
   page: THREE.Vector3;
   /** the calendar, with a ring round the day that Toby is coming */
   cal: THREE.Vector3;
@@ -737,7 +739,7 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   b.box(0, -0.17, 0.012, 0.27, 0.35, 0.024);
   P.pic(b, 'sheet', 0, 0.005, 0.0255, 0.235, 0.313);
   b.pop();
-  X.page = S.at(-0.3, 1.5, BZ + 0.2);
+  X.page = S.at(-0.5, 1.4, BZ + 0.2);
   /* the calendar, the right way of looking at things */
   P.pic(b, 'cal', 1.32, 1.52, z + 0.008, 0.35);
   b.use(M.chrome(), '#8a8e8c');
@@ -819,13 +821,22 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   S.light(dx + 1.12, 1.39, z + 0.26, '#ffdf9a', 1, 1, { noPool: true, mesh: { material: dial } as any });
   X.radio = S.at(dx + 1.08, 1.4, z + 0.3);
   P.pic(b, 'wireless', dx + 1.08, 1.14, z + 0.263, 0.19);
-  /* the nine of 1958 */
-  b.push().t(dx + 1.08, 1.84, z);
+  /* the nine of 1958, on the wall beside the way up */
+  b.push()
+    .t(HW - 0.02, 1.86, -7.75)
+    .ry(-PI / 2);
   b.use(M.wood(), '#2a1c14');
   b.box(0, -0.2, 0.012, 0.5, 0.39, 0.024);
   P.pic(b, 'team', 0, -0.005, 0.0255, 0.46);
   b.pop();
-  X.team = S.at(dx + 1.08, 1.72, BZ + 0.3);
+  X.team = S.at(HW - 0.32, 1.62, -7.75);
+  /* everybody he has ever cut for the first time */
+  b.push().t(0.42, 1.68, z);
+  b.use(M.wood(), '#5a3018');
+  b.box(0, -0.5, 0.012, 0.68, 0.53, 0.024);
+  P.pic(b, 'firsts', 0, -0.235, 0.0255, 0.635);
+  b.pop();
+  X.firsts = S.at(0.42, 1.42, BZ + 0.25);
   /* towels in a steamer. On the bad day they stand on the desk, with a thermos */
   b.push().t(dx - 0.42, 0.975, dz - 0.02);
   b.use(M.chrome(), '#d4d8d8');
@@ -862,9 +873,9 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
       pl.rotation.set(0, 0, 0);
       X.plankAt.copy(S.at(CX + 0.2, 0.95, C2));
     } else {
-      pl.position.set(-0.3, 0.42, BZ + 0.075);
+      pl.position.set(1.7, 0.42, BZ + 0.075);
       pl.rotation.set(PI / 2 - 0.12, 0, PI / 2);
-      X.plankAt.copy(S.at(-0.25, 0.7, BZ + 0.3));
+      X.plankAt.copy(S.at(1.7, 0.6, BZ + 0.3));
     }
   };
 }

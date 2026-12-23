@@ -8,8 +8,20 @@ import type { World } from '../../../core/world';
 import { E } from '../../../core/engine';
 import { C, V } from '../../../core/util';
 import type { Shop } from '../shell';
-/** what the mirrors can see */
-export const LAYER = 6;
+/** what the mirrors can see, and what they still see in the second mirror and further down */
+export const LAYER = 6,
+  DEEP = 7;
+/** whoever and whatever stands in the room; nothing smaller than a hat, and further down nothing smaller than a chair */
+const show = (o: THREE.Object3D, all = false) =>
+  o.traverse((c: any) => {
+    let r = 9;
+    if (!all && c.isMesh) {
+      if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere();
+      r = c.geometry.boundingSphere.radius;
+    }
+    if (r > 0.24) c.layers.enable(LAYER);
+    if (r > 0.5) c.layers.enable(DEEP);
+  });
 export interface Pane {
   /** the plane, in the shop: x, the two ends along z, the two heights. `n` is the way it faces along x */
   x: number;
@@ -91,7 +103,6 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
     /* old glass: it keeps a tenth of the light, and more of the red than of the green */
     const mt = new THREE.MeshBasicMaterial({ map: dark, color: C('#ffffff').setRGB(0.84, 0.9, 0.86), side: THREE.DoubleSide, fog: false }),
       m = new THREE.Mesh(g, mt);
-    m.layers.enable(LAYER);
     S.room.g.add(m);
     w.disposables.push(mt, g);
     const chain = Array.from({ length: deep }, (_, i) => {
@@ -119,13 +130,16 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
       [A, new THREE.Box3().setFromObject(A.m)],
       [B, new THREE.Box3().setFromObject(B.m)],
     ]);
-  cam.layers.set(LAYER);
   cam.matrixAutoUpdate = false;
   cam.matrixWorldAutoUpdate = false;
   const flip = (p: THREE.Vector3, g: Glass) => p.addScaledVector(g.n, -2 * d.subVectors(p, g.c).dot(g.n));
   const Q: Mirrors = {
-    show: (...o) => o.forEach((x) => x.traverse((c) => c.layers.enable(LAYER))),
-    only: (o) => o.traverse((c) => c.layers.set(LAYER)),
+    show: (...o) => o.forEach((x) => show(x)),
+    only: (o) =>
+      o.traverse((c) => {
+        c.layers.set(LAYER);
+        c.layers.enable(DEEP);
+      }),
     calls: 0,
   };
   /** picture k of the chain that starts in g: look out of the glass it hangs in, from as far behind it as the eye is away */
@@ -135,6 +149,7 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
       there = k % 2 ? g : o;
     e.copy(E.cam.position);
     for (let i = 0; i <= k; i++) flip(e, i % 2 ? o : g);
+    cam.layers.set(k ? DEEP : LAYER);
     const dist = Math.max(0.05, -d.subVectors(e, here.c).dot(here.n)),
       x = d.dot(here.r),
       y = d.y,
@@ -181,10 +196,9 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
     if (!inside) return;
     if (--look < 0) {
       look = 20;
-      E.pool.g.traverse((l) => l.layers.enable(LAYER));
-      S.room.g.traverse((o) => o.layers.enable(LAYER));
-      for (const p of w.actors)
-        if (p.root && Math.abs(p.pos.x - A.c.x) < 12 && Math.abs(p.pos.z - A.c.z) < 9) p.root.traverse((o) => o.layers.enable(LAYER));
+      show(E.pool.g, true);
+      show(S.room.g);
+      for (const p of w.actors) if (p.root && Math.abs(p.pos.x - A.c.x) < 12 && Math.abs(p.pos.z - A.c.z) < 9) show(p.root, true);
     }
     n++;
     E.cam.updateMatrixWorld();

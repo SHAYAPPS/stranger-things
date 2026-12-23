@@ -6,12 +6,13 @@ import { rng, TAU } from '../../../core/util';
 import { FILMS, onShelf, SHELVES, type ShelfId } from './films';
 import { cover, SPINE } from './covers';
 const IDS = FILMS.map((f) => f.id);
-/** a metre of films seen from the side */
+/** so many films stand side by side in one of the four pictures of their backs */
+export const SPINES = 21;
 const spines =
   (seed: number) =>
   (g: G, w: number, h: number): void => {
     const r = rng(seed * 97 + 11),
-      n = 21,
+      n = SPINES,
       k = w / n;
     g.fillStyle = '#17120f';
     g.fillRect(0, 0, w, h);
@@ -126,8 +127,9 @@ export const paper = () =>
     ...[0, 1, 2, 3].map((i): Cell => ['spines' + i, 378, 99, spines(i)]),
     poster(216, 324, 'moose'),
     poster(216, 324, 'countess'),
-    poster(216, 324, 'row'),
     poster(216, 324, 'earl'),
+    /* over the shelves on the right, one for each; and on the counter's front */
+    ...['robot', 'truck', 'waving', 'squint', 'row', 'canoe', 'silo'].map((id) => poster(148, 222, id)),
     ['popcorn', 200, 48, popcorn],
     ['spiral', 128, 128, spiral],
     ['photo', 128, 88, photo],

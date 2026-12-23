@@ -694,7 +694,7 @@ function kite(b: Builder, pts: [number, number][], skin: string[], tail: [number
     for (const s of [1, -1]) b.quad([a, c + 0.004, 0.013], [a + s * 0.045, c + 0.026, 0.013], [a + s * 0.045, c - 0.02 * s, 0.013], [a, c, 0.013]);
   }
 }
-/** a wall of kites, facing +z, its lower left corner at the origin; about 4.6 wide and 1 high */
+/** a wall of kites, facing +z, its lower left corner at the origin; about 4.8 wide and 1.1 high */
 export function kites(b: Builder) {
   const D = (k: number, l = 1.35): [number, number][] => [
     [0, 0.36 * k],
@@ -702,15 +702,16 @@ export function kites(b: Builder) {
     [0, -0.36 * k * l],
     [0.27 * k, 0.08 * k],
   ];
-  const put = (x: number, y: number, a: number, f: () => void) => {
-    b.push().t(x, y, 0).rz(a);
+  const put = (x: number, y: number, a: number, s: number, f: () => void, z = 0) => {
+    b.push().t(x, y, z).rz(a).s(s);
     f();
     b.pop();
   };
-  put(0.36, 0.62, 0.12, () => kite(b, D(1), ['#c8322a', '#e8b84a', '#e8b84a', '#c8322a'], [0, -0.48, 0.62], '#c8322a'));
-  put(1.12, 0.66, -0.1, () => kite(b, D(0.9), ['#2f6a8a', '#e8e0cc', '#2f6a8a', '#e8e0cc'], [0, -0.43, 0.7], '#2f6a8a'));
+  put(0.4, 0.7, 0.12, 1.22, () => kite(b, D(1), ['#c8322a', '#e8b84a', '#e8b84a', '#c8322a'], [0, -0.48, 0.44], '#c8322a'));
+  put(0.98, 0.94, -0.42, 0.62, () => kite(b, D(1), ['#e8e0cc', '#7a3a6a', '#e8e0cc', '#7a3a6a'], [0, -0.48, 0.5], '#7a3a6a'), 0.045);
+  put(1.36, 0.58, -0.1, 1.12, () => kite(b, D(0.95), ['#2f6a8a', '#e8e0cc', '#2f6a8a', '#e8e0cc'], [0, -0.45, 0.42], '#2f6a8a'));
   /* one that is a loon */
-  put(2.02, 0.7, 0.04, () => {
+  put(2.16, 0.8, 0.05, 1.16, () => {
     kite(
       b,
       [
@@ -724,7 +725,7 @@ export function kites(b: Builder) {
         [0.16, 0.12],
       ],
       ['#1c1e22', '#1c1e22', '#2a2d32', '#e8ece8', '#e8ece8', '#2a2d32', '#1c1e22', '#1c1e22'],
-      [0, -0.34, 0.6],
+      [0, -0.34, 0.5],
       '#e8ece8',
     );
     b.use(M.cloth(), '#1c1e22');
@@ -742,9 +743,41 @@ export function kites(b: Builder) {
       0.03,
     );
   });
-  put(2.98, 0.6, -0.14, () => kite(b, D(1.05), ['#e8742a', '#f0d8a0', '#e8742a', '#8a2a24'], [0, -0.5, 0.58], '#e8742a'));
+  /* one that is dinner */
+  put(
+    2.86,
+    0.34,
+    0.2,
+    0.86,
+    () => {
+      kite(
+        b,
+        [
+          [-0.52, 0],
+          [-0.16, -0.17],
+          [0.2, -0.09],
+          [0.52, -0.21],
+          [0.4, 0],
+          [0.52, 0.21],
+          [0.2, 0.09],
+          [-0.16, 0.17],
+        ],
+        ['#c8d4d0', '#dfe6e0', '#5f8a86', '#4a746f', '#4a746f', '#5f8a86', '#3f6a66', '#4f7f7a'],
+        [0.44, 0, 0.42],
+        '#4a746f',
+      );
+      b.use(M.paint(), '#f4f0e0');
+      b.sphere(-0.36, 0.03, 0.016, 0.034, 0.034, 0.008, 12, 6);
+      b.use(M.dark(), '#101010');
+      b.sphere(-0.365, 0.03, 0.022, 0.016, 0.016, 0.006, 10, 6);
+    },
+    0.04,
+  );
+  put(3.3, 0.76, -0.14, 1.2, () => kite(b, D(1), ['#e8742a', '#f0d8a0', '#e8742a', '#8a2a24'], [0, -0.48, 0.42], '#e8742a'));
+  /* and one somebody made from last week's paper */
+  put(3.84, 0.44, 0.24, 0.92, () => news(b), 0.045);
   /* a box kite, seen from below */
-  put(3.8, 0.62, 0.3, () => {
+  put(4.42, 0.72, 0.3, 1.2, () => {
     b.use(M.wood(), '#c89a5a');
     for (const [a, c] of [
       [-0.12, 0.02],
@@ -761,6 +794,33 @@ export function kites(b: Builder) {
       for (const a of [-0.12, 0.12]) b.box(a, y, 0.11, 0.002, 0.18, 0.18);
     }
   });
+}
+/** newsprint, flour paste, two sticks and a tail of headlines */
+function news(b: Builder) {
+  const pts: [number, number][] = [
+    [0, 0.36],
+    [-0.28, 0.08],
+    [0, -0.48],
+    [0.28, 0.08],
+  ];
+  kite(b, pts, ['#e2dcc8', '#d8d1ba', '#e2dcc8', '#d2cab2'], [0, -0.48, 0.5], '#d2cab2');
+  /* columns of type, as one sees them from two steps away */
+  b.use(M.matte(), '#6a665c');
+  for (let i = 0; i < 9; i++) {
+    const y = 0.2 - i * 0.055,
+      half = (y > 0.08 ? (0.36 - y) / 0.28 : (y + 0.48) / 0.56) * 0.28 - 0.03;
+    for (const s of [1, -1]) {
+      const x = (s * (half + 0.02)) / 2,
+        f = (q: number) => 0.034 * (1 - Math.min(1, Math.abs(q) / (half + 0.03))) + 0.0055;
+      if (half < 0.05) continue;
+      b.quad(
+        [x - half / 2 + 0.012, y, f(x - half / 2)],
+        [x + half / 2 - 0.012, y, f(x + half / 2)],
+        [x + half / 2 - 0.012, y + 0.018, f(x + half / 2)],
+        [x - half / 2 + 0.012, y + 0.018, f(x - half / 2)],
+      );
+    }
+  }
 }
 /** a face to wear on Friday: half an egg with a picture on it */
 export function mask(b: Builder, P: Sheet, n: string, x: number, y: number, z: number, k = 1, ears?: string) {
