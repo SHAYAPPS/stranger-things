@@ -904,7 +904,7 @@ export class PencilTape extends Bench<Wound> {
       p: number[][] = [],
       n = 92,
       tall = upright(),
-      dn = tall ? 330 : 178,
+      dn = tall ? 330 : 164,
       sd = tall ? 60 : 190;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1),

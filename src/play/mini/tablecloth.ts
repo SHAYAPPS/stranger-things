@@ -35,6 +35,8 @@ export interface Place {
   spots?: [number, number][];
   /** it stands on a hill, which has to be lifted first: how high, and how wide */
   hill?: [number, number];
+  /** its name is written so many metres behind it, so that the thing itself can still be seen */
+  tag?: number;
 }
 export interface Plan {
   pieces: Piece[];
@@ -66,10 +68,10 @@ export const ONE_OCLOCK: Plan = {
         [-0.028, 0.104],
       ],
     },
-    { id: 'down', name: 'Old Marrow', thing: 'ring', at: [0.11, -0.1], tall: [0.115, -0.07] },
-    { id: 'landing', name: 'Landing', thing: 'opener', at: [0.43, 0.15], tall: [0.25, 0.16], yaw: 0.5, spots: [[-0.085, -0.02]] },
+    { id: 'down', name: 'Old Marrow', thing: 'ring', at: [0.11, -0.1], tall: [0.115, -0.07], tag: 0.075 },
+    { id: 'landing', name: 'Landing', thing: 'opener', at: [0.43, 0.15], tall: [0.25, 0.16], yaw: 0.5, tag: 0.085, spots: [[-0.085, -0.02]] },
     { id: 'pier', thing: 'spoon', at: [0.265, 0.055], tall: [0.16, 0.07], yaw: 0.55 },
-    { id: 'power', name: 'Generator', thing: 'butter', at: [-0.47, 0.15], tall: [-0.245, 0.09], yaw: 0.18, spots: [[0.13, 0.005]] },
+    { id: 'power', name: 'Generator', thing: 'butter', at: [-0.47, 0.15], tall: [-0.245, 0.09], yaw: 0.18, tag: 0.045, spots: [[0.13, 0.005]] },
     { id: 'dam', thing: 'pasty', at: [-0.2, 0.16], tall: [-0.1, 0.19], yaw: -0.35 },
   ],
   rope: { with: 'ray', from: 'landing', to: 'down' },
@@ -334,12 +336,12 @@ export function pieceModel(k: PieceKind): Stand {
     top = 0.068;
   } else if (k === 'cap') {
     /* the cap of an orange soda, half as large again as they were */
-    b.use(mat(null, { rough: 0.32, metal: 0.35, key: 'h3cap' }), '#d8641c').cyl(0, 0.0005, 0, 0.0232, 0.0196, 0.0092, 26);
+    b.use(mat(null, { rough: 0.55, metal: 0.05, key: 'h3cap' }), '#c4571a').cyl(0, 0.0005, 0, 0.0232, 0.0196, 0.0092, 26);
     for (let i = 0; i < 21; i++) {
       const a = (i / 21) * TAU;
       b.sphere(Math.cos(a) * 0.0226, 0.0026, Math.sin(a) * 0.0226, 0.0034, 0.0034, 0.0034, 6, 5);
     }
-    b.col('#f6e6c0').cyl(0, 0.0095, 0, 0.0125, 0.0122, 0.0009, 22);
+    b.col('#dccba4').cyl(0, 0.0095, 0, 0.0125, 0.0122, 0.0009, 22);
     b.col('#2f7f5a');
     for (const s of [-1, 1])
       b.push()
@@ -436,7 +438,6 @@ function pasty(b: ReturnType<typeof mid>, bite: boolean) {
       return [x + nib, Math.sin(a) * 0.041 * e, Math.cos(a) * W * e + bend + 0.004];
     };
   b.use(crust(), '#c08040').surf(26, 12, f, {
-    flip: true,
     us: 0.3,
     vs: 0.2,
     shade: (u: number, v: number) => 0.8 + 0.34 * Math.sin(v * PI) * (0.8 + 0.2 * Math.sin(u * 21)),
@@ -1535,10 +1536,10 @@ export class Tablecloth extends Stage<Planned> {
       root = this.root,
       Wo = (x: number, y: number, z: number) => root.localToWorld(V(x, y, z));
     this.fov = tall ? 55 : 40;
-    const d = tall ? this.fit(0.76, 0.98) : this.fit(1.44, 0.94),
+    const d = tall ? this.fit(0.76, 0.98) : this.fit(1.46, 1),
       end = this.st === 'end' ? smooth(0, 1.6, this.hops) : 0;
     this.eye = Wo(0, d * (0.8 + 0.05 * end), 0.06 + d * (0.59 - 0.03 * end));
-    this.look = Wo(0, 0, tall ? 0.012 : 0.03);
+    this.look = Wo(0, 0, tall ? 0.012 : 0.05);
     this.focus = d;
     this.range = 1.1;
     // ---- places
@@ -1641,7 +1642,7 @@ export class Tablecloth extends Stage<Planned> {
     for (const a of Object.values(this.o.people ?? {})) if (!a.lookTgt || a.lookTgt === this.eyes) a.lookTgt = this.eyes;
     // ---- one lamp over the table
     this.lampK = damp(this.lampK, 1, 5, dt);
-    const K = this.key(Wo(-0.34, 1.15, -0.3), Wo(0.03, 0, 0.02), '#ffd39a', 3.3 * this.lampK, 0.8, 3.6);
+    const K = this.key(Wo(-0.34, 1.15, -0.3), Wo(0.03, 0, 0.02), '#ffd8a6', 4.3 * this.lampK, 0.8, 3.6);
     K.shadow.radius = 3;
   }
   draw(g: G) {
@@ -1681,7 +1682,7 @@ export class Tablecloth extends Stage<Planned> {
           used = this.men.filter((q) => q.place === s.p.id && q !== m).map((q) => q.n.spot),
           help = !!m && m.bad >= 2 && m.p.to === s.p.id;
         for (let i = 0; i < n; i++) if (!used.includes(i)) this.circle(g, this.spotAt(s, i), 0.028, help ? 1 : 0.55, help);
-        const [x, y] = this.sheet(V(s.at.x, this.cloth.y(s.at.x, s.at.z) + s.s.top * 0.9 + 0.012, s.at.z - 0.01));
+        const [x, y] = this.sheet(V(s.at.x, this.cloth.y(s.at.x, s.at.z) + s.s.top * 0.9 + 0.012, s.at.z - (s.p.tag ?? 0.01)));
         slip(g, s.p.name, clamp(x, 48, this.W - 48), y - fs * 0.5, { size: fs, rot: 0.03 * Math.sin(s.at.x * 30), font: PM, tape: false });
       }
       g.globalAlpha = 1;
