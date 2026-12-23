@@ -28,6 +28,22 @@ export interface Find {
   song?: string;
   /** a nudge for the shoebox while it is still missing */
   hint?: string;
+  // ---- the rest is for the shoebox (src/ui/shoebox.ts), and all of it can be left out
+  /** cards: the back, as big as the front */
+  back?: (g: CanvasRenderingContext2D, w: number, h: number) => void;
+  /** belongings: whose it was, the year, how old they were then and what they did */
+  who?: string;
+  year?: number;
+  age?: number;
+  job?: string;
+  /** where it turned up, the way June would write it on a map: "under the pier" */
+  where?: string;
+  /** somebody in town who knows more, and what stands there once you have talked: ['koski', 'Eino was his brother.'] */
+  tie?: [who: string, line: string];
+  /** lamps without moths: where on the map, in metres of the town */
+  at?: [x: number, z: number];
+  /** tapes with a voice on them instead of a song: how long, what is said when, and how to start it */
+  rec?: { len: number; words: { t: number; d?: number; line: string }[]; play?: () => { stop(fade?: number): void } | null };
 }
 export const FINDS = new Map<string, Find>();
 export const define = (...l: Find[]) => l.forEach((f) => FINDS.set(f.id, f));

@@ -5,6 +5,8 @@ export interface Season {
   found: string[];
   /** found, but not looked at in the shoebox yet */
   fresh: string[];
+  /** where you have been: the houses June has drawn on her map (src/play/places.ts) */
+  been: string[];
   /** how many conversations you have had with somebody, by id */
   met: Record<string, number>;
   /** how far a side story has got, by name. 0 = not started */
@@ -14,7 +16,7 @@ export interface Season {
   /** arcade tables: cabinet -> best scores, highest first */
   scores: Record<string, [string, number][]>;
 }
-const blank = (): Season => ({ found: [], fresh: [], met: {}, fav: {}, flags: {}, scores: {} });
+const blank = (): Season => ({ found: [], fresh: [], been: [], met: {}, fav: {}, flags: {}, scores: {} });
 export const season: Season = { ...blank(), ...store.get('season', blank()) };
 export const saveSeason = () => store.set('season', season);
 export const has = (id: string) => season.found.includes(id);
@@ -56,7 +58,7 @@ export function addScore(cab: string, name: string, n: number, start: [string, n
   saveSeason();
   return i;
 }
-/** start the story again: the shoebox and the high scores stay yours */
+/** start the story again: the shoebox, the map in it and the high scores stay yours */
 export function freshStart() {
   season.met = {};
   season.fav = {};

@@ -1,0 +1,737 @@
+/* June's shoebox, the map in it, prints, and the camera. Paper, tape and cardboard; what is painted comes from desk.ts */
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  outline: 0;
+  color: #2b2420;
+  font-family: Overpass, system-ui, sans-serif;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.over button:focus-visible {
+  outline: 3px solid #c8502f;
+  outline-offset: 2px;
+}
+
+/* ---- the desk */
+.shoebox {
+  --u: 1;
+  background: #2a1a10;
+}
+.shoebox .inner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.shoebox .inner::-webkit-scrollbar {
+  display: none;
+}
+.shoebox.tall .inner {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.shoebox.flat .inner {
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.shoebox .body {
+  position: relative;
+}
+.shoebox .desk {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.it {
+  position: absolute;
+  display: block;
+  cursor: pointer;
+}
+.it canvas {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+.it.out > canvas {
+  opacity: 0;
+}
+.it.none {
+  cursor: default;
+}
+.it.mat .tag {
+  position: absolute;
+}
+@media (hover: hover) {
+  .it:not(.none):hover > canvas {
+    filter: brightness(1.13);
+  }
+}
+/* something new catches the light until somebody has looked at it */
+.it.fresh::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, #fff8e0 0 7%, rgba(255, 226, 160, 0.75) 14%, rgba(255, 205, 120, 0.28) 38%, transparent 72%),
+    conic-gradient(
+      from 45deg,
+      transparent 0 21%,
+      rgba(255, 244, 214, 0.9) 25%,
+      transparent 29% 46%,
+      rgba(255, 244, 214, 0.9) 50%,
+      transparent 54% 71%,
+      rgba(255, 244, 214, 0.9) 75%,
+      transparent 79% 96%,
+      rgba(255, 244, 214, 0.9)
+    );
+  -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 92%);
+  mask: radial-gradient(closest-side, #000 12%, transparent 92%);
+  animation: glint 2.7s ease-in-out infinite;
+}
+.it.fresh:nth-child(3n)::after {
+  animation-delay: 0.7s;
+}
+.it.fresh:nth-child(3n + 1)::after {
+  animation-delay: 1.5s;
+}
+.it.spine.fresh::after {
+  left: 88%;
+  top: 50%;
+}
+@keyframes glint {
+  0%,
+  52%,
+  100% {
+    transform: scale(0.15) rotate(-20deg);
+    opacity: 0;
+  }
+  72% {
+    transform: scale(1) rotate(12deg);
+    opacity: 1;
+  }
+}
+/* a ring round it, drawn with the brick red marker */
+.ring {
+  position: absolute;
+  pointer-events: none;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ring path {
+  fill: none;
+  stroke: #c8431f;
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.92;
+}
+.ring.drawn path {
+  stroke-dasharray: 100;
+  animation: draw 0.19s ease-out;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- the lid, and what lies in it */
+.lid {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.wide .lid {
+  pointer-events: none;
+}
+.wide .lid > * {
+  pointer-events: auto;
+}
+.tall .lid,
+.flat .lid {
+  transform: translateX(104%);
+  visibility: hidden;
+  transition:
+    transform 0.26s cubic-bezier(0.2, 0.75, 0.3, 1),
+    visibility 0s 0.26s;
+}
+.tall .lid {
+  transform: translateY(104%);
+}
+.tall .lid.up,
+.flat .lid.up {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.26s cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+.thing {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+.thing:active {
+  cursor: grabbing;
+}
+.thing > canvas,
+.thing > .mid {
+  position: absolute;
+}
+.thing .mid {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.thing.pics,
+.thing.people,
+.thing.papers {
+  cursor: default;
+}
+.leaf {
+  filter: drop-shadow(-3px 5px 5px rgba(40, 20, 4, 0.5));
+}
+.words {
+  position: absolute;
+  user-select: none;
+}
+.cardback {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-shadow: -2px 4px 9px rgba(30, 14, 2, 0.5);
+}
+.words .text {
+  position: absolute;
+  inset: 0;
+  padding: calc(9px * var(--u)) calc(16px * var(--u)) 6px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.words h2 {
+  font:
+    400 calc(34px * var(--u)) / calc(42px * var(--u)) Caprasimo,
+    serif;
+  height: calc(42px * var(--u));
+  white-space: nowrap;
+  overflow: hidden;
+  margin-right: calc(62px * var(--u));
+  letter-spacing: 0;
+}
+.words .n {
+  position: absolute;
+  right: calc(16px * var(--u));
+  top: calc(20px * var(--u));
+  font:
+    400 calc(14px * var(--u)) 'Courier Prime',
+    monospace;
+  opacity: 0.75;
+}
+.words p {
+  font:
+    400 max(15px, calc(17px * var(--u))) / max(20px, calc(24px * var(--u))) 'Courier Prime',
+    monospace;
+  text-wrap: pretty;
+}
+.words .say {
+  margin-top: calc(4px * var(--u));
+}
+.words .fact {
+  color: #6b4c30;
+}
+.words .tie {
+  color: #26396b;
+}
+.words .tie b {
+  font-weight: 700;
+}
+.wide .empty .words .say,
+.tall .empty .words .say,
+.flat .empty .words .say {
+  text-align: center;
+  padding-top: calc(46px * var(--u));
+  font-size: max(17px, calc(20px * var(--u)));
+}
+.row {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- buttons are strips of masking tape with a marker on them */
+.tape {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 2px 20px 0;
+  font:
+    400 19px/1 'Permanent Marker',
+    cursive;
+  color: #2b2420;
+  white-space: nowrap;
+  background:
+    linear-gradient(rgba(110, 76, 30, 0.2), rgba(255, 250, 230, 0.16) 16%, transparent 60%, rgba(90, 60, 20, 0.24)),
+    repeating-linear-gradient(91deg, rgba(120, 86, 38, 0.1) 0 1px, transparent 1px 3px, rgba(255, 246, 220, 0.16) 3px 4px, transparent 4px 7px),
+    #dfc894;
+  clip-path: polygon(
+    0 4%,
+    3px 14%,
+    0 24%,
+    4px 36%,
+    1px 48%,
+    4px 60%,
+    0 72%,
+    3px 86%,
+    0 97%,
+    calc(100% - 1px) 100%,
+    calc(100% - 4px) 88%,
+    100% 76%,
+    calc(100% - 3px) 63%,
+    100% 50%,
+    calc(100% - 4px) 38%,
+    100% 26%,
+    calc(100% - 3px) 12%,
+    100% 0
+  );
+  transition:
+    transform 0.12s,
+    filter 0.12s;
+}
+.tape kbd {
+  font-size: 13px;
+  box-shadow: none;
+  background: #2b2420;
+  color: #f3e6c4;
+}
+.tape:hover {
+  filter: brightness(1.08);
+}
+.tape:active {
+  transform: translateY(1px) scale(0.985);
+}
+.over .tape:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px #c8502f;
+}
+.tape.act {
+  font-size: 16px;
+  padding: 2px 15px 0;
+}
+.tape.arrow {
+  padding: 0;
+  width: 48px;
+}
+.tape.arrow svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #2b2420;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tape:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.shoebox .shut {
+  position: absolute;
+  z-index: 3;
+  rotate: 0.8deg;
+}
+.tall .shut,
+.flat .shut {
+  right: 14px;
+  top: 12px;
+  font-size: 17px;
+  padding: 2px 16px 0;
+}
+.keys {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  color: rgba(247, 236, 214, 0.86);
+  font:
+    600 13px/1 Overpass,
+    sans-serif;
+  text-shadow: 0 1px 3px #000;
+}
+.shoebox .keys kbd {
+  font-size: 11.5px;
+  box-shadow: none;
+}
+.shoebox .keys span {
+  margin-right: 8px;
+}
+
+/* ---- a cassette, and the words on its inlay */
+.cassette {
+  position: absolute;
+  filter: drop-shadow(-4px 6px 6px rgba(40, 20, 4, 0.55));
+}
+.cassette > canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.cassette .window {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #15100e;
+}
+.cassette .window canvas {
+  position: absolute;
+}
+.inlay {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  padding: 5px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(#f5edda, #eadfc4);
+  box-shadow: -2px 3px 6px rgba(30, 14, 2, 0.45);
+  border-top: 5px solid #b5482a;
+  overflow: hidden;
+}
+.inlay p {
+  font:
+    400 max(14px, calc(15.5px * var(--u))) / 1.42 'Courier Prime',
+    monospace;
+  min-height: 1.42em;
+  opacity: 0.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inlay p:nth-child(2) {
+  opacity: 0.8;
+}
+.inlay.on p:nth-child(2) {
+  opacity: 1;
+  font-weight: 700;
+  color: #9c3417;
+}
+.nowplaying {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px 0 9px;
+  background: linear-gradient(#f3ead5, #e6dabd);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.55);
+  color: #2b2420;
+  overflow: hidden;
+}
+.nowplaying .reel {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #f3ead5 0 24%, transparent 25%),
+    conic-gradient(#2b2420 0 12%, #6b4c30 12% 20%, #2b2420 20% 46%, #6b4c30 46% 54%, #2b2420 54% 80%, #6b4c30 80% 87%, #2b2420 87%);
+  animation: turn 2.4s linear infinite;
+}
+.nowplaying span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-left: 5px;
+}
+.nowplaying b,
+.nowplaying em {
+  font:
+    700 14px/18px 'Courier Prime',
+    monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nowplaying em {
+  font-weight: 400;
+}
+.nowplaying em:empty {
+  display: none;
+}
+.tall .nowplaying,
+.flat .nowplaying {
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100vw - 24px);
+}
+.tall.taken .nowplaying {
+  left: 12px;
+  top: 12px;
+  bottom: auto;
+  max-width: calc(100vw - 170px);
+}
+.flat.taken .nowplaying {
+  left: auto;
+  right: 160px;
+  top: 12px;
+  bottom: auto;
+  max-width: 34vw;
+}
+@keyframes turn {
+  to {
+    rotate: -360deg;
+  }
+}
+
+/* ---- a card turns over, and the light slides across it */
+.thing.cards {
+  perspective: 1100px;
+}
+.flip {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.flip canvas,
+.flip .shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  backface-visibility: hidden;
+}
+.flip .front,
+.flip .back {
+  box-shadow: 0 6px 16px rgba(30, 14, 2, 0.5);
+}
+.flip .back {
+  transform: rotateY(180deg);
+}
+.flip .shine {
+  background: linear-gradient(
+      105deg,
+      transparent 40%,
+      rgba(255, 246, 220, 0.5) 49%,
+      rgba(255, 255, 250, 0.62) 50.5%,
+      rgba(255, 236, 200, 0.34) 53%,
+      transparent 62%
+    )
+    50% 50% / 320% 100%;
+  mix-blend-mode: soft-light;
+}
+
+/* ---- the moth */
+.moth,
+.mothshadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.moth canvas {
+  position: absolute;
+  left: 0;
+  top: -9px;
+  transform-origin: 0 50%;
+}
+.moth b {
+  position: absolute;
+  left: -2px;
+  top: -9px;
+  width: 4px;
+  height: 17px;
+  border-radius: 3px;
+  background: linear-gradient(#efe4ca, #a8895c);
+}
+.mothshadow {
+  width: 26px;
+  height: 18px;
+  margin: -9px -13px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20, 8, 0, 0.9), transparent);
+}
+
+/* ---- the map, unfolded */
+.mapsheet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(20, 10, 4, 0.72);
+}
+.mapsheet .view {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.mapsheet.small .view {
+  display: block;
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.mapsheet .paper {
+  position: relative;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6));
+  margin-bottom: 22px;
+}
+.mapsheet.small .paper {
+  margin: 0;
+  filter: none;
+}
+.mapsheet .spot {
+  position: absolute;
+  border: 3px solid #c8431f;
+  border-radius: 50% 47% 52% 48%;
+  rotate: -8deg;
+  pointer-events: none;
+}
+.placename {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 20px 8px;
+  max-width: calc(100vw - 24px);
+  background: linear-gradient(#f5edda, #e8dcc0);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  font:
+    400 17px/1.3 'Courier Prime',
+    monospace;
+}
+.placename b {
+  font:
+    400 21px/1.2 Caprasimo,
+    serif;
+  white-space: nowrap;
+}
+.mapsheet .shut {
+  right: 14px;
+  top: 12px;
+}
+
+/* ---- a print */
+.print {
+  position: relative;
+  filter: drop-shadow(-3px 6px 7px rgba(30, 14, 2, 0.55));
+}
+.print img,
+.print .proof {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* the one picture in the game that belongs to the browser too: press it for a while, or right-click it */
+.print .real {
+  pointer-events: auto;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+  touch-action: auto;
+}
+.print .pic,
+.print .veil {
+  position: absolute;
+  animation: 2.5s linear both;
+}
+.print .pic {
+  animation-name: comes;
+}
+.print .veil {
+  background: linear-gradient(160deg, #b39a72, #8c7450);
+  animation-name: clears;
+}
+@keyframes comes {
+  0%,
+  8% {
+    filter: sepia(1) saturate(1.5) contrast(0.45) brightness(1.25);
+  }
+  46% {
+    filter: sepia(1) saturate(1.35) contrast(0.8) brightness(0.98);
+  }
+  74% {
+    filter: sepia(0.55) saturate(0.9) contrast(0.95);
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes clears {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.36;
+  }
+  70% {
+    opacity: 0.08;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.print .write {
+  position: absolute;
+  cursor: text;
+}
+.print .ink {
+  position: absolute;
+  z-index: 2;
+  border: 0;
+  outline: 3px solid #c8502f;
+  padding: 0 calc(30px * var(--u));
+  background: #dfc894;
+  color: #261e1a;
+  font:
+    400 max(16px, calc(46px * var(--u))) / 1 'Permanent Marker',
+    cursive;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .it.fresh::after {
+    animation: none;
+    transform: scale(0.8);
+    opacity: 0.85;
+  }
+  .ring.drawn path,
+  .nowplaying .reel {
+    animation: none;
+  }
+  .tall .lid,
+  .flat .lid,
+  .tall .lid.up,
+  .flat .lid.up {
+    transition: none;
+  }
+}
