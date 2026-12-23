@@ -310,7 +310,7 @@ export const B_LAMP: [number, number] = [-3.05, 1.35];
 function archive(c: Ctx) {
   const { w, art } = c,
     x0 = B0 - 0.2,
-    n = 11,
+    n = 12,
     run = 0.255,
     drop = 0.2,
     z0 = DEEP.z - 0.48,

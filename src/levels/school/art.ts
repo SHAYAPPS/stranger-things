@@ -306,7 +306,7 @@ const group = (g: G, w: number, h: number, seed: number, rows: number, per: numb
   }
 };
 /** how many children are in the building. Mrs. Ollila changes the cards herself */
-export const COUNT = { all: 211, tue: 209, mon: 212 };
+export const COUNT = { all: 212, tue: 210, mon: 213 };
 export const countCards =
   (n: number): Draw =>
   (g, w, h) => {
@@ -410,15 +410,22 @@ export function art(w: World, day: Day) {
     });
   });
   s.add('nums', 1024, 52, (g, a, h) => {
+    /* by threes: a dot for each one you jump over */
     fill(g, a, h, '#f0e6cc');
-    for (let i = 1; i <= 36; i++) {
-      const x = ((i - 0.5) * a) / 36;
+    for (let i = 1; i <= 12; i++) {
+      const x = ((i - 0.36) * a) / 12.4;
       g.fillStyle = ['#c8503a', '#d8982c', '#4a7a9a', '#5a8a5a'][i % 4];
-      g.beginPath();
-      g.arc(x, h * 0.8, 4, 0, TAU);
-      g.fill();
-      g.fillStyle = '#2a2018';
-      fit(g, String(i), x, h * 0.4, a / 38, 24, F.ov, 800);
+      for (const [d, r] of [
+        [-48, 4.5],
+        [-34, 4.5],
+        [0, 21],
+      ]) {
+        g.beginPath();
+        g.arc(x + d, h * 0.5, r, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = '#fbf4e2';
+      fit(g, String(i * 3), x, h * 0.54, 34, 29, F.ov, 800);
     }
   });
   // ---- the building
@@ -519,7 +526,7 @@ export function art(w: World, day: Day) {
   say('band79', 240, 56, '#f2ead6', ['PEP BAND, SECOND PLACE 1979', 'of two'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   say('cup87', 240, 56, '#f2ead6', ['1987', 'reserved'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   s.add('team', 300, 200, (g, a, h) => group(g, a, h, 61, 2, 6, { cap: 'PORCUPINES 1961: B. Hale (capt.), E. Rautio, T. Koski', sticks: true }));
-  s.add('first', 340, 210, (g, a, h) => group(g, a, h, 52, 4, 11, { cap: 'FIRST DAY IN THE NEW BUILDING, 1952. NOBODY SMILE.' }));
+  s.add('first', 340, 210, (g, a, h) => group(g, a, h, 52, 4, 12, { cap: 'FIRST DAY IN THE NEW BUILDING, 1952. NOBODY SMILE.' }));
   s.add('pennant', 300, 120, (g, a, h) => {
     g.clearRect(0, 0, a, h);
     g.fillStyle = '#1f5c46';
@@ -575,7 +582,7 @@ export function art(w: World, day: Day) {
       g.fillStyle = '#28282e';
       fit(g, p.first.toUpperCase() + ' ' + p.roll[0], a / 2, h * 0.56, a * 0.9, 25, F.mk);
     });
-  for (let i = 1; i <= 37; i++)
+  for (let i = 14; i <= 45; i++)
     s.add('l' + i, 40, 24, (g, a, h) => {
       fill(g, a, h, '#c9c4b0');
       g.fillStyle = '#1c1a16';
@@ -719,7 +726,7 @@ export function art(w: World, day: Day) {
   s.add('street', 420, 290, (g, a, h) => {
     street(g, a, h, 14, 11, 7, 'MY STREET', 'Toby M.');
     g.fillStyle = '#c8302c';
-    if (mon) fit(g, "11. I'm sorry, Toby.", a * 0.03, h * 0.955, a * 0.52, 24, F.mk, 400, 'left');
+    if (mon) fit(g, "10 and 1. I'm sorry, Toby.", a * 0.03, h * 0.955, a * 0.56, 24, F.mk, 400, 'left');
     else fit(g, '10! But lovely.', a * 0.03, h * 0.955, a * 0.42, 24, F.mk, 400, 'left');
   });
   s.add('street1', 230, 160, (g, a, h) => street(g, a, h, 31, 5, -1, 'MY STREET', 'Missy K.'));

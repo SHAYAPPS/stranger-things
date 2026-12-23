@@ -182,9 +182,10 @@ export const WALL: Record<string, string[]> = {
   photo: [
     'THE LAST CLASS OF THE OLD SCHOOL, October 1951.',
     'Miss Aalto, standing. Back row: A. Virtanen,',
-    'G. Tregear, E. Anttila, D. Harju, M. Collins.',
-    'Front row: B. Pascoe, P. Jokela, L. Saari,',
-    'T. Wuori, K. Moen. (Somebody moved.)',
+    'G. Tregear, E. Anttila, D. Harju, M. Collins,',
+    'J. Rossetti. Front row: B. Pascoe, P. Jokela,',
+    'L. Saari, T. Wuori, C. Beaudry, K. Moen.',
+    '(Somebody moved.)',
   ],
   class: [
     '"A schoolroom in Old Marrow,',
@@ -217,26 +218,30 @@ export const WALL: Record<string, string[]> = {
 };
 /** the last class: where each face is in the photograph (0 to 1 from the left, 0 to 1 from the top), and who it is */
 export const FACES: { n: string | null; u: number; v: number }[] = [
-  { n: 'A. Virtanen', u: 0.2, v: 0.33 },
-  { n: 'G. Tregear', u: 0.335, v: 0.3 },
-  { n: 'E. Anttila', u: 0.47, v: 0.325 },
-  { n: 'D. Harju', u: 0.6, v: 0.29 },
-  { n: 'M. Collins', u: 0.725, v: 0.33 },
-  { n: 'B. Pascoe', u: 0.13, v: 0.57 },
-  { n: 'P. Jokela', u: 0.262, v: 0.555 },
+  { n: 'A. Virtanen', u: 0.15, v: 0.33 },
+  { n: 'G. Tregear', u: 0.27, v: 0.3 },
+  { n: 'E. Anttila', u: 0.39, v: 0.325 },
+  { n: 'D. Harju', u: 0.51, v: 0.29 },
+  { n: 'M. Collins', u: 0.63, v: 0.33 },
+  { n: 'J. Rossetti', u: 0.75, v: 0.305 },
+  { n: 'B. Pascoe', u: 0.09, v: 0.57 },
+  { n: 'P. Jokela', u: 0.21, v: 0.555 },
   /** nobody has a name for this one. She sneezed */
-  { n: null, u: 0.395, v: 0.575 },
-  { n: 'L. Saari', u: 0.53, v: 0.55 },
-  { n: 'T. Wuori', u: 0.66, v: 0.575 },
-  { n: 'K. Moen', u: 0.785, v: 0.56 },
+  { n: null, u: 0.33, v: 0.575 },
+  { n: 'L. Saari', u: 0.45, v: 0.55 },
+  { n: 'T. Wuori', u: 0.57, v: 0.575 },
+  { n: 'C. Beaudry', u: 0.69, v: 0.555 },
+  { n: 'K. Moen', u: 0.81, v: 0.565 },
 ];
+/** where in that list the girl without a name is */
+export const MOVED = FACES.findIndex((f) => !f.n);
 /** the visitors' book, name and remark, oldest first */
 export const BOOK: [string, string][] = [
   ['D. Hale, Mayor', 'Very nice. Smaller than I remember.'],
   ['C. Vale, Oct. 24', ''],
   ['Kyle, age 10', 'where is the dinosaur'],
   ['H. Kivela', 'There is no dinosaur.'],
-  ['Kyle, age 11', 'then what is it for'],
+  ['Kyle, age 12', 'then what is it for'],
   ['Karl Moen', 'I am in the class picture. I am the good-looking one.'],
   ['C. Vale, Oct. 23', ''],
   ['A family from Iowa', 'We thought this was the bathroom. Stayed an hour.'],

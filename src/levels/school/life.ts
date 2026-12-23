@@ -55,7 +55,7 @@ export function schoolLife(
       await say(
         {
           dez: [
-            'Eleven parts water, one part nickel.',
+            'Twelve parts water, one part nickel.',
             'Less nickel than last week.',
             "...It's leaning.",
             'This whole school leans. Not usually *toward* something.',
@@ -276,7 +276,7 @@ export function schoolLife(
         body: mon
           ? [
               'Thank you for the casseroles.',
-              'The office now has eleven clean dishes and no idea whose they are. One has a blue rim. One says PELTO on the bottom in nail polish.',
+              'The office now has thirteen clean dishes and no idea whose they are. One has a blue rim. One says PELTO on the bottom in nail polish.',
               'Please come and get them. Mr. Ranta has started to use one for his mail.',
               'M. Ollila, office',
             ]

@@ -492,7 +492,7 @@ export function museum(v = 'thu') {
       face: (i: number) => V(0.03, PHOTO.y + (0.5 - FACES[i].v) * pH, PHOTO.z - (FACES[i].u - 0.5) * pW),
       at: V(0.03, PHOTO.y, PHOTO.z),
       card: V(0.03, PHOTO.y - pH / 2 - 0.16, PHOTO.z),
-      /** write the eleventh name into the caption */
+      /** write the thirteenth name into the caption */
       name: (n: string) => art.redo('w:photo', card(photoNamed(n), { px: 22, left: true, seed: 5 })),
     },
     book: {

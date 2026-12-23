@@ -424,7 +424,7 @@ function stairs(c: Ctx) {
   sh.ceil(-1.1, -8.1, 1.7, N0 - 0.1, mat('plaster', { bump: 0.4, key: 'school-wall' }), '#d8d4c4', h);
   b.use(mat('plaster', { bump: 0.4, key: 'school-wall' }), '#d8d0b8');
   b.quad([-1.1, 2.74, N0 - 0.17], [-1.1, h, N0 - 0.17], [1.7, h, N0 - 0.17], [1.7, 2.74, N0 - 0.17]);
-  const n = 11,
+  const n = 12,
     y1 = 1.75,
     z0 = -4,
     z1 = -6.75;

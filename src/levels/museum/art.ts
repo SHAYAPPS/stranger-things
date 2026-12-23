@@ -1,4 +1,4 @@
-// Everything flat in the History Room: some twenty typed cards, a photograph with eleven faces, a map, four mayors with one nose.
+// Everything flat in the History Room: some twenty typed cards, a photograph with thirteen faces, a map, four mayors with one nose.
 import { F, fit } from '../../kit/signs';
 import { PI, rng, TAU } from '../../core/util';
 import type { World } from '../../core/world';
@@ -247,7 +247,7 @@ function portrait(g: G, f: Face, body = 2.7) {
   }
   g.restore();
 }
-/** October 1951, in front of the old school. Ten children held still */
+/** October 1951, in front of the old school. Twelve children held still */
 const lastClass: Draw = (g, w, h) => {
   const q = g.createLinearGradient(0, 0, 0, h);
   q.addColorStop(0, '#cbbd9f');
@@ -277,11 +277,13 @@ const lastClass: Draw = (g, w, h) => {
       { hair: 'bow', hc: '#c4ac7c', coat: '#a89470', collar: '#efe4cc', nose: [0.11, 0.24], mood: 0.9 },
       { hair: 'cap', hc: '#3a3022', coat: '#5c5038', nose: [0.2, 0.42], mood: 0 },
       { hair: 'bob', hc: '#4a3624', coat: '#8a7654', collar: '#e4d8bc', nose: [0.15, 0.3], mood: 0.3 },
+      { hair: 'part', hc: '#2c2018', coat: '#54483a', collar: '#e4d8bc', nose: [0.21, 0.26], mood: 0.9 },
       { hair: 'crop', hc: '#8a6c44', coat: '#7a6a4c', collar: '#e4d8bc', nose: [0.14, 0.24], mood: 0.8 },
       { hair: 'braids', hc: '#b89c68', coat: '#584a36', collar: '#efe4cc', nose: [0.24, 0.27], mood: 0.2 },
       { hair: 'braids', hc: '#2c2018', coat: '#2f2a26', collar: '#f0e6d0', nose: [0.12, 0.25], sneeze: true },
       { hair: 'crop', hc: '#5a4228', coat: '#8c7a58', nose: [0.19, 0.36], mood: -0.5 },
       { hair: 'bob', hc: '#93744a', coat: '#5a4c36', collar: '#e4d8bc', nose: [0.16, 0.28], mood: 0.5 },
+      { hair: 'bow', hc: '#4a3624', coat: '#7c6a50', collar: '#efe4cc', nose: [0.13, 0.32], mood: -0.3 },
       { hair: 'crop', hc: '#c4ac7c', coat: '#4c4232', nose: [0.29, 0.3], mood: 0.7 },
     ];
   /* the teacher, a head above the back row */
@@ -293,7 +295,7 @@ const lastClass: Draw = (g, w, h) => {
   F_.forEach((f, i) => {
     const c = FACES[i],
       o = { ...f, x: c.u * w, y: c.v * h, R };
-    if (!f.sneeze) return portrait(g, o, i < 5 ? 4.2 : 4.6);
+    if (!f.sneeze) return portrait(g, o, i < 6 ? 4.2 : 4.6);
     /* this one is in three places at once */
     for (const [dx, dy, a] of [
       [-R * 0.34, R * 0.02, 0.5],
@@ -623,7 +625,7 @@ const sheetOf: Record<string, [number, number, number, boolean?]> = {
   model: [320, 140, 24],
   lake: [350, 84, 24],
   map: [350, 88, 24],
-  photo: [560, 168, 22, true],
+  photo: [560, 190, 22, true],
   class: [500, 156, 23],
   tap: [400, 80, 21],
   button: [170, 36, 16],
@@ -866,6 +868,6 @@ export function art(w: World, day: Day) {
 }
 /** the plaster children, the lady from the dress shop, a mother, a shopkeeper */
 export const SKIN = ['#e6bfa0', '#ecc6a8', '#e4bb9c', '#e6c0a2', '#dfb394'];
-/** the caption of the photograph with the eleventh name in it, in the place where she sits */
+/** the caption of the photograph with the thirteenth name in it, in the place where she sits */
 export const photoNamed = (n: string) =>
   WALL.photo.map((l) => (l.includes('L. Saari') ? l.replace('L. Saari', n + ', L. Saari') : l.replace('(Somebody moved.)', '(She sneezed.)')));

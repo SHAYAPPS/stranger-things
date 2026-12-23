@@ -8,7 +8,7 @@ import { knit, LOCALS, plain, VOICE } from '../../actors/cast';
 import { WORK } from '../../actors/work';
 import type { Dir } from '../../story/director';
 import { sides } from '../school/side';
-import { BOOK, type Case, CASES } from './cases';
+import { BOOK, type Case, CASES, MOVED } from './cases';
 /** the names of everything here, for `not` */
 export type MuseumThing = 'school' | 'rope' | 'lake' | 'book' | 'type' | 'till' | 'photo' | 'map' | 'ham';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -317,7 +317,7 @@ export function museumLife(
     const a = E.player.a!,
       t = (
         {
-          wren: ['GIRL, 11.', 'Not for sale.', 'Please do not dust.'],
+          wren: ['GIRL, 12.', 'Not for sale.', 'Please do not dust.'],
           dez: ['BOY, 12.', 'He has read', 'every one of these.'],
           june: ['PLEASE DO NOT', 'write PLEASE DO NOT.'],
           toby: ['THE HAM IS FAKE.', 'I checked.'],
@@ -367,7 +367,7 @@ export function museumLife(
         await say({
           wren: ['...I was *going* to.'],
           june: ['*W. Calloway.* She owed them a licorice whip.'],
-          dez: ['With interest that would be about eleven whips.'],
+          dez: ['With interest that would be about nine whips.'],
           toby: ['One whip. Thirty-five years. *Wow*.'],
         });
         await s.wait(0.4);
@@ -377,7 +377,7 @@ export function museumLife(
     A.sfx('tillshut', { p: q.till.at });
     q.till.open(false);
   });
-  // ---- eleven faces, ten names
+  // ---- thirteen faces, twelve names
   add('photo', [0.12, 1.25, q.photo.at.z], 'Look at the class', async () => {
     turn(-PI / 2);
     const f = (i: number) => q.photo.face(i) as THREE.Vector3,
@@ -395,7 +395,7 @@ export function museumLife(
         go(3);
         await s.wait(0.5);
         await s.say('wren', 'Donny Harju. You can tell by the nose. You could tell from *Canada*.');
-        go(7, 0.42);
+        go(MOVED, 0.42);
         await s.wait(1.0);
         await s.say('wren', '...I sneezed.');
         await s.wait(0.5);
@@ -404,8 +404,12 @@ export function museumLife(
         await s.wait(1.9);
         await s.say('wren', 'Somebody *moved*. ...Well. I did.');
       } else {
-        await say({ june: ['Ten names. Count them.'], dez: ['Ten names. Eleven faces. I have counted twice.'], toby: ['That one is blurry.'] });
-        go(7, 0.42);
+        await say({
+          june: ['Twelve names. Count them.'],
+          dez: ['Twelve names. Thirteen faces. I have counted twice.'],
+          toby: ['That one is blurry.'],
+        });
+        go(MOVED, 0.42);
         await s.wait(1.2);
         await say({ june: ['...Hi, Wren.'], dez: ['She moved.'], toby: ['She *sneezed*.'] });
       }

@@ -86,7 +86,7 @@ export function corridor(c: Ctx) {
     (b) => {
       b.cast = false;
       const r = rng(52);
-      /* lockers 14 to 36, and 5 to 13 by the stairs */
+      /* lockers 14 to 36, and 37 to 45 by the stairs */
       T.at(b, -17.35, 0, N0, 0, () => {
         T.lockers(b, 23, {
           open: mon ? {} : { 8: 0.5 },
@@ -118,7 +118,7 @@ export function corridor(c: Ctx) {
       });
       T.at(b, -17.35, 0, N0, 0, () => art.hang(b, 'pennant', 14 * 0.3, 1.18, 0.366, 0.24));
       b.solid(-17.35 + 11 * 0.3, 0, N0 + 0.18, 23 * 0.3, 1.72, 0.36);
-      T.at(b, 2.05, 0, N0, 0, () => T.lockers(b, 9, { number: (i, x) => art.hang(b, 'l' + (5 + i), x, 1.31, 0.364, 0.055, 0.033) }));
+      T.at(b, 2.05, 0, N0, 0, () => T.lockers(b, 9, { number: (i, x) => art.hang(b, 'l' + (37 + i), x, 1.31, 0.364, 0.055, 0.033) }));
       b.solid(2.05 + 1.2, 0, N0 + 0.18, 2.7, 1.72, 0.36);
       /* on top of them: what does not fit in them */
       b.use(T.wd(), '#7a4a2a');
