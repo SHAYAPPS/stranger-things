@@ -13,7 +13,10 @@ w.sound('drip', p, 'The tap that Dad is going to fix', { every: [4, 11] }); // o
 **In a level, use `w.sound`.** It costs nothing while nobody can hear it, it is dull behind a wall, it runs down when the light with the same `tag` goes out, and June can record it:
 the third argument is what she writes on the tape. More: `name` (the effect, if it is not called like the thing), `v`, `pitch`, `on: () => boolean`, `r` (how far it can be heard, usually worked out), `move(p, ear)` (it walks about).
 Things of the kits bring theirs along: street lamps with their moths, fluorescent tubes, refrigerators, wall clocks, televisions, flagpoles, piers, laundry lines, telephone booths, the soda machine.
-For a level that you do not want to touch there is a table, `src/core/sound/things.ts`: `[id, mark or '@name in w.obj', label, options, 'night rain' ...]`.
+For a level that you do not want to touch there is a table, `src/core/sound/things.ts`: `[id, mark or '@name in w.obj', label, options, 'night rain' ...]`, with `if: (w) => boolean` for things that are not always there.
+What the level itself has already under the same id, within fourteen meters, is left out of the table.
+
+**What it costs.** A quarter of a millisecond a picture, about sixty nodes in a quiet place and four more for every thing that hums nearby (six at most, four on a phone). What takes longer is worked out before the first press, in little pieces, or on a clock beside the picture. Whatever a level started is gone with it.
 
 **It cannot break the game.** Every call goes through one gate (`gate.ts`): a number that is none is left out, a place that is none is not played, an error is said once in the console. An unknown name is reported once and makes a small tick.
 
@@ -34,7 +37,7 @@ Voices are murmured, never words. `s.say('june', 'text', { e: 'sad' })` does eve
 - A new person gets a voice from their pitch and pace; a voice of their own is a line in `PRINTS` (`voice.ts`).
 - **Somebody small who counts**, the only spoken words in the game: `const c = A.counting(4006, { p, v: 0.4 })`. `c.n`, `c.text` ("Four thousand and six."; '' is a crackle in the line), `c.amp` for a needle, `c.k` how far he is with it,
   `c.breakOff()` (stops in the middle of the next number), `c.stop()`, `c.from(n)`, `c.vol(v)`. Options: `dev` ('drivein' unless you say otherwise, 'water' through the deep bell, '' he is here), `loses: true` (wrong on purpose), `gap`, `next(n)`, `on(n, text)`.
-  It counts on without any sound, so that a needle and a subtitle can show it.
+  It counts on without any sound, so that a needle and a subtitle can show it. Where only the noise of it is wanted: `s.loop('counting', { from: 4006, p, v: 0.3 })`.
 
 **What they have on their feet** comes from the cast. `A.shoes.toby = 'socks'` changes it until you delete it: `sneaker` `boot` `shoe` `heels` `socks` `bare` `wet` `paws` `cane`.
 
@@ -125,12 +128,13 @@ people and animals `crowd` `murmur` `kids` `hum5` `purr` `hamster` `flies`; whee
 
 - **An effect**: a line in one of the tables in `src/core/sound/fx/`: `name: [level, echo, (S, d, t, r, R) => {...}]`. `level` is LUFS (doors −26, hands −32), `S.knock(d, t, 'wood' | 'steel' | 'glass' ..., hertz, v)`, `S.nz` noise, `S.osc` a tone, `S.rub` something that sticks and slips, `S.spikes` crackle, `S.bub` a bubble. Multiply every pitch by `r`.
   Then `node tests/sound.mjs trim name` makes it as loud as its table says. Do not turn it up by hand.
-- **A loop**: a recipe in `loops.ts` on the same workbench: `{ L: seconds, lv: level, f: (S) => ... }`. It is worked out once, away from the picture, and has no seam. Then `trim`.
+- **A loop**: a recipe in `loops.ts` on the same workbench: `{ L: seconds, lv: level, f: (S) => ... }`. It is worked out once, away from the picture, and has no seam. Then `trim`. With hundreds of parts write `f: function* (S) { yield* S.many(420, (t) => ...) }`, or the picture stands still while they are put together.
+- **An animal, a child**: `alive([[seconds, how high], ...], R)` (`fx/make.ts`) rounds the corners of a melody and lets it drift. Nothing that lives draws a straight line.
 - **A place**: a line in `PLACES` (`air.ts`): beds with their level, small things with level, distance and pitch, the room that answers.
 - **Words**: a line in `words.ts`, only if it tells a player something.
 
 ## Tests
 
-`node tests/sound.mjs` measures everything against the plan (`fx`, `loops`, `voices`, `moments`, `names`: one part; a list of names after it: only those). `names` checks that every effect and loop that the code calls is there. `marks` builds every level and lists the noises whose mark is missing.
+`node tests/sound.mjs` measures everything against the plan. Parts: `fx` `loops` `places` `steps` `doors` `voices` `moments` `names`, one or several (`steps,doors`); a list of names after it: only those. `names` checks that every effect, loop and place that the code calls is there. `marks` builds every level and lists the noises whose mark is missing.
 `tests/ear.mjs` is an ear for your own test: `await e.hear(4, "X.sfx('bell')")` says how loud, how long, how bright. `SOUND=1 node tests/playthrough.mjs` plays with the sound on; episode 2 always does.
 Sandboxes: `?try=sounds` (the board), `?try=lamps` (find the lamp without moths with your eyes shut), `?try=ears` (headphones on, in June's house).
