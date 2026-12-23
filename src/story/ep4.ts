@@ -134,7 +134,7 @@ export const EP4: Episode = {
               toby.face(PI * 0.6);
               await say('Okay. Things I know.');
               await say('One. I knocked. That was *polite*.');
-              await say("Two. This isn't the Halvorsens' house. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
+              await say("Two. This isn't next door. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
               s.close(toby, { ang: 0.35, d: 0.95, dur: 8 });
               await say("Four. I've been standing up for about a hundred years.", { sad: true, after: 0.4 });
             });
@@ -188,7 +188,7 @@ export const EP4: Episode = {
             s.close(toby, { ang: -0.55, d: 1.0, dur: 22, push: 0.3 });
             const h = s.loop('carrier', { v: 0.02 });
             await s.wait(0.8);
-            await s.say('vic', '...one degrees at the harbour, wind out of the north. Lantern Night is Friday...', {
+            await s.say('vic', '...one degrees at the harbor, wind out of the north. Lantern Night is Friday...', {
               radio: true,
               name: 'The telephone',
             });
