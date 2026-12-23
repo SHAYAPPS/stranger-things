@@ -9,6 +9,7 @@ import { chat, glide, hideNow, inspect, lampAt, near, searchlight, sit, stand, t
 import { Film, Page } from './mini';
 import { runs } from './stealth';
 import { shove } from '../play/chase';
+import { chairs } from '../play/traps';
 import { aloud, handbell } from '../play/noise';
 import { mat } from '../gfx/materials';
 import type { Builder } from '../gfx/builder';
@@ -170,6 +171,22 @@ export const EP4: Episode = {
           s.hook(() => {
             if (Math.random() < 0.002) A.sfx('deepbell', { v: 0.18, rev: 1 });
           });
+          /* every chair in this house wants somebody, and it is the only thing that any of them says */
+          const y = toby.pos.y;
+          chairs(
+            s,
+            w.obj.chairs || [
+              { p: [-12.2, y, -23.9], yaw: 0, what: 'kitchen chair' },
+              { p: [-10.2, y, -28.4], yaw: -PI / 2 - 0.3, what: 'parlour chair' },
+            ],
+            {
+              home: ['june', "Toby. Up. You're sitting on my *tapes*.", { name: 'June, some Sunday' }],
+              after: (k) =>
+                s.bark('toby', ['I *hate* that chair.', 'Nope. Nope, nope, nope.', "I'm not telling June about that one."][Math.min(k, 3) - 1], {
+                  e: 'scared',
+                }),
+            },
+          );
           if (!n) {
             await s.all(
               [

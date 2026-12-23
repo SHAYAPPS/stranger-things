@@ -39,6 +39,8 @@ const ROOM = [
 const COUNT = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** how many presses it takes to get out of the first chair, the second and the third */
 export const PRESSES = [10, 14, 18];
+/** seconds until the key is there: first it is comfortable */
+const WAIT = 1.7;
 /** everything sounds as if it were in the next house. 0: not at all, 1: as far away as it can be */
 function away(k: number) {
   const a = A as any;
@@ -89,7 +91,7 @@ export async function sitDown(s: Dir, a: Actor, c: Chair, o: SitO = {}) {
   a.expr('neutral');
   A.sfx('chair', { p, v: 0.45 });
   const press = () => {
-      if (up || t < 1.2) return;
+      if (up || t < WAIT) return;
       k += 1 / need;
       a.an.hunch = 0.4;
       A.sfx('cloth', { v: 0.35, r: 0.9 + 0.3 * k });
@@ -140,10 +142,9 @@ export async function sitDown(s: Dir, a: Actor, c: Chair, o: SitO = {}) {
         if (i.hit.has('use')) press();
         k += (hold ? 1.9 / need : -0.06) * dt;
         if (t > 12) {
-          k += 0.05 * dt;
+          k += (t < 13 ? 0.2 : 0.05) * dt;
           if (!told) {
             told = true;
-            k += 0.2;
             const [who, text, q] = o.home || [a.id, '*Up*. Get up.', { whisper: true }];
             s.bark(who, text, { pri: 2, ...q });
           }
@@ -158,9 +159,9 @@ export async function sitDown(s: Dir, a: Actor, c: Chair, o: SitO = {}) {
           best = Math.ceil(k * 10);
           air(COUNT[best - 1] + (best === 10 ? '.' : '...'), V(p.x, p.y + 0.2, p.z), best + 9, 0.8);
         }
-        const face = t < 1.2 ? '' : ui.keycap('use') + `<span>${fmt('Get up')}</span>`;
+        const face = t < WAIT ? '' : ui.keycap('use') + `<span>${fmt('Get up')}</span>`;
         if (face !== shown) key.innerHTML = shown = face;
-        key.classList.toggle('v', t > 1.2);
+        key.classList.toggle('v', t > WAIT);
         key.style.setProperty('--k', k.toFixed(3));
         if (k >= 1) {
           up = 0.001;
