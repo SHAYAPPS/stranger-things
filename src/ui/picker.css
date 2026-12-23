@@ -10,6 +10,8 @@
   overflow: hidden;
 }
 .bigtape .spine {
+  grid-row: 1 / span 2;
+  container-type: size;
   background: var(--lake);
   color: var(--cream);
   position: relative;
@@ -19,10 +21,13 @@
   overflow: hidden;
 }
 .bigtape .spine b {
+  /* both words are ten letters-high long, and the stripes take what is below */
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+  margin-bottom: 13cqh;
+  white-space: nowrap;
   font:
-    400 clamp(26px, 3.9vw, 48px)/1 Caprasimo,
+    400 min(8cqh, 60cqw)/1 Caprasimo,
     Georgia,
     serif;
 }
@@ -236,9 +241,9 @@ button.shell:focus-visible {
   right: 15px;
   top: 14px;
   height: 104px;
-  padding: 9px 12px;
+  padding: 6px 12px;
   border-radius: 4px;
-  background: linear-gradient(transparent 76%, #c8502f 0 84%, #e0762a 0 92%, #ffb454 0), var(--paper);
+  background: linear-gradient(transparent 79%, #c8502f 0 86%, #e0762a 0 93%, #ffb454 0), var(--paper);
 }
 .shell .lab :is(b, input) {
   display: block;
@@ -264,9 +269,9 @@ button.shell:focus-visible {
   color: #6f6550;
 }
 .shell .lab small {
-  position: absolute;
-  left: 12px;
-  bottom: 25px;
+  display: block;
+  margin-top: 4px;
+  line-height: 14px;
   font-size: 13px;
   font-weight: 600;
   color: #5f5134;
@@ -275,8 +280,8 @@ button.shell:focus-visible {
   position: absolute;
   left: 62px;
   right: 62px;
-  top: 55px;
-  height: 30px;
+  top: 67px;
+  height: 27px;
   border-radius: 5px;
   background: #15110c;
   display: flex;
@@ -286,8 +291,8 @@ button.shell:focus-visible {
   z-index: 1;
 }
 .shell .win i {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: repeating-conic-gradient(#e8dfc8 0 24deg, #8c8674 24deg 60deg);
   -webkit-mask: radial-gradient(circle, transparent 4px, #000 5px);
@@ -309,6 +314,19 @@ button.shell:focus-visible {
 }
 .cass.new .shell {
   opacity: 0.86;
+}
+/* one side below the other, and the spine lies on top */
+@media (max-width: 760px) {
+  .bigtape .spine {
+    grid-row: auto;
+    height: 64px;
+  }
+  .bigtape .spine b {
+    writing-mode: initial;
+    transform: none;
+    margin: 2px 14cqw 0 0;
+    font-size: min(34px, 8cqw);
+  }
 }
 @media (max-width: 860px) {
   .three {

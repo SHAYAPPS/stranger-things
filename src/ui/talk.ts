@@ -7,6 +7,7 @@ import { A } from '../core/audio';
 import type { Act } from '../core/input';
 import { clamp, isTouch } from '../core/util';
 import { h, fmt, plain } from './dom';
+import { plate } from './comfort';
 import type { Menu, ui as UI } from './ui';
 /** a small loudspeaker: this voice comes out of a radio */
 const SPEAKER =
@@ -119,9 +120,8 @@ export class Talk {
       el: h(
         'div',
         { class: 'panel' },
-        h(
-          'div',
-          { class: 'set said' },
+        plate(
+          'set said',
           h('h2', {}, 'What did they say?'),
           l,
           h(

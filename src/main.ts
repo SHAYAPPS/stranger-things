@@ -5,6 +5,7 @@ import { ui, h, Menu } from './ui/ui';
 import { plain } from './ui/dom';
 import { clock, loading, porch } from './ui/front';
 import { knock, sideways } from './ui/touch';
+import { plate } from './ui/comfort';
 import { NUM, ask, seasonTape, tapes, type PickO } from './ui/picker';
 import { album, take } from './play/album';
 import { ahead, changed, finish, note, over, played, reach, shelve, swap, shelf } from './play/tapes';
@@ -51,9 +52,8 @@ const openShoebox = part(import.meta.glob('./ui/shoebox.ts'), 'openShoebox', () 
   el: h(
     'div',
     { class: 'panel' },
-    h(
-      'div',
-      { class: 'set' },
+    plate(
+      'set',
       h('h2', {}, 'June’s shoebox'),
       season.found.length
         ? h(
@@ -384,9 +384,8 @@ function howto(): Menu {
     el: h(
       'div',
       { class: 'panel' },
-      h(
-        'div',
-        { class: 'set' },
+      plate(
+        'set',
         h('h2', {}, 'How to play'),
         h(
           'div',
@@ -396,7 +395,7 @@ function howto(): Menu {
               ? [
                   ['Left thumb', 'Walk. Push to the edge to run, but it can hear you run'],
                   ['Right thumb', 'Look around'],
-                  ['Big button', 'It says what it would do. Keep it down when a ring fills'],
+                  ['Big button', 'It says what it would do. Hold it when a ring fills'],
                   ['Duck', 'Slower, much quieter'],
                   ['Light', 'Your flashlight, when you have one'],
                   ['Lost?', 'Send a moth. It knows the way to where you need to be'],
@@ -404,7 +403,7 @@ function howto(): Menu {
               : [
                   [k('W A S D'), 'Walk'],
                   [k('Mouse'), 'Look'],
-                  [k('use'), 'Use, talk, hide, step out. Keep it down when a ring fills'],
+                  [k('use'), 'Use, talk, hide, step out. Hold it when a ring fills'],
                   [k('run'), 'Run. It can hear you run'],
                   [k('crouch'), 'Duck. Slower, much quieter'],
                   [k('light'), 'Flashlight, when you have one'],

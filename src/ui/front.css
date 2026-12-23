@@ -251,6 +251,7 @@
   color: #b9b3a2;
   text-shadow: 0 1px 3px #000;
   transition: opacity 0.4s;
+  pointer-events: none;
 }
 .front:is(.come, .here) .phones {
   opacity: 0;
@@ -289,10 +290,16 @@
     0 1px 2px rgba(0, 0, 0, 0.5);
   transform: rotate(2deg);
   opacity: 0;
-  transition: opacity 0.7s 0.5s;
+  transition:
+    opacity 0.7s 0.5s,
+    translate 0.4s cubic-bezier(0.2, 0.6, 0.2, 1);
 }
 .front.here .snap {
   opacity: 1;
+}
+/* somebody says something: the picture makes room */
+.front:has(.aside:not(.bye)) .snap {
+  translate: 0 calc(-78px * var(--sub));
 }
 .snap img {
   display: block;
@@ -383,7 +390,7 @@
     padding: 10px 0 calc(6px + var(--b));
   }
   .front.step .comfort {
-    width: min(410px, 60vw);
+    width: min(430px, 60vw);
   }
   .front.step .facia {
     padding: 2px 18px 4px;
@@ -394,7 +401,11 @@
     gap: 0 12px;
   }
   .front.step .frow:last-child {
-    grid-template-columns: auto minmax(0, 258px);
+    grid-template-columns: auto minmax(0, 262px);
+  }
+  .front.step .frow:last-child .pno button {
+    padding-inline: 5px;
+    font-size: 14px;
   }
   .front.step .frow .nm {
     padding: 3px 0 1px;
@@ -419,7 +430,8 @@
     margin-top: 0;
   }
   .front.step .aside {
-    bottom: calc(82px + var(--b));
+    bottom: calc(86px + var(--b));
+    max-width: calc(100vw - var(--l) - var(--r) - min(430px, 60vw) - 14px);
   }
   .front .legend,
   .snap {

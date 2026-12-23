@@ -1,6 +1,7 @@
 /* the settings stand on the left, and the picture they are about stays on the right */
 .panel.side {
   place-items: center start;
+  grid-template-rows: minmax(0, 1fr);
   padding: 24px max(24px, env(safe-area-inset-right, 0px)) 24px max(clamp(20px, 4vw, 64px), env(safe-area-inset-left, 0px));
   background: linear-gradient(90deg, rgba(3, 9, 10, 0.8), rgba(3, 9, 10, 0.45) 46%, transparent 76%);
   overflow: hidden;

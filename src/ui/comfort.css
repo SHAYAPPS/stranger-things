@@ -219,6 +219,12 @@
 .aa .pno button:nth-child(3) {
   --k: 1.55;
 }
+/* for a finger */
+@media (pointer: coarse) {
+  .pno button {
+    min-height: 44px;
+  }
+}
 /* the longest words of the four rows get the room they need */
 .four .frow:last-child {
   grid-template-columns: auto minmax(0, 262px);

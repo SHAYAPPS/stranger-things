@@ -503,7 +503,11 @@ kbd {
     visibility: hidden;
   }
 }
-.menued > :is(.goal, .lesson, .prompt, .stay, .dot, .grab, .pov, .sub, .skipbar, .mini, .touch, .ept, .note, .handset, .pick, .found, .cred) {
+.ui.menued > :is(.goal, .lesson, .prompt, .stay, .dot, .grab, .pov, .sub, .skipbar, .mini, .touch, .ept, .note, .handset, .pick, .found, .cred) {
+  visibility: hidden;
+}
+/* (words for sounds are part of the first screen) */
+.ui.menued:not(:has(.front)) > .caps {
   visibility: hidden;
 }
 .logo {
@@ -662,7 +666,11 @@ kbd {
 /* the two that throw something away stand by themselves */
 .apart {
   display: grid;
+  gap: 4px;
   margin-top: 20px;
+}
+.cols .list + .list {
+  margin-top: 4px;
 }
 /* the things of a stand-in shoebox */
 .things {
@@ -676,11 +684,9 @@ kbd {
   color: var(--dim);
   margin-bottom: 10px;
 }
-.set {
+.facia.set {
   width: min(620px, 100%);
-  background: #0f1e1f;
-  border-radius: 20px;
-  padding: clamp(20px, 3vw, 38px);
+  padding: clamp(20px, 3vw, 34px) clamp(24px, 3.4vw, 42px);
 }
 .set h2 {
   font-size: clamp(32px, 3.6vw, 46px);
@@ -913,14 +919,6 @@ kbd {
   .bigtape {
     grid-template-columns: 1fr;
   }
-  .spine {
-    padding: 14px;
-    min-height: 64px;
-  }
-  .spine b {
-    writing-mode: initial;
-    transform: none;
-  }
   .spine::after {
     top: 0;
     bottom: 0;
@@ -955,6 +953,9 @@ kbd {
     grid-template-columns: 1fr 1fr;
     gap: 0 36px;
     align-items: start;
+  }
+  .cols .list + .list {
+    margin-top: 0;
   }
   .apart {
     margin-top: 8px;
@@ -1002,8 +1003,9 @@ kbd {
   .panel {
     padding: 12px;
   }
-  .set {
+  .facia.set {
     width: min(820px, 100%);
+    padding: 14px 26px 10px;
   }
   .pause .where {
     margin: -6px 0 12px;
