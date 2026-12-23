@@ -56,7 +56,7 @@ await each(
       try {
         if (!ep) {
           /* the title screen, or a menu opened from it */
-          await p.waitForFunction(() => document.querySelector('.title .list'), null, { timeout: 60000 });
+          await p.waitForFunction(() => document.querySelector('.title .list'), null, { timeout: +(process.env.WAIT || 60) * 1000 });
           await p.evaluate(() => {
             window.__g.E.draw = false;
           });
@@ -77,14 +77,14 @@ await each(
               }),
           );
           await p.waitForTimeout(700);
-          await p.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
+          await p.screenshot({ path: `${out}/${name}.png`, timeout: +(process.env.WAIT || 90) * 1000 });
           console.log(name, ((Date.now() - t0) / 1000).toFixed(0) + 's');
           await p.close();
           return;
         }
-        await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: 60000 });
+        await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: +(process.env.WAIT || 60) * 1000 });
         const r = await p.evaluate(
-          ([when]) =>
+          ([when, limit]) =>
             new Promise((res) => {
               const E = window.__g.E,
                 D = window.__g.dir,
@@ -114,7 +114,7 @@ await each(
                 )
                   at = E.t;
                 const left = mini ? (at === null ? 99 : more - (E.t - at)) : when - (d?.t ?? 1e9);
-                if (left <= 0 || !d || performance.now() - T0 > 90000) {
+                if (left <= 0 || !d || performance.now() - T0 > limit) {
                   E.ff = 1;
                   E.draw = true;
                   for (let k = 0; k < 24; k++) E.pool.update(E.world, E.cam.position, E.shot && E.cine ? E.aim : E.player.focus(), 0.05, E.t);
@@ -131,11 +131,11 @@ await each(
               };
               go();
             }),
-          [when],
+          [when, +(process.env.WAIT || 90) * 1000],
         );
         if (!ui) await p.addStyleTag({ content: '.ui{visibility:hidden!important}' });
         await p.waitForTimeout(ui ? 350 : 60);
-        await p.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
+        await p.screenshot({ path: `${out}/${name}.png`, timeout: +(process.env.WAIT || 90) * 1000 });
         console.log(name, r, ((Date.now() - t0) / 1000).toFixed(0) + 's');
       } catch (e) {
         console.log(name, 'FAILED', e.message.slice(0, 200));
