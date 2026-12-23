@@ -99,7 +99,7 @@ export const EP2: Episode = {
           await s.say('gil', 'Fourteen hours, Chief.', { to: ada });
           await s.say('ada', 'Fourteen hours and ten minutes.', { to: V(0, 0, 12) });
           s.close(gil, { ang: -0.4 });
-          await s.say('gil', "Dive team's coming from Alpena. They said noon.", { to: ada });
+          await s.say('gil', "Dive team's coming from Marquette. They said noon.", { to: ada });
           s.close(ada, { ang: 0.4, dur: 8 });
           await s.say('ada', "Then we've got till noon to find him somewhere *dry*.", { to: gil });
         });
@@ -134,7 +134,7 @@ export const EP2: Episode = {
             },
             {
               at: [tp.x, tp.y, tp.z],
-              label: 'Pick up the torch',
+              label: 'Pick up the flashlight',
               r: 1.8,
               f: async () => {
                 await inspect(
@@ -409,7 +409,7 @@ export const EP2: Episode = {
               });
               wren.face(june);
               s.close(wren, { ang: 0.4, d: 1 });
-              await s.say('wren', 'We used to play this. Only it was my *father* with the torch.', { to: june, whisper: true, e: 'happy' });
+              await s.say('wren', 'We used to play this. Only it was my *father* with the flashlight.', { to: june, whisper: true, e: 'happy' });
               june.face(wren);
               june.lookAt(wren);
               s.close(june, { ang: -0.35, d: 1, dur: 4 });
@@ -449,7 +449,7 @@ export const EP2: Episode = {
               1.2,
             );
           await s.go('Cross the garden', 'yardA', 2.4);
-          await s.go('Get past the sailor with the torch', 'yardB', 2.6);
+          await s.go('Get past the sailor with the flashlight', 'yardB', 2.6);
           await s.go('Through the gate', 'gateW', 1.4);
           w.obj.gateW?.open?.();
           await s.go('Down the alley', [-61.5, 7], 2.2);
@@ -518,7 +518,7 @@ export const EP2: Episode = {
           s.two(vic, june, { side: 1, dur: 9 });
           await Vq('No.', { to: june, g: 'shake' });
           await s.say('june', "You don't know what I was going to say.", { to: vic });
-          await Vq("You've got the whole Navy driving round town and a girl in a wet coat. I can *guess*.");
+          await Vq("You've got the whole Navy driving around town and a girl in a wet coat. I can *guess*.");
           s.close(wren, { ang: 0.35, d: 0.95, dur: 6 });
           await s.say('wren', "You're the lady in the wireless.", { to: vic, e: 'happy' });
           s.close(vic, { ang: -0.35, dur: 7 });

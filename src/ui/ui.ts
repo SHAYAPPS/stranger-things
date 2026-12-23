@@ -26,6 +26,7 @@ const fmt = (s: string) =>
   s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*(.+?)\*/g, '<i>$1</i>');
 export type Menu = { el: HTMLElement; back?: () => void };
 class UI {
