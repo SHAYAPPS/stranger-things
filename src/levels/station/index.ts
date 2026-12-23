@@ -688,7 +688,7 @@ function live(w: World, v: StationV, P: Paper) {
   for (const [x, z, a] of [
     [4.0, 2.5, 0.1],
     [4.95, 2.55, -0.2],
-    [3.1, 3.4, PI / 2],
+    [3.44, 3.4, PI / 2],
   ])
     N.chair(w, [x, 0, z, a], '#a8784a');
   {
