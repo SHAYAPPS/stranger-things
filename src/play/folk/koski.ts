@@ -24,7 +24,7 @@ import type { Talk } from '../talk';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { FINDS } from '../finds';
 import { LIGHTS, neighbours, type Ctx } from './who';
-import { asker, carry, carrying, hold, offer, scene, task, walkingOff } from './kit-a';
+import { asker, carry, carrying, hold, offer, once, scene, task, walkingOff } from './kit-a';
 import * as T from './things-a';
 /**
  * his bench is the one furthest west, and on Lantern Night the one beside the cider. `at(left, up, out)`: metres from the middle of it, seen by somebody
@@ -197,22 +197,28 @@ const elias = (c: Ctx): Talk =>
   });
 /** the late show at the Vista: the print stops before the end, nobody has ever seen it, and everybody can tell you how it goes */
 const ENDING = 'That picture at the Vista stops before the end. He leaves the lamp on.';
-const VIC: Talk = [
-  ['koski', 'How far does it go? The radio.'],
-  ['me', 'Past the county line, on a clear night.'],
-  ['koski', 'Does it go down?', { after: 0.8 }],
-  ['me', '...Yeah. It goes down.', { after: 0.4 }],
-];
+const vic = (c: Ctx) =>
+  once(c, 'koski.vic', (t) =>
+    t.say(
+      ['koski', 'How far does it go? The radio.'],
+      ['me', 'Past the county line, on a clear night.'],
+      ['koski', 'Does it go down?', { after: 0.8 }],
+      ['me', '...Yeah. It goes down.', { after: 0.4 }],
+    ),
+  );
 
 // ---------- Saturday: he is on one side of the road, and the box is on the other
-const ACROSS: Talk = [
-  ['me', 'You forgot your box.'],
-  ['koski', 'I know where it is.'],
-  ['me', 'Do you want me to get it?'],
-  ['koski', "In my family we don't go back for things."],
-  ['me', "I'm not in your family."],
-  ['koski', "...No. That's right. You're not.", { after: 0.5 }],
-];
+const across = (c: Ctx) =>
+  once(c, 'koski.across', (t) =>
+    t.say(
+      ['me', 'You forgot your box.'],
+      ['koski', 'I know where it is.'],
+      ['me', 'Do you want me to get it?'],
+      ['koski', "In my family we don't go back for things."],
+      ['me', "I'm not in your family."],
+      ['koski', "...No. That's right. You're not.", { after: 0.5 }],
+    ),
+  );
 const back = (c: Ctx): Talk =>
   scene(c, async (t) => {
     const b = carrying(c.s, 'box');
@@ -395,7 +401,7 @@ neighbours({
         if (flag('koski.burner')) return { after: "It's a good burner. It's a very good burner.", again: 'Very good.' };
         return { talks: flag('koski.asked') ? [] : [inside(c)], after: 'He only ever charges me for the sides.', again: 'Just the sides.' };
       case 'fri':
-        if (me === 'vic') return { talks: [VIC], after: ['Good. Then talk slowly.', ENDING], again: 'Slowly.' };
+        if (me === 'vic') return { talks: vic(c), after: ['Good. Then talk slowly.', ENDING], again: 'Slowly.' };
         if (me !== 'wren') return { after: ['It gets dark whether you watch it or not.', ENDING], again: 'I like to watch it.' };
         return {
           talks: flag('koski.wren') ? [] : [elias(c)],
@@ -404,7 +410,7 @@ neighbours({
         };
       case 'sat':
         if (n >= 3) return { after: "Go on home. It's going to be a clear night.", again: 'Clear all the way down.' };
-        return { talks: carrying(s, 'box') ? [] : [ACROSS], after: "I'm only looking at it.", again: 'It looks smaller from here.' };
+        return { talks: carrying(s, 'box') ? [] : across(c), after: "I'm only looking at it.", again: 'It looks smaller from here.' };
       case 'satdusk':
         return { after: "I don't bowl. I was told there'd be chairs.", again: "It's a good chair." };
       case 'week':

@@ -7,7 +7,7 @@ import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
-import { V, wrapA } from '../../core/util';
+import { V, clamp, lerp, wrapA } from '../../core/util';
 import { missing } from '../../kit/signs';
 import { thing } from '../../story/kit';
 import { TOWN, type Ctx, type Day } from './who';
@@ -25,30 +25,34 @@ export const asker = (c: Pick<Ctx, 'day' | 'me'>) => c.me || WALKS[c.day];
  * again half a minute later; one that begins with "!" is said first, without being asked, when you come near; a list of [who, text] is a few words
  * back and forth, said on the spot.
  */
-type Some = string | (string | [who: string, text: string, how?: Line[2]][])[];
+type Back = [who: string, text: string, how?: Omit<NonNullable<Line[2]>, 'to'>][];
+type Some = string | (string | Back)[];
 /** what somebody says on a day: the same to everybody, or something else to each of the people who may walk up ('any': the rest) */
 export type Lines = Partial<Record<Day, Some | Partial<Record<string, Some>>>>;
 export const line = (l: Lines, c: Pick<Ctx, 'day' | 'me'>): Some | undefined => {
   const d = l[c.day];
   return d === undefined || typeof d === 'string' || Array.isArray(d) ? (d as Some | undefined) : (d[asker(c)] ?? d.any);
 };
-/** the same, as the talking system wants it. `talks` come before it. 'toby?' in a few words back and forth: him if he is here, otherwise the player */
-export function say(some: Some | undefined, talks: Talk[] = [], s?: Dir): Says | null {
-  if (some === undefined) return talks.length ? { talks } : null;
-  const who = (id: string) => (id.endsWith('?') ? (s?.get(id.slice(0, -1))?.root.visible ? id.slice(0, -1) : 'me') : id),
-    all = [some].flat().map((x) => (typeof x === 'string' ? x : (x as Line[]).map(([id, ...l]) => [who(id), ...l] as Line))) as (string | Line[])[],
+/** the same, as the talking system wants it. 'toby?' in a few words back and forth: him if he is here, otherwise the player */
+function say(some: Some | undefined, c: Ctx): Says | null {
+  if (some === undefined) return null;
+  const who = (id: string) => (id.endsWith('?') ? (c.s?.get(id.slice(0, -1))?.root.visible ? id.slice(0, -1) : 'me') : id),
+    all = ([some].flat() as (string | Back)[]).map((x) => (typeof x === 'string' ? x : x.map(([id, ...l]) => [who(id), ...l] as Back[0]))),
     text = all.filter((x): x is string => typeof x === 'string'),
     hail = text.find((x) => x[0] === '!'),
     again = text.find((x) => x[0] === '~');
   return {
-    talks: [...talks, ...all.filter((x): x is Line[] => typeof x !== 'string')],
+    /* up to three lines are said on the spot; four have a camera, and it is the one from this file */
+    talks: all
+      .filter((x): x is Back => typeof x !== 'string')
+      .flatMap((x, i): Talk[] => (x.length < 4 ? [x] : once(c, ['said', c.a.id, c.day, asker(c), i].join('.'), (t) => t.say(...x)))),
     after: text.filter((x) => x !== hail && x !== again),
     ...(hail ? { hail: hail.slice(1) } : 0),
     ...(again ? { again: again.slice(1) } : 0),
   };
 }
 /** somebody with a line for the day and no story: `talk: says({ mon: '...' })` */
-export const says = (l: Lines) => (c: Ctx) => say(line(l, c), [], c.s);
+export const says = (l: Lines) => (c: Ctx) => say(line(l, c), c);
 /** functions look alike from outside, and the talking system has to tell them apart: this one has a name */
 const named = (name: string, f: () => Promise<void>): Talk => {
   f.toString = () => 'talk ' + name;
@@ -167,6 +171,7 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       /* what they were mending goes down while they talk: in a close-up it would be in front of their mouth */
       job = a.an.busy?.startsWith('tinker') && a.an.mode !== 'sit' ? a.an.busy : null;
     if (job) a.busy(null);
+    around(s, m, a);
     let k = 0,
       last = '',
       since = 0,
@@ -178,22 +183,41 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       beside(s, m, a, o, i);
       o.lookAt(a);
     }
-    /** on which side of the two of them there is room to step back far enough for both: 1, -1, or 0 between shelves */
+    /** on which side of the two of them there is room to step back far enough for both, and nothing in front of either: 1, -1, or 0 between shelves */
     const room = () => {
       const p = a.headPos(),
-        d = m.headPos().sub(p).setY(0),
+        q = m.headPos(),
+        d = q.clone().sub(p).setY(0),
         L = d.length() || 1,
         c = p.clone().addScaledVector(d, 0.5);
       d.divideScalar(L);
-      return [1, -1].find((k) => s.w.phys.ray(c, V(-d.x * 0.39 - d.z * k * 0.92, 0, -d.z * 0.39 + d.x * k * 0.92), 2.7, true) > 0.99 * L + 0.75) ?? 0;
+      return (
+        [1, -1].find((k) => {
+          const u = V(-d.x * 0.39 - d.z * k * 0.92, 0, -d.z * 0.39 + d.x * k * 0.92),
+            f = c.clone().addScaledVector(u, Math.max(1.9, 0.99 * L + 0.6));
+          return s.w.phys.ray(c, u, 2.7, true) > 0.99 * L + 0.75 && !post(s, f, p) && !post(s, f, q);
+        }) ?? 0
+      );
+    };
+    /** a face from close by, from the first side on which nothing stands in front of it */
+    const close = (w: Actor, o: { d?: number; dur: number; push?: number }) => {
+      const g = w === m ? -0.4 : 0.4,
+        d = o.d ?? 1.05,
+        ang = [g, -g, 0, 2 * g, -2 * g].find((x) => !post(s, lens(s, w, x, d), w.headPos()));
+      s.close(w, { ang: ang ?? g, ...o, d });
     };
     const shot = (w: Actor, to: Actor, n: number) => {
       /* the camera is put where they are going to look: they turn to whoever they mean before it is chosen */
       if (w !== to) w.lookAt(to);
-      const side = !k && n > 2 ? room() : 0;
+      const side = !k && n > 2 ? room() : 0,
+        p = to.headPos(),
+        q = w.headPos(),
+        D = q.clone().sub(p).setY(0).normalize(),
+        /* past the ear of whoever listens, on the side from which one sees the other's face */
+        ear = [1, -1].find((x) => !post(s, V(p.x - D.x * 0.75 + D.z * x * 0.44, p.y + 0.08, p.z - D.z * 0.75 - D.x * x * 0.44), q));
       if (side) s.two(a, m, { side, d: 1.9, dur: 16, fov: 36 });
-      else if (k % 3 === 2 || w === to) s.close(w, { ang: w === m ? -0.4 : 0.4, d: 1.05, dur: 16, push: 0.12 });
-      else s.over(to, w, { dur: 16, d: 0.75 });
+      else if (k % 3 === 2 || w === to || !ear) close(w, { dur: 16, push: 0.12 });
+      else s.over(to, w, { s: ear, dur: 16, d: 0.75 });
       k++;
     };
     const t: Telling = {
@@ -218,7 +242,7 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         }
       },
       async ask(opts, ask) {
-        s.close(m, { ang: -0.4, d: 1.2, dur: 60, push: 0.06 });
+        close(m, { d: 1.2, dur: 60, push: 0.06 });
         k = Math.max(k, 1);
         last = '';
         return pick(s, opts, { ask, bot: bot.pick % opts.length });
@@ -227,7 +251,7 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         const w = here(id);
         if (!w) return;
         if (how.e) w.expr(how.e);
-        s.close(w, { ang: w === m ? -0.4 : 0.4, d: how.d ?? 1.05, dur: secs + (how.on ? 12 : 5), push: how.push ?? 0.14 });
+        close(w, { d: how.d, dur: secs + (how.on ? 12 : 5), push: how.push ?? 0.14 });
         k = Math.max(k, 1);
         last = '';
         if (how.on) keepShot = how.on;
@@ -277,6 +301,44 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
       if (job && !a.an.busy) a.busy(job);
     }
   });
+/**
+ * Does something thin stand between a camera and a face: a parking meter, a lamp post, a pole? The director looks out for people and for walls only.
+ * Whatever is near the face hides more of it than what is near the camera
+ */
+function post(s: Dir, from: THREE.Vector3, at: THREE.Vector3) {
+  const dx = at.x - from.x,
+    dz = at.z - from.z,
+    L = dx * dx + dz * dz || 1;
+  return s.w.phys.cols.some((c) => {
+    const r = Math.max(c.hw, c.hd);
+    if (c.off || c.k === 2 || r > 0.25) return false;
+    const t = clamp(((c.x - from.x) * dx + (c.z - from.z) * dz) / L, 0, 1),
+      y = lerp(from.y, at.y, t);
+    /* a meter's head sits on top of what one bumps into */
+    return c.y1 > y - 0.4 && c.y0 < y + 0.15 && Math.hypot(from.x + dx * t - c.x, from.z + dz * t - c.z) < r + 0.06 + 0.16 * t;
+  });
+}
+/** where the director's `close` puts the camera */
+const lens = (s: Dir, w: Actor, ang: number, d: number) => {
+  const y = s.gaze(w) + ang;
+  return w.headPos().add(V(Math.sin(y) * d, 0, Math.cos(y) * d));
+};
+/** nobody talks to somebody through a parking meter: the player takes a step round it */
+function around(s: Dir, m: Actor, a: Actor) {
+  if (!post(s, m.headPos(), a.headPos())) return;
+  const x = m.pos.x - a.pos.x,
+    z = m.pos.z - a.pos.z,
+    y = m.headPos().y;
+  for (const q of [0.4, -0.4, 0.7, -0.7, 1, -1]) {
+    const p = V(a.pos.x + x * Math.cos(q) + z * Math.sin(q), m.pos.y, a.pos.z - x * Math.sin(q) + z * Math.cos(q)),
+      r = p.clone();
+    s.w.phys.resolve(r, m.r, 1.2);
+    if (r.distanceTo(p) > 0.05 || (s.w.actors as Actor[]).some((o) => o !== m && o.root.visible && o.pos.distanceTo(p) < 0.6)) continue;
+    if (post(s, V(p.x, y, p.z), a.headPos())) continue;
+    m.put(p.x, s.w.phys.ground(p.x, p.z, p.y + 0.3), p.z, Math.atan2(a.pos.x - p.x, a.pos.z - p.z));
+    return;
+  }
+}
 /** next to the player, a step to one side, on whichever side there is room */
 function beside(s: Dir, m: Actor, a: Actor, o: Actor, i: number) {
   const f = V(a.pos.x - m.pos.x, 0, a.pos.z - m.pos.z).normalize(),
