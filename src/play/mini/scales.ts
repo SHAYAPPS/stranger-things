@@ -375,7 +375,7 @@ export class Scales extends Bench<ScalesOut> {
   /** where a letter lies when it is being weighed */
   private get plate(): P2 {
     const [x, y] = this.L.scale;
-    return [x, y - (82 - this.needle.x * 9) * this.L.k];
+    return [x, y - (108 - this.needle.x * 11) * this.L.k];
   }
   private get nose(): P2 {
     const L = this.L;
@@ -690,7 +690,8 @@ export class Scales extends Bench<ScalesOut> {
       g.fill();
     }
     /* the letter in hand */
-    if (this.env[0] > -900) this.letter(g, this.env[0], this.env[1], this.envA, this.year, this.on_, this.need > 1, 1, this.flat);
+    if (this.env[0] > -900)
+      this.letter(g, this.env[0], this.env[1], this.envA, this.year, this.on_, this.need > 1, lerp(1, 0.8, this.flat), this.flat);
     for (const f of this.fly) {
       const k = smooth(0, 1, f.t);
       this.letter(g, lerp(e[0], L.out[0], k), lerp(e[1], L.out[1], k), f.a * k, f.year, f.s, false, lerp(1, this.tall ? 0.46 : 0.6, k));
@@ -797,7 +798,7 @@ export class Scales extends Bench<ScalesOut> {
     g.lineWidth = 2;
     g.stroke();
     /* plate, pressed down by what lies on it */
-    const y = -96 + v * 9;
+    const y = -122 + v * 11;
     g.fillStyle = grad(g, -80, 0, 80, 0, [0, '#8a6a24'], [0.4, '#f2d88a'], [1, '#7a5a1c']);
     rr(g, -82, y, 164, 11, 5);
     g.fill();
@@ -805,7 +806,7 @@ export class Scales extends Bench<ScalesOut> {
     g.lineWidth = 2.4;
     g.stroke();
     g.fillStyle = '#a5843a';
-    g.fillRect(-5, y + 11, 10, 24 - v * 9);
+    g.fillRect(-5, y + 11, 10, -93 - y - 11);
     g.restore();
   }
 }

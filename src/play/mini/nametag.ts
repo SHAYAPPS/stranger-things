@@ -257,7 +257,7 @@ export class NameTag extends Bench<TagOut> {
         rustle(0.7);
       }
     }
-    if (ph === 'take' && this.pt > 1.7) {
+    if (ph === 'take' && this.pt > 1.7 && !this.ended) {
       this.o.onCard?.();
       this.win({ tries: this.tries, secs: this.t, signed: this.signed }, 0.5);
     }
@@ -320,7 +320,8 @@ export class NameTag extends Bench<TagOut> {
     const i = this.nums.length;
     if (i < 2 && s !== this.dir) {
       const c = (((this.cand ?? Math.round(this.far)) % 60) + 60) % 60;
-      if (this.rev > (c === this.code[i] ? 1.4 : 4.5)) {
+      /* the right one counts from the first click away from it: the ninth comes right after the tenth. A wrong one may only have been too far */
+      if (c === this.code[i] ? this.n !== c && this.rev > 0.5 : this.rev > 4.5) {
         this.nums.push(c);
         this.dir = s;
         this.rev = 0;
@@ -349,9 +350,16 @@ export class NameTag extends Bench<TagOut> {
   private lift() {
     const all = [...this.nums, this.n];
     if (all.length < 3) {
-      /* too early: it only rattles */
+      /* too early: it only rattles, and the wheels behind it fall back */
       this.lever.v += 5;
       clink(0.6, 1500);
+      if (this.nums.length) {
+        this.lines.push({ n: this.nums, bad: true });
+        this.nums = [];
+        this.dir = 0;
+        this.cand = null;
+        rustle(0.3, 2400);
+      }
       return;
     }
     this.right = all.every((v, i) => v === this.code[i]);
@@ -888,7 +896,11 @@ export class NameTag extends Bench<TagOut> {
       } else {
         /* the other side of it, over the neighbour */
         g.transform(sx, 0.16 * Math.sin(a), 0, 1, 0, -H * 0.5);
+        g.save();
+        g.translate(w, 0);
+        g.scale(-1, 1);
         put(g, this.backPic, 0, 0);
+        g.restore();
         g.fillStyle = `rgba(4,8,8,${0.16 + 0.3 * (1 + sx)})`;
         g.fillRect(0, 0, w, H);
       }

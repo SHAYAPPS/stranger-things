@@ -280,7 +280,7 @@ export class Knot extends Bench<KnotOut> {
             this.step_ = i + 1;
             this.done(i);
           }
-        if ((this.other || (this.tap && this.keys)) && k > START.length + 2) return this.spill();
+        if ((this.other || (this.tap && this.keys && !this.woke)) && k > START.length + 2) return this.spill();
         if (k > STEPS[4] + 0.2) {
           this.prog = n;
           this.set('pull');

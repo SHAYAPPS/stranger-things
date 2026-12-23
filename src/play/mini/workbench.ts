@@ -44,6 +44,8 @@ export abstract class Bench<T = void> extends Mini<T> {
   ny = 0;
   /** the last thing touched was keys or a pad, not a pointer */
   keys = false;
+  /** it was a pointer until this very press of E. A game with a choice to be made shows it first, and takes the next one */
+  woke = false;
   /** how much faster than real time the test player plays */
   warp = 6;
   private ox = 0;
@@ -54,6 +56,11 @@ export abstract class Bench<T = void> extends Mini<T> {
   private scale = 1;
   private at = 0;
   private drones: Drone[] = [];
+  /** with the mouse locked, E and the left button look the same to the input: this tells them apart */
+  private byE = false;
+  private onE = (e: KeyboardEvent) => {
+    if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) this.byE = true;
+  };
   protected rnd = rng(1986);
   constructor(wide: P2, tall: P2) {
     super(upright() ? tall[0] : wide[0], upright() ? tall[1] : wide[1]);
@@ -106,11 +113,13 @@ export abstract class Bench<T = void> extends Mini<T> {
   stop() {
     this.drones.forEach((d) => d.stop());
     this.drones = [];
+    removeEventListener('keydown', this.onE);
     super.stop();
   }
-  /** lie along the bottom edge of the screen, edge to edge, no taller than `vh` of it. Use with `cls = 'low'` */
-  protected bleed(vh = 58) {
+  /** lie along the bottom edge of the screen, edge to edge, no taller than `vh` of it. Use with `cls = 'low'`. On a very wide screen it keeps to one side */
+  protected bleed(vh = 58, side: 'start' | 'center' | 'end' = 'center') {
     const s = this.cv.style;
+    s.justifySelf = side;
     s.maxWidth = s.maxHeight = 'none';
     s.width = `min(100vw, ${((this.W / this.H) * vh).toFixed(1)}vh)`;
     s.marginBottom = 'calc(-1 * max(7vh, 60px))';
@@ -124,6 +133,7 @@ export abstract class Bench<T = void> extends Mini<T> {
     this.measure();
     this.ox = this.cx;
     this.oy = this.cy;
+    addEventListener('keydown', this.onE);
     this.begin();
   }
   /** called once when it opens */
@@ -135,11 +145,17 @@ export abstract class Bench<T = void> extends Mini<T> {
       this.at = 0.5;
       this.measure();
     }
-    const use = i.hit.has('use');
+    const use = i.hit.has('use'),
+      e = this.byE,
+      k = this.keys;
+    this.byE = false;
+    /* the mouse was locked in the middle of a drag: the button is up, but nobody has told the canvas */
+    if (i.locked && !i.mouse.down) this.held = false;
     if (Math.abs(this.cx - this.ox) + Math.abs(this.cy - this.oy) > 0.5 || (this.click && !use)) this.keys = false;
     const x = clamp(i.mx + (d.has('right') ? 1 : 0) - (d.has('left') ? 1 : 0), -1, 1),
       y = clamp(i.my + (d.has('up') ? 1 : 0) - (d.has('down') ? 1 : 0), -1, 1);
-    if (Math.abs(x) > 0.3 || Math.abs(y) > 0.3 || (use && i.dev === 'pad')) this.keys = true;
+    if (Math.abs(x) > 0.3 || Math.abs(y) > 0.3 || (use && (e || i.dev === 'pad'))) this.keys = true;
+    this.woke = use && this.keys && !k;
     this.ax = x;
     this.ay = y;
     const q = Math.max(Math.abs(x), Math.abs(y)) < 0.45 ? '' : Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'r' : 'l') : y > 0 ? 'u' : 'd';

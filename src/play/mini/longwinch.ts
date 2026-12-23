@@ -9,6 +9,7 @@ import {
   Bench,
   brushed,
   buzz,
+  clink,
   CAP,
   Cord,
   CREAM,
@@ -192,7 +193,7 @@ export class LongWinch extends Bench<WinchOut> {
   private crank!: Pic;
   constructor(public o: WinchOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
-    this.bleed(58);
+    this.bleed(upright() ? 58 : 60, 'end');
     this.len = o.len ?? 600;
     this.left = this.len + 5;
     this.D = this.len;
@@ -316,6 +317,12 @@ export class LongWinch extends Bench<WinchOut> {
     if (this.mode === 'home') return this.last('opened');
     if (this.mode === 'free' || this.mode === 'open') return;
     if (!this.asked) {
+      /* there is a heap of it on the deck already */
+      if (this.slack > 34 && this.mode !== 'two') {
+        this.shiver = 0.15;
+        clink(0.5, 640);
+        return;
+      }
       this.left += 13;
       this.shiver = 0.3;
       snd((d, t) => {

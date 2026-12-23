@@ -125,7 +125,7 @@ const WIDE: Lay = {
   slot: [566, 122],
   ret: [510, 528, 102, 66],
   win: [322, 96, 166, 58],
-  page: [712, 22, 376, 474],
+  page: [690, 22, 408, 474],
   pad: [712, 512, 182, 112],
   note: [910, 506, 182, 120],
   from: [860, 940],
@@ -411,7 +411,7 @@ export class Telephone extends Bench<TelOut> {
     /* the page: a number that is touched is copied out */
     if (this.reading) {
       if (this.tap || this.other) {
-        const i = this.ptr ? this.rowAt(this.cy) : -1;
+        const i = this.ptr ? this.rowAt(this.cx, this.cy) : -1;
         if (i >= 0) this.copy(this.pages[i][1]);
         this.reading = false;
         rustle(0.5, 2000);
@@ -424,7 +424,7 @@ export class Telephone extends Bench<TelOut> {
       return;
     }
     if (!this.tall && this.ptr && this.pages.length && this.on(...L.page)) {
-      const i = this.rowAt(this.cy);
+      const i = this.rowAt(this.cx, this.cy);
       if (i >= 0) {
         this.copy(this.pages[i][1]);
         rustle(0.3, 2600);
@@ -511,12 +511,21 @@ export class Telephone extends Bench<TelOut> {
   private copy(n: string) {
     this.wrote = n;
   }
-  private rowAt(y: number) {
-    const [, py, , ph] = this.L.page,
-      top = py + this.head,
-      h = (ph - this.head - 14) / Math.max(1, this.pages.length),
-      i = Math.floor((y - top) / h);
-    return i >= 0 && i < this.pages.length ? i : -1;
+  /** where a name stands on the page: [x, y, w, h]. In two columns on a desk, in one on a phone */
+  private row(i: number): [number, number, number, number] {
+    const [, , w, h] = this.L.page,
+      n = this.tall ? 1 : 2,
+      rows = Math.max(1, Math.ceil(this.pages.length / n)),
+      rh = (h - this.head - 14) / rows,
+      cw = (w - 36 - (n - 1) * 20) / n;
+    return [18 + Math.floor(i / rows) * (cw + 20), this.head + rh * (i % rows), cw, rh];
+  }
+  private rowAt(x: number, y: number) {
+    const [px, py] = this.L.page;
+    return this.pages.findIndex((_, i) => {
+      const [a, b, w, h] = this.row(i);
+      return x > px + a - 9 && x < px + a + w + 9 && y >= py + b && y < py + b + h;
+    });
   }
   private get head() {
     return this.tall ? 86 : 70;
@@ -589,7 +598,7 @@ export class Telephone extends Bench<TelOut> {
             return;
           }
         }
-      } else if (this.tap) this.grab(this.sel, 'auto');
+      } else if (this.tap && !this.woke) this.grab(this.sel, 'auto');
       return;
     }
     this.pull += dt;
@@ -607,7 +616,8 @@ export class Telephone extends Bench<TelOut> {
       }
     } else if (this.mode === 'auto') {
       const was = this.turn;
-      this.turn = Math.min(full, this.turn + dt * (this.queue.length ? 11 : 8.2));
+      /* the finger has to get there first */
+      if (this.pull > 0.13) this.turn = Math.min(full, this.turn + dt * (this.queue.length ? 11 : 8.2));
       this.wind(was, full);
       if (this.turn >= full) this.let_(full);
     } else {
@@ -676,7 +686,7 @@ export class Telephone extends Bench<TelOut> {
           this.down_(i);
           return;
         }
-    } else if (this.tap) this.down_(this.selK);
+    } else if (this.tap && !this.woke) this.down_(this.selK);
   }
   private down_(i: number) {
     this.press[i] = 1;
@@ -1073,10 +1083,12 @@ export class Telephone extends Bench<TelOut> {
       g.strokeStyle = g.fillStyle = 'rgba(24,28,28,.72)';
       g.textAlign = 'left';
       g.font = `400 ${this.fs(17)}px ${PM}`;
-      g.fillText('Connie + Kyle', 0, 0);
-      g.lineWidth = 2;
-      line(g, [-4, -5], [this.tall ? 122 : 112, -9]);
-      g.stroke();
+      if (!this.tall) {
+        g.fillText('Connie + Kyle', 0, 0);
+        g.lineWidth = 2;
+        line(g, [-4, -5], [112, -9]);
+        g.stroke();
+      }
       g.fillText('0151 ??', 8, 24);
       g.restore();
       /* and what comes back */
@@ -1128,8 +1140,7 @@ export class Telephone extends Bench<TelOut> {
   private page(g: G, w: number, h: number) {
     if (!this.pages.length) return;
     const top = this.head,
-      rh = (h - top - 14) / this.pages.length,
-      f = Math.min(rh * 0.74, this.tall ? 25 : 16.5);
+      f = Math.min(this.row(0)[3] * 0.74, this.tall ? 25 : 17);
     sheet(g, 0, 0, w, h, { c: '#e9dcae', seed: 21, shadow: 16 });
     g.fillStyle = '#2c241c';
     g.textAlign = 'left';
@@ -1144,24 +1155,26 @@ export class Telephone extends Bench<TelOut> {
     g.fillStyle = 'rgba(44,36,28,.75)';
     g.fillRect(18, top - 7, w - 36, 2);
     this.pages.forEach(([n, d], i) => {
-      const y = top + rh * (i + 0.72);
+      const [x0, y0, cw, rh] = this.row(i),
+        x1 = x0 + cw,
+        y = y0 + rh * 0.72;
       g.fillStyle = '#2c241c';
       g.font = `600 ${f}px ${OV}`;
       g.textAlign = 'left';
-      g.fillText(n, 18, y);
-      const a = 24 + g.measureText(n).width;
+      g.fillText(n, x0, y);
+      const a = x0 + 6 + g.measureText(n).width;
       g.font = `700 ${f * 1.02}px ${CP}`;
       g.textAlign = 'right';
-      g.fillText(last4(d), w - 18, y);
-      const b = w - 24 - g.measureText(last4(d)).width,
+      g.fillText(last4(d), x1, y);
+      const b = x1 - 6 - g.measureText(last4(d)).width,
         p = this.o.pencil?.[last4(d)];
       g.fillStyle = 'rgba(44,36,28,.4)';
       for (let q = a; q < b; q += 6) g.fillRect(q, y - 2, 1.8, 1.8);
       if (p) {
         g.save();
         g.font = `400 ${f * 0.98}px ${PM}`;
-        const pw = g.measureText(p).width + 10;
-        g.translate((a + b) / 2 + 18, y);
+        const pw = g.measureText(p).width + (this.tall ? 10 : 2);
+        g.translate((a + b) / 2 + (this.tall ? 18 : 0), y);
         g.rotate(-0.04);
         g.fillStyle = '#e9dcae';
         g.fillRect(-pw / 2, -f * 0.8, pw, f);
@@ -1325,7 +1338,7 @@ export class Telephone extends Bench<TelOut> {
     if (!this.tall) {
       if (this.pages.length) put(g, this.pageP, L.page[0] - 20, L.page[1] - 14);
       if (this.pages.length && !touch) {
-        const i = this.on(...L.page) && !this.keys ? this.rowAt(this.cy) : -1;
+        const i = this.on(...L.page) && !this.keys ? this.rowAt(this.cx, this.cy) : -1;
         if (i >= 0) this.mark(g, i);
       }
     } else if (this.pages.length) this.booklet(g);
@@ -1386,14 +1399,14 @@ export class Telephone extends Bench<TelOut> {
   }
   /** a pencil ring round a name */
   private mark(g: G, i: number) {
-    const [x, y, w, h] = this.L.page,
-      rh = (h - this.head - 14) / this.pages.length;
+    const [x, y] = this.L.page,
+      [a, b, w, h] = this.row(i);
     g.fillStyle = 'rgba(200,80,47,.16)';
-    g.fillRect(x + 10, y + this.head + rh * i, w - 20, rh);
+    g.fillRect(x + a - 7, y + b + 1, w + 14, h - 2);
   }
   private drawHeard(g: G, f: number) {
     const x = this.tall ? 92 : 150,
-      y = this.tall ? (this.kind === 'desk' ? 212 : 196) : 26;
+      y = this.tall ? (this.kind === 'desk' ? 212 : 196) : 47;
     g.save();
     g.font = `600 ${f * 0.82}px ${OV}`;
     const w = g.measureText(this.heard).width;
@@ -1557,7 +1570,9 @@ export class Telephone extends Bench<TelOut> {
     const [x, y, w, h] = this.L.pad,
       old = (this.o.pad || []).slice(-3),
       n = this.digits || (this.ph === 'down' || this.ph === 'up' ? '' : this.number === '0' ? '0' : last4(this.number)),
-      f = this.tall ? 34 : 32;
+      /* alone on the page, or under the ones before it */
+      alone = !old.length && (!this.wrote || !!this.o.note),
+      f = alone ? 41 : this.tall ? 34 : 32;
     g.save();
     g.translate(x + w / 2, y + h / 2);
     g.rotate(-0.03);
@@ -1579,8 +1594,9 @@ export class Telephone extends Bench<TelOut> {
     /* the one that is being dialled */
     g.fillStyle = '#33405c';
     g.font = `400 ${f}px ${PM}`;
+    g.textAlign = alone ? 'center' : 'right';
+    g.fillText(n.length > 4 ? dash(n) : n, alone ? 0 : w / 2 - 14, alone ? h * 0.2 : h / 2 - 16, w - 24);
     g.textAlign = 'right';
-    g.fillText(n.length > 4 ? dash(n) : n, w / 2 - 14, h / 2 - 16, w - 24);
     if (this.wrote && !this.o.note) {
       g.fillStyle = 'rgba(90,94,104,.9)';
       g.font = `400 ${this.fs(21)}px ${PM}`;
@@ -1653,7 +1669,8 @@ export class Telephone extends Bench<TelOut> {
       }
     } else to = [this.cx, this.cy];
     if (this.ph !== 'up') to = [L.W * (this.tall ? 0.86 : 0.6), L.H * 0.98];
-    const q = this.ptr || (desk && this.mode === 'drag') || (!this.keys && !this.bot && this.ph === 'up') ? 0.75 : 0.28;
+    const q =
+      desk && this.mode === 'auto' ? 0.55 : this.ptr || (desk && this.mode === 'drag') || (!this.keys && !this.bot && this.ph === 'up') ? 0.75 : 0.28;
     this.finger = [lerp(this.finger[0], to[0], q), lerp(this.finger[1], to[1], q)];
     poke(g, this.finger[0], this.finger[1], { ...this.h, size: (this.h.size ?? 1) * (this.tall ? 0.86 : 0.8) }, L.from, k);
   }
