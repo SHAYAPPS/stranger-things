@@ -706,7 +706,8 @@ function chairs(w: World, b: Builder, S: Shop) {
     b.bar(x, 0.6, z - 0.24, x, 0.6, z + 0.27, 0.014, 6);
     b.bar(x, 0.36, z - 0.2, x, 0.36, z + 0.24, 0.012, 6);
   }
-  b.solid(2.32, 0, z, 1.9, 0.46, 0.5, { nocam: true });
+  /* a hand higher than it looks: whoever sits there must not be lifted on top of it */
+  b.solid(2.32, 0, z, 1.9, 0.55, 0.5, { nocam: true });
   b.solid(2.32, 0, z + 0.28, 1.9, 0.9, 0.1, { nocam: true });
   /* the fitting stool: a seat with a slide in front of it */
   b.push().t(3.42, 0, -1.98).ry(-2.2);

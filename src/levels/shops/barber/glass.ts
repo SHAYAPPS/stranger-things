@@ -52,10 +52,24 @@ export interface Mirrors {
   calls: number;
 }
 export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
-  const dark = new THREE.DataTexture(new Uint8Array([26, 44, 36, 255]), 1, 1);
-  dark.colorSpace = THREE.SRGBColorSpace;
-  dark.needsUpdate = true;
-  w.disposables.push(dark);
+  /* where the row of rooms ends nobody should notice: the colors of one more room, from the chairs up to the ceiling, out of focus */
+  const end = new THREE.DataTexture(
+    new Uint8Array(
+      [
+        [104, 106, 100],
+        [122, 128, 120],
+        [96, 122, 102],
+        [100, 126, 104],
+        [138, 130, 100],
+      ].flatMap((c) => [...c, 255]),
+    ),
+    1,
+    5,
+  );
+  end.colorSpace = THREE.SRGBColorSpace;
+  end.magFilter = end.minFilter = THREE.LinearFilter;
+  end.needsUpdate = true;
+  w.disposables.push(end);
   const lvl = E.q.msaa ? 2 : E.q.ao ? 1 : 0,
     deep = [2, 3, 4][lvl],
     base = [640, 1024, 1536][lvl];
@@ -101,7 +115,7 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
     );
     g.setIndex([0, 2, 1, 0, 3, 2]);
     /* old glass: it keeps a tenth of the light, and more of the red than of the green */
-    const mt = new THREE.MeshBasicMaterial({ map: dark, color: C('#ffffff').setRGB(0.84, 0.9, 0.86), side: THREE.DoubleSide, fog: false }),
+    const mt = new THREE.MeshBasicMaterial({ map: end, color: C('#ffffff').setRGB(0.84, 0.9, 0.86), side: THREE.DoubleSide, fog: false }),
       m = new THREE.Mesh(g, mt);
     S.room.g.add(m);
     w.disposables.push(mt, g);
@@ -160,7 +174,7 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
     cam.projectionMatrix.makePerspective((-x - here.w / 2) * s, (-x + here.w / 2) * s, (-y + here.h / 2) * s, (-y - here.h / 2) * s, near, near + 40);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     here.m.visible = false;
-    there.mat.map = g.chain[k + 1]?.texture ?? dark;
+    there.mat.map = g.chain[k + 1]?.texture ?? end;
     const r = E.r,
       auto = r.shadowMap.autoUpdate,
       mw = w.scene.matrixWorldAutoUpdate,

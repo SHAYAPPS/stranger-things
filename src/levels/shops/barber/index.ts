@@ -480,7 +480,8 @@ function waiting(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
       b.box(0, 0, 0, 0.17, 0.0015, 0.045);
       b.pop();
     }
-    b.solid(0, 0, 0, 0.5, 0.46, 0.5, { nocam: true });
+    /* a hand higher than it looks: people who sit on it must not be lifted on top of it (`phys.ground` takes a step of 0.45) */
+    b.solid(0, 0, 0, 0.5, 0.52, 0.5, { nocam: true });
     b.pop();
     const p = S.at(HW - 0.02 - 0.34, 0.012, -4.35 + x);
     w.mark(`barber.seat${i + 1}`, p.x, p.z, S.yaw(-PI / 2), p.y);
@@ -962,9 +963,11 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
       pl.rotation.set(0, 0, 0);
       X.plankAt.copy(S.at(CX + 0.2, 0.95, C2));
     } else {
-      pl.position.set(1.7, 0.42, BZ + 0.075);
-      pl.rotation.set(PI / 2 - 0.12, 0, PI / 2);
-      X.plankAt.copy(S.at(1.7, 0.6, BZ + 0.3));
+      /* on its end beside the curtain, the lettering to the room, the top against the wall */
+      const a = 0.16;
+      pl.position.set(1.62, 0.014 + 0.39 * Math.cos(a), BZ + 0.03 + 0.39 * Math.sin(a));
+      pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, Math.cos(a), -Math.sin(a)), V(0, Math.sin(a), Math.cos(a)), V(1, 0, 0)));
+      X.plankAt.copy(S.at(1.62, 0.6, BZ + 0.3));
     }
   };
 }
