@@ -325,8 +325,16 @@ export class ScoreWall {
     [...this.tex, this.lt, this.ht].forEach((t) => t.dispose());
   }
 }
-const handOf = (t: string, i: number) => write(t, { size: 38, seed: 7 + i * 3, wild: 0.38, slant: 0.1, gap: 1.6 }),
-  two = (y: number | string) => (typeof y === 'number' ? "'" + String(y).slice(2) : y);
+const handOf = (t: string, i: number): Written => {
+  const w = write(t, { size: 38, seed: 7 + i * 3, wild: 0.38, slant: 0.1, gap: 1.6 });
+  if (w.strokes.length) return w;
+  /* somebody whose name nobody knows: a line, to write on when somebody finds out */
+  const q: number[] = [],
+    r = rng(i + 11);
+  for (let x = 0; x <= 330; x += 22) q.push(x, 1.5 * Math.sin(x * 0.02 + i) + r.r(-0.8, 0.8));
+  return { strokes: [q], lens: [330], w: 330, h: 38, len: 330 };
+};
+const two = (y: number | string) => (typeof y === 'number' ? "'" + String(y).slice(2) : y);
 /** a lit sheet for a level: `at` is its middle, `yaw` the way it looks. Hand it to ScoreSheet as `wall` */
 export function scoreWall(w: World, at: THREE.Vector3, yaw: number, width = 3.6, o: { title?: string; sub?: string; on?: boolean } = {}) {
   const s = new ScoreWall(width, o).put(at, yaw);
@@ -794,4 +802,3 @@ function pointOn(s: number[], d: number): [number, number] {
   }
   return [s[0] ?? 0, s[1] ?? 0];
 }
-void rng;

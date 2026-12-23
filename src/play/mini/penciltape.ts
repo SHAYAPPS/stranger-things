@@ -548,6 +548,7 @@ export class PencilTape extends Bench<Wound> {
     this.part = this.parts[0];
     this.label = o.label ?? ['Request line', 'October 84'];
     this.tape = o.tape ?? TAPE;
+    this.goal = this.tape.some((b) => b.here);
     this.pos = o.start ?? 52;
     const n = clamp(o.twists ?? 1, 0, 2);
     this.tw = n > 1 ? [0.3, 0.68] : n ? [0.46] : [];
@@ -990,7 +991,7 @@ export class PencilTape extends Bench<Wound> {
         if (b.kind !== 'hiss') A.say(b.pitch ?? 1, this.line, this.lineT, { radio: true });
         this.o.onHear?.(b, this.line);
       } else if (!b.say?.length) this.line = '';
-      this.right = b.here ? this.right + dt : 0;
+      this.right = b.here || (!this.goal && b.kind !== 'hiss') ? this.right + dt : 0;
       if (this.right > 0.35 && !this.found) {
         this.found = true;
         this.o.onFound?.();
@@ -999,6 +1000,8 @@ export class PencilTape extends Bench<Wound> {
     }
   }
   private found = false;
+  /** without a place to find, anything that can be heard will do */
+  private goal = true;
   private push(k: string) {
     const was = this.key;
     this.key = k;

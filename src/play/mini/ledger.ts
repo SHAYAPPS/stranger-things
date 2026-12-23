@@ -389,10 +389,13 @@ export class Ledger extends Stage<Reckoned> {
     pe.pop().build(this.pencil);
     root.add(this.pencil);
     // ---- the things
-    const ids = o.things ?? ['rule', 'snare', 'map', 'boots'];
-    this.items = ids.map((id, i) => {
+    const known: Thing[] = [];
+    for (const id of o.things ?? ['rule', 'snare', 'map', 'boots']) {
       const t = typeof id === 'string' ? THINGS[id] : id;
-      if (!t) throw new Error('no such thing: ' + String(id));
+      if (t) known.push(t);
+      else console.error('Ledger: no such thing', id);
+    }
+    this.items = known.map((t, i) => {
       const m = t.build();
       m.g.traverse((x: any) => x.isMesh && (x.castShadow = true));
       root.add(m.g);
@@ -466,6 +469,10 @@ export class Ledger extends Stage<Reckoned> {
     this.pt += dt;
     this.idle = this.on || this.dx || this.dy || i.mx || i.my ? 0 : this.idle + dt;
     for (const it of this.items) it.m.tick(dt);
+    if (!this.items.length && this.state !== 'end') {
+      this.go('end');
+      this.win(this.result(), 0.6);
+    }
     this.fall(dt);
     if (this.bot) this.robot(dt);
     else if (this.state === 'table') this.table(dt);

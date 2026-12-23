@@ -1215,9 +1215,9 @@ export class Tablecloth extends Stage<Planned> {
     });
   }
   private settle(_dt: number) {
-    if (this.st === 'people' && this.men.length && this.men.every((q) => q.st === 'set') && ![...this.arms.values()].some((a) => a.job)) {
+    if (this.st === 'people' && this.men.every((q) => q.st === 'set') && ![...this.arms.values()].some((a) => a.job)) {
       this.o.onAll?.();
-      this.go(this.plan.rope ? 'rope' : 'end');
+      this.go(this.men.some((q) => q.p.id === this.plan.rope?.with) ? 'rope' : 'end');
     }
   }
   /** somebody has not eaten since Sunday, and the dam is still warm */
