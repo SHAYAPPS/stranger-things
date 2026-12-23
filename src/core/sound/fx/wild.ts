@@ -65,28 +65,32 @@ export const WILD: Table = {
   whine: [
     -30,
     0.15,
-    (S, d, t, r) => {
+    (S, d, t, r, R) => {
       const m = throat(
-        S,
-        d,
-        [
-          [1100 * r, 2, 1],
-          [2600 * r, 4, 0.6],
-        ],
-        0.4,
-      );
-      S.osc(m, t, 760 * r, 0.8, 0.24, {
-        w: 'triangle',
-        a: 0.09,
-        hold: true,
-        vib: 26,
-        vf: 8,
-        path: [
-          [0.3, 1240 * r],
-          [0.8, 830 * r],
-        ],
-      });
-      S.nz(m, t, 0.8, 0.08, { k: 'pink', f: 1500 * r, q: 0.8, a: 0.2 });
+          S,
+          d,
+          [
+            [1100 * r, 2, 1],
+            [2600 * r, 4, 0.6],
+          ],
+          0.4,
+        ),
+        n = 0.85 + 0.4 * R(),
+        line = alive(
+          [
+            [0, 0.62],
+            [0.12 * n, 0.8],
+            [0.34 * n, 1.02],
+            [0.52 * n, 0.93],
+            [0.66 * n, 0.98],
+            [0.95 * n, 0.66],
+          ],
+          R,
+          0.02,
+          0.012,
+        ).map(([q, x]) => [q, 1210 * r * x]);
+      S.osc(m, t, line[0][1], 0.95 * n, 0.24, { w: 'triangle', a: 0.12, hold: true, vib: 18, vf: 8 + 2 * R(), path: line });
+      S.nz(m, t, 0.8 * n, 0.08, { k: 'pink', f: 1500 * r, q: 0.8, a: 0.2 });
     },
   ],
   sniff: [
@@ -228,31 +232,41 @@ export const WILD: Table = {
   gull: [
     -26,
     0.4,
-    (S, d, t, r) => {
+    (S, d, t, r, R) => {
       const m = throat(
-        S,
-        d,
-        [
-          [1500 * r, 3, 1],
-          [2900 * r, 3, 0.8],
-        ],
-        0.12,
-      );
-      for (const [q, l, v] of [
-        [0, 0.5, 1],
-        [0.62, 0.26, 0.8],
-        [0.93, 0.24, 0.7],
-        [1.22, 0.3, 0.5],
-      ])
-        S.osc(m, t + q, 780 * r, l, 0.3 * v, {
-          w: 'sawtooth',
-          a: 0.03,
-          hold: true,
-          path: [
-            [l * 0.3, 1330 * r],
-            [l, 860 * r],
+          S,
+          d,
+          [
+            [1500 * r, 3, 1],
+            [2900 * r, 3, 0.8],
           ],
-        });
+          0.12,
+        ),
+        /* its voice breaks upwards, stays there for as long as it feels like it, and falls */
+        cry = (q: number, l: number, v: number, k: number) => {
+          const line = alive(
+            [
+              [0, 0.58],
+              [l * 0.14, 0.66],
+              [l * 0.27, 1],
+              [l * 0.6, 0.94],
+              [l, 0.63],
+            ],
+            R,
+            0.014,
+            0.008,
+          ).map(([a, x]) => [a, 1330 * r * k * x]);
+          S.osc(m, t + q, line[0][1], l, 0.3 * v, { w: 'sawtooth', a: 0.03, hold: true, vib: 45, vf: 58, path: line });
+          S.nz(m, t + q, l * 0.9, 0.12 * v, { k: 'pink', f: 2300 * r, q: 0.7, a: 0.04, hold: true });
+        },
+        n = 2 + Math.floor(R() * 3);
+      cry(0, 0.5 + 0.2 * R(), 1, 1);
+      let q = 0.78;
+      for (let i = 0; i < n; i++) {
+        const l = 0.3 - 0.02 * i + 0.05 * R();
+        cry(q, l, 0.85 - 0.12 * i, 1.03 - 0.025 * i + 0.02 * R());
+        q += l + 0.03 + 0.05 * R();
+      }
     },
   ],
   crow: [
@@ -312,17 +326,24 @@ export const WILD: Table = {
         ],
         0.1,
       );
+      /* five of them, each with a voice of its own, and none of them listens */
+      const who = [430, 470, 560, 395, 610];
       for (let i = 0; i < 15; i++) {
-        const f = (i % 3 ? 430 : 560) * (0.93 + 0.14 * R()) * r;
-        S.osc(m, t + R() * 3, f, 0.17, 0.12 + 0.2 * R(), {
-          w: 'sawtooth',
-          a: 0.02,
-          hold: true,
-          path: [
-            [0.06, f * 1.35],
-            [0.17, f * 1.05],
-          ],
-        });
+        const f = who[i % 5] * (0.98 + 0.04 * R()) * r,
+          l = 0.15 + 0.09 * R(),
+          line = alive(
+            [
+              [0, 0.98],
+              [l * 0.25, 1.02],
+              [l * 0.42, 1.42],
+              [l * 0.7, 1.38],
+              [l, 1.12],
+            ],
+            R,
+            0.012,
+            0.01,
+          ).map(([a, x]) => [a, f * x]);
+        S.osc(m, t + R() * 3, line[0][1], l, (i % 5 === 3 ? 0.08 : 0.12) + 0.2 * R(), { w: 'sawtooth', a: 0.02, hold: true, path: line });
       }
     },
     false,
@@ -341,7 +362,7 @@ export const WILD: Table = {
   cat: [
     -28,
     0.1,
-    (S, d, t, r) => {
+    (S, d, t, r, R) => {
       const c = S.c!,
         g = S.gain(d, 1.3),
         a = S.filt(g, 'bandpass', 700 * r, 3),
@@ -353,17 +374,19 @@ export const WILD: Table = {
       a.frequency.linearRampToValueAtTime(560 * r, t + 0.75);
       b.frequency.linearRampToValueAtTime(2500 * r, t + 0.25);
       b.frequency.linearRampToValueAtTime(1100 * r, t + 0.75);
-      S.osc(i, t, 540 * r, 0.75, 0.4, {
-        w: 'sawtooth',
-        a: 0.07,
-        hold: true,
-        vib: 12,
-        vf: 7,
-        path: [
-          [0.22, 760 * r],
-          [0.75, 470 * r],
+      const line = alive(
+        [
+          [0, 0.7],
+          [0.2, 0.97],
+          [0.36, 1],
+          [0.55, 0.88],
+          [0.75, 0.62],
         ],
-      });
+        R,
+        0.02,
+        0.008,
+      ).map(([q, x]) => [q, 750 * r * x]);
+      S.osc(i, t, line[0][1], 0.75, 0.4, { w: 'sawtooth', a: 0.07, hold: true, vib: 12, vf: 7, path: line });
       S.nz(i, t, 0.7, 0.05, { k: 'pink', f: 2000, q: 0.6, a: 0.1 });
     },
   ],
