@@ -1079,7 +1079,17 @@ export function back(
   z: number,
   yaw: number,
   W: number,
-  o: { seed?: number; on?: boolean; name?: string; lamp?: boolean; h?: number; side?: 1 | -1; crates?: number } = {},
+  o: {
+    seed?: number;
+    on?: boolean;
+    name?: string;
+    lamp?: boolean;
+    h?: number;
+    side?: 1 | -1;
+    crates?: number;
+    /** the light of the shop: the windows upstairs go on and off with it */
+    up?: LightDef | null;
+  } = {},
 ) {
   const b = w.b,
     r = rng((o.seed ?? 3) * 17 + 11),
@@ -1108,6 +1118,19 @@ export function back(
     b.use(mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' }), '#10171b').pic(wx, 2.04, 0.012, 1.05, 0.84);
     b.use(M.iron(), '#3a3f3c');
     for (let i = 0; i < 6; i++) b.bar(wx - 0.45 + i * 0.18, 1.6, 0.06, wx - 0.45 + i * 0.18, 2.48, 0.06, 0.012, 4);
+  }
+  /* upstairs somebody lives */
+  if ((o.h ?? 0) > 6) {
+    const q = rng((o.seed ?? 3) * 29 + 5),
+      n = W > 8.3 ? 3 : 2;
+    for (let i = 0; i < n; i++)
+      window_(b, w, (i - (n - 1) / 2) * (W / (n + 0.35)), 4.86, 0.03, 0.95, 1.4, {
+        trim: '#9a9484',
+        lit: o.up && q() < 0.62 ? q.pick(['#a8573a', '#8a7a4a', '#b0793a']) : undefined,
+        by: o.up,
+        pic: q.pick(['plain', 'lamp', 'kitchen', 'plant']),
+        i: 1.2,
+      });
   }
   /* gas meter, conduit */
   b.use(M.iron(), '#8a908a');

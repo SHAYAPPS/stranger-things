@@ -30,6 +30,7 @@ const atDusk =
   (f: Build): Build =>
   (w, l, v) =>
     f(w, l, v === 'dusk' ? 'night' : v);
+const SOON: Partial<Record<Day, string>> = { mon: 'Wednesday', tue: 'Thursday', wed: 'Friday', thu: 'Saturday', fri: 'Monday', sat: 'Monday' };
 export const LOTS: [id: string, x: number, side: 1 | -1, build: Build][] = [
   // ---- north side
   [
@@ -93,7 +94,19 @@ export const LOTS: [id: string, x: number, side: 1 | -1, build: Build][] = [
     'cleaners',
     -26,
     -1,
-    front({ name: 'Ideal Cleaners', w: 8, bg: '#4a7a7a', aw: ['#4a7a7a', '#efe8d6'], show: 'cleaners', card: 'Steam trouble|open Thursday' }, true),
+    /* it is always open the day after tomorrow */
+    (w, l, v, day = 'mon') =>
+      front(
+        {
+          name: 'Ideal Cleaners',
+          w: 8,
+          bg: '#4a7a7a',
+          aw: ['#4a7a7a', '#efe8d6'],
+          show: 'cleaners',
+          card: 'Steam trouble|open ' + (SOON[day] || 'Thursday'),
+        },
+        true,
+      )(w, l, v, day),
   ],
   ['lanes', -16, -1, lanes],
   ['barber', -5.4, -1, barber],

@@ -342,17 +342,37 @@ const rings: Goods = ({ b, w }) => {
     b.tube(Array.from({ length: 13 }, (_, i) => [x + Math.cos((i / 12) * TAU) * 0.095, 0.055, z + Math.sin((i / 12) * TAU) * 0.095]), 0.011, 4); // prettier-ignore
   b.pop();
   b.use(PA());
+  /* what you can win sits on a shelf at the back */
+  b.use(wood(), '#c8a46a').box(0, 1.74, -0.62, 2.5, 0.035, 0.26);
+  for (const x of [-1, 1]) b.box(x, 1.6, -0.7, 0.05, 0.14, 0.12);
   for (let i = 0; i < 6; i++) {
-    const x = -1.05 + i * 0.42,
-      bear = i === 3;
-    b.use(wire(), '#1c1712').bar(x, 2.55, -0.55, x, 2.2, -0.55, 0.004, 3);
-    b.use(PA(), bear ? '#8a5a34' : '#1c2024').sphere(x, 2.04, -0.55, 0.1, 0.13, 0.09, 9, 7);
-    b.sphere(x, 2.2, -0.52, 0.07, 0.07, 0.07, 9, 6);
-    if (bear) for (const s of [1, -1]) b.sphere(x + s * 0.055, 2.26, -0.53, 0.025, 0.025, 0.02, 6, 4);
-    else {
-      b.col('#e8e4d8').sphere(x, 2.0, -0.48, 0.06, 0.08, 0.04, 7, 5);
-      b.col('#2a2e30').prism([[-0.012, 0], [0.012, 0], [0, 0.07]], -0.01, 0.01); // prettier-ignore
+    b.push()
+      .t(-1.02 + i * 0.41, 1.775, -0.6)
+      .ry([0.35, -0.2, PI + 0.4, 0, 0.1, -0.5][i]);
+    b.use(cloth());
+    if (i === 3) {
+      /* the bear, who has been here longest */
+      b.col('#8a5a34').sphere(0, 0.09, 0, 0.085, 0.1, 0.075, 9, 6);
+      b.sphere(0, 0.23, 0.01, 0.07, 0.066, 0.062, 9, 6);
+      for (const s of [1, -1]) b.sphere(s * 0.052, 0.285, 0, 0.026, 0.026, 0.018, 6, 4).sphere(s * 0.06, 0.035, 0.075, 0.032, 0.032, 0.05, 6, 4).sphere(s * 0.09, 0.115, 0.03, 0.025, 0.055, 0.03, 6, 4); // prettier-ignore
+      b.col('#d8b48a').sphere(0, 0.21, 0.06, 0.03, 0.024, 0.024, 6, 4);
+    } else {
+      b.col('#1c2024').sphere(0, 0.085, 0, 0.15, 0.085, 0.088, 10, 6);
+      b.sphere(-0.15, 0.1, 0, 0.05, 0.022, 0.04, 6, 4);
+      b.sphere(0.115, 0.17, 0, 0.042, 0.07, 0.04, 7, 5).sphere(0.128, 0.235, 0, 0.056, 0.046, 0.045, 8, 6);
+      b.bar(0.165, 0.236, 0, 0.262, 0.222, 0, 0.013, 5);
+      b.col('#ece6d6').sphere(0.055, 0.062, 0, 0.1, 0.062, 0.078, 9, 6);
+      b.cyl(0.115, 0.135, 0, 0.047, 0.045, 0.02, 8, { cap: false });
+      /* the checkered back, in buttons */
+      for (let k = 0; k < 6; k++) {
+        const u = -0.09 + Math.floor(k / 2) * 0.055,
+          v = k % 2 ? 0.034 : -0.034;
+        b.sphere(u, 0.085 + 0.085 * Math.sqrt(1 - (u / 0.15) ** 2 - (v / 0.088) ** 2), v, 0.012, 0.007, 0.012, 5, 3);
+      }
+      b.col('#c0341f');
+      for (const s of [1, -1]) b.sphere(0.143, 0.245, s * 0.041, 0.011, 0.011, 0.007, 5, 3);
     }
+    b.pop();
   }
   w.mark('rings.toss', b.world(0, 0, 2.1).x, b.world(0, 0, 2.1).z, PI, 0.03);
 };

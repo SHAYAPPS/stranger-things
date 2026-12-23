@@ -81,16 +81,16 @@ let _quads: THREE.ShaderMaterial, _cones: THREE.ShaderMaterial;
 const quadMat = () =>
   (_quads ??= new THREE.ShaderMaterial({
     uniforms: { ...U, tV } as any,
-    /* aS: size, 0 halo or 1 pool, strength, light. aT: which way the ground leans, or for a halo: does this lamp have moths */
+    /* aS: size, 0 halo or 0.25 dome or 1 pool, strength, light. aT: which way the ground leans, or for a halo: does this lamp have moths */
     vertexShader: `attribute vec3 aP,aC;attribute vec4 aS;attribute vec2 aT;varying vec3 vC,vWP;varying vec3 vU,vM;uniform float uTime;${LIGHT}
-     void main(){vM=vec3(0.);float v=lightV(aS.w)*aS.z;if(v<.003){gl_Position=vec4(2.,2.,2.,1.);return;}vC=aC*v;vU=vec3(uv*2.-1.,aS.y);vWP=aP;
+     void main(){vM=vec3(0.);float v=lightV(aS.w)*aS.z;if(aS.y>.1&&aS.y<.5)v*=smoothstep(12.,18.,cameraPosition.y);if(v<.003){gl_Position=vec4(2.,2.,2.,1.);return;}vC=aC*v;vU=vec3(uv*2.-1.,aS.y);vWP=aP;
       if(aS.y<.5){vec4 q=viewMatrix*vec4(aP,1.);float d=max(-q.z,.01),s=max(aS.x,d*.011);
       if(aT.x>.5&&d>38.){float h=fract(sin(dot(aP.xz,vec2(12.9898,78.233)))*43758.5453),t=uTime*(.8+.5*h)+h*40.,a=t*2.4+1.4*sin(t*1.1),r=.34+.17*sin(t*1.7+h*6.);
        vM=vec3(cos(a)*r,sin(a)*r*.8+.06,smoothstep(38.,54.,d)*(.6+.4*sin(t*15.+3.*sin(t*6.))));}q.xyz*=1.-min(.3/d,.4);q.xy+=position.xy*s;gl_Position=projectionMatrix*q;}
       else{vec2 o=position.xy*aS.x;vec3 p=aP+vec3(o.x,dot(o,aT),o.y);vWP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}}`,
     fragmentShader: `varying vec3 vC,vWP,vU,vM;${FOG_PARS}${FADE}
      void main(){float r=length(vU.xy);if(r>=1.)discard;float f=fogAt(vWP),a;
-      if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f)+vM.z*.8*(1.-smoothstep(.02,.085,length(vU.xy-vM.xy)))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
+      if(vU.z>.1&&vU.z<.5)a=(1.-r)*(1.-r)*(1.-.5*f);else if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f)+vM.z*.8*(1.-smoothstep(.02,.085,length(vU.xy-vM.xy)))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
       gl_FragColor=vec4(vC*a,1.);}`,
     transparent: true,
     depthWrite: false,
@@ -197,6 +197,14 @@ export class Glows {
     const q = this.pt(p);
     col.set(c);
     this.q.push([q.x, q.y, q.z, size, 0, o, this.id(l), col.r, col.g, col.b, 0, 0]);
+    this.dirty.q = true;
+    return this;
+  }
+  /** the light of a street on the air above it. Only somebody who looks down on the town can see it */
+  dome(l: LightDef | null, p: P3, size: number, c: any, o = 0.14) {
+    const q = this.pt(p);
+    col.set(c);
+    this.q.push([q.x, q.y, q.z, size, 0.25, o, this.id(l), col.r, col.g, col.b, 0, 0]);
     this.dirty.q = true;
     return this;
   }

@@ -64,13 +64,14 @@ export const KERB = { 1: -17.02, [-1]: -6.98 } as Record<1 | -1, number>;
 
 // ---------------------------------------------------------------- the ground
 /** the overlook, the water tower, the county's yard with the plow: level ground on the hill. x, z, radius, height */
-export const VIEW = { x: 0, z: -88, y: 20.4 },
+/* as high as this so that the lamps on Main Street can be seen over the roofs in front of them */
+export const VIEW = { x: 0, z: -88, y: 27 },
   TOWER = { x: 44, z: -68 },
   PLOW = { x: 57, z: -62 };
 const PADS = [
   [VIEW.x, VIEW.z, 5, VIEW.y],
-  [TOWER.x, TOWER.z, 6, 13],
-  [PLOW.x, PLOW.z, 6, 9.4],
+  [TOWER.x, TOWER.z, 6, 17.2],
+  [PLOW.x, PLOW.z, 6, 12],
 ];
 /** the way up: from the gap beside the Marrow Current to the overlook */
 export const PATH: number[][] = [
@@ -94,7 +95,7 @@ export const TRACK: number[][] = [
 /** The old ski hill behind Main Street. Third Street and School Street go round it; the shops stand on the flat in front */
 export const height = (x: number, z: number) => {
   let h = smooth(-34, -62, z) * 2.2;
-  h += 18 * smooth(-36, -90, z) * smooth(-54, -12, x) * (1 - 0.86 * smooth(50, 82, x));
+  h += 24.6 * smooth(-36, -90, z) * smooth(-54, -12, x) * (1 - 0.89 * smooth(50, 82, x));
   h += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 3 * smooth(-60, -80, z) * (1 - 0.6 * run(x, z));
   for (const [px, pz, r, y] of PADS) {
     const d = Math.hypot(x - px, z - pz);

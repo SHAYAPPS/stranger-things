@@ -46,14 +46,16 @@ export function meter(b: Builder, x: number, y: number, z: number, yaw: number, 
   b.box(0, 1.06, 0, 0.17, 0.2, 0.12, { r: 0.03 });
   b.sphere(0, 1.27, 0, 0.09, 0.1, 0.062, 8, 5);
   if (o.sock) {
-    /* somebody has knitted for it */
-    b.col('#b8402e');
-    b.sphere(0, 1.3, 0, 0.105, 0.13, 0.082, 10, 7);
-    b.cyl(0, 1.1, 0, 0.105, 0.103, 0.18, 10, { cap: false });
-    b.col('#f2e8d0');
-    b.cyl(0, 1.13, 0, 0.108, 0.108, 0.035, 10, { cap: false });
-    b.cyl(0, 1.22, 0, 0.108, 0.108, 0.025, 10, { cap: false });
-    b.sphere(0.02, 1.45, 0, 0.032, 0.032, 0.032, 6, 5);
+    /* a boot sock, pulled over it cuff first: gray wool, two green bands, heel and toe the color of mustard */
+    b.use(mat('fabric', { side: THREE.DoubleSide, rough: 0.95 }), '#a9a699');
+    b.lathe(0, 1.04, 0, [[0.118, 0], [0.114, 0.05], [0.108, 0.2], [0.104, 0.31], [0.09, 0.39]], 10); // prettier-ignore
+    b.col('#3f6248');
+    b.cyl(0, 1.075, 0, 0.12, 0.119, 0.03, 10, { cap: false });
+    b.cyl(0, 1.13, 0, 0.118, 0.117, 0.03, 10, { cap: false });
+    b.col('#c8962f').sphere(-0.02, 1.42, 0, 0.1, 0.075, 0.085, 9, 6);
+    b.col('#a9a699').sphere(0.09, 1.425, 0, 0.115, 0.066, 0.07, 9, 6);
+    b.sphere(0.185, 1.385, 0, 0.075, 0.075, 0.066, 8, 6);
+    b.col('#c8962f').sphere(0.232, 1.325, 0, 0.052, 0.066, 0.058, 8, 6);
   } else {
     b.col(o.late ? '#c8342c' : '#e9e4d2');
     b.box(0, 1.28, 0.05, 0.1, 0.05, 0.016);
@@ -862,21 +864,19 @@ export function chalk(b: Builder, k: string, x: number, y: number, z: number, w:
 }
 
 // ---------------------------------------------------------------- cloth
-/** flags, banners, bunting: one mesh for all of it, moved by the wind in the vertex shader */
+/** flags, banners, bunting, moved by the wind in the vertex shader. One mesh for each sheet of pictures they are painted on, which is nearly always one */
 export class Cloths {
-  private p: number[] = [];
-  private n: number[] = [];
-  private u: number[] = [];
-  private c: number[] = [];
-  private a: number[] = [];
-  private i: number[] = [];
-  page = 0;
+  private pages = new Map<number, { p: number[]; n: number[]; u: number[]; c: number[]; a: number[]; i: number[] }>();
   constructor(public w: World) {}
   /**
    * a piece of cloth with corners a (bottom left), b (bottom right), c (top right), d (top left), seen from the front.
    * `free(u, v)` says how loose it is at each point: 0 where it is tied
    */
   add(pt: THREE.Vector3[], cu: Cut | null, o: { tint?: string; nu?: number; nv?: number; free: (u: number, v: number) => number; sag?: number }) {
+    /* what has no picture goes with the rest: every sheet has a white corner */
+    const page = cu ? cu.page : (this.pages.keys().next().value ?? 0);
+    let g = this.pages.get(page);
+    if (!g) this.pages.set(page, (g = { p: [], n: [], u: [], c: [], a: [], i: [] }));
     const nu = o.nu ?? 8,
       nv = o.nv ?? 4,
       [A, B, C, D] = pt,
@@ -884,10 +884,9 @@ export class Cloths {
       e1 = new THREE.Vector3().subVectors(B, A),
       e2 = new THREE.Vector3().subVectors(D, A),
       N = new THREE.Vector3().crossVectors(e1, e2).normalize(),
-      b0 = this.p.length / 3,
+      b0 = g.p.length / 3,
       q = new THREE.Vector3(),
       s = new THREE.Vector3();
-    if (cu) this.page = cu.page;
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const U1 = i / nu,
@@ -896,16 +895,16 @@ export class Cloths {
         s.lerpVectors(D, C, U1);
         q.lerp(s, V1);
         q.y -= (o.sag ?? 0) * 4 * U1 * (1 - U1);
-        this.p.push(q.x, q.y, q.z);
-        this.n.push(N.x, N.y, N.z);
-        this.c.push(t.r, t.g, t.b);
-        this.u.push(cu ? cu.u0 + (cu.u1 - cu.u0) * U1 : WHITE[0], cu ? cu.v0 + (cu.v1 - cu.v0) * V1 : WHITE[1]);
-        this.a.push(o.free(U1, V1), U1 * 3.1 + V1 * 0.7 + A.x * 0.7);
+        g.p.push(q.x, q.y, q.z);
+        g.n.push(N.x, N.y, N.z);
+        g.c.push(t.r, t.g, t.b);
+        g.u.push(cu ? cu.u0 + (cu.u1 - cu.u0) * U1 : WHITE[0], cu ? cu.v0 + (cu.v1 - cu.v0) * V1 : WHITE[1]);
+        g.a.push(o.free(U1, V1), U1 * 3.1 + V1 * 0.7 + A.x * 0.7);
       }
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
         const k = b0 + j * (nu + 1) + i;
-        this.i.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1);
+        g.i.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1);
       }
     return this;
   }
@@ -921,20 +920,20 @@ export class Cloths {
     return this.add([lo, e, f, at.clone()], cu, { nu: 12, nv: 4, free: (u) => 0.16 * u * L });
   }
   build() {
-    if (!this.i.length) return;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('aW', new THREE.Float32BufferAttribute(this.a, 2));
-    g.setIndex(this.i);
-    const m = new THREE.Mesh(g, clothMat(this.page));
-    m.frustumCulled = false;
-    m.receiveShadow = true;
-    m.matrixAutoUpdate = false;
-    this.w.scene.add(m);
-    return m;
+    for (const [page, q] of this.pages) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3));
+      g.setAttribute('aW', new THREE.Float32BufferAttribute(q.a, 2));
+      g.setIndex(q.i);
+      const m = new THREE.Mesh(g, clothMat(page));
+      m.frustumCulled = false;
+      m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      this.w.scene.add(m);
+    }
   }
 }
 const cm = new Map<number, THREE.Material>();

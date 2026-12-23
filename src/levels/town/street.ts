@@ -524,8 +524,57 @@ function roofs(T: Town, fronts: Front[]) {
     .t(-7, 0, FRONT[1] - 13.012)
     .ry(PI);
   stick(b, wall, 0.4, 5.7, 0, 15.4, 5.9, '#cfc8bc');
+  muskeg(T, wall);
   b.pop();
   b.cast = cast;
+}
+/**
+ * Four lamps on arms over the painted wall. The company that paid for them is gone, and they have been dark for thirty winters.
+ * On the last night they are on the switchboard with everything else (`muskeg`)
+ */
+function muskeg(T: Town, wall: Cut) {
+  const { w, b, G, L, fin } = T,
+    X4 = [-5.4, -1.5, 2.3, 6.2],
+    y = 9.0,
+    out = 1.25;
+  b.use(iron(), '#3a4440');
+  for (const x of X4) {
+    b.tube([[x, y - 0.1, 0], [x, y + 0.32, 0.18], [x, y + 0.42, 0.6], [x, y + 0.3, out - 0.1], [x, y + 0.1, out]], 0.025, 5, false); // prettier-ignore
+    b.push()
+      .t(x, y - 0.06, out)
+      .rx(0.45);
+    b.lathe(0, 0, 0, [[0.3, -0.02], [0.27, 0.05], [0.12, 0.13], [0.05, 0.2], [0.001, 0.21]], 10); // prettier-ignore
+    b.pop();
+  }
+  if (!fin) return;
+  const lamps = X4.map((x, i) => {
+    /* one real light for all four, in the middle; the others are painted */
+    const l =
+      i === 1
+        ? w.light(0.4, y - 1.6, 3.2, '#ffd6a0', 60, 15, { tag: 'sign', noPool: true })
+        : w.light(x, y, out, '#ffd6a0', 0.01, 1, { tag: 'sign', noPool: true });
+    l.on = false;
+    b.push()
+      .t(x, y - 0.06, out)
+      .rx(0.45);
+    G.panel(l, b, '#ffe0b0', 6, (q) => q.sphere(0, -0.02, 0, 0.09, 0.1, 0.09, 8, 5), { off: 0.03 });
+    b.pop();
+    const p = b.world(x, y - 0.1, out);
+    G.honest(l, p, { size: 2.2, c: '#ffcf90', o: 0.8 });
+    /* what it throws on the paint: its own quarter of the picture, brightest at the top */
+    const u0 = i / 4,
+      W = 15.4 / 4,
+      x0 = 0.4 - 7.7 + i * W,
+      N = 5;
+    for (let k = 0; k < N; k++) {
+      const v0 = 1 - (k + 1) / N,
+        v1 = 1 - k / N,
+        Y = (v: number) => 5.7 - 2.95 + 5.9 * v;
+      G.panel(l, b, '#fff0d4', [0.95, 0.8, 0.6, 0.42, 0.28][k], (q) => q.quad([x0, Y(v0), 0.03], [x0 + W, Y(v0), 0.03], [x0 + W, Y(v1), 0.03], [x0, Y(v1), 0.03], [u0, v0, u0 + 0.25, v0, u0 + 0.25, v1, u0, v1]), { cut: wall, add: true }); // prettier-ignore
+    }
+    return l;
+  });
+  L.add('muskeg', 'place', lamps, b.world(0.4, 5.7, 0.5), { gap: 0.8, also: ['wall'] });
 }
 function alley(T: Town, fronts: Front[]) {
   const { w, b, on, day, G, L } = T;
@@ -554,6 +603,7 @@ function alley(T: Town, fronts: Front[]) {
       on,
       crates: id === 'bank' ? 0 : undefined,
       h: f.H,
+      up: f.lights[0],
     });
   }
   if (T.lit) {
@@ -582,7 +632,7 @@ function alley(T: Town, fronts: Front[]) {
     ['pinestar', 1, '', 0],
   ] as [string, 1 | -1, string, number][]) {
     const f = at(id);
-    X.back(w, f.x, FRONT[1] - f.D, PI, f.W, { seed: f.x + 90, side, name: nm || undefined, lamp: !!lamp, on, h: f.H });
+    X.back(w, f.x, FRONT[1] - f.D, PI, f.W, { seed: f.x + 90, side, name: nm || undefined, lamp: !!lamp, on, h: f.H, up: f.lights[0] });
   }
   /* dumpsters. The first two are hiding places */
   for (const [i, x] of [-52, -38.6, -18.6, 5.6, 30.2, 44.6].entries()) {

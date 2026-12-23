@@ -48,7 +48,7 @@ export function homes(T: Town) {
       axis: maki ? 'x' : undefined,
       num: number(i),
       /* Mr. Brandt reads the meters. He knows what a lamp costs */
-      lit: i === 6 ? (fin ? 1 : 0) : sun ? 0 : v === 'dusk' ? 0.32 : v === 'fest' ? 0.24 : v === 'late' ? 0.2 : 0.42,
+      lit: i === 6 ? (fin ? 1 : 0) : sun ? 0 : fin ? 0.62 : v === 'dusk' ? 0.32 : v === 'fest' ? 0.24 : v === 'late' ? 0.2 : 0.42,
       asleep: fin,
       rooms: fin,
       porchOn: !fin && (maki || (T.on && !!PORCH[i])),

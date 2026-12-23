@@ -168,7 +168,7 @@ const WORDS: Record<string, Record<string, Said[]>> = {
     'june.gone': [['dez', 'It’s wool. It’s probably keeping perfect time.']],
     wren: [
       ['me', 'Is he ill?'],
-      ['june', 'It’s the lake side. They feel the wind.'],
+      ['june', 'It’s the lake wind. It gets in at the coin slot.'],
     ],
     toby: [['me', 'He’s still got nine.']],
   },

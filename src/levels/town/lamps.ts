@@ -33,11 +33,13 @@ export function lamps(T: Town) {
       const l = X.streetLamp(w, x, 36, 0, { on, tag: 'street', y: 0 });
       out.push(l);
       L.add('shore.' + n++, 'shore', [l]);
+      G.dome(l, V(x, 6, 36), 15, '#ff9a48', 0.13);
     }
   LAMPS.forEach((x, i) => {
     const l = X.streetLamp(w, x, KERB[-1], PI, { on, tag: 'street', y: 0.14 });
     main.push(l);
     L.add('lamp.' + (i + 1), 'main', [l]);
+    G.dome(l, V(x, 7, KERB[-1]), 20, '#ff9a48', 0.2);
   });
   n = 1;
   for (const [x, z, y] of [
