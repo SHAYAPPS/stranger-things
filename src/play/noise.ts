@@ -10,23 +10,24 @@ import type { Actor } from '../actors/actor';
 import { Dog } from '../actors/creatures';
 /**
  * 'voice': somebody speaking, also from a tape. 'bell': any bell. 'thing': a bark, a stone on a lid, a horn.
- * People go to look at all three. The Lamplighter comes to a voice, staggers from a bell close by, comes to one further off, and does not
- * care what else falls over
+ * 'count': somebody who counts out loud.
+ * People go to look at all of them. The Lamplighter comes to a voice, staggers from a bell close by, comes to one further off, stops and
+ * waits for the end of a sum, and does not care what else falls over
  */
-export type Kind = 'voice' | 'bell' | 'thing';
+export type Kind = 'voice' | 'bell' | 'thing' | 'count';
 export interface NoiseO {
   /** colour of the ring on the ground. '' for no ring */
   col?: string;
   /** how close the Lamplighter has to be for a bell to stagger it (default: the reach, at most 10 m) */
   stun?: number;
-  /** for how long */
+  /** for how long. After a number: how long it waits for the next one */
   sec?: number;
   /** who made it: they do not turn to their own noise */
   by?: object;
 }
 /** who listens: a hook of a scene that carries ears (`Watcher` and `listen` make them) */
 export type Ears = ((dt: number) => void) & { hear?: (p: THREE.Vector3, reach: number, kind: Kind, by?: object) => void; eyes?: object };
-export const COL: Record<Kind, string> = { voice: '#bfe0ff', bell: '#ffd890', thing: '#f4ead2' };
+export const COL: Record<Kind, string> = { voice: '#bfe0ff', bell: '#ffd890', thing: '#f4ead2', count: '#cfe6c8' };
 /** somebody makes a noise at p that carries `reach` metres. Gives back whether it staggered the Lamplighter */
 export function noise(s: Dir, p: THREE.Vector3, reach: number, kind: Kind = 'thing', o: NoiseO = {}) {
   const stun = kind === 'bell' ? (o.stun ?? Math.min(10, reach)) : 0;
@@ -39,6 +40,7 @@ export function noise(s: Dir, p: THREE.Vector3, reach: number, kind: Kind = 'thi
     if (stun && L.ring(p, stun, o.sec ?? 3.6)) return true;
     L.hear(p, Math.max(reach, 28) / 16);
   } else if (kind === 'voice') L.hear(p, reach / 16);
+  else if (kind === 'count') return L.pos.distanceTo(p) < reach && L.heed(p, o.sec);
   return false;
 }
 /** somebody or something else that listens: `f` is told about every noise that reaches the place `at` */
@@ -311,6 +313,118 @@ export function handbell(s: Dir, a: Actor, o: SwingO = {}) {
   st.off = () => {
     unhook();
     off();
+    if (s.cue === cue) s.cue = null;
   };
+  /* what a test player does with it: ring when it is close, and again when the ring comes home */
+  let far = 0,
+    next = 9;
+  const cue = {
+    busy: false,
+    play(how: string, rnd: () => number) {
+      const L = s.lamp;
+      if (how === 'runs' || !L || !L.vis || L.state !== 'hunt') return;
+      const d = Math.hypot(L.pos.x - a.pos.x, L.pos.z - a.pos.z);
+      if (!far) far = how === 'cares' ? 6.5 : 3 + 6 * rnd();
+      if (!n) {
+        if (d < far && rest <= 0) {
+          E.input.hit.add('act');
+          next = beat + (rnd() - 0.5) * (how === 'cares' ? 0.2 : 0.55);
+          far = 0;
+        }
+      } else if (t > next) {
+        E.input.hit.add('act');
+        next = beat + (rnd() - 0.5) * (how === 'cares' ? 0.2 : 0.55);
+      }
+    },
+  };
+  s.cue = cue;
   return st;
+}
+
+// ---- counting
+const NUMBER = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export interface AloudO {
+  /** it hears him this far away */
+  reach?: number;
+  /** seconds between two numbers */
+  beat?: number;
+  /** false: the key does nothing until `start` has been called once by the scene */
+  key?: boolean;
+  hint?: boolean;
+}
+/**
+ * Toby counts out loud, and the tall one stops and waits for the end of the sum. One press: from one to ten, about seven seconds. He can
+ * walk while he counts, not run: whoever presses Run again gives up the count. When the sum is done it knows where he is.
+ * `start()` lets the scene do it for him, by accident, the first time
+ */
+export function aloud(s: Dir, a: Actor, o: AloudO = {}) {
+  const P = E.player,
+    beat = o.beat ?? 0.72,
+    reach = o.reach ?? 13;
+  let t = 0,
+    max = 99,
+    own = false;
+  const st = {
+    /** 0: he is not counting. 1 to 10 */
+    n: 0,
+    /** how many times it has stopped for him, and the sums he has finished */
+    held: 0,
+    sums: 0,
+    rest: 0,
+    start: () => {},
+    stop: () => {},
+    off: () => {},
+  };
+  const next = () => {
+    st.n++;
+    t = 0;
+    s.bark(a.id, NUMBER[st.n - 1] + (st.n === 10 ? '.' : '...'), { e: 'scared', whisper: true, after: 0 });
+    if (noise(s, a.pos, reach, 'count', { sec: beat + (st.n === 10 ? 1.7 : 1), by: a, col: st.n === 1 ? undefined : '' })) st.held++;
+  };
+  st.start = () => {
+    if (st.n || a !== P.a) return;
+    max = P.maxV;
+    own = !!E.input.down.has('run');
+    st.held = 0;
+    next();
+  };
+  st.stop = () => {
+    if (!st.n) return;
+    if (st.n >= 10) st.sums++;
+    st.n = 0;
+    st.rest = 2.2;
+    P.maxV = max;
+  };
+  const step = s.hook((dt) => {
+    st.rest = Math.max(0, st.rest - dt);
+    if (!st.n) return;
+    if (E.cine || s.failT || P.hidden) return st.stop();
+    P.maxV = Math.min(max, 1.9);
+    t += dt;
+    if (own && !E.input.down.has('run')) own = false;
+    if (!own && t > 0.1 && E.input.hit.has('run')) return st.stop();
+    if (t > beat) {
+      if (st.n >= 10) st.stop();
+      else next();
+    }
+  });
+  let off = () => {};
+  const key = () => {
+    off = tool(s, {
+      label: 'Count',
+      hint: o.hint === false ? undefined : 'Count out loud',
+      cd: 0.2,
+      tap: () => {
+        if (st.n) st.stop();
+        else if (!st.rest) st.start();
+      },
+    });
+  };
+  if (o.key !== false) key();
+  st.off = () => {
+    st.stop();
+    step();
+    off();
+  };
+  return Object.assign(st, { key });
 }

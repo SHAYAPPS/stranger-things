@@ -746,6 +746,70 @@ export function oneAtATime(s: Dir, h: Hand, at: P3, yaw: number, o: { w?: number
   return Object.assign(st, { at: c });
 }
 
+// ---- something heavy in the way
+export interface ShoveO {
+  /** where to stand, and how near */
+  at: P3;
+  r?: number;
+  label: string;
+  goal?: string;
+  /** seconds of pushing */
+  sec?: number;
+  /** how far it has moved, 0 to 1, every frame */
+  move: (k: number) => void;
+  /** the sound of it, twice a second */
+  sfx?: string;
+}
+/**
+ * Something heavy that moves for as long as you push, and stays where it is when you let go: so there is a hand free in between, for a bell.
+ * Comes back when it is out of the way
+ */
+export async function shove(s: Dir, o: ShoveO) {
+  const P = E.player,
+    i = E.input,
+    at = s.pt(o.at).clone(),
+    r = o.r ?? 1.5,
+    sec = (o.sec ?? 4) * (s.easy ? 0.7 : 1),
+    p = V(at.x, at.y + 1, at.z);
+  let k = 0,
+    on = false,
+    busy = 0,
+    snd = 0;
+  if (o.goal) s.goal(o.goal);
+  await s.p<void>((res) => {
+    const it = s.w.use('shove', p, o.label, () => (on = true), { r });
+    const show = () => {
+      if (k > 0 && k < 1 && !E.cine && !s.failT && hyp(P.pos, at) < r) held(p, o.label, k);
+    };
+    s.w.ups.push(show);
+    const off = s.hook((dt) => {
+      if (E.cine || s.failT) return;
+      const near = hyp(P.pos, at) < r + 0.2 && !P.hidden;
+      busy -= dt;
+      /* both arms are needed for either */
+      if (i.hit.has('act')) busy = 0.9;
+      if (!near || !(i.down.has('use') || (settings as any).press || s.fast)) on = false;
+      it.on = !on;
+      if (!on || busy > 0) return;
+      k = clamp(k + (s.fast ? 1 : dt / sec));
+      P.vel.multiplyScalar(0.7);
+      o.move(smooth(0, 1, k) * 0.4 + k * 0.6);
+      if ((snd -= dt) < 0) {
+        snd = 0.55;
+        A.sfx(o.sfx || 'strain', { p, v: 0.5, r: 0.8 + 0.2 * k });
+      }
+      if (k >= 1) res();
+    });
+    s.want = { k: 'use', p: at, r: Math.min(1.2, r), id: 'shove' };
+    return () => {
+      off();
+      s.w.ups = s.w.ups.filter((u) => u !== show);
+      s.w.unuse('shove');
+      s.want = null;
+    };
+  });
+}
+
 // ---- 3. from light to light, with a child on your back
 export interface Door {
   /** the middle of the light on the ground */

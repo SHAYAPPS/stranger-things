@@ -456,7 +456,7 @@ function inside(): World {
     b.push()
       .t(20.22, 2.75, 0)
       .ry(-PI / 2);
-    board(b, 0, 0, 0.03, 1.5, 0.26, 'Shaft. Authorised only', { bg: '#a83a2c', fg: '#f4ead4', font: F.ov, wt: 800, frame: null });
+    board(b, 0, 0, 0.03, 1.5, 0.26, 'Shaft. Authorized only', { bg: '#a83a2c', fg: '#f4ead4', font: F.ov, wt: 800, frame: null });
     b.pop();
   }
   for (const x of [-17, -8, 1, 10, 18]) N.tube(w, x, H - 0.12, 0.2, 0, { i: 13, r: 7, tag: 'cor', c: '#d8eedc', fl: x === 10 ? 'dying' : undefined });

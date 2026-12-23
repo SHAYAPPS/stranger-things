@@ -58,9 +58,9 @@ export class Lamplighter {
   /**
    * What it is in the middle of, for whoever moves and sounds it: it has noticed something, has lost you and walks to where it last saw you,
    * stands and counts to three, bends down to a hiding place it saw you climb into, folds up into a lamp again, lies on its hands because
-   * something has caught its foot
+   * something has caught its foot, waits for the end of a sum because somebody is counting out loud
    */
-  beat: '' | 'notice' | 'lost' | 'count' | 'peer' | 'fold' | 'trip' = '';
+  beat: '' | 'notice' | 'lost' | 'count' | 'peer' | 'fold' | 'trip' | 'heed' = '';
   /** seconds since that began */
   beatT = 0;
   onBeat: ((b: Lamplighter['beat'], n?: number) => void) | null = null;
@@ -90,6 +90,10 @@ export class Lamplighter {
   private bored = 0;
   private blind = 0;
   private stuck = 0;
+  private heedT = 0;
+  private heedP = new V3();
+  /** it counts along: its light gives a little with every number */
+  private nod = 0;
   /** how far it has fallen on its hands, 0 to 1 */
   private tip = 0;
   scale = 1;
@@ -294,7 +298,8 @@ export class Lamplighter {
     if (s !== 'hunt' && s !== 'search') {
       this.path = [];
     }
-    this.stand = Infinity;
+    /* a lamp stands for ever, one with a round to walk only for a while */
+    this.stand = s === 'lure' && this.rest && this.patrol.length ? this.rest : Infinity;
     if (s === 'hunt' || s === 'stun' || s === 'post') this.feel('');
     if (s === 'hunt') {
       this.saw = 0;
@@ -371,6 +376,41 @@ export class Lamplighter {
     this.tracks = true;
     this.trail = t;
   }
+  /**
+   * Somebody counts out loud. It stops where it is and waits for the end of the sum: `sec` seconds more with every number. When no more
+   * numbers come it knows where to go
+   */
+  heed(p: THREE.Vector3, sec = 2.2) {
+    if (this.state === 'script' || this.state === 'stun' || !this.vis || !this.target) return false;
+    if (this.state === 'post') this.set('lure');
+    if (this.beat !== 'heed') this.feel('heed');
+    this.heedT = sec;
+    this.heedP.copy(p);
+    this.nod = 1;
+    this.path = [];
+    this.onBeat?.('heed', 1);
+    return true;
+  }
+  private heeds(dt: number) {
+    if (this.heedT <= 0) return false;
+    this.heedT -= dt;
+    this.path = [];
+    this.saw = Math.min(this.saw, 1);
+    const q = this.heedP;
+    if (this.open > 0.3) this.yaw = dampA(this.yaw, Math.atan2(q.x - this.pos.x, q.z - this.pos.z), 1.6, dt);
+    this.look.copy(q).setY(q.y + 1);
+    if (this.heedT <= 0) {
+      this.repath = 0;
+      this.feel('');
+      if (this.state === 'hunt') this.saw = 0;
+      else {
+        this.goSee(q);
+        this.set('search');
+        this.feel('notice');
+      }
+    }
+    return true;
+  }
   /** seen enough: a lamp again, right here. With a round to walk it goes on after a while */
   fold() {
     this.heard = null;
@@ -422,7 +462,7 @@ export class Lamplighter {
       }
     } else if (this.state === 'script') {
       if (this.path.length) want = this.walkV;
-    } else if (T && this.vis && this.state !== 'post') want = this.think(dt, T);
+    } else if (T && this.vis && this.state !== 'post') want = this.heeds(dt) ? 0 : this.think(dt, T);
     if (this.path.length && want) {
       const q = this.path[0],
         dx = q.x - p.x,
@@ -671,9 +711,10 @@ export class Lamplighter {
     this.head.rotation.set(
       lerp(0, -0.55 - 0.3 * run + 0.12 * Math.sin(t * 1.9), o) + jit * Math.sin(t * 60),
       0.35 * o * Math.sin(t * 0.8) * (1 - run),
-      lerp(0, 0.2 * Math.sin(t * 0.63), o),
+      lerp(0, 0.2 * Math.sin(t * 0.63), o) + (this.beat === 'heed' ? 0.32 * smooth(0, 0.6, this.beatT) : 0),
     );
-    const fl = st ? (Math.sin(t * 60) > 0 ? 0.25 : 1.1) : 0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 7),
+    this.nod = damp(this.nod, 0, 5, dt);
+    const fl = (st ? (Math.sin(t * 60) > 0 ? 0.25 : 1.1) : 0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 7)) * (1 + 0.45 * this.nod),
       am = new THREE.Color('#ffae5a').lerp(new THREE.Color('#dfeeff'), this.hot);
     (this.core.material as any).color.copy(am).multiplyScalar(9 * fl * this.bright);
     this.hal.material.color.copy(am);

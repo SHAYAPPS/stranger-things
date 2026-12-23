@@ -832,7 +832,7 @@ export class Tuner extends Mini<void> {
     }
     this.hiss.vol(0.13 * (1 - 0.82 * this.prox * (0.4 + 0.6 * this.k)), 0.06);
     this.car.vol(0.07 * this.prox, 0.06);
-    this.car.rate(1 + (this.f - this.tf) * 0.012);
+    this.car.rate(clamp(1 + (this.f - this.tf) * 0.012, 0.4, 2));
     (this.o.others || []).forEach(([q, s], n) => {
       if (Math.abs(this.f - q) < 9 && !this.ended) {
         this.pass = s;

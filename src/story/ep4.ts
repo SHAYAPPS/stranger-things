@@ -5,8 +5,34 @@ import { V, PI, lerp } from '../core/util';
 import type { Dir, Episode } from './director';
 import { oldtown, still } from '../levels/oldtown';
 import { archive } from '../levels/archive';
-import { bellTool, chat, glide, hideNow, inspect, lampAt, near, searchlight, sit, stand, tag, turners, wave, when } from './kit';
+import { chat, glide, hideNow, inspect, lampAt, near, searchlight, sit, stand, tag, thing, turners, wave, when } from './kit';
 import { Film, Page } from './mini';
+import { runs } from './stealth';
+import { shove } from '../play/chase';
+import { aloud, handbell } from '../play/noise';
+import { mat } from '../gfx/materials';
+import type { Builder } from '../gfx/builder';
+/** a low bookcase of school readers, on its way from one side of a door to the other */
+function bookcase(b: Builder) {
+  const W = 1.24,
+    H = 1.22,
+    D = 0.32;
+  b.use(mat('wood'), '#5e4632');
+  for (const s of [1, -1]) b.box((s * W) / 2, 0, 0, 0.04, H, D);
+  for (const y of [0.05, 0.43, 0.81, H - 0.03]) b.box(0, y, 0, W, 0.03, D);
+  b.box(0, 0.03, D / 2 - 0.02, W, H - 0.05, 0.02);
+  /* three shelves of the same four books, and a gap where somebody has borrowed one */
+  const c = ['#7a3a2c', '#3c5648', '#8a7340', '#39465c'];
+  for (let r = 0; r < 3; r++)
+    for (let i = 0, x = -W / 2 + 0.06; x < W / 2 - 0.07; i++) {
+      const w = 0.03 + 0.014 * ((i * 7 + r * 3) % 4);
+      if ((i + r * 5) % 9 !== 4) {
+        b.use(mat(null, { rough: 0.8 }), c[(i * 3 + r) % 4]);
+        b.box(x + w / 2, 0.08 + r * 0.38, -0.02, w * 0.92, 0.23 + 0.02 * ((i + r) % 3), 0.2);
+      }
+      x += w;
+    }
+}
 const PAGES: Page[] = [
   {
     date: '29 October 1951',
@@ -18,7 +44,7 @@ const PAGES: Page[] = [
   {
     date: '31 October 1951',
     head: 'Bell-Ringer and Daughter Not on Truck',
-    sub: 'Elias Calloway, 41, and Wren, 11, unaccounted for.',
+    sub: 'Elias Calloway, 41, and Wren, 12, unaccounted for.',
     body: 'A child told Navy officers that Wren Calloway was seen boarding. Her father went back down the hill to look regardless. Neither has been found.',
     hot: true,
     pic: 'face',
@@ -45,22 +71,22 @@ const PAGES: Page[] = [
   },
   {
     date: '24 October 1961',
-    head: 'Marrow High Takes Regional',
-    sub: 'Porcupines win it in overtime.',
+    head: 'Porcupines Win One',
+    sub: 'First since 1957. The band plays the song twice by mistake.',
     body: 'The team bus was met at the town line by forty cars, all with their headlights on.',
   },
   {
     date: '28 October 1963',
     head: 'No Sign of Hitchhiker',
     sub: 'Last seen walking down Old County Road 9.',
-    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no *there* there.',
+    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no light, either.',
     hot: true,
   },
   {
     date: '27 October 1968',
     head: 'Lantern Night Turns Seventeen',
     sub: 'Two hundred lights on the water.',
-    body: 'One for every neighbour who had to leave, says the committee. So they can find their way home.',
+    body: 'One for every neighbor who had to leave, says the committee. So they can find their way home.',
   },
   {
     date: '30 October 1971',
@@ -78,7 +104,7 @@ const PAGES: Page[] = [
   {
     date: '26 October 1984',
     head: 'Clinic Nurse Missing',
-    sub: 'Linnea Maki, 34, was driving home from nights.',
+    sub: 'Linnea Maki, 34, was driving home from the night shift.',
     body: 'Her car was found on the lake road, locked and neatly parked. She leaves a husband, a daughter and a small son. Her husband says he will leave a light on.',
     hot: true,
     pic: 'house',
@@ -134,7 +160,7 @@ export const EP4: Episode = {
               toby.face(PI * 0.6);
               await say('Okay. Things I know.');
               await say('One. I knocked. That was *polite*.');
-              await say("Two. This isn't the Halvorsens' house. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
+              await say("Two. This isn't next door. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
               s.close(toby, { ang: 0.35, d: 0.95, dur: 8 });
               await say("Four. I've been standing up for about a hundred years.", { sad: true, after: 0.4 });
             });
@@ -188,7 +214,7 @@ export const EP4: Episode = {
             s.close(toby, { ang: -0.55, d: 1.0, dur: 22, push: 0.3 });
             const h = s.loop('carrier', { v: 0.02 });
             await s.wait(0.8);
-            await s.say('vic', '...one degrees at the harbour, wind out of the north. Lantern Night is Friday...', {
+            await s.say('vic', '...one degrees at the harbor, wind out of the north. Lantern Night is Friday...', {
               radio: true,
               name: 'The telephone',
             });
@@ -277,7 +303,7 @@ export const EP4: Episode = {
                   w.obj.model.clone(),
                   [
                     ['ada', "Old Marrow, one inch to twenty feet. The church. The school. The Lindqvists'."],
-                    ['ada', "Our house was the one with the bad gutter. Somebody's even modelled the *gutter*.", { e: 'sad' }],
+                    ['ada', "Our house was the one with the bad gutter. Somebody's even made the *gutter*.", { e: 'sad' }],
                   ],
                   { d: 1.5, h: 0.8 },
                 ),
@@ -330,7 +356,7 @@ export const EP4: Episode = {
         A.sfx('paper', { v: 0.7 });
         await s.doc({
           kind: 'hand',
-          title: 'Statement of Ada Virtanen, age eleven',
+          title: 'Statement of Ada Virtanen, age twelve',
           date: '29 October 1951',
           body: [
             'Wren is my best friend. We were the last ones to get on the trucks because we were saying goodbye to things.',
@@ -370,125 +396,227 @@ export const EP4: Episode = {
           { x: -3.2, z: 5.5, y: 0.2, e: 52 },
           { x: 1.2, z: 12.4, y: 0, e: 77 },
         ];
-        await s.attempt(async (n) => {
-          const w = await s.level(() => oldtown('deep'));
-          const toby = s.actor('toby', 'yardL'),
-            say = T(s),
-            gs = bod.map((b, i) => still(w, b.x, b.z, b.y, 100 + i * 7, b.e));
-          turners(s, gs);
-          A.music('deep', 2);
-          await s.fadeIn(1);
-          s.play(toby);
-          const L = s.hunter({
-            at: [1.4, -30],
-            state: 'post',
-            yaw: 0,
-            patrol: [
-              [1.2, -30],
-              [0.4, -12],
-              [1.4, 4],
-              [0, -16],
-            ],
-            walk: 1.25,
-            run: 3.6,
-            sight: 11,
-          });
-          L.set('lure');
-          ui.hint(
-            [
-              ['crouch', 'Keep low'],
-              ['use', 'Hide'],
-            ],
-            7,
-          );
-          if (!n) {
-            chat(s, [['toby', 'I can see the school. Schools have maps. Maps have a way *out*.', { whisper: true }]]);
-            when(
-              s,
-              () => E.player.pos.x > -4,
-              () =>
-                chat(
-                  s,
-                  [
-                    ['toby', 'Excuse me. Sir? Do you know the way to...', { whisper: true }],
-                    ['toby', "...He's not breathing. I don't think he *needs* to.", { whisper: true, e: 'scared' }],
-                    ['toby', "I'm sorry I bothered you.", { whisper: true }],
-                  ],
-                  0.8,
-                ),
-            );
-          }
-          await s.go('Get to the schoolhouse without being seen', 'sideL', 2.2);
-          await s.go('Cross the street', 'schoolgate', 1.8);
-          w.obj.schoolD.open(1.4);
-          A.sfx('creak', { v: 0.4 });
-          await s.go(null, 'schoolin', 1.3);
-          w.obj.schoolD.close();
-          L.show(false);
-          s.stealth = false;
-          A.music('wonder', 3);
-          const st2 = [still(w, 13.2, -3.5, PI / 2, 211, 54), still(w, 14.9, 0.2, PI / 2 + 0.1, 218, 67)];
-          turners(s, st2);
-          if (!n) s.bark('toby', 'Hello? Is there... a teacher?', { whisper: true });
-          await s.use(w.obj.board.clone(), 'Read the blackboard', { goal: 'There is something on the blackboard', r: 2.3, g: '' });
-          await s.doc({
-            kind: 'chalk',
-            title: 'If you can read this you are not a Still yet',
-            body: [
-              '1. It *counts* us. It always knows how many.',
-              '2. Warm lights *lie*.',
-              '3. It hates *bells*.',
-              "4. Don't. Sit. Down.",
-              'The bell is in the desk. I am going to try the church. Good luck. *W. Calloway, Grade Six*',
-            ],
-          });
-          if (!n)
-            await s.cut(async () => {
-              toby.put(16.6, toby.pos.y, -1.7, PI / 2);
-              s.shot({
-                from: V(18.2, toby.pos.y + 1.5, -0.2),
-                to: V(17.9, toby.pos.y + 1.4, -0.4),
-                look: V(16.4, toby.pos.y + 1.1, -1.9),
-                fov: 40,
-                dur: 9,
-              });
-              await s.wait(0.4);
-              await say('W. Calloway.', { after: 0.3 });
-              await say("She's got really good *handwriting*.");
-              s.close(toby, { ang: -0.5, d: 0.95, dur: 7 });
-              toby.lookAt(V(12.8, toby.pos.y + 1.6, -5));
-              await say("One, two, three... there's a line for every year. There's *thirty-five* of them.", { after: 0.4 });
-              await say("I've been here three days and I'm already *starving*.", { sad: true, after: 0.3 });
-            });
-          await s.use(w.obj.desk.clone(), 'Take the hand bell', { goal: 'Look in the desk', r: 1.8 });
-          A.sfx('handbell', { v: 0.7, rev: 0.5 });
-          wave(w, toby.pos, '#ffd890', 6);
-          const bt = bellTool(s, toby);
-          void bt;
-          await s.wait(s.fast ? 0.1 : 1.6);
-          A.sfx('slam', { v: 0.9, p: V(8.5, 1, -2) });
-          w.obj.schoolD.snap(1.5);
-          L.show(true);
-          L.put(6.6, -2, PI / 2);
-          L.safe = s.fast;
-          L.target = toby.root;
-          L.set('hunt');
-          L.runV = 2.6;
-          A.music('chase', 0.5);
-          s.stealth = true;
-          s.bark('toby', 'It hates bells. It hates bells. It *hates bells!*', { e: 'scared' });
-          ui.hint([['act', 'Ring the bell when it is close']], 8);
-          await s.go('Ring the bell, then get out the back', 'schoolrear', 1.5);
-          L.runV = 3.5;
-          L.put(6.2, -8, 0.6);
-          L.set('search');
-          L.hear(toby.pos, 3);
-          await s.go('Run for the church', 'sideR', 2);
-          await s.go('Run for the church', 'green', 3.2);
-        });
-        const w = s.w,
-          toby = s.get('toby'),
+        const w = await s.level(() => oldtown('deep')),
+          O = w.obj,
+          toby = s.actor('toby', 'yardL'),
           say = T(s);
+        turners(
+          s,
+          bod.map((b, i) => still(w, b.x, b.z, b.y, 100 + i * 7, b.e)),
+        );
+        turners(s, [still(w, 13.2, -3.5, PI / 2, 211, 54), still(w, 14.9, 0.2, PI / 2 + 0.1, 218, 67)]);
+        /* somebody has pushed the bookcase in front of the back door. Whoever wants to get out has to push it away again */
+        const by = w.phys.ground(17.3, 1.4, 1.4),
+          shelf = thing(w, [17.3, by, 1.56], bookcase),
+          shut = w.phys.box(17.3, 1.56, 1.3, 0.36, by, by + 1.3),
+          open = w.phys.box(16.0, 1.56, 1.3, 0.36, by, by + 1.3);
+        const push = (k: number) => {
+          shelf.position.x = 17.3 - 1.3 * k;
+          shut.off = k > 0.98;
+          open.off = k <= 0.98;
+        };
+        let count!: ReturnType<typeof aloud>;
+        await s.steps(
+          (from, n) => {
+            const at = ['street', 'school', 'bell', 'back'].indexOf(from);
+            push(at > 2 ? 1 : 0);
+            O.schoolD.snap(at ? (at > 1 ? 1.5 : 0) : 1.4);
+            toby.empty();
+            s.play(toby);
+            toby.expr(at ? 'worried' : 'neutral');
+            if (!at) {
+              /* a street lamp that is on its round: it stands at each place for as long as a lamp would, and then it is somewhere else */
+              const L = s.hunter({
+                at: [1.2, -24],
+                state: 'lure',
+                patrol: [
+                  [0.4, -11],
+                  [1.4, 1],
+                  [0, -12],
+                  [1.2, -21],
+                ],
+                rest: 4.5,
+                walk: 1.25,
+                sight: 11,
+              });
+              L.pi = n % 4;
+              count = aloud(s, toby, { key: n > 0, hint: false });
+              A.music('deep', 2);
+            } else if (at === 1) {
+              s.stealth = false;
+              A.music('wonder', 3);
+            } else {
+              s.lamp?.show(false);
+              A.music('chase', 0.5);
+            }
+          },
+          [
+            {
+              id: 'street',
+              at: 'yardL',
+              run: async (n) => {
+                if (!n) {
+                  await s.fadeIn(1);
+                  chat(s, [['toby', 'I can see the school. Schools have maps. Maps have a way *out*.', { whisper: true }]]);
+                }
+                ui.hint(
+                  [
+                    ['crouch', 'Keep low'],
+                    ['use', 'Hide'],
+                  ],
+                  7,
+                );
+                const L = s.lamp!,
+                  P = E.player;
+                let hush = 0;
+                s.hook((dt) => (hush = count.n ? 0 : hush + dt));
+                when(
+                  s,
+                  () => P.pos.x > -4 && L.state !== 'hunt' && hush > 3.5,
+                  () =>
+                    !s.fails &&
+                    chat(
+                      s,
+                      [
+                        ['toby', 'Excuse me. Sir? Do you know the way to...', { whisper: true }],
+                        ['toby', "...He's not breathing. I don't think he *needs* to.", { whisper: true, e: 'scared' }],
+                        ['toby', "I'm sorry I bothered you.", { whisper: true }],
+                      ],
+                      0.8,
+                    ),
+                );
+                /* the first time it comes near he does what he always does when he is scared. He finds out by accident that it waits for the end */
+                if (!n && !s.fast)
+                  when(
+                    s,
+                    () => !P.hidden && L.state !== 'post' && toby.pos.distanceTo(L.pos) < 11.5 && (L.seeT > 0.2 || toby.pos.x > -7),
+                    async () => {
+                      if (L.state === 'lure') L.hear(toby.pos, 1);
+                      count.start();
+                      await s.until(() => !count.n);
+                      if (count.sums && count.held && !s.failT) s.bark('toby', '...Why did you *stop?*', { whisper: true, e: 'surprised' });
+                      count.key();
+                      ui.hint([['act', 'Count. It waits for the end']], 7);
+                    },
+                  );
+                await s.go('Get to the schoolhouse without being seen', 'sideL', 2.2);
+                await s.go('Cross the street', 'schoolgate', 1.8);
+                count.off();
+                O.schoolD.open(1.4);
+                A.sfx('creak', { v: 0.4 });
+                await s.go(null, 'schoolin', 1.3);
+              },
+              say: [
+                ['toby', "That one didn't *count*.", { whisper: true }],
+                ['toby', 'One, two, three... it *likes* that. It wants to know how it ends.', { whisper: true }],
+                ['toby', 'Lamps stay where they are. That is how you can tell.', { whisper: true }],
+              ],
+            },
+            {
+              id: 'school',
+              at: 'schoolin',
+              yaw: PI / 2,
+              run: async (n) => {
+                O.schoolD.close();
+                s.lamp?.show(false);
+                s.stealth = false;
+                A.tension = 0;
+                A.music('wonder', 3);
+                if (!n) s.bark('toby', 'Hello? Is there... a teacher?', { whisper: true });
+                await s.use(O.board.clone(), 'Read the blackboard', { goal: 'There is something on the blackboard', r: 2.3, g: '' });
+                await s.doc({
+                  kind: 'chalk',
+                  title: 'If you can read this you are not a Still yet',
+                  body: [
+                    '1. It *counts* us. It always knows how many.',
+                    '2. Warm lights *lie*.',
+                    '3. It hates *bells*.',
+                    "4. Don't. Sit. Down.",
+                    'The bell is in the desk. I am going to try the church. Good luck. *W. Calloway, Grade Six*',
+                  ],
+                });
+                if (!n)
+                  await s.cut(async () => {
+                    toby.put(16.6, toby.pos.y, -1.7, PI / 2);
+                    s.shot({
+                      from: V(18.2, toby.pos.y + 1.5, -0.2),
+                      to: V(17.9, toby.pos.y + 1.4, -0.4),
+                      look: V(16.4, toby.pos.y + 1.1, -1.9),
+                      fov: 40,
+                      dur: 9,
+                    });
+                    await s.wait(0.4);
+                    await say('W. Calloway.', { after: 0.3 });
+                    await say("She's got really good *handwriting*.");
+                    s.close(toby, { ang: -0.5, d: 0.95, dur: 7 });
+                    toby.lookAt(V(12.8, toby.pos.y + 1.6, -5));
+                    await say("One, two, three... there's a line for every year. There's *thirty-five* of them.", { after: 0.4 });
+                    await say("I've been here three days and I'm already *starving*.", { sad: true, after: 0.3 });
+                  });
+                await s.use(O.desk.clone(), 'Take the hand bell', { goal: 'Look in the desk', r: 1.8 });
+                /* it rings as he lifts it out. Whatever is too far away to be hurt by a bell comes to it */
+                toby.hold('bell', 'R', 'bell');
+                A.sfx('handbell', { v: 0.7, rev: 0.5 });
+                wave(w, toby.pos, '#ffd890', 6);
+                await s.wait(s.fast ? 0.1 : 1.6);
+                A.sfx('slam', { v: 0.9, p: V(8.5, 1, -2) });
+              },
+            },
+            {
+              id: 'bell',
+              at: [15.6, w.phys.ground(15.6, -2.4, 1.5), -2.4],
+              yaw: -1.6,
+              run: async (n) => {
+                s.hunter({ at: [6.6, -2], yaw: PI / 2, state: 'hunt', run: 2.4 });
+                O.schoolD.open(1.5);
+                handbell(s, toby);
+                A.music('chase', 0.5);
+                if (!n) s.bark('toby', 'It hates bells. It hates bells. It *hates bells!*', { e: 'scared' });
+                await shove(s, {
+                  at: [17.3, by, 1.0],
+                  label: 'Push the bookcase away',
+                  goal: 'Ring the bell, and get the back door free',
+                  sec: 4.4,
+                  r: 1.3,
+                  move: push,
+                });
+                await s.go('Get out the back', 'schoolrear', 1.2);
+              },
+              say: [
+                ['toby', 'Ring it when it is *close*. Then push.', { whisper: true }],
+                ['toby', "It's got a swing in it. Wait till it swings *home*.", { whisper: true }],
+              ],
+            },
+            {
+              id: 'back',
+              at: 'schoolrear',
+              yaw: -PI / 2,
+              run: async (n) => {
+                /* it knows this town. It has gone round, and stands at the end of the lane like a lamp */
+                const L = s.hunter({ at: [6.4, 3.0], yaw: PI / 2, state: 'post' });
+                handbell(s, toby, { hint: false });
+                if (!n) s.bark('toby', "There wasn't a lamp there *before*.", { whisper: true, e: 'scared' });
+                s.bg(
+                  s.wait(n ? 1.2 : 2).then(() => {
+                    L.runV = 2.1;
+                    L.pace = null;
+                    L.set('hunt');
+                  }),
+                );
+                /* once you are past it, it is as fast as you are */
+                s.hook(() => {
+                  if (!L.pace && toby.pos.x < L.pos.x - 0.5) L.pace = () => runs();
+                });
+                await s.go('Ring it out of the way. Then run for the church', 'sideR', 1.6);
+                await s.go('Run for the church', 'green', 3.2);
+              },
+              say: [
+                ['toby', 'Once is close. Three times is *far*.', { whisper: true }],
+                ['toby', 'Ring. Wait. Ring. Wait. *Ring*. Like church.', { whisper: true }],
+              ],
+            },
+          ],
+        );
         s.lamp?.show(false);
         s.stealth = false;
         A.tension = 0;
