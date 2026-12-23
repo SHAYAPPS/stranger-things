@@ -65,7 +65,8 @@ export const MARCUS: Look = {
   belly: 0.012,
   sh: 1.06,
   seed: 442,
-  hair: { s: 'short', c: '#1d1613', c2: '#6a635c' },
+  /* like father, like son. When the hair kit gets a close crop for him, he should have it */
+  hair: { s: 'afro', c: '#1d1613' },
   stache: '#1d1613',
   top: { p: shift, sp: plain('#58708a', 0.16), fit: 0.4, collar: 'shirt', collarC: '#617a95', hem: 0.05 },
   pants: { p: plain('#2f3a48'), fit: 0.4 },

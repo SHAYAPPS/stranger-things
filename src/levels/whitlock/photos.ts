@@ -3,7 +3,7 @@
 import { C, clamp, PI, rng, TAU } from '../../core/util';
 import { ground, letters, pen, penBox, scrawl, type G, type Painter } from './sheet';
 const sh = (c: any, k: number) => '#' + C(c).multiplyScalar(k).getHexString();
-interface Sitter {
+export interface Sitter {
   /** middle of the face and half its height, as shares of the picture's height (x of its width) */
   x: number;
   y: number;
@@ -30,7 +30,7 @@ interface Sitter {
   shut?: boolean;
   howl?: boolean;
 }
-function person(g: G, W: number, H: number, p: Sitter) {
+export function person(g: G, W: number, H: number, p: Sitter) {
   const u = p.s * H,
     hair = p.hair || '#1c1512',
     k = u,
@@ -334,7 +334,7 @@ function person(g: G, W: number, H: number, p: Sitter) {
 }
 // ---------- what light, chemistry and forty years on a wall do to a picture
 type Kind = 'sepia' | 'bw' | 'colour' | 'faded' | 'school';
-function old(g: G, W: number, H: number, k: Kind, seed: number, edge = 0.05) {
+export function old(g: G, W: number, H: number, k: Kind, seed: number, edge = 0.05) {
   const over = (m: GlobalCompositeOperation, c: string) => {
       g.globalCompositeOperation = m;
       g.fillStyle = c;

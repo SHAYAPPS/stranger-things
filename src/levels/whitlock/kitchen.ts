@@ -23,6 +23,58 @@ export const at = (b: Builder, p: P4, f: () => void) => {
   f();
   b.pop();
 };
+/** a coat on a hook. The hook is the origin, the wall is behind it at -z */
+export function coat(b: Builder, c: string, o: { L?: number; k?: number; collar?: string; btn?: string; zip?: boolean } = {}) {
+  const L = o.L ?? 0.92,
+    k = o.k ?? 1,
+    W = (q: number) => k * (q < 0.17 ? 0.045 + 0.135 * Math.sin((q / 0.17) * (PI / 2)) : 0.18 + 0.055 * ((q - 0.17) / 0.83)),
+    D = (q: number) => (q < 0.17 ? 0.035 + 0.035 * (q / 0.17) : 0.07 + 0.035 * ((q - 0.17) / 0.83)),
+    f = (a: number, q: number) => 1 + 0.075 * Math.sin(a * 5 + 1.1) * q;
+  b.use(fabric(), c);
+  b.surf(
+    22,
+    9,
+    (u, q) => {
+      const a = u * TAU;
+      return [Math.sin(a) * W(q) * f(a, q), -q * L, 0.05 + Math.cos(a) * D(q) * f(a, q)];
+    },
+    { closed: true, flip: true, us: 2, vs: 3 },
+  );
+  for (const s of [1, -1])
+    b.tube(
+      [
+        [s * 0.15 * k, -0.13, 0.055],
+        [s * 0.215 * k, -0.27, 0.07],
+        [s * 0.245 * k, -0.48, 0.085],
+        [s * 0.232 * k, -0.7, 0.105],
+      ],
+      (t) => (0.055 - 0.012 * t) * k,
+      10,
+    );
+  b.use(fabric(), o.collar || c);
+  b.tube(
+    [
+      [-0.05 * k, -0.1, 0.115],
+      [-0.075 * k, -0.02, 0.075],
+      [0, 0.012, 0.03],
+      [0.075 * k, -0.02, 0.075],
+      [0.05 * k, -0.1, 0.115],
+    ],
+    0.022,
+    8,
+  );
+  /* where it closes */
+  const seam = Array.from({ length: 9 }, (_, i) => {
+    const q = 0.12 + (i / 8) * 0.87;
+    return [0.006, -q * L, 0.05 + D(q) * f(0, q) + 0.001];
+  });
+  b.use(o.zip ? chrome() : black(), o.zip ? '#b8b4a8' : '#1a1612');
+  b.tube(seam, 0.0028, 5);
+  if (!o.zip) {
+    b.use(paint(), o.btn || '#2a2018');
+    for (let i = 1; i < 6; i++) b.sphere(0.03, seam[i][1], seam[i][2] - 0.001, 0.01, 0.01, 0.005, 8, 5);
+  }
+}
 /** a bit of steam over a pot: a few soft sprites that rise and thin out. One draw call */
 export function steam(w: World, p: THREE.Vector3, n = 9, size = 0.2, h = 0.75, op = 0.2) {
   const g = new THREE.InstancedBufferGeometry(),
@@ -192,7 +244,7 @@ export function counter(w: World) {
   const b = w.b,
     S = print(),
     H = 0.9;
-  N.cabinet(w, [-3.5, 0, -3.86, 0], 2.9, { sink: 0.4, upper: false, col: '#3a6e6c', top: '#ece2c8' });
+  N.cabinet(w, [-3.5, 0, -3.86, 0], 2.9, { sink: 0.4, upper: false, col: '#3a6e6c', top: '#cbbd9c' });
   /* cupboard on the left, open shelves on the right */
   b.push().t(-4.55, 0, -3.96);
   b.use(paint(), '#3a6e6c');

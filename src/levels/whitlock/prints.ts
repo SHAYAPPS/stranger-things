@@ -316,7 +316,7 @@ export const recipe: Painter = (g, w, h) => {
   }
   script(g, "Lorraine's own cake", 10, 21, 17, { col: '#2c3a6a', wt: 700 });
   ['1 1/2 c. butter (yes)', '6 eggs, 3 c. sugar', 'lemon, the whole lemon', 'every Oct. 9th since 1946'].forEach((t, i) =>
-    script(g, t, 12, 42 + i * 17, 14, { col: '#2c3a6a', up: 0 }),
+    script(g, t, 12, 42 + i * 17, 14, { col: '#2c3a6a', up: 0, max: w - 22 }),
   );
   ring(g, w * 0.82, h * 0.7, 18, 'rgba(180,140,60,.4)');
 };
@@ -503,7 +503,7 @@ const plan: Painter = (g, w, h) => {
     );
   }
   BOY(g, 'PARALLEL!!', 20, 28, 17, { col: I });
-  BOY(g, '(not series, DAD)', 98, 27, 12, { col: I });
+  BOY(g, '(not series, DAD)', 116, 27, 11, { col: I, max: w - 126 });
   BOY(g, 'x 40', w - 52, h - 14, 17, { col: '#b8402c' });
 };
 const paper: Painter = (g, w, h) => {
@@ -670,7 +670,8 @@ const plat: Painter = (g, w, h) => {
   HER(g, 'MARROW, 1950', 14, 26, 21, { wt: 800, col: '#9a3a26' });
   HER(g, 'FORTY LOTS. FROM THE SURVEY SHEETS.', 14, 41, 9.5);
   HER(g, 'WHO LIVED ON LOT 9 ?', w - 14, 26, 13, { align: 'right', col: '#c8402c', wt: 800 });
-  HER(g, 'ASKED FIVE PEOPLE. FIVE PEOPLE LOOKED AT THEIR SHOES.', w - 14, 40, 7.6, { align: 'right', col: '#c8402c' });
+  HER(g, 'ASKED FIVE PEOPLE.', w - 14, 40, 8.6, { align: 'right', col: '#c8402c' });
+  HER(g, 'FIVE PEOPLE LOOKED AT THEIR SHOES.', w - 14, 53, 8.6, { align: 'right', col: '#c8402c', max: w * 0.36 });
   HER(g, 'L. WHITLOCK  9 / 86', w - 14, h - 10, 9, { align: 'right' });
   ring(g, w * 0.1, h * 0.3, 21);
 };

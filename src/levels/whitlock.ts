@@ -14,10 +14,11 @@ import { box, hall, living, stairs } from './whitlock/rooms';
 import { cloth, clothMat, print } from './whitlock/prints';
 import { outside } from './whitlock/outside';
 import { LORRAINE, MARCUS, MARCUS_OUT } from './whitlock/people';
+import { glassDoor, letLightIn } from './whitlock/door';
 export { FORTY } from './whitlock/lanterns';
 export { BIRTHDAY, NOTES } from './whitlock/prints';
 export { LORRAINE, MARCUS, MARCUS_OUT, SAYS } from './whitlock/people';
-export { drawCurtain, whitlockLife } from './whitlock/life';
+export { DATES, drawCurtain, findBirthday, whitlockLife } from './whitlock/life';
 /** `thu`: five in the afternoon, the sun still over the hill. `dark`: the same evening, two hours later */
 export type WhitlockV = 'thu' | 'dark';
 const H = 2.62,
@@ -93,7 +94,8 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   N.wall(w, 1.9, -4.2, 1.9, 4.2, H, { in_: old, ic: '#c8d0c0', out: pan, oc: P, trim, ops: [{ u: 7.3, w: 0.88, k: 'door' }] });
   w.obj.room = new N.Door(w, 1.9, 0, 3.1, -PI / 2, { col: '#a8784c' });
   w.obj.front = new N.Door(w, 0.6, 0, 4.2, 0, { w: 0.92, h: 2.05, col: '#a83a28', dir: 1 });
-  w.obj.back = backDoor(w);
+  /* the last of the sun comes through its pane onto the photographs */
+  w.obj.back = glassDoor(w, -1.45, -4.2, 0, { w: 0.84, col: '#3a6e6c', dark: '#2f5a58' });
   const cl = mat('plaster', { bump: 0.2 });
   for (const [a, c, d, e] of [
     [-5, -4.2, 1.0, 4.2],
@@ -173,7 +175,7 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   shade.emissiveMap = cloth();
   const kl = N.lamp(w, [-3.15, H, -2.0, 0], 'bare', { i: 7.5, r: 7.5, drop: 0.7, tag: 'lamps', pri: 1.6, on: false }),
     hl = N.lamp(w, [0.1, H, 1.2, 0], 'ceil', { i: 9, r: 8, drop: 0.22, shade: '#e8d8b4', tag: 'lamps', on: false }),
-    ll = N.lamp(w, [-3.69, 0.86, 0.06, 0], 'bare', { i: 5.5, r: 6, drop: -0.44, tag: 'lamps', on: false });
+    ll = N.lamp(w, [-3.69, 0.86, 0.06, 0], 'bare', { i: 3.2, r: 6, drop: -0.44, tag: 'lamps', on: false });
   b.use(shade, '#ffffff');
   const drum = (x: number, y: number, z: number, r0: number, r1: number, h: number) =>
     b.surf(28, 1, (u, q) => [x + Math.sin(u * 6.2832) * lerp(r0, r1, q), y + h * q, z + Math.cos(u * 6.2832) * lerp(r0, r1, q)], {
@@ -229,9 +231,15 @@ export function whitlock(v: WhitlockV = 'thu'): World {
     spots: Spot[] = [
       ...line(b, [-4.86, 2.53, -0.66], [-1.02, 2.53, -0.66], 0.05, ['Aalto', 'Brandt', 'Fontaine', 'Koski', 'Hosking', 'Niemi'], K, { yaw: PI }),
       ...line(b, [-1.26, 2.53, -2.72], [-1.26, 2.53, -0.62], 0.03, ['Pelto', 'Laine', 'Enstrom'], K, { yaw: -PI / 2, from: 0.02, to: 0.86 }),
-      ...line(b, [-4.8, 2.53, 3.95], [-1.05, 2.53, 0.15], 0.1, ['Kallio', 'Anttila', 'Dunn', 'Penhale', 'Kivela', 'Bertoldi', 'Hale'], F, {
-        yaw: 0.8,
-      }),
+      ...line(
+        b,
+        [-4.8, 2.53, 3.95],
+        [-1.05, 2.53, 0.15],
+        0.1,
+        ['Kallio', 'Anttila', 'Dunn', 'Chenoweth', 'Penhale', 'Kivela', 'Bertoldi', 'Hale'],
+        F,
+        { yaw: 0.8 },
+      ),
       ...line(b, [-0.62, 2.54, 3.7], [-0.62, 2.54, -0.6], 0.05, ['Grgurich', 'Mattson', 'Tervo', 'Lund', 'Oja'], 'hall', { yaw: PI / 2 }),
       stand('Peltier', -3.49, 0.755, -2.13, 0.16, K),
       stand('Loonsfoot', -3.22, 0.755, -2.2, -0.12, K),
@@ -249,10 +257,11 @@ export function whitlock(v: WhitlockV = 'thu'): World {
       stand('Cadotte', 1.26, 0.204 * 3, 1.26, 0.12, 'hall'),
       stand('Lindqvist', 1.62, 0.204 + 0.274, 1.55, -0.16, 'hall', 0.95),
       stand('Beaudry', 1.27, 0.204 * 5, 0.64, 0.05, 'hall'),
+      stand('Nankervis', 1.58, 0.204 * 7, 0.04, -0.1, 'hall', 0.95),
       stand('Whitlock', -4.56, 1.68, -0.72, PI / 2 - 0.2, K, 1.05),
     ];
   const forty = (w.obj.forty = new Forty(w, spots, {
-    kitchen: { i: 6.5, r: 7, at: V(-2.9, 2.0, -1.35), pri: 1.3 },
+    kitchen: { i: 5, r: 7, at: V(-2.7, 2.0, -1.5), pri: 1.3 },
     front: { i: 7, r: 7, at: V(-2.9, 2.0, 1.9) },
     hall: { i: 5, r: 6, at: V(0.2, 1.8, 1.2) },
   }));
@@ -419,15 +428,8 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   w.obj.cam = CAM;
   w.obj.looks = { marcus: MARCUS, marcusOut: MARCUS_OUT, lorraine: LORRAINE };
   w.build();
-  /* Glass lets the sun through, and it does not mirror the lamps: from the sink you count what is out there, not what is in here */
-  const glass = mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.2, env: 2.2, key: 'iglass' }),
-    clear = new THREE.MeshBasicMaterial({ color: '#8fa8b4', transparent: true, opacity: 0.07, depthWrite: false });
-  w.scene.traverse((q: any) => {
-    if (!q.isMesh) return;
-    if (q.material?.transparent) q.castShadow = false;
-    if (q.material === glass) q.material = clear;
-  });
-  w.disposables.push(clear);
+  /* from the sink you count what is out there, not what is in here */
+  letLightIn(w);
   evening(v === 'dark' ? 1 : 0);
   if (v === 'dark') {
     forty.all(true, true);
@@ -456,38 +458,6 @@ export const CAM = {
   /** through the arch, for coming and going */
   arch: { from: [-2.35, 1.5, 1.9], look: [-2.95, 1.2, -2.4], fov: 42 },
 } as Record<string, { from: number[]; look: number[]; fov: number }>;
-/** the back door has a real pane in it: the last of the sun comes through it onto the photographs */
-function backDoor(w: World) {
-  const d = new N.Door(w, -1.45, 0, -4.2, 0, { w: 0.84, col: '#d8cfb8', glass: true, dir: 1 }),
-    b = new Builder(),
-    W = 0.84,
-    T = 2.03;
-  b.use(mat(null, { rough: 0.55, key: 'ipaint' }), '#3a6e6c');
-  b.box(W / 2, 0, 0, W, 1.0, 0.04);
-  b.box(W / 2, 1.86, 0, W, T - 1.86, 0.04);
-  for (const x of [0.06, W - 0.06]) b.box(x, 1.0, 0, 0.12, 0.86, 0.04);
-  b.box(W / 2, 1.42, 0, W - 0.24, 0.022, 0.03);
-  b.box(W / 2, 1.0, 0, 0.022, 0.86, 0.03);
-  b.col('#2f5a58');
-  for (const s of [1, -1]) for (const u of [0.29, 0.71]) b.box(u * W, 0.16, s * 0.02, 0.27, 0.68, 0.008);
-  b.use(mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.2, env: 2.2, key: 'iglass' }), '#9ab4c0');
-  for (const s of [1, -1]) {
-    b.push()
-      .t(W / 2, 1.43, 0)
-      .ry(s > 0 ? 0 : PI);
-    b.pic(0, 0, 0.004, W - 0.22, 0.87);
-    b.pop();
-  }
-  b.use(mat(null, { rough: 0.2, metal: 0.95 }), '#c9a85a');
-  for (const s of [1, -1]) b.sphere(W * 0.92, 0.96, s * 0.055, 0.028, 0.028, 0.028, 10, 7);
-  d.h.clear();
-  const g = b.build();
-  g.traverse((q: any) => {
-    if (q.isMesh) q.matrixAutoUpdate = true;
-  });
-  d.h.add(g);
-  return d;
-}
 /** two panels of cloth at a window of width W, standing at x, z and facing yaw */
 function hung(b: Builder, x: number, z: number, yaw: number, W: number, y0 = 0.72, y1 = 2.26) {
   b.push().t(x, 0, z).ry(yaw);

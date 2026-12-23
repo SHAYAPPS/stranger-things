@@ -9,34 +9,7 @@ import { glide } from '../../story/kit';
 import { lift } from './held';
 import { NOTES, babyBack, card, cardIn, plate, recipe } from './prints';
 import { pBaby } from './photos';
-type Line = [who: string, text: string, o?: any];
-/** a look at something where it stands, from in front of it: x is to its right */
-async function look(s: Dir, p: THREE.Vector3, yaw: number, o: { d: number; x?: number; h?: number; fov?: number }, f: () => Promise<void>) {
-  const c = Math.cos(yaw),
-    n = Math.sin(yaw),
-    at = (x: number, y: number, z: number) => V(p.x + x * c + z * n, p.y + y, p.z - x * n + z * c);
-  await s.cut(async () => {
-    s.shot({
-      from: at(o.x ?? 0.12, o.h ?? 0.06, o.d),
-      to: at((o.x ?? 0.12) * 0.4, (o.h ?? 0.06) * 0.6, o.d * 0.9),
-      look: p,
-      fov: o.fov ?? 34,
-      dur: 9,
-      hand: 0.4,
-    });
-    await f();
-    await s.wait(0.2);
-  });
-}
-const say = async (s: Dir, ls: Line[]) => {
-  for (const [i, t, o] of ls) await s.say(i, t, o || {});
-};
-/** is somebody in the room to answer? */
-const here = (s: Dir, id: string, r = 4.5) => {
-  const a = s.get(id);
-  return !!a && a.root.visible && a.pos.distanceTo(E.player.pos) < r;
-};
-const ME = () => E.player.a?.id || 'dez';
+import { here, look, ME, say, snd, type Line } from './look';
 // ---------- the birthday
 export type How = 'card' | 'recipe' | 'photo' | 'machine' | 'calendar';
 /** The five places. Each one says the whole date by itself, in the thing and not in the talk */
@@ -155,10 +128,14 @@ export async function drawCurtain(s: Dir, o: { goal?: string; secs?: number; on?
     /* the rings, one at a time */
     if (q > next) {
       next = q + 0.07 + 0.05 * Math.random();
-      const g = A.node({ p: w.obj.curtainAt, v: 0.5, rev: 0.25 });
-      for (let i = 0; i < 3; i++)
-        A.osc(g, A.c.currentTime + i * 0.031 + Math.random() * 0.01, 3100 + Math.random() * 1700, 0.05, 0.05, { w: 'sine' });
-      A.nz(g, A.c.currentTime, 0.22, 0.1, { ty: 'bandpass', f: 1500, q: 0.7, a: 0.05 });
+      snd(
+        w.obj.curtainAt,
+        (g, t) => {
+          for (let i = 0; i < 3; i++) A.osc(g as any, t + i * 0.031 + Math.random() * 0.01, 3100 + Math.random() * 1700, 0.05, 0.05);
+          A.nz(g as any, t, 0.22, 0.1, { f: 1500, q: 0.7, a: 0.05 });
+        },
+        { v: 0.5, rev: 0.25 },
+      );
     }
     if (q !== was) o.on?.((was = q));
   });
@@ -201,7 +178,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
       const l = O.tester.l;
       l.on = true;
       A.sfx('button', { p: O.tester.p, v: 0.4 });
-      const h = A.loop('hum5', { p: O.tester.p, v: 0.0 } as any);
+      const h = A.loop('hum', { p: O.tester.p, v: 0.12 });
       A.sfx('bleep', { p: O.tester.p, v: 0.25, r: 0.5 });
       if (dez()) await s.say('dez', 'Good old Number Twelve. Dad built it out of a doorbell.');
       else await s.wait(0.7);
@@ -214,10 +191,10 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     O.pedal,
     'Try the pedal',
     async () => {
-      const n = A.c.currentTime,
-        g = A.node({ p: O.sewing, v: 0.6, rev: 0.15 });
-      for (let i = 0; i < 16; i++) A.nz(g, n + i * 0.055 * (1 - i * 0.012), 0.03, 0.35, { ty: 'bandpass', f: 1900, q: 1.4 });
-      A.osc(g, n, 84, 0.95, 0.12, { w: 'sawtooth', to: 120, a: 0.1 } as any);
+      snd(O.sewing, (g, t) => {
+        for (let i = 0; i < 16; i++) A.nz(g as any, t + i * 0.055 * (1 - i * 0.012), 0.03, 0.35, { f: 1900, q: 1.4 });
+        A.osc(g as any, t, 84, 0.95, 0.12, { w: 'sawtooth', to: 120, a: 0.1 });
+      });
       await s.wait(1);
       if (dez()) await s.say('dez', here(s, 'lorraine') ? "Wasn't me." : 'It still runs. It only behaves for *her*.');
       if (here(s, 'lorraine')) await s.say('lorraine', 'Foot. Off.', { name: 'Mom' });

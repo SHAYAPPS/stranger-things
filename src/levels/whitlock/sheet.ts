@@ -14,32 +14,37 @@ export class Sheet {
   tex!: THREE.CanvasTexture;
   private items: { n: string; w: number; h: number; f: Painter }[] = [];
   private at = new Map<string, [number, number, number, number]>();
+  /** `H` is the most it may need; it ends up as tall as it has to be */
   constructor(
     readonly key: string,
     readonly W: number,
-    readonly H: number,
+    public H: number,
   ) {}
   add(n: string, w: number, h: number, f: Painter) {
     this.items.push({ n, w, h, f });
     return this;
   }
-  /** lay everything out, tallest first, and paint it */
+  /** lay everything out, tallest first, each in the first row that has room for it, and paint it */
   done(rough = 0.85) {
+    const rows: { x: number; y: number; h: number }[] = [];
+    let end = 0;
+    for (const i of this.items.sort((a, b) => b.h - a.h)) {
+      let r = rows.find((q) => q.x + i.w + PAD <= this.W);
+      if (!r) {
+        r = { x: PAD, y: end + PAD, h: i.h };
+        rows.push(r);
+        end = r.y + i.h + PAD;
+      }
+      this.at.set(i.n, [r.x, r.y, i.w, i.h]);
+      r.x += i.w + PAD * 2;
+    }
+    if (end > this.H) console.error(`The sheet "${this.key}" needs ${end} and may only have ${this.H}`);
+    this.H = Math.ceil(end / 8) * 8;
     const k = E.q.dens < 0.5 ? 0.5 : 1,
       [c, g] = canvas(this.W * k, this.H * k);
     g.scale(k, k);
-    let x = PAD,
-      y = PAD,
-      row = 0;
-    for (const i of this.items.sort((a, b) => b.h - a.h)) {
-      if (x + i.w + PAD > this.W) {
-        x = PAD;
-        y += row + PAD * 2;
-        row = 0;
-      }
-      if (y + i.h + PAD > this.H) console.error(`The sheet "${this.key}" has no room for "${i.n}"`);
-      row = Math.max(row, i.h);
-      this.at.set(i.n, [x, y, i.w, i.h]);
+    for (const i of this.items) {
+      const [x, y] = this.at.get(i.n)!;
       g.save();
       g.translate(x, y);
       g.beginPath();
@@ -53,7 +58,6 @@ export class Sheet {
       g.drawImage(c, X, Y + H - 1, W, 1, x, y + i.h, i.w, PAD);
       g.drawImage(c, X, Y, 1, H, x - PAD, y, PAD, i.h);
       g.drawImage(c, X + W - 1, Y, 1, H, x + i.w, y, PAD, i.h);
-      x += i.w + PAD * 2;
     }
     this.items = [];
     this.tex = canvasTex(c);

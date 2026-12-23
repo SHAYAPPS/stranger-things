@@ -7,7 +7,7 @@ import type { World } from '../../core/world';
 import { print } from './prints';
 import { YEARS } from './photos';
 import { cloth } from './prints';
-import { at } from './kitchen';
+import { at, coat } from './kitchen';
 const wood = () => mat('wood', { rough: 0.6 }),
   paint = () => mat(null, { rough: 0.55, key: 'ipaint' }),
   black = () => mat(null, { rough: 0.45, key: 'iblack' }),
@@ -122,40 +122,14 @@ export function hall(w: World) {
   w.obj.pad = V(-0.75, 1.42, -1.32);
   /* hooks: a coat from Detroit, a coat for here, his jacket for the dam */
   b.use(wood(), '#8a5a34');
-  b.box(-0.78, 1.62, 3.82, 0.04, 0.12, 0.6);
+  b.box(-0.78, 1.62, 3.74, 0.04, 0.12, 0.84);
   for (let i = 0; i < 4; i++) {
     b.use(chrome(), '#b89a5a');
-    b.bar(-0.77, 1.66, 3.6 + i * 0.15, -0.7, 1.7, 3.6 + i * 0.15, 0.009, 6);
+    b.bar(-0.77, 1.66, 3.4 + i * 0.22, -0.7, 1.7, 3.4 + i * 0.22, 0.009, 6);
   }
-  const coat = (z: number, c: string, L: number, k = 1) => {
-    b.use(fabric(), c);
-    b.surf(
-      12,
-      7,
-      (u, q) => {
-        const a = u * TAU,
-          e = 1 + 0.12 * Math.sin(a * 5) * q;
-        return [-0.67 + Math.cos(a) * 0.075 * k * (0.5 + q * 0.7) * e, 1.69 - q * L, z + Math.sin(a) * 0.105 * k * (0.55 + q * 0.6) * e];
-      },
-      { closed: true, flip: true },
-    );
-    for (const s of [1, -1])
-      b.surf(
-        8,
-        5,
-        (u, q) => {
-          const a = u * TAU,
-            R = 0.042 * k;
-          return [-0.665 + Math.cos(a) * R, 1.6 - q * L * 0.72, z + s * (0.09 + q * 0.035) * k + Math.sin(a) * R];
-        },
-        { closed: true, flip: true },
-      );
-  };
-  coat(3.6, '#c8802c', 0.86);
-  coat(3.79, '#2f4a5c', 0.8, 1.1);
-  coat(4.0, '#a8342a', 0.72, 1.2);
-  b.use(paint(), '#f4efe2');
-  b.box(-0.55, 1.28, 4.03, 0.002, 0.06, 0.04);
+  at(b, [-0.745, 1.69, 3.42, PI / 2 + 0.3], () => coat(b, '#c8802c', { L: 0.98, k: 0.92, btn: '#5a3416' }));
+  at(b, [-0.745, 1.69, 3.64, PI / 2 + 0.16], () => coat(b, '#2f4a5c', { L: 0.84, k: 1.04, collar: '#c8b48c', zip: true }));
+  at(b, [-0.745, 1.69, 3.98, PI / 2 - 0.1], () => coat(b, '#a8342a', { L: 0.78, k: 0.8, zip: true }));
   /* boots on newspaper. The new pair is for a winter somebody at the hardware store described to them */
   b.use(paint(), '#ddd6c2');
   b.push().t(-0.52, 0.002, 3.72).ry(0.06);
@@ -302,7 +276,7 @@ export function living(w: World) {
     b.box(0, -0.022, 0, 1.24, 0.026, 0.8, { r: 0.004 });
     b.use(chrome(), '#c0c4c0');
     b.box(0, 0.004, 0.4, 1.24, 0.02, 0.012);
-    S.lie(b, 'plat', 0.0, 0.0052, -0.02, 0.8, 0.6);
+    S.lie(b, 'plat', 0.0, 0.0052, -0.02, 0.8, 0.6, 0, '#cfc8ba');
     b.use(wood(), '#c89a5a');
     b.box(-0.02, 0.006, 0.21, 1.1, 0.004, 0.05);
     b.box(-0.6, 0.006, 0.21, 0.04, 0.01, 0.28);
@@ -457,37 +431,60 @@ export function living(w: World) {
     b.tube(
       [
         [0, 0.18, 0],
-        [0.015, 0.45, 0.01],
-        [-0.02, 0.72, 0.0],
-        [0.01, 0.95, 0.02],
+        [0.02, 0.45, 0.01],
+        [-0.02, 0.74, 0.0],
+        [0.015, 1.02, 0.02],
       ],
-      0.011,
+      0.0145,
       7,
     );
-    b.use(gloss(), '#3a5a34');
-    const leaf = (y: number, a: number, k: number, droop: number) => {
-      b.push().t(0, y, 0).ry(a);
-      b.surf(
+    /* big dark leaves with a pale rib. It used to have twice as many */
+    const leaf = (y: number, a: number, k: number, droop: number, c: string) => {
+      const L = 0.3 * k,
+        W = 0.075 * k;
+      b.use(gloss(), c);
+      b.push()
+        .t(0.015 * Math.sin(y * 9), y, 0.01)
+        .ry(a);
+      const f = (off: number) => (u: number, v: number) => {
+        const s = (u - 0.5) * 2,
+          wd = Math.sin(Math.min(1, 0.06 + v * 0.98) * PI) ** 0.75 * W;
+        return [s * wd, 0.05 + L * (0.42 * v - droop * v * v) - Math.abs(s) * 0.016 + off, 0.04 + L * v * (1 - 0.2 * droop * v)] as [
+          number,
+          number,
+          number,
+        ];
+      };
+      b.surf(6, 7, f(0), { flip: true });
+      b.surf(6, 7, f(-0.002), {});
+      b.use(paint(), '#a8b070');
+      b.tube(
+        [0, 0.3, 0.65, 0.97].map((v) => f(0.0012)(0.5, v)),
+        0.0028,
         4,
-        6,
-        (u, v) => {
-          const wd = Math.sin(Math.min(1, v * 1.08) * PI) * 0.055 * k,
-            l = v * 0.22 * k;
-          return [(u - 0.5) * 2 * wd, 0.03 + l * 0.35 - v * v * droop - Math.abs(u - 0.5) * 0.012, 0.012 + l];
-        },
-        { flip: true },
       );
+      b.bar(0, 0, 0, 0, 0.05, 0.042, 0.004, 5);
       b.pop();
     };
-    leaf(0.92, 0.3, 1.1, 0.02);
-    leaf(0.86, 2.7, 1, 0.1);
-    b.col('#8a7a34');
-    leaf(0.6, 4.4, 0.8, 0.2);
-    /* one that has already gone */
-    b.col('#7a4a24');
-    b.push().t(0.24, 0.005, 0.1).ry(1).rx(0.06);
-    b.surf(4, 6, (u, v) => [(u - 0.5) * 2 * Math.sin(v * PI) * 0.05, 0.004, v * 0.2], { flip: true });
-    b.pop();
+    leaf(1.0, 0.5, 0.9, 0.1, '#3d6a3c');
+    leaf(0.97, 3.3, 0.8, 0.25, '#3d6a3c');
+    leaf(0.88, 1.7, 1, 0.5, '#2f5a34');
+    leaf(0.82, 4.9, 1, 0.55, '#35603a');
+    leaf(0.72, 0.1, 1.08, 0.75, '#2f5a34');
+    leaf(0.66, 2.7, 1.05, 0.9, '#6f7a34');
+    leaf(0.54, 5.6, 1, 1.15, '#a8922e');
+    /* two that have already gone */
+    for (const [x, z, a, c] of [
+      [0.25, 0.1, 1, '#7a4a24'],
+      [0.1, 0.27, 2.6, '#9a7a30'],
+    ] as [number, number, number, string][]) {
+      b.use(gloss(), c);
+      b.push().t(x, 0.004, z).ry(a);
+      b.surf(4, 6, (u, v) => [(u - 0.5) * 2 * Math.sin(v * PI) ** 0.75 * 0.06, 0.004 + 0.022 * Math.abs(u - 0.5) + 0.02 * v * v, v * 0.25], {
+        flip: true,
+      });
+      b.pop();
+    }
     b.use(fabric(), '#c8402c');
     b.lathe(
       0,
