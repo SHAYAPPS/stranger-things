@@ -306,34 +306,34 @@ function outside(w: World, hide: THREE.Object3D[], day: boolean) {
   hide.push(b.build(w.scene), glowsOf(w).g);
   w.b = keep;
 }
-/** camera places that work: from, look, fov */
+/** camera places that work: from, look, fov. `dof` and `range` keep the wide ones sharp from end to end */
 export const CAM = {
   /** what you see when you come in: the whole place, and the light at the end of it */
-  in: { from: [1.9, 1.95, 10.0], look: [0.1, 1.05, -4], fov: 62 },
+  in: { from: [1.9, 1.95, 10.0], look: [0.1, 1.05, -4], fov: 62, dof: 0.12 },
   /** over the heads of everybody, at the wall */
-  wall: { from: [0.0, 2.25, 6.9], look: [0, 1.75, -12.8], fov: 44 },
+  wall: { from: [0.0, 2.25, 6.9], look: [0, 1.75, -12.8], fov: 44, range: 9 },
   /** low on lane three: the names, and the names again in the oil */
-  oil: { from: [-0.93, 0.34, -0.4], look: [-0.2, 1.05, -12.8], fov: 40 },
+  oil: { from: [-0.93, 0.34, -0.4], look: [-0.2, 1.05, -12.8], fov: 40, range: 9 },
   /** Ada beside the projector, seen from the first row */
   ada: { from: [0.55, 1.28, 4.15], look: [-0.62, 1.42, 2.6], fov: 40 },
   /** Ada from below the light, with the wall behind her */
-  adawall: { from: [-1.35, 1.12, 4.0], look: [-0.35, 1.62, -6], fov: 50 },
+  adawall: { from: [-1.35, 1.12, 4.0], look: [-0.35, 1.62, -6], fov: 50, dof: 0.2 },
   /** everybody, from where the pins are looking: faces in the light of the names */
-  people: { from: [0.4, 1.7, -0.7], look: [0, 1.0, 5.2], fov: 62 },
+  people: { from: [0.4, 1.7, -0.7], look: [0, 1.0, 5.2], fov: 62, range: 6 },
   left: { from: [-1.7, 1.35, 1.2], look: [-3.8, 1.05, 5.0], fov: 46 },
   right: { from: [1.7, 1.35, 1.2], look: [3.8, 1.05, 5.0], fov: 46 },
   /** him, behind the rail */
   vale: { from: [2.55, 1.62, 4.6], look: [3.4, 1.72, 6.7], fov: 34 },
   /** the plug: somebody on one knee at the mark `plug`, her hand, the note that says not to, and the jukebox still glowing */
   plug: { from: [-0.74, 1.36, 8.55], look: [-0.44, 1.12, 10.4], fov: 37 },
-  /** her hand and the glass */
-  hand: { from: [0.42, 1.62, 3.5], look: [-0.02, 0.98, 2.96], fov: 36 },
+  /** the glass, and the sheet she writes on */
+  hand: { from: [0.2, 1.44, 3.3], look: [-0.01, 0.985, 2.97], fov: 38, range: 0.6 },
   /** from the counter: six lanes, which is what Dot sees */
-  dot: { from: [-4.3, 1.9, 9.4], look: [0.6, 0.7, -4], fov: 58 },
+  dot: { from: [-4.3, 1.9, 9.4], look: [0.6, 0.7, -4], fov: 58, dof: 0.25, range: 9 },
   /** Dot, and all the shoes behind her */
   desk: { from: [-3.3, 1.75, 6.95], look: [-4.4, 1.55, 9.2], fov: 48 },
   /** what Kyle sees: ten pins from behind, and a very long way for a ball to come */
-  pit: { from: [0.9, 0.62, -14.7], look: [0.9, 0.5, -8], fov: 62 },
+  pit: { from: [0.9, 0.62, -14.7], look: [0.9, 0.5, -8], fov: 62, dof: 0.25, range: 9 },
   /** the shelf with the thermos */
   thermos: { from: [4.75, 2.0, 7.5], look: [5.7, 1.98, 7.22], fov: 36 },
-} as Record<string, { from: number[]; look: number[]; fov: number }>;
+} as Record<string, { from: number[]; look: number[]; fov: number; dof?: number; range?: number }>;

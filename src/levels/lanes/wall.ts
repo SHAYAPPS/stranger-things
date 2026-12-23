@@ -122,7 +122,6 @@ export class Wall {
       this.uL.value = this.lit;
       (this.beam.material as THREE.ShaderMaterial).uniforms.uF.value = this.soft;
       this.uGrab.value = this.slide > 0 ? (this.slide = Math.max(0, this.slide - dt * 1.9)) ** 2 * 1.2 : 0;
-      (this.plate.material as THREE.MeshBasicMaterial).color.set('#ffe2b0').multiplyScalar(0.05 + 2.4 * this.lit);
       if (this.dirty) {
         this.dirty = false;
         this.tex.needsUpdate = true;
@@ -158,7 +157,21 @@ export class Wall {
     b.cyl(0, 0.485, -0.12, 0.05, 0.05, 0.02, 18);
     b.box(-0.226, -0.08, 0.1, 0.012, 0.03, 0.03);
     b.pop();
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ color: '#ffe2b0' }));
+    /* the same dark sheet that is on the wall, lying in a window cut out of black card. A little light gets out round the edges */
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.36, 0.36),
+      new THREE.ShaderMaterial({
+        uniforms: { tMap: { value: this.tex }, uL: this.uL, uNeg: this.neg, uGrab: this.uGrab },
+        vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `uniform sampler2D tMap;uniform float uL,uNeg,uGrab;varying vec2 vU;
+         void main(){vec2 u=vec2((vU.x-.5)*1.06+.5,(vU.y-.5)*${((1.06 * WALL.w) / (WALL.y1 - WALL.y0)).toFixed(3)}+.5);
+          vec2 e=step(vec2(0.),u)*step(u,vec2(1.));float in_=e.x*e.y;u.x+=uGrab;in_*=step(u.x,1.)*.999+.001;
+          vec3 c=texture2D(tMap,u).rgb;c=mix(c,(1.-c)*vec3(1.,.93,.78),uNeg);
+          vec2 q=abs(vU-.5);float leak=smoothstep(.482,.499,max(q.x,q.y));
+          vec3 o=mix(vec3(.012,.011,.010)+leak*vec3(1.6,1.25,.8)*uL,(vec3(.15,.11,.065)+c*vec3(2.1,1.8,1.35))*uL+vec3(.01),in_);
+          gl_FragColor=vec4(o,1.);}`,
+      }),
+    );
     p.position.set(x, y + 0.0095, z);
     p.rotation.x = -Math.PI / 2;
     this.w.scene.add(p);

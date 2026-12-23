@@ -111,7 +111,7 @@ async function thirtysix(s: Dir) {
     await s.wait(1.6);
     W.blank();
     cam('hand');
-    ada.do('write');
+    ada.busy('write');
     const write = async (i: number, secs: number) => {
       A: for (let t = 0; ; t += 1 / 20) {
         W.write(i, NAMES[i], s.fast ? 1 : Math.min(1, t / secs), year(i));
