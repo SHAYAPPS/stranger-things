@@ -1,5 +1,6 @@
 // Everything in the Blue Heron that has words or a picture on it, on one sheet
 import { rng } from '../../../core/util';
+import { calendar, current } from '../../../kit/current';
 import { atlas, card, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
 /** the hooks by the hatch, from left to right, three rows of eight. Two of them asked to hang as far apart as possible */
 export const MUGS = [
@@ -52,93 +53,18 @@ export const pieBoard =
     g.lineTo(w * 0.4, h * 0.69);
     g.stroke();
   };
-/** the evening paper by the till */
+/** the paper by the till, read by eleven people before lunch */
 export const paperFront =
   (d: Day3): Pt =>
   (g, w, h) => {
-    g.fillStyle = '#e4dcc6';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#231d16';
-    fit(g, 'Marrow Current', w / 2, h * 0.075, w * 0.86, h * 0.085, F.cap);
-    g.fillRect(w * 0.05, h * 0.128, w * 0.9, 2);
-    g.font = `700 ${h * 0.022}px ${F.ov}`;
-    g.textAlign = 'left';
-    g.fillText({ mon: 'Monday, October 20, 1986', wed: 'Wednesday, October 22, 1986', sat: 'Saturday, October 25, 1986' }[d], w * 0.05, h * 0.148);
-    g.textAlign = 'right';
-    g.fillText('25 cents. Obituaries p. 4', w * 0.95, h * 0.148);
-    g.fillRect(w * 0.05, h * 0.166, w * 0.9, 1);
-    const [a, sub] = {
-      mon: ['LAKE DOWN NINE FEET', 'Lowest since they built it. “It’ll come back,” says dam'],
-      wed: ['STILL LOOKING', 'Meet at the school, seven o’clock. Bring a flashlight, and a friend'],
-      sat: ['HOME', 'We had to set this one by hand; nobody could see the keys'],
-    }[d];
-    fit(g, a, w / 2, h * (d === 'sat' ? 0.27 : 0.235), w * 0.9, h * (d === 'sat' ? 0.19 : 0.1), F.ov, 800);
-    fit(g, sub, w / 2, h * (d === 'sat' ? 0.375 : 0.305), w * 0.9, h * 0.034, F.ov, 600);
-    /* a photograph, and columns nobody reads */
-    const y0 = h * 0.41,
-      q = g.createLinearGradient(0, y0, 0, y0 + h * 0.3);
-    q.addColorStop(0, d === 'mon' ? '#b8b4a4' : '#6a665a');
-    q.addColorStop(1, '#3a362e');
-    g.fillStyle = q;
-    g.fillRect(w * 0.05, y0, w * 0.52, h * 0.3);
-    g.fillStyle = d === 'mon' ? '#5a564a' : '#8a8472';
-    if (d === 'mon') g.fillRect(w * 0.05, y0 + h * 0.19, w * 0.52, h * 0.03);
-    else for (let i = 0; i < 9; i++) (g.beginPath(), g.arc(w * (0.09 + i * 0.055), y0 + h * (0.17 + 0.015 * (i % 3)), 4, 0, 7), g.fill());
-    const r = rng(77);
-    g.fillStyle = 'rgba(35,29,22,.55)';
-    for (const [x, y, n] of [
-      [0.6, 0.41, 34],
-      [0.79, 0.41, 34],
-      [0.05, 0.73, 14],
-      [0.24, 0.73, 14],
-      [0.42, 0.73, 14],
-    ])
-      for (let i = 0; i < n; i++) g.fillRect(w * x, h * (y + i * 0.0165), w * (0.155 - (r() < 0.2 ? r.r(0.02, 0.09) : 0)), h * 0.006);
+    current(g, w, h, d);
     grime(g, w, h, 0.6, 5);
   };
-/** October, from the feed store. The days are crossed off as far as they have got */
-export const calendar =
+/** October, from the feed store. The ring round the twenty-fifth has no words in it */
+export const wallCalendar =
   (d: Day3): Pt =>
   (g, w, h) => {
-    g.fillStyle = '#f0e8d4';
-    g.fillRect(0, 0, w, h);
-    const q = g.createLinearGradient(0, 0, 0, h * 0.4);
-    q.addColorStop(0, '#b8c8cc');
-    q.addColorStop(0.55, '#d8c8a0');
-    q.addColorStop(0.56, '#8a7a3c');
-    q.addColorStop(1, '#6a5c2a');
-    g.fillStyle = q;
-    g.fillRect(6, 6, w - 12, h * 0.4);
-    /* the prize sow, in profile */
-    g.fillStyle = '#e0a894';
-    g.beginPath();
-    g.ellipse(w * 0.5, h * 0.27, w * 0.2, h * 0.075, 0, 0, 7);
-    g.ellipse(w * 0.71, h * 0.25, w * 0.07, h * 0.042, 0.2, 0, 7);
-    g.fill();
-    for (const x of [0.38, 0.44, 0.58, 0.63]) g.fillRect(w * x, h * 0.31, w * 0.03, h * 0.055);
-    g.fillStyle = '#8c2f24';
-    fit(g, 'Ahola Feed & Seed', w / 2, h * 0.455, w * 0.86, h * 0.055, F.cap);
-    g.fillStyle = '#2a211a';
-    fit(g, 'October 1986', w / 2, h * 0.51, w * 0.7, h * 0.036, F.ov, 800);
-    const until = { mon: 20, wed: 22, sat: 25 }[d];
-    for (let i = 0; i < 31; i++) {
-      const k = i + 3,
-        x = w * (0.1 + 0.133 * (k % 7)),
-        y = h * (0.575 + 0.079 * Math.floor(k / 7));
-      g.fillStyle = k % 7 === 0 ? '#a8281c' : '#2a211a';
-      g.font = `700 ${h * 0.036}px ${F.ov}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(String(i + 1), x, y);
-      if (i + 1 < until) {
-        g.strokeStyle = 'rgba(168,40,28,.75)';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(x - w * 0.035, y - h * 0.018);
-        g.lineTo(x + w * 0.035, y + h * 0.02);
-        g.stroke();
-      }
-    }
+    calendar(g, w, h, d, { 24: 'Lantern Night', 25: '' });
     grime(g, w, h, 0.6, 8);
   };
 /** the counter in Old Marrow, 1950. Eight stools, eight cups, seven people */
@@ -264,6 +190,59 @@ const photo: Pt = (g, w, h) => {
   g.fillStyle = vg;
   g.fillRect(0, 0, w, h);
 };
+/** what a hit record looks like before anybody has heard it: ballpoint, second thoughts, and what he had been sent out for */
+const napkin: Pt = (g, w, h) => {
+  g.fillStyle = '#f1ece0';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(120,110,92,.28)';
+  g.lineWidth = 1.5;
+  for (const k of [7, 12]) g.strokeRect(k, k, w - 2 * k, h - 2 * k);
+  g.beginPath();
+  g.moveTo(w / 2, 0);
+  g.lineTo(w / 2, h);
+  g.moveTo(0, h / 2);
+  g.lineTo(w, h / 2);
+  g.stroke();
+  g.strokeStyle = 'rgba(122,78,34,.4)';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.arc(w * 0.74, h * 0.74, w * 0.17, 0.4, 5.9);
+  g.stroke();
+  g.fillStyle = g.strokeStyle = '#2c4486';
+  g.lineWidth = 2.6;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  const L = (y: number, x: number, ...t: [string, boolean?][]) => {
+    g.font = `400 ${h * 0.078}px ${F.mk}`;
+    for (const [q, out] of t) {
+      const n = g.measureText(q).width;
+      g.fillText(q, x, y);
+      if (out)
+        for (const k of [-3, 4]) {
+          g.beginPath();
+          g.moveTo(x - 4, y + k + 3);
+          g.lineTo(x + n + 3, y + k - 4);
+          g.stroke();
+        }
+      x += n + h * 0.03;
+    }
+  };
+  L(h * 0.15, w * 0.08, ['the band has packed its gear']);
+  L(h * 0.28, w * 0.08, ['I’m dancing with my'], ['wife', true]);
+  L(h * 0.39, w * 0.3, ['coat on, dear']);
+  L(h * 0.53, w * 0.08, ['the last'], ['fool', true], ['one']);
+  L(h * 0.64, w * 0.24, ['on the pier']);
+  g.save();
+  g.translate(w * 0.13, h * 0.86);
+  g.rotate(-0.12);
+  L(0, 0, ['eggs']);
+  g.beginPath();
+  g.moveTo(-2, h * 0.05);
+  g.lineTo(w * 0.2, h * 0.045);
+  g.stroke();
+  g.restore();
+  grime(g, w, h, 0.5, 19);
+};
 const menu: Pt = (g, w, h) => {
   g.fillStyle = '#14202c';
   g.fillRect(0, 0, w, h);
@@ -342,7 +321,7 @@ const cork: Pt = (g, w, h) => {
   N(172, 112, 170, 128, ['DEER CAMP', 'needs a cook', 'No snorers', 'No advice', 'No Larry'], '#efe6d0', -0.03, F.cp);
   N(360, 152, 136, 86, ['Typing 50¢ a page', '60¢ if I have', 'to read it'], '#e8dcc8', 0.045, F.cp);
   N(16, 246, 160, 86, ['SAUNA FOR RENT', 'Saturdays', '-house attached'], '#f2e2b8', -0.02);
-  N(190, 256, 152, 80, ['FISH FRY FRI.', 'VFW, five o’clock', '-bring your own chair'], '#dce4d0', 0.02);
+  N(190, 256, 152, 80, ['FISH FRY FRI.', 'Veterans’ Hall, 5:00', '-bring your own chair'], '#dce4d0', 0.02);
   N(356, 254, 142, 82, ['Will trade', 'accordion', 'for quiet'], '#f4e8cc', -0.05);
 };
 const mat_: Pt = (g, w, h) => {
@@ -417,11 +396,13 @@ export const heronArt = () =>
       cork: [512, 348, cork],
       paper: [300, 400, paperFront('mon')],
       pie: [320, 210, pieBoard('mon')],
-      cal: [250, 360, calendar('mon')],
+      cal: [270, 360, wallCalendar('mon')],
       mat: [300, 210, mat_],
       window: [760, 180, window_],
       plate: [430, 110, plate],
       burn: [64, 24, burn],
+      napkin: [300, 300, napkin],
+      harju: [300, 78, card(['Dale Harju wrote this in booth two.', '-His wife is still waiting for the eggs. F.'], { bg: '#f4ecd4' })],
       caption: [
         760,
         74,

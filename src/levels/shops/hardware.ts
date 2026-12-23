@@ -30,7 +30,7 @@ import {
   type Seat,
   type Till,
 } from './a/parts';
-import { COLS, daysLeft, DRAWERS, hardwareArt, pumpkinCard, record, ROWS, slate, STUCK } from './a/hardware-art';
+import { cal, COLS, daysLeft, DRAWERS, hardwareArt, pumpkinCard, record, ROWS, slate, STUCK } from './a/hardware-art';
 import { card } from './a/parts';
 import { herring, type Cat } from './a/cat';
 import { photograph } from './a/photo';
@@ -3088,6 +3088,7 @@ export function hardware(w: World, l: Lot, v: When) {
     },
     dress(d: Day3) {
       art.again('days', daysLeft(d));
+      art.again('cal', cal(d));
       art.again('pump', pumpkinCard(d));
       art.again('slate', slate(d));
       cat.show(d === 'mon');

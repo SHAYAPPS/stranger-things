@@ -1,7 +1,7 @@
 // What the Blue Heron, Sound Barn, Kivela's Hardware and Peltier & Son have in common: a handful of paints, one picture per shop with everything on it
 // that has words, things that slide and turn, one prompt for many things of the same kind, and the small sounds of a shop.
 import * as THREE from 'three';
-import type { World, LightDef } from '../../../core/world';
+import type { Inter, LightDef, World } from '../../../core/world';
 import type { Dir } from '../../../story/director';
 import type { Mini } from '../../../story/mini';
 import type { Shop } from '../shell';
@@ -13,6 +13,7 @@ import { A, type Loop } from '../../../core/audio';
 import { E } from '../../../core/engine';
 import { ui } from '../../../ui/ui';
 import { NUMBERS, phone } from '../../../play/phone';
+import { minds } from '../../../play/talk';
 import { canvas, clamp, damp, PI, rng, TAU, V } from '../../../core/util';
 export type G2 = CanvasRenderingContext2D;
 export type Pt = (g: G2, w: number, h: number) => void;
@@ -711,6 +712,39 @@ export function nearest(
     off();
   };
 }
+/** could you reach it from here, and are you looking at it? `k` is how nearly straight ahead it has to be */
+function ahead(n: Inter, k = 0.35) {
+  const P = E.player,
+    p = n.obj ? n.obj.getWorldPosition(new THREE.Vector3()) : n.p,
+    dx = p.x - P.pos.x,
+    dz = p.z - P.pos.z,
+    d = Math.hypot(dx, dz) || 1;
+  return d <= n.r && Math.abs(p.y - P.pos.y - 0.9) <= 1.9 && (dx * Math.sin(P.cy) + dz * Math.cos(P.cy)) / d > k;
+}
+/**
+ * People come before things. While somebody in here has something new to tell you and you are looking at them, everything of the shop's waits;
+ * once they have said it, the tapes in front of them are only tapes again
+ */
+export function polite(s: Dir, S: Shop) {
+  const w = s.w,
+    off = new Set<Inter>();
+  s.hook(() => {
+    if (s.w !== w) return;
+    const wait =
+      s.w.here?.n === S.id &&
+      minds(s).all.some((m) => m.it.on && (m.n < (m.says.talks?.length ?? 0) || m.b < [m.says.after ?? []].flat().length) && ahead(m.it, 0.9));
+    if (wait) {
+      for (const n of w.inter)
+        if (n.on && n.id.startsWith(S.id + '.')) {
+          n.on = false;
+          off.add(n);
+        }
+    } else if (off.size) {
+      for (const n of off) n.on = true;
+      off.clear();
+    }
+  });
+}
 export type Said = [who: string, text: string, how?: Parameters<Dir['say']>[2]];
 /** somebody is in the room with you. Whoever waits outside has nothing to say about what you find in here */
 export function here(s: Dir, id: string) {
@@ -721,11 +755,14 @@ export function here(s: Dir, id: string) {
 const aloof = new WeakSet<object>();
 /** what has been said about things in this scene. Nobody makes the same remark twice */
 const heard = new WeakMap<Dir, Set<string>>();
+/** a line in a shop: part of what the player has started. It waits while the story is speaking, and never cuts it off */
+export const tell = (s: Dir, id: string, text: string, how: Said[2] = {}) => s.say(id, text, { pri: 1, ...how });
 /**
  * What people say about something, by who is being played: `{ june: [['me', '...'], ['toby', '...']], dez: [...] }`. 'me' is the player.
- * A line of somebody who is not in the room is left out, and so is your answer to it. It is said once a scene, and whoever starts something new ends it
+ * A line of somebody who is not in the room is left out, and so is your answer to it. It is said once a scene, and whoever starts something new ends it.
+ * `pri` as in `s.say`: 1 for what the player has asked for by touching something, 0 for what they say of their own accord
  */
-export async function remark(s: Dir, by: Record<string, Said[]>) {
+export async function remark(s: Dir, by: Record<string, Said[]>, pri = 1) {
   const me = E.player.a?.id || 'june',
     said = heard.get(s) || new Set<string>(),
     lines = by[me] || by['*'] || [],
@@ -737,21 +774,26 @@ export async function remark(s: Dir, by: Record<string, Said[]>) {
   for (const [w, t, h] of lines) {
     const id = w === 'me' ? me : w;
     if (id === me ? gone : (gone = !here(s, id))) continue;
-    if (n++ && s.talkers.size) return;
-    await s.say(id, t, h);
+    if (n++ && s.line) return;
+    let out = false;
+    await tell(s, id, t, { pri, ...h, start: () => (out = true) });
+    if (out) continue;
+    /* the story has been talking all the while. If nothing has been said yet, it keeps for another time */
+    if (n === 1) said.delete(key);
+    return;
   }
 }
 /** has it been quiet for a moment? Nobody talking, nobody bent over something. For everything that people say or do of their own accord */
 export function lull(s: Dir) {
   let t = 0;
-  s.hook((dt) => (t = s.talkers.size || E.cine || s.modal || ui.docOpen ? 0 : t + dt));
+  s.hook((dt) => (t = s.line || E.cine || s.modal || ui.docOpen ? 0 : t + dt));
   return (sec = 1.2) => t >= sec;
 }
 /** `remark` as soon as it is quiet, or not at all if that takes longer than `lim` seconds */
 export function blurt(s: Dir, quiet: (sec?: number) => boolean, by: () => Record<string, Said[]>, lim = 6) {
   const at = s.w.here,
     end = s.t + lim;
-  s.bg(s.until(() => quiet() || s.t > end).then(() => (s.t > end || s.w.here !== at ? undefined : remark(s, by()))));
+  s.bg(s.until(() => quiet() || s.t > end).then(() => (s.t > end || s.w.here !== at ? undefined : remark(s, by(), 0))));
 }
 /**
  * A look at something small: the camera goes there, `f` says something about it, and you have the controls back. It lasts at least `hold` seconds,
@@ -835,6 +877,7 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
   if (!a || P.mode !== 'foot' || P.frozen) return;
   const block = P.blockU;
   let up = false,
+    moved = false,
     v = 0,
     free = 0,
     sat = 0;
@@ -850,7 +893,8 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
     p.x = t.p.x;
     p.z = t.p.z;
   };
-  const un = s.side(t.p.clone().setY(t.p.y + 0.8), o.up || 'Get up', () => void (up = true), { id: 'getup', r: 0.9 });
+  const un = s.side(t.p.clone().setY(t.p.y + 0.8), o.up || 'Get up', () => void (up = true), { id: 'getup', r: 0.9 }),
+    it = s.w.inter.find((n) => n.id === 'getup');
   ui.hint(
     t.turn
       ? [
@@ -865,7 +909,14 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
     await s.p<void>((res) =>
       s.hook((dt) => {
         const i = E.input;
+        /* a scene has put you somewhere else: then you are not sitting any more */
+        if (Math.hypot(P.pos.x - t.p.x, P.pos.z - t.p.z) > 0.3) {
+          moved = true;
+          return res();
+        }
         if (E.cine || s.modal || E.paused) return;
+        /* somebody to talk to, or something in reach, comes before getting up. Your legs know how to do that anyway */
+        if (it) it.r = s.w.inter.some((n) => n !== it && n.on && ahead(n)) ? -1 : 0.9;
         /* whoever arrives with a key held down lets go of it first */
         if (Math.hypot(i.mx, i.my) < 0.2) free += dt;
         /* the test player turns once and gets up again */
@@ -886,7 +937,7 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
     P.frozen = P.lookOnly = false;
     a.an.mode = 'loco';
     a.an.hipDrop = 0;
-    if (P.a === a && !s.dead) P.pos.copy(t.off);
+    if (P.a === a && !s.dead && !moved) P.pos.copy(t.off);
     ui.hint([]);
   }
 }

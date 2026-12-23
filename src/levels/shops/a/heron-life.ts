@@ -7,7 +7,7 @@ import type { Shop } from '../shell';
 import { E } from '../../../core/engine';
 import { A } from '../../../core/audio';
 import { SONGS } from '../../../core/songs';
-import { hands, here, nearest, overBar, peek, remark, S_, sitDown, snd, telephone, whileIn, type Day3, type Said } from './parts';
+import { hands, here, nearest, overBar, peek, polite, remark, S_, sitDown, snd, telephone, tell, whileIn, type Day3, type Said } from './parts';
 import { JukePages, type Strip } from './panels';
 
 type Row = Strip & { id?: string; act?: 'quiet' | 'gone' | 'loons' };
@@ -33,6 +33,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
   const o = S.obj as HeronObj & Record<string, any>,
     has = (id: string) => here(s, id);
   o.dress(when);
+  polite(s, S);
   /* the icebox behind the hatch */
   whileIn(s.w, S, () => {
     const l = A.loop('fridge', { p: S.at(-1.2, 1, -10.6), v: 0.16 });
@@ -232,11 +233,37 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
           '*': has('fern') ? [['fern', 'He never could hold still. Not for two whole seconds.']] : [],
         }).then(() =>
           has('fern') && ['june', 'toby', 'dez'].includes(E.player.a?.id || '')
-            ? s.say('fern', 'He never could hold still. Not for two whole seconds.')
+            ? tell(s, 'fern', 'He never could hold still. Not for two whole seconds.')
             : undefined,
         ),
       ),
     { again: true, r: 1.5, id: 'heron.photo' },
+  );
+  s.side(
+    o.napkin,
+    'Read the napkin',
+    () =>
+      peek(s, { from: S.at(-4.62, 1.55, -7.95), to: S.at(-4.7, 1.53, -7.95), look: o.napkin, fov: 40, range: 0.6, hold: 9 }, () =>
+        remark(s, {
+          june: has('toby')
+            ? [
+                ['toby', 'He forgot the eggs.'],
+                ['me', 'He wrote a *song*, Toby.'],
+                ['toby', 'But he forgot the eggs.'],
+              ]
+            : [
+                ['me', 'It was a shopping list first.'],
+                ['dez', 'So that’s a hit record and half a grocery list.'],
+              ],
+          toby: [
+            ['me', 'He forgot the eggs.'],
+            ['june', 'He wrote a *song*, Toby.'],
+            ['me', 'But he forgot the eggs.'],
+          ],
+          dez: [['dez', 'That’s a hit record and half a grocery list.']],
+        }),
+      ),
+    { again: true, r: 1.05, id: 'heron.napkin' },
   );
   s.side(
     o.cork,
@@ -315,12 +342,12 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.phone,
     'Pick up the telephone',
     () =>
-      telephone(s, { kind: 'booth', own: '0152' }, async () => {
+      telephone(s, { kind: 'booth', own: '0192' }, async () => {
         S_.clunk(o.phone, 1.4);
         snd(o.phone, 0.1, (d, t) => (A.osc(d, t, 350, 2.4, 0.5, { a: 0.01 }), A.osc(d, t, 440, 2.4, 0.5, { a: 0.01 })));
         await s.wait(1.2);
         await remark(s, {
-          june: [['me', 'It wants a dime. I’m saving mine.']],
+          june: [['me', 'It wants two dimes. I’m saving mine.']],
           toby: [['toby', 'It’s humming.']],
           dez: [['dez', 'F and A. Every phone in America.']],
         });
@@ -337,8 +364,8 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       await s.wait(1.1);
       green++;
       const k = E.player.a?.id || '';
-      if (green === 1) await s.say(k, 'Green.');
-      else if (green === 2) await s.say(k, 'Green.', { e: 'sad' });
+      if (green === 1) await tell(s, k, 'Green.');
+      else if (green === 2) await tell(s, k, 'Green.', { e: 'sad' });
       else if (green === 3)
         await remark(s, {
           june: [['me', 'There is a red one *right there*.']],
@@ -363,7 +390,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       lit = !lit;
       A.sfx('switch', { p: sw });
       for (const k of ['bar', 'booths', 'tables'] as const) o.lamps[k].on = lit;
-      if (!lit && has('fern')) await s.say('fern', 'Honey. People are finding their mouths.');
+      if (!lit && has('fern')) await tell(s, 'fern', 'Honey. People are finding their mouths.');
     },
     { again: true, r: 0.95, id: 'heron.switch' },
   );
@@ -390,7 +417,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       o.flap.set(!o.flap.up);
       const it = s.w.inter.find((x) => x.id === 'heron.flap');
       if (it) it.label = o.flap.up ? 'Let the flap down' : 'Lift the flap';
-      if (o.flap.up && has('fern')) await s.say('fern', 'Oh, you work here now?');
+      if (o.flap.up && has('fern')) await tell(s, 'fern', 'Oh, you work here now?');
     },
     { again: true, r: 0.95, id: 'heron.flap' },
   );
@@ -415,7 +442,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       o.till.ring();
       if (rung++) return;
       await s.wait(0.9);
-      if (has('fern')) return void (await s.say('fern', 'It bites, that drawer. Ask my mother’s finger.'));
+      if (has('fern')) return void (await tell(s, 'fern', 'It bites, that drawer. Ask my mother’s finger.'));
       await remark(s, {
         june: [['me', 'Nope. Shut. Nobody saw that.']],
         toby: [['toby', 'There’s a button in with the quarters.']],

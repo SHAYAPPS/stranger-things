@@ -1,5 +1,6 @@
 // Everything in Kivela's Hardware that has words or a picture on it, on one sheet, and what is in the drawers
 import { rng, TAU } from '../../../core/util';
+import { calendar } from '../../../kit/current';
 import { atlas, card, F, fit, grime, typed, type Day3, type G2, type Pt } from './parts';
 /** the wall: 27 across, 12 up, which makes 324 */
 export const COLS = 27,
@@ -133,57 +134,35 @@ const chips: Pt = (g, w, h) => {
   }
   grime(g, w, h, 0.6, 21);
 };
-/** October 1975: the days fall just as they do in 1986. Why buy a new one? */
-const cal: Pt = (g, w, h) => {
-  g.fillStyle = '#ece2c8';
-  g.fillRect(0, 0, w, h);
-  const q = g.createLinearGradient(0, 0, 0, h * 0.42);
-  q.addColorStop(0, '#d8a868');
-  q.addColorStop(0.5, '#e8c890');
-  q.addColorStop(0.52, '#4a5a34');
-  q.addColorStop(1, '#2c3620');
-  g.fillStyle = q;
-  g.fillRect(6, 6, w - 12, h * 0.41);
-  /* a tractor, seen from the side it prefers */
-  g.fillStyle = '#9a2c1c';
-  g.fillRect(w * 0.3, h * 0.2, w * 0.34, h * 0.07);
-  g.fillRect(w * 0.3, h * 0.13, w * 0.14, h * 0.09);
-  g.fillRect(w * 0.56, h * 0.13, w * 0.02, h * 0.08);
-  for (const [x, r] of [
-    [0.36, 0.1],
-    [0.62, 0.06],
-  ]) {
-    g.fillStyle = '#1c1816';
-    g.beginPath();
-    g.arc(w * x, h * 0.275, w * r, 0, TAU);
-    g.fill();
-    g.fillStyle = '#d8b050';
-    g.beginPath();
-    g.arc(w * x, h * 0.275, w * r * 0.45, 0, TAU);
-    g.fill();
-  }
-  g.fillStyle = '#2a211a';
-  fit(g, 'October', w * 0.36, h * 0.47, w * 0.46, h * 0.055, F.cap);
-  fit(g, '1975', w * 0.74, h * 0.47, w * 0.24, h * 0.05, F.ov, 800);
-  g.strokeStyle = '#a8281c';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(w * 0.61, h * 0.485);
-  g.lineTo(w * 0.87, h * 0.46);
-  g.stroke();
-  for (let i = 0; i < 31; i++) {
-    const k = i + 3;
-    g.fillStyle = k % 7 === 0 ? '#a8281c' : '#2a211a';
-    g.font = `700 ${h * 0.036}px ${F.ov}`;
-    g.textAlign = 'center';
+/** October 1975, from the same feed store, with the same cow: the days fall just as they do in 1986. Why buy a new one? */
+export const cal =
+  (d: Day3): Pt =>
+  (g, w, h) => {
+    const H = h * 0.885;
+    calendar(g, w, H, d, { 24: 'Lantern Night' });
+    g.fillStyle = '#f0e8d4';
+    g.fillRect(w * 0.12, H * 0.482, w * 0.76, H * 0.056);
+    g.fillStyle = '#231d16';
     g.textBaseline = 'middle';
-    g.fillText(String(i + 1), w * (0.1 + 0.133 * (k % 7)), h * (0.545 + 0.066 * Math.floor(k / 7)));
-  }
-  g.fillStyle = '#26408a';
-  fit(g, 'Same days as this year.', w / 2, h * 0.89, w * 0.84, h * 0.04, F.mk);
-  fit(g, 'I checked. Leave it. A.', w / 2, h * 0.94, w * 0.84, h * 0.04, F.mk);
-  grime(g, w, h, 1.1, 75);
-};
+    fit(g, 'October', w * 0.4, H * 0.51, w * 0.34, H * 0.05, F.ov, 800);
+    fit(g, '1975', w * 0.67, H * 0.51, w * 0.2, H * 0.05, F.ov, 800);
+    g.strokeStyle = '#a8281c';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(w * 0.57, H * 0.522);
+    g.lineTo(w * 0.77, H * 0.498);
+    g.stroke();
+    /* what he has written under it, on the back of a receipt */
+    g.fillStyle = '#e6dcc0';
+    g.fillRect(0, H, w, h - H);
+    g.fillStyle = '#26408a';
+    fit(g, 'Same days as this year.', w / 2, H + (h - H) * 0.32, w * 0.86, h * 0.042, F.mk);
+    fit(g, 'I checked. Leave it. A.', w / 2, H + (h - H) * 0.74, w * 0.86, h * 0.042, F.mk);
+    /* eleven years of paint shaker */
+    g.fillStyle = 'rgba(150,104,40,.2)';
+    g.fillRect(0, 0, w, h);
+    grime(g, w, h, 1.1, 75);
+  };
 /** the store in Old Marrow, with the same wall of drawers. He has his father's ears */
 const photo: Pt = (g, w, h) => {
   g.fillStyle = '#e8dfc8';
@@ -367,7 +346,7 @@ export const hardwareArt = () =>
   atlas('hardware', 2048, () => {
     const o: Record<string, [number, number, Pt]> = {
       chips: [620, 720, chips],
-      cal: [250, 372, cal],
+      cal: [270, 408, cal('mon')],
       photo: [400, 280, photo],
       board: [256, 256, board],
       deer: [320, 300, antler],
@@ -392,7 +371,7 @@ export const hardwareArt = () =>
       bell: [230, 150, card(['Ring once.', '#ONCE._'], { bg: '#f4ecd4', fg: '#a8281c' })],
       ding: [260, 120, card(['Bell’s broke.', 'Please say “ding.”'], { bg: '#f0e4c0' })],
       bulbs: [380, 110, enamel('#1c3a5a', '#f4ecd4', ['LIGHT BULBS'])],
-      bulbp: [250, 100, card(['55¢. Colored, 70¢.', '-Clear: ask.'], { bg: '#f4ecd4' })],
+      bulbp: [250, 100, card(['79¢. Colored, 89¢.', '-Clear: ask.'], { bg: '#f4ecd4' })],
       all: [190, 110, card(['ALL of them', '-Ask first. (Don’t ask.)'], { bg: '#f4ecd4', fg: '#26408a' })],
       test: [250, 100, card(['Test yours here.', '-Look away. Everybody looks.'], { bg: '#f0e4c0' })],
       shovel: [250, 150, card(['SNOW SHOVELS', '#You will._'], { bg: '#e8f0f0', fg: '#26408a' })],

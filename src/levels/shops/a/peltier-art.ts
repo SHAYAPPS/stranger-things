@@ -310,7 +310,7 @@ const letter: Pt = (g, w, h) => {
   g.fillStyle = '#28406a';
   fit(g, 'L. Peltier', w * 0.2, h * 0.13, w * 0.34, h * 0.09, F.mk);
   fit(g, 'Green Bay, Wis.', w * 0.21, h * 0.24, w * 0.36, h * 0.08, F.mk);
-  fit(g, '555-0196', w * 0.17, h * 0.35, w * 0.26, h * 0.075, F.mk);
+  fit(g, '555-0164', w * 0.17, h * 0.35, w * 0.26, h * 0.075, F.mk);
   fit(g, 'Mr. A. Peltier', w * 0.52, h * 0.53, w * 0.5, h * 0.14, F.mk);
   fit(g, 'Peltier & Son', w * 0.52, h * 0.69, w * 0.5, h * 0.14, F.mk);
   fit(g, 'Main Street, Marrow, Mich.', w * 0.52, h * 0.84, w * 0.58, h * 0.1, F.mk);

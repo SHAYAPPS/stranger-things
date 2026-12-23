@@ -7,7 +7,8 @@ import { E } from '../../../core/engine';
 import { A, type Loop } from '../../../core/audio';
 import { SONGS } from '../../../core/songs';
 import { rng, TAU } from '../../../core/util';
-import { bed, F, fit, grime, hands, headset, here, hush, nearest, peek, remark, sitDown, snd, type Day3, type Pt } from './parts';
+import { ui } from '../../../ui/ui';
+import { bed, F, fit, grime, hands, headset, here, hush, nearest, peek, polite, remark, sitDown, snd, tell, type Day3, type Pt } from './parts';
 import { Pile, type Card } from './panels';
 import { cover, RECORDS, type Rec } from './records';
 
@@ -59,7 +60,7 @@ const LOCAL = (when: Day3): Card[] => [
       ? { art: tape('#e9e3d2', '#1f5c46', 'T. Maki', 'Song About a Frog', 'one side only'), under: 'Not for sale.' }
       : { art: tape('#e9e3d2', '#1f5c46', 'T. Maki', 'Song About a Frog', 'SOLD OUT. He’s making more.'), under: '75¢. It’s called demand.' },
   {
-    art: tape('#d8b050', '#3a1c10', 'Mrs. H. Pruitt', 'Kindly Remove Your Hats', 'at the Vista organ'),
+    art: tape('#d8b050', '#3a1c10', 'Mrs. H. Nyholm', 'Kindly Remove Your Hats', 'at the Vista organ'),
     under: 'Taped during a matinee. You can hear the popcorn.',
   },
   { art: tape('#a8b8c8', '#1c2430', 'Capt. Lund', 'Every Boat I Ever Owned', 'side A of 6'), under: 'He gets sad around the fourth one.' },
@@ -104,6 +105,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
     has = (id: string) => here(s, id),
     near = (x: number, y: number, z: number) => S.at(x, y, z);
   o.dress(when);
+  polite(s, S);
 
   // ---- the bins
   let flips = 0;
@@ -146,7 +148,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
       if (lifted || !o.deck.up) return;
       lifted = true;
       await s.wait(0.9);
-      if (has('corinne')) return void (await s.say('corinne', 'Huh. I thought that was my head.'));
+      if (has('corinne')) return void (await tell(s, 'corinne', 'Huh. I thought that was my head.'));
       await remark(s, {
         june: [['me', 'That’s been going since lunch.']],
         toby: [['toby', 'Now I can hear my ears.']],
@@ -179,7 +181,16 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
       const a = E.player.a;
       let off = () => {},
         loud = () => {},
-        un = () => {};
+        un = () => {},
+        sung = '';
+      /* what is being sung in your ears, for as long as nobody talks to you */
+      const words = s.hook(() => {
+        const l = s.line || s.modal ? '' : o.booth.line();
+        if (l === sung) return;
+        sung = l;
+        if (l) ui.sub('', '', `*${l}*`);
+        else if (!s.line) ui.subOff();
+      });
       try {
         await sitDown(s, o.booth.seat, {
           up: 'Take them off',
@@ -194,6 +205,8 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
           },
         });
       } finally {
+        words();
+        if (sung && !s.line) ui.subOff();
         un();
         off();
         loud();
@@ -212,7 +225,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
       peek(s, { from: near(2.42, 1.52, -5.72), look: o.blanks.p, fov: 36, range: 0.7, hold: 8 }, () =>
         remark(s, {
           june: [
-            ['me', when === 'wed' ? 'She’s out of sixties.' : 'Dollar twenty-nine. Dollar ninety-nine. Three dollars.'],
+            ['me', when === 'wed' ? 'She’s out of sixties.' : 'Dollar seventy-nine. Two forty-nine. Three dollars. Three-twelve with the tax.'],
             [
               'me',
               when === 'wed'
@@ -290,7 +303,8 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
       A.sfx('paper', { p: o.guitar.p, v: 0.5 });
       await peek(s, { from: near(2.55, 1.55, -7.45), to: near(2.68, 1.42, -7.85), look: near(2.78, 1.28, -8.6), fov: 38, range: 0.9 }, () =>
         has('corinne')
-          ? s.say(
+          ? tell(
+              s,
               'corinne',
               n === 1
                 ? 'It was eleven-fifty. Then you asked.'
@@ -411,7 +425,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
         for (const f of [220, 277, 330, 415]) A.osc(d, t + 0.25, f, 1.5, 0.09, { w: 'sawtooth', a: 0.4, to: f * 0.94 });
       });
       await s.wait(1.7);
-      if (has('corinne')) return void (await s.say('corinne', 'Put it back. Slowly. Don’t make eye contact.'));
+      if (has('corinne')) return void (await tell(s, 'corinne', 'Put it back. Slowly. Don’t make eye contact.'));
       await remark(s, {
         june: [['me', 'There are more of them.']],
         toby: [['toby', 'It said *hi*.']],
@@ -447,7 +461,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
       else {
         o.till.ring();
         await s.wait(0.8);
-        if (has('corinne')) await s.say('corinne', bell < 2 ? 'That’s a no sale. Story of my October.' : 'You’re paying for the ribbon.');
+        if (has('corinne')) await tell(s, 'corinne', bell < 2 ? 'That’s a no sale. Story of my October.' : 'You’re paying for the ribbon.');
       }
     },
     { again: true, r: 0.8, id: 'soundbarn.till' },

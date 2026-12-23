@@ -1,4 +1,4 @@
-// What people can do in Kivela's Hardware. Lines for the owner (`arvo`) and his mother (`hilda`) are said only if somebody has put them there.
+// What people can do in Kivela's Hardware. Lines for the owner (`arvo`) and his mother (`kivela`) are said only if somebody has put them there.
 // `hardwareLife(s, 'mon' | 'wed' | 'sat', { skip: ['hardware.wire'] })` leaves out what the scene wants to do itself.
 import * as THREE from 'three';
 import type { Dir } from '../../../story/director';
@@ -8,7 +8,7 @@ import { E } from '../../../core/engine';
 import { A, type Loop } from '../../../core/audio';
 import { clamp, damp, rng, TAU } from '../../../core/util';
 import { ui } from '../../../ui/ui';
-import { bed, hands, here, nearest, peek, remark, S_, sitDown, snd, type Day3, type Said } from './parts';
+import { bed, hands, here, nearest, peek, polite, remark, S_, sitDown, snd, tell, type Day3, type Said } from './parts';
 import { DRAWERS, FORGOTTEN } from './hardware-art';
 import { Pile } from './panels';
 
@@ -106,6 +106,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
     near = (x: number, y: number, z: number) => S.at(x, y, z),
     pt = o.points as Record<string, THREE.Vector3>;
   o.dress(when);
+  polite(s, S);
 
   // ---- 324 drawers
   const said = new Set<string>();
@@ -179,7 +180,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
         }));
       free = true;
       await look(-1, 'driver');
-      if (has('arvo')) return void (await s.say('arvo', 'Huh. I’ve been looking for that. To fix the drawer.'));
+      if (has('arvo')) return void (await tell(s, 'arvo', 'Huh. I’ve been looking for that. To fix the drawer.'));
       await remark(s, {
         june: [['me', 'He put the screwdriver in there. To fix the drawer.']],
         toby: [['toby', 'Three hundred twenty-four!']],
@@ -302,7 +303,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
       snd(o.ladder.p, 0.3, (d, t) => {
         for (let i = 0; i < 9; i++) A.nz(d, t + 0.2 + i * 0.11, 0.07, 0.4, { k: 'white', f: 3000 + (i % 3) * 500, q: 2 });
       });
-      if (has('arvo')) await s.say('arvo', `${sec.toFixed(1)}. That was my record. That was all I had.`);
+      if (has('arvo')) await tell(s, 'arvo', `${sec.toFixed(1)}. That was my record. That was all I had.`);
       else
         await remark(s, {
           june: [['me', `${sec.toFixed(1)} seconds. Sorry, Arvo.`]],
@@ -351,7 +352,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
       await s.wait(0.8);
       if (has('arvo')) {
         const l = ['I’m right here.', 'Still here.', 'It says *once*.'];
-        return void (await s.say('arvo', l[Math.min(rung, l.length) - 1]));
+        return void (await tell(s, 'arvo', l[Math.min(rung, l.length) - 1]));
       }
       if (rung === 2)
         await remark(s, {
@@ -362,7 +363,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
           ],
           dez: [['dez', 'You get one. Everybody knows you get one.']],
         });
-      if (rung === 3 && has('toby') && E.player.a?.id !== 'toby') await s.say('toby', 'Can I be the one who rings it next time?');
+      if (rung === 3 && has('toby') && E.player.a?.id !== 'toby') await tell(s, 'toby', 'Can I be the one who rings it next time?');
     },
     { again: true, r: 0.85, id: 'hardware.bell' },
   );
@@ -476,7 +477,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
       o.pumpkin.p,
       'Look under the blanket',
       async () => {
-        if (has('hilda')) return void (await s.say('hilda', lifted++ ? 'Friday.' : 'That isn’t for sale. That’s Friday.'));
+        if (has('kivela')) return void (await tell(s, 'kivela', lifted++ ? 'Friday.' : 'That isn’t for sale. That’s Friday.'));
         o.pumpkin.lift(true);
         await peek(
           s,
@@ -550,7 +551,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
     o.pail,
     'Lift the lid of the pail',
     async () => {
-      if (has('hilda')) return void (await s.say('hilda', 'Fish heads. Write that down.'));
+      if (has('kivela')) return void (await tell(s, 'kivela', 'Fish heads. Write that down.'));
       snd(o.pail, 0.4, (d, t) => (A.osc(d, t, 1300, 0.25, 0.2), A.osc(d, t, 2040, 0.16, 0.12)));
       await s.wait(0.6);
       await remark(s, { june: [['me', 'That is not fish heads.']], toby: [['toby', 'It smells like birthday cake.']], dez: [['dez', 'Chemistry.']] });
@@ -581,7 +582,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
       if (!mine || said.has('board')) return;
       said.add('board');
       await s.wait(0.5);
-      if (has('arvo')) return void (await s.say('arvo', 'I had a *plan* for that one.'));
+      if (has('arvo')) return void (await tell(s, 'arvo', 'I had a *plan* for that one.'));
       await remark(s, {
         june: [
           ['me', 'That’s all it needed.'],

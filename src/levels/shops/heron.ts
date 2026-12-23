@@ -30,7 +30,7 @@ import {
   type Till,
 } from './a/parts';
 import { bag, pasty, pie, type Pie } from './a/food';
-import { calendar, heronArt, LINNEA, MUGS, paperFront, pieBoard } from './a/heron-art';
+import { heronArt, LINNEA, MUGS, paperFront, pieBoard, wallCalendar } from './a/heron-art';
 import { photograph } from './a/photo';
 export { heronLife } from './a/heron-life';
 /** what w.obj.heron.obj holds. Points are in world coordinates */
@@ -52,6 +52,8 @@ export interface HeronObj {
   };
   mugs: { at: THREE.Vector3[]; names: string[]; linnea: number; p: THREE.Vector3 };
   photo: THREE.Vector3;
+  /** 'Last One on the Pier', before it was a song */
+  napkin: THREE.Vector3;
   burn: THREE.Vector3;
   phone: THREE.Vector3;
   cork: THREE.Vector3;
@@ -1261,6 +1263,16 @@ export function heron(w: World, l: Lot, v: When) {
     });
     at.photo = c.at(-IN + 0.03, 1.82, -3.95);
     LF(-IN, 1.9, -6.75, () => trout(b));
+    /* beside the jukebox: where its B-side comes from */
+    LF(-IN, 1.56, -7.95, () => {
+      b.use(M.wood(), '#6a4426');
+      b.box(0, -0.2, 0.01, 0.4, 0.4, 0.022, { r: 0.006 });
+      b.use(M.dull(), '#8c9c94');
+      b.box(0, -0.18, 0.019, 0.36, 0.36, 0.004);
+      art.pic(b, 'napkin', 0, 0, 0.0222, 0.3);
+      art.pic(b, 'harju', 0, -0.262, 0.004, 0.36);
+    });
+    at.napkin = c.at(-IN + 0.03, 1.54, -7.95);
     /* rest room */
     b.push().t(-3.38, 0, P0 + 0.001);
     b.use(M.wood(), '#9a6a40');
@@ -1981,7 +1993,7 @@ export function heron(w: World, l: Lot, v: When) {
         A.osc(d, t + 0.75, 180, 0.12, 0.5, { to: 90 });
         A.nz(d, t + 1.05, 0.5, 0.18, { k: 'white', ty: 'highpass', f: 3800, a: 0.04 });
       });
-      return (song = A.song(id, { p: at.juke, v: 0, ref: 3.2, medium: 'jukebox', end: () => juke.now === id && juke.stop() } as any));
+      return (song = A.song(id, { p: at.juke, v: 0, ref: 3.2, medium: 'jukebox', end: () => juke.now === id && juke.stop() }));
     },
     stop() {
       song?.stop(0.25);
@@ -2367,10 +2379,13 @@ export function heron(w: World, l: Lot, v: When) {
     stools,
     seats,
     juke,
+    /** the same place under the name systems.md promises */
+    jukebox: juke.p,
     pies,
     pack,
     mugs: { at: MUGS.map((_, i) => at['mug' + i]), names: MUGS, linnea: LINNEA, p: at.mugsP },
     photo: at.photo,
+    napkin: at.napkin,
     burn: at.burn,
     phone: at.phone,
     cork: at.cork,
@@ -2421,7 +2436,7 @@ export function heron(w: World, l: Lot, v: When) {
       );
       art.again('pie', pieBoard(d));
       art.again('paper', paperFront(d));
-      art.again('cal', calendar(d));
+      art.again('cal', wallCalendar(d));
       notes.wed.visible = d === 'wed';
       notes.sat.visible = d === 'sat';
       d === 'mon' ? clock(3, 34) : d === 'wed' ? clock(3, 41) : clock(12, 6);

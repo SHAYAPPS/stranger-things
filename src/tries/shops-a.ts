@@ -11,15 +11,19 @@ import { hardwareLife } from '../levels/shops/hardware';
 import { peltierLife } from '../levels/shops/peltier';
 import { CAST, VOICE } from '../actors/cast';
 import { E } from '../core/engine';
+import { populate } from '../play/folk';
 const q = new URLSearchParams(location.search);
 type Life = (s: Dir, when: Day3, o?: { skip?: string[] }) => void;
-/** who stands behind the counter. Until they have a face of their own somebody lends them one: [id, name, whose body, mark] */
+/** who is in there during the week. As long as somebody has no file of their own in play/folk/, another body stands in: [id, name, whose body, mark] */
 const OWNER: Record<string, [string, string, string, string][]> = {
-  heron: [['fern', 'Fern', 'fern', 'heron.counter']],
+  heron: [
+    ['fern', 'Fern', 'fern', 'heron.counter'],
+    ['tess', 'Tess', 'gil', 'heron.seat3'],
+  ],
   soundbarn: [['corinne', 'Corinne', 'vic', 'soundbarn.counter']],
   hardware: [
     ['arvo', 'Arvo', 'gil', 'hardware.counter'],
-    ['hilda', 'Hilda', 'fern', 'hardware.seat1'],
+    ['kivela', 'Mrs. Kivela', 'fern', 'hardware.a'],
   ],
   peltier: [['peltier', 'Mr. Peltier', 'koski', 'peltier.counter']],
 };
@@ -40,13 +44,18 @@ const shop = (id: string, life: Life) => async (s: Dir) => {
       b = s.actor(two, [a.pos.x + p.x, a.pos.y, a.pos.z + p.z], a.yaw);
     b.follow = { a, d: 1.2 };
   }
-  if (!q.has('alone'))
-    for (const [who, n, like, mark] of OWNER[id]) {
-      if (s.get(who)) continue;
-      VOICE[who] ??= { n, c: '#e0cfa8', p: 0.8 };
-      const o = s.actor(who, mark, undefined, CAST[who] || CAST[like]);
-      if (mark.includes('seat')) o.an.mode = 'sit';
-    }
+  /* on Saturday all of them are out in the street */
+  if (!q.has('alone')) {
+    populate(s, day, { only: OWNER[id].map((o) => o[0]) });
+    if (day !== 'sat')
+      for (const [who, n, like, mark] of OWNER[id]) {
+        if (s.get(who)) continue;
+        VOICE[who] ??= { n, c: '#e0cfa8', p: 0.8 };
+        const o = s.actor(who, mark, undefined, CAST[who] || CAST[like]);
+        o.busy(mark.includes('seat') ? 'drink' : 'stand');
+        if (mark.includes('seat')) o.an.mode = 'sit';
+      }
+  }
   life(s, day);
   await s.fadeIn(0.3);
   /* the test player tries everything once, one after the other, and stops when something goes wrong */

@@ -6,6 +6,7 @@ import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
 import { E } from '../../core/engine';
 import { A, type Loop } from '../../core/audio';
+import type { Tune } from '../../core/music/player';
 import { damp, PI, rng, TAU } from '../../core/util';
 import { shell, type Lot, type Shop, type When } from './shell';
 import {
@@ -47,6 +48,8 @@ export interface BarnObj {
     now: string | null;
     play(id: string): Loop;
     stop(): void;
+    /** the words that are being sung now. '' between two lines */
+    line(): string;
   };
   /** the needles of the amplifier: 0 to 1, left and right */
   vu: { l: number; r: number };
@@ -1353,7 +1356,7 @@ export function soundbarn(w: World, l: Lot, v: When) {
       exposure: 1.12,
     });
   }
-  let song: Loop | null = null;
+  let song: Tune | null = null;
   const bo: BarnObj['booth'] = {
     p: at.booth,
     seat: seats[0],
@@ -1381,13 +1384,14 @@ export function soundbarn(w: World, l: Lot, v: When) {
         undefined,
         'music',
       );
-      return (song = A.song(id, { v: 0.95, end: () => bo.now === id && bo.stop() } as any));
+      return (song = A.song(id, { v: 0.95, end: () => bo.now === id && bo.stop() }));
     },
     stop() {
       song?.stop(0.3);
       song = null;
       bo.now = null;
     },
+    line: () => song?.line() || '',
   };
   w.disposables.push({ dispose: () => song?.stop(0.1) });
   /* blank tapes: three piles in a tray, with her prices */

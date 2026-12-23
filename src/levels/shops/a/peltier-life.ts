@@ -11,7 +11,7 @@ import { clamp } from '../../../core/util';
 import { ui } from '../../../ui/ui';
 import { flag, setFlag } from '../../../play/state';
 import { pick } from '../../../play/talk';
-import { aside, blurt, hands, here, lull, nearest, peek, remark, S_, sitDown, snd, telephone, type Day3, type Said } from './parts';
+import { aside, blurt, hands, here, lull, nearest, peek, polite, remark, S_, sitDown, snd, telephone, tell, type Day3, type Said } from './parts';
 import { BEEPS, DRAWER, LEDGER, movement, scratchedAt, spoken, SUNDAY } from './peltier-art';
 import { Loupe, Pile } from './panels';
 
@@ -147,7 +147,7 @@ export async function theTime(s: Dir) {
   const o = S.obj as PeltierObj,
     me = a.id,
     him = here(s, 'peltier'),
-    hear = (t: string) => s.say('caller', t, { name: 'On the line', radio: true, after: 0.35 });
+    hear = (t: string) => tell(s, 'caller', t, { name: 'On the line', radio: true, after: 0.35 });
   o.phone.ring(false);
   o.phone.up(true);
   S_.clunk(o.phone.p, 1.4);
@@ -165,12 +165,12 @@ export async function theTime(s: Dir) {
           s.close(a, { ang: 0.5, d: 1.2, dur: 40, push: 0.1 });
           await s.wait(0.5);
           if (me === 'toby') {
-            await s.say(me, 'This is the time. *Toby* speaking.');
+            await tell(s, me, 'This is the time. *Toby* speaking.');
             await hear('Well, go ahead, Toby.');
           } else {
-            await s.say(me, me === 'june' ? 'Hello. This is... the time?' : 'This is the time.');
+            await tell(s, me, me === 'june' ? 'Hello. This is... the time?' : 'This is the time.');
             await hear('You’re not him.');
-            await s.say(me, 'I’m looking at the same clocks.');
+            await tell(s, me, 'I’m looking at the same clocks.');
           }
           /* ninety-three of them say one thing */
           s.bg(s.shot({ from: S.at(-0.6, 1.62, -4.6), to: S.at(-0.3, 1.66, -4.4), look: S.at(3.6, 1.85, -3.4), fov: 58, dur: 30, hand: 0.4 }));
@@ -191,19 +191,19 @@ export async function theTime(s: Dir) {
             ];
           s.close(a, { ang: -0.45, d: 1.1, dur: 30, push: 0.12 });
           if (got === 'right') {
-            await s.say(me, `At the tone it’s ${now()}.`);
+            await tell(s, me, `At the tone it’s ${now()}.`);
             await tone();
             await hear('Thank you, dear. He makes it sound worse.');
           } else if (got === 'sunday') {
-            await s.say(me, text.sunday);
+            await tell(s, me, text.sunday);
             await hear('That’s *Sunday*, dear.');
-            await s.say(me, `Sorry. Wrong clock. It’s ${now()}.`);
+            await tell(s, me, `Sorry. Wrong clock. It’s ${now()}.`);
             await tone();
             await hear('Now you have me worried about Sunday.');
           } else {
-            await s.say(me, text.which);
+            await tell(s, me, text.which);
             await hear('Whatever most of them say. That’s all anybody does.');
-            await s.say(me, `Then it’s ${now()}.`);
+            await tell(s, me, `Then it’s ${now()}.`);
             await tone();
             await hear('Thank you, dear.');
           }
@@ -219,7 +219,7 @@ export async function theTime(s: Dir) {
     S_.clunk(o.phone.p, 1.1);
   }
   if (him)
-    await s.say('peltier', flag('peltier.time') === 'right' ? 'You looked up. Luc used to look at his wrist.' : 'They always say thank you.', {
+    await tell(s, 'peltier', flag('peltier.time') === 'right' ? 'You looked up. Luc used to look at his wrist.' : 'They always say thank you.', {
       to: a,
     });
 }
@@ -236,6 +236,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     first = (k: string) => !said.has(k) && !!said.add(k),
     into = () => s.w.here?.n === S.id;
   o.dress(when);
+  polite(s, S);
   const label = (id: string, t: string) => {
     const it = s.w.inter.find((x) => x.id === id);
     if (it) it.label = t;
@@ -257,7 +258,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       S_.drawer(o.drawer.p, false);
       if (!first('drawer')) return;
       await s.wait(0.4);
-      if (has('peltier') && when === 'wed') return void (await s.say('peltier', 'Nineteen forty-two. He’ll be in.'));
+      if (has('peltier') && when === 'wed') return void (await tell(s, 'peltier', 'Nineteen forty-two. He’ll be in.'));
       await remark(s, {
         june: has('toby')
           ? [
@@ -332,7 +333,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     'Climb the ladder',
     async () => {
       if (first('ladder')) {
-        if (has('peltier') && !o.top.running) await s.say('peltier', 'That sign isn’t for you. It’s for me.', { after: 0.1 });
+        if (has('peltier') && !o.top.running) await tell(s, 'peltier', 'That sign isn’t for you. It’s for me.', { after: 0.1 });
         else
           s.bg(
             remark(s, {
@@ -386,7 +387,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     o.stool,
     'Sit on the stool',
     async () => {
-      if (has('peltier')) return void (await s.say('peltier', 'That one’s taken.'));
+      if (has('peltier')) return void (await tell(s, 'peltier', 'That one’s taken.'));
       snd(o.stool, 0.25, (d, t) => A.nz(d, t, 0.12, 0.3, { f: 400, q: 0.8 }));
       await remark(s, {
         june: has('toby')
@@ -411,7 +412,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       label('peltier.lamp', l.on ? 'Turn it off' : 'Turn on the lamp');
       if (!l.on || !has('peltier') || !first('lamp')) return;
       await s.wait(1.6);
-      await s.say('peltier', 'Leave it on a minute.');
+      await tell(s, 'peltier', 'Leave it on a minute.');
     },
     { again: true, r: 0.8, id: 'peltier.lamp' },
   );
@@ -727,7 +728,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
         left -= dt;
         if (!asked && left < 19 && has('peltier') && quiet(0.8)) {
           asked = true;
-          s.bark('peltier', 'Get that, would you? Look up first.');
+          s.bark('peltier', 'Get that, would you? Look up first.', { pri: 0 });
         }
         if (left <= 0 || !into()) {
           o.phone.ring(false);
@@ -850,7 +851,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       on = !on;
       A.sfx('switch', { p: sw });
       for (const k of ['front', 'back', 'long', 'show'] as const) o.lamps[k].on = on;
-      if (!on && has('peltier') && first('dark')) await s.say('peltier', 'That’s all right. I know where they are.');
+      if (!on && has('peltier') && first('dark')) await tell(s, 'peltier', 'That’s all right. I know where they are.');
     },
     { again: true, r: 0.9, id: 'peltier.switch' },
   );

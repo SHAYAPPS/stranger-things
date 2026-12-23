@@ -19,8 +19,8 @@ export const BINS = [
 ];
 /** three kinds of nothing: the prices June knows by heart */
 export const BLANKS: { name: string; min: number; price: string; cents: number; note: string; c: [string, string] }[] = [
-  { name: 'Wexler C-60', min: 60, price: '$1.29', cents: 129, note: 'Holds an hour. Hums a little.', c: ['#c8482c', '#f4e8cc'] },
-  { name: 'Wexler C-90', min: 90, price: '$1.99', cents: 199, note: 'Longer. Hums longer.', c: ['#2f6a5a', '#f4e8cc'] },
+  { name: 'Wexler C-60', min: 60, price: '$1.79', cents: 179, note: 'Holds an hour. Hums a little.', c: ['#c8482c', '#f4e8cc'] },
+  { name: 'Wexler C-90', min: 90, price: '$2.49', cents: 249, note: 'Longer. Hums longer.', c: ['#2f6a5a', '#f4e8cc'] },
   { name: 'Halcyon Chrome', min: 90, price: '$3', cents: 300, note: 'Not $2.99. I respect you.', c: ['#1c1c24', '#d8dce4'] },
 ];
 /** bands that have never existed, on tour */
