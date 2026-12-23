@@ -355,6 +355,12 @@ export class Actor {
     this.an.play(g);
     return this;
   }
+  /** what they are doing with their hands while nothing else is going on: 'sweep', 'read', 'lean'... It pauses while they walk or talk. null: nothing */
+  busy(k: string | null) {
+    this.an.busy = k === 'stand' ? null : k;
+    if (k === 'sit') this.an.mode = 'sit';
+    return this;
+  }
   lookAt(t: THREE.Vector3 | Actor | null) {
     this.lookTgt = t;
     return this;

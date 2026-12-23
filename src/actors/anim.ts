@@ -40,6 +40,8 @@ export class Anim {
   /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52;
   carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = '';
   gesture = '';
+  /** a long job for the hands and the back: see `Doing` in src/play/folk.ts */
+  busy: string | null = null;
   gt = 0;
   talk = 0;
   lookW: THREE.Vector3 | null = null;

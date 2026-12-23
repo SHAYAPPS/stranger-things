@@ -30,7 +30,7 @@ Clocks really went back that night, the stamp really cost 22 cents, a bottle rea
 ## Threads that run through all of it
 
 **The thirty-six.** One belonging for each person the lake took from 1951 to 1985 (two the first year). Each is a find (`kind: 'keep'`) with a year, a name and one line, lying where somebody would
-have put it down for a minute: "boots left neatly on the road". About a third are above, the rest below. Fixed ones: 1951 Elias Calloway, 41, his pitch pipe; 1951 Wren, her other mitten; 1952 Harold Finch, 29, surveyor,
+have put it down for a minute: "boots left neatly on the road". About a third are above, the rest below. Fixed ones: 1951 Elias Calloway, 41, his pitch pipe; 1951 Wren, her other mitten; 1952 Walter Tunstall, 29, surveyor,
 his folding rule; 1953 **Eino Koski, 66, went back for a lamp**; 1954 Anders Lindqvist, went back for the dog, the lead; 1955 Marta Lindqvist, went back for Anders, the house key; 1956 Ida Aalto, 47, the teacher, went to see
 that the stove was out, her chalk holder; 1958 Joseph Beaudry, trapper, the tin cup; 1963 **the hitchhiker, no name**; 1971 Dorothy Voss, 44, who sold doorbells, her sample case; 1984 Linnea Maki, 34, nurse, her
 name badge; 1985 Dale Pruett, 26, camper, half a sandwich tin. The credits list all thirty-six: with the name if you found it, with only the year if you did not. No children among them but Wren. Nobody is a joke; some are funny.
@@ -47,8 +47,8 @@ Friday: a request on the radio, long distance. Saturday: he lends Dez four watch
 **Tell my sister** (Helmi and Lempi Aho, 71 and 69). One house, one porch light, not a word since the truck in 1951. Everybody else carries the messages, and you may carry them faithfully, kindly or badly.
 Sunday, two hands on one switch. "Your hands are cold."
 
-**Eleven cents** (Otto Brandt, hardware). Switches off everything: eleven cents a night. His wife Clara left every light on. He has sold Ray the same bulb at a made-up clearance price for two years. On Sunday his is the last dark house on the road,
-long after everybody else. Then *every* light in it comes on.
+**Eleven cents** (Otto Brandt, who read the town's electricity meters for forty years). He knows what every lamp on Shoreline Road costs, and says so. His own house is always dark; his wife Clara used to leave every light in it on. For two years he has
+read the Makis' meter as if there were no porch light. On Sunday his is the last dark house on the road, long after everybody else. Then *every* light in it comes on.
 
 **Gil's question** (Deputy Gil Arsenault and Nora Laine, who runs the police radio). He has a ring and no sense of timing.
 
@@ -123,7 +123,7 @@ Nobody ever explains those two. Seeing it is a find (`kind: 'loon'`).
 
 1. **NEW `thirty-six-names`** Ada. *The interview room, morning.* She said she would read him thirty-six names. She has a box with thirty-six labels. He knows every one by year and weight and never asked one what they were called. She picks the order, he gives
    what he has. The one he did not choose: "That year I was late." She pushes a pencil across. "Start with the trapper." He writes. He asks whether he might have his lantern.
-2. **NEW `a-quarter-a-go`** Wren. *Lantern Night, first hour.* The nicest evening of her life: ring toss, paper boats, a pasty, a photograph in a booth with four frames and three people. The accordion plays her father's tune and has the middle wrong, and she puts it
+2. **NEW `a-quarter-a-go`** Wren. *Lantern Night, first hour.* The nicest evening of her life: ring toss, paper boats, a pasty, a photograph in a booth with four frames and three people. The accordion plays her father's waltz and has the middle wrong, and she puts it
    right. Her own family's name is on a lantern with a bell. Dez cannot dance, statistically. An old man on a bench looks at her for a long time. "You're Elias's girl." "...Yes." "I thought you were on the *truck*." "Everybody does." He moves over
    so she can sit. She doesn't. It makes him laugh, and then it doesn't.
 3. `live-for-once` Vic. 4. `quarter-moon` Vic. 5. `tidy` Wren. 6. `very-small-dog` Moose.

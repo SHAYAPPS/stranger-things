@@ -13,6 +13,8 @@ import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { C, PI, rng, V } from '../../core/util';
 export type When = 'day' | 'dusk' | 'night' | 'fest' | 'late' | 'final';
+/** signs and shop windows are lit after dark, unless the whole town has gone out */
+export const lit = (v: When) => v !== 'day' && v !== 'dusk' && v !== 'final';
 export interface Lot {
   /** middle of the front, along Main Street */
   x: number;

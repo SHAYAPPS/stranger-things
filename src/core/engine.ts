@@ -83,6 +83,8 @@ class Engine {
   shake = 0;
   hooks: ((dt: number) => void)[] = [];
   late: ((dt: number) => void)[] = [];
+  /** wanted: a look at the next picture, straight after it has been drawn */
+  shots: ((from: HTMLCanvasElement) => void)[] = [];
   q = { px: 1.5, ao: true, msaa: 4, pts: 6, sh: 2048, dens: 1 };
   dyn = 1;
   private ft: number[] = [];
@@ -327,6 +329,7 @@ class Engine {
       this.rooms(w);
       this.r.info.reset();
       this.post.render(w.scene, this.cam, this.t);
+      for (const f of this.shots.splice(0)) f(this.r.domElement);
     }
     this.frame++;
     this.onFrame?.();

@@ -487,7 +487,8 @@ export class Builder {
     for (const g of this.gs.values()) {
       if (!g.i.length) continue;
       const m = new THREE.Mesh(this.geo(g), g.mat);
-      m.castShadow = g.cast;
+      /* something that glows throws no shadow */
+      m.castShadow = g.cast && !(g.mat as any).isMeshBasicMaterial;
       m.receiveShadow = g.recv;
       m.matrixAutoUpdate = false;
       o.add(m);

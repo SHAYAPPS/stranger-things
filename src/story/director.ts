@@ -6,6 +6,7 @@ import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
+import { take } from '../play/album';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 export class Cancel extends Error {}
@@ -31,6 +32,10 @@ export interface Episode {
   date: string;
   blurb: string;
   scenes: Scene[];
+  /** "Previously": two to four lines somebody really said, each with the picture kept under that name (see `snap`), if the player has it */
+  before?: { who: string; text: string; pic?: string }[];
+  /** "Next time": one or two lines from the episode after this one */
+  next?: { who: string; text: string }[];
 }
 type P3 = THREE.Vector3 | number[] | string;
 type ShotO = Parameters<typeof E.move>[0];
@@ -209,6 +214,16 @@ export class Dir {
   }
   get(id: string): Actor | undefined {
     return this.w.actors.find((a: any) => a.id === id);
+  }
+  /** keep a picture of this moment for "previously" and for the credits */
+  snap(id: string, cap?: string) {
+    const e = +this.label.split('.')[0] || 0;
+    take(e + '.' + id, e, cap);
+  }
+  /** whoever is being played has a torch from now on (until the end of the scene); `on` switches it on straight away */
+  torch(on = true) {
+    E.player.canLight = true;
+    if (on !== E.player.light) E.player.toggle(on);
   }
   play(a: Actor) {
     E.player.is(a);
