@@ -298,7 +298,7 @@ function howto(): Menu {
                 ['E', 'Use, talk, hide, step out'],
                 ['Shift', 'Run. It can hear you run'],
                 ['C', 'Crouch. Slower, much quieter'],
-                ['F', 'Torch, when you have one'],
+                ['F', 'Flashlight, when you have one'],
                 ['Q', 'Send a moth. It knows the way to where you need to be'],
                 ['Space', 'Hold to skip a scene'],
                 ['Esc', 'Pause'],
