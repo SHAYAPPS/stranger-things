@@ -142,7 +142,7 @@ const fri = async (t: Telling) => {
     ['me', "There's nothing in it."],
     ['brandt', 'I know what it costs.'],
     ['brandt', 'There was one up by the church, burned all night. I never found which meter it was on.'],
-    ['me', "It wasn't on a meter. Papa filled it himself."],
+    ['me', "It wasn't on a meter. Da filled it himself."],
     ['brandt', "...That'd be why.", { after: 0.9 }],
   );
   putBeside(t.s, t.a);

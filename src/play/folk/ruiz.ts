@@ -140,7 +140,7 @@ neighbours(
       else give(a, 'R', hookPole('E'), { up: 1.4, carry: 'lantern', far: 60 });
     },
     here: (c) => {
-      if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Papá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
+      if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Apá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
     },
     talk: oneLine(INES),
   },

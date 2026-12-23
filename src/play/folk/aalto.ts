@@ -14,7 +14,7 @@ export const AALTO: Lines = {
     wren: [
       [
         ['aalto', 'I know every mouth in this town. Who does your teeth?'],
-        ['me', 'Papa. With a thread and a door.'],
+        ['me', 'Da. With a thread and a door.'],
         ['aalto', "...Nobody's done it like that since my aunt was a girl."],
       ],
       'Go easy on the taffy.',
