@@ -17,7 +17,7 @@ await s.say('ada', r.spills ? "It'll hold. Second one always does." : "Who taugh
 
 Try them: `?try=stoveclock`, `knot`, `tug`, `longwinch`, `telephone`, `nametag`, `scales`. `&pace=1` makes the test player as slow as a person.
 `longwinch`: `&secs=60`, `&quiet=1` (nobody speaks). `tug`: `&place=below`. `telephone`: `&kind=booth|desk|wall`, `&n=0136` (what the test player dials), `&day=sat`, `&who=toby`,
-`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`, or `&shop=heron`: whatever hangs in that shop.
+`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`, or `&shop=heron`: whatever hangs in that shop, as soon as the shop has an inside (a mark `heron.a`, `heron.till` or `heron.in`).
 
 ## The stove clock: `stoveclock.ts`, for `hour-nobody-counts`
 
@@ -207,6 +207,7 @@ export class Bellows extends Bench<{ secs: number }> {
 - **Things**: `sheet` (paper, torn, ruled), `tape`, `brushed`, `boards`, `grain`, `screwHead`, `ropeAlong`, `ropeOver` (a rope that lies over itself), `Cord` (one that swings), `moth`, `Drops`, `Spring`.
 - **Hands**: `grip` (round a rope or a handle), `pinch` (finger and thumb), `poke` (one finger), `fist`.
 - **Words**: `cue(g, x, y, 'use', 'Pick up', size)` draws a prompt with the right key on it, none on a phone. Take letter sizes from `this.fs(16)`, which never gets below 13 real pixels.
+  `wrap(g, words, x, y, width, line)` breaks lines and gives back where the last one stands; with `true` at the end it only measures, so that a paper can be as long as its text. `tape(..., { pad: 14 })` leaves room beside the words.
 - Names that are taken in a game class: `out run tick help fin res fn loops px py pd` and `u fs spin twirl on near at scale rep was stick ox oy drones rnd tap ptr hold other ax ay nx ny keys woke warp tall wide high fit flip laid`.
 
 A picture of a game needs a page that is being drawn: a `Mini` paints in its own step, so a still taken with the clock stopped shows the room without it.
