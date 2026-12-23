@@ -135,6 +135,9 @@ export class SawMill extends Game {
   say: Say = { s: '', c: 7, t: 0 };
   chips: { x: number; y: number; vx: number; vy: number; c: number }[] = [];
   felled = 0;
+  /** logs without a mistake, and how many of the list have been down the river */
+  cleans = 0;
+  private kinds = 0;
   valley = new Uint8Array(W * H);
   /** the last one down the river is not a tree */
   last = false;
@@ -154,10 +157,9 @@ export class SawMill extends Game {
     const n = this.n;
     this.phase = 'roll';
     this.pt = 0;
-    this.last = n === LOGS.length;
-    const loop = n > LOGS.length ? n - LOGS.length - 1 : n,
-      round = Math.floor(n / (LOGS.length + 1));
-    this.log = this.last ? { name: 'NOT A TREE', half: BEAM } : ((round ? this.r.pick(LOGS.slice(2)) : LOGS[loop]) ?? LOGS[0]);
+    /* five logs without a splinter, and the river brings something else */
+    this.last = !this.saw && this.cleans >= 5 && n >= 8;
+    this.log = this.last ? { name: 'NOT A TREE', half: BEAM } : (LOGS[this.kinds++] ?? this.r.pick(LOGS.slice(2)));
     /* a little quicker every time, and never by much */
     this.unit = this.last ? 9 : Math.max(4.4, 9.6 - n * 0.3);
     const h = this.log.half;
@@ -189,9 +191,13 @@ export class SawMill extends Game {
     if (this.last) return (i + k) / this.strokes.length;
     return lerp(r(i), r(i + 1), k);
   }
-  /** the ticks around the beat that are good enough */
+  /** a saw that is warm goes quicker. One that has been stuck has to be talked into it again. This is the whole game: the river waits for nobody, and only a clean saw is faster than the river */
+  get tempo() {
+    return 0.8 + 0.036 * Math.min(18, this.streak);
+  }
+  /** how far from the beat is good enough */
   private get slack() {
-    return this.n < 2 ? 11 : Math.max(4, 9 - Math.max(0, this.n - 11) * 0.4);
+    return (this.n < 2 ? 11 : Math.max(5, 9 - Math.max(0, this.n - 11) * 0.3)) * this.tempo;
   }
   protected play(p: Pad) {
     this.pt++;
@@ -271,7 +277,7 @@ export class SawMill extends Game {
         if (after.k === 'nail') {
           this.i++;
           this.fx('tick', 1.4, 0.4);
-          this.c++;
+          this.c += this.tempo;
           return;
         }
       }
@@ -287,7 +293,7 @@ export class SawMill extends Game {
         return;
       }
     }
-    this.c++;
+    this.c += this.tempo;
     if (s.k !== 'nail') {
       const T = end - this.at[this.i],
         k = clamp((this.c - this.at[this.i]) / T),
@@ -324,7 +330,7 @@ export class SawMill extends Game {
   private step(side: number, off: number) {
     if (side === this.hand && this.strokes[this.i].k !== 'nail') return this.hurt(1, 'THE OTHER HAND');
     const clean = !this.bind,
-      fine = clean && Math.abs(off) <= 3.5;
+      fine = clean && Math.abs(off) <= 3.5 * this.tempo;
     this.i++;
     /* the beat stays where it is, whatever the hand does. Only a saw that has stood still starts again from here */
     if (this.bind) this.c = this.at[this.i];
@@ -384,6 +390,7 @@ export class SawMill extends Game {
     this.add(bonus + this.n * 20, CX, CY - 12, 7);
     if (this.bad === 0) {
       this.note('NOT A SPLINTER', 10);
+      this.cleans++;
       this.teeth = Math.min(12, this.teeth + 2);
     } else this.teeth = Math.min(12, this.teeth + 1);
     this.fx(this.bad ? 'log' : 'clean');
@@ -427,7 +434,7 @@ export class SawMill extends Game {
     this.paint();
   }
   private get every() {
-    return Math.max(215, 640 - this.n * 18);
+    return Math.max(190, 400 - this.n * 10);
   }
   /** the river does not wait */
   private flow() {
@@ -794,6 +801,8 @@ export class SawMill extends Game {
   // ---- somebody else at the saw
   private goal = -1;
   private err = 0;
+  /** this time it will do the wrong thing */
+  private slip = false;
   private hold = pad();
   think(k: number): Pad {
     const out = (side: number) => pad(side ? 1 : -1, 0);
@@ -809,13 +818,14 @@ export class SawMill extends Game {
     if (this.goal !== this.i) {
       this.goal = this.i;
       /* nobody is exact, some are less so. Late more often than early */
-      this.err = ((this.r() + this.r() + this.r()) / 3 - 0.42) * 2 * (22 - 17 * k) + (this.r() < 0.05 * (1 - k) ? -16 : 0);
+      this.err = ((this.r() + this.r() + this.r()) / 3 - 0.42) * 2 * (22 - 17 * k) + (this.r() < 0.07 * (1 - k) ? -18 : 0);
+      this.slip = this.r() < 0.45 * (1 - k) ** 1.6;
     }
-    const holds = s.k === 'knot' && (k > 0.3 || this.r() < 0.98) && this.c < end - 2;
+    const holds = s.k === 'knot' && !(this.slip && this.c > end - 40) && this.c < end - 2;
     /* it pulled too early and the saw did not listen: let go and pull again */
     if (this.bind > 20 && this.t % 16 < 4) return (this.hold = pad());
-    if (this.c >= end + this.err || this.bind > 14 - 8 * k) {
-      if (after?.k === 'nail') return (this.hold = k < 0.2 && this.r() < 0.05 ? out(1 - this.hand) : pad());
+    if (this.c >= end + this.err * this.tempo || this.bind > 14 - 8 * k) {
+      if (after?.k === 'nail') return (this.hold = this.slip ? out(1 - this.hand) : pad());
       if (after) return this.hand === 0 || s.k === 'nail' ? (this.hold = out(s.k === 'nail' ? 1 - this.hand : 1)) : (this.hold = out(0));
     }
     if (s.k === 'nail') return (this.hold = pad());
