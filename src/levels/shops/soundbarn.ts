@@ -459,7 +459,7 @@ export function soundbarn(w: World, l: Lot, v: When) {
       }
     lum(b, L.door, '#ffe8c4', 1.3);
     b.box(0, H - 0.108, 0.25, W - 0.2, 0.014, 0.03);
-    b.use(M.glass(), '#e8f0ee');
+    b.use(M.glass(), '#4c5654');
     for (const s of [-1, 1]) b.pic((s * W) / 4, 0.4 + (H - 0.5) / 2, 0.312, W / 2 - 0.05, H - 0.5);
     b.use(M.brass(), '#c8a050');
     b.box(-0.045, 1.1, 0.318, 0.035, 0.07, 0.014, { r: 0.004 });
@@ -700,7 +700,7 @@ export function soundbarn(w: World, l: Lot, v: When) {
     b.use(M.cloth(), '#7a2c24');
     b.box(gx, gy - 0.69, B + 0.022, 0.7, 1.37, 0.006);
     guitar(b, gx, gy - 0.2, B + 0.075);
-    b.use(M.glass(), '#f0f4f0');
+    b.use(M.glass(), '#343a3a');
     b.pic(gx, gy, B + 0.158, 0.7, 1.37);
     b.push()
       .t(gx + 0.235, gy - 0.5, B + 0.162)

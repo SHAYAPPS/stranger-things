@@ -472,8 +472,9 @@ export function heron(w: World, l: Lot, v: When) {
     b.use(M.chrome(), '#9ca09a');
     b.box(2.72, 0.88, P0 + 0.25, 4.94, 0.03, 0.52);
     b.solid(2.72, 0, P0 + 0.24, 4.94, 0.92, 0.5, { nocam: true });
-    /* the shelf of the hatch, two lamps to keep things warm */
-    b.box(1.45, 1.055, P0 - 0.02, 2.34, 0.022, 0.56);
+    /* the shelf of the hatch, cut back where the tap comes up, and two lamps to keep things warm */
+    b.box(0.57, 1.055, P0 - 0.14, 0.58, 0.022, 0.32);
+    b.box(1.74, 1.055, P0 - 0.02, 1.76, 0.022, 0.56);
     b.box(1.45, 1.8, P0 - 0.02, 2.34, 0.02, 0.2);
     for (const x of [1.15, 1.95]) {
       b.use(M.chrome(), '#a8a49a');

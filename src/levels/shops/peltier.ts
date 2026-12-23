@@ -265,7 +265,8 @@ export function peltier(w: World, l: Lot, v: When) {
             seg,
           )
           .pop();
-      const glassy = (x: number, y: number, z: number, W: number, h: number) => (b.use(M.glass(), '#ffffff'), b.pic(x, y, z, W, h));
+      /* dark glass: it shines, and leaves what is behind it alone */
+      const glassy = (x: number, y: number, z: number, W: number, h: number, c = '#34322c') => (b.use(M.glass(), c), b.pic(x, y, z, W, h));
 
       // ---------- the kinds
       /** a house on a wall, a door under the roof, two fir cones that want to go down */
@@ -1265,7 +1266,7 @@ export function peltier(w: World, l: Lot, v: When) {
         for (const x of [0.98, 2.23, 3.48]) b.box(x, 0.4, CZ + 0.355, 0.016, 0.59, 0.016);
         b.use(M.dull(), '#3c241a');
         b.box(2.23, 0.4, CZ - 0.335, 2.5, 0.58, 0.012);
-        glassy(2.23, 0.69, CZ + 0.352, 2.5, 0.58);
+        glassy(2.23, 0.69, CZ + 0.352, 2.5, 0.58, '#586058');
         b.push()
           .t(2.23, TOP - 0.003, CZ)
           .rx(-PI / 2);

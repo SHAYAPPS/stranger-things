@@ -156,6 +156,7 @@ s.side(
 
 - `nearest(s, S, points, label, f, { id })` is one prompt for many things of a kind. `overBar` helps things that stand behind stools.
 - `sitDown(s, seat)`, `telephone(s, {...}, instead)`, `blurt` (somebody says something when it is quiet), `whileIn(w, S, () => stop)` (a sound only while the player is in there), `bed(key, seconds, f)` (a loop worked out once, sample by sample).
+- `corkboard(seed, notes)` paints a board with everything people have pinned to it. `rod(b, …)` is `b.cyl` with both ends, for things that lie or hang: `b.cyl` leaves out the end that stands on the floor.
 - `photograph(w, S)` in `a/photo.ts` takes a picture of the finished room and puts it behind the shop window: that is what people see from across the street. Any shop made with `shell` can call it last.
 
 ## What it costs, and what can go wrong
