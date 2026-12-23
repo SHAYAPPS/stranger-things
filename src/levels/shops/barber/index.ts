@@ -992,13 +992,13 @@ function outside(w: World, S: Shop, X: BarberObj, v: When) {
     P.pic(b, n, 0, 0.2375, 0.0005, 0.345);
     b.pop();
   });
-  /* a braid under a glass bell */
+  /* a braid under a glass bell: a red one, so that nobody thinks of a girl from 1951 */
   b.push().t(0.35, 0.55, -0.24);
   b.use(M.wood(), '#3a2014');
   b.cyl(0, 0, 0, 0.135, 0.125, 0.03, 22);
   b.use(M.cloth(), '#e4dcc8');
   b.cyl(0, 0.03, 0, 0.1, 0.095, 0.014, 20);
-  b.use(M.cloth(), '#b8803a');
+  b.use(M.cloth(), '#8f4020');
   for (const k of [0, 1, 2])
     b.tube(
       Array.from({ length: 34 }, (_, i) => {
@@ -1009,7 +1009,7 @@ function outside(w: World, S: Shop, X: BarberObj, v: When) {
       (t) => 0.0125 * (1 - t * 0.35),
       7,
     );
-  b.use(M.cloth(), '#2f4a7a');
+  b.use(M.cloth(), '#3f6a4a');
   b.cyl(0.004, 0.33, 0, 0.02, 0.02, 0.016, 10);
   b.cyl(0.004, 0.068, 0, 0.014, 0.014, 0.014, 10);
   for (const s of [1, -1]) {

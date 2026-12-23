@@ -695,7 +695,7 @@ function chairs(w: World, b: Builder, S: Shop) {
     b.box(0, 0, 0, 0.5, 0.36, 0.07, { r: 0.028 });
     b.pop();
     b.pop();
-    const p = S.at(x, 0.012 + 0.03, z);
+    const p = S.at(x, 0.012, z);
     w.mark('reel.seat' + (i + 1), p.x, p.z, S.yaw(PI), p.y);
   }
   b.use(M.chrome(), '#c8ccca');

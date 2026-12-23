@@ -38,7 +38,7 @@ Look at one alone, with whoever works there (somebody stands in until they have 
 
 ## The same in all four
 
-- Marks: `counter` (whoever works there), `till` (the customer), `a` `b` `c` (customers looking at something), `work` (the second job), `door` (outside), `in`, `window` (outside, looking in). `seat1` and so on are at seat height, for `an.mode = 'sit'`.
+- Marks: `counter` (whoever works there), `till` (the customer), `a` `b` `c` (customers looking at something), `work` (the second job), `door` (outside), `in`, `window` (outside, looking in). `seat1` and so on lie on the floor under the chair: `sit(s, actor, 'barber.seat1')` from `src/story/kit.ts` puts somebody on it.
 - `X.shots.<name>` is `[from, look]`, good with fov 36 to 58. `X.poster` is the MISSING poster, hidden until a scene sets `X.poster.visible = true`; `X.posterAt` is where a hand puts it.
 - `X.till.ring()`, `.shut()`. All light: `s.w.setLights('<id>', false)`.
 

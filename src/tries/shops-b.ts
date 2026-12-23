@@ -6,7 +6,7 @@
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
-import { CAST, VOICE } from '../actors/cast';
+import { CAST, LOCALS, VOICE } from '../actors/cast';
 import { populate } from '../play/folk';
 import { season } from '../play/state';
 import type { Day, LifeO } from '../levels/shops/common-b';
@@ -66,7 +66,7 @@ const enter = (id: string) => async (s: Dir) => {
     populate(s, day, { only: [who] });
     if (!s.get(who)) {
       VOICE[who] ??= { n, c: '#e0cfa8', p: 0.8 };
-      s.actor(who, mark, undefined, CAST[who] || CAST[like]).busy('stand');
+      s.actor(who, mark, undefined, CAST[who] || LOCALS[who] || CAST[like] || LOCALS[like]).busy('stand');
     }
   }
   s.play(a);
