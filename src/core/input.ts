@@ -120,6 +120,8 @@ export class Input {
   runs: 'both' | 'hold' | 'tap' = 'both';
   /** still running although the key has been let go */
   runOn = false;
+  /** small knocks in the hand (`settings.buzz`) */
+  buzzes = true;
   private runT = 0;
   /** for how long the key has been down, by the game's own clock */
   private runH = 0;
@@ -402,6 +404,7 @@ export class Input {
   }
   /** a small knock in the hand, where the machine can do that */
   buzz(ms = 14, k = 0.5) {
+    if (!this.buzzes) return;
     try {
       if (this.dev === 'touch') navigator.vibrate?.(ms);
       else if (this.dev === 'pad')

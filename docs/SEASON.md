@@ -82,7 +82,7 @@ Everybody else in town has one line for each free afternoon and no more.
 
 **Tuesday, Wednesday and Thursday night the street is empty on purpose.** It only frightens somebody who has seen it full.
 
-**Running jokes.** Gerald, a plastic lawn loon, belongs on the Halvorsens' lawn (they are in Florida until May; the Dunns rent the house) and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
+**Running jokes.** Duane, a plastic lawn loon, belongs on the Halvorsens' lawn (they are in Florida until May; the Dunns rent the house) and strays: once in every episode, twice under the lake, never explained (`kind: 'loon'`). The extra lamp: once in every episode a street lamp without moths stands in the background, each time closer to the Makis' house; looking at it long
 enough is a find (`kind: 'lamp'`), and nobody in the scene mentions it. The quarter Toby owes Dez. The walkie-talkies are on channel 14, with handles: June is Needle, Dez is Statistics, Toby is Frog Nine, because he is nine, whether they like it or not.
 
 ## Episode 1, Home by Dark (Monday)

@@ -80,7 +80,8 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
   let i = 0,
     t0 = 0,
     over = false;
-  const need = ([, t, o]: [string, string, any?]) => lineTime(t, o) + (o?.after ?? 0.16) + gap,
+  const long = ([who, t, o]: [string, string, any?]) => lineTime(t, { dur: o?.dur, pace: (VOICE[who] as any)?.pace }),
+    need = (l: [string, string, any?]) => long(l) + (l[2]?.after ?? 0.16) + gap,
     c: Talk = {
       left: () => ls.slice(i + 1).reduce((n, l) => n + need(l), i < ls.length ? Math.max(0, need(ls[i]) - (t0 ? s.t - t0 : 0)) : 0),
       stop: () => (over = true),
@@ -93,9 +94,15 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
           const [who, t, o] = ls[i];
           for (let k = 0; k < 2; k++) {
             await s.until(() => !E.cine && !ui.docOpen);
-            t0 = s.t;
-            await s.say(who, t, o || {});
-            if (s.fast || s.skipping || s.t - t0 > lineTime(t, o) * 0.66) break;
+            let on = -1;
+            await s.say(who, t, {
+              ...o,
+              start: () => {
+                on = t0 = s.t;
+                o?.start?.();
+              },
+            });
+            if (s.fast || s.skipping || (on >= 0 && s.t - on > long(ls[i]) * 0.66)) break;
             /* somebody talked over it. Once more, when they have finished */
             await s.until(() => !ui.speaking);
           }
@@ -124,7 +131,7 @@ export function glide(s: Dir, d: number, f: (k: number) => void) {
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(b.x - a.x, b.z - a.z);
 import { Builder } from '../gfx/builder';
 import { parkedCar, CarKind } from '../kit/cars';
-import { CAST } from '../actors/cast';
+import { CAST, VOICE } from '../actors/cast';
 const rc = new THREE.Raycaster();
 /** the highest thing you can actually see at x,z */
 export function top(w: World, x: number, z: number) {

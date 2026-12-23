@@ -13,8 +13,8 @@ import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { C, PI, rng, V } from '../../core/util';
 export type When = 'day' | 'dusk' | 'night' | 'fest' | 'late' | 'final';
-/** signs and shop windows are lit after dark, unless the whole town has gone out */
-export const lit = (v: When) => v !== 'day' && v !== 'dusk' && v !== 'final';
+/** signs and shop windows are lit from dusk on, unless the whole town has gone out */
+export const lit = (v: When) => v !== 'day' && v !== 'final';
 export interface Lot {
   /** middle of the front, along Main Street */
   x: number;
@@ -157,6 +157,8 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
   const wall = o.wallIn || mat('plaster'),
     wc = o.wallCol || '#e8dcc4',
     p0 = out.world(0, 0, 0);
+  /* in the last night the lamps in here wait for the one in the window */
+  const sleeping: LightDef[] = [];
   const S: Shop = {
     id: o.id,
     W,
@@ -175,6 +177,7 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
       const g = w.light(0, 0, 0, col, i, r, { tag: o.id, ...q });
       g.p.copy(S.at(x, yy, zz));
       g.on = q.on ?? lit;
+      if (w.obj.asleep && q.on === undefined) sleeping.push(g);
       return g;
     },
     lock: (on) => {
@@ -208,7 +211,8 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
   /* a painted view for when the inside is switched off */
   const alt = new THREE.Group(),
     cm = card(o.id, o.card || '#e8bd7c', lit);
-  const back = lit ? glow('#ffffff', 0.9, { map: cm }) : mat(null, { map: cm, rough: 0.9, color: '#55504a', key: 'card' + o.id });
+  const dark = mat(null, { map: cm, rough: 0.9, color: '#55504a', key: 'card' + o.id }),
+    back = lit ? glow('#ffffff', 0.9, { map: cm }) : dark;
   for (const [p, q] of panes) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(q - p, 2.7 - sill), back);
     m.position.copy(S.at((p + q) / 2, (sill + 2.7) / 2, -0.35));
@@ -218,6 +222,17 @@ export function shell(w: World, l: Lot, o: ShellO, inside: (b: Builder, c: Shop)
   w.scene.add(alt);
   S.room.alt = alt;
   alt.visible = false;
+  if (w.obj.asleep) {
+    const bright = glow('#ffffff', 0.9, { map: card(o.id, o.card || '#e8bd7c', true) });
+    let was = false;
+    w.ups.push(() => {
+      const on = front.light.on;
+      if (on === was) return;
+      was = on;
+      for (const l of sleeping) l.on = on;
+      for (const m of alt.children as THREE.Mesh[]) m.material = on ? bright : dark;
+    });
+  }
   out.pop();
   /* the door: it opens for whoever walks up to it, and rings */
   const dp = S.at(dx, 0, 0);

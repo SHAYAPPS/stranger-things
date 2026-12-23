@@ -119,16 +119,17 @@ export class Help {
   private ask(moth: boolean) {
     const n = this.n++;
     this.lost = Math.min(this.lost, LOST - 20);
-    if (moth || n > 0) this.moth(n > 0);
+    /* with something close behind you nobody chats, and a dog does not at all: then the moth is the whole answer */
+    if (moth || n > 0 || this.s.stealth || !E.player.a) this.moth(n > 0);
     this.word(n);
   }
   /** the n-th thing somebody has to say about the way */
   private word(n: number) {
     const s = this.s,
+      pri = 1,
       a = E.player.a,
       c = this.chan;
     if (this.busy) return;
-    /* while something is after you nobody chats */
     if (s.stealth || !a) {
       if (!a) A.sfx('sniff', { v: 0.4 });
       return;
@@ -146,6 +147,7 @@ export class Help {
     }
     const there = who !== 'me' && (s.get(who) as any),
       radio = who !== 'me' && !(there?.pos && there.vis && there.pos.distanceTo(a.pos) < 14);
+    let said = false;
     this.busy = true;
     s.bg(
       (async () => {
@@ -157,11 +159,13 @@ export class Help {
           if (c?.dead && !w) await s.wait(0.9);
           for (const [id, t, o] of say) {
             const me = id === 'me';
-            await s.say(me ? a.id : id, t, { radio: !me && radio, whisper: me && say.length === 1, ...o });
+            await s.say(me ? a.id : id, t, { radio: !me && radio, whisper: me && say.length === 1, pri, ...o, start: () => (said = true) });
           }
           if (radio) A.sfx('radio', { v: 0.2 });
         } finally {
           this.busy = false;
+          /* the story has been talking all the while: this one is still to come */
+          if (!said) this.n = Math.min(this.n, n);
         }
       })(),
     );
@@ -176,7 +180,7 @@ export class Help {
       m = new THREE.Group(),
       g = new THREE.PlaneGeometry(0.095, 0.125);
     g.translate(0.048, 0, 0);
-    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false }),
+    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false, transparent: true }),
       a = new THREE.Mesh(g, mt),
       b = new THREE.Mesh(g, mt),
       glow = halo('#ffcf8a', 0.42, 0.4);
