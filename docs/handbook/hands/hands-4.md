@@ -11,13 +11,13 @@ await s.say('ada', r.spills ? "It'll hold. Second one always does." : "Who taugh
 - Every option may be left out. Without any you get the scene that the season asks for.
 - `onX` options are called while the game goes on. Say lines with `s.bg(s.say(...))`: nothing waits for them, except `onLetter` in `Scales`.
 - Nobody can lose. Doing it badly takes longer, and the answer says so. Let somebody remark on it when it was done well.
-- Mouse (free or locked), keys, gamepad and a thumb all work, and there is a second layout for an upright phone. You need not do anything for that.
+- Mouse (free or locked), keys, gamepad and a thumb all work. There is a second layout for an upright phone, and the phone may be turned in the middle of it. You need not do anything for that.
 - The test player finishes every one of them, in a few seconds.
 - `who` is whose hands: a name (`ray ada gil june toby dez vic wren vale marcus fern`) or a look of your own (`HandLook` in `workbench.ts`).
 
 Try them: `?try=stoveclock`, `knot`, `tug`, `longwinch`, `telephone`, `nametag`, `scales`. `&pace=1` makes the test player as slow as a person.
 `longwinch`: `&secs=60`, `&quiet=1` (nobody speaks). `tug`: `&place=below`. `telephone`: `&kind=booth|desk|wall`, `&n=0136` (what the test player dials), `&day=sat`, `&who=toby`,
-`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`.
+`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`, or `&shop=heron`: whatever hangs in that shop.
 
 ## The stove clock: `stoveclock.ts`, for `hour-nobody-counts`
 
@@ -77,7 +77,7 @@ other hands come onto the rope. When everybody is out of the water the same prom
 
 | Option | |
 |---|---|
-| `len: 600`, `secs: 175`, `hard: 1` | feet of rope, how long for somebody who does it well, 0.6 gentle to 1.4 a fight |
+| `len: 600`, `secs: 175`, `hard: 1` | feet of rope, how long for somebody who does it well, 0.6 gentle to 1.4 a fight. In story mode it is gentle unless you say otherwise |
 | `give`, `letGo`, `code` | the words on the prompts and on the tape |
 | `helpers: ['gil', 'vic', 'dez', 'toby']` | who comes, in order |
 | `voiceAt: 0.5`, `handsAt: 0.79` | how far in the voice starts, and the others come |
@@ -193,9 +193,10 @@ Flags it leaves (`flag('...')`): `tel.n` (talks per number), `tel.strangers`, `t
 export class Bellows extends Bench<{ secs: number }> {
   cls = 'dimmed';                                    // the room behind it goes dark. 'low': it stands on the bottom edge, see bleed()
   constructor() { super([1100, 620], [480, 720]); }  // the canvas on a wide screen, and on an upright phone (this.tall)
-  begin() { this.air = this.drone([{ n: 'pink', f: 500, v: 0.3 }]); }   // paint what stays the same with bake(), once
+  begin() { this.back = this.paint(); this.air = this.drone([{ n: 'pink', f: 500, v: 0.3 }]); }   // what stays the same is painted once, with bake()
   play(dt: number) { if (this.tap) this.puff(); }    // the rules
   robot(dt: number) { this.tap = this.t % 0.5 < dt; }// the test player presses what a good player would press
+  laid() { this.back = this.paint(); }               // the phone was turned: this.tall is the other way round now. Take the other layout, paint again
   draw(g: G) { put(g, this.back, 0, 0); }
 }
 ```
@@ -206,6 +207,6 @@ export class Bellows extends Bench<{ secs: number }> {
 - **Things**: `sheet` (paper, torn, ruled), `tape`, `brushed`, `boards`, `grain`, `screwHead`, `ropeAlong`, `ropeOver` (a rope that lies over itself), `Cord` (one that swings), `moth`, `Drops`, `Spring`.
 - **Hands**: `grip` (round a rope or a handle), `pinch` (finger and thumb), `poke` (one finger), `fist`.
 - **Words**: `cue(g, x, y, 'use', 'Pick up', size)` draws a prompt with the right key on it, none on a phone. Take letter sizes from `this.fs(16)`, which never gets below 13 real pixels.
-- Names that are taken in a game class: `out run tick help fin res fn loops px py pd` and `u fs spin twirl on near at scale rep was stick ox oy drones rnd tap ptr hold other ax ay nx ny keys woke warp tall`.
+- Names that are taken in a game class: `out run tick help fin res fn loops px py pd` and `u fs spin twirl on near at scale rep was stick ox oy drones rnd tap ptr hold other ax ay nx ny keys woke warp tall wide high fit flip laid`.
 
 A picture of a game needs a page that is being drawn: a `Mini` paints in its own step, so a still taken with the clock stopped shows the room without it.

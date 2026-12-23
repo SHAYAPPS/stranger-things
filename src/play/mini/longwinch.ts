@@ -1,7 +1,7 @@
 // Number 10, `on-the-rope`. Three minutes at the winch of the wrecker, by hand: wind while the rope hangs, hold when it goes hard.
 // One pull is stop, two is more rope, three is home. Halfway somebody asks him to let go, and from then on the prompt says so too.
 import { A, BELLS } from '../../core/audio';
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { clamp, damp, lerp, noise2, rng, smooth, PI, TAU } from '../../core/util';
 import type { Dir } from '../../story/director';
 import {
@@ -393,7 +393,7 @@ export class LongWinch extends Bench<WinchOut> {
   play(dt: number) {
     const L = this.L,
       o = this.o,
-      hard = o.hard ?? 1,
+      hard = o.hard ?? (settings.story ? 0.65 : 1),
       m = this.mode;
     this.mt += dt;
     if (this.asked || m === 'home') this.promptT += dt;

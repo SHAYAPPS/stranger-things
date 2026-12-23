@@ -1184,7 +1184,7 @@ export class Telephone extends Bench<TelOut> {
   private page(g: G, w: number, h: number) {
     if (!this.pages.length) return;
     const top = this.head,
-      f = Math.min(this.row(0)[3] * 0.74, this.tall ? 25 : 17);
+      f = Math.min(this.row(0)[3] * 0.74, this.fs(this.tall ? 25 : 17));
     sheet(g, 0, 0, w, h, { c: '#e9dcae', seed: 21, shadow: 16 });
     g.fillStyle = '#2c241c';
     g.textAlign = 'left';
@@ -1203,21 +1203,23 @@ export class Telephone extends Bench<TelOut> {
         x1 = x0 + cw,
         y = y0 + rh * 0.72;
       g.fillStyle = '#2c241c';
-      g.font = `600 ${f}px ${OV}`;
-      g.textAlign = 'left';
-      g.fillText(n, x0, y);
-      const a = x0 + 6 + g.measureText(n).width;
       g.font = `700 ${f * 1.02}px ${CP}`;
       g.textAlign = 'right';
       g.fillText(last4(d), x1, y);
       const b = x1 - 6 - g.measureText(last4(d)).width,
         p = this.o.pencil?.[last4(d)];
+      g.font = `600 ${f}px ${OV}`;
+      g.textAlign = 'left';
+      const nw = Math.min(g.measureText(n).width, b - 4 - x0),
+        a = x0 + 6 + nw;
+      g.fillText(n, x0, y, nw);
       g.fillStyle = 'rgba(44,36,28,.4)';
       for (let q = a; q < b; q += 6) g.fillRect(q, y - 2, 1.8, 1.8);
-      if (p) {
+      g.font = `400 ${f * 0.98}px ${PM}`;
+      const pw = p ? g.measureText(p).width + (this.tall ? 10 : 2) : 0;
+      /* pencilled in, if there is room for it */
+      if (p && pw < b - a + 14) {
         g.save();
-        g.font = `400 ${f * 0.98}px ${PM}`;
-        const pw = g.measureText(p).width + (this.tall ? 10 : 2);
         g.translate((a + b) / 2 + (this.tall ? 18 : 0), y);
         g.rotate(-0.04);
         g.fillStyle = '#e9dcae';
