@@ -65,11 +65,11 @@ async function day(d) {
     if (!a) continue;
     const seen = new Map();
     let ever = 0;
-    /* a stranger, and everybody the player could have become by now */
+    /* a stranger, and everybody the player could have become by now. A flag that is set is 1: some of them are the number of an answer */
     for (const step of [0, 1, 2, 3])
       for (const deed of [false, true]) {
         state.season.fav = spy(new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : step) }), reads.fav);
-        state.season.flags = spy(new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : deed || undefined) }), reads.flags);
+        state.season.flags = spy(new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : deed ? 1 : undefined) }), reads.flags);
         state.season.met = step ? { [id]: step } : {};
         let q = null;
         try {
@@ -102,7 +102,7 @@ async function day(d) {
   /* the last night, for somebody who has done nothing and for somebody who has done everything */
   for (const step of [0, 3]) {
     state.season.fav = new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : step) });
-    state.season.flags = new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : step ? true : undefined) });
+    state.season.flags = new Proxy({}, { get: (_, k) => (k === 'toJSON' ? undefined : step ? 1 : undefined) });
     const by = step ? 'after everything' : 'after nothing';
     try {
       const { speak, silent, last } = T().callers(),
@@ -110,7 +110,8 @@ async function day(d) {
       if (!T().empty && speak[0]?.id !== 'posy') bad.push(`the porch lights, ${by}: the first is ${speak[0]?.id}, not posy`);
       if (last.id !== 'brandt') bad.push(`the porch lights, ${by}: the last is ${last.id}, not brandt`);
       for (const c of [...speak, last]) c.lines.forEach(([who, text], i) => line(`the porch light of ${c.id}`, who, text, c.lines[i - 1]?.[1]));
-      for (const id of Object.keys(TOWN)) if (!names.includes(TOWN[id].name)) look.push(`${id} is not on the page "Left a light on"`);
+      for (const id of Object.keys(TOWN))
+        if (TOWN[id].light !== undefined && !names.includes(TOWN[id].name)) look.push(`${id} is not on the page "Left a light on"`);
       about[step ? 'speak at most' : 'speak at least'] = speak.length;
       if (speak.length + silent.length < 20 && !T().empty)
         bad.push(`the porch lights, ${by}: only ${speak.length + silent.length} lamps with somebody at them`);
