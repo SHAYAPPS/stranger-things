@@ -14,10 +14,10 @@ The clocks, papers and calendars of the season run from **Monday 20 October 1986
 | **Duane**, the plastic lawn loon of the Halvorsens | Gerald | a loon beside a Gerald belongs to a film. The joke is an old one from every playground: "Knock knock." "Who's there?" "Duane." "Duane who?" "Duane the lake, I'm dwowning." |
 | **Mr. Ostrander** teaches the fourth grade (Toby's class) | Miss Lund | there are enough Lunds |
 | **Mr. Ormsby** ran the Lyric in 1951 | the Pruitts | too near to Danny Pruett, one of the lost |
-| **Reino N.** ran the projector: in the Lyric from 1933 to 1951, then the same machine in the Vista from 1952 to 1960, with Tomás Ruiz, who has it now | Reino Aho | that one brings the mail |
-| **Mrs. Ormsby** played the organ in the Lyric | | the manager's wife |
 | **Luisa "Lou" Zanetti**, baker: "ask about *her* knee" | he | |
 | **Dwight Hale**, mayor since 1974 | H. Hale | |
+| **Reino N.** ran the projector: in the Lyric from 1933 to 1951, then the same machine in the Vista from 1952 to 1960, with Tomás Ruiz, who has it now | Reino Aho | that one brings the mail |
+| **Mrs. Ormsby** played the organ in the Lyric | | the manager's wife |
 | **Dr. Saimi Aalto**, dentist, sign "Dr. S. Aalto" | Dr. A. | |
 | **Urho Rinne**, one of the old men in front of the barber's | Eino Rinne | Eino is Mr. Koski's father, and "E. K." is a clue |
 | **Miss Elma Aalto**, teacher, one of the lost (1956) | a preacher | the dentist's aunt |
