@@ -135,6 +135,7 @@ export class Machine extends Mini<number> {
   }
   start() {
     if (!this.cart.shut) this.wait = 0.55;
+    this.o.on?.('page:' + this.works.page, 0, this);
   }
   stop() {
     this.tune?.stop(0.4);
