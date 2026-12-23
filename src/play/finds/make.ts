@@ -5,7 +5,8 @@ import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { rng, TAU } from '../../core/util';
-import { fit } from '../../kit/signs';
+import { F, fit } from '../../kit/signs';
+import type { Find } from './finds';
 export type G = CanvasRenderingContext2D;
 export type Art = (g: G, w: number, h: number) => void;
 const files = import.meta.glob<Record<string, any>>(
@@ -386,3 +387,51 @@ export function made(b: Builder, id: string, o: { lie?: boolean; n?: number[]; u
   graft(b, g);
   return true;
 }
+// ---------- a find that is a piece of paper
+export type Looks = Pick<Find, 'model' | 'art' | 'ratio' | 'h' | 'grip' | 'hear'>;
+/** draw in the units of the sheet, whatever size it is wanted in */
+export const on =
+  (W: number, H: number, f: (g: G, w: number, h: number) => void): Art =>
+  (g, w, h) => {
+    g.save();
+    g.scale(w / W, h / H);
+    f(g, W, H);
+    g.restore();
+  };
+/** a piece of paper: how big it is (metres), and what is on it */
+export const paper = (
+  key: string,
+  W: number,
+  H: number,
+  tall: number,
+  f: (g: G, w: number, h: number) => void,
+  o: { cut?: boolean; lean?: number } = {},
+): Looks => {
+  const art = on(W, H, f),
+    ratio = W / H;
+  return { art, ratio, h: tall, model: (b) => leaf(b, key, art, tall, ratio, { cut: true, ...o }) };
+};
+/** typed */
+export const type = (g: G, t: string, x: number, y: number, px: number, c = '#2a2620', al: CanvasTextAlign = 'left', wt = 400) => {
+  g.fillStyle = c;
+  g.font = `${wt} ${px}px ${F.cp}`;
+  g.textAlign = al;
+  g.textBaseline = 'alphabetic';
+  g.fillText(t, x, y);
+};
+/** printed */
+export const print = (g: G, t: string, x: number, y: number, px: number, c = '#2a2620', al: CanvasTextAlign = 'left', wt = 700, font = F.ov) => {
+  g.fillStyle = c;
+  g.font = `${wt} ${px}px ${font}`;
+  g.textAlign = al;
+  g.textBaseline = 'alphabetic';
+  g.fillText(t, x, y);
+};
+export const rule = (g: G, x0: number, y0: number, x1: number, y1: number, c = '#2a2620', w = 2) => {
+  g.strokeStyle = c;
+  g.lineWidth = w;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+};

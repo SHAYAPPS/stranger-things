@@ -191,6 +191,14 @@ export async function show(s: Dir, f: Find, first = true) {
     if (s.want === want) s.want = null;
   }
 }
+/** somebody hands something over: it is kept, and looked at. Nothing happens if they already have it */
+export async function gain(s: Dir, id: string) {
+  const f = FINDS.get(id);
+  if (!f || has(id)) return false;
+  keep(id);
+  await show(s, f);
+  return true;
+}
 /**
  * Leave a find somewhere. `at` is a mark, [x, z] (on the ground) or [x, y, z]. Returns the object, or null when the player already has it.
  * It catches the light when you are close. Picking it up never blocks the scene.

@@ -1,57 +1,11 @@
 // What the thirty-six left, as things: paper with somebody's writing on it, and twelve objects at their true size. Eight more were built for the police
 // table (src/play/mini/h3-things.ts) and are only looked up here. Who, where and when: thirtysix.ts.
 import type { Builder } from '../../gfx/builder';
-import type { Find } from './finds';
 import { mat } from '../../gfx/materials';
 import { rng, TAU } from '../../core/util';
 import { F } from '../../kit/signs';
-import { fit, label, leaf, made, ringed, ruled, scrawl, sheet, stroke, trim, type Art, type G } from './make';
+import { fit, label, made, paper, print, ringed, rule, ruled, scrawl, sheet, stroke, trim, type, type Art, type Looks } from './make';
 import { five, mallet, rattle, reed, ting, wire } from './sounds';
-export type Looks = Pick<Find, 'model' | 'art' | 'ratio' | 'h' | 'grip' | 'hear'>;
-/** draw in the units of the sheet, whatever size it is wanted in */
-const on =
-  (W: number, H: number, f: (g: G, w: number, h: number) => void): Art =>
-  (g, w, h) => {
-    g.save();
-    g.scale(w / W, h / H);
-    f(g, W, H);
-    g.restore();
-  };
-/** a piece of paper: how big it is (metres), and what is on it */
-const paper = (
-  key: string,
-  W: number,
-  H: number,
-  tall: number,
-  f: (g: G, w: number, h: number) => void,
-  o: { cut?: boolean; lean?: number } = {},
-): Looks => {
-  const art = on(W, H, f),
-    ratio = W / H;
-  return { art, ratio, h: tall, model: (b) => leaf(b, key, art, tall, ratio, { cut: true, ...o }) };
-};
-const type = (g: G, t: string, x: number, y: number, px: number, c = '#2a2620', al: CanvasTextAlign = 'left', wt = 400) => {
-  g.fillStyle = c;
-  g.font = `${wt} ${px}px ${F.cp}`;
-  g.textAlign = al;
-  g.textBaseline = 'alphabetic';
-  g.fillText(t, x, y);
-};
-const print = (g: G, t: string, x: number, y: number, px: number, c = '#2a2620', al: CanvasTextAlign = 'left', wt = 700, font = F.ov) => {
-  g.fillStyle = c;
-  g.font = `${wt} ${px}px ${font}`;
-  g.textAlign = al;
-  g.textBaseline = 'alphabetic';
-  g.fillText(t, x, y);
-};
-const rule = (g: G, x0: number, y0: number, x1: number, y1: number, c = '#2a2620', w = 2) => {
-  g.strokeStyle = c;
-  g.lineWidth = w;
-  g.beginPath();
-  g.moveTo(x0, y0);
-  g.lineTo(x1, y1);
-  g.stroke();
-};
 // ---------- metal, glass, wood
 const steel = () => mat(null, { rough: 0.34, metal: 0.8, key: 'bl steel' }),
   brass = () => mat(null, { rough: 0.38, metal: 0.8, key: 'bl brass' }),

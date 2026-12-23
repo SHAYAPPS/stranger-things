@@ -846,6 +846,7 @@ export const thirtySix: Lost[] = [
       ['windrow', 'Doorstep. He always signed off “nearly home”.'],
       ['windrow', 'Ten-four, kid. Look both ways.'],
     ],
+    tie: "Is Windrow, on the radio. (Don't tell Vic.)",
     shoe: S('western', '#6a3a20', '#34445c', 'gravel', 'motel', '#c89a5a'),
     p: 0.6,
     room: 'cb',
