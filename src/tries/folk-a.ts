@@ -1,7 +1,6 @@
 // The neighbors of writer A by themselves: walk among them, hear a whole story, see their looks, their things, their places and their porch lights.
 // Everything here takes &flags=fav.koski:2,koski.burner:in (what has happened so far), &pick=1 (which answers are given), &v=dusk (which town)
 // and &me=toby,june (who walks up, and who is with them).
-import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { LEVELS } from '../levels/index';
@@ -268,10 +267,17 @@ async function places(s: Dir) {
       for (const [i, id] of ids.entries()) {
         const a = f.get(id);
         if (a) {
-          const y = a.yaw + +(q.get('side') || 0.45),
-            d = +(q.get('d') || 3.4),
+          const d = +(q.get('d') || 3.4),
             h = a.pos.y + a.look.h * (a.an.mode === 'loco' ? 0.62 : 0.5),
-            p = V(a.pos.x + Math.sin(y) * d, a.pos.y + 1.45, a.pos.z + Math.cos(y) * d);
+            /* from the first side from which nothing is in the way */
+            free = [+(q.get('side') || 0.45), -0.45, 0.05, 0.9, -0.9, 1.4, -1.4, 2.2, -2.2].map((side) => {
+              const y = a.yaw + side,
+                v = V(Math.sin(y), 0.16, Math.cos(y)).normalize(),
+                at = V(a.pos.x, h + 0.25, a.pos.z);
+              return { r: Math.min(d, s.w.phys.ray(at, v, d + 0.3, true) - 0.15), v, at };
+            }),
+            best = free.find((f) => f.r > d * 0.9) || free.sort((f, g) => g.r - f.r)[0],
+            p = best.at.addScaledVector(best.v, best.r);
           ui.note(`${TOWN[id].name}, ${DAY}`, `${TOWN[id].days[DAY]!.do || 'stand'} at ${a.pos.x.toFixed(1)}, ${a.pos.z.toFixed(1)}`);
           s.shot({ from: p, look: V(a.pos.x, h, a.pos.z), fov: 34, dur: 9, ease: 'lin' });
         }
@@ -371,7 +377,6 @@ async function props(s: Dir) {
   const ids = list('ids', Object.keys(PROPS)).filter((i) => PROPS[i]),
     per = +(q.get('per') || 6);
   await s.level(() => field());
-  s.w.scene.add(Object.assign(new THREE.DirectionalLight('#fff4e0', 1.6), { position: V(2, 4, 3) }));
   await s.fadeIn(0.05);
   await s.cut(
     async () => {

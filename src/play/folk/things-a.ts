@@ -1005,7 +1005,7 @@ export function towel(b: Builder, at: (y: number, around: number, off?: number) 
       return y;
     };
   b.use(mat('fabric', { map: paint('fa towel', 64, 256, (g, w, h) => {
-    g.fillStyle = '#f0ece0';
+    g.fillStyle = '#bcd2da';
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#a83a34';
     for (const y of [0.04, 0.075, 0.9, 0.935]) g.fillRect(0, h * y, w, h * 0.02);
