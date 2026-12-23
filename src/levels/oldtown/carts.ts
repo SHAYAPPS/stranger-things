@@ -288,7 +288,7 @@ export function load(b: Builder, seed: number, L: number, W = 1.8) {
 /** a farm truck of the forties, stake sides, loaded. Stands on y = 0, nose to +z */
 export function truck(T: Town, x: number, z: number, yaw: number, o: { col: string; seed: number; lights?: boolean; sign?: string }) {
   const { w, b } = T,
-    y = w.phys.height(x, z) + 0.05,
+    y = w.phys.height(x, z),
     pt = mat('metal', { rough: 0.7, bump: 0.5, env: 1.1, key: 'oldpaint' }),
     gl = mat(null, { rough: 0.15, metal: 0.2, env: 1.4, key: 'oldglass' }),
     e = 0.4,
@@ -350,7 +350,7 @@ export function truck(T: Town, x: number, z: number, yaw: number, o: { col: stri
 /** a hay wagon that has been to every barn dance since 1920 */
 export function wagon(T: Town, x: number, z: number, yaw: number, seed: number) {
   const { w, b } = T,
-    y = w.phys.height(x, z) + 0.05;
+    y = w.phys.height(x, z);
   b.push().t(x, y, z).ry(yaw);
   b.use(mat('plank'), '#9a7c58');
   b.box(0, 0.78, 0, 1.9, 0.07, 3.6);

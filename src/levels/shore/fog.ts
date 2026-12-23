@@ -26,7 +26,7 @@ function prints(w: World) {
       k = s % 2 ? 1 : -1,
       px = x + Math.cos(a) * 0.075 * k,
       pz = z - Math.sin(a) * 0.075 * k,
-      y = w.phys.height(px, pz) + 0.062 + (Math.abs(px) < 3.2 ? 0.07 * (1 - Math.pow(Math.abs(px) / 3.2, 2)) : 0),
+      y = w.phys.height(px, pz) + 0.032,
       // they are drying at the top
       dry = 1 - 0.55 * smooth(4, -22, z);
     b.push()

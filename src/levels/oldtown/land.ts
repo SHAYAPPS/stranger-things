@@ -6,6 +6,7 @@ import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import { C, clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../../core/util';
 import { E } from '../../core/engine';
+import { walked } from '../shore/road';
 import { type Town, matt, paint_, sparks } from './common';
 export function ground(T: Town) {
   const { w, b, v, deep } = T,
@@ -83,6 +84,11 @@ export function ground(T: Town) {
     { m: mat('stone'), y: 0.036, crown: 0, col: T.stone },
   );
   b.cast = cast;
+  walked(w, [
+    { from: [0, -92], to: [0, 21], wd: 6.6 },
+    { from: [-9, 23], to: [9, 23], wd: 6, y: 0.034, crown: 0 },
+    { from: [0, 25.6], to: [0, 28.4], wd: 3.2, y: 0.036, crown: 0 },
+  ]);
   const con = mat('concrete'),
     cc = deep ? '#c8ccba' : '#d8d2c4';
   for (const s of [1, -1])

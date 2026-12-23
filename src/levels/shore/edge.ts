@@ -337,7 +337,7 @@ export function road(w: World, v: ShoreV) {
         // the wheels and the feet of two weeks have worn it off the middle
         wear = 0.28 * Math.exp(-Math.pow((Math.abs(x) - 1.45) / 0.5, 2)),
         k = clamp(far * (0.55 + 0.7 * a * a) - wear + (fbm(x * 0.55 + 7, z * 0.4, 4) - 0.5) * 1.5 * (0.3 + far), 0, 0.93);
-      P.push(x, w.phys.height(x, z) + 0.052 + 0.07 * (1 - a * a), z);
+      P.push(x, w.phys.height(x, z) + 0.022, z);
       N.push(0, 1, 0);
       T.push(x / 6, z / 6);
       const c = fog ? 0.82 : 1.25;

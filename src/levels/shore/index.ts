@@ -13,6 +13,7 @@ import { boats, fence, flag, gauge, hut, reeds, road, rod, slow, wrack } from '.
 import { sign } from './art';
 import { search } from './search';
 import { lakeRoad } from './fog';
+import { walked } from './road';
 import { water } from './water';
 export { shoreLife } from './life';
 /** gold: Monday at half past five. fog: the same road going on under the lake. grey: Tuesday morning, the search. night, dawn: as they say */
@@ -149,6 +150,10 @@ export function shore(v: ShoreV): World {
     { m: mat('pebbles'), y: 0.05, crown: 0, edge: 1 },
   );
   b.cast = cast;
+  walked(w, [
+    { from: [0, -84], to: [0, fog ? 74 : 40], wd: 6.4, crown: 0.07 },
+    { from: [-3, -16], to: [-26, -15], wd: 11, y: 0.05, crown: 0 },
+  ]);
   road(w, v);
   stones(w, v);
   fence(w, v);
