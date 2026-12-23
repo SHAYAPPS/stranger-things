@@ -111,6 +111,9 @@ It works with **any row** that has `pts` (where the pieces stand, in the order t
 `tall`, `lean(k)`, `wobble(i, k)`, `finish()` and `ride()` are used if it has them. `ride()` is a camera that knows the room (the loft has one): then
 `cuts` are only needed where you want something else. Without one the run looks for a view with nothing in front of it.
 
+The first picture stands half a step behind the finger, to its right, or to its left if something is in front of the lens there. Keep one of the two
+sides free of furniture, and put nobody there.
+
 **A row of your own**, for a floor, a table, a school corridor:
 
 ```ts
