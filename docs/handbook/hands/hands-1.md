@@ -290,6 +290,7 @@ A new window is one more entry in `SHOPS`: a sign, a line, whose finger, where, 
 
 - `h1-kit.ts` has what all six share: `room(wide, tall)` picks the picture for a wide screen or an upright phone (`px(n)`: never smaller than 13 px there), `Hand` makes one
   pointer out of mouse, thumb, keys and stick, `layer` keeps a drawing, `line spline blob paper tape halftone finger flesh` draw with ink, `snd` and `play` are the small sounds.
+- `haze(g, w, h, 3, (g) => ...)` draws something out of focus. Do not use `g.filter`: Safari does not know it, and what you wanted soft has hard edges there.
 - `h1-hands.ts`: `fanHand`, `pinchHand`, `palmHand` are drawn hands with sleeves (`SKIN` and `SLEEVE` by name). `len` is how long the arm is: it has to leave the picture.
 - Every panel has `hint()`, one sentence for somebody who is stuck, and `spot()`, `[x, y, radius]` on the canvas of the next right thing, or `null`. The help bar can use both. `auto()`
   does the rest at a person's pace.

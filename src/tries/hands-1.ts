@@ -137,7 +137,7 @@ async function beeps(s: Dir) {
     beeper(s, { at: [0.4, 2.6, 0.9], sound: 'smoke', after: false }),
   ];
   const r = await hush(s, list, { ears, order: q.has('all') ? 'all' : 'worse', onSilence: () => s.bark('me', 'There.') });
-  await s.say('me', `${r.cries} noises. ${r.heard > 0.6 ? 'He heard some of them.' : 'He heard nothing.'}`);
+  await s.say('me', r.heard > 0.6 ? 'Quiet. He heard some of that.' : 'Quiet. He heard nothing.');
 }
 /** &at=heron (soundbarn, hardware, peltier, reel, hobby, barber, bakery, arcade, lanes, cleaners, or anything else), &sign=Drugstore, &torn=4, &wind=2. Then it hangs on a wall as you left it, on four days, and once it has been taken down */
 async function poster(s: Dir) {
@@ -166,7 +166,7 @@ async function poster(s: Dir) {
   hangPoster(s.w, [0.68, 1.5, 0], 0, st, { day: 3 }).take();
   hangPoster(s.w, [1.15, 1.5, 0], 0, somePoster(3), { day: 1 });
   await s.cut(async () => {
-    s.bg(s.shot({ from: [0, 1.46, 2.1], look: [0, 1.46, 0], fov: 38, dur: 9999 }));
+    s.bg(s.shot({ from: [0, 1.46, 2.5], look: [0, 1.46, 0], fov: 38, dur: 9999 }));
     await s.wait(s.fast ? 0.1 : 9999);
   });
 }
