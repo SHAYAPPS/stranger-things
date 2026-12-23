@@ -36,7 +36,7 @@ The day changes more than the light. **mon** no posters, the ladder and one end 
 
 ## Where things are
 
-**From the hill to the lake** (z). Flat at 0 from z −34 to 50. Behind that the old ski hill rises to 20.4 m at the overlook. Ask `w.phys.height(x, z)` before you put anything on it.
+**From the hill to the lake** (z). Flat at 0 from z −34 to 50. Behind that the old ski hill rises to 27 m at the overlook, high enough to see the lamps of Main Street over the roofs. Ask `w.phys.height(x, z)` before you put anything on it: that is the ground as it is drawn, so nothing floats or sinks.
 
 | z | |
 |---|---|
@@ -149,9 +149,10 @@ L.ids('house');  L.where('lamp.3');  L.is('oven');  L.all('138');
 | `porch` | `porch.aho` …, also `porch0` to `porch9`: the porch lamp alone |
 | `shop` | every lot, and `garage` (also `maki.garage`, `loft`) |
 | `main` `shore` `third` | `lamp.1` to `lamp.10` from west to east; `shore.1` to `shore.10`; `third.1` to `third.3`, `police`, `station` (also `wmrw`) |
-| `place` | `church school clinic clinic.door screen` (also `pelto`, `drivein`) `dock` (`lund.dock`) `bandstand clock blinker soda watertower plow` (`windrow`), and on the last night `oven` (`bakery.oven`) `lightbar` (`gil`, `cruiser`) |
+| `place` | `church school clinic clinic.door screen` (also `pelto`, `drivein`) `dock` (`lund.dock`) `bandstand clock blinker soda watertower plow` (`windrow`), and on the last night `oven` (`bakery.oven`) `lightbar` (`gil`, `cruiser`) `muskeg` (the painted wall behind the picture house) |
 
 In `final` everything is built and dark, and moths come to each lamp a few seconds after it goes on. The whole town can be seen from `overlook` and from `pierend`.
+From the overlook the middle of the picture is the back wall of the Vista: a lemonade nobody makes any more, "Sold where the light is on", and four lamps that have been dark for thirty winters. `L.on('muskeg')` lights them one after the other. Keep it for late.
 At dusk nothing is lit yet: `L.wave('main', { gap: 0.5 })` is the moment when the lamps come on along the street. `w.obj.lamps` (Shoreline Road and Third) and `w.obj.main` are still there for scenes that switch them all.
 
 **Real street lamps have moths, always.** `X.streetLamp` brings them. For any other lamp, in any level: `honest(w, l)`, or `honest(w, l, bulb, { size, c })` with a halo, from `src/kit/glows.ts`. Far away the moths become one flickering dot.
@@ -257,6 +258,10 @@ glowsOf(w).panel(l, b, '#ffd28a', 1.6, (q) => q.pic(0, 1, 0, 1, 1.4), { off: 0.1
 frontPage(day);   frontPage(day, true);                                                                      // today's paper, whole or folded
 const g = part(w, x, y, z, yaw, (b) => {…});                                                                 // a thing with a mesh of its own, because it moves
 small(b, () => {…});                                                                                         // no shadows: for everything smaller than a bucket
+shade(b, [[x, y, z, w, h, d], …], () => {…});                                                                // what is drawn throws none, these plain boxes throw one for it and are never seen
+lath(b, x, y, z, w, h, d, 'flrt');                                                                           // a box with only the sides that can be seen: front, back (k), left, right, top, bottom
+plate(b, '482 KTR', half);                                                                                   // a rear plate, from the middle of the bumper: `half` is how far behind the axis it hangs
+T.cl.flag(point, yaw, length, height, cut);  T.cl.add([a, b, c, d], cut, { free, sag });                     // cloth that moves in the wind, inside the town (`Cloths` in kit/street.ts elsewhere)
 ```
 
 **To add a window**: write a painter in `displays.ts` (floor y 0, glass z 0, back wall −z; `s.W s.H s.D` is the room), name it in `SHOWS`, use the name as `show`.
@@ -266,9 +271,10 @@ small(b, () => {…});                                                          
 
 Budget from any point of the town with nobody in it: 350 draw calls, 400,000 triangles at high, open in under two seconds.
 
-- **The town does**: everything small and painted is one material (`wpaint`), all lettering lies on shared sheets, all glass, lamps, halos, pools and moths are six meshes, street furniture throws no shadow, the hill is thinned where nobody can see it.
+- **The town does**: everything small and painted is one material (`wpaint`), all lettering lies on shared sheets, all glass, lamps, halos, pools and moths are six meshes, a shadow comes from buildings, trees, poles, porches and benches themselves, and for meters, crates, fences, docks and cars from a few plain boxes nobody sees (`shade`), the hill is thinned where nobody can see it.
 - **The town asks of `core/world.ts` and `gfx/builder.ts`**: one merged mesh for each map square that throws the shadows, whatever its materials (today each material throws its own); roughness as a number per vertex, so that painted things with different shine can share a material;
   a sun shadow that reaches further than 26 m by day, or fades out softly there.
+- The hidden boxes are a material called `ghost`. Whoever merges what throws shadows can take their geometry and leave the material out: it writes no color and no depth, and is only there for the shadow pass.
 - **The town asks of `flora.ts` and `cars.ts`**: `fl.maple(...)`, `parkedCar(...)` stay as they are, trees and parked cars become instances. A plate on the rear only, white on blue, MICHIGAN.
 - **Nobody** gives a small thing a material, a `glow()` or a texture of its own.
 
@@ -281,5 +287,6 @@ Budget from any point of the town with nobody in it: 350 draw calls, 400,000 tri
 - `w.mark()` without a y takes the top of whatever is there, roofs included. Pass y under cover.
 - `w.light`, `w.hide`, `b.solid`, `b.world` and every kit function that takes `b` first follow the builder's current position. Call the ones that take `w` first,
   and `w.mark` and `w.phys.box`, with map coordinates and outside any `push`.
+- A `cut` can land on any sheet. Whoever builds a mesh of his own from several of them needs one for each `cut.page`.
 - `b.merged()` empties the builder. Take what you need from `b.gs` before.
 - `env.interior` is set for a whole level. `town` does not set it, so the arcade uses the outdoor camera.

@@ -351,7 +351,7 @@ function coach(T: Town) {
           g.fillStyle = '#2f5a4c';
           g.fillRect(0, 0, a, q);
           g.fillStyle = '#f0e6c8';
-          fit(g, 'Marrow Transit · the whole of it', a / 2, q / 2 + 2, a * 0.92, 32, F.cap);
+          fit(g, 'Marrow Transit (all of it)', a / 2, q / 2 + 2, a * 0.92, 32, F.cap);
         });
       stick(b, roll, 0, 2.36, f + 0.012, 1.5, 0.26);
       for (const s of [1, -1]) {

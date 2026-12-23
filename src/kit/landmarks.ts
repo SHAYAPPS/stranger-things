@@ -1,6 +1,7 @@
 // The big things you find your way by, and one small one: a church without a bell, a water tower with an opinion, a school, a police station,
 // a war memorial with tenants, the old barge dock, the county's plow, a telescope on a post. And Duane.
 // Everything stands on the ground at (x, z) and faces +z before it is turned.
+import { timber } from './shade';
 import * as THREE from 'three';
 import type { Builder } from '../gfx/builder';
 import type { World, LightDef } from '../core/world';
@@ -12,7 +13,6 @@ import { clockFace, price, small } from './street';
 import { lerp, PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 const stone = () => mat('stone');
 const dark = () => mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' });
 type P2 = [number, number][];
@@ -210,7 +210,7 @@ export function church(w: World, x: number, z: number, yaw: number, o: { lit?: b
   b.box(0, 11.5, 0.2, 4.7, 0.22, 4.7);
   for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * 1.75, 11.7, 0.2 + q * 1.75, 0.34, 2.9, 0.34);
   /* the beam it should hang from, with the marks of the rope */
-  b.use(wood(), '#7a6248').box(0, 13.9, 0.2, 3.4, 0.24, 0.24);
+  b.use(timber(), '#7a6248').box(0, 13.9, 0.2, 3.4, 0.24, 0.24);
   b.use(iron(), '#4a4038').bar(0, 13.9, 0.2, 0, 13.45, 0.2, 0.03, 5);
   b.use(paint(), '#e0dac8');
   b.box(0, 14.6, 0.2, 4.7, 0.24, 4.7);
@@ -496,7 +496,7 @@ export function police(w: World, x: number, z: number, yaw: number, o: { lit?: b
   }
   small(b, () => {
     /* the box where things wait for their owners: four gloves, all left */
-    b.use(wood(), '#8a6a48').box(2.2, 0.18, 0.55, 0.7, 0.34, 0.4);
+    b.use(timber(), '#8a6a48').box(2.2, 0.18, 0.55, 0.7, 0.34, 0.4);
     price(b, 'Lost?|Look.', 2.2, 0.38, 0.755, 0.34, 0.2);
     b.use(paint());
     for (let i = 0; i < 4; i++) b.col(['#a8342c', '#4a6a8a', '#3f6a44', '#c8a028'][i]).box(2.0 + i * 0.13, 0.5, 0.55, 0.09, 0.05, 0.16, { r: 0.02 });
@@ -569,7 +569,7 @@ export function oreDock(w: World, x: number, z: number, yaw: number, L = 124) {
   b.cast = false;
   b.chunk = 0;
   b.push().t(x, -3, z).ry(yaw);
-  b.use(mat('plank'), '#4a443e');
+  b.use(timber(), '#443e38');
   const n = Math.round(L / 6);
   for (let i = 0; i <= n; i++) {
     const X = -L / 2 + (i * L) / n;
@@ -792,7 +792,7 @@ export function driveScreen(w: World, x: number, z: number, yaw: number) {
     H = 8.6,
     y0 = 3.6;
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#6a5a48');
+  b.use(timber(), '#6a5a48');
   for (let i = 0; i < 6; i++) {
     const q = -W / 2 + 0.4 + (i * (W - 0.8)) / 5;
     b.cyl(q, -0.5, -0.5, 0.2, 0.15, y0 + H + 0.6, 7, { solid: true });

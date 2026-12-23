@@ -1,5 +1,6 @@
 // Shoreline Road: ten houses, ten families. You can tell who lives where from the yard.
 // Behind them the gardens and the alley, where `three-gardens` is played: fences, gaps, hiding places and marks stay where they are.
+import { timber } from '../../kit/shade';
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
@@ -28,7 +29,6 @@ const COLS: [wall: string, trim: string][] = [
 const PORCH = [1, 0, 1, 1, 1, 1, 0, 1, 1, 1];
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 export function homes(T: Town) {
   const { w, b, sun, fin, v } = T,
     con = mat('concrete'),
@@ -138,7 +138,7 @@ const drive = (T: Town, L: Lot, kind?: CarKind, col = '#8a7a4a', number = '', ou
 const rocker = (T: Town, x: number, y: number, z: number, yaw: number, col: string) => {
   const { b } = T;
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), col);
+  b.use(timber(), col);
   b.box(0, 0.4, 0, 0.5, 0.04, 0.46);
   for (const s of [1, -1]) {
     b.box(s * 0.23, 0.06, 0.18, 0.04, 0.62, 0.04);
@@ -199,7 +199,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
         b.pop();
       }
     }
-    b.use(wood(), '#4a3a2c').box(0, 0.1, 0, 2.7, 2.1, 3.3);
+    b.use(mat('plank'), '#4a3a2c').box(0, 0.1, 0, 2.7, 2.1, 3.3);
     b.use(mat('shingle'), '#4a4a42');
     for (const q of [1, -1]) {
       b.push()
@@ -208,12 +208,12 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
       b.box(0, 0, 0, 2.35, 0.09, 4.5);
       b.pop();
     }
-    b.use(wood(), '#8a6a48');
+    b.use(mat('plank'), '#8a6a48');
     b.prism([[-1.55, 2.12], [1.55, 2.12], [0, 3.2]], -1.8, 1.8); // prettier-ignore
-    b.box(0, 0.1, 1.86, 0.85, 1.75, 0.07);
+    b.box(0, 0.1, 1.86, 0.85, 1.75, 0.07, { rot: true });
     b.use(iron(), '#55585a').cyl(0.7, 2.6, -0.9, 0.11, 0.11, 1.5, 8);
     b.cyl(0.7, 4.1, -0.9, 0.2, 0.04, 0.12, 8);
-    b.use(wood(), '#a88a5c').cyl(0.95, 0, 2.2, 0.17, 0.2, 0.3, 9);
+    b.use(timber(), '#a88a5c').cyl(0.95, 0, 2.2, 0.17, 0.2, 0.3, 9);
     b.solid(0, 0, 0, 3.4, 3, 4);
     w.obj.sauna = b.world(0.7, 4.3, -0.9);
     {
@@ -272,13 +272,13 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
   (T, L) => {
     const { b } = T;
     b.push().t(-6.4, 0, 6.3).ry(0.25);
-    b.use(wood(), '#a88a62');
+    b.use(timber(), '#a88a62');
     b.push().t(0, 0.17, 0).rx(0.2);
     b.box(0, 0, 0, 0.8, 0.035, 1.5);
     b.pop();
     b.use(mat('brick')).box(0, 0, 0.62, 0.5, 0.26, 0.2);
     b.pop();
-    b.use(wood(), '#c8a468');
+    b.use(timber(), '#c8a468');
     b.bar(L.dx + 1.9, 0.58, 5.6, L.dx + 2.2, 1.9, 4.12, 0.018, 5);
     small(b, () => {
       /* wading boots, small ones, side by side on the top step, since Monday week */
@@ -379,20 +379,20 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
   /* Mr. Koski: shovels in a row, by size, in October. Beds put to sleep under burlap */
   (T, L) => {
     const { b } = T;
-    b.use(wood(), '#b89468');
+    b.use(timber(), '#b89468');
     [0, 1, 2, 3].forEach((i) => {
       const x = L.W / 2 + 0.5 + i * 0.42,
         k = 1 - i * 0.16;
-      b.use(wood(), '#b89468').bar(x, 0.3 * k, 3.3, x, 1.45 * k, 3.95, 0.018, 5);
+      b.use(timber(), '#b89468').bar(x, 0.3 * k, 3.3, x, 1.45 * k, 3.95, 0.018, 5);
       b.use(iron(), ['#5a6a72', '#7a3a2c', '#4a5a4a', '#c8a028'][i]);
       b.push().t(x, 0, 3.24).rx(0.35);
       b.box(0, 0, 0, 0.42 * k, 0.42 * k, 0.03, { r: 0.01 });
       b.pop();
     });
-    b.use(wood(), '#6a5a48').box(L.W / 2 + 1.1, 1.0, 4.0, 2.0, 0.07, 0.05);
+    b.use(timber(), '#6a5a48').box(L.W / 2 + 1.1, 1.0, 4.0, 2.0, 0.07, 0.05);
     for (let i = 0; i < 3; i++) {
       const z = -1.6 + i * 1.7;
-      b.use(wood(), '#7a6448');
+      b.use(timber(), '#7a6448');
       for (const s of [1, -1]) b.box(-8, 0, z + s * 0.55, 3.0, 0.24, 0.05);
       for (const s of [1, -1]) b.box(-8 + s * 1.5, 0, z, 0.05, 0.24, 1.1);
       b.use(mat('fabric'), '#b8a47c').box(-8, 0.1, z, 2.9, 0.16, 1.0, { r: 0.05 });
@@ -412,7 +412,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     out.push(pathLamp(T, L.dx + 2.2, 33.35 - L.z, 0.85));
     /* the birdhouse */
     b.push().t(s * 6.9, 0, 7.2);
-    b.use(wood(), '#8a7458').cyl(0, 0, 0, 0.045, 0.04, 1.7, 6);
+    b.use(timber(), '#8a7458').cyl(0, 0, 0, 0.045, 0.04, 1.7, 6);
     b.use(paint(), '#e8e0cc').box(0, 1.7, 0, 0.32, 0.3, 0.3);
     b.col('#8c2f24').prism([[-0.24, 1.98], [0.24, 1.98], [0, 2.2]], -0.2, 0.2); // prettier-ignore
     const l = T.w.light(0, 1.85, 0.2, '#ffc478', 3, 2, { tag: 'win', noPool: true });
@@ -423,7 +423,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.pop();
     drive(T, L, 'sedan', '#4a4a40', '855 AMP');
     /* the pole for the buck, bare, because he has not gone since */
-    b.use(wood(), '#7a6a54');
+    b.use(timber(), '#7a6a54');
     for (const k of [1, -1]) {
       b.bar(-8.4 + k * 1.3, 0, -2.6, -8.4 + k * 0.95, 2.9, -2.6, 0.06, 6);
     }
@@ -489,7 +489,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     });
     drive(T, L, 'van', '#d8d4c4', '490 YLW');
     b.pop();
-    b.use(wood(), '#a8885c');
+    b.use(timber(), '#a8885c');
     b.push().t(L.x + L.W / 2 + 2.3, 2.12, L.z + 0.5);
     for (const s of [1, -1]) b.box(s * 0.2, 0, 0, 0.05, 0.06, 3.4);
     for (let i = 0; i < 9; i++) b.box(0, 0.01, -1.5 + i * 0.37, 0.4, 0.035, 0.035);
@@ -504,7 +504,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.col('#d8b04a').sphere(-6.9, 7.24, 6.0, 0.08, 0.08, 0.08, 8, 6);
     w.obj.haleflag = b.world(-6.9, 7.05, 6.0);
     b.push().t(6.4, 0, 7.0).ry(0.2);
-    b.use(wood(), '#8a7a60');
+    b.use(timber(), '#8a7a60');
     for (const s of [1, -1]) b.box(s * 0.62, 0, 0, 0.05, 0.95, 0.05);
     const c = cut('hale82', 300, 170, (g, a, h) => {
       g.fillStyle = '#23405e';
@@ -626,7 +626,7 @@ function yards(T: Town) {
       b.use(iron(), '#888');
       b.bar(sx + q, 2.2, sz, sx + q, 0.5, sz + 0.12, 0.007, 4);
       b.bar(sx + q + 0.42, 2.2, sz, sx + q + 0.42, 0.5, sz + 0.12, 0.007, 4);
-      b.use(wood(), '#8a6a48');
+      b.use(timber(), '#8a6a48');
       b.box(sx + q + 0.21, 0.47, sz + 0.12, 0.48, 0.03, 0.18);
     }
   }

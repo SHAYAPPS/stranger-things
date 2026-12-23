@@ -10,6 +10,8 @@ export const small = (b: Builder, f: () => void) => {
   f();
   b.cast = c;
 };
+/** Timber out of doors: grain and no joints, one surface for the whole town. `mat('plank')` is a floor, eight boards wide: on a post its joints look like bamboo */
+export const timber = () => mat('wood', { rough: 1.25, color: '#d8cfc2', key: 'timber' });
 let ghost: Material | null = null;
 /**
  * Draw f without shadows, and let these boxes throw one instead. Nobody sees them; they lie inside the thing: [x, y of the bottom, z, width, height, depth]
@@ -42,19 +44,23 @@ export function shade(b: Builder, boxes: number[][], f?: () => void) {
 }
 /**
  * A box of which only some sides are ever seen, two triangles for each: 'f'ront, bac'k', 'l'eft (+x), 'r'ight, 't'op, 'b'ottom.
- * For what there are hundreds of: window frames, fence boards, planks
+ * For what there are hundreds of: window frames, fence boards, planks. The grain of `timber` runs along the longer side
  */
 export function lath(b: Builder, x: number, y: number, z: number, w: number, h: number, d: number, sides = 'flrt') {
   const r = x - w / 2,
     l = x + w / 2,
     f = z + d / 2,
     k = z - d / 2,
-    t = y + h;
+    t = y + h,
+    /* the first side of a quad is the way the grain goes */
+    grain = b.g.mat === timber(),
+    q = (turn: boolean, p: number[][]) => (grain && turn ? b.quad(p[1], p[2], p[3], p[0]) : b.quad(p[0], p[1], p[2], p[3]));
+  // prettier-ignore
   for (const s of sides)
-    if (s === 'f') b.quad([r, y, f], [l, y, f], [l, t, f], [r, t, f]);
-    else if (s === 'k') b.quad([l, y, k], [r, y, k], [r, t, k], [l, t, k]);
-    else if (s === 'l') b.quad([l, y, f], [l, y, k], [l, t, k], [l, t, f]);
-    else if (s === 'r') b.quad([r, y, k], [r, y, f], [r, t, f], [r, t, k]);
-    else if (s === 't') b.quad([r, t, f], [l, t, f], [l, t, k], [r, t, k]);
-    else b.quad([r, y, k], [l, y, k], [l, y, f], [r, y, f]);
+    if (s === 'f') q(h > w, [[r, y, f], [l, y, f], [l, t, f], [r, t, f]]);
+    else if (s === 'k') q(h > w, [[l, y, k], [r, y, k], [r, t, k], [l, t, k]]);
+    else if (s === 'l') q(h > d, [[l, y, f], [l, y, k], [l, t, k], [l, t, f]]);
+    else if (s === 'r') q(h > d, [[r, y, k], [r, y, f], [r, t, f], [r, t, k]]);
+    else if (s === 't') q(d > w, [[r, t, f], [l, t, f], [l, t, k], [r, t, k]]);
+    else q(d > w, [[r, y, k], [l, y, k], [l, y, f], [r, y, f]]);
 }

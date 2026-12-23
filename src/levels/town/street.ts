@@ -1,4 +1,5 @@
 // Main Street from curb to roof: lamps, meters, poles full of paper, what stands in front of the shops, the banner, the cars, and the alley behind.
+import { timber } from '../../kit/shade';
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
@@ -39,7 +40,6 @@ import type { LightDef } from '../../core/world';
 import { damp, lerp, PI, rng, V } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 export function street(T: Town) {
   const { w, L, v, day } = T;
   const fronts = mainStreet(w, v, day);
@@ -132,7 +132,7 @@ function curb(T: Town): [number, number, number][] {
   /* the only traffic light. It has been blinking since the mill closed */
   const f = blinker(w, 80.6, 5.0, -12, v !== 'final');
   L.add('blinker', 'place', [f], V(80.6, 5.2, -12));
-  b.use(wood(), '#6a5a4a');
+  b.use(timber(), '#6a5a4a');
   for (const z of [-20.9, -3.1]) b.cyl(80.6, 0, z, 0.13, 0.1, 6.6, 8, { solid: { nocam: true } });
   small(b, () => {
     b.use(mat(null, { rough: 0.8, key: 'wire' }), '#0c0d0e');
@@ -170,7 +170,7 @@ const name = (t: string) =>
     g.fillStyle = '#1d5a40';
     g.fillRect(0, 0, a, h);
     g.fillStyle = '#eef3ea';
-    fit(g, t + ' St', a / 2, h / 2 + 2, a * 0.9, 32, F.ov, 800);
+    fit(g, t + (t === 'Shoreline' ? ' Rd' : ' St'), a / 2, h / 2 + 2, a * 0.9, 32, F.ov, 800);
   });
 /** what the electric company hangs on a wall */
 function wattmeter(T: Town, x: number, z: number, yaw: number, n: number) {
@@ -280,7 +280,7 @@ function shopside(T: Town) {
   b.push()
     .t(22, y, S - 0.55)
     .ry(PI);
-  b.use(wood(), '#a88a5c');
+  b.use(timber(), '#a88a5c');
   b.box(0, 0.43, 0, 0.4, 0.035, 0.38);
   for (const s of [1, -1]) {
     b.box(s * 0.17, 0, 0.16, 0.035, 0.44, 0.035);
@@ -288,7 +288,7 @@ function shopside(T: Town) {
   }
   for (const q of [0.62, 0.8]) b.box(0, q, -0.17, 0.36, 0.06, 0.02);
   b.pop();
-  b.use(wood(), '#b8946a').box(14, y, S - 0.55, 0.62, 0.42, 0.4);
+  b.use(timber(), '#b8946a').box(14, y, S - 0.55, 0.62, 0.42, 0.4);
   small(b, () => {
     b.push()
       .t(14, y, S - 0.754)
@@ -410,7 +410,7 @@ export function flags(T: Town) {
   cl.flag(V(63.64, 7.0, -19.7), PI / 2 - 0.3, 1.35, 0.86, townFlag());
   if (w.obj.schoolflag) cl.flag(w.obj.schoolflag, PI / 2 - 0.2, 1.9, 1.0, oldGlory());
   if (w.obj.haleflag) cl.flag(w.obj.haleflag, PI / 2 - 0.4, 1.4, 0.74, oldGlory());
-  b.use(wood(), '#c8b48c').bar(48.6, 2.95, S - 0.02, 48.6, 3.75, S - 1.3, 0.02, 5);
+  b.use(timber(), '#c8b48c').bar(48.6, 2.95, S - 0.02, 48.6, 3.75, S - 1.3, 0.02, 5);
   cl.flag(V(48.6, 3.72, S - 1.25), PI / 2 - 0.5, 1.25, 0.66, oldGlory());
 }
 const S = -3.8,
@@ -650,7 +650,7 @@ function alley(T: Town, fronts: Front[]) {
   w.hide(-55.8, 6.2, PI / 2, true);
   /* The bottle bank: three cages, one for each color, and a bell for Lou. Ten cents each */
   b.push().t(24.4, 0, 5.62);
-  b.use(wood(), '#7a6448');
+  b.use(timber(), '#7a6448');
   for (let i = 0; i <= 3; i++) for (const z of [0, 0.7]) b.box(-1.35 + i * 0.9, 0, z, 0.06, z ? 0.95 : 1.25, 0.06);
   for (const y of [0.05, 0.45, 0.88]) {
     b.box(0, y, 0.7, 2.76, 0.05, 0.03);
@@ -664,7 +664,7 @@ function alley(T: Town, fronts: Front[]) {
     b.pop();
   }
   small(b, () => {
-    b.use(wood(), '#efe6cc').box(0, 1.28, 0, 2.3, 0.5, 0.03);
+    b.use(timber(), '#efe6cc').box(0, 1.28, 0, 2.3, 0.5, 0.03);
     stick(b, cut('bottlebank', 460, 100, (g, a, h) => {
       g.fillStyle = '#efe6cc';
       g.fillRect(0, 0, a, h);

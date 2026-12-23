@@ -13,8 +13,8 @@ const UP = VIEW.y + 0.16;
 /** high and low, in front and behind. Every one can be reached on foot by a child of ten */
 export const SPOTS: Spot[] = [
   /*  1 */ [-3.1, UP, -89.7, 0.6, 'the overlook, in the corner of the deck behind the carved bench'],
-  /*  2 */ [44.4, 12.98, -67.2, 0.4, 'right under the water tower'],
-  /*  3 */ [62.2, 10.62, -70.2, 2.6, "behind the county's heap of sand"],
+  /*  2 */ [44.4, null, -67.2, 0.4, 'right under the water tower'],
+  /*  3 */ [62.2, null, -70.2, 2.6, "behind the county's heap of sand"],
   /*  4 */ [-12.4, null, -38.6, 1.2, 'beside the hut of the rope tow'],
   /*  5 */ [23.4, null, -22.2, 0.5, 'at the foot of the path, by the arch'],
   /*  6 */ [-77.9, null, -23.6, 1.0, 'beside the church steps'],

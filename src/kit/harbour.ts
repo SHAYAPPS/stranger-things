@@ -1,5 +1,6 @@
 // By the water: a fishing tug, a plywood cruiser that has never been wet, ice shanties on trailers, nets, a table for fish, a bandstand.
 // Everything stands at (x, y, z) and faces +z before it is turned: bows and front doors point that way.
+import { timber } from './shade';
 import * as THREE from 'three';
 import type { Builder } from '../gfx/builder';
 import type { World, LightDef } from '../core/world';
@@ -10,7 +11,6 @@ import { price, small } from './street';
 import { clamp, lerp, PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 const hullMat = () => mat('board', { side: THREE.DoubleSide, rough: 0.7, key: 'hull' });
 const dark = () => mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' });
 
@@ -43,7 +43,7 @@ export function hull(b: Builder, L: number, W: number, H: number, col: string, o
     const p = at(0, v, 1);
     return [p[0] * (u * 2 - 1), p[1], p[2]];
   });
-  b.use(wood(), '#a89878');
+  b.use(mat('plank'), '#a89878');
   b.surf(2, 14, (u, v) => {
     const p = at(v * 0.97, 1, 1);
     return [p[0] * 0.97 * (u * 2 - 1), p[1] - 0.16, p[2]];
@@ -80,7 +80,7 @@ export function tug(w: World, x: number, y: number, z: number, yaw: number, o: {
   b.pic(0, 4.08, 1.856, 1.3, 0.6);
   b.use(iron(), '#3a3f3e').cyl(0, 3.4, -1.2, 0.24, 0.2, 1.7, 10);
   b.col('#a8402c').cyl(0, 4.6, -1.2, 0.225, 0.215, 0.3, 10, { cap: false });
-  b.use(wood(), '#c8b48c').cyl(0, 3.4, -3.2, 0.055, 0.035, 3.1, 7);
+  b.use(timber(), '#c8b48c').cyl(0, 3.4, -3.2, 0.055, 0.035, 3.1, 7);
   b.use(mat(null, { rough: 0.8, key: 'wire' }), '#1c1712');
   b.bar(0, 6.4, -3.2, 0, 4.7, 1.8, 0.01, 3);
   b.bar(0, 6.4, -3.2, 0, 2.5, 4.7, 0.01, 3);
@@ -150,7 +150,7 @@ export function cruiser(w: World, x: number, y: number, z: number, yaw: number, 
   b.push().t(0, 0.6, 0);
   hull(b, 5.6, 2.1, 1.15, o.col || '#6a9a9a', { rise: 0.3, bottom: '#c8c0a8' });
   b.use(hullMat(), '#ddd6c0').box(0, 1.05, 0.7, 1.55, 0.7, 1.9, { r: 0.05 });
-  b.use(wood(), '#7a4a2a').box(0, 1.74, 0.6, 1.7, 0.07, 2.3);
+  b.use(timber(), '#7a4a2a').box(0, 1.74, 0.6, 1.7, 0.07, 2.3);
   b.use(dark(), '#141c20');
   for (const s of [1, -1]) {
     b.push()
@@ -180,7 +180,7 @@ export function cruiser(w: World, x: number, y: number, z: number, yaw: number, 
 export function shanty(w: World, x: number, z: number, yaw: number, col: string, name: string, y = w.phys.height(x, z)) {
   const b = w.b;
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#5a4a3a');
+  b.use(timber(), '#5a4a3a');
   for (const s of [1, -1]) {
     b.box(s * 0.62, 0.02, 0, 0.09, 0.14, 2.4);
     b.box(s * 0.62, 0.0, 0.7, 0.3, 0.04, 0.3);
@@ -194,7 +194,7 @@ export function shanty(w: World, x: number, z: number, yaw: number, col: string,
   b.box(0, 0, 0, 1.75, 0.05, 2.15);
   b.pop();
   b.use(paint(), '#e8e0cc').box(0, 0.24, 0.955, 0.72, 1.5, 0.03);
-  b.use(wood(), '#7a6248').box(0, 0.26, 0.975, 0.64, 1.42, 0.02);
+  b.use(timber(), '#7a6248').box(0, 0.26, 0.975, 0.64, 1.42, 0.02, { rot: true });
   b.use(iron(), '#4a4e4c').cyl(0.45, 2.1, -0.5, 0.06, 0.06, 0.8, 7);
   b.cyl(0.45, 2.9, -0.5, 0.11, 0.02, 0.09, 7);
   const c = cut('hut' + name, 230, 60, (g, a, h) => {
@@ -215,7 +215,7 @@ export function shanty(w: World, x: number, z: number, yaw: number, col: string,
 /** cedar poles with a gill net over them, and the corks */
 export function nets(b: Builder, x: number, y: number, z: number, yaw: number, L = 5) {
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#8a7a62');
+  b.use(timber(), '#8a7a62');
   for (let i = 0; i <= 2; i++) {
     const X = -L / 2 + (i * L) / 2;
     b.cyl(X, -0.3, 0, 0.055, 0.045, 2.0, 6, { solid: { nocam: true } });
@@ -249,7 +249,7 @@ export function nets(b: Builder, x: number, y: number, z: number, yaw: number, L
 export function fishTable(w: World, x: number, y: number, z: number, yaw: number) {
   const b = w.b;
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#7a6a54');
+  b.use(timber(), '#7a6a54');
   for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * 0.85, 0, q * 0.3, 0.09, 0.84, 0.09);
   b.use(iron(), '#a8b0ae').box(0, 0.84, 0, 1.95, 0.05, 0.8, { r: 0.01 });
   b.box(0, 0.89, -0.39, 1.95, 0.16, 0.03);
@@ -273,7 +273,7 @@ export function fishTable(w: World, x: number, y: number, z: number, yaw: number
   b.pop();
   b.use(iron(), '#c9cfcc').cyl(0.62, 1.04, 0.0, 0.2, 0.2, 0.02, 12);
   small(b, () => price(b, 'Whitefish 1.10|Smoked 2.40|Advice free|(it is not)', -0.1, 1.32, -0.36, 0.52, 0.44));
-  b.use(wood(), '#7a6a54').box(-0.1, 0.86, -0.4, 0.05, 0.5, 0.03);
+  b.use(timber(), '#7a6a54').box(-0.1, 0.86, -0.4, 0.05, 0.5, 0.03);
   b.solid(0, 0, 0, 2, 1, 0.8, { nocam: true });
   const p = b.world(0, 0, 1.1);
   b.pop();
@@ -294,7 +294,7 @@ export function bandstand(w: World, x: number, y: number, z: number, yaw: number
   b.use(mat('stone'), '#b8b0a0');
   b.push().ry(PI / 8);
   b.cyl(0, -0.6, 0, R + 0.1, R + 0.05, fl + 0.5, 8);
-  b.use(wood(), '#a08a68').cyl(0, fl - 0.1, 0, R + 0.22, R + 0.22, 0.1, 8);
+  b.use(mat('plank'), '#a08a68').cyl(0, fl - 0.1, 0, R + 0.22, R + 0.22, 0.1, 8);
   b.pop();
   w.phys.cyl(b.world(0, 0, 0).x, b.world(0, 0, 0).z, R - 0.1, y - 1, y + fl);
   const white = '#e8e2d0';
@@ -345,7 +345,7 @@ export function bandstand(w: World, x: number, y: number, z: number, yaw: number
   b.pop();
   b.pop();
   /* steps at the front */
-  b.use(wood(), '#8a7658');
+  b.use(timber(), '#8a7658');
   const f = R * Math.cos(PI / 8);
   for (let i = 0; i < 3; i++) b.box(0, 0, f + 0.2 + i * 0.32, 2.1, fl - 0.06 - (i + 0.5) * 0.18, 0.34);
   {
@@ -379,10 +379,10 @@ export function bandstand(w: World, x: number, y: number, z: number, yaw: number
 export function oldPosts(b: Builder, a: [x: number, y: number, z: number, h: number][]) {
   const r = rng(71);
   for (const [x, y, z, h] of a) {
-    b.use(wood(), r.pick(['#8a7e6c', '#7a7060', '#968a74']));
+    b.use(timber(), r.pick(['#8a7e6c', '#7a7060', '#968a74']));
     b.push().t(x, y, z).rx(r.r(-0.07, 0.07)).rz(r.r(-0.07, 0.07));
     b.cyl(0, -0.6, 0, 0.13, 0.11, h + 0.6, 7);
-    b.use(wood(), '#3a3a30').cyl(0, h * 0.34, 0, 0.135, 0.128, h * 0.3, 7, { cap: false });
+    b.use(timber(), '#3a3a30').cyl(0, h * 0.34, 0, 0.135, 0.128, h * 0.3, 7, { cap: false });
     b.pop();
   }
 }

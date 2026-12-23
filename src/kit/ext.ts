@@ -6,13 +6,13 @@ import { board, curtainTex, cut, fit, F, age, neonCut, stick, windowCut } from '
 import { glowsOf, shared } from './glows';
 import type { Day } from './current';
 import { SHOWS, type Stage } from './displays';
-import { lath, shade, small } from './shade';
+import { lath, shade, small, timber } from './shade';
 import { clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../core/util';
 import type { World, LightDef } from '../core/world';
 export const WARM = '#ffb45e',
   AMBER = '#ffae5a';
 const M = {
-  wood: () => mat('wood', { rough: 0.8 }),
+  wood: timber,
   white: () => mat(null, { rough: 0.62, key: 'wpaint' }),
   iron: () => mat('metal', { rough: 0.7 }),
   chrome: () => mat(null, { rough: 0.18, metal: 0.95 }),
@@ -632,15 +632,15 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
       lit: !o.ruin && L > 0.3 && r() < 0.6,
       by: wins.length ? [w, wins[0]] : undefined,
     });
-  b.use(mat('plank'), '#8f8676');
+  b.use(mat('board'), '#b4aa96');
   b.box(px, base - 0.09, pz, pw, 0.09, pd);
   b.solid(px, -1, pz, pw, base + 1, pd);
   b.use(M.white(), trim);
   b.box(px, base - 0.3, D / 2 + pd - 0.03, pw, 0.22, 0.05);
-  b.use(mat('plank'), '#4a453c');
+  b.use(M.wood(), '#4a453c');
   for (let i = 0; i < pw / 0.22; i++) b.pic(px - pw / 2 + 0.11 + i * 0.22, (base - 0.35) / 2, D / 2 + pd - 0.045, 0.06, base - 0.15);
   const st = 1.5;
-  b.use(mat('plank'), '#8a8070');
+  b.use(M.wood(), '#8a8070');
   for (let i = 0; i < 3; i++) b.box(doorX, base - 0.09 - (i + 1) * 0.155, D / 2 + pd + 0.16 + i * 0.3, st, 0.055, 0.32);
   b.use(M.white(), trim);
   for (const s of [1, -1])
@@ -736,7 +736,7 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
   }
   if (o.swing || (pk === 'full' && r() < 0.35)) {
     const X = px - Math.sign(doorX || 1) * pw * 0.28;
-    b.use(mat('plank'), '#c9bfa8');
+    b.use(M.wood(), '#c0b69e');
     b.box(X, base + 0.45, pz - 0.2, 1.3, 0.05, 0.45);
     b.box(X, base + 0.55, pz - 0.42, 1.3, 0.45, 0.04);
     b.use(M.iron(), '#555');
@@ -1139,7 +1139,7 @@ export function back(
   b.bar(mx, 0.0, 0.14, mx, 0.56, 0.14, 0.02, 5);
   b.bar(mx + 0.12, 0.96, 0.08, mx + 0.12, 3.3, 0.08, 0.016, 5);
   /* crates that will be needed again one day */
-  b.use(mat('plank'), '#9a7a52');
+  b.use(M.wood(), '#9a7a52');
   const n = o.crates ?? r.i(1, 3),
     cx = dx - s * 1.35;
   for (let i = 0; i < n; i++) b.box(cx + (i % 2) * 0.12, i * 0.33, 0.42 + r.r(-0.05, 0.05), 0.56, 0.31, 0.4);
@@ -1196,7 +1196,7 @@ export function bench(b: Builder, x: number, y: number, z: number, yaw: number, 
     b.box(s * 0.7, 0, -0.2, 0.05, 0.85, 0.05);
     b.box(s * 0.7, 0.42, -0.04, 0.05, 0.05, 0.42);
   }
-  b.use(mat('plank'), '#8a6a48');
+  b.use(M.wood(), '#8a6a48');
   for (let i = 0; i < 4; i++) b.box(0, 0.45, -0.14 + i * 0.105, 1.6, 0.032, 0.09);
   for (let i = 0; i < 3; i++) b.box(0, 0.55 + i * 0.12, -0.235, 1.6, 0.09, 0.03);
   if (solid) b.solid(0, 0, -0.04, 1.6, 0.8, 0.5, { nocam: true });
@@ -1468,7 +1468,7 @@ export function boat(b: Builder, x: number, y: number, z: number, yaw: number, c
     },
     { us: 3, vs: 1 },
   );
-  b.use(mat('plank'), '#b8a888');
+  b.use(M.wood(), '#b8a888');
   for (const k of [-0.28, 0.12, 0.6]) b.box(0, 0.36, k * L * 0.5, 1.15 * (1 - k * k * 0.5), 0.035, 0.22);
   b.solid(0, 0, 0, 1.3, 0.55, L, { nocam: true });
   b.pop();
@@ -1476,10 +1476,9 @@ export function boat(b: Builder, x: number, y: number, z: number, yaw: number, c
 export function dock(w: World, x: number, z: number, yaw: number, L: number, W = 1.8, y = 0.55) {
   const b = w.b;
   b.push().t(x, 0, z).ry(yaw);
-  b.use(mat('plank'), '#9a9080');
   const n = Math.round(L / 0.2);
   shade(b, [[0, y - 0.036, L / 2, W - 0.02, 0.03, L]], () => {
-    b.use(mat('plank'), '#9a9080');
+    b.use(M.wood(), '#968c7c');
     for (let i = 0; i < n; i++) lath(b, 0.01 * Math.sin(i * 3), y - 0.04, (i + 0.5) * (L / n), W, 0.04, L / n - 0.015, 'tlr');
     lath(b, 0, y - 0.04, L / 2, W, 0.04, L, 'bfk');
   });

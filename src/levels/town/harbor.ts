@@ -1,4 +1,5 @@
 // Between Shoreline Road and the water: the promenade, the pier, Captain Lund's dock, the bandstand, and a beach that ought to be nine feet under.
+import { timber } from '../../kit/shade';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { bandstand, fishTable, nets, oldPosts, shanty, tug } from '../../kit/harbour';
@@ -9,7 +10,6 @@ import type { Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 /** where the railing opens: Lund's place, steps to the beach, the pier, the bandstand, more steps */
 const GAPS = [
   [-22.2, -2.6],
@@ -62,9 +62,9 @@ export function harbor(T: Town) {
   w.phys.box(12, 77, 4, 1.2, -4, 3);
   w.mark('pier', 12, 73, 0, 0.12).mark('pierfoot', 12, 47, 0, 0.1).mark('pierend', 12, 74.6, PI, 0.12);
   X.bench(b, 11.2, 0.12, 66, PI / 2);
-  b.use(wood(), '#8a7e6a');
+  b.use(timber(), '#8a7e6a');
   for (const s of [1, -1]) {
-    for (let z = 50.2; z < 72.4; z += 2.4) b.box(12 + s * 1.22, 0.12, z, 0.09, 1.02, 0.09);
+    for (let z = 50.2; z < 72.4; z += 2.4) b.box(12 + s * 1.22, 0.12, z, 0.09, 1.02, 0.09, { rot: true });
     b.box(12 + s * 1.22, 1.12, 61, 0.13, 0.05, 21.9);
     b.box(12 + s * 1.22, 0.6, 61, 0.04, 0.09, 21.7);
     w.phys.box(12 + s * 1.24, 61, 0.1, 21.9, -1, 1.15, 0, { nocam: true });
@@ -106,7 +106,7 @@ export function harbor(T: Town) {
     fit(g, '1985', a / 2, 28, a * 0.9, 16, F.ov, 800);
     age(g, a, h, 1.4);
   });
-  b.use(wood(), '#6a6052').box(9.9, -2.6, 58.6, 0.2, 4.5, 0.2);
+  b.use(timber(), '#6a6052').box(9.9, -2.6, 58.6, 0.2, 4.5, 0.2, { rot: true });
   for (const s of [1, -1]) {
     b.push()
       .t(9.9, 0, 58.6)
@@ -155,7 +155,7 @@ export function harbor(T: Town) {
     g.fillStyle = '#efe6cc';
     g.fillRect(0, 0, a, h);
     g.fillStyle = '#23405a';
-    fit(g, 'Lund · smoked fish', a / 2, 38, a * 0.9, 48, F.cap);
+    fit(g, 'Lund’s Smoked Fish', a / 2, 38, a * 0.9, 48, F.cap);
     fit(g, 'not the drugstore. That is my brother.', a / 2, 78, a * 0.9, 20, F.mk);
   });
   stick(b, sg, 0, 2.3, 1.262, 2.9, 0.66);
@@ -216,7 +216,7 @@ export function harbor(T: Town) {
       b.cyl(0, -0.45, 0, 0.27, 0.27, 0.9, 12);
       b.pop();
     } // prettier-ignore
-  b.use(wood(), '#b8a888');
+  b.use(timber(), '#b8a888');
   for (let i = 0; i < 13; i++) b.box(-1.44 + i * 0.24, 0.55, 0, 0.2, 0.06, 2.8);
   b.use(iron(), '#a8b0ae');
   for (const s of [1, -1]) b.tube([[1.5, -0.1, s * 0.25], [1.5, 1.0, s * 0.25], [1.2, 1.15, s * 0.25], [1.1, 0.62, s * 0.25]], 0.022, 5); // prettier-ignore

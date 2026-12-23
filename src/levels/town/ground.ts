@@ -4,8 +4,8 @@ import type { World } from '../../core/world';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, lay, stick } from '../../kit/signs';
-import { lath, small } from '../../kit/shade';
-import { height, PATH, run, TRACK, type Town } from './plan';
+import { lath, small, timber } from '../../kit/shade';
+import { height, MESH, NET, PATH, run, TRACK, type Town } from './plan';
 import { fbm, lerp, noise2, PI, rng, smooth } from '../../core/util';
 const inside = (x: number, z: number, a: number[]) => x > a[0] && x < a[2] && z > a[1] && z < a[3];
 /** gravel, and what it is */
@@ -58,8 +58,8 @@ export function ground(T: Town) {
   w.surf = surf;
   X.soil(
     w,
-    [-120, -120, 150, 66],
-    3,
+    NET,
+    MESH,
     [
       { m: mat('pebbles'), f: (x, z) => z - 51.4 + (noise2(x * 0.4, 9) - 0.5) * 1.4, tint: (x, z, c) => shade(x, z, c) },
       { m: mat('dirt'), f: (x, z) => within(x, z, GRAVEL) + (noise2(x * 0.6, z * 0.6) - 0.5) * 1.1, tint: (x, z, c) => shade(x, z, c) },
@@ -229,18 +229,21 @@ function path(T: Town) {
     r = rng(12);
   b.cast = false;
   X.strip(w, PATH, 1.5, { m: mat('dirt'), y: 0.045, crown: 0.01, col: '#c8b8a0', step: 1.5 });
-  const wood = mat('plank');
+  const wood = timber();
+  /* how many steps there are is painted on the sign, and some people count */
+  let n = 0;
   for (let i = 1; i < PATH.length - 1; i++) {
     const [ax, az] = PATH[i],
       [bx, bz] = PATH[i + 1],
       L = Math.hypot(bx - ax, bz - az),
       yaw = Math.atan2(bx - ax, bz - az);
     let post: THREE.Vector3 | null = null;
-    for (let s = 0.6; s < L; s += 0.75) {
+    for (let s = 0.5; s < L; s += 0.6) {
       const x = lerp(ax, bx, s / L),
         z = lerp(az, bz, s / L),
         rise = height(lerp(ax, bx, (s + 0.4) / L), lerp(az, bz, (s + 0.4) / L)) - height(lerp(ax, bx, (s - 0.4) / L), lerp(az, bz, (s - 0.4) / L));
       if (Math.abs(rise) < 0.17) continue;
+      n++;
       b.push()
         .t(x, height(x, z) + 0.02, z)
         .ry(yaw + r.r(-0.05, 0.05));
@@ -273,7 +276,7 @@ function path(T: Town) {
   /* the arch at the foot of it */
   b.push().t(25.3, 0, -21.4);
   b.use(wood, '#6a5238');
-  for (const s of [1, -1]) b.box(s * 1.5, 0, 0, 0.16, 2.75, 0.16, { solid: { nocam: true } });
+  for (const s of [1, -1]) b.box(s * 1.5, 0, 0, 0.16, 2.75, 0.16, { rot: true, solid: { nocam: true } });
   b.box(0, 2.72, 0, 3.5, 0.16, 0.2);
   b.box(0, 2.02, 0.02, 2.84, 0.62, 0.06);
   const c = cut('overlook', 560, 120, (g, a, h) => {
@@ -281,7 +284,7 @@ function path(T: Town) {
     g.fillRect(0, 0, a, h);
     g.fillStyle = '#f0dfb0';
     fit(g, 'Overlook', a / 2, 46, a * 0.7, 62, F.cap);
-    fit(g, '118 steps. The Ahos say 121.', a / 2, 96, a * 0.88, 26, F.mk);
+    fit(g, `${n} steps. The Ahos say ${n + 3}.`, a / 2, 96, a * 0.88, 26, F.mk);
   });
   stick(b, c, 0, 2.33, 0.056, 2.7, 0.58);
   b.pop();

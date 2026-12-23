@@ -93,7 +93,7 @@ export const TRACK: number[][] = [
   [48, -66],
 ];
 /** The old ski hill behind Main Street. Third Street and School Street go round it; the shops stand on the flat in front */
-export const height = (x: number, z: number) => {
+const shape = (x: number, z: number) => {
   let h = smooth(-34, -62, z) * 2.2;
   h += 24.6 * smooth(-36, -90, z) * smooth(-54, -12, x) * (1 - 0.89 * smooth(50, 82, x));
   h += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 3 * smooth(-60, -80, z) * (1 - 0.6 * run(x, z));
@@ -104,6 +104,36 @@ export const height = (x: number, z: number) => {
   h -= smooth(50, 60, z) * 1.9;
   h -= Math.max(0, z - 60) * 0.12;
   return h;
+};
+/** the ground is drawn as a net of squares (`X.soil` in ground.ts): x0, z0, x1, z1 and the width of a square */
+export const NET: [number, number, number, number] = [-120, -120, 150, 66],
+  MESH = 3;
+const NX = (NET[2] - NET[0]) / MESH,
+  NZ = (NET[3] - NET[1]) / MESH;
+let net: Float32Array | null = null;
+/** How high the ground is. Feet, trees and paths stand on the net as it is drawn, not on the curve it was made from: on the hill they are a foot apart */
+export const height = (x: number, z: number) => {
+  const u = (x - NET[0]) / MESH,
+    v = (z - NET[1]) / MESH,
+    i = Math.floor(u),
+    j = Math.floor(v);
+  if (i < 0 || j < 0 || i >= NX || j >= NZ) return shape(x, z);
+  if (!net) {
+    net = new Float32Array((NX + 1) * (NZ + 1));
+    for (let q = 0; q <= NZ; q++) for (let p = 0; p <= NX; p++) net[q * (NX + 1) + p] = shape(NET[0] + p * MESH, NET[1] + q * MESH);
+  }
+  const k = j * (NX + 1) + i,
+    a = net[k],
+    d = net[k + NX + 2],
+    fx = u - i,
+    fz = v - j;
+  /* each square is two triangles, folded from corner (i, j) to the one across */
+  if (fz > fx) {
+    const c = net[k + NX + 1];
+    return a + fz * (c - a) + fx * (d - c);
+  }
+  const c = net[k + 1];
+  return a + fx * (c - a) + fz * (d - c);
 };
 /** the open slope: 1 on the grass of the run, 0 in the woods. It widens towards the town, so that the overlook sees all of it */
 export const run = (x: number, z: number) => {

@@ -1,4 +1,5 @@
 // Third Street: Ray's garage at the end of Main Street, the church, the police station, the radio station and its mast.
+import { timber } from '../../kit/shade';
 import * as THREE from 'three';
 import type { World } from '../../core/world';
 import { mat } from '../../gfx/materials';
@@ -13,7 +14,6 @@ import type { Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 export function west(T: Town) {
   garage(T);
   const { w, L, on, fin } = T;
@@ -170,7 +170,7 @@ function garage(T: Town) {
     g.fillRect(a * 0.95 - 3, 44, 6, 26);
     age(g, a, h, 0.8, 77);
   });
-  b.use(wood(), '#5a4632').box(0, 2.92, Z + 0.06, 7.1, 1.06, 0.07);
+  b.use(timber(), '#5a4632').box(0, 2.92, Z + 0.06, 7.1, 1.06, 0.07);
   stick(b, sg, 0, 3.45, Z + 0.1, 6.9, 0.98);
   /* two gooseneck lamps look down on it */
   for (const s of [1, -1]) {
@@ -255,12 +255,12 @@ function garage(T: Town) {
   if (T.v === 'day' || T.v === 'late') car(b, 'wrecker', '#2f5a4a', -2.9, 0.02, Z + 3.7, 0.04, '4402 TW');
   bicycle(b, 1.55, 0.02, Z + 0.34, PI / 2, '#3f6a8a', { lean: 0.2 });
   /* round the back: a ladder up to the hatch, which is the children's own front door */
-  b.use(wood(), '#6a4a38').box(0.6, 3.55, -Z - 0.03, 1.1, 1.2, 0.06);
+  b.use(timber(), '#6a4a38').box(0.6, 3.55, -Z - 0.03, 1.1, 1.2, 0.06);
   b.use(paint(), cream);
   for (const s of [1, -1]) b.box(0.6 + s * 0.6, 3.5, -Z - 0.05, 0.1, 1.3, 0.08);
   b.box(0.6, 4.8, -Z - 0.05, 1.3, 0.1, 0.1);
   b.box(0.6, 3.5, -Z - 0.075, 0.03, 1.2, 0.02);
-  b.use(wood(), '#7a6248').box(0.6, 5.35, -Z - 0.5, 0.14, 0.16, 1.2);
+  b.use(timber(), '#7a6248').box(0.6, 5.35, -Z - 0.5, 0.14, 0.16, 1.2);
   ladder(b, 0.6, 0, -Z - 1.0, PI, 3.75, -0.245);
   woodpile(T, b.world(-3.2, 0, -Z - 0.4).x, b.world(-3.2, 0, -Z - 0.4).z, PI / 2, 2.6, 1.1);
   b.pop();
@@ -284,7 +284,7 @@ function garage(T: Town) {
   b.push().t(-97.5, 0.72, -12).ry(0.3).rz(PI);
   X.boat(b, 0, 0, 0, 0, '#a83a2c', 3.8);
   b.pop();
-  b.use(wood(), '#7a6a54');
+  b.use(timber(), '#7a6a54');
   for (const s of [1, -1]) {
     b.push()
       .t(-97.5, 0, -12 + s * 1.0)

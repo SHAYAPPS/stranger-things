@@ -33,13 +33,13 @@ export function lamps(T: Town) {
       const l = X.streetLamp(w, x, 36, 0, { on, tag: 'street', y: 0 });
       out.push(l);
       L.add('shore.' + n++, 'shore', [l]);
-      G.dome(l, V(x, 6, 36), 15, '#ff9a48', 0.13);
+      G.dome(l, V(x, 6, 36), 26, '#ff9a48', 0.13);
     }
   LAMPS.forEach((x, i) => {
     const l = X.streetLamp(w, x, KERB[-1], PI, { on, tag: 'street', y: 0.14 });
     main.push(l);
     L.add('lamp.' + (i + 1), 'main', [l]);
-    G.dome(l, V(x, 7, KERB[-1]), 20, '#ff9a48', 0.2);
+    G.dome(l, V(x, 7, KERB[-1]), 34, '#ff9a48', 0.2);
   });
   n = 1;
   for (const [x, z, y] of [
@@ -71,7 +71,9 @@ export function lamps(T: Town) {
     by = all[0],
     e: Extra = fin ? bent(T, x, s.y, z, yaw, by) : { ...lamp(T, x, s.y, z, yaw), by, follow: !sun };
   w.obj.extraLamp = e;
-  w.mark('extralamp', x + Math.sin(yaw) * 1.6, z + Math.cos(yaw) * 1.6, yaw + PI, s.y);
+  /* under its light, which is often on the road and not on the sidewalk */
+  const [mx, mz] = [x + Math.sin(yaw) * 1.6, z + Math.cos(yaw) * 1.6];
+  w.mark('extralamp', mx, mz, yaw + PI, w.phys.ground(mx, mz, s.y + 0.2));
   let t = 0;
   w.ups.push((dt) => {
     if (!e.follow || e.light.on === by.on) return void (t = 0);

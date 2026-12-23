@@ -1,4 +1,5 @@
 // The east end: School Street and the school, the square with the stone, the playground, and the lot with the boat.
+import { timber } from '../../kit/shade';
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
@@ -10,7 +11,6 @@ import { clock, type Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 export function east(T: Town) {
   const { w, b, L, on, fin, sun } = T;
   // ---- the school looks down Main Street
@@ -73,7 +73,7 @@ export function east(T: Town) {
   /* chrysanthemums in half barrels */
   const r = rng(45);
   for (const x of [70.6, 74.6]) {
-    b.use(wood(), '#7a6248').cyl(x, 0, -24.2, 0.3, 0.36, 0.4, 10);
+    b.use(timber(), '#7a6248').cyl(x, 0, -24.2, 0.3, 0.36, 0.4, 10);
     b.use(paint());
     small(b, () => {
       for (let i = 0; i < 22; i++) {
@@ -94,8 +94,8 @@ function boatLot(T: Town) {
   const { w, b } = T;
   cruiser(w, 8.6, 0, -24.9, 0.35, { name: 'Someday' });
   b.push().t(6.2, 0, -21.3).ry(0.12);
-  b.use(wood(), '#8a7658');
-  for (const s of [1, -1]) b.box(s * 0.52, 0, 0, 0.07, 1.6, 0.07, { solid: { nocam: true } });
+  b.use(timber(), '#8a7658');
+  for (const s of [1, -1]) b.box(s * 0.52, 0, 0, 0.07, 1.6, 0.07, { rot: true, solid: { nocam: true } });
   b.use(paint(), '#efe6cc').box(0, 0.55, 0, 1.24, 1.05, 0.04);
   const c = cut('forsale74', 270, 220, (g, a, h) => {
     g.fillStyle = '#efe6cc';
@@ -166,7 +166,7 @@ function playground(T: Town) {
     const k = [0.1, -0.06, 0.0][i];
     b.use(iron(), '#8a908e');
     for (const s of [1, -1]) b.bar(x + s * 0.24, 2.7, 0, x + s * 0.24, 0.48, k, 0.008, 3);
-    b.use(wood(), ['#a8402c', '#8a7658', '#3f6a8a'][i]).box(x, 0.45, k, 0.56, 0.035, 0.2);
+    b.use(timber(), ['#a8402c', '#8a7658', '#3f6a8a'][i]).box(x, 0.45, k, 0.56, 0.035, 0.2);
   });
   /* The tire hangs by itself: `w.obj.tire`, `push(k)` */
   const tire = part(w, 2.4, 2.7, 0, 0, (q) => {
@@ -314,7 +314,7 @@ function playground(T: Town) {
   b.push().t(60.6, 0, 3.0).ry(0.25);
   b.use(iron(), '#4a6a5a').cyl(0, 0, 0, 0.1, 0.06, 0.58, 7);
   b.push().t(0, 0.6, 0).rx(0.2);
-  b.use(wood(), '#a8824c').box(0, 0, 0, 0.26, 0.05, 3.3);
+  b.use(timber(), '#a8824c').box(0, 0, 0, 0.26, 0.05, 3.3);
   b.use(iron(), red);
   for (const s of [1, -1]) b.tube([[-0.17, 0.05, s * 1.15], [-0.16, 0.26, s * 1.15], [0.16, 0.26, s * 1.15], [0.17, 0.05, s * 1.15]], 0.016, 4); // prettier-ignore
   b.pop();

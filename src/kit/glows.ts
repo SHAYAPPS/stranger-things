@@ -90,7 +90,7 @@ const quadMat = () =>
       else{vec2 o=position.xy*aS.x;vec3 p=aP+vec3(o.x,dot(o,aT),o.y);vWP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}}`,
     fragmentShader: `varying vec3 vC,vWP,vU,vM;${FOG_PARS}${FADE}
      void main(){float r=length(vU.xy);if(r>=1.)discard;float f=fogAt(vWP),a;
-      if(vU.z>.1&&vU.z<.5)a=(1.-r)*(1.-r)*(1.-.5*f);else if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f)+vM.z*.8*(1.-smoothstep(.02,.085,length(vU.xy-vM.xy)))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
+      if(vU.z>.1&&vU.z<.5){a=1.-r*r;a*=a*a*a*a*(1.-.5*f);}else if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f)+vM.z*.8*(1.-smoothstep(.02,.085,length(vU.xy-vM.xy)))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
       gl_FragColor=vec4(vC*a,1.);}`,
     transparent: true,
     depthWrite: false,

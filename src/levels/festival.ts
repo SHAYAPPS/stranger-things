@@ -2,6 +2,7 @@
 // wall of the town hall, a stage. Laid over Main Street when the town is built as 'fest'. The people come from `play/folk/lantern.ts`.
 //
 // The lane in the middle (z -13.5 to -10.5) stays free: people walk there, and in `quarter-moon` they run.
+import { timber } from '../kit/shade';
 import * as THREE from 'three';
 import { mat, glow, U } from '../gfx/materials';
 import * as X from '../kit/ext';
@@ -19,7 +20,6 @@ export const DROWNED = [
 ];
 const PA = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 const wire = () => mat(null, { rough: 0.8, key: 'wire' });
 const cloth = () => mat('fabric', { side: THREE.DoubleSide, rough: 0.95 });
 const CX = 8,
@@ -159,7 +159,7 @@ function lanterns(T: Town) {
     B = 66.2;
   const rowL = [0, 1].map((i) => w.light(lerp(A, B, 0.25 + i * 0.5), 2.3, -17.6, '#ffb868', 15, 8, { tag: 'lantern', fl: 'fire', pri: 0.8 }));
   for (const [q, z] of [-17.0, -18.95].entries()) {
-    b.use(wood(), '#6a5a44');
+    b.use(timber(), '#6a5a44');
     for (let i = 0; i <= 4; i++) {
       const x = lerp(A, B, i / 4);
       if (q && i === 2) continue;
@@ -240,11 +240,11 @@ function stalls(T: Town) {
   const stall = (id: string, x: number, z: number, yaw: number, nm: string, sub: string, c1: string, c2: string, goods: Goods) => {
     b.push().t(x, 0.03, z).ry(yaw);
     const l = w.light(0, 2, 0.4, '#ffb868', 13, 6, { tag: 'lantern', fl: 'fire' });
-    b.use(wood(), '#8a6a4a');
-    for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 1.35, 0, sz * 0.75, 0.07, 2.3 + (sz > 0 ? 0 : 0.35), 0.07);
-    b.use(wood(), '#a8845c');
+    b.use(timber(), '#8a6a4a');
+    for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 1.35, 0, sz * 0.75, 0.07, 2.3 + (sz > 0 ? 0 : 0.35), 0.07, { rot: true });
+    b.use(timber(), '#a8845c');
     b.box(0, 0.88, 0.62, 2.7, 0.05, 0.6);
-    for (let i = 0; i < 9; i++) b.box(-1.2 + i * 0.3, 0.06, 0.86, 0.27, 0.8, 0.02);
+    for (let i = 0; i < 9; i++) b.box(-1.2 + i * 0.3, 0.06, 0.86, 0.27, 0.8, 0.02, { rot: true });
     b.use(cloth());
     for (let i = 0; i < 8; i++) {
       b.col(i % 2 ? c1 : c2);
@@ -300,12 +300,20 @@ const cider: Goods = ({ b, w }) => {
     b.col(['#e8e4d8', '#3f6a8a', '#e8e4d8', '#a8342c', '#4a6a4a'][(i * 3) % 5]).cyl(x, Y, z, 0.038, 0.042, 0.09, 9);
     b.tube([[x + 0.038, Y + 0.075, z], [x + 0.068, Y + 0.06, z], [x + 0.04, Y + 0.02, z]], 0.006, 4); // prettier-ignore
   }
-  b.use(wood(), '#8a5a34')
-    .push()
-    .t(1.02, Y + 0.17, 0.5)
-    .rx(PI / 2);
-  b.lathe(0, -0.19, 0, [[0.12, 0], [0.16, 0.06], [0.17, 0.19], [0.16, 0.32], [0.12, 0.38], [0.001, 0.38]], 12); // prettier-ignore
+  b.use(timber(), '#6a4a2c');
+  for (const s of [1, -1]) b.box(0.9 + s * 0.15, Y, 0.46, 0.05, 0.07, 0.26);
+  b.push()
+    .t(0.9, Y + 0.215, 0.46)
+    .rz(PI / 2);
+  b.use(timber(), '#9a6a3e');
+  b.lathe(0, -0.27, 0, [[0.001, 0.02], [0.115, 0.02], [0.12, 0], [0.155, 0.13], [0.165, 0.27], [0.155, 0.41], [0.12, 0.54], [0.115, 0.52], [0.001, 0.52]], 14); // prettier-ignore
+  b.use(iron(), '#4a4e4c');
+  for (const [q, R] of [[-0.225, 0.137], [-0.12, 0.159], [0.12, 0.159], [0.225, 0.137]]) b.cyl(0, q - 0.014, 0, R, R, 0.028, 14, { cap: false }); // prettier-ignore
   b.pop();
+  /* the tap, and the cup that catches what it loses */
+  b.use(iron(), '#c8a45a').bar(0.63, Y + 0.13, 0.46, 0.55, Y + 0.13, 0.46, 0.014, 5);
+  b.bar(0.57, Y + 0.09, 0.46, 0.57, Y + 0.19, 0.46, 0.01, 5);
+  b.use(PA(), '#3f6a8a').cyl(0.57, Y, 0.46, 0.03, 0.035, 0.07, 8);
   crate(b, 1.85, 0.0, 0.5, 0.15, 'apples', 11);
   crate(b, -1.0, 0.0, -0.3, 0, 'apples', 12);
 };
@@ -330,7 +338,7 @@ const pasties: Goods = ({ b }) => {
 };
 const rings: Goods = ({ b, w }) => {
   /* pegs on a sloping board, and what you can win: a loon, a loon, a bear, a loon */
-  b.use(wood(), '#c8a46a').push().t(0, 0.95, 0.0).rx(0.35);
+  b.use(timber(), '#c8a46a').push().t(0, 0.95, 0.0).rx(0.35);
   b.box(0, 0, -0.05, 2.0, 0.04, 0.95);
   b.use(PA());
   for (let i = 0; i < 3; i++)
@@ -343,7 +351,7 @@ const rings: Goods = ({ b, w }) => {
   b.pop();
   b.use(PA());
   /* what you can win sits on a shelf at the back */
-  b.use(wood(), '#c8a46a').box(0, 1.74, -0.62, 2.5, 0.035, 0.26);
+  b.use(timber(), '#c8a46a').box(0, 1.74, -0.62, 2.5, 0.035, 0.26);
   for (const x of [-1, 1]) b.box(x, 1.6, -0.7, 0.05, 0.14, 0.12);
   for (let i = 0; i < 6; i++) {
     b.push()
@@ -433,7 +441,7 @@ const lanternStall: Goods = ({ b, G }, l) => {
     b.col(c).cyl(-0.85 + i * 0.16, Y + 0.08, 0.7, 0.045, 0.045, 0.004, 9);
   });
   b.use(mat(null, { rough: 0.18, metal: 0.1, env: 1.6, key: 'bottle' }), '#a8c0b8').cyl(0.0, Y, 0.66, 0.045, 0.05, 0.12, 9);
-  b.use(wood(), '#b89468');
+  b.use(timber(), '#b89468');
   for (let i = 0; i < 5; i++) b.bar(0.0, Y + 0.02, 0.66, Math.sin(i * 1.7) * 0.07, Y + 0.3, 0.66 + Math.cos(i * 1.7) * 0.05, 0.006, 4);
   b.use(mat('kraft'), '#d8b88c').box(0.72, Y, 0.62, 0.5, 0.16, 0.42);
   small(b, () => price(b, 'One for a name.|Free for a name|nobody has written yet', 0, 0.62, 0.875, 0.86, 0.42));
@@ -681,7 +689,7 @@ function film(T: Town) {
   b.push().t(X0, 0.03, -14.35).ry(PI);
   b.use(iron(), '#8a908c');
   for (const s of [1, -1]) for (const q of [1, -1]) b.cyl(s * 0.35, 0.05, q * 0.22, 0.018, 0.018, 0.85, 6);
-  b.use(wood(), '#8a5a34');
+  b.use(timber(), '#8a5a34');
   b.box(0, 0.88, 0, 0.82, 0.03, 0.54);
   b.box(0, 0.3, 0, 0.8, 0.03, 0.5);
   b.solid(0, 0, 0, 0.85, 1.2, 0.56, { nocam: true });
@@ -738,13 +746,13 @@ function stage(T: Town) {
     .t(68, 0.03, -12)
     .ry(-PI / 2);
   const l = w.light(0, 3.6, 1.9, '#ffd090', 32, 12, { tag: 'lantern' });
-  b.use(wood(), '#8a7a62');
+  b.use(mat('plank'), '#8a7a62');
   b.box(0, 0.66, 0, 7, 0.14, 4.4);
-  b.use(wood(), '#6a5a48');
-  for (let i = 0; i < 18; i++) b.box(-3.4 + i * 0.4, 0, 2.17, 0.36, 0.66, 0.03);
+  b.use(timber(), '#6a5a48');
+  for (let i = 0; i < 18; i++) b.box(-3.4 + i * 0.4, 0, 2.17, 0.36, 0.66, 0.03, { rot: true });
   b.solid(0, 0, 0, 7, 0.8, 4.4);
   /* two steps, at the end that is nearer to the curb */
-  b.use(wood(), '#a8885c');
+  b.use(timber(), '#a8885c');
   b.box(2.6, 0, 2.95, 1.3, 0.28, 0.36);
   b.box(2.6, 0, 2.6, 1.3, 0.54, 0.4);
   const p = b.world(2.6, 0, 2.72),
@@ -754,8 +762,8 @@ function stage(T: Town) {
   b.surf(40, 3, (u, v) => [-3.4 + u * 6.8, 0.8 + v * 3.2, -2.05 + 0.07 * Math.sin(u * 70)]);
   b.solid(0, 0.8, -2.1, 7, 3.2, 0.1, { nocam: true });
   /* posts, a beam, bulbs, and a swag of cloth in the colors of whatever was left over from July */
-  b.use(wood(), '#5a4a38');
-  for (const s of [1, -1]) for (const z of [-2.05, 2.05]) b.box(s * 3.4, 0.6, z, 0.12, 3.9, 0.12);
+  b.use(timber(), '#5a4a38');
+  for (const s of [1, -1]) for (const z of [-2.05, 2.05]) b.box(s * 3.4, 0.6, z, 0.12, 3.9, 0.12, { rot: true });
   b.box(0, 4.42, 2.05, 7.0, 0.14, 0.14);
   b.box(0, 4.42, -2.05, 7.0, 0.14, 0.14);
   for (const s of [1, -1]) b.box(s * 3.4, 4.42, 0, 0.12, 0.12, 4.1);
@@ -778,7 +786,7 @@ function stage(T: Town) {
     b.use(PA(), '#2a2826').box(s * 2.85, 0.8, 1.45, 0.62, 1.05, 0.44, { r: 0.02 });
     b.col('#4a443c').box(s * 2.85, 0.88, 1.675, 0.54, 0.9, 0.01);
   }
-  b.use(wood(), '#8a5a34').cyl(-1.5, 0.8, 0.5, 0.19, 0.19, 0.05, 12);
+  b.use(timber(), '#8a5a34').cyl(-1.5, 0.8, 0.5, 0.19, 0.19, 0.05, 12);
   b.box(-1.5, 1.22, 0.5, 0.38, 0.05, 0.38, { r: 0.02 });
   for (const s of [1, -1]) for (const q of [1, -1]) b.bar(-1.5 + s * 0.15, 0.8, 0.5 + q * 0.15, -1.5 + s * 0.11, 1.24, 0.5 + q * 0.11, 0.016, 4);
   w.obj.mic = b.world(0, 2.2, 1.4);

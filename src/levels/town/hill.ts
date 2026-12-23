@@ -1,4 +1,5 @@
 // The hill behind Main Street. It had a rope tow until 1971; now it has a path, a telescope, a water tower and, in a clearing, the county's plow.
+import { timber } from '../../kit/shade';
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
@@ -12,7 +13,6 @@ import { lowLight } from './telescope';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 export function hill(T: Town) {
   const { w, b, L, fin } = T;
   const wt = waterTower(w, TOWER.x, TOWER.z, 0.12, 21, true);
@@ -35,8 +35,9 @@ function yard(T: Town) {
     z = PLOW.z - 5.2,
     y = height(x, z);
   b.push().t(x, y, z).ry(-0.4);
-  b.use(wood(), '#6a5a48');
-  for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * 2.7, -1, q * 1.9, 0.2, 4.2 + (q < 0 ? -0.5 : 0), 0.2, { solid: { nocam: true } });
+  b.use(timber(), '#6a5a48');
+  for (const s of [1, -1])
+    for (const q of [1, -1]) b.box(s * 2.7, -1, q * 1.9, 0.2, 4.2 + (q < 0 ? -0.5 : 0), 0.2, { rot: true, solid: { nocam: true } });
   b.use(mat('metal'), '#7a5a4a');
   b.push().t(0, 3.05, 0).rx(0.125);
   b.box(0, 0, 0, 6.4, 0.06, 4.8);
@@ -50,7 +51,7 @@ function yard(T: Town) {
   b.solid(0, -0.5, 0, 3.6, 1.6, 2.6);
   b.use(iron(), '#8a908e');
   b.push().t(1.6, 0.6, 1.35).rx(-0.4).rz(0.1);
-  b.use(wood(), '#b89468').cyl(0, 0, 0, 0.018, 0.018, 1.3, 6);
+  b.use(timber(), '#b89468').cyl(0, 0, 0, 0.018, 0.018, 1.3, 6);
   b.use(iron(), '#6a7270').box(0, -0.36, 0.02, 0.26, 0.38, 0.02);
   b.pop();
   b.pop();
@@ -62,11 +63,11 @@ function overlook(T: Town) {
     y = VIEW.y + 0.16,
     { x, z } = VIEW;
   b.push().t(x, y, z);
-  b.use(wood(), '#9a8a70');
+  b.use(timber(), '#9a8a70');
   for (let i = 0; i < 30; i++) b.box(-3.55 + i * 0.245, -0.06, 0.6, 0.225, 0.06, 5.2);
-  b.use(wood(), '#6a5a44');
+  b.use(timber(), '#6a5a44');
   for (const q of [-1.8, 0.6, 3.05]) b.box(0, -0.3, q, 7.3, 0.24, 0.14);
-  for (const s of [1, -1]) for (const q of [-1.8, 3.05]) b.box(s * 3.4, -2.4, q, 0.18, 2.3, 0.18);
+  for (const s of [1, -1]) for (const q of [-1.8, 3.05]) b.box(s * 3.4, -2.4, q, 0.18, 2.3, 0.18, { rot: true });
   b.solid(0, -2, 0.6, 7.35, 2, 5.2);
   /* rail on the three sides one could fall from */
   for (const [x0, z0, x1, z1] of [
@@ -146,7 +147,7 @@ function overlook(T: Town) {
     .mark('overlook.bench', x - 0.6, z - 0.7, 0, y)
     .mark('overlook.rail', x - 0.4, z + 2.4, 0, y);
   small(b, () => {
-    b.use(wood(), '#6a5a44').box(x - 3.62, y - 0.02, z + 0.4, 0.11, 1.06, 0.11);
+    b.use(timber(), '#6a5a44').box(x - 3.62, y - 0.02, z + 0.4, 0.11, 1.06, 0.11);
     b.push()
       .t(x - 3.69, y + 0.8, z + 0.4)
       .ry(-PI / 2);
@@ -168,7 +169,7 @@ function tow(T: Town) {
       z = lerp(A[1], B[1], i / n),
       y = height(x, z);
     b.push().t(x, y, z).ry(yaw);
-    b.use(wood(), '#7a6a56');
+    b.use(timber(), '#7a6a56');
     b.cyl(0, -0.6, 0, 0.14, 0.1, 5.2, 7, { solid: { nocam: true } });
     b.box(0, 4.1, 0, 2.2, 0.16, 0.16);
     b.use(mat(null, { rough: 0.85 }), '#2a2c2c');
@@ -220,7 +221,7 @@ function tow(T: Town) {
     fit(g, 'The snow is still free.', a / 2, 170, a * 0.84, 28, F.mk);
     age(g, a, h, 1.6);
   });
-  b.use(wood(), '#6a5a44').box(0.62, 0.95, 1.12, 1.06, 0.72, 0.04);
+  b.use(timber(), '#6a5a44').box(0.62, 0.95, 1.12, 1.06, 0.72, 0.04);
   stick(b, c, 0.62, 1.31, 1.145, 1.0, 0.61);
   b.pop();
   T.w.mark('tow', x + 0.4, z + 2.4, PI, height(x + 0.4, z + 2.4));

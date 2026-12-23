@@ -10,11 +10,10 @@ import { cut, fit, F, age, stick, lay, sheetTex, WHITE, type Cut } from './signs
 import { frontPage } from './displays';
 import type { Day } from './current';
 import { glowsOf } from './glows';
-import { lath, shade, small } from './shade';
+import { lath, shade, small, timber } from './shade';
 import { PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
-const wood = () => mat('plank');
 type G2 = CanvasRenderingContext2D;
 export { lath, shade, small };
 /** something with a mesh of its own, because it moves: a flap, a rocking horse */
@@ -389,7 +388,7 @@ export function crate(b: Builder, x: number, y: number, z: number, yaw: number, 
   const cast = b.cast;
   shade(b, [[0, 0.01, 0, 0.53, 0.26, 0.33]]);
   b.cast = false;
-  b.use(wood(), '#b8946a');
+  b.use(timber(), '#b8946a');
   for (const s of [1, -1]) for (let i = 0; i < 3; i++) b.box(0, 0.02 + i * 0.09, s * 0.18, 0.56, 0.075, 0.014);
   for (const s of [1, -1]) b.box(s * 0.272, 0, 0, 0.018, 0.29, 0.36);
   b.box(0, 0.12, 0, 0.54, 0.02, 0.34);
@@ -439,13 +438,13 @@ export function crate(b: Builder, x: number, y: number, z: number, yaw: number, 
 /** a low stand of crates with a hand-lettered price */
 export function stand(b: Builder, x: number, y: number, z: number, yaw: number, kinds: string[], text: string) {
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#8a6a48');
+  b.use(timber(), '#8a6a48');
   const W = kinds.length * 0.62;
   b.box(0, 0.36, -0.02, W, 0.03, 0.4);
   for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * (W / 2 - 0.06), 0, q * 0.15 - 0.02, 0.05, 0.36, 0.05);
   kinds.forEach((k, i) => crate(b, (i - (kinds.length - 1) / 2) * 0.61, 0.39, 0, 0, k, i + 3));
   price(b, text, 0, 0.92, 0.06, 0.4, 0.24);
-  b.use(wood(), '#8a6a48').box(0, 0.6, 0.04, 0.02, 0.24, 0.02);
+  b.use(timber(), '#8a6a48').box(0, 0.6, 0.04, 0.02, 0.24, 0.02);
   b.solid(0, 0, 0, W, 0.8, 0.46, { nocam: true });
   b.pop();
 }
@@ -504,7 +503,7 @@ export function aboard(b: Builder, x: number, y: number, z: number, yaw: number,
     b.push();
     if (s < 0) b.ry(PI);
     b.t(0, 0, 0.17).rx(-0.2);
-    b.use(wood(), '#7a5a38').box(0, 0.02, -0.02, 0.6, 0.9, 0.025);
+    b.use(timber(), '#7a5a38').box(0, 0.02, -0.02, 0.6, 0.9, 0.025);
     stick(b, c, 0, 0.47, 0.0, 0.56, 0.84);
     b.pop();
   }
@@ -514,8 +513,8 @@ export function aboard(b: Builder, x: number, y: number, z: number, yaw: number,
 /** a ladder from the ground at (x,z) leaning towards yaw, H high */
 export function ladder(b: Builder, x: number, y: number, z: number, yaw: number, H: number, lean = 0.24, col = '#b89a6a') {
   b.push().t(x, y, z).ry(yaw).rx(lean);
-  b.use(wood(), col);
-  for (const s of [1, -1]) b.box(s * 0.21, 0, 0, 0.045, H, 0.07);
+  b.use(timber(), col);
+  for (const s of [1, -1]) b.box(s * 0.21, 0, 0, 0.045, H, 0.07, { rot: true });
   for (let i = 0; i < Math.floor(H / 0.3); i++) b.box(0, 0.24 + i * 0.3, 0, 0.4, 0.035, 0.035);
   b.pop();
 }
@@ -654,8 +653,8 @@ export function notices(b: Builder, x: number, y: number, z: number, r: number, 
 export function noticeboard(w: World, x: number, y: number, z: number, yaw: number) {
   const b = w.b;
   b.push().t(x, y, z).ry(yaw);
-  b.use(wood(), '#5a4632');
-  for (const s of [1, -1]) b.box(s * 0.92, 0, 0, 0.1, 2.05, 0.1, { solid: { nocam: true } });
+  b.use(timber(), '#5a4632');
+  for (const s of [1, -1]) b.box(s * 0.92, 0, 0, 0.1, 2.05, 0.1, { rot: true, solid: { nocam: true } });
   b.box(0, 0.86, 0, 1.76, 1.05, 0.06, { solid: { nocam: true } });
   b.use(mat('shingle'), '#5a4238');
   for (const s of [1, -1]) {
@@ -1119,7 +1118,7 @@ export function logBench(b: Builder, x: number, y: number, z: number, yaw: numbe
     b.cyl(0, -0.2, 0, 0.17, 0.17, 0.4, 9);
     b.pop();
   }
-  b.use(wood(), '#b89468');
+  b.use(timber(), '#b89468');
   b.box(0, 0.32, 0, 1.8, 0.12, 0.42, { r: 0.03 });
   b.push().t(0, 0.42, -0.2).rx(-0.2);
   b.box(0, 0, 0, 1.7, 0.42, 0.07, { r: 0.02 });
