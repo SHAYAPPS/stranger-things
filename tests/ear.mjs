@@ -161,6 +161,7 @@ function install() {
     /* what has been worked out once is kept for the next listening */
     X.oven.m = window.__cakes ??= X.oven.m;
     c.resume = async () => {};
+    const as = { ...G.settings };
     if (o.set) Object.assign(G.settings, o.set);
     X.unlock();
     window.AudioContext = Real;
@@ -208,6 +209,7 @@ function install() {
       R = buf.getChannelData(1).subarray(cut),
       from = Math.floor((o.from || 0) * SR),
       to = Math.min(L.length, Math.floor((o.to || sec) * SR));
+    Object.assign(G.settings, as);
     if (err) throw new Error(err);
     let pk = 0,
       hot = 0,

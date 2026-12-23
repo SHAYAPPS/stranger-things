@@ -208,6 +208,9 @@ const LINE = `X.say(1, ${JSON.stringify("It's not a light, Dez. It's *looking* f
       `X.tension = 1; X.music('dread', 0.1); at(1.5, () => X.sfx('lamphunt', { v: 1.1 })); at(3, () => X.sfx('lamphunt', { v: 0.9 })); at(3.9, () => X.sfx('fail', { v: 1 }))`,
       { load: ['dread'] },
     ],
+    ['somebody sleeps next door: a line', 4, LINE, { is: -18, set: { night: true } }],
+    ['somebody sleeps next door: the biggest bell', 6, `X.sfx('bell', { v: 1, r: 0.5, rev: 0.9 })`, { is: -20, set: { night: true } }],
+    ['one loudspeaker: the drowned town', 9, `X.amb('deep')`, { from: 4, is: -33, off: 4, set: { mono: true } }],
     [
       'a step, a door, a switch',
       4,
@@ -226,7 +229,7 @@ if (want('moments'))
     say(`${n}: ${r.mom}, small ${r.small}, average ${r.avg}, peak ${r.peak}`);
     if (r.mom > -11.5) no(`${n} is too loud: ${r.mom}, nothing may be above -12`);
     if (r.hot || r.peak >= 0.99) no(`${n} touches the ceiling: ${r.peak}`);
-    if (o.is && Math.abs(r.mom - o.is) > 1.5) no(`${n}: ${r.mom}, meant to be ${o.is}`);
+    if (o.is && Math.abs(r.mom - o.is) > (o.off ?? 1.5)) no(`${n}: ${r.mom}, meant to be ${o.is}`);
   }
 if (want('names')) {
   /* everything the game calls by name has to be there */

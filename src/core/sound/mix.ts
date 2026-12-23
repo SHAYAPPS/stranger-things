@@ -3,7 +3,7 @@
 //   effects  -> bus.sfx ----> makes room -> under water -> not too wide -+
 //   places   -> bus.amb ----> makes room -> (the same)                   |
 //   echo     <- bus.room: sent by effects and voices, comes back here    +-> out -> glue -> ceiling -> stereo or mono -> ear
-//   voices   -> bus.voice ----------------> not too wide ----------------+
+//   voices   -> bus.voice ----------------> not too wide ----------------+   (at night past the squeeze that everything else goes through)
 //   music    -> bus.music, bus.musicRev --> makes room ------------------+
 //   buttons  -> bus.ui: past glue and ceiling, open while the game stands still
 import { settings } from '../engine';
@@ -89,11 +89,15 @@ export class Desk {
     this.lp = lp(0.7);
     this.hallLp = lp(0.7);
     /* nobody hears a thing with one ear only: a third of everything goes to both */
-    const both = g(this.out, 0.36);
-    both.channelCount = 1;
-    both.channelCountMode = 'explicit';
-    const world = g(this.out, 0.86);
-    world.connect(both);
+    const notWide = (to: AudioNode) => {
+        const both = g(to, 0.36),
+          a = g(to, 0.86);
+        both.channelCount = 1;
+        both.channelCountMode = 'explicit';
+        a.connect(both);
+        return a;
+      },
+      world = notWide(this.out);
     this.lp.connect(world);
     for (const k of ['sfx', 'amb'] as const) {
       const d = g(this.lp);
@@ -104,7 +108,7 @@ export class Desk {
     this.bus.room = g(null);
     this.roomBack = g(this.lp);
     this.duck(this.roomBack.gain, 0.8, 1, 0.3, 1);
-    this.bus.voice = g(world);
+    this.bus.voice = g(notWide(g(glue, 0.9)));
     /* what you hear of yourself, and in the headphones: whatever is between you and the world is not in front of it */
     this.bus.own = g(world);
     /* buttons go past the compressors: these need a third of a second before they let the first sound of all through, and that is the snap of the switch */
@@ -166,7 +170,8 @@ export class Desk {
     /* one ear is enough to hear everything */
     to(this.wide.gain, s.mono ? 0 : 1);
     to(this.narrow.gain, s.mono ? 1 : 0);
-    /* somebody sleeps next door: what is quiet comes up by ten decibels, speech stays, what is loud goes down, and the deep notes that walk through walls go */
+    /* somebody sleeps next door: speech stays as it is, what is quiet comes a little nearer, what is loud stays behind it, and the deep notes that walk
+       through walls go */
     if (s.night && !this.squeeze) {
       const n = (this.squeeze = this.c.createDynamicsCompressor()),
         f = this.c.createBiquadFilter();
@@ -179,7 +184,10 @@ export class Desk {
       n.release.value = 0.4;
       this.night.connect(f);
       f.connect(n);
-      n.connect(this.glue);
+      const less = this.c.createGain();
+      less.gain.value = 0.58;
+      n.connect(less);
+      less.connect(this.glue);
     }
     to(this.day.gain, s.night ? 0 : 1);
     to(this.night.gain, s.night ? 1 : 0);
