@@ -109,4 +109,16 @@ function keeps(T: Town) {
   K('church', 'a pew half way', 3.3, y + 0.47, 40.74, PI);
   K('church', 'the front pew', -3.3, y + 0.47, 43.74, PI);
   K('church', 'the table, beside the book', 0.46, y + 1.17, 46.42, PI);
+  /* and by name, for whoever looks for one of them and does not want to count */
+  const same = (n: string, k: number) => {
+    const { p } = all[k - 1];
+    w.mark(n, p.x, p.z, w.marks['keep' + k][3], p.y);
+  };
+  same('mailbox.lid', 11);
+  same('halvorsen.bench', 18);
+  same('barber.bench', 20);
+  same('pump.island', 21);
+  same('notice.board', 23);
+  if (w.obj.koski) w.mark('koski.sill', w.obj.koski.x, w.obj.koski.z, homes[4] ? HOMES[4][2] : 0, w.obj.koski.y);
+  w.mark('school.peg', 11.89, 1.8, PI, y + 1.17).mark('lindqvist.stove', -17.02, -23.86, 1.9, y + 0.91);
 }

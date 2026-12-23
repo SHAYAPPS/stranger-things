@@ -50,7 +50,7 @@ export const ENV: Record<OldV, Env> = {
     wind: 0.8,
     wet: 0,
     rim: '#9a6a50',
-    amb: 'old',
+    amb: 'sundown',
     post: { exposure: 1.04, bloom: 0.62, sat: 1.02, contrast: 1.04, shadow: '#8a86a0', high: '#ac8c64', vig: 0.42 },
   },
   flood: {
@@ -62,11 +62,12 @@ export const ENV: Record<OldV, Env> = {
     wind: 1.8,
     wet: 0.85,
     rim: '#5a74a0',
-    amb: 'old',
+    amb: 'flood',
     post: { exposure: 1.5, bloom: 0.65, sat: 0.9, contrast: 1.04, shadow: '#6c7c98', high: '#90846e', vig: 0.5 },
   },
   deep: deepEnv(),
   hour: deepEnv({
+    amb: 'hour',
     silt: 0.12,
     bg: '#3a5f70',
     fog: { c: '#4f8290', sun: '#e8cf9a', d: 0.0135, k: 0.014, y: 0, max: 0.95 },

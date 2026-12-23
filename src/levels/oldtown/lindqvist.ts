@@ -604,9 +604,10 @@ function upstairs(T: Town) {
   const { w, b, wp } = T,
     U = UP,
     chairs: Chair[] = (w.obj.chairs = []),
-    seat = (x: number, h: number, z: number, yaw: number, what: string) => {
+    // the mark is where one can stand: `f` metres in front of a chair that is too deep to stand in
+    seat = (x: number, h: number, z: number, yaw: number, what: string, f = 0) => {
       chairs.push({ p: V(x, h, z), yaw, what });
-      w.mark('chair' + chairs.length, x, z, yaw, h);
+      w.mark('chair' + chairs.length, x + f * Math.sin(yaw), z + f * Math.cos(yaw), yaw, h);
     };
   const frame = (k: string, x: number, h: number, z: number, yaw: number, W: number, Hh: number, c = '#5a3a22') => {
     b.push().t(x, h, z).ry(yaw);
@@ -642,7 +643,7 @@ function upstairs(T: Town) {
     { us: 1, vs: 1 },
   );
   b.pop();
-  seat(-9.98, U, -26.36, PI / 2, 'armchair');
+  seat(-9.98, U, -26.36, PI / 2, 'armchair', 0.55);
   // a footstool, already at the right distance
   b.push().t(-9.2, U, -26.42).ry(0.1);
   b.use(cloth(), wp('#a8563c'));
@@ -764,6 +765,14 @@ function upstairs(T: Town) {
       b.pop();
     }
     pic(b, name, 0, 0.8, -0.965, 0.36, 0.09);
+    if (name === 'n_inga') {
+      // and one of them has been turned down, on the side of the lamp, for somebody who came late
+      b.use(cloth(), '#f4efe2');
+      b.quad([-0.475, 0.55, -0.295], [-0.475, 0.55, 0.28], [-0.02, 0.55, -0.295], [-0.02, 0.55, -0.295]);
+      b.use(cloth(), '#d9c7a4');
+      b.quad([-0.02, 0.566, -0.295], [-0.475, 0.566, 0.28], [0.085, 0.556, 0.148], [0.085, 0.556, 0.148]);
+      b.bar(-0.02, 0.556, -0.295, -0.475, 0.556, 0.28, 0.011, 7);
+    }
     // pyjamas, folded, the arms crossed over the front
     b.use(mat('stripes'), name === 'n_arne' ? '#a8c0d8' : '#e0b8b0');
     b.box(0, 0.6, -0.6, 0.3, 0.035, 0.24, { r: 0.012 });

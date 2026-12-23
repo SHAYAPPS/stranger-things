@@ -380,6 +380,8 @@ export function search(w: World) {
     [-2.9, 0.2, 1.6],
   ].forEach(([x, z, q], i) => w.mark('stand' + (i + 1), tx + x, tz + z, q));
   w.mark('divers', cx + 2.0, cz - 1.5, -2.2);
+  // where the line of them starts, by the stones on the other side of the road
+  w.mark('volunteers', 3.1, -3.2, 0.2);
   /* a float with a flag where they went down. Now and then it says that they are still breathing */
   const f = part(w, -9.8, 0, 13.4, (q) => {
     q.use(shiny(), '#d8602a');

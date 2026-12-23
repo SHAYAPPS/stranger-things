@@ -105,6 +105,9 @@ export function church(T: Town) {
   w.phys.box(0, 40.7, 10, 14.6, y + H, y + H + 1);
   for (let i = 0; i < 6; i++) for (const s of [1, -1]) w.phys.box(s * 2.75, 36.2 + i * 1.5, 3.25, 0.5, y, y + 0.9, 0, { nocam: true });
   w.phys.box(0, 46.6, 7, 2.4, 0, y + 0.22);
+  // two rooms: under the bell one still hears the street, between the pews one hears oneself
+  w.zone('tower', [-2.2, 29, 2.2, 33.4], { y0: -1, y1: y + H, surf: 'wood' });
+  w.zone('nave', [-5, 33.4, 5, 48], { y0: -1, y1: y + H, surf: 'wood', amb: v === 'deep' ? undefined : 'church' });
   inside(T, 0, 40, 26, (q) => {
     nave(T);
     if (v === 'deep') churchAdrift(T, q, H);
