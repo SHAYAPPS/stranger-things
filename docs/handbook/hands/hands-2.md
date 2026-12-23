@@ -13,6 +13,8 @@ const r = await s.mini(new Labels({ onRight: (id, n) => s.bark('wren', '...') })
 - `secs` (seconds it took) is always in the answer. Let somebody remark on the rest.
 - Nothing can be lost for good. The test player finishes all of them by itself.
 - They work with mouse (locked or not), keys, gamepad and thumb. Upright phones get a picture of their own (460 x 720).
+- They follow the player's settings: one press instead of holding a key or a finger down (`press`), no flashes from the arc (`flash`), a camera that
+  stands still (`sway`).
 
 | Game         | Scene                 | Try                                 | Usual length                                               |
 | ------------ | --------------------- | ----------------------------------- | ---------------------------------------------------------- |
@@ -205,8 +207,7 @@ Gives back `{ rang, breaths, sneezed, covers, perfect, secs }`. `perfect`: a bet
 In the History Room, with the girl on the mark `girl`:
 
 ```ts
-const { hold, school } = w.obj;
-new HoldStill(s, { reader: vale, keeper: museumStaff(s).kivela, ...hold, to: 'door', door: school.door, bell: school.bell });
+await s.mini(new HoldStill(s, { reader: vale, keeper: museumStaff(s).kivela, ...w.obj.hold, to: 'door' }));
 ```
 
 What any other room needs: a mark for her that faces the glass, half a metre behind it. On the other side a metre and a half of floor for him, and one
@@ -217,7 +218,8 @@ while the scene goes on.
 ## For whoever writes another one
 
 `bench.ts` is the workbench these games share. `class X extends Bench<Answer>` has `play(dt)` for what happens and `paint(g)` for the picture. The test
-player never calls `paint`, so nothing may happen there. The hand is read already: `press`, `down`, `move` (stick or keys), `cx, cy`, `byKeys`.
+player never calls `paint`, so nothing may happen there. The hand is read already: `press`, `down` (also true after one press, for people who cannot
+hold a key), `move` (stick or keys), `cx, cy`, `byKeys`.
 `steer(dt, speed)` lets stick and keys push the pointer; if the class `Mini` ever does that by itself, take it out here. `keys(keyboard, touch, pad)`
 sets the line under the picture; `tall` says that it is an upright phone. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
-whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff pencil`.
+whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff pencil`. `bump(ms, k)` is a small knock in the hand, on phones and pads.
