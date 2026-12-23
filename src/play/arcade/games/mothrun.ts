@@ -507,6 +507,8 @@ export class MothRun extends Game {
   }
   protected play(p: Pad) {
     this.pt++;
+    this.pace = 1 + Math.min(0.4, this.n * 0.035);
+    this.music = this.phase === 'last' ? 0 : 1;
     if (this.phase === 'last') return this.last(p);
     if (this.phase === 'smash') {
       this.fly();
@@ -1316,6 +1318,9 @@ export const MOTHRUN: Cart = {
   W,
   H,
   ink: INK,
+  ui: [1, 11, 9, 15],
+  sky: [1, 1, 2, 3],
+  best: 'THE BRIGHTEST',
   make: (seed, short) => new MothRun(seed, short),
   stick: 'Move',
   button: 'Hold: go dark',

@@ -66,6 +66,9 @@ export abstract class Game {
   hi = 0;
   /** the pages at the back that hardly anybody gets to */
   saw = false;
+  /** how fast the tune wants to go (1 is as written), and how loud */
+  pace = 1;
+  music = 1;
   /** a sound: name, pitch, loudness. In the dark it goes nowhere */
   fx: (n: string, r?: number, v?: number) => void = () => {};
   /** a sound that goes on: which of the four voices, hertz, loudness */
@@ -215,4 +218,10 @@ export interface Cart {
   button2?: string;
   /** what is copied down by somebody who gets to the last page */
   page: string[];
+  /** numbers of the colours for everything that is only writing: paper, ink, the word that matters, the word that does not */
+  ui: [number, number, number, number];
+  /** a few colours from top to bottom, for behind the writing */
+  sky: number[];
+  /** what it says over the table of champions */
+  best: string;
 }

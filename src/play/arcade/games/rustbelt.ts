@@ -282,6 +282,9 @@ export class RustBelt extends Game {
   }
   protected play(p: Pad) {
     this.pt++;
+    /* the tune hangs on the back of the train */
+    this.pace = 0.62 + Math.abs(this.v) * 0.24;
+    this.music = this.phase === 'last' ? 0 : 1;
     this.puffs = this.puffs.filter((q) => (q.t++, (q.y -= 0.35), q.t < 50));
     for (const f of this.falls) ((f.vy += 0.12), (f.y += f.vy), (f.x += f.vx));
     this.falls = this.falls.filter((f) => f.y < LOW + 30);
@@ -982,6 +985,9 @@ export const RUSTBELT: Cart = {
   W,
   H,
   ink: INK,
+  ui: [1, 7, 6, 13],
+  sky: [1, 1, 2, 3],
+  best: 'THE LONGEST',
   make: (seed, short) => new RustBelt(seed, short),
   stick: 'Go, or brake',
   button: 'Horn',

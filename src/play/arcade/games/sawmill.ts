@@ -201,6 +201,8 @@ export class SawMill extends Game {
   }
   protected play(p: Pad) {
     this.pt++;
+    /* a saw sings by itself */
+    this.music = 0;
     if (this.say.t > 0) this.say.t--;
     if (this.spark > 0) this.spark--;
     this.bend *= 0.86;
@@ -838,6 +840,9 @@ export const SAWMILL: Cart = {
   W,
   H,
   ink: INK,
+  ui: [1, 7, 10, 5],
+  sky: [1, 2, 3, 3],
+  best: 'ALL TEN FINGERS',
   make: (seed, short) => new SawMill(seed, short),
   stick: 'Left hand, right hand',
   button: 'Left hand',
@@ -906,11 +911,11 @@ export const SAWMILL: Cart = {
     s.text('THIN IS SHORT', 158, 80, 10);
     s.text('PULL WHEN THE', 158, 102, 7);
     s.text('SAW GETS THERE', 158, 114, 7);
-    s.disc(40, 156, 9, 3);
-    s.text('A KNOT: HOLD ON', 60, 153, 6);
-    s.disc(40, 178, 9, 15);
-    s.text('A NAIL: HANDS OFF', 60, 175, 6);
-    s.mid(OWL[t % 150 < 10 ? 1 : 0], 40, 200);
-    s.text('SOMEBODY: BOTH HANDS', 60, 197, 12);
+    s.disc(40, 151, 9, 3);
+    s.text('A KNOT: HOLD ON', 60, 148, 6);
+    s.disc(40, 172, 9, 15);
+    s.text('A NAIL: HANDS OFF', 60, 169, 6);
+    s.mid(OWL[t % 150 < 10 ? 1 : 0], 40, 192);
+    s.text('SOMEBODY: BOTH HANDS', 60, 189, 12);
   },
 };

@@ -435,6 +435,8 @@ export class RuralRoute extends Game {
   }
   protected play(p: Pad) {
     this.pt++;
+    this.pace = 1 + 0.3 * clamp(1 - this.sun / (this.round.sun * 60));
+    this.music = this.phase === 'last' ? 0 : 1;
     for (const h of this.houses) this.lamp(h);
     if (this.t % 26 === 0) for (const h of this.houses) if (this.bright(h)) this.smoke.push({ x: h.x + 27, y: h.y - 7, t: 0 });
     this.smoke = this.smoke.filter((q) => (q.t++, (q.y -= 0.12), (q.x += 0.1 + Math.sin(q.t * 0.05) * 0.08), q.t < 90));
@@ -1039,6 +1041,9 @@ export const NIGHTMAIL: Cart = {
   W,
   H,
   ink: INK,
+  ui: [1, 7, 8, 5],
+  sky: [1, 1, 2, 3],
+  best: 'THE EARLIEST',
   make: (seed, short) => new RuralRoute(seed, short),
   stick: 'Walk',
   button: 'Post the letter. Anywhere else: strike a match',

@@ -384,6 +384,9 @@ export class LoonDive extends Game {
   }
   protected play(p: Pad) {
     this.pt++;
+    /* the deeper, the less there is of it */
+    this.music = this.phase === 'lake' ? clamp(1 - this.y / 240, 0.12, 1) : this.phase === 'fly' ? 1 : 0;
+    this.pace = clamp(1 - this.y / 1600, 0.75, 1);
     const up = this.phase === 'fly' ? -SKY - 30 : clamp(this.y - 118 + this.vy * 16, -SKY + 10, LD - H + TOP);
     this.cx = clamp(lerp(this.cx, this.x - W / 2 + this.vx * 10, 0.09), 0, LW - W);
     this.cy = lerp(this.cy, up, this.pt < 3 && this.phase === 'lake' ? 1 : 0.09);
@@ -1219,6 +1222,9 @@ export const LOONLAKE: Cart = {
   W,
   H,
   ink: INK,
+  ui: [1, 7, 9, 5],
+  sky: [3, 2, 1, 1],
+  best: 'THE DEEPEST',
   make: (seed, short) => new LoonDive(seed, short),
   stick: 'Swim',
   button: 'Hold: breathe out',
