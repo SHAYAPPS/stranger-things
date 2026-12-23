@@ -26,8 +26,12 @@ const go = await seasonFrame.after(d, e); // when the episode is over and the pl
 Both return at once when there is nothing to show and in fast playthroughs, and nothing that breaks in here keeps anybody from the story: an error is logged and
 the story goes on. `after(d, 8)` always says `'break'`: there is nothing after it.
 
-The titles belong to the way through the story. Somebody who starts a scene again, or picks one from the middle, does not get them. "Previously" needs `sat`, and six
-hours in which nobody has touched anything: a page that stood open on the porch all night counts as being away.
+The titles belong to the way through the story. Somebody who starts a scene again, or picks one from the middle, does not get them. The long ones come once more for
+somebody who closed the page while they were running. "Previously" needs `sat`, and six hours in which nobody has touched anything: a page that stood open on the porch
+all night counts as being away.
+
+What the frame has to remember (when somebody was last here, whom they had helped when the episode began) lies in `season.flags.frame` and is saved with the tape. So it is
+right for each of the three tapes, and for a tape that somebody has carried to another computer.
 
 ## The film
 
@@ -97,6 +101,9 @@ she found, one row for each of the five kinds, on five bells 0.6 seconds apart, 
 }
 ```
 
+**Nobody waits for a picture that does not come.** A line is shown without one after `PATIENCE` seconds; if the picture is there later, it slips in behind the words. Somebody
+the town does not know yet is left out of the picture, with a warning in the console, so a line may be written before its person is built.
+
 `?try=nexts` puts all of them on one sheet, `?try=nexts&ep=3` those of one episode. If an `Episode` has a `next` of its own, its words win and the pictures stay.
 
 ## Previously
@@ -121,8 +128,9 @@ Call them on black, with nothing playing; all of them end on black. Anybody can 
 Nothing ever comes after the light. So the writer of episode eight needs one line, `credits(s, { light: false })` after the switch in the hall. If the last scene ends with `lastLight(s)`,
 the frame stays silent; then the card has to be put somewhere before it, or it is not seen. There must not be two switches in a row.
 
-- `TOWNSPEOPLE` in `frame.ts` has everybody in Marrow in four groups, one for each place, with one thing about them a week later. If the player has helped them, they are
-  not in their group but on the second page, with the other line: `season.fav[id] >= 3` is a story that was finished. **Somebody who puts a new person in the street adds a line there.**
+- `TOWNSPEOPLE` in `frame.ts` has everybody in Marrow in four groups, one for each place, with one thing about them a week later. Whoever the player has helped stands on the
+  second page, by name, before the rest of the town. If their story was finished (`season.fav[id] >= 3`), they have the other line in their group. **Somebody who puts a new person in the street
+  adds a line there.** A page holds seven people on every screen; a longer group is split (`credits.ts`).
 - The thirty-six come from `src/play/finds/thirtysix.ts`: with the name if it was found, with the year if not. Each of them has a lantern on the water.
 - The picture beside the first two pages is a pile of prints from the player's own album. Without any, the lake.
 
@@ -137,6 +145,9 @@ the frame stays silent; then the card has to be put somewhere before it, or it i
 ?try=before&ep=3       "previously" (&pics: with an album made up on the spot)
 ?try=credits           the credits and the last light (&last: only the light)
 ```
+
+Leave out `bot=1` for pictures of the card, "next time" and the last light: the automatic player sees their buttons and presses them. The film, on the other hand, needs `bot=1`
+to stand still.
 
 ## Rules
 
