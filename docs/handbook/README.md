@@ -4,8 +4,9 @@ Read this first. It is the same for everybody who works on the game, whatever th
 
 ## 1. What we are making
 
-**Porchlight** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
+**Moths Don’t Lie** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
 `docs/PLAN.md` holds the story, the world rules and the cast. It is the authority: do not contradict it.
+`docs/handbook/names.md` holds every name, date, price and number that more than one person needs. Look there before you invent one.
 
 The game already plays from start to finish. The job now is to make it something you would send to a friend:
 
@@ -34,7 +35,7 @@ naming the monster after something in a fantasy board game; a trap built round a
 clocks that mark victims; glowing red outlined serif titles that slide together; a pulsing synthesiser arpeggio as the main theme.
 
 **Use instead** what belongs to nobody, and to us: the drowned town, the bell, the count, the moths, the hour that happens twice; and the
-real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the VFW fish
+real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the Veterans' Hall fish
 fry, polka hour, school closings read out on the radio, CB handles, the swap shop phone-in, paper rounds, latchkeys, moon boots, corduroy,
 mixtapes, test cards, tracking lines, coupons, hand-drawn maps, a cassette inlay in your best handwriting.
 
@@ -70,7 +71,7 @@ Then look at it with your own eyes: take pictures, open them, and judge them the
 |---|---|
 | `node tests/playthrough.mjs 2,3` | The automated player finishes those episodes. `SC=2` starts at a scene, `CAMS=1` lists blocked camera shots. |
 | `node tests/sheet.mjs OUT name "3.1@*15"` | Contact sheet of real play, one picture every 15 seconds. `"3.1@20,45"` for exact moments. `Q=high` for full quality, `W=960` for bigger. |
-| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several. |
+| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several. **More pictures of the same level are nearly free: leave out `lab=`** (`b "at=...&look=..."`). Always do it that way. |
 | `node tests/shots.mjs OUT a "view=cast&who=june,f12&cy=1.3&cd=4"` | People up close. `f12` is townsperson 12. `&beast=1` shows the creatures. |
 | `node tests/perf.mjs "6.0@60"` | Draw calls, triangles, script time. |
 | `node tests/sound.mjs` | Every sound, measured: silent, distorted, too loud? |

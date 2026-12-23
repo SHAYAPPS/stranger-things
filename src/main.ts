@@ -1,7 +1,9 @@
+import { LOGO, NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
-import { Cancel, Dir, progress, save, settle } from './story/director';
+import { plain } from './ui/dom';
+import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import { house } from './levels/house';
 import './play/finds/index';
@@ -31,6 +33,7 @@ export async function play(ep: number, sc0: number | string) {
   titleTok++;
   dir?.end();
   dir = null;
+  ui.close(0.35);
   ui.fade(1, 0.35);
   A.music(null, 1.2);
   await new Promise((r) => setTimeout(r, BOT ? 0 : 420));
@@ -40,8 +43,7 @@ export async function play(ep: number, sc0: number | string) {
   E.cine = false;
   E.paused = false;
   ui.blockPause = false;
-  E.input.wantLock = !isTouch();
-  if (!isTouch() && !BOT) E.input.lock();
+  ui.relock();
   const lastEp = BOT && q.has('only') ? ep : EPISODES.length;
   for (let e = ep; e <= lastEp; e++) {
     const P = EPISODES[e - 1];
@@ -64,12 +66,16 @@ export async function play(ep: number, sc0: number | string) {
         log.push({ e, i, n: S.name, ok: true, ms: Math.round(performance.now() - t0), t: Math.round(E.t - g0), fails: d.fails });
       } catch (err: any) {
         if (me !== tok || err instanceof Cancel) return;
+        /* caught where no `attempt` or `steps` was waiting for it: the scene starts again, nothing is broken */
+        if (err instanceof Fail) {
+          i--;
+          continue;
+        }
         console.error(`scene ${e}.${i} ${S.name}`, err);
         log.push({ e, i, n: S.name, ok: false, err: String(err?.stack || err).slice(0, 900) });
         if (!BOT) {
           d.end();
-          ui.fade(0, 0.2);
-          return trouble(e, i);
+          return trouble(e, i, err);
         }
       } finally {
         d.end();
@@ -89,32 +95,96 @@ export async function play(ep: number, sc0: number | string) {
   save();
   title();
 }
-function trouble(e: number, i: number) {
+/** the last few things that went wrong, for whoever made this (they can be copied from the settings) */
+const wrong = ((window as any).__wrong = [] as string[]);
+const remember = (err: any) => {
+  const t = `${dir?.label || 'title'}: ${String(err?.stack || err?.message || err).slice(0, 600)}`;
+  if (wrong[wrong.length - 1] !== t) wrong.push(t);
+  if (wrong.length > 5) wrong.shift();
+};
+/** how often each scene has broken since the page was opened */
+const jams: Record<string, number> = {};
+/** a scene cannot go on: start it again, or leave it out. Nothing is lost */
+function trouble(e: number, i: number, err?: any) {
+  remember(err);
+  const id = EPISODES[e - 1].scenes[i].id,
+    again = (jams[id] = (jams[id] || 0) + 1) > 1;
+  tok++;
   E.input.unlock();
+  E.paused = true;
+  A.mute(true);
   ui.blockPause = true;
-  ui.open({
-    el: h(
-      'div',
-      { class: 'panel' },
-      h(
+  const go = (f: () => void) => () => {
+    A.mute(false);
+    f();
+  };
+  ui.open(
+    {
+      el: h(
         'div',
-        { class: 'pause' },
-        h('h2', {}, 'The tape jammed'),
-        h('p', { class: 'where' }, 'Something in this scene broke. Your place is saved.'),
+        { class: 'panel' },
         h(
           'div',
-          { class: 'list' },
-          ui.btn('Restart this scene', () => play(e, i), { 'data-first': true }),
-          i + 1 < EPISODES[e - 1].scenes.length
-            ? ui.btn('Skip to the next scene', () => play(e, i + 1))
-            : e < EPISODES.length
-              ? ui.btn('Go to the next episode', () => play(e + 1, 0))
-              : null,
-          ui.btn('Title screen', () => title()),
+          { class: 'pause' },
+          h('h2', {}, 'The tape jammed'),
+          h('p', { class: 'where' }, 'Something in this scene broke. Your place is safe.'),
+          h(
+            'div',
+            { class: 'list' },
+            ui.btn(
+              'Start this scene again',
+              go(() => play(e, i)),
+              { 'data-first': !again },
+            ),
+            i + 1 < EPISODES[e - 1].scenes.length
+              ? ui.btn(
+                  'Skip to the next scene',
+                  go(() => play(e, i + 1)),
+                  { 'data-first': again },
+                )
+              : e < EPISODES.length
+                ? ui.btn(
+                    'Go to the next episode',
+                    go(() => play(e + 1, 0)),
+                    { 'data-first': again },
+                  )
+                : null,
+            ui.btn(
+              'Title screen',
+              go(() => title()),
+            ),
+          ),
         ),
       ),
-    ),
-  });
+    },
+    true,
+  );
+}
+/** the graphics are gone (phones do this when you switch between apps): only a new page brings them back */
+function lost() {
+  E.paused = true;
+  E.input.unlock();
+  ui.blockPause = true;
+  ui.open(
+    {
+      el: h(
+        'div',
+        { class: 'panel' },
+        h(
+          'div',
+          { class: 'pause' },
+          h('h2', {}, 'The picture is gone'),
+          h('p', { class: 'where' }, 'The computer needed its memory for something else. Your place is safe.'),
+          h(
+            'div',
+            { class: 'list' },
+            ui.btn('Bring it back', () => location.reload(), { 'data-first': true }),
+          ),
+        ),
+      ),
+    },
+    true,
+  );
 }
 /** the season as a cassette inlay: Side A is episodes one to four, Side B five to eight */
 function tape(): Menu {
@@ -181,7 +251,7 @@ function tape(): Menu {
       h(
         'div',
         { class: 'tape' },
-        h('div', { class: 'spine' }, h('b', {}, 'Porchlight')),
+        h('div', { class: 'spine' }, h('b', {}, NAME)),
         col('Side A', sides[0]),
         col('Side B', sides[1]),
         h(
@@ -217,7 +287,7 @@ function howto(): Menu {
                 ['Right thumb', 'Drag to look around'],
                 ['Tap', 'Use, talk, hide, step out'],
                 ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your torch, when you have one'],
+                ['Light', 'Your flashlight, when you have one'],
                 ['Moth', 'Lost? It knows the way to where you need to be'],
                 ['Hold to skip', 'Jump past a scene'],
                 ['II', 'Pause'],
@@ -228,7 +298,7 @@ function howto(): Menu {
                 ['E', 'Use, talk, hide, step out'],
                 ['Shift', 'Run. It can hear you run'],
                 ['C', 'Crouch. Slower, much quieter'],
-                ['F', 'Torch, when you have one'],
+                ['F', 'Flashlight, when you have one'],
                 ['Q', 'Send a moth. It knows the way to where you need to be'],
                 ['Space', 'Hold to skip a scene'],
                 ['Esc', 'Pause'],
@@ -249,11 +319,28 @@ function howto(): Menu {
     ),
   };
 }
+/**
+ * Built by others beside us. Vite looks for these files when it builds: as long as one is missing its line is not in the menus,
+ * and nobody has to touch this file when it comes. Each opens a page of its own, or gives back a `Menu` for us to open
+ */
+const part = (m: Record<string, () => Promise<any>>, f: string) => {
+  const load = Object.values(m)[0];
+  return (
+    load &&
+    (async () => {
+      const r = await (await load())[f]();
+      if (r?.el) ui.open(r);
+    })
+  );
+};
+const openShoebox = part(import.meta.glob('./ui/shoebox.ts'), 'openShoebox'),
+  openCamera = part(import.meta.glob('./play/camera.ts'), 'openCamera');
 function pause() {
   if (!dir || E.paused || ui.blockPause) return;
   E.paused = true;
   A.mute(true);
-  const e = progress.ep,
+  const d = dir,
+    e = progress.ep,
     i = progress.sc,
     P = EPISODES[e - 1],
     S = P.scenes[i];
@@ -261,9 +348,9 @@ function pause() {
     ui.close();
     E.paused = false;
     A.mute(false);
-    E.input.wantLock = !isTouch();
-    if (!isTouch()) E.input.lock();
+    ui.relock();
   };
+  const way = d.want?.p && !E.cine && !d.modal && E.player.mode !== 'none';
   ui.open({
     el: h(
       'div',
@@ -273,17 +360,31 @@ function pause() {
         { class: 'pause' },
         h('h2', {}, 'Paused'),
         h('p', { class: 'where' }, `Episode ${NUM[e]}, ${P.title}. You are ${S.who}.`),
+        d.goalText ? h('p', { class: 'aim' }, plain(d.goalText)) : null,
         h(
           'div',
           { class: 'list' },
           ui.btn('Keep going', resume, { 'data-first': true }),
+          way
+            ? ui.btn('Show me the way', () => {
+                resume();
+                E.input.press('alt');
+                E.input.release('alt');
+              })
+            : null,
+          openShoebox ? ui.btn("June's shoebox", openShoebox) : null,
+          openCamera ? ui.btn('Take a picture', openCamera) : null,
+          ui.btn('Episodes', () => ui.open(tape())),
+          ui.btn('How to play', () => ui.open(howto())),
+          ui.btn('Settings', () => ui.open(ui.settingsMenu())),
+        ),
+        h(
+          'div',
+          { class: 'list apart' },
           ui.btn('Restart this scene', () => {
             A.mute(false);
             play(e, i);
           }),
-          ui.btn('Episodes', () => ui.open(tape())),
-          ui.btn('How to play', () => ui.open(howto())),
-          ui.btn('Settings', () => ui.open(ui.settingsMenu())),
           ui.btn('Title screen', () => {
             A.mute(false);
             title();
@@ -310,6 +411,10 @@ async function attempt(name: string) {
     await f(d);
     log.push({ n: name, ok: true, t: Math.round(d.t) }, { done: true });
   } catch (e: any) {
+    if (e instanceof Fail) {
+      d.end();
+      return attempt(name);
+    }
     if (!(e instanceof Cancel)) console.error('try ' + name, e);
     log.push({ n: name, ok: false, err: String(e?.stack || e).slice(0, 900) }, { done: true });
   }
@@ -320,6 +425,7 @@ export async function title() {
   tok++;
   dir?.end();
   dir = null;
+  ui.close(0.4);
   ui.fade(1, 0.4);
   ui.blockPause = true;
   E.paused = false;
@@ -348,7 +454,7 @@ export async function title() {
   const el = h(
     'div',
     { class: 'title' },
-    h('div', { class: 'logo', html: 'Porchl<i>ı</i>ght', 'aria-label': 'Porchlight' }),
+    h('div', { class: 'logo', html: LOGO, 'aria-label': NAME }),
     h('p', { class: 'tag' }, 'Be home before the lights come on.'),
     h(
       'div',
@@ -394,7 +500,7 @@ async function boot() {
       h(
         'div',
         { class: 'nogl' },
-        h('h1', {}, 'Porchlight'),
+        h('h1', {}, NAME),
         h(
           'p',
           {},
@@ -408,6 +514,17 @@ async function boot() {
   settle(EPISODES);
   E.late.push((dt) => A.frame(dt, E.cam, !!E.world?.env.deep));
   ui.onPause = pause;
+  E.broken = (err, what) => {
+    remember(err);
+    if (what === 'picture') return lost();
+    /* the test player reads it in the console, and the title can do without whatever it was */
+    if (BOT || !dir) return;
+    const d = dir;
+    trouble(progress.ep, progress.sc, err);
+    d.end();
+  };
+  addEventListener('error', (e) => remember(e.error || e.message));
+  addEventListener('unhandledrejection', (e) => remember(e.reason));
   (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && dir && !E.paused && !BOT) pause();
