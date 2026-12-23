@@ -419,6 +419,7 @@ const roz = (c: Ctx) =>
 neighbours({
   id: 'della',
   name: 'Della Savela',
+  who: 'from the cleaners',
   job: 'Ideal Cleaners. Has a drawer of other people\'s keys and one red coat.', // prettier-ignore
   look: {
     name: 'Della Savela',
@@ -521,7 +522,7 @@ neighbours({
 });
 /* the one light on the last night that nobody can see */
 LIGHTS.tierney = {
-  order: 50,
+  order: 44,
   who: 'vic',
   story: 'tierney',
   full: 2,
@@ -529,7 +530,7 @@ LIGHTS.tierney = {
   line: (n = fav('tierney')) => (n >= 2 ? "I've got long distance. A lady in Ironwood. She says hers is on too." : ''),
 };
 LIGHTS.della = {
-  order: 51,
+  order: 45,
   line: () =>
     fav('tierney') >= 2 ? "Ideal Cleaners. There's a red coat in the window. You can't miss it." : "Ideal Cleaners. The steam's off. The light's on.",
 };

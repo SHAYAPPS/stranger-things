@@ -40,6 +40,7 @@ export const TOIVO: Lines = {
 neighbours({
   id: 'toivo',
   name: 'Toivo Rautio',
+  who: 'the barber',
   job: 'The barber. Two chairs, one of them for talking.',
   look: {
     name: 'Toivo Rautio',
@@ -110,7 +111,7 @@ neighbours({
 });
 remembers('toivo', 1967, ['toivo', 'I cut his hair the day he left.'], ['toivo', "He said he'd come back for the other side.", { after: 0.7 }]);
 LIGHTS.toivo = {
-  order: 110,
+  order: 64,
   light: 'barber',
   line: (n = met('toivo')) =>
     n ? "The pole's on. So's the one over the back step. My mother's rule." : "The pole's lit. It's turning, too. I forget how you stop it.",

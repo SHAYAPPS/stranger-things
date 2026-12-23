@@ -48,6 +48,7 @@ neighbours(
   {
     id: 'kyle',
     name: 'Kyle',
+    who: 'behind the pins',
     job: 'Sets the pins. From the knees down, everybody knows him.',
     look: {
       name: 'Kyle',
@@ -100,6 +101,7 @@ neighbours(
   {
     id: 'connie',
     name: 'Connie Lund',
+    who: 'from the drugstore',
     job: "Lund's Drugs, after school. Has tape on her wrist and somebody on her mind.",
     look: {
       name: 'Connie Lund',
@@ -149,13 +151,13 @@ neighbours(
   },
 );
 LIGHTS.kyle = {
-  order: 170,
+  order: 86,
   light: 'lanes',
   line: (n = met('kyle')) =>
     n ? "It's the pin light. Back of lane four. I'm back here somewhere." : "It's the sign on the Lanes. I'm just holding the switch.",
 };
 LIGHTS.connie = {
-  order: 171,
+  order: 87,
   light: 'drugs',
   line: (n = met('connie')) =>
     n ? "Lund's Drugs. Is Kyle's on? Don't say I asked." : "Lund's Drugs. My uncle says it's on the house. The light, I mean.",

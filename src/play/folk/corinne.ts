@@ -36,6 +36,7 @@ export const CORINNE: Lines = {
 neighbours({
   id: 'corinne',
   name: 'Corinne Gagnon',
+  who: 'from Sound Barn',
   job: 'Sound Barn. Hates accordions, out loud.',
   look: {
     name: 'Corinne Gagnon',
@@ -122,7 +123,7 @@ remembers(
   ['june', 'We thought Mom *named* him.'],
 );
 LIGHTS.corinne = {
-  order: 130,
+  order: 70,
   line: (n = met('corinne')) =>
     n
       ? "Everything I've got with a little red light on it. ...Did you get a tape?"

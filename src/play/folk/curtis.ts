@@ -29,6 +29,7 @@ export const CURTIS: Lines = {
 neighbours({
   id: 'curtis',
   name: 'Curtis Beaudry',
+  who: 'from the arcade',
   job: 'The change booth of the Quarter Moon.',
   look: {
     name: 'Curtis Beaudry',
@@ -115,7 +116,7 @@ neighbours({
   },
 });
 LIGHTS.curtis = {
-  order: 150,
+  order: 78,
   line: (n = met('curtis')) =>
     n
       ? "Quarter Moon. They're all on free play. I'll hear about it Monday."

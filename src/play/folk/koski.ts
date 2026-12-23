@@ -283,6 +283,7 @@ const cardigan: Painter = (g, w, h, r) => {
 neighbours({
   id: 'koski',
   name: 'Mr. Koski',
+  who: 'down the road',
   job: 'Drove the last train out of Marrow. Sits on the first bench with a shoebox and is not waiting for anything.',
   look: {
     ...folk(5020),

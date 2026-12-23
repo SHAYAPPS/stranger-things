@@ -45,6 +45,7 @@ const pumpkin = (s: Dir, at: number[], yaw = 0) =>
 neighbours({
   id: 'kivela',
   name: 'Mrs. Kivela',
+  who: 'with the pumpkin',
   job: 'Minds the History Room and one pumpkin.',
   look: {
     name: 'Hilda Kivela',
@@ -150,7 +151,7 @@ neighbours({
 CAST.kivela = TOWN.kivela.look;
 remembers('kivela', 1968, ['kivela', 'It was very close.', { after: 0.9 }], ['kivela', "It wasn't close. I leaned on the scale.", { after: 0.6 }]);
 LIGHTS.kivela = {
-  order: 120,
+  order: 66,
   light: 'hardware',
   line: (n = met('kivela')) =>
     n ? 'I let Arvo put a candle in it. It took him till midnight to find the middle.' : "Kivela's. Upstairs. Both of us.",

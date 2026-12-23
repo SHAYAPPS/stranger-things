@@ -262,6 +262,7 @@ neighbours(
   {
     id: 'peltier',
     name: 'Mr. Peltier',
+    who: 'the watchmaker',
     job: 'Watches, clocks, repairs. The sign says "& Son." Nobody has painted over it.',
     look: {
       name: 'Armand Peltier',
@@ -380,6 +381,7 @@ neighbours(
   {
     id: 'luc',
     name: 'Luc Peltier',
+    who: 'the son',
     job: 'Son.',
     look: {
       name: 'Luc Peltier',
@@ -431,7 +433,7 @@ neighbours(
 );
 remembers('peltier', 1976, ['peltier', 'He did the "& Son" for nothing.'], ['peltier', 'Luc was two days old.', { after: 0.6 }]);
 LIGHTS.peltier = {
-  order: 40,
+  order: 37,
   story: 'peltier',
   full: 3,
   line: (n = fav('peltier')) => (n >= 3 ? 'Peltier and Son.' : "Peltier's. The window's lit. What time have you got?"),

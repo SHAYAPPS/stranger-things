@@ -397,6 +397,7 @@ neighbours(
   {
     id: 'wally',
     name: 'Wally Pelto',
+    who: 'from the drive-in',
     job: 'Has one screen, two hundred speakers, and a daughter with a shop.',
     look: {
       name: 'Wally Pelto',
@@ -525,6 +526,7 @@ neighbours(
   {
     id: 'tina',
     name: 'Tina Pelto',
+    who: "Wally's daughter",
     job: 'Second Reel. Likes films better than customers, and some customers better than she lets on.',
     look: {
       name: 'Tina Pelto',
@@ -643,7 +645,7 @@ function plug(b: import('../../gfx/builder').Builder, socket = false) {
 }
 remembers('wally', 1971, ['wally', 'She sold me a doorbell. For a *drive-in*.', { after: 0.6 }]);
 LIGHTS.wally = {
-  order: 30,
+  order: 24,
   light: 'screen',
   story: 'pelto',
   full: 3,
@@ -652,7 +654,7 @@ LIGHTS.wally = {
   then: (n = fav('pelto')) => (n >= 3 ? [['tina', 'Dad. Turn it on.']] : []),
 };
 LIGHTS.tina = {
-  order: 31,
+  order: 25,
   story: 'pelto',
   full: 3,
   line: (n = fav('pelto')) =>

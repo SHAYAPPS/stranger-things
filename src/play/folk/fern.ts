@@ -319,6 +319,7 @@ const ENDING = 'I can tell you how that picture ends. He goes home, and she\'s t
 neighbours({
   id: 'fern',
   name: 'Fern',
+  who: 'from the diner',
   job: 'The Blue Heron, breakfast to supper. Her hands pack one more than you asked for.',
   look: {
     ...CAST.fern,
@@ -419,7 +420,7 @@ remembers('fern', 1962, ['fern', 'I told her nobody can carry four plates.'], ['
 /* the season knew her before she had a file of her own */
 CAST.fern = TOWN.fern.look;
 LIGHTS.fern = {
-  order: 20,
+  order: 15,
   story: 'fern',
   full: 3,
   line: (n = fav('fern')) =>

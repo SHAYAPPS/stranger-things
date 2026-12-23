@@ -40,6 +40,7 @@ export const DOT: Lines = {
 neighbours({
   id: 'dot',
   name: 'Dot Beaudry',
+  who: 'from the lanes',
   job: 'Marrow Lanes, all six.',
   look: {
     name: 'Dot Beaudry',
@@ -138,4 +139,4 @@ remembers(
   ['dot', 'He never spilled a drop in his life. He always set it down first.'],
   ['dot', 'It was too strong. I was thirty-five and I still made it too strong.', { after: 0.7 }],
 );
-LIGHTS.dot = { order: 160, line: (n = met('dot')) => (n ? 'Marrow Lanes. All six. And seven.' : 'Marrow Lanes. All six.') };
+LIGHTS.dot = { order: 82, line: (n = met('dot')) => (n ? 'Marrow Lanes. All six. And seven.' : 'Marrow Lanes. All six.') };

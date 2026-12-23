@@ -45,6 +45,7 @@ const train = vest(
 neighbours({
   id: 'onni',
   name: 'Onni Salmela',
+  who: 'the hobby shop',
   job: 'The Hobby Horse. Has tried every toy in the shop, and written down how it went.',
   look: {
     name: 'Onni Salmela',
@@ -130,7 +131,7 @@ neighbours({
 });
 remembers('onni', 1952, ['me', 'It was the surveyor\'s. It measures two inches out.'], ['onni', "My model's two inches out too. I thought it was me.", { after: 0.7 }]); // prettier-ignore
 LIGHTS.onni = {
-  order: 140,
+  order: 74,
   line: (n = met('onni')) =>
     flag('onni.wren')
       ? "I've lit the model. All the houses. I put the last one in tonight."

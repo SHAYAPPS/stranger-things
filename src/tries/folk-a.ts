@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { LEVELS } from '../levels/index';
+import { VOICE } from '../actors/cast';
 import { emptyRoom } from '../levels/empty';
 import { E } from '../core/engine';
 import { PI, V } from '../core/util';
@@ -273,8 +274,15 @@ async function check(s: Dir) {
       if (r.distanceTo(p) > 0.3) bad.push('no room in front');
       for (const b of A) {
         const n = b.pos.distanceTo(a.pos);
-        if (b !== a && n < 0.75) bad.push(`${b.id} is ${n.toFixed(2)} m away`);
+        if (b === a) continue;
+        if (n < 0.75) bad.push(`${b.id} is ${n.toFixed(2)} m away`);
+        /* two voices that can be heard at the same time are told apart by their pitch */
+        if (n < 6 && Math.abs(VOICE[b.id].p - VOICE[id].p) < 0.03) bad.push(`speaks as high as ${b.id}, ${n.toFixed(1)} m away`);
       }
+      const job = TOWN[id].days[d]!.do;
+      if (job && !['stand', 'sit'].includes(job) && !a.an.busy && !a.an.carry) bad.push(`hands do not know "${job}"`);
+      const lamp = LIGHTS[id]?.light ?? TOWN[id].light;
+      if (w.obj.lights && lamp !== undefined && !w.obj.lights.where(typeof lamp === 'number' ? 'house' + lamp : lamp)) bad.push(`no lamp "${lamp}"`);
       console.log(`LAB ${bad.length ? 'BAD' : 'ok '} ${id} ${a.pos.x.toFixed(1)}, ${a.pos.y.toFixed(2)}, ${a.pos.z.toFixed(1)} ${bad.join('; ')}`);
     }
   }

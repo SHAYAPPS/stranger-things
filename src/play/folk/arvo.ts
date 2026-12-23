@@ -82,6 +82,7 @@ const few = (s: Dir, a: Actor, n = 3) => {
 neighbours({
   id: 'arvo',
   name: 'Arvo Kivela',
+  who: 'hardware and pumpkins',
   job: "Kivela's Hardware. Has one of everything, and four hundred of one thing.",
   look: {
     name: 'Arvo Kivela',
@@ -164,7 +165,7 @@ neighbours({
 });
 remembers('arvo', 1961, ['arvo', "I'm named after him. He made my crib."], ['arvo', 'It floats. We checked.', { after: 0.6 }]);
 LIGHTS.arvo = {
-  order: 121,
+  order: 67,
   light: 'hardware',
   line: (n = met('arvo')) => (n ? 'Kivela Hardware. Look at the doorsteps. I gave out candles, too.' : 'Kivela Hardware. Every socket in the store.'),
 };
