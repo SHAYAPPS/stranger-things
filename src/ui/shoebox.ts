@@ -14,7 +14,7 @@ import { album, lose, rename, type Picture } from '../play/album';
 import { been, homeOf, MAT, PLACES, shortName, type Place } from '../play/places';
 import { clamp, lerp, rng, TAU } from '../core/util';
 import { h } from './ui';
-import { calm, cap, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
+import { aloud, calm, cap, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
 import * as D from './desk';
 import { drawMap, foot } from './map';
 import { bust, clearBench, Hand, thumb } from './hold';
@@ -69,6 +69,10 @@ interface Plan {
   row: Box;
 }
 const ROOM: Record<string, number> = { rim: 8, cloth: 36, tapes: 12 };
+/** how the finds themselves want to be held and heard; not every one of them says so (src/play/finds/finds.ts) */
+type Held3 = Find & { h?: number; grip?: { rx?: number; ry?: number }; hear?: () => void };
+/** something flat, with a picture on it: one reads it, and does not walk round it */
+const flat = (f: Held3) => !!f.art && (!f.model || !!f.h);
 
 // ---------------------------------------------------------------- where everything lies
 function plan(vw: number, vh: number, tapes: number): Plan {
@@ -619,8 +623,8 @@ class Shoebox {
     const no = this.no,
       f = t.f!,
       yaw = -0.5 + ((seedOf(f.id) % 100) / 100 - 0.5) * 0.9;
-    const flat = !f.model;
-    thumb(f.id, () => object(f), { yaw: flat ? yaw * 0.4 : yaw, pitch: flat ? 1.35 : 0.98 }).then(
+    /* a sheet of paper lies on its back: one looks straight at it */
+    thumb(f.id, () => object(f), flat(f) ? { yaw: yaw * 0.3, pitch: 0.12 } : { yaw: (f as Held3).grip?.ry ?? yaw, pitch: 0.98 }).then(
       (c) => {
         if (no !== this.no) return;
         const s = b.w * 1.04,
@@ -849,7 +853,7 @@ class Shoebox {
     }
   }
   /** the words on the card */
-  private say(name: string, text: string, facts: (string | HTMLElement | false | null | undefined)[] = [], n = '') {
+  private say(name: string, text: string, facts: Facts = [], n = '') {
     const w = this.words,
       P = this.P.words,
       k = this.P.mode === 'wide' ? this.P.u : 1,
@@ -972,11 +976,12 @@ class Shoebox {
     this.say('Still out there', f.hint || 'Somewhere in Marrow. Keep your eyes open.');
   }
   private belonging(q: Held) {
-    const f = q.t.f!,
-      B = this.P.thing,
+    const f = q.t.f! as Held3;
+    if (flat(f)) return this.card(q, whose(f));
+    const B = this.P.thing,
       s = Math.min(B.w, B.h),
       loon = f.kind === 'loon',
-      hand = new Hand(s, () => object(f), loon ? { pitch: 0.3 } : {});
+      hand = new Hand(s, () => object(f), { pitch: f.grip?.rx ?? (loon ? 0.3 : undefined), yaw: f.grip?.ry });
     q.el.append(hand.el);
     hand.el.classList.add('mid');
     /* until the first real picture is there, the small one */
@@ -1000,16 +1005,12 @@ class Shoebox {
         label: loon ? 'Call' : 'Turn it',
         run: () => {
           hand.spin();
-          snd(loon ? 'loon' : 'cloth', { v: loon ? 0.5 : 0.5 });
+          if (f.hear) aloud(f.hear);
+          else snd(loon ? 'loon' : 'cloth', { v: 0.5 });
         },
       },
     ];
-    const who = f.who ? [f.who, f.age ? String(f.age) : '', f.job || ''].filter(Boolean).join(', ') : '';
-    this.say(f.name, f.text, [
-      [f.year ? f.year + '.' : '', who && who + '.'].filter(Boolean).join(' ') || null,
-      f.where ? `Found ${f.where}.` : null,
-      tied(f),
-    ]);
+    this.say(f.name, f.text, whose(f));
   }
   private tape(q: Held) {
     const f = q.t.f!,
@@ -1099,8 +1100,8 @@ class Shoebox {
       snd('stop');
     } else this.deck.play(f);
   }
-  private card(q: Held) {
-    const f = q.t.f!,
+  private card(q: Held, facts?: Facts) {
+    const f = q.t.f! as Held3,
       B = this.P.thing,
       ratio = f.ratio ?? 0.714,
       hh = Math.min(B.h - 8, (B.w - 20) / ratio),
@@ -1115,9 +1116,10 @@ class Shoebox {
       back = document.createElement('canvas');
     back.width = Math.round(560 * ratio);
     back.height = 560;
-    (f.back ?? plainBack)(back.getContext('2d')!, back.width, back.height);
+    if (facts && !f.back && front) otherSide(back.getContext('2d')!, front, back.width, back.height);
+    else (f.back ?? plainBack)(back.getContext('2d')!, back.width, back.height);
     const shine = h('i', { class: 'shine' }),
-      flip = h('div', { class: 'flip' }, side(front, 'front'), side(back, 'back'), shine);
+      flip = h('div', { class: 'flip' + (facts ? ' sheet' : '') }, side(front, 'front'), side(back, 'back'), shine);
     Object.assign(flip.style, { width: w + 'px', height: hh + 'px', left: (B.w - w) / 2 + 'px', top: (B.h - hh) / 2 + 'px' });
     q.el.append(flip);
     let turned = 0,
@@ -1152,11 +1154,12 @@ class Shoebox {
         label: 'Turn it over',
         run: () => {
           turned++;
-          snd('cardflip', { v: 0.8 });
+          if (facts && f.hear) aloud(f.hear);
+          else snd(facts ? 'paper' : 'cardflip', { v: 0.8 });
         },
       },
     ];
-    this.say(f.name, f.text, [f.where ? `Found ${f.where}.` : null, tied(f)]);
+    this.say(f.name, f.text, facts ?? [f.where ? `Found ${f.where}.` : null, tied(f)]);
   }
   private sheetOf(q: Held) {
     const f = q.t.f!,
@@ -1285,7 +1288,8 @@ class Shoebox {
   // ---- everything that happens in a frame
   private step({ hit, way, dt }: Asked) {
     this.t += dt;
-    if (this.size !== innerWidth + 'x' + innerHeight && this.t > 0.4) return this.again();
+    const writing = document.activeElement?.tagName === 'INPUT';
+    if (!writing && this.size !== innerWidth + 'x' + innerHeight && this.t > 0.4) return this.again();
     this.deck.step();
     const k = this.o.el.querySelector<HTMLElement>('.keys');
     if (k && k.dataset.dev !== E.input.dev) {
@@ -1296,7 +1300,7 @@ class Shoebox {
     this.moth.step(dt);
     this.nowPlaying();
     /* somebody writes on a strip of tape */
-    if (document.activeElement?.tagName === 'INPUT') return;
+    if (writing) return;
     const back = hit.has('pause') || (hit.has('crouch') && E.input.dev === 'pad');
     if (this.sheet) return this.sheet.step(way, hit, back, dt);
     if (back) {
@@ -1467,6 +1471,12 @@ class Shoebox {
     e.addEventListener('pointercancel', up);
   }
 }
+type Facts = (string | HTMLElement | false | null | undefined)[];
+/** the small print beside a belonging: when, whose, where, and who remembers */
+function whose(f: Find): Facts {
+  const who = f.who ? [f.who, f.age ? String(f.age) : '', f.job || ''].filter(Boolean).join(', ') : '';
+  return [[f.year ? f.year + '.' : '', who && who + '.'].filter(Boolean).join(' ') || null, f.where ? `Found ${f.where}.` : null, tied(f)];
+}
 /** the words of a song, if the record knows them */
 const wordsOf = (f: Find) => f.rec?.words ?? (f.song && SONGS[f.song] ? words(f.song) : []);
 /** beside a belonging: somebody you have talked to, and what they know */
@@ -1586,6 +1596,19 @@ function plainBack(g: D.G, w: number, hh: number) {
   g.font = `600 ${w * 0.052}px Overpass, sans-serif`;
   g.fillText('COLLECT THEM ALL,', w / 2, hh * 0.55);
   g.fillText('OR SOME OF THEM', w / 2, hh * 0.6);
+}
+/** the other side of a sheet of paper: the same edges, nothing written on it, and a little of the ink that has come through */
+function otherSide(g: D.G, front: HTMLCanvasElement, w: number, hh: number) {
+  g.save();
+  g.translate(w, 0);
+  g.scale(-1, 1);
+  g.drawImage(front, 0, 0, w, hh);
+  g.restore();
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(232,220,192,.9)';
+  g.fillRect(0, 0, w, hh);
+  D.fibres(g, 0, 0, w, hh, 11, 1.2);
+  g.globalCompositeOperation = 'source-over';
 }
 /** a face from the photo booth, taped to the page */
 function booth(g: D.G, w: number, hh: number, face: HTMLCanvasElement | undefined, seed: number) {

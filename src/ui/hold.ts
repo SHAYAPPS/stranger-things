@@ -160,7 +160,9 @@ function lay(o: THREE.Object3D, k = 1) {
     /* the round it takes when it turns, and its height */
     r = Math.max(Math.hypot(size.x, size.z), size.y * 1.08, 0.001),
     g = new THREE.Group(),
-    s = (1.5 * k) / r;
+    /* a walking stick lies across: it is half as long again that way */
+    long = size.y > 2.6 * Math.hypot(size.x, size.z),
+    s = (1.5 * k) / (long ? r * 0.72 : r);
   o.position.sub(mid);
   g.add(o);
   g.scale.setScalar(s);
@@ -168,7 +170,10 @@ function lay(o: THREE.Object3D, k = 1) {
     m.traverse((q: any) => {
       if (q.isMesh) q.frustumCulled = false;
     });
-  return { g, flat: size.y < 0.4 * Math.max(size.x, size.z), size, s };
+  const top = new THREE.Group();
+  if (long) top.rotation.z = -0.72;
+  top.add(g);
+  return { top, g, long, flat: size.y < 0.4 * Math.max(size.x, size.z), size, s };
 }
 const aim = (pitch: number, dist = 4.15) => {
   const c = open().cam;
@@ -202,13 +207,13 @@ export function thumb(
           l = lay(t, o.k ?? 1.06);
         l.g.rotation.y = o.yaw ?? -0.5;
         b.hold.clear();
-        b.hold.add(l.g);
-        aim(o.pitch ?? 0.98);
+        b.hold.add(l.top);
+        aim(l.long ? 0.2 : (o.pitch ?? 0.98));
         let d: ImageData;
         try {
           d = await shoot(px);
         } finally {
-          drop(l.g);
+          drop(l.top);
         }
         const c = document.createElement('canvas');
         c.width = c.height = px;
@@ -267,6 +272,8 @@ export class Hand {
   /** it turns by itself, slowly, until somebody takes over */
   idle = true;
   private g: THREE.Group | null = null;
+  /** `g` turns; `top` is how it lies */
+  private top: THREE.Group;
   private yaw = 0;
   private pitch = 0.42;
   private vy = 0;
@@ -299,7 +306,8 @@ export class Hand {
     this.el.className = 'live';
     const l = lay(make(), o.k ?? 1);
     this.g = l.g;
-    this.pitch = o.pitch ?? (l.flat ? 0.86 : 0.4);
+    this.top = l.top;
+    this.pitch = o.pitch ?? (l.flat ? 0.86 : l.long ? 0.14 : 0.4);
     this.yaw = this.to = o.yaw ?? -0.6;
     this.ready = new Promise((r) => (this.ok = r));
   }
@@ -349,7 +357,7 @@ export class Hand {
         if (this.dead) return null;
         const b = open();
         b.hold.clear();
-        b.hold.add(this.g!);
+        b.hold.add(this.top);
         this.g!.rotation.y = this.yaw;
         aim(this.pitch);
         this.o.look?.(b.cam, this.g!);
@@ -387,6 +395,6 @@ export class Hand {
     this.dead = true;
     const g = this.g;
     this.g = null;
-    if (g) void queue(async () => drop(g));
+    if (g) void queue(async () => drop(this.top));
   }
 }

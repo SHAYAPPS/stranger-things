@@ -1,0 +1,212 @@
+// June's shoebox, the camera and the prints, by themselves (docs/handbook/shoebox.md). Nothing in here is written to the saved game.
+//   ?try=shoebox&n=3      the box with n things in it: 0, 3, 12, 100. What the game has comes first; the rest is made up, and only here
+//        &at=<find id>    what is taken out first     &pics=4 &who=6   so many pictures and people     &fresh=1  nothing has been looked at yet
+//   ?try=camera           the viewfinder, with company     &who=june,toby  &level=town:dusk  &at=x,z,yaw
+//   ?try=print            a print that develops in your hand
+import type { Dir } from '../story/director';
+import { progress } from '../story/director';
+import { LEVELS } from '../levels/index';
+import { emptyRoom } from '../levels/empty';
+import { E, store } from '../core/engine';
+import { SONGS } from '../core/songs';
+import { canvas, rng } from '../core/util';
+import { loon } from '../kit/landmarks';
+import { mat } from '../gfx/materials';
+import { define, FINDS, ofKind, type Find, type Kind } from '../play/finds';
+import { season } from '../play/state';
+import { TOWN } from '../play/folk';
+import { PLACES } from '../play/places';
+import { album, expose, own } from '../play/album';
+import { openShoebox } from '../ui/shoebox';
+import { openCamera } from '../play/camera';
+import { wing } from '../ui/desk';
+const q = new URLSearchParams(location.search),
+  num = (k: string, d: number) => (q.has(k) ? +q.get(k)! : d);
+/** in here nothing is remembered */
+const dry = () => (store.set = () => true);
+
+// ---- things that exist only here
+type Make = NonNullable<Find['model']>;
+const iron = () => mat(null, { color: '#8f959a', rough: 0.35, metal: 0.85 }),
+  brass = () => mat(null, { color: '#c89a48', rough: 0.3, metal: 0.9 }),
+  plain = (c: string, rough = 0.7) => mat(null, { color: c, rough });
+const SHAPES: [string, Make][] = [
+  ['An enamel cup', (b) => (b.use(plain('#e6e2d4', 0.25)), b.lathe(0, 0, 0, [[0, 0], [0.036, 0], [0.04, 0.07], [0.043, 0.072]], 20), b.use(plain('#2f4f7a', 0.3)), b.tube([[0.04, 0.056, 0], [0.066, 0.05, 0], [0.064, 0.022, 0], [0.038, 0.016, 0]], 0.0045))], // prettier-ignore
+  ['A door key', (b) => (b.use(brass()), b.tube([[0.012, 0, 0], [0.026, 0, 0.014], [0.012, 0, 0.028], [-0.004, 0, 0.014], [0.012, 0, 0]], 0.003, 6), b.bar(0.012, 0, 0.028, 0.012, 0, 0.086, 0.003), b.box(0.019, 0, 0.078, 0.012, 0.003, 0.005), b.box(0.018, 0, 0.068, 0.009, 0.003, 0.004))], // prettier-ignore
+  ['A ball of red wool', (b) => (b.use(plain('#a8322a', 1)), b.sphere(0, 0.04, 0, 0.042), b.tube([[0.03, 0.02, 0.02], [0.08, 0.003, 0.04], [0.12, 0.003, 0], [0.14, 0.003, 0.05]], 0.002, 5))], // prettier-ignore
+  ['A tobacco tin', (b) => (b.use(plain('#3f6e4a', 0.35)), b.box(0, 0.012, 0, 0.1, 0.024, 0.066), b.use(brass()), b.box(0, 0.026, 0, 0.102, 0.004, 0.068))], // prettier-ignore
+  ['A whistle', (b) => (b.use(iron()), b.sphere(0, 0.014, 0, 0.014, 0.014, 0.012), b.box(0.024, 0.02, 0, 0.034, 0.012, 0.016), b.bar(-0.014, 0.024, 0, -0.022, 0.034, 0, 0.0025))], // prettier-ignore
+  ['A walking stick', (b) => (b.use(mat('wood', { color: '#6a4426' })), b.bar(0, 0, 0, 0, 0.82, 0, 0.011), b.tube([[0, 0.82, 0], [0.01, 0.87, 0], [0.05, 0.89, 0], [0.09, 0.86, 0]], 0.012))], // prettier-ignore
+  ['One rubber boot', (b) => (b.use(plain('#2b332e', 0.45)), b.lathe(0, 0.06, 0, [[0.05, 0], [0.052, 0.12], [0.06, 0.24], [0.062, 0.24]], 18), b.sphere(0, 0.035, 0.07, 0.048, 0.036, 0.1), b.use(plain('#c8b48a')), b.box(0, 0.006, 0.05, 0.1, 0.012, 0.25))], // prettier-ignore
+  ['A pair of glasses', (b) => (b.use(plain('#2a1c14', 0.3)), [-1, 1].forEach((s) => (b.tube([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [s * 0.032 + Math.sin((i / 8) * 6.283) * 0.024, 0.024 + Math.cos((i / 8) * 6.283) * 0.02, 0]), 0.0028), b.bar(s * 0.056, 0.03, 0, s * 0.06, 0.024, -0.12, 0.0025))), b.bar(-0.008, 0.028, 0, 0.008, 0.028, 0, 0.0026))], // prettier-ignore
+  ['A small brass bell', (b) => (b.use(brass()), b.lathe(0, 0, 0, [[0.04, 0], [0.034, 0.012], [0.026, 0.034], [0.014, 0.05], [0, 0.053]], 22), b.use(mat('wood', { color: '#3a2418' })), b.lathe(0, 0.052, 0, [[0.006, 0], [0.01, 0.02], [0.007, 0.05], [0, 0.054]], 12))], // prettier-ignore
+];
+const NAMES = 'Aune Lehto,Oskar Bly,Ruth Pell,Harlan Voss,Mabel Finch,Tauno Kari,Iris Holm,Walter Dace,Edith Marsh'.split(',');
+/** a card with a moth on it */
+const card = (name: string, seed: number) => (g: CanvasRenderingContext2D, w: number, h: number) => {
+  const R = rng(seed);
+  g.fillStyle = '#efe2c2';
+  g.fillRect(0, 0, w, h);
+  const s = g.createLinearGradient(0, 0, 0, h);
+  s.addColorStop(0, `hsl(${200 + R() * 150},38%,24%)`);
+  s.addColorStop(1, `hsl(${10 + R() * 40},56%,46%)`);
+  g.fillStyle = s;
+  g.fillRect(w * 0.07, w * 0.07, w * 0.86, h * 0.76);
+  g.save();
+  g.translate(w * 0.5, h * 0.42);
+  for (const k of [1, -1]) (g.save(), g.scale(k, 1), wing(g, w * 0.34, w * 0.44), g.restore());
+  g.restore();
+  g.fillStyle = '#2b2420';
+  g.textAlign = 'center';
+  g.font = `${w * 0.092}px Caprasimo, serif`;
+  g.fillText(name, w / 2, h * 0.925, w * 0.84);
+};
+function invent(kind: Kind, i: number): Find {
+  const id = `try-${kind}${i}`,
+    ep = 1 + (i % 8),
+    songs = Object.keys(SONGS).filter((k) => SONGS[k].style !== 'cabinet'),
+    who = Object.keys(TOWN);
+  if (kind === 'loon')
+    return { id, kind, ep, name: 'Duane, day ' + 'one,two,three,four,five,six,seven,eight'.split(',')[i % 8], text: 'He was not here yesterday. He looks like he was.', where: 'on the bait shop roof', model: (b) => loon(b, 0, 0, 0, 0, 1) }; // prettier-ignore
+  if (kind === 'tape') {
+    const s = songs[i % songs.length];
+    return i % 9 === 4
+      ? { id, kind, ep, name: 'For whoever finds this', text: 'Somebody talks on it. Then somebody puts it down.', where: 'behind the jukebox', hint: 'It hums behind something that hums.', rec: { len: 24, words: [{ t: 1, line: 'Is it on? The little light is on.' }, { t: 6, line: 'Well. We had soup. It was good soup.' }, { t: 12, line: 'If you find this, the back door sticks. Lift it a bit.' }, { t: 19, line: 'That is all. How do I...' }] } } // prettier-ignore
+      : { id, kind, ep, name: SONGS[s].title, text: SONGS[s].note || 'Taped off the radio. The first word is missing.', song: s, where: 'under a pew', hint: 'Somebody left the radio on.' }; // prettier-ignore
+  }
+  if (kind === 'card') {
+    const n = 'Porch Moth,Sock Moth,The Third Moth,Attic Moth,Moth on a Bus,Sunday Moth,Unwell Moth,Old Mister Moth,Night Shift Moth,Just a Leaf'.split(',')[i % 10]; // prettier-ignore
+    return { id, kind, ep, name: n, text: 'Wingspan: enough. Favorite food: other people’s sweaters.', art: card(n, i + 3), where: 'in a bag of chips', hint: 'Somebody trades these at school.' }; // prettier-ignore
+  }
+  if (kind === 'note' || kind === 'lamp')
+    return { id, kind, ep: kind === 'lamp' ? 1 + i : ep, name: kind === 'lamp' ? 'The lamp on Harbor Street' : 'A shopping list', text: kind === 'lamp' ? 'No moths. I waited for ten minutes. Toby counted.' : 'Milk, matches, fourteen lightbulbs, bread if there is any, more lightbulbs.', where: kind === 'lamp' ? 'by the phone booth' : 'in a coat' }; // prettier-ignore
+  const [name, model] = SHAPES[i % SHAPES.length];
+  return { id, kind, ep, name, model, text: 'It was put down for a minute. The minute is still going on.', who: NAMES[(i * 5) % 9], year: 1951 + i, age: 20 + ((i * 17) % 50), job: ['baker', 'ferryman', 'teacher', 'roofer'][i % 4], where: 'under the pier', hint: 'Somebody took it off to wash their hands.', ...(who.length && { tie: [who[i % who.length], 'They sang in the same choir. Badly.'] as [string, string] }) }; // prettier-ignore
+}
+/** how many of each kind for `n` things */
+const SHARE: [Kind, number][] = [['keep', 36], ['card', 24], ['tape', 12], ['loon', 8], ['lamp', 8], ['note', 12]]; // prettier-ignore
+async function fill(s: Dir, n: number) {
+  const want: string[] = [];
+  /* three of nothing yet: a tape, a card, a cup. From then on in the proportions of the whole game */
+  const take: Kind[] =
+    n <= 3 ? (['tape', 'keep', 'card'] as Kind[]).slice(0, n) : SHARE.flatMap(([k, m]) => Array(Math.min(m, Math.round((m * n) / 100))).fill(k));
+  for (const k of new Set(take)) {
+    const need = take.filter((x) => x === k).length,
+      whole = SHARE.find((x) => x[0] === k)![1];
+    for (let i = 0; ofKind(k).length < whole; i++) if (!FINDS.has(`try-${k}${i}`)) define(invent(k, i));
+    const l = ofKind(k),
+      gap = l.length / need;
+    for (let i = 0; i < need; i++) want.push(l[Math.min(l.length - 1, Math.floor(i * gap))].id);
+  }
+  season.found = [...new Set(want)];
+  season.fresh = q.has('fresh') ? [...season.found] : season.found.slice(-Math.min(3, n));
+  const people = Math.min(Object.keys(TOWN).length, num('who', n < 4 ? 0 : n < 50 ? 4 : 99));
+  season.met = Object.fromEntries(Object.keys(TOWN).slice(0, people).map((k) => [k, 1])); // prettier-ignore
+  season.been = PLACES.slice(0, n < 1 ? 0 : n < 4 ? 2 : n < 50 ? 14 : 99).map((p) => p.id);
+  progress.done = n >= 50;
+  progress.seen = n < 4 ? [] : ['beat-the-lamps', 'three-plates', 'toast'];
+  progress.ep = Math.max(1, Math.min(8, Math.round(n / 12)));
+  /* pictures: the town as it stands, from a few places */
+  const pics = num('pics', n < 3 ? 0 : n < 50 ? 3 : 24);
+  if (!pics) return;
+  await s.level(() => LEVELS.town('dusk'));
+  await s.wait(0.2);
+  E.draw = true;
+  const cam = E.cam.clone(),
+    SEEN: [number[], number[], string][] = [
+      [[-6, 1.7, -14], [14, 2.6, -9], 'Harbor Street, Monday'],
+      [[0, 1.2, -4], [2, 2.2, 14], 'The pier, Monday'],
+      [[22, 3.4, -16], [-8, 2, -10], 'Main Street, Wednesday night'],
+    ],
+    shots: HTMLCanvasElement[] = [];
+  cam.aspect = 4 / 3;
+  for (const [p, l] of SEEN.slice(0, pics)) {
+    cam.position.set(p[0], p[1], p[2]);
+    cam.lookAt(l[0], l[1], l[2]);
+    cam.updateProjectionMatrix();
+    const c = await expose(640, 480, { cam, keep: true });
+    if (c) shots.push(c);
+  }
+  if (!shots.length) shots.push(canvas(640, 480)[0]);
+  album.length = 0;
+  for (let i = 0; i < pics; i++) await own(shots[i % shots.length], i < 3 ? SEEN[i][2] : i % 4 ? `Number ${i + 1}` : '');
+}
+/** what a hand on the keys would do, for the test player: every corner, every button, and out again */
+const press = (code: string) =>
+  new Promise<void>((r) => {
+    dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+    setTimeout(() => {
+      dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true }));
+      setTimeout(r, 40);
+    }, 60);
+  });
+async function run(codes: string) {
+  for (const c of codes.split(' ')) await press(c);
+}
+async function shoebox(s: Dir) {
+  dry();
+  await s.level(() => emptyRoom('shoebox', ''));
+  s.play(s.actor('june', [0, 0], 0));
+  await fill(s, num('n', 12));
+  await s.fadeIn(0.05);
+  const shut = openShoebox({ at: q.get('at') || undefined });
+  if (s.fast) {
+    await new Promise((r) => setTimeout(r, 1500));
+    await run(
+      'KeyT KeyE ArrowRight KeyE KeyT ArrowDown KeyT KeyE KeyT KeyT KeyR KeyR KeyT KeyT KeyE ArrowLeft Escape KeyQ Escape Escape Escape Escape',
+    );
+  }
+  await shut;
+}
+async function camera(s: Dir) {
+  dry();
+  const [l, v] = (q.get('level') || 'town:dusk').split(':');
+  await s.level(() => LEVELS[l](v));
+  s.id = 'beat-the-lamps';
+  const [x, z, yaw] = (q.get('at') || '-8,-12,1.6').split(',').map(Number);
+  (q.get('who') || 'june,toby').split(',').forEach((id, i) => {
+    const a = s.actor(id, i ? [x + 1.5 * i, z + 0.5 * i] : [x, z], i ? yaw + 2.7 : yaw);
+    if (!i) s.play(a);
+  });
+  E.player.cy = num('cy', yaw + 0.7);
+  await s.fadeIn(0.05);
+  await s.wait(0.5);
+  const shut = openCamera();
+  if (s.fast) {
+    await run('KeyW KeyD KeyR KeyF KeyT KeyR KeyT KeyR KeyT KeyR KeyT KeyR KeyR KeyE');
+    /* the print has come out; keep it, and put the camera away */
+    for (let i = 0; i < 300 && !document.querySelector('.out .print .real'); i++) await new Promise((r) => setTimeout(r, 200));
+    if (!document.querySelector('.out .print .real')) throw new Error('no print came out');
+    const n = album.length;
+    await run('KeyE');
+    for (let i = 0; i < 50 && album.length === n; i++) await new Promise((r) => setTimeout(r, 100));
+    if (album.length !== n + 1) throw new Error('the print is not in the album');
+    await run('Escape');
+  }
+  await shut;
+}
+async function print(s: Dir) {
+  dry();
+  await s.level(() => LEVELS.town('dusk'));
+  s.play(s.actor('june', [-8, -12], 1.6));
+  await s.fadeIn(0.05);
+  await s.wait(0.3);
+  const { Print } = await import('../ui/print');
+  E.draw = true;
+  const c = await expose(1152, 864, { fine: true });
+  if (!c) throw new Error('nothing to print');
+  const p = new Print(c, {
+    w: Math.min(innerWidth - 40, 780, (innerHeight - 40) * 1.3),
+    cap: 'Main Street, Monday',
+    date: 'OCT 86',
+    seed: 12,
+    edit: () => {},
+    develop: true,
+  });
+  Object.assign(p.el.style, { position: 'fixed', zIndex: '70', left: '20px', top: '20px' });
+  document.body.append(p.el);
+  await p.develop(2.5);
+  if (!s.fast) await s.until(() => false);
+  p.el.remove();
+}
+export const tries = { shoebox, camera, print };

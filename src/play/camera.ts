@@ -45,8 +45,7 @@ const DIALS: [Dial, string][] = [
   /** how far you may go from whoever you are */
   REACH = 4;
 /** the joints that may move while the world stands still */
-const HEAD = /^(neck|head|eye|lid|brow|m[UDLR]$)/,
-  REST = BN.filter((n) => !HEAD.test(n));
+const HEAD = /^(neck|head|eye|lid|brow|m[UDLR]$)/;
 const v = new THREE.Vector3(),
   q = new THREE.Vector3(),
   rad = Math.PI / 180;
@@ -67,19 +66,26 @@ export async function openCamera(): Promise<void> {
 
 /** somebody whose head may turn while everything else stands still */
 class Sitter {
-  private keep: [THREE.Bone, THREE.Quaternion, THREE.Vector3][];
-  private was: { lookW: THREE.Vector3 | null; lookK: number; expr: Expr; talk: number; blinkT: number };
+  private body: [THREE.Bone, THREE.Quaternion, THREE.Vector3][];
   private head: [THREE.Bone, THREE.Quaternion, THREE.Vector3][];
+  /** everything they were in the middle of: what is a number, a word or a list of numbers */
+  private was: Record<string, any> = {};
   /** seconds until the face has come to rest */
   private go = 0;
   constructor(readonly a: Actor) {
     const B = a.B.bones as Record<string, THREE.Bone>,
-      an = a.an,
-      of = (l: readonly string[]) =>
-        l.filter((n) => B[n]).map((n) => [B[n], B[n].quaternion.clone(), B[n].position.clone()] as [THREE.Bone, THREE.Quaternion, THREE.Vector3]);
-    this.keep = of(REST);
-    this.head = of(BN.filter((n) => HEAD.test(n)));
-    this.was = { lookW: an.lookW, lookK: an.lookK, expr: an.expr, talk: an.talk, blinkT: an.blinkT };
+      an = a.an as any,
+      of = (head: boolean) =>
+        BN.filter((n) => HEAD.test(n) === head && B[n]).map(
+          (n) => [B[n], B[n].quaternion.clone(), B[n].position.clone()] as [THREE.Bone, THREE.Quaternion, THREE.Vector3],
+        );
+    this.body = of(false);
+    this.head = of(true);
+    for (const k of Object.keys(an)) {
+      const v = an[k];
+      if (v === null || typeof v !== 'object' || k === 'lookW') this.was[k] = v;
+      else if (k === 'cur' || k === 'face' || Array.isArray(v)) this.was[k] = structuredClone(v);
+    }
     /* nobody likes a picture with their eyes shut */
     if (an.blink > 0.02) this.go = 0.2;
     an.blinkT = 1e6;
@@ -97,20 +103,19 @@ class Sitter {
     if (!(this.go > 0) && !moving) return;
     this.go -= dt;
     this.a.an.update(dt, this.a.root);
-    /* only the head and the face. The rest stays where it was, in the middle of a step */
-    for (const [b, r, p] of this.keep) {
+    this.put(this.body);
+  }
+  /** only the head and the face move. The rest stays where it was, in the middle of a step */
+  private put(l: [THREE.Bone, THREE.Quaternion, THREE.Vector3][]) {
+    for (const [b, r, p] of l) {
       b.quaternion.copy(r);
       b.position.copy(p);
     }
   }
   back() {
-    const an = this.a.an;
-    Object.assign(an, this.was);
-    an.blinkT = 0.5 + Math.random() * 3;
-    for (const [b, r, p] of [...this.keep, ...this.head]) {
-      b.quaternion.copy(r);
-      b.position.copy(p);
-    }
+    Object.assign(this.a.an, this.was);
+    this.put(this.body);
+    this.put(this.head);
   }
 }
 
@@ -216,6 +221,7 @@ class Camera {
   private busy = false;
   private moved = 0;
   private size = '';
+  private pad = false;
   private spotT = 0;
   private faces: Actor[] = [];
   private lastWay = '';
@@ -247,6 +253,7 @@ class Camera {
     this.reach = Math.max(REACH, this.home.distanceTo(c.position) + 1);
     this.o = over('camera', 'Camera', (a) => this.step(a), { stick: () => false });
     if (ui.root) ui.root.style.visibility = 'hidden';
+    E.draw = true;
     this.o.el.append(this.finder, this.back);
     E.late.push(this.lateStep);
     for (const a of E.world!.actors as Actor[]) if (a.an?.blink > 0.02) this.sitter(a);
@@ -269,6 +276,7 @@ class Camera {
       put = (e: HTMLElement, b: { x: number; y: number; w: number; h: number }) =>
         Object.assign(e.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
     this.size = W + 'x' + H;
+    this.pad = E.input.dev === 'pad';
     const el = this.o.el;
     el.classList.remove('wide', 'tall', 'flat');
     el.classList.add(P.mode);
@@ -335,7 +343,6 @@ class Camera {
             [k('E'), 'take it'],
           ],
       e = h('ul', { class: 'keylist', html: rows.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join('') });
-    e.dataset.dev = E.input.dev;
     el.append(e);
   }
   /** how many places are left in the album */
@@ -440,6 +447,7 @@ class Camera {
         ...l.map((s) =>
           b(s?.name ?? 'All of it', s ? !!this.sharp && (s.who ? this.sharp.who === s.who : !this.sharp.who) : !this.sharp, () => this.sharpen(s)),
         ),
+        h('span', { class: 'hint' }, thumb() ? 'Or touch it.' : 'Or click on it.'),
       );
     } else
       e.replaceChildren(
@@ -562,20 +570,19 @@ class Camera {
   // ---- hands
   private hands() {
     const el = this.o.el,
-      f = this.finder,
       down = new Map<number, { x: number; y: number; x0: number; y0: number; t: number }>(),
       on = (t: EventTarget, n: string, g: (e: any) => void, o?: any) => {
         t.addEventListener(n, g, o);
         this.off.push(() => t.removeEventListener(n, g, o));
       };
     let gap = 0;
-    f.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).closest('.walk')) return;
+    el.addEventListener('pointerdown', (e) => {
+      if (this.out || (e.target as HTMLElement).closest('.walk, .camback, .out, button')) return;
       down.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
-      f.setPointerCapture?.(e.pointerId);
+      el.setPointerCapture?.(e.pointerId);
       gap = 0;
     });
-    f.addEventListener('pointermove', (e) => {
+    el.addEventListener('pointermove', (e) => {
       const d = down.get(e.pointerId);
       if (!d) return;
       const dx = e.clientX - d.x,
@@ -600,12 +607,15 @@ class Camera {
       const d = down.get(e.pointerId);
       down.delete(e.pointerId);
       gap = 0;
-      if (!d || down.size || e.type === 'pointercancel' || this.out) return;
-      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8 && performance.now() - d.t < 350)
-        this.point((e.clientX - this.P.f.x) / this.P.f.w, (e.clientY - this.P.f.y) / this.P.f.h);
+      if (!d || down.size || e.type === 'pointercancel' || this.out || this.busy) return;
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8 || performance.now() - d.t > 350) return;
+      const { f } = this.P,
+        x = (e.clientX - f.x) / f.w,
+        y = (e.clientY - f.y) / f.h;
+      if (x > 0 && x < 1 && y > 0 && y < 1) this.point(x, y);
     };
-    f.addEventListener('pointerup', up);
-    f.addEventListener('pointercancel', up);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
     on(
       el,
       'wheel',
@@ -659,14 +669,14 @@ class Camera {
     /* the world stands still, and so do the wind and the water */
     E.t = this.t0;
     U.uTime.value = this.t0;
-    if (this.size !== innerWidth + 'x' + innerHeight) {
+    /* somebody writes on the tape: a phone makes room for its own keys then, and that is no reason to lay everything out again */
+    if (document.activeElement?.tagName === 'INPUT') return;
+    const i = E.input,
+      pad = i.dev === 'pad';
+    if (this.size !== innerWidth + 'x' + innerHeight || pad !== this.pad) {
       this.build();
       this.pick(this.dial, true);
     }
-    const i = E.input,
-      pad = i.dev === 'pad',
-      note = this.o.el.querySelector<HTMLElement>('.keylist');
-    if (note && note.dataset.dev !== i.dev) this.help();
     if (this.out) return this.out.step(hit, dt);
     if (this.busy) return;
     if (hit.has('pause') || (pad && hit.has('crouch'))) return this.close();
@@ -814,7 +824,7 @@ class Camera {
     const c = E.cam,
       fwd = c.getWorldDirection(q).clone(),
       right = new THREE.Vector3(1, 0, 0).applyQuaternion(c.quaternion),
-      d = clamp(this.sharp ? this.focus : (this.near ?? 3), 0.8, 7),
+      d = clamp(this.sharp ? this.focus : this.near, 0.8, 7),
       k = 0.75 + 0.5 * clamp(E.pool.faceK);
     if (this.light === 1) {
       F.p.copy(this.pos).addScaledVector(right, 0.12);
@@ -832,21 +842,22 @@ class Camera {
       F.i = k * 2.1 * Math.pow(0.5 + d * 0.45, 1.7);
       F.r = 3 + d * 1.6;
     }
-    if (E.t !== this.asked) {
+    if ((this.nearT -= E.dt) < 0) {
       /* how far away are the people it should light? */
-      this.asked = E.t;
+      this.nearT = 0.35;
       const a = this.inFrame()[0];
       this.near = a ? a.headPos(v).distanceTo(this.pos) : 3;
     }
   }
-  private near: number | null = null;
-  private asked = -1;
+  private near = 3;
+  private nearT = 0;
 
   // ---- the button
   private press() {
     if (this.busy || this.out) return;
     this.busy = true;
-    this.asked = -1;
+    /* whatever happens to the picture: the camera can always be put away */
+    const late = setTimeout(() => (this.busy = false), 12000);
     const flash = this.light > 0;
     snd(flash ? 'flash' : 'snap', { v: flash ? 0.8 : 1 });
     snd('button', { v: 0.8 });
@@ -873,9 +884,10 @@ class Camera {
         /* a blur is as wide as the window is high; on the print it has to be as wide as it was in the frame */
         p: { dof: p.dof * Math.min(2.4, innerHeight / f.h), vig: 0.36, grain: this.was.p.grain * 0.4 },
       });
+      clearTimeout(late);
       this.busy = false;
       this.shutter.classList.remove('down');
-      if (!this.o.el.isConnected) return;
+      if (!this.o.el.isConnected || this.out) return;
       this.out = new Out(this.o.el, fine ?? rough, text, s.id, (note) => {
         this.out = null;
         E.draw = true;

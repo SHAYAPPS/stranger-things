@@ -25,6 +25,18 @@ export interface Over {
 }
 /** sounds of the sheet itself: the pause menu closes the other buses */
 export const snd = (n: string, o: { v?: number; r?: number } = {}) => A.sfx(n, { bus: ((A.bus as any).ui ? 'ui' : 'music') as 'music', ...o });
+/** let something make its own sound while the game stands still and its ordinary sounds are shut off: for as long as `f` runs, they go out another way */
+export function aloud(f: () => void) {
+  const b = A.bus as Record<string, any>,
+    was = b.sfx;
+  if (!was) return;
+  b.sfx = b.ui ?? b.music;
+  try {
+    f();
+  } finally {
+    b.sfx = was;
+  }
+}
 /** somebody has asked their computer for less movement */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (settings as any).sway === 0;
 export const thumb = () => E.input.dev === 'touch' || isTouch();
