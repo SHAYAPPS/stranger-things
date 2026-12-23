@@ -558,7 +558,7 @@ export function hall(c: Ctx) {
   );
   if (d.date === 'week') {
     /* a fifth hook, on the other side of the door. He used screws */
-    N.pegs(w, [1.6, 1.48, 4.118, PI], [{ c: '#27384f', L: 0.8, k: 0.8, kind: 'coat', c2: '#e6dfcd' }], { gap: 0.2, col: '#8a5a34' });
+    N.pegs(w, [1.6, 1.48, 4.118, PI], [{ c: '#bda988', L: 0.8, k: 0.8, kind: 'coat', c2: '#6e2a33', btn: '#5b3a22' }], { gap: 0.2, col: '#8a5a34' });
     at.hook5 = V(1.6, 1.25, 4.0);
     N.boots(b, 1.62, 0, 3.94, PI + 0.1, { kind: 'shoe', c: '#3a2418', s: 0.76 });
   }

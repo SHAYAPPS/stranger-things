@@ -577,7 +577,7 @@ export const makiPapers = (): Sheet =>
         man(g, w * 0.12, h * 0.9, 66, '#a8322a', '#3a4a6a', '#5a3d24', { hat: '#4a5a44' });
         man(g, w * 0.31, h * 0.9, 60, '#e4e6e0', '#e4e6e0', '#7a4a28', { long: true });
         man(g, w * 0.48, h * 0.9, 52, '#2f5a5a', '#4a5a7a', '#7a5230', { long: true });
-        man(g, w * 0.63, h * 0.9, 48, '#27384f', '#27384f', '#3a2a20', { long: true });
+        man(g, w * 0.63, h * 0.9, 48, '#b8986a', '#b8986a', '#9a6a34', { long: true });
         man(g, w * 0.77, h * 0.9, 42, '#23583e', '#5a4a3a', '#7a5230', { hat: '#1f6c4c' });
         crayon(g, w * 0.55, h * 0.42, 9, 9, '#d8a02a', { lw: 3, n: 4 });
         hand(g, 'US (this counts)', 8, 15, 13, { k: 'child' });

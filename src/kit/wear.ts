@@ -17,6 +17,8 @@ export interface CoatO {
   /** second colour: collar, stripes on a jacket */
   c2?: string;
   kind?: 'coat' | 'parka' | 'plaid' | 'slicker';
+  /** three big buttons of this colour instead of four small dark ones */
+  btn?: string;
   /** a pale film on the shoulders: nobody has worn it for a long time */
   dust?: boolean;
 }
@@ -54,12 +56,14 @@ export const coat = (b: B, x: number, y: number, z: number, o: CoatO = {}) => {
   for (const s of [1, -1])
     b.tube(
       [
-        [s * 0.135 * k, -0.075 * L, 0.055 * k],
+        /* the first one is the round of the shoulder */
+        [s * 0.112 * k, -0.058 * L, 0.055 * k],
+        [s * 0.148 * k, -0.1 * L, 0.058 * k],
         [s * 0.19 * k, -0.2 * L - 0.02, 0.065 * k],
         [s * 0.215 * k, -0.42 * L - 0.04, 0.075 * k],
         [s * 0.21 * k, -0.62 * L - 0.02, 0.09 * k],
       ],
-      (t) => (0.056 - 0.014 * t) * k,
+      (t) => (0.056 - 0.014 * t) * k * (t < 0.1 ? 0.35 : 1),
       8,
     );
   b.col(o.c2 || shade(c, 0.72));
@@ -94,8 +98,11 @@ export const coat = (b: B, x: number, y: number, z: number, o: CoatO = {}) => {
       0.0028,
       4,
     );
-    b.use(gloss(), o.kind === 'parka' ? '#c8a24a' : '#2a221a');
-    for (let i = 0; i < 4; i++) dial(b, -0.018 * k, 0.015 - L * (0.215 + i * 0.17), front(0.215 + i * 0.17) + 0.002, 0.0095, 0.007, 8);
+    b.use(gloss(), o.btn || (o.kind === 'parka' ? '#c8a24a' : '#2a221a'));
+    for (let i = 0; i < (o.btn ? 3 : 4); i++) {
+      const v = 0.215 + i * (o.btn ? 0.24 : 0.17);
+      dial(b, -0.018 * k, 0.015 - L * v, front(v) + 0.002, o.btn ? 0.015 : 0.0095, 0.007, 10);
+    }
   });
   b.pop();
 };

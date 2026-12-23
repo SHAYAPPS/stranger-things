@@ -1,18 +1,20 @@
-// What lies in the kitchen sink on the morning after: a girl's coat from 1951, navy wool with brass buttons, wet through. It drips.
+// What lies in the kitchen sink on the morning after: a girl's coat from 1951, oatmeal tweed with a wine-red collar and wooden buttons, wet through. It drips.
 // The name tape in its collar is the first thing anybody learns about her. `w.obj.at.coat` is where to look, the mark is `coat`.
 import * as THREE from 'three';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { lerp, PI, V } from '../../core/util';
 import { mat } from '../../gfx/materials';
-import { ball, ch, clear, linen, small } from '../../kit/base';
+import { ball, ch, clear, dial, linen, small, wood } from '../../kit/base';
 import type { Ctx } from './plan';
 /** x and z: the middle of the basin. The counter is 0.9 high, its front edge 0.295 in front of that */
 export function wetCoat({ w, S }: Ctx, x: number, z: number) {
   const b = w.b,
     at = w.obj.at as Record<string, THREE.Vector3>,
-    navy = '#1f2c44',
-    light = '#2c3d5a';
+    /* what the coat in actors/cast.ts looks like when it is wet */
+    tweed = '#8a7657',
+    wine = '#5c2029',
+    wooden = '#4a2e1a';
   /* a heap: cloth lies in round folds with sharp valleys between them */
   const fold = (u: number, v: number) => [
       Math.abs(Math.sin(PI * (1.7 * u + 1.2 * v + 0.2 * Math.sin(3 * v + 1)))),
@@ -47,7 +49,7 @@ export function wetCoat({ w, S }: Ctx, x: number, z: number) {
       return [cr(0), cr(1)];
     };
   small(b, () => {
-    b.use(linen(), navy);
+    b.use(linen(), tweed);
     b.surf(22, 16, heap, {
       flip: true,
       us: 1.2,
@@ -73,13 +75,17 @@ export function wetCoat({ w, S }: Ctx, x: number, z: number) {
       vs: 0.8,
       shade: (u, v) => 0.62 + 0.5 * Math.abs(Math.sin(PI * (2.4 * u + 0.35 + 0.25 * v))),
     });
-    b.use(ch(), '#d8b45a');
-    for (let i = 0; i < 4; i++) {
-      const p = front(0.76, 0.4 + i * 0.165, 0.008);
-      ball(b, p[0], p[1], p[2], 0.0125, 9);
+    b.col(wine);
+    b.surf(2, 14, (u, v) => front(0.93 + 0.075 * u, v, 0.004), { flip: true, us: 0.1, vs: 0.8 });
+    for (const v of [0.57, 0.73, 0.89]) {
+      const [p, q, r] = front(0.76, v, 0.004);
+      b.use(wood(), wooden);
+      dial(b, p, q, r, 0.0175, 0.007, 12);
+      b.use(ch(), '#d9c49c');
+      for (const e of [1, -1]) dial(b, p + e * 0.004, q, r + 0.007, 0.0017, 0.0008, 5);
     }
     /* and one sleeve, a hand shorter than June's */
-    b.use(linen(), navy);
+    b.use(linen(), tweed);
     const arm = [
       [x + 0.1, 0.915, z - 0.02],
       [x + 0.15, 0.965, z + 0.09],
@@ -91,7 +97,7 @@ export function wetCoat({ w, S }: Ctx, x: number, z: number) {
       [x + 0.19, 0.575, z + 0.346],
     ];
     b.tube(arm, (t) => 0.041 + 0.006 * Math.abs(Math.sin(t * 17)) - 0.004 * t, 9, false);
-    b.col(light);
+    b.col('#9a8564');
     b.tube(
       [
         [x + 0.191, 0.612, z + 0.347],
@@ -100,16 +106,16 @@ export function wetCoat({ w, S }: Ctx, x: number, z: number) {
       0.047,
       10,
     );
-    b.use(ch(), '#d8b45a');
+    b.use(wood(), wooden);
     ball(b, x + 0.212, 0.59, z + 0.39, 0.0095, 8);
     /* the collar lies open on top, and in it is a name tape. Somebody's mother sewed that on */
     const lie = (u: number, v: number, up: number) => {
       const q = heap(0.56 + (u - 0.5) * 0.44, 0.36 + (v - 0.5) * 0.46);
       return [q[0], lerp(q[1], 0.985, 0.72) + up + 0.012 * Math.sin(PI * u) * Math.sin(PI * v), q[2]];
     };
-    b.use(linen(), '#56607a');
+    b.use(linen(), '#6a5a4c');
     b.surf(8, 6, (u, v) => lie(u, v, 0.006), { flip: true, us: 0.3, vs: 0.2 });
-    b.col(light);
+    b.col(wine);
     b.surf(
       18,
       3,

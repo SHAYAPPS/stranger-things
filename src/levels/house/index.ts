@@ -415,7 +415,7 @@ function marks(w: World) {
     .mark('dining', -3.1, -0.9, PI, 0)
     .mark('stove', -4.0, -2.75, -PI / 2, 0)
     .mark('sink', -3.1, -3.3, PI, 0)
-    /* on Tuesday a wet navy coat lies in it, with a label sewn in */
+    /* on Tuesday her wet coat lies in it, with a label sewn in */
     .mark('coat', -3.1, -3.3, PI, 0)
     .mark('calendar', -2.16, -3.2, PI, 0)
     .mark('fridge', -3.78, -0.74, -PI / 2, 0)
