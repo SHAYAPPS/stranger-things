@@ -15,7 +15,7 @@ import { plain, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import type { Line } from '../talk';
 import { asker, oneLine, remembers, said, steps, type Lines, type Telling } from './telling';
-import { beside, can, carryFlat, crate, doughnutBox, give, paddle, pie, sash, takes, wear } from './carried';
+import { beside, blanket, can, carryFlat, crate, doughnutBox, give, paddle, pie, sash, takes, wear } from './carried';
 
 type Call = [who: string, text: string, name?: string];
 const NURSE = 'Night nurse',
@@ -286,6 +286,8 @@ neighbours({
       if (!s.w.marks['bakery.step']) beside(s.w, a, 0, -0.05, crate());
       a.an.seat = 0.44;
       a.expr('asleep');
+      /* the apron lies over her knees */
+      beside(s.w, a, 0, 0, blanket([0], { top: 0.655, wide: 0.25, drop: 0.3, cloth: '#efe9dc' }), 0, 0);
     }
     if (day === 'wed') carryFlat(s, a, doughnutBox());
     if (day === 'sat' && !flag('pie.lou')) carryFlat(s, a, lattice);

@@ -904,22 +904,26 @@ const wool = () =>
     g.fillStyle = '#5c4636';
     g.fillRect(0, h - 12, w, 12);
   });
-/** one blanket over the knees of everybody who sits in a row: `xs` is where they sit, `top` how high their knees are above their feet, wool and all */
+/**
+ * One blanket over the knees of everybody who sits in a row: `xs` is where they sit, `top` how high their knees are above their feet, wool and all.
+ * `cloth` makes something else of it (a coat, an apron), `wide` is half of what lies on one lap, `drop` how far it hangs down in front
+ */
 export const blanket =
-  (xs: number[], top = 0.7): Draw =>
+  (xs: number[], { top = 0.7, wide = 0.36, drop = 0.44, cloth = '' } = {}): Draw =>
   (b) => {
-    const x0 = Math.min(...xs) - 0.36,
-      x1 = Math.max(...xs) + 0.36,
-      over = (x: number) => Math.max(...xs.map((c) => smooth(0.37, 0.19, Math.abs(x - c)))),
+    const x0 = Math.min(...xs) - wide,
+      x1 = Math.max(...xs) + wide,
+      over = (x: number) => Math.max(...xs.map((c) => smooth(wide + 0.01, wide * 0.53, Math.abs(x - c)))),
       R = 0.06;
-    b.use(flat(wool()));
+    if (cloth) b.use(mat(null, { rough: 0.9, key: 'lap', side: THREE.DoubleSide } as any), cloth);
+    else b.use(flat(wool()));
     b.surf(56, 22, (u, v) => {
       const x = lerp(x0, x1, u),
         /* between two people it hangs down to the seat */
         k = over(x),
         y = top - 0.2 * (1 - k),
         edge = 0.46 - 0.05 * (1 - k),
-        s = v * 0.84 - 0.4;
+        s = v * (0.4 + drop) - 0.4;
       if (s < 0) return [x, y + 0.04 * smooth(-0.22, -0.4, s), lerp(edge, 0.05, -s / 0.4)];
       const a = Math.min(PI / 2, s / R),
         down = Math.max(0, s - (R * PI) / 2),

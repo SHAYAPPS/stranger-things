@@ -24,7 +24,7 @@ import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { F, fit, paint } from '../../kit/signs';
 import { asker, lookAt, overheard, recall, remembers, steps, type Telling } from './telling';
-import { beside, carryFlat, give, paperBag, pie, sandwich, takes, together } from './carried';
+import { beside, blanket, carryFlat, give, paperBag, pie, sandwich, takes, together } from './carried';
 
 export const DUNN = {
   /** Tuesday, on the shore, to Ada */
@@ -400,6 +400,8 @@ neighbours(
     dress: ({ s, a, day }) => {
       const k = flag('dunn.bag');
       if (day === 'wed' && (!k || k === 'keep')) standBag(s, a, -0.45, 0.04, 0.45);
+      /* straight from the night shift: her coat over her knees */
+      if (day === 'wed') beside(s.w, a, 0, 0, blanket([0], { wide: 0.31, drop: 0.36, cloth: '#6b3f45' }), 0, 0);
       if (day === 'sat' && k === 'keep') standBag(s, a, 0.34, 0.12);
       if (day === 'sat' && !flag('pie.dunn')) carryFlat(s, a, pie('bandage'));
     },
