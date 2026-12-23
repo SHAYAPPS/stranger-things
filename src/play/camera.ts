@@ -899,7 +899,7 @@ class Camera {
         fine: true,
         /* a blur is as wide as the window is high; on the print it has to be as wide as it was in the frame */
         p: { dof: p.dof * Math.min(2.4, innerHeight / f.h), vig: 0.36, grain: this.was.p.grain * 0.4 },
-      });
+      }).catch(() => null);
       clearTimeout(late);
       this.busy = false;
       this.shutter.classList.remove('down');
@@ -1003,7 +1003,13 @@ class Out {
   private async keep() {
     if (this.done) return;
     this.done = true;
-    const pic = await own(this.c, this.p.cap);
+    const pic = await own(this.c, this.p.cap).catch(() => null);
+    if (!pic) {
+      /* nobody is left standing in front of a print that does not go away */
+      this.done = false;
+      this.note.textContent = 'It did not go into the shoebox. Save it, or try again.';
+      return;
+    }
     if (this.sc) pic.sc = this.sc;
     snd('lid', { v: 0.6 });
     this.leave(pic.loose ? 'There is no room to keep it for good. Save it from the shoebox before you close the game.' : 'It is in the shoebox.');

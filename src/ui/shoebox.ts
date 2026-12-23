@@ -1269,7 +1269,10 @@ class Shoebox {
           { key: 'act', label: 'Toss it', run: () => this.throwOut(q.t) },
         ]);
       },
-      () => (note.textContent = 'This one did not come out.'),
+      () => {
+        note.textContent = 'This one did not come out.';
+        this.does(q, [{ key: 'act', label: 'Toss it', run: () => this.throwOut(q.t) }]);
+      },
     );
   }
   /** a picture goes, and can come back as long as you have not gone on */

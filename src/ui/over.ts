@@ -58,7 +58,7 @@ export function over(cls: string, label: string, f: (a: Asked) => void, o: { sti
   /* the browser's own menu belongs to a picture that can be saved, and to nothing else in here */
   el.addEventListener('contextmenu', (e) => {
     e.stopPropagation();
-    if (!(e.target as HTMLElement).closest?.('img.real')) e.preventDefault();
+    if (!(e.target as HTMLElement).closest?.('.print')) e.preventDefault();
   });
   el.addEventListener('pointerdown', (e) => (E.input.dev = e.pointerType === 'mouse' ? 'kb' : 'touch'));
   if (walking) {

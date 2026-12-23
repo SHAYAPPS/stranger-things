@@ -7,7 +7,7 @@
 import './shoebox.css';
 import { NAME } from '../name';
 import { canvas, rng } from '../core/util';
-import type { Picture } from '../play/album';
+import { dataURL, file, type Picture } from '../play/album';
 export const PRINT = { w: 1248, h: 960, edge: 48, pw: 1152, ph: 864 };
 /** the colour of a dark table: what lies around the wavy edge in a file that knows no holes */
 const TABLE = '#1b130d';
@@ -258,18 +258,15 @@ export interface Finished {
   url: string;
   name: string;
 }
-const dataURL = (b: Blob) =>
-  new Promise<string>((res, rej) => {
-    const f = new FileReader();
-    f.onload = () => res(f.result as string);
-    f.onerror = () => rej(f.error);
-    f.readAsDataURL(b);
-  });
 /** the finished print in full size, as a file */
 export async function finish(img: Img, o: PrintO & { cap?: string }): Promise<Finished> {
   const c = drawPrint(img, { ...o, w: PRINT.w, table: true }),
-    blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('no picture'))), 'image/jpeg', 0.9));
-  return { blob, url: await dataURL(blob), name: [slug(NAME), slug(o.cap || '')].filter(Boolean).join('-') + '.jpg' };
+    b = await file(c, 0.9),
+    /* the other way of asking for it cannot be put off by the browser */
+    url = b ? await dataURL(b) : c.toDataURL('image/jpeg', 0.9),
+    blob = b ?? new Blob([Uint8Array.from(atob(url.split(',')[1] || ''), (x) => x.charCodeAt(0))], { type: 'image/jpeg' });
+  if (!blob.size) throw new Error('no picture');
+  return { blob, url, name: [slug(NAME), slug(o.cap || '')].filter(Boolean).join('-') + '.jpg' };
 }
 /**
  * saved: it is on the way. shared: the phone has asked where to put it. declined: somebody said no, so leave it at that. wait: too many at once, try again in a moment.
@@ -384,14 +381,19 @@ export class Print {
   finish(): Promise<Finished> {
     if (this.file) return this.file;
     const n = ++this.no;
-    return (this.file = finish(this.src, { cap: this.cap, date: this.date, seed: this.seed }).then(async (f) => {
+    const made = finish(this.src, { cap: this.cap, date: this.date, seed: this.seed }).then(async (f) => {
       if (n !== this.no) return f;
       this.done = f;
       this.img.src = f.url;
       await this.img.decode?.().catch(() => 0);
       if (!this.wet) this.show();
       return f;
-    }));
+    });
+    /* no file: the painted one stays on the glass, and whoever asks again gets another try */
+    made.catch(() => {
+      if (n === this.no) this.file = null;
+    });
+    return (this.file = made);
   }
   private show() {
     if (!this.img.parentNode) this.el.prepend(this.img);
@@ -425,7 +427,7 @@ export class Print {
     this.wet = true;
     el.append(pic, veil);
     /* the file is made while it develops, so that a click on "Save" finds it ready */
-    const file = this.finish();
+    const file = this.finish().catch(() => null);
     await later(still ? 250 : sec * 1000, 0);
     if (this.cap) {
       const k = w / PRINT.w,
@@ -451,10 +453,17 @@ export class Print {
     }
     const f = await file;
     this.wet = false;
-    this.show();
+    if (f) this.show();
+    else {
+      const c = drawPrint(src, { cap: this.cap, date: this.date, seed: this.seed, w });
+      c.className = 'proof';
+      /* a browser can save a canvas as well, if it is asked with the right button */
+      c.style.pointerEvents = 'auto';
+      this.first.replaceWith(c);
+      this.first = c;
+    }
     pic.remove();
     veil.remove();
-    return f;
   }
   /** the tape can be written on */
   private pen() {
@@ -528,7 +537,12 @@ export class Print {
   }
   /** save it. Call it straight from the click */
   async save(): Promise<Saved> {
-    const f = this.done ?? (await this.finish());
-    return savePrint(f.blob, f.name);
+    try {
+      const f = this.done ?? (await this.finish());
+      return await savePrint(f.blob, f.name);
+    } catch (e) {
+      console.warn('the print could not be saved', e);
+      return 'no';
+    }
   }
 }

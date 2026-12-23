@@ -223,11 +223,17 @@ function add(p: Pic, src: string) {
   list();
   return p;
 }
+/** a canvas as a file. A browser that is busy may never get round to it, and nobody waits for that longer than six seconds: then it is null */
+export const file = (c: HTMLCanvasElement, q: number) =>
+  new Promise<Blob | null>((r) => {
+    c.toBlob(r, 'image/jpeg', q);
+    setTimeout(() => r(null), 6000);
+  });
 /** a canvas as a JPEG that is not too heavy */
 export async function jpeg(c: HTMLCanvasElement, heavy = HEAVY, q0 = 0.84): Promise<Blob | null> {
   let b: Blob | null = null;
   for (const q of [q0, q0 - 0.12, q0 - 0.24]) {
-    b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', q));
+    b = await file(c, q);
     if (!b || b.size <= heavy) break;
   }
   return b;
@@ -270,8 +276,9 @@ const sceneName = () => (dir?.label || '').replace(/^[\d.]+\s*/, '');
 export const scene = () => ({ id: dir?.id || undefined, name: dir?.id ? sceneName() : undefined });
 /** one of the player's own, from the camera or a photo booth. The first 40 letters of `cap` are what June writes on it */
 export async function own(c: HTMLCanvasElement, cap = ''): Promise<Picture> {
-  const b = await jpeg(c.width === SIZE.w && c.height === SIZE.h ? c : crop(c)),
-    src = b ? await dataURL(b) : c.toDataURL('image/jpeg', 0.8),
+  const q = c.width === SIZE.w && c.height === SIZE.h ? c : crop(c),
+    b = await jpeg(q),
+    src = b ? await dataURL(b) : q.toDataURL('image/jpeg', 0.7),
     id = 'own.' + (1 + all.filter(isOwn).reduce((m, p) => Math.max(m, +p.id.slice(4) || 0), 0));
   return add(new Pic({ id, ep: Math.floor(now() / 1000), n: now(6), cap: cap.slice(0, SIZE.cap), sc: dir?.id, by: whose || undefined }), src);
 }
