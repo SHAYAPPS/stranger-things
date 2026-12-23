@@ -2,7 +2,7 @@ import { LOGO, NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
-import { Cancel, Dir, progress, save, settle } from './story/director';
+import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import { house } from './levels/house';
 import './play/finds/index';
@@ -65,6 +65,11 @@ export async function play(ep: number, sc0: number | string) {
         log.push({ e, i, n: S.name, ok: true, ms: Math.round(performance.now() - t0), t: Math.round(E.t - g0), fails: d.fails });
       } catch (err: any) {
         if (me !== tok || err instanceof Cancel) return;
+        /* caught where no `attempt` or `steps` was waiting for it: the scene starts again, nothing is broken */
+        if (err instanceof Fail) {
+          i--;
+          continue;
+        }
         console.error(`scene ${e}.${i} ${S.name}`, err);
         log.push({ e, i, n: S.name, ok: false, err: String(err?.stack || err).slice(0, 900) });
         if (!BOT) {
@@ -311,6 +316,10 @@ async function attempt(name: string) {
     await f(d);
     log.push({ n: name, ok: true, t: Math.round(d.t) }, { done: true });
   } catch (e: any) {
+    if (e instanceof Fail) {
+      d.end();
+      return attempt(name);
+    }
     if (!(e instanceof Cancel)) console.error('try ' + name, e);
     log.push({ n: name, ok: false, err: String(e?.stack || e).slice(0, 900) }, { done: true });
   }

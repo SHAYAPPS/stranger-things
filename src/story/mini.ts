@@ -79,6 +79,8 @@ export abstract class Mini<T = void> {
     };
   }
   run(): Promise<T> {
+    /* for the tests: the panel that is on */
+    (globalThis as any).__mini = this;
     ui.mini(this.cv, this.help, this.cls);
     E.hooks.push(this.fn);
     if (this.lookOnly) {
@@ -89,6 +91,7 @@ export abstract class Mini<T = void> {
     return new Promise((r) => (this.res = r));
   }
   stop() {
+    (globalThis as any).__mini = null;
     E.hooks = E.hooks.filter((h) => h !== this.fn);
     for (const l of this.loops) l.stop(0.25);
     this.loops = [];
@@ -255,6 +258,40 @@ const screw = (g: G, x: number, y: number, r = 6) => {
   g.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75);
   g.stroke();
 };
+/** a line of writing, centered, with its *stressed* words in italics */
+function stressed(g: G, t: string, x: number, y: number, size: number, font: string) {
+  const parts = t.split('*'),
+    set = (i: number) => (g.font = `${i % 2 ? 'italic ' : ''}400 ${size}px ${font}`),
+    w = parts.map((p, i) => (set(i), g.measureText(p).width));
+  let at = x - w.reduce((a, b) => a + b, 0) / 2;
+  g.textAlign = 'left';
+  parts.forEach((p, i) => {
+    set(i);
+    g.fillText(p, at, y);
+    at += w[i];
+  });
+}
+/** a message cut into phrases of at most `max` letters, with the place of each in the whole */
+function phrases(t: string, max = 34) {
+  const out: { t: string; a: number; b: number }[] = [];
+  let a = 0;
+  for (const s of t.match(/[^.?!]+[.?!]+\s*|[^.?!]+$/g) || [t]) {
+    const l = out[out.length - 1];
+    if (l && l.t.length + s.trim().length < max - 6) l.t = t.slice(l.a, a + s.length).trim();
+    else {
+      let r = s;
+      while (r.trim().length > max) {
+        const k = r.lastIndexOf(' ', max);
+        out.push({ t: r.slice(0, k).trim(), a: a + s.length - r.length, b: 0 });
+        r = r.slice(k + 1);
+      }
+      out.push({ t: r.trim(), a: a + s.length - r.length, b: 0 });
+    }
+    a += s.length;
+  }
+  out.forEach((w, i) => (w.b = out[i + 1]?.a ?? t.length));
+  return out;
+}
 const angTo = (p: THREE.Vector3) => {
   const f = new THREE.Vector3();
   E.cam.getWorldDirection(f);
@@ -417,6 +454,8 @@ export class Rec extends Mini<void> {
 }
 /** VIC. A loop antenna goes quiet when it points at the thing you are looking for. */
 export class Bearing extends Mini<number> {
+  /** how close to the spot counts: the same for what it says and for what it accepts (radians) */
+  static near = 0.1;
   s = 0;
   car!: Loop;
   hiss!: Loop;
@@ -453,7 +492,7 @@ export class Bearing extends Mini<number> {
     this.car.rate(1 + 0.03 * Math.sin(this.t * 2));
     this.miss = Math.max(0, this.miss - dt);
     if ((E.input.hit.has('use') || (this.click && !E.input.locked)) && !this.ended) {
-      if (a < 0.085) {
+      if (a < Bearing.near) {
         this.mark = this.deg(E.player.cy);
         A.sfx('bell', { v: 0.35, r: 1.5 });
         this.win(this.mark, 1.2);
@@ -541,7 +580,7 @@ export class Bearing extends Mini<number> {
         ? `${this.name}: ${this.mark} degrees`
         : this.miss > 0
           ? 'Too loud. Keep swinging.'
-          : Math.abs(this.d) < 0.12
+          : Math.abs(this.d) < Bearing.near
             ? 'There. That is the quiet spot.'
             : 'Find the quiet spot',
       272,
@@ -740,6 +779,11 @@ export class Tuner extends Mini<void> {
   private vel = 0;
   private said = new Set<number>();
   lost = 0;
+  /** the message, one phrase to a line, in the order in which it is spoken */
+  private rows: { t: string; a: number; b: number }[] = [];
+  /** the station going past, and how long its name still stands there */
+  private pass = '';
+  private passT = 0;
   constructor(
     public o: {
       target: number;
@@ -753,6 +797,7 @@ export class Tuner extends Mini<void> {
     },
   ) {
     super(960, 430);
+    this.rows = phrases(o.text);
     this.f = o.start ?? 760;
     this.cls = 'dimmed';
     this.help = [
@@ -789,11 +834,16 @@ export class Tuner extends Mini<void> {
     this.car.vol(0.07 * this.prox, 0.06);
     this.car.rate(1 + (this.f - this.tf) * 0.012);
     (this.o.others || []).forEach(([q, s], n) => {
-      if (Math.abs(this.f - q) < 6 && !this.said.has(n) && !this.ended) {
-        this.said.add(n);
-        this.o.onOther?.(s);
+      if (Math.abs(this.f - q) < 9 && !this.ended) {
+        this.pass = s;
+        this.passT = 2.4;
+        if (!this.said.has(n)) {
+          this.said.add(n);
+          this.o.onOther?.(s);
+        }
       }
     });
+    this.passT = Math.max(0, this.passT - dt);
   }
   auto() {
     this.bot = 1;
@@ -896,49 +946,66 @@ export class Tuner extends Mini<void> {
     g.beginPath();
     g.arc(ex, ey, 21, 0, TAU);
     g.fill();
-    rr(g, 50, 238, 640, 146, 8);
+    rr(g, 50, 232, 640, 168, 8);
     g.fillStyle = '#081210';
     g.fill();
     g.save();
-    rr(g, 50, 238, 640, 146, 8);
+    rr(g, 50, 232, 640, 168, 8);
     g.clip();
     g.strokeStyle = 'rgba(120,220,180,.13)';
     g.lineWidth = 1;
     for (let x = 50; x < 690; x += 32) {
       g.beginPath();
-      g.moveTo(x, 238);
-      g.lineTo(x, 384);
+      g.moveTo(x, 232);
+      g.lineTo(x, 400);
       g.stroke();
     }
-    for (let y = 238; y < 384; y += 24) {
+    for (let y = 232; y < 400; y += 24) {
       g.beginPath();
       g.moveTo(50, y);
       g.lineTo(690, y);
       g.stroke();
     }
+    /* the trace lies high while there is something to read below it */
+    const up = this.prox * smooth(0, 0.06, this.k),
+      ty = lerp(316, 256, up);
     g.strokeStyle = '#7dffc4';
     g.lineWidth = 2.2;
     g.beginPath();
     for (let x = 0; x <= 640; x += 3) {
       const nz = (r() - 0.5) * 92 * (1 - this.prox * 0.9),
-        s = Math.sin(x * 0.045 + this.t * 6) * Math.sin(x * 0.013 + this.t * 2.2) * 40 * this.prox;
-      g.lineTo(50 + x, 294 + nz * 0.6 + s);
+        s = Math.sin(x * 0.045 + this.t * 6) * Math.sin(x * 0.013 + this.t * 2.2) * lerp(40, 15, up) * this.prox;
+      g.lineTo(50 + x, ty + nz * 0.6 + s);
     }
     g.stroke();
-    g.textAlign = 'center';
-    g.font = `400 38px ${CAP}`;
-    const T = this.o.text,
-      q = rng(((this.t * 9) | 0) + 3);
-    let s = '';
-    for (let i = 0; i < T.length; i++)
-      s +=
-        T[i] === ' ' || (i * 0.618) % 1 < this.k * 1.05 * smooth(0.1, 0.8, this.prox + (this.ended ? 1 : 0))
-          ? T[i]
-          : q() < 0.6
-            ? '\u00b7'
-            : q.pick(['-', '~', '_']);
-    g.fillStyle = `rgba(255,236,196,${0.15 + 0.85 * this.prox})`;
-    g.fillText(s, 370, 364);
+    /* three lines at a time: the one being spoken, and the two before it */
+    const n = this.o.text.length,
+      at = clamp(this.k * 1.04) * n,
+      q = rng(((this.t * 9) | 0) + 3),
+      clear = smooth(0.1, 0.8, this.prox + (this.ended ? 1 : 0));
+    const cur = Math.max(
+      0,
+      this.rows.findIndex((w) => at < w.b),
+    );
+    const last = at >= n ? this.rows.length - 1 : cur,
+      first = Math.max(0, last - 2);
+    for (let i = first; i <= last; i++) {
+      const w = this.rows[i];
+      let s = '';
+      for (let j = 0; j < w.t.length; j++) {
+        const c = w.t[j];
+        s += c === ' ' || c === '*' || (w.a + j < at && (j * 0.618) % 1 < clear * 1.02) ? c : q() < 0.6 ? '\u00b7' : q.pick(['-', '~', '_']);
+      }
+      g.globalAlpha = (0.15 + 0.85 * this.prox) * (i === last ? 1 : i === last - 1 ? 0.62 : 0.4);
+      g.fillStyle = '#ffecc4';
+      stressed(g, s, 370, 302 + (i - first) * 40, 34, CAP);
+    }
+    if (this.passT > 0 && this.k < 0.05) {
+      g.globalAlpha = Math.min(1, this.passT);
+      g.fillStyle = '#8fc4ae';
+      stressed(g, this.pass, 370, 384, 27, OV);
+    }
+    g.globalAlpha = 1;
     g.restore();
     const kx = 812,
       ky = 312;
@@ -1292,7 +1359,7 @@ export class Wires extends Mini<void> {
     }
   }
 }
-/** RAY. Reel on the slack, let go on the strain. */
+/** RAY. Reel on the slack, let go on the strain. Something heavy pulls back twice, and only letting go helps */
 export class Winch extends Mini<void> {
   k = 0;
   T = 0.2;
@@ -1302,8 +1369,21 @@ export class Winch extends Mini<void> {
   cls = 'low';
   slip = 0;
   private hit = new Set<number>();
+  /** seconds for which it is pulling back */
+  private yank = 0;
   on = false;
-  constructor(public o: { len?: number; hard?: number; at?: [number, () => void][]; rate?: number } = {}) {
+  constructor(
+    public o: {
+      len?: number;
+      hard?: number;
+      /** what happens at certain points on the way (0 to 1) */
+      at?: [number, () => void][];
+      /** how much of the way a second of reeling brings in: 0.066 makes about 25 seconds with the two pulls */
+      rate?: number;
+      /** where it pulls back: the needle goes into the red until you let go */
+      pulls?: number[];
+    } = {},
+  ) {
     super(760, 238);
     this.help = [['use', 'Hold to reel in. Let go before the needle hits red']];
     if (E.input.dev === 'touch') this.help = [['Hold', 'Press and hold the gauge to reel in. Let go before red']];
@@ -1321,11 +1401,21 @@ export class Winch extends Mini<void> {
   step(dt: number) {
     const h = (E.input.down.has('use') || this.held) && !this.ended && this.slip <= 0;
     this.on = h;
-    const p = this.pull();
-    this.T = damp(this.T, clamp(0.16 + (h ? 0.42 : 0) + p * (h ? 0.75 : 0.42) + 0.03 * Math.sin(this.t * 13)), h ? 3.4 : 5, dt);
+    this.yank = Math.max(0, this.yank - dt * (h ? 0.4 : 1));
+    const y = this.yank > 0 ? 1 : 0,
+      p = y ? 0.2 : this.pull();
+    this.T = damp(
+      this.T,
+      clamp(0.16 + (h ? 0.42 : 0) + y * (h ? 0.42 : 0.5) + p * (h ? 0.75 : 0.42) + 0.03 * Math.sin(this.t * 13)),
+      h ? 3.4 : 5,
+      dt,
+    );
     this.slip = Math.max(0, this.slip - dt);
-    if (h) {
-      const r = (this.o.rate ?? 0.05) * (1 - 0.35 * p);
+    if (y) {
+      E.shake = Math.max(E.shake, 0.18);
+      this.k = Math.max(0, this.k - 0.012 * dt);
+    } else if (h) {
+      const r = (this.o.rate ?? 0.066) * (1 - 0.35 * p);
       this.k = Math.min(1, this.k + r * dt);
       this.ph += dt * 3;
     }
@@ -1334,6 +1424,7 @@ export class Winch extends Mini<void> {
       E.shake = Math.max(E.shake, 0.25);
       if (this.over > 0.75) {
         this.over = 0;
+        this.yank = 0;
         this.slip = 1.3;
         this.k = Math.max(0, this.k - 0.09);
         this.T = 0.3;
@@ -1347,6 +1438,12 @@ export class Winch extends Mini<void> {
       if (this.k >= a && !this.hit.has(i)) {
         this.hit.add(i);
         f();
+      }
+    });
+    (this.o.pulls ?? [0.35, 0.68]).forEach((a, i) => {
+      if (this.k >= a && !this.hit.has(100 + i)) {
+        this.hit.add(100 + i);
+        if (!this.bot) this.yank = 1.9;
       }
     });
     if (this.k >= 1) this.win(undefined, 0.6);
@@ -1397,10 +1494,10 @@ export class Winch extends Mini<void> {
       g.fillStyle = '#ff8a6a';
       g.font = `800 21px ${OV}`;
       g.fillText('Slipping!', 312, 194);
-    } else if (this.T > 0.8) {
+    } else if (this.T > 0.8 || this.yank > 0) {
       g.fillStyle = '#ffb08a';
       g.font = `800 21px ${OV}`;
-      g.fillText('Ease off', 312, 194);
+      g.fillText(this.on ? 'Let go!' : 'Let it pull', 312, 194);
     }
     const x = 610,
       y = 114;

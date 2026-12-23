@@ -474,7 +474,6 @@ export const EP3: Episode = {
                 },
               ],
             ],
-            rate: 1,
           }),
         );
         s.bg(

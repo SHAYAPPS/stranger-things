@@ -783,7 +783,36 @@ export class Dir {
     }
   }
   // ---- danger
-  /** run a dangerous stretch; being caught fades out and starts it again */
+  /** do something a little later, in the game's own time: a test runs thirty times as fast as a person plays */
+  private later(sec: number, f: () => void) {
+    let t = 0;
+    const off = this.hook((dt) => {
+      if ((t += dt) >= sec) {
+        off();
+        f();
+      }
+    });
+  }
+  /** black for a second, and the glass as clean as before the try */
+  private async again() {
+    this.fails++;
+    this.stealth = false;
+    this.want = null;
+    this.modal = 0;
+    ui.goal('');
+    ui.mini(null);
+    this.cine = 0;
+    E.cine = false;
+    E.shot = null;
+    ui.bars(false);
+    ui.quiet(false);
+    if (this.caughtBy !== 'kind') A.sfx('fail', { v: 0.7 });
+    ui.fade(1, 0.25);
+    await this.wait(1);
+    E.player.frozen = false;
+    this.failT = 0;
+  }
+  /** run a dangerous stretch; being caught fades out and starts it again. For anything longer than half a minute use `steps` */
   async attempt(f: (n: number) => Promise<void>) {
     /* what was running before a try stays; whatever a failed try has added goes, or it would still be there next time round */
     const hooks = new Set(this.hooks),
@@ -795,36 +824,28 @@ export class Dir {
         return;
       } catch (e) {
         if (!(e instanceof Fail) || this.dead) throw e;
-        this.fails++;
         this.hooks = this.hooks.filter((h) => hooks.has(h));
         for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
         this.loops = this.loops.filter((l) => loops.has(l));
-        this.stealth = false;
-        this.want = null;
-        this.modal = 0;
-        ui.goal('');
-        ui.mini(null);
-        this.cine = 0;
-        E.cine = false;
-        E.shot = null;
-        ui.bars(false);
-        ui.quiet(false);
-        A.sfx('fail');
-        ui.fade(1, 0.35);
-        await this.wait(1.5);
-        E.player.frozen = false;
-        this.failT = 0;
-        if (n === 1 && !settings.story && !this.fast) ui.note('', '');
-        setTimeout(() => !this.dead && ui.fade(0, 0.7), 500);
+        await this.again();
+        if (n) this.later(1, () => ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9));
+        this.later(0.35, () => ui.fade(0, 0.6));
       }
     }
   }
-  fail(why = '') {
+  /**
+   * Somebody has been caught: a moment to see it, black for a second, and on from the last place to start again.
+   * With `show` that moment is yours: a neighbor who walks somebody home is not a fright.
+   */
+  fail(why = '', show?: () => Promise<void>) {
     if (this.failT || this.dead || settings.story || this.fast) return;
     this.caughtBy = why;
     this.failT = 1;
     E.player.frozen = true;
-    if (why === 'lamp' && this.lamp) {
+    const over = () => this.abort(new Fail());
+    if (show) {
+      this.bg(show().then(over, over));
+    } else if (why === 'lamp' && this.lamp) {
       const L = this.lamp;
       L.reachK = 1;
       A.sfx('lamphunt', { v: 0.9 });
@@ -851,16 +872,14 @@ export class Dir {
           dof: 0,
         }),
       );
-      setTimeout(() => {
-        if (!this.dead) {
-          ui.fade(1, 0.12, '#fff1d6');
-          setTimeout(() => this.abort(new Fail()), 220);
-        }
-      }, 700);
+      this.later(0.7, () => {
+        ui.fade(1, 0.12, '#fff1d6');
+        this.later(0.22, over);
+      });
     } else {
       A.sfx('sting', { v: 0.7 });
       E.shake = 0.6;
-      setTimeout(() => this.abort(new Fail()), 420);
+      this.later(0.42, over);
     }
   }
   hunter(o: { at?: P3; yaw?: number; state?: Lamplighter['state']; run?: number; walk?: number; sight?: number; patrol?: P3[] } = {}) {

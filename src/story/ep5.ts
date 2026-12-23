@@ -360,26 +360,30 @@ export const EP5: Episode = {
           await W("Oh, it's *cross*.", { whisper: true, e: 'scared' });
           await J('RUN!', { g: 'yell', after: 0 });
         });
-        const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt', run: 3.2 });
-        L.pos.y = 0;
-        E.player.canRun = true;
-        E.player.slow = 1;
-        A.music('chase', 0.3);
-        s.stealth = true;
-        june.put(-1.6, 0, -6.2, PI);
-        s.play(june);
-        E.player.cy = PI;
-        june.expr('scared');
-        wren.follow = null;
-        dez.follow = null;
-        s.bg(wren.walk(s.pt([0.4, -21]), 4.4));
-        s.bg(dez.walk(s.pt([-0.4, -21.4]), 4.6));
-        w.obj.door.open(1.4);
-        await s.go('Get out of the shaft', 'door', 1.7);
-        w.obj.door.close();
-        A.sfx('slam', { v: 1 });
-        L.show(false);
-        s.stealth = false;
+        await s.attempt(async (n) => {
+          const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt', run: 3.2 });
+          L.pos.y = 0;
+          E.player.canRun = true;
+          E.player.slow = 1;
+          A.music('chase', 0.3);
+          june.put(-1.6, 0, -6.2, PI);
+          s.play(june);
+          E.player.cy = PI;
+          june.expr('scared');
+          wren.follow = null;
+          dez.follow = null;
+          if (n) {
+            wren.put(-0.4, 0, -7.6, PI);
+            dez.put(0.2, 0, -8.6, PI);
+          }
+          s.bg(wren.walk(s.pt([0.4, -21]), 4.4));
+          s.bg(dez.walk(s.pt([-0.4, -21.4]), 4.6));
+          w.obj.door.open(1.4);
+          await s.go('Get out of the shaft', 'door', 1.7);
+          w.obj.door.close();
+          A.sfx('slam', { v: 1 });
+          L.show(false);
+        });
         await s.fadeOut(0.3);
       },
     },
