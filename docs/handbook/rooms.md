@@ -73,7 +73,7 @@ Grown-ups: `schoolStaff(s, { not: ['vale'] })` puts `tervo`, `ostrander`, `ollil
 ### Add to it
 
 - **A child**: one `P(...)` in `FOUR` or `SIX` in `pupils.ts`, and its chair in `FOUR_PLAN` or `SIX_PLAN` in `plan.ts`. The hook in the corridor, the drawing and the name on the desk follow by themselves.
-  Before you leave: would a stranger say a name when he sees this hair, this top and these trousers together? Then change two of the three. No red hair, no stripes under overalls, no braids; those have been somebody else's already.
+  Before you leave: would a stranger say a name when he sees this hair, this top and these trousers together? Then change two of the three. No red hair, no stripes under overalls, no braids; those have been somebody else's already, and looped braids are Wren's.
 - **Something on a wall**: `s.add('id', width, height, painter)` in `art.ts`, then `art.hang(b, 'id', x, y, z, width in metres)` inside a `T.at(...)`. All paper of the building is one texture (2048 by 2560, about 85 % full), so keep it small.
 - **Something that never moves**: into the builder `b` of its room, with the materials from `stuff.ts` (`T.wd()`, `T.pnt()`, `T.chr()`, `T.cloth()`...). A new colour costs nothing, a new material costs a draw call in the picture and one in the shadow.
 
@@ -96,7 +96,7 @@ You come up the stairs in the east (`start`). The first room (x 0 to 9) has the 
 
 ### The cards
 
-`CASES` (from `src/levels/museum`) is a list of `{ id, at, card, yaw, tilt, stand, wrong, right, swap, wren }`: the thing, its card, where a visitor stands, both texts, and what Wren says. `WALL` has the cards that cannot be mixed up, `FACES` who is where in the photograph of the last class: thirteen faces, twelve names (the one without is number `MOVED`), `BOOK` the visitors' book.
+`CASES` (from `src/levels/museum`) is a list of `{ id, at, card, yaw, tilt, stand, wrong, right, swap, wren }`: the thing, its card, where a visitor stands, both texts, and what Wren says. `WALL` has the cards that cannot be mixed up, `FACES` who is where in the photograph of the last class: thirteen faces, twelve names (the one without is number `MOVED`: Wren, sneezing, in a light coat with a dark collar; the only looped braids in the picture), `BOOK` the visitors' book.
 
 ```ts
 const { cards } = w.obj;
@@ -153,6 +153,7 @@ With `shoe: false` the second shoe waits until the scene drops it.
 ## Good to know
 
 - **Walking**: `s.walk(who, 'six-6')` finds the way through every door that opens by itself, also while it is shut. The shared way-finder stops half a step before a mark (up to 0.85 m); for the exact spot give the last stretch as a list: `s.walk(who, [s.pt('office-door'), s.pt('vale')])`.
+- **Doors that open by themselves** (`SelfDoor` in `src/levels/school/shell.ts`) are open to whoever comes within 1.25 m, and stay open behind the one being played until the camera is through. An open leaf is in the way of the camera and of nobody else. `door.auto = false` keeps one as it is; `open(k)` `close()` `snap(k)` as on every door.
 - **Marks on furniture**: `s.actor` and `s.pt` keep the height of a mark. For a bare `[x, z]` indoors they take the highest thing there, which may be a cupboard: use a mark, or `[x, y, z]`.
 - **Which rooms are drawn** is decided once a frame from where the camera is (`area(name, sees, build)`). If a shot shows a hole, the function `sees` of that area is too narrow.
 - **One lamp casts shadows** (`w.key`): in the school the projector (`tue`), in the museum the sun does. Everything else is a pool of the nearest lamps, chosen by room, so that a lamp never shines through a wall.

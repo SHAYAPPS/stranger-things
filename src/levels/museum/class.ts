@@ -237,9 +237,10 @@ export function schoolroom(c: Ctx) {
         sit: 0.42,
         hair: 'waves',
         hc: '#a86a34',
-        top: '#c8b48c',
+        /* not oatmeal and not wine red: those are Wren's, and she sits next to her */
+        top: '#8fa5ad',
         collar: '#f0e8d4',
-        bottom: '#8a3a4a',
+        bottom: '#4c5f78',
         skirt: true,
         lady: true,
         head: [-0.14, 0.62, 0.05],

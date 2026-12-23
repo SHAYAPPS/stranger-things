@@ -76,7 +76,8 @@ interface Face {
   y: number;
   /** half the height of the head */
   R: number;
-  hair: 'braids' | 'bob' | 'crop' | 'cap' | 'part' | 'bow' | 'bun' | 'bald';
+  /** `loops`: braids, looped up and tied beside the ears. Nobody but Wren */
+  hair: 'loops' | 'bob' | 'crop' | 'cap' | 'part' | 'bow' | 'bun' | 'bald';
   hc: string;
   skin?: string;
   coat: string;
@@ -114,22 +115,39 @@ function portrait(g: G, f: Face, body = 2.7) {
       g.fill();
     }
   }
-  if (f.hair === 'braids' || f.hair === 'bob' || f.hair === 'bow') {
+  if (f.hair === 'loops' || f.hair === 'bob' || f.hair === 'bow') {
     g.fillStyle = f.hc;
     g.beginPath();
-    g.ellipse(x, y - R * 0.02, R * 0.98, R * (f.hair === 'braids' ? 1.02 : 1.16), 0, 0, TAU);
+    g.ellipse(x, y - R * 0.02, R * 0.98, R * (f.hair === 'loops' ? 1.02 : 1.16), 0, 0, TAU);
     g.fill();
   }
-  if (f.hair === 'braids')
+  if (f.hair === 'loops')
     for (const k of [1, -1]) {
+      const X = x + k * R * 0.98,
+        Y = y + R * 0.72;
+      /* the braid, down and up again */
       g.strokeStyle = f.hc;
-      g.lineWidth = R * 0.32;
+      g.lineWidth = R * 0.24;
       g.beginPath();
-      g.moveTo(x + k * R * 0.82, y + R * 0.42);
-      g.quadraticCurveTo(x + k * R * 1.12, y + R * 1.2, x + k * R * 0.86, y + R * 1.95);
+      g.ellipse(X, Y, R * 0.17, R * 0.5, -k * 0.14, 0, TAU);
       g.stroke();
-      g.fillStyle = '#5a4030';
-      g.fillRect(x + k * R * 0.86 - R * 0.17, y + R * 1.74, R * 0.34, R * 0.2);
+      g.strokeStyle = 'rgba(58,38,20,.4)';
+      g.lineWidth = R * 0.05;
+      for (const q of [1, -1])
+        for (let i = 0; i < 4; i++) {
+          const Y0 = Y - R * 0.3 + i * R * 0.22;
+          g.beginPath();
+          g.moveTo(X + q * R * 0.1, Y0 + R * 0.07);
+          g.lineTo(X + q * R * 0.26, Y0 - R * 0.05);
+          g.stroke();
+        }
+      /* the bow that holds it */
+      g.fillStyle = f.collar || '#5a3630';
+      for (const q of [1, -1]) {
+        g.beginPath();
+        g.ellipse(X + q * R * 0.2, y + R * 0.16, R * 0.23, R * 0.14, q * 0.45, 0, TAU);
+        g.fill();
+      }
     }
   /* head and ears */
   g.fillStyle = s;
@@ -280,8 +298,9 @@ const lastClass: Draw = (g, w, h) => {
       { hair: 'bob', hc: '#4a3624', coat: '#8a7654', collar: '#e4d8bc', nose: [0.15, 0.3], mood: 0.3 },
       { hair: 'part', hc: '#2c2018', coat: '#54483a', collar: '#e4d8bc', nose: [0.21, 0.26], mood: 0.9 },
       { hair: 'crop', hc: '#8a6c44', coat: '#7a6a4c', collar: '#e4d8bc', nose: [0.14, 0.24], mood: 0.8 },
-      { hair: 'braids', hc: '#b89c68', coat: '#584a36', collar: '#efe4cc', nose: [0.24, 0.27], mood: 0.2 },
-      { hair: 'braids', hc: '#2c2018', coat: '#2f2a26', collar: '#f0e6d0', nose: [0.12, 0.25], sneeze: true },
+      { hair: 'bob', hc: '#b89c68', coat: '#584a36', collar: '#efe4cc', nose: [0.24, 0.27], mood: 0.2 },
+      /* honey-brown and wine red, which the camera took for brown and brown */
+      { hair: 'loops', hc: '#86683f', coat: '#b9aa88', collar: '#5a3a30', nose: [0.12, 0.25], sneeze: true },
       { hair: 'crop', hc: '#5a4228', coat: '#8c7a58', nose: [0.19, 0.36], mood: -0.5 },
       { hair: 'bob', hc: '#93744a', coat: '#5a4c36', collar: '#e4d8bc', nose: [0.16, 0.28], mood: 0.5 },
       { hair: 'bow', hc: '#4a3624', coat: '#7c6a50', collar: '#efe4cc', nose: [0.13, 0.32], mood: -0.3 },
@@ -299,9 +318,9 @@ const lastClass: Draw = (g, w, h) => {
     if (!f.sneeze) return portrait(g, o, i < 6 ? 4.2 : 4.6);
     /* this one is in three places at once */
     for (const [dx, dy, a] of [
-      [-R * 0.34, R * 0.02, 0.5],
-      [R * 0.3, R * 0.12, 0.45],
-      [0, R * 0.05, 0.5],
+      [-R * 0.32, R * 0.02, 0.4],
+      [R * 0.28, R * 0.1, 0.34],
+      [0, R * 0.05, 0.72],
     ]) {
       g.save();
       g.globalAlpha = a;
