@@ -243,10 +243,8 @@ function lanterns(w: World) {
   }
   q.use(mat('wood'), '#7a5a3a');
   q.box(0, -0.01, 0, 0.26, 0.032, 0.26, { r: 0.006 });
-  const g = new THREE.Group(),
-    M: THREE.InstancedMesh[] = [];
-  q.build(g);
-  for (const m of [...g.children] as THREE.Mesh[]) {
+  const M: THREE.InstancedMesh[] = [];
+  for (const m of [...q.build().children] as THREE.Mesh[]) {
     const I = new THREE.InstancedMesh(m.geometry, m.material as THREE.Material, n);
     I.frustumCulled = false;
     w.scene.add(I);
