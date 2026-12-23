@@ -351,24 +351,23 @@ export const sheets = (v: ArchiveV): Sheet[] => [
       write(g, ['how they were', 'pointing. A.V.'], 26, h - 58, 24, 21, 220, { f: F.mk, c: RED });
       g.strokeStyle = RED;
       g.lineWidth = 2.6;
-      if (v !== 'after' || true)
-        for (const [px, py] of PINS) {
-          const dx = X(DOWN[0]) - X(px),
-            dy = Y(DOWN[1]) - Y(py),
-            l = Math.hypot(dx, dy) || 1,
-            q = Math.min(l * 0.6, 34),
-            ex = X(px) + (dx / l) * q,
-            ey = Y(py) + (dy / l) * q,
-            n = Math.atan2(dy, dx);
-          g.beginPath();
-          g.moveTo(X(px) + (dx / l) * 7, Y(py) + (dy / l) * 7);
-          g.lineTo(ex, ey);
-          for (const s of [2.6, -2.6]) {
-            g.moveTo(ex, ey);
-            g.lineTo(ex + Math.cos(n + s) * 8, ey + Math.sin(n + s) * 8);
-          }
-          g.stroke();
+      for (const [px, py] of PINS) {
+        const dx = X(DOWN[0]) - X(px),
+          dy = Y(DOWN[1]) - Y(py),
+          l = Math.hypot(dx, dy) || 1,
+          q = Math.min(l * 0.6, 34),
+          ex = X(px) + (dx / l) * q,
+          ey = Y(py) + (dy / l) * q,
+          n = Math.atan2(dy, dx);
+        g.beginPath();
+        g.moveTo(X(px) + (dx / l) * 7, Y(py) + (dy / l) * 7);
+        g.lineTo(ex, ey);
+        for (const s of [2.6, -2.6]) {
+          g.moveTo(ex, ey);
+          g.lineTo(ex + Math.cos(n + s) * 8, ey + Math.sin(n + s) * 8);
         }
+        g.stroke();
+      }
     },
   ],
   ...BOXES.map(([y, t], i) => ['b' + i, 150, 82, label(y, t, i)] as Sheet),

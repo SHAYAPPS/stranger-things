@@ -1,5 +1,4 @@
 // What a town hall keeps because nobody can throw it away: two voting booths, a cow, three mayors, a seal with a mistake in it, and the parking meter.
-import * as THREE from 'three';
 import type { World } from '../../core/world';
 import type { Builder } from '../../gfx/builder';
 import { glow } from '../../gfx/materials';

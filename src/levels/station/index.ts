@@ -41,7 +41,7 @@ import {
   woodM,
 } from '../works/kit';
 import * as Q from '../works/props';
-import { Board, DIVIDERS, sheets, TAGS, type Mood } from './paper';
+import { Board, DIVIDERS, sheets, type Mood } from './paper';
 export { chalk } from './paper';
 export { chalkRule, stationLife } from './life';
 /** night: Tuesday. day: Wednesday. sat: Saturday afternoon, two years to the day. final: the hour that happens twice. after: the Friday when everybody is home */
@@ -118,8 +118,7 @@ export function station(v: StationV): World {
   w.name = 'station';
   w.env = ENV[v];
   const nt = v === 'night' || v === 'final' || v === 'after',
-    on = v === 'night' || v === 'after',
-    calm = v !== 'final';
+    on = v === 'night' || v === 'after';
   const gy = -0.16;
   w.phys.height = (x, z) =>
     Math.abs(x) < 7.2 && Math.abs(z) < 4.7
@@ -237,7 +236,7 @@ export function station(v: StationV): World {
   ])
     b.at(x, y, z, a, () => Q.wallSwitch(b, 0, 0, 0, on));
   studio(w, v, P, L, D, nt, on);
-  live(w, v, P, nt);
+  live(w, v, P);
   lobby(w, v, P, L, nt);
   records(w, v, P, D);
   const valve = transmitter(w, v, P, L, D);
@@ -250,16 +249,15 @@ export function station(v: StationV): World {
   N.lamp(w, [1.12, 0.75, 3.72, PI * 0.82], 'desk', { on: on || day, i: 2.2, r: 3, tag: 'desk' });
   clothLamp(w, [6.6, 0, 0.74, 0], 'floor', { on, i: 13, r: 6, shade: '#d8a860', tag: 'in' });
   const [t1] = tubes(w, [[-4.7, H, 2.6, 0]], { on: on || day, tag: 'in', fl: 'tube', i: 14 }),
-    [t2] = tubes(
-      w,
-      [
-        [-4.3, H, -0.3, 0],
-        [2.5, H, -0.3, 0],
-      ],
-      { on: on || day, tag: 'in', i: 12, r: 7 },
-    ),
     [t3] = tubes(w, [[5.9, H, -2.7, PI / 2]], { on: on || day, tag: 'in', i: 15, r: 7 });
-  void t2;
+  tubes(
+    w,
+    [
+      [-4.3, H, -0.3, 0],
+      [2.5, H, -0.3, 0],
+    ],
+    { on: on || day, tag: 'in', i: 12, r: 7 },
+  );
   if (v === 'final') {
     w.light(-1.6, 2.35, 0.1, '#ff6a3a', 5, 5, { tag: 'emerg' });
     b.use(darkM(), '#8c2f24');
@@ -681,7 +679,7 @@ function studio(w: World, v: StationV, P: Paper, L: Leds, D: Dials, nt: boolean,
   w.obj.brush = V(2.26, 1.12, 2.36);
 }
 // ================================================================ the live room
-function live(w: World, v: StationV, P: Paper, nt: boolean) {
+function live(w: World, v: StationV, P: Paper) {
   const b = w.b;
   N.couch(w, [6.2, 0, 1.9, -PI / 2], 2, '#5a6a7a');
   N.rug(w, [4.6, 0, 2.4, 0], 2.6, 2.2, '#7a3a2c', '#d8b070', '#2f4a52');
@@ -851,7 +849,6 @@ function live(w: World, v: StationV, P: Paper, nt: boolean) {
   b.at(0, 0, 0.485, 0, () => P.pic(b, 'gig0', 6.05, 1.72, 0.002, 0.42));
   if (v === 'final') b.at(6.912, 0, 0, -PI / 2, () => P.pic(b, 'wires', 0.98, 1.5, 0.004, 0.32, { rz: 0.03 }));
   Q.wasteBin(b, 6.7, 0, 4.3, '#6a4a34', 3);
-  void nt;
 }
 // ================================================================ the lobby
 function lobby(w: World, v: StationV, P: Paper, L: Leds, nt: boolean) {

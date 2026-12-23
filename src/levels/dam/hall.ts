@@ -13,7 +13,7 @@ const H = 3,
   Y = -4;
 // ---------------------------------------------------------------- "The Dam and You"
 export function gallery(C: Ctx) {
-  const { w, b, O, leds, dials, paper, plan } = C;
+  const { w, b, O, leds, dials, paper } = C;
   /* the long window */
   b.use(paintM(), '#3f6a58');
   b.box(0, 0, 5.98, 16.8, 0.95, 0.12);
@@ -255,28 +255,23 @@ export function gallery(C: Ctx) {
   b.use(darkM(), '#23211d');
   for (let i = 0; i < 7; i++) b.box(0, 2.655 + i * 0.03, 5.848, 0.4, 0.01, 0.003);
   O.speaker = V(0, 2.7, 5.8);
-  /* the chair from the control room, which likes it better in here, and the hats for people who were promised a hat */
-  N.swivel(w, [2.55, 0, 4.12, PI - 0.4], '#7a5a2c');
-  O.loonSeat = V(2.55, 0.5, 4.12);
-  O.loonSeat.yaw = PI - 0.4;
+  /* hats for people who were promised a hat */
   b.use(woodM(), '#6a4a2c');
   b.box(4.32, 1.62, 1.496, 0.98, 0.1, 0.022, { r: 0.004 });
   for (const x of [4.0, 4.32, 4.64]) b.bar(x, 1.67, 1.505, x, 1.69, 1.6, 0.009, 6);
   paper.pic(b, 'hats', 4.32, 1.9, 1.489, 0.5);
-  for (const [x, c] of [
-    [4.0, '#e8e2d0'],
-    [4.32, '#c8602f'],
-  ] as [number, string][]) {
-    b.push().t(x, 1.6, 1.515).rx(1.38);
-    hat(b, 0, 0, 0, 0, c);
-    b.pop();
-  }
-  /* the third one is by itself, so that somebody else can wear it */
-  O.hardhat = part(w, 4.64, 1.6, 1.515, (q) => {
+  const visitors = (q: Builder, c: string) => {
     q.push().rx(1.38);
-    hat(q, 0, 0, 0, 0, '#f0c020');
+    hat(q, 0, 0, 0, 0, c);
+    q.push().t(0, 0.079, 0.1335).rx(-0.62);
+    paper.pic(q, 'visitor', 0, 0, 0, 0.086);
     q.pop();
-  });
+    q.pop();
+  };
+  b.at(4.0, 1.6, 1.515, 0, () => visitors(b, '#e8e2d0'));
+  b.at(4.32, 1.6, 1.515, 0, () => visitors(b, '#c8602f'));
+  /* the third one is by itself: on Thursday somebody else has it on */
+  O.hardhat = part(w, 4.64, 1.6, 1.515, (q) => visitors(q, '#f0c020'));
   O.hardhatAt = V(4.5, 1.6, 1.7);
   Q.wallSwitch(b, -4.7, 1.25, 1.49, true);
   O.galLamps = jars(

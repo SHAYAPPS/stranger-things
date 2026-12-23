@@ -8,6 +8,8 @@ import { paint, fit, F } from '../../kit/signs';
 import * as N from '../../kit/int';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
+import { VOICE } from '../../actors/cast';
+import { ui } from '../../ui/ui';
 import type { Dir } from '../../story/director';
 import { clamp, damp, PI, rng, TAU, V } from '../../core/util';
 import type { World, LightDef } from '../../core/world';
@@ -794,6 +796,18 @@ export function farLamps(l: { p: number[]; s: number; c: any; o: number }[]) {
     })),
   };
 }
+/** a small radio that somebody has switched on: the one broadcast of the valley, and Vic's words at the foot of the screen while nobody else is talking */
+export const onAir = (s: Dir, p: THREE.Vector3, list: string, v = 0.6) =>
+  A.radio([p], {
+    list,
+    v,
+    ref: 1.4,
+    onTalk: (_who, text, sec) => {
+      if (s.line || E.cine || E.cam.position.distanceTo(p) > 7) return;
+      ui.sub(VOICE.vic.n, VOICE.vic.c, text);
+      s.bg(s.wait(sec).then(() => void (s.line || ui.subOff())));
+    },
+  });
 /** several strip lights with the same tag as one mesh. Each entry: x, y, z, yaw */
 export function tubes(
   w: World,

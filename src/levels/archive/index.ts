@@ -9,25 +9,7 @@ import { Builder } from '../../gfx/builder';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
-import {
-  aluM,
-  chromeM,
-  clothM,
-  darkM,
-  Dials,
-  finish,
-  Leds,
-  metalM,
-  paintM,
-  paneM,
-  Paper,
-  part,
-  Plan,
-  shelving,
-  tubes,
-  wire,
-  woodM,
-} from '../works/kit';
+import { chromeM, clothM, darkM, Dials, finish, Leds, metalM, paintM, Paper, part, Plan, tubes, wire, woodM } from '../works/kit';
 import * as Q from '../works/props';
 import { kept } from './kept';
 import { oldMarrow } from './model';
@@ -42,7 +24,6 @@ export function archive(v: ArchiveV = 'four'): World {
   const w = new World(0),
     b = w.b,
     H = 2.7,
-    r = rng(51),
     O = w.obj;
   w.name = 'archive';
   w.env = {
@@ -144,7 +125,7 @@ export function archive(v: ArchiveV = 'four'): World {
   b.box(6.84, 1.34, -1.1, 0.4, 0.1, 0.5, { r: 0.03 });
   Q.plant(b, 6.8, 1.34, -0.66, 1.2, '#7a8a84', 4, true);
   // ------------------------------------------------------------ the cage
-  cage(w, v, P, D);
+  cage(w, v, P);
   // ------------------------------------------------------------ where Ada reads
   reader(w, v, P);
   // ------------------------------------------------------------ the town they drowned, under glass
@@ -309,7 +290,7 @@ export function archive(v: ArchiveV = 'four'): World {
   // ------------------------------------------------------------ the bucket
   bucket(w, v, P);
   // ------------------------------------------------------------ something under a sheet
-  fish(w, P);
+  fish(w);
   // ------------------------------------------------------------ and along the street side
   kept(w, v, P);
   N.crate(b, -1.6, 0, 3.9, 0.3);
@@ -421,18 +402,14 @@ export function archive(v: ArchiveV = 'four'): World {
     .mark('mayors', 5.85, 3.1, PI / 2, 0)
     .mark('signin', 4.36, 4.4, 0, 0);
   finish(w);
-  void lerp;
-  void r;
-  void aluM;
   return w;
 }
 // ================================================================ thirty-six boxes behind a gate
-function cage(w: World, v: ArchiveV, P: Paper, D: Dials) {
+function cage(w: World, v: ArchiveV, P: Paper) {
   const b = w.b,
     O = w.obj,
     X0 = 3.46,
     Z1 = -2.35;
-  void D;
   wire(b, X0, -5.1, X0, Z1, 2.36);
   wire(b, X0, Z1, 3.85, Z1, 2.36);
   wire(b, 5.25, Z1, 7.1, Z1, 2.36);
@@ -601,10 +578,7 @@ function cage(w: World, v: ArchiveV, P: Paper, D: Dials) {
   O.cage = V(4.75, 1.0, -4.4);
   {
     /* 1951, the second box: open since four o'clock */
-    const g = part(w, top.x, top.y, top.z, (q) => {
-      if (v !== 'after') carton(q, P, 1, 0, 0, 0, 0.2);
-    });
-    void g;
+    if (v !== 'after') part(w, top.x, top.y, top.z, (q) => carton(q, P, 1, 0, 0, 0, 0.2));
     const s = part(w, 4.9, 1.215, -4.3, (q) => P.flat(q, 'state', 0, 0, 0, 0.12, 0.2));
     s.visible = false;
     O.statement = s;
@@ -1002,8 +976,7 @@ function bucket(w: World, v: ArchiveV, P: Paper) {
   O.bucket = st;
 }
 // ================================================================ Smelt Days, 1962
-function fish(w: World, P: Paper) {
-  void P;
+function fish(w: World) {
   const b = w.b,
     x = -5.9,
     z = 4.5,

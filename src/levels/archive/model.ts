@@ -1,8 +1,7 @@
 // Old Marrow, 1951, one inch to twenty feet: the same street as in src/levels/oldtown.ts, with north on the left.
-import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
-import { PI, rng, TAU, noise2 } from '../../core/util';
+import { PI, rng, noise2 } from '../../core/util';
 import { aluM, chromeM, paintM, type Leds } from '../works/kit';
 /** a place in the town, as the model shows it */
 const at = (x: number, z: number): [number, number] => [(z + 8) * 0.0215, -x * 0.0215];
@@ -345,7 +344,5 @@ export function oldMarrow(b: Builder, L: Leds, g: number): number[] {
     b.box((ax + bx) / 2, 0.012, az, bx - ax, 0.002, 0.0015);
     for (let x = ax; x <= bx; x += 0.012) b.box(x, 0.004, az, 0.002, 0.013, 0.002);
   }
-  void THREE;
-  void TAU;
   return top;
 }

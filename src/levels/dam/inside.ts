@@ -326,7 +326,7 @@ function west(C: Ctx) {
 }
 // ---------------------------------------------------------------- the middle: two pipes, a stile over them, and a window with the river in it
 function middle(C: Ctx) {
-  const { w, b, O, dials, paper } = C;
+  const { w, b, O, dials } = C;
   const gN: [number, number][] = [
       [-9, -8.86],
       [-4.68, -3.32],
@@ -989,7 +989,7 @@ function marks({ w }: Ctx) {
     .mark('gA', -6.6, 3.3, PI / 2, 0)
     .mark('gB', 6.6, 3.3, -PI / 2, 0)
     .mark('hardhat', 4.6, 2.15, PI, 0)
-    .mark('loon', 2.35, 2.95, 0.15, 0)
+    .mark('loon', -5.95, -2.55, -2.63, 0)
     /* new */
     .mark('clockin', -19.1, -0.55, PI, 0)
     .mark('niche', -0.75, -2.5, PI, 0)

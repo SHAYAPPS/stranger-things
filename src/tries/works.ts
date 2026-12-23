@@ -82,10 +82,10 @@ export const tries = {
   rules: async (s: Dir) => {
     await s.level(() => station('night'));
     const l: [string, [number, number], number, string][] = [
-      ['june', [-1.9, 2.6], 2.6, 'Warm lights *lie*.'],
-      ['dez', [-0.4, 1.7], 2.8, 'Moths only come to real ones.'],
+      ['june', [-1.9, 2.6], 2.6, 'It counts us.'],
+      ['dez', [-0.4, 1.7], 2.8, 'Warm lights *lie*.'],
       ['wren', [-2.0, 1.6], 2.4, 'It hates bells.'],
-      ['vic', [-1.1, 3.1], 3.0, 'And nobody sits down.'],
+      ['vic', [-1.1, 3.1], 3.0, "And don't sit down."],
     ];
     for (const [id, p, yaw] of l) s.actor(id, p, yaw);
     const b = s.w.obj.board;

@@ -1250,6 +1250,17 @@ export const sheets = (): Sheet[] => [
   ],
   ['fuse', 210, 60, typed(['SPARE LAMPS. ONE OF EACH.'], 16, '#f4eede')],
   ['lost', 210, 70, hand(['LOST AND FOUND', '(mostly lost)'], '#f0e6cc', 85, 20)],
+  [
+    'visitor',
+    150,
+    38,
+    (g, w, h) => {
+      g.fillStyle = '#ece4cc';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#22201c';
+      fit(g, 'VISITOR', w / 2, h * 0.76, w - 18, 27, F.mk, 400, 'center');
+    },
+  ],
   ['hats', 260, 74, plate('PLEASE WEAR A HAT', '#c8a04a', '#23180e', 'Nothing has ever fallen. It must be the hats.')],
   ['bench', 260, 64, plate('WARM BENCH', '#2f6a4a', CREAM, 'cooling water, 110 degrees')],
   [

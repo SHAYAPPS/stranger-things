@@ -7,7 +7,7 @@ import { BELLS, hz } from '../../core/sound';
 import { E } from '../../core/engine';
 import { flag, setFlag } from '../../play/state';
 import { damp, PI, V } from '../../core/util';
-import { chromeM, doorUse, paintM, part, remarks, touch } from '../works/kit';
+import { chromeM, doorUse, onAir, paintM, part, remarks, touch } from '../works/kit';
 import { COMMENTS, DUTY, FRIDGE, UNITS, WATCH } from './paper';
 type Says = [string, string, any?][];
 /** the lines of whoever is there. '*' stands for anybody */
@@ -100,7 +100,7 @@ export async function gusSpeaks(s: Dir, n = 0) {
   return lakeLamp as THREE.Vector3;
 }
 /** the lake through a pair of headphones: water, and five notes under the water */
-function lakeIn(s: Dir) {
+function lakeIn() {
   const L = A.loop('deep', { v: 0.55 });
   if (A.c)
     [0, 0.72, 1.08, 1.8, 2.16].forEach((d, k) => {
@@ -462,7 +462,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
       'Put on the headphones',
       async () => {
         A.sfx('pat', { v: 0.3, p: O.phones });
-        const stop = lakeIn(s),
+        const stop = lakeIn(),
           l = V(7.0, 0.95, -6.9);
         try {
           await s.cut(async () => {
@@ -619,7 +619,8 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
         if (song) return stop();
         O.leds.set(9, 1.6);
         A.sfx('static', { v: 0.12, p: O.radio });
-        song = A.song('harbor', { p: O.radio, v: 0.55, small: true, again: true });
+        /* the same second of the same broadcast as on every porch in the valley */
+        song = onAir(s, O.radio, 'thursday');
         await s.wait(0.9);
         await talk();
       },

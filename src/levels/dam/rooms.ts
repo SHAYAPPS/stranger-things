@@ -5,10 +5,9 @@ import { Builder } from '../../gfx/builder';
 import * as N from '../../kit/int';
 import { E } from '../../core/engine';
 import { PI, rng, TAU, V } from '../../core/util';
-import type { World } from '../../core/world';
 import { chromeM, clothM, darkM, jars, leaf, metalM, mover, paintM, paneM, part, shelving, tubes, wheel, woodM } from '../works/kit';
 import * as Q from '../works/props';
-import { LOCKERS, NOBODY, STREETS, VALLEY } from './paper';
+import { NOBODY, STREETS, VALLEY } from './paper';
 import { cart, haz, hide, type Ctx } from './shared';
 const H = 3;
 /** a name plate that stands out into the corridor, to be read from both sides */
@@ -574,6 +573,8 @@ export function control(C: Ctx) {
   Q.mug(b, -7.02, 0.79, -4.6, '#e8e0cc', { full: true, yaw: 2 });
   N.deskphone(w, [-5.12, 0.785, -4.62, PI - 0.4], '#23211e');
   N.swivel(w, [-6.6, 0, -3.72, PI - 0.25], '#3f4a3c');
+  /* the left one. Whoever sits there minds the dam */
+  O.loonSeat = Object.assign(V(-6.6, 0.5, -3.72), { yaw: PI - 0.25 });
   N.swivel(w, [-5.35, 0, -3.5, PI + 0.9], '#3f4a3c');
   b.use(clothM(), '#34506a');
   b.box(-5.2, 0.68, -3.62, 0.36, 0.34, 0.05, { r: 0.02 });
