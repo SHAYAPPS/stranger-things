@@ -51,16 +51,20 @@ const card = (name: string, seed: number) => (g: CanvasRenderingContext2D, w: nu
   const s = g.createLinearGradient(0, 0, 0, h);
   s.addColorStop(0, `hsl(${200 + R() * 150},38%,24%)`);
   s.addColorStop(1, `hsl(${10 + R() * 40},56%,46%)`);
+  const m = w * 0.055;
   g.fillStyle = s;
-  g.fillRect(w * 0.07, w * 0.07, w * 0.86, h * 0.76);
+  g.fillRect(m, m, w - m * 2, h - m * 2);
   g.save();
   g.translate(w * 0.5, h * 0.42);
   for (const k of [1, -1]) (g.save(), g.scale(k, 1), wing(g, w * 0.34, w * 0.44), g.restore());
   g.restore();
-  g.fillStyle = '#2b2420';
+  g.fillStyle = '#2f6a68';
+  g.fillRect(m, h * 0.8, w - m * 2, h * 0.115);
+  g.fillStyle = '#efe2c2';
+  g.fillRect(m, h * 0.812, w - m * 2, 2);
   g.textAlign = 'center';
   g.font = `${w * 0.092}px Caprasimo, serif`;
-  g.fillText(name, w / 2, h * 0.925, w * 0.84);
+  g.fillText(name, w / 2, h * 0.878, w * 0.8);
 };
 function invent(kind: Kind, i: number): Find {
   const id = `try-${kind}${i}`,

@@ -55,13 +55,13 @@
   pointer-events: none;
   transition: opacity 0.16s;
 }
-.it.out > canvas {
+.it.lifted > canvas {
   opacity: 0;
 }
 .it.none {
   cursor: default;
 }
-.it.mat .tag {
+.it.mat .maptag {
   position: absolute;
 }
 @media (hover: hover) {
@@ -102,7 +102,7 @@
 .it.fresh:nth-child(3n + 1)::after {
   animation-delay: 1.5s;
 }
-.it.spine.fresh::after {
+.it.tapeedge.fresh::after {
   left: 88%;
   top: 50%;
 }
@@ -118,19 +118,23 @@
     opacity: 1;
   }
 }
+/* the small picture, until the thing itself is there */
+.thing .first {
+  filter: blur(1.6px);
+}
 /* a ring round it, drawn with the brick red marker */
-.ring {
+.loop {
   position: absolute;
   pointer-events: none;
 }
-.ring svg {
+.loop svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-.ring path {
+.loop path {
   fill: none;
   stroke: #c8431f;
   stroke-width: 3;
@@ -138,7 +142,7 @@
   vector-effect: non-scaling-stroke;
   opacity: 0.92;
 }
-.ring.drawn path {
+.loop.drawn path {
   stroke-dasharray: 100;
   animation: draw 0.19s ease-out;
 }
@@ -266,7 +270,7 @@
   padding-top: calc(46px * var(--u));
   font-size: max(17px, calc(20px * var(--u)));
 }
-.row {
+.doing {
   position: absolute;
   display: flex;
   gap: 10px;
@@ -275,7 +279,7 @@
 }
 
 /* ---- buttons are strips of masking tape with a marker on them */
-.tape {
+.masking {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -317,31 +321,31 @@
     transform 0.12s,
     filter 0.12s;
 }
-.tape kbd {
+.masking kbd {
   font-size: 13px;
   box-shadow: none;
   background: #2b2420;
   color: #f3e6c4;
 }
-.tape:hover {
+.masking:hover {
   filter: brightness(1.08);
 }
-.tape:active {
+.masking:active {
   transform: translateY(1px) scale(0.985);
 }
-.over .tape:focus-visible {
+.over .masking:focus-visible {
   outline: 0;
   box-shadow: inset 0 0 0 3px #c8502f;
 }
-.tape.act {
+.masking.act {
   font-size: 16px;
   padding: 2px 15px 0;
 }
-.tape.arrow {
+.masking.arrow {
   padding: 0;
   width: 48px;
 }
-.tape.arrow svg {
+.masking.arrow svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -350,7 +354,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.tape:disabled {
+.masking:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -366,11 +370,12 @@
   font-size: 17px;
   padding: 2px 16px 0;
 }
-.keys {
+.keyline {
   position: absolute;
   display: flex;
   gap: 6px;
   align-items: center;
+  height: 44px;
   white-space: nowrap;
   color: rgba(247, 236, 214, 0.86);
   font:
@@ -378,12 +383,17 @@
     sans-serif;
   text-shadow: 0 1px 3px #000;
 }
-.shoebox .keys kbd {
+.shoebox .keyline kbd {
+  flex: none;
   font-size: 11.5px;
   box-shadow: none;
 }
-.shoebox .keys span {
-  margin-right: 8px;
+.shoebox .keyline span {
+  margin-right: 6px;
+}
+/* the music lies down on it. By then the keys are in your fingers */
+.shoebox.playing .keyline {
+  visibility: hidden;
 }
 
 /* ---- a cassette, and the words on its inlay */
@@ -405,7 +415,7 @@
 .cassette .window canvas {
   position: absolute;
 }
-.inlay {
+.liner {
   position: absolute;
   left: 4%;
   right: 4%;
@@ -420,7 +430,7 @@
   border-top: 5px solid #b5482a;
   overflow: hidden;
 }
-.inlay p {
+.liner p {
   font:
     400 max(14px, calc(15.5px * var(--u))) / 1.42 'Courier Prime',
     monospace;
@@ -430,10 +440,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.inlay p:nth-child(2) {
+.liner p:nth-child(2) {
   opacity: 0.8;
 }
-.inlay.on p:nth-child(2) {
+.liner.chosen p:nth-child(2) {
   opacity: 1;
   font-weight: 700;
   color: #9c3417;
@@ -523,11 +533,11 @@
   border-radius: 6px;
   backface-visibility: hidden;
 }
-.flip .front,
-.flip .back {
+.flip .recto,
+.flip .verso {
   box-shadow: 0 6px 16px rgba(30, 14, 2, 0.5);
 }
-.flip .back {
+.flip .verso {
   transform: rotateY(180deg);
 }
 /* paper has the edges it has, and does not shine */
@@ -808,7 +818,7 @@
     opacity: 0;
   }
 }
-.finder .said {
+.finder .camsaid {
   position: absolute;
   left: 50%;
   bottom: 7%;
@@ -935,12 +945,12 @@
   gap: 10px;
   width: 100%;
 }
-.five .tape {
+.five .masking {
   min-width: 96px;
   padding: 2px 10px 0;
   filter: brightness(0.86);
 }
-.five .tape[aria-pressed='true'] {
+.five .masking[aria-pressed='true'] {
   filter: none;
   background-color: #f4dfa6;
   color: #a8300f;
@@ -949,8 +959,8 @@
 .flat .five {
   gap: 5px;
 }
-.tall .five .tape,
-.flat .five .tape {
+.tall .five .masking,
+.flat .five .masking {
   flex: 1 1 0;
   min-width: 0;
   padding: 2px 2px 0;
@@ -959,7 +969,7 @@
 .flat .five {
   flex-wrap: wrap;
 }
-.flat .five .tape {
+.flat .five .masking {
   flex: 1 1 28%;
 }
 /* a paper ruler under a needle */
@@ -1055,13 +1065,13 @@
 .chip[aria-pressed='true']::after {
   opacity: 1;
 }
-.chip.on {
+.chip.apart {
   background: #dce6df;
 }
 .wide .chip {
   min-height: 42px;
 }
-.dial .hint {
+.dial .camhint {
   color: #fbeed2;
   text-shadow: 0 1px 2px rgba(30, 14, 4, 0.9);
   font:
@@ -1135,7 +1145,7 @@
     monospace;
 }
 /* under the left thumb */
-.walk {
+.stroll {
   grid-area: walk;
   width: 112px;
   height: 112px;
@@ -1150,7 +1160,7 @@
   display: grid;
   place-items: center;
 }
-.walk i {
+.stroll i {
   width: 54px;
   height: 54px;
   border-radius: 50%;
@@ -1158,13 +1168,13 @@
   background: radial-gradient(circle at 36% 30%, #f6e6bd, #c9ab6c 62%, #7d6233);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
 }
-.finder .walk {
+.finder .stroll {
   position: absolute;
   left: 14px;
   bottom: 14px;
   opacity: 0.82;
 }
-.finder .walk i {
+.finder .stroll i {
   position: static;
 }
 
@@ -1180,7 +1190,7 @@
   gap: 16px;
   background: rgba(18, 11, 8, 0.6);
 }
-.out .row,
+.out .doing,
 .out .fact {
   position: static;
   margin: 0;
@@ -1203,7 +1213,7 @@
   flex-direction: row;
   gap: 12px;
 }
-.camera.flat .out .row {
+.camera.flat .out .doing {
   flex-direction: column;
   align-items: stretch;
 }
@@ -1213,10 +1223,10 @@
 .camera.flat .out .fact {
   font-size: 14px;
 }
-.camera.tall .out .row {
+.camera.tall .out .doing {
   gap: 8px;
 }
-.camera.tall .out .tape {
+.camera.tall .out .masking {
   font-size: 18px;
   padding: 2px 16px 0;
 }
@@ -1227,7 +1237,7 @@
     transform: scale(0.8);
     opacity: 0.85;
   }
-  .ring.drawn path,
+  .loop.drawn path,
   .nowplaying .reel {
     animation: none;
   }
@@ -1237,7 +1247,7 @@
   .flat .lid.up {
     transition: none;
   }
-  .finder .said {
+  .finder .camsaid {
     animation: none;
   }
 }

@@ -215,7 +215,7 @@ class Camera {
   private five = h('div', { class: 'five' });
   private shutter!: HTMLElement;
   private count = h('div', { class: 'count' });
-  private walk = h('div', { class: 'walk' }, h('i'));
+  private walk = h('div', { class: 'stroll' }, h('i'));
   private ruler: { el: HTMLElement; tape: HTMLElement; out: HTMLElement; draw(): void } | null = null;
   private out: Out | null = null;
   private busy = false;
@@ -287,7 +287,7 @@ class Camera {
     this.body.replaceChildren();
     this.five.replaceChildren(
       ...DIALS.map(([d, n]) =>
-        h('button', { class: 'tape', type: 'button', 'data-d': d, onclick: () => (this.dial === d ? this.turn(1) : this.pick(d)) }, n),
+        h('button', { class: 'masking', type: 'button', 'data-d': d, onclick: () => (this.dial === d ? this.turn(1) : this.pick(d)) }, n),
       ),
     );
     this.shutter = h('button', {
@@ -298,7 +298,7 @@ class Camera {
       html: '<i></i>' + cap('use'),
     });
     const away = h('button', {
-      class: 'tape shut',
+      class: 'masking shut',
       type: 'button',
       onclick: () => this.close(),
       html: (E.input.dev === 'pad' ? cap('crouch') : cap('pause')) + 'Put it away',
@@ -306,7 +306,7 @@ class Camera {
     this.left();
     this.body.append(this.dialEl, this.five, this.count, this.shutter);
     this.back.replaceChildren(paint, this.body);
-    for (const e of el.querySelectorAll('.shut, .walk')) e.remove();
+    for (const e of el.querySelectorAll('.shut, .stroll')) e.remove();
     el.append(away);
     if (P.mode === 'wide') this.help();
     if (thumb()) (P.mode === 'flat' ? this.finder : this.body).append(this.walk);
@@ -447,14 +447,14 @@ class Camera {
         ...l.map((s) =>
           b(s?.name ?? 'All of it', s ? !!this.sharp && (s.who ? this.sharp.who === s.who : !this.sharp.who) : !this.sharp, () => this.sharpen(s)),
         ),
-        h('span', { class: 'hint' }, thumb() ? 'Or touch it.' : 'Or click on it.'),
+        h('span', { class: 'camhint' }, thumb() ? 'Or touch it.' : 'Or click on it.'),
       );
     } else
       e.replaceChildren(
         ...(this.was.shown
           ? FACES.filter((f) => this.me || !f[1] || f[1] === 'gone').map((f) => b(f[0], FACES[this.face] === f, () => this.wear(FACES.indexOf(f))))
           : []),
-        b('Look here', this.here, () => this.look(!this.here), 'on'),
+        b('Look here', this.here, () => this.look(!this.here), 'apart'),
       );
   }
   /** what can be made sharp from here: all of it, whoever is in the frame, and the middle */
@@ -577,7 +577,7 @@ class Camera {
       };
     let gap = 0;
     el.addEventListener('pointerdown', (e) => {
-      if (this.out || (e.target as HTMLElement).closest('.walk, .camback, .out, button')) return;
+      if (this.out || (e.target as HTMLElement).closest('.stroll, .camback, .out, button')) return;
       down.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
       el.setPointerCapture?.(e.pointerId);
       gap = 0;
@@ -897,8 +897,8 @@ class Camera {
     });
   }
   private say(t: string) {
-    this.o.el.querySelector('.said')?.remove();
-    const e = h('p', { class: 'said', role: 'status' }, t);
+    this.o.el.querySelector('.camsaid')?.remove();
+    const e = h('p', { class: 'camsaid', role: 'status' }, t);
     this.finder.append(e);
     setTimeout(() => e.remove(), 2600);
   }
@@ -932,7 +932,7 @@ class Out {
   private el = h('div', { class: 'out' });
   private p: Print;
   private note = h('p', { class: 'fact' }, HOLD + '.');
-  private row = h('div', { class: 'row' });
+  private row = h('div', { class: 'doing' });
   private done = false;
   private saving = false;
   constructor(
@@ -943,7 +943,7 @@ class Out {
     private gone: (note?: string) => void,
   ) {
     const b = (k: Act, t: string, f: () => void, name = cap(k)) =>
-      h('button', { class: 'tape do ' + k, type: 'button', onclick: f, html: `${name}<span>${t}</span>` });
+      h('button', { class: 'masking do ' + k, type: 'button', onclick: f, html: `${name}<span>${t}</span>` });
     this.p = new Print(c, { w: 100, cap: text, date: labDate({ sc }), seed: 1 + Math.floor(Math.random() * 1e6), edit: () => {}, develop: true });
     this.row.append(
       b('use', full() ? 'Keep it, the oldest goes' : 'Keep', () => this.keep()),

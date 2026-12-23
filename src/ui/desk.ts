@@ -380,9 +380,10 @@ export function label(g: G, x: number, y: number, w: number, h: number) {
   g.fillText('COLOR', w * 0.375, h * 0.33);
   g.fillText('SIZE', w * 0.695, h * 0.33);
   g.fillStyle = INK;
-  g.font = `700 ${13 * s}px 'Courier Prime', monospace`;
+  g.font = `700 ${11 * s}px 'Courier Prime', monospace`;
   g.fillText('312-36', w * 0.105, h * 0.75);
-  g.fillText('WHITE', w * 0.375, h * 0.75);
+  g.font = `700 ${13 * s}px 'Courier Prime', monospace`;
+  g.fillText('WHITE', w * 0.39, h * 0.75);
   g.font = `800 ${16 * s}px Overpass, sans-serif`;
   g.fillText('7 1/2', w * 0.7, h * 0.78);
   g.restore();
@@ -1121,6 +1122,142 @@ export function shadeOf(g: G, x: number, y: number, r: number) {
   g.beginPath();
   g.arc(x, y, r * 0.17, 0, TAU);
   g.fill();
+}
+/** a maple leaf that has been in a heavy book for a year. `s`: from the stem to the tip */
+export function leaf(g: G, x: number, y: number, s: number, a: number, l: Lamp, seed = 4) {
+  const R = rng(seed),
+    half = [[0, -1], [0.09, -0.73], [0.22, -0.79], [0.17, -0.44], [0.4, -0.65], [0.47, -0.53], [0.74, -0.58], [0.67, -0.38], [0.8, -0.27], [0.47, -0.02], [0.52, 0.11], [0.05, 0.09]], // prettier-ignore
+    p = [...half, ...half.slice(1).reverse().map(([u, v]) => [-u, v])].map(([u, v]) => [(u + (R() - 0.5) * 0.035) * s * 0.66, (v + (R() - 0.5) * 0.035) * s * 0.66]), // prettier-ignore
+    [sx, sy] = shade(l, x, y, 3),
+    c = Math.cos(-a),
+    d = Math.sin(-a),
+    path = () => {
+      g.beginPath();
+      /* between two tips the edge swings in */
+      p.forEach((q, i) => {
+        const n = p[(i + 1) % p.length],
+          m = [(q[0] + n[0]) / 2, (q[1] + n[1]) / 2];
+        if (!i) g.moveTo(q[0], q[1]);
+        g.quadraticCurveTo(m[0] * 0.95, m[1] * 0.95 + s * 0.004, n[0], n[1]);
+      });
+      g.closePath();
+    };
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  under(g, 'rgba(60,30,8,.6)', 4, sx * c - sy * d, sx * d + sy * c + 1, () => {
+    g.fillStyle = '#b8431f';
+    path();
+    g.fill();
+    g.strokeStyle = '#7e2f1a';
+    g.lineWidth = s * 0.018;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(s * 0.02, s * 0.2, -s * 0.03, s * 0.33);
+    g.stroke();
+  });
+  g.save();
+  path();
+  g.clip();
+  const q = g.createRadialGradient(0, 0, 0, 0, -s * 0.2, s * 0.62);
+  q.addColorStop(0, '#e0a03c');
+  q.addColorStop(0.34, '#cf5f26');
+  q.addColorStop(0.8, '#a8321c');
+  q.addColorStop(1, '#7c2418');
+  g.fillStyle = q;
+  g.fillRect(-s, -s, s * 2, s * 2);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = R() < 0.5 ? `rgba(84,24,14,${0.05 + R() * 0.2})` : `rgba(240,176,70,${0.04 + R() * 0.16})`;
+    g.beginPath();
+    g.ellipse((R() - 0.5) * s * 1.1, (R() - 0.62) * s * 0.9, s * (0.006 + R() * 0.03), s * (0.006 + R() * 0.02), R() * 3, 0, TAU);
+    g.fill();
+  }
+  /* veins: one to every tip, and small ones that leave it on both sides */
+  g.lineCap = 'round';
+  for (const [u, v] of [
+    [0, -0.96],
+    [0.42, -0.6],
+    [-0.42, -0.6],
+    [0.72, -0.4],
+    [-0.72, -0.4],
+    [0.46, 0.05],
+    [-0.46, 0.05],
+  ]) {
+    // prettier-ignore
+    const ex = u * s * 0.64,
+      ey = v * s * 0.64;
+    for (const [o, col, w] of [
+      [0.7, 'rgba(70,20,12,.5)', 0.011],
+      [0, 'rgba(246,196,110,.75)', 0.009],
+    ] as [number, string, number][]) {
+      // prettier-ignore
+      g.strokeStyle = col;
+      g.lineWidth = s * w;
+      g.beginPath();
+      g.moveTo(o, s * 0.03 + o);
+      g.quadraticCurveTo(ex * 0.5 + o, ey * 0.56 + o, ex + o, ey + o);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(246,196,110,.34)';
+    g.lineWidth = s * 0.004;
+    const n = Math.hypot(ex, ey) || 1;
+    for (let k = 0.3; k < 0.92; k += 0.16)
+      for (const e of [1, -1]) {
+        const bx = ex * k,
+          by = ey * k,
+          t = s * 0.12 * (1 - k * 0.6);
+        g.beginPath();
+        g.moveTo(bx, by);
+        g.lineTo(bx + (ex / n) * t + (-ey / n) * t * e * 0.9, by + (ey / n) * t + (ex / n) * t * e * 0.9);
+        g.stroke();
+      }
+  }
+  g.restore();
+  g.restore();
+}
+/** a glass marble with a twist in it. The light goes through and comes out on the other side */
+export function marble(g: G, x: number, y: number, r: number, l: Lamp) {
+  const [sx, sy] = shade(l, x, y, r * 1.1),
+    d = Math.hypot(sx, sy) || 1,
+    ux = sx / d,
+    uy = sy / d;
+  g.save();
+  g.translate(x, y);
+  const s = g.createRadialGradient(ux * r * 1.25, uy * r * 1.25, r * 0.1, ux * r * 1.2, uy * r * 1.2, r * 1.5);
+  s.addColorStop(0, 'rgba(255,226,150,.85)');
+  s.addColorStop(0.24, 'rgba(120,150,120,.4)');
+  s.addColorStop(0.6, 'rgba(46,26,12,.42)');
+  s.addColorStop(1, 'rgba(46,26,12,0)');
+  g.fillStyle = s;
+  g.fillRect(-r * 4, -r * 4, r * 8, r * 8);
+  g.beginPath();
+  g.arc(0, 0, r, 0, TAU);
+  g.clip();
+  const q = g.createRadialGradient(ux * r * 0.5, uy * r * 0.5, 0, 0, 0, r * 1.05);
+  q.addColorStop(0, '#d9ead2');
+  q.addColorStop(0.55, '#7fb8ae');
+  q.addColorStop(1, '#2f5a5e');
+  g.fillStyle = q;
+  g.fillRect(-r, -r, r * 2, r * 2);
+  for (const [c, o] of [
+    ['#c8502f', -0.2],
+    ['#f0c050', 0.08],
+    ['#35516e', 0.34],
+  ] as [string, number][]) {
+    // prettier-ignore
+    g.strokeStyle = c;
+    g.lineWidth = r * 0.2;
+    g.beginPath();
+    g.moveTo(-r, r * (o - 0.5));
+    g.bezierCurveTo(-r * 0.2, r * (o + 0.7), r * 0.2, r * (o - 0.9), r, r * (o + 0.4));
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,248,.92)';
+  g.beginPath();
+  g.ellipse(-ux * r * 0.5, -uy * r * 0.5, r * 0.2, r * 0.13, Math.atan2(uy, ux) + 1.57, 0, TAU);
+  g.fill();
+  g.restore();
 }
 /** a pencil, chewed at the end by somebody who is thinking */
 export function stub(g: G, x: number, y: number, L: number, a: number, l: Lamp) {

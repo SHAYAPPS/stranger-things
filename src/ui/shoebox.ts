@@ -88,7 +88,7 @@ function plan(vw: number, vh: number, tapes: number): Plan {
       u,
       W: vw,
       H: vh,
-      lamp: { x: ox + 1030 * u, y: Math.min(0, oy) - 34 * u, r: 640 * u },
+      lamp: { x: ox + 1030 * u, y: Math.min(0, oy) - 34 * u, r: 1040 * u },
       box: { ...q(40, 36, 728, 572), face: 44 * u, back: 26 * u, wall: 18 * u },
       rim: { ...q(82, 14, 0, 0), step: 84 * u, s: 56 * u },
       tapes: { ...q(68, 86, 284, 336), cols: 1, rows, row: (336 / rows) * u },
@@ -302,7 +302,7 @@ class Shoebox {
   private ring!: HTMLElement;
   private lid = h('div', { class: 'lid' });
   private words = h('div', { class: 'words', 'aria-live': 'polite' });
-  private row = h('div', { class: 'row' });
+  private row = h('div', { class: 'doing' });
   private strip = h('button', { class: 'nowplaying', type: 'button', hidden: true });
   private cur: Thing | null = null;
   private held: Held | null = null;
@@ -359,7 +359,7 @@ class Shoebox {
     this.desk = this.paint();
     this.desk.className = 'desk';
     this.ring = h('div', {
-      class: 'ring',
+      class: 'loop',
       html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="100" d="M52 3C22 1 3 18 3 49c0 30 18 47 48 48 31 0 46-19 46-49C97 19 80 2 44 5"/></svg>',
     });
     this.ring.hidden = true;
@@ -378,7 +378,7 @@ class Shoebox {
     const put = (e: HTMLElement, b: Box) => Object.assign(e.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
     put(this.words, P.words);
     put(this.row, P.row);
-    if (P.mode === 'wide') put(this.strip, { x: P.lid.x, y: P.lid.y + P.lid.h + 14 * P.u, w: 220 * P.u, h: 44 });
+    if (P.mode === 'wide') put(this.strip, { x: P.lid.x, y: P.lid.y + P.lid.h + 14 * P.u, w: 262 * P.u, h: 44 });
     else this.strip.removeAttribute('style');
   }
   /** everything that never moves */
@@ -406,6 +406,14 @@ class Shoebox {
         g.textAlign = 'left';
         marker(g, 'June’s. Not for frogs.', 0, 0, f * 0.54, B.w - f * 4.1 - 60 * u, 'rgba(38,30,26,.86)');
         g.restore();
+        /* as long as there are few tapes, there is something else to look at in their corner */
+        const T = P.tapes,
+          low = T.y + Math.ceil(this.all.filter((t) => t.at === 'tapes').length / T.cols) * T.row;
+        if (T.y + T.h - low > 128 * u) {
+          const s = Math.min(150 * u, T.y + T.h - low);
+          D.leaf(g, T.x + T.w * 0.64, T.y + T.h - s * 0.42, s, 0.5, L);
+          D.marble(g, T.x + T.w * 0.2, T.y + T.h - s * 0.3, 10.5 * u, L);
+        }
         const c = P.cloth;
         D.cloth(g, c.x, c.y, c.cell, 6, 6, c.hem, L);
         D.tin(
@@ -467,9 +475,9 @@ class Shoebox {
     }
     this.lid.append(this.words, this.row);
     this.lid.classList.toggle('up', this.lidOn || P.mode === 'wide');
-    for (const e of this.o.el.querySelectorAll('.shut, .keys')) e.remove();
+    for (const e of this.o.el.querySelectorAll('.shut, .keyline')) e.remove();
     /* the way out: always there, always big enough for a thumb */
-    const shut = h('button', { class: 'tape shut', type: 'button', onclick: () => this.away() }, P.mode === 'wide' ? 'Put the lid on' : 'Lid on');
+    const shut = h('button', { class: 'masking shut', type: 'button', onclick: () => this.away() }, P.mode === 'wide' ? 'Put the lid on' : 'Lid on');
     this.o.el.append(shut);
     if (P.mode === 'wide') {
       Object.assign(shut.style, { left: P.lid.x + P.lid.w - 176 * P.u + 'px', top: P.lid.y + P.lid.h + 14 * P.u + 'px' });
@@ -478,16 +486,16 @@ class Shoebox {
   }
   /** what the keys do, small, on the wood */
   private keys() {
-    this.o.el.querySelector('.keys')?.remove();
+    this.o.el.querySelector('.keyline')?.remove();
     if (this.P.mode !== 'wide' || onPhone()) return;
     const P = this.P,
       pad = E.input.dev === 'pad',
       e = h('p', {
-        class: 'keys',
-        html: `${pad ? '<kbd>LB</kbd><kbd>RB</kbd>' : '<kbd>Q</kbd><kbd>T</kbd>'}<span>another corner</span>${pad ? '<kbd>B</kbd>' : '<kbd>Esc</kbd>'}<span>put it back</span>`,
+        class: 'keyline',
+        html: `${pad ? '<kbd>LB</kbd><kbd>RB</kbd>' : '<kbd>Q</kbd><kbd>T</kbd>'}<span>next corner</span>${pad ? '<kbd>B</kbd>' : '<kbd>Esc</kbd>'}<span>put it back</span>`,
       });
     e.dataset.dev = E.input.dev;
-    Object.assign(e.style, { left: P.lid.x + 'px', top: P.lid.y + P.lid.h + 44 * P.u + 'px', width: 252 * P.u + 'px' });
+    Object.assign(e.style, { left: P.lid.x + 'px', top: P.lid.y + P.lid.h + 14 * P.u + 'px' });
     this.o.el.append(e);
   }
   /** the place mat, as much of it as sticks out */
@@ -560,7 +568,7 @@ class Shoebox {
       'mat',
     );
     const tag = D.tapeNote('the map', 25 * u, 5);
-    tag.className = 'tag';
+    tag.className = 'maptag';
     Object.assign(tag.style, P.mode === 'flat' ? { right: '16px', bottom: '6px' } : { left: 14 * u + 'px', bottom: 8 * u + 'px' });
     map.append(tag);
     add(map);
@@ -569,7 +577,7 @@ class Shoebox {
       const T = P.tapes,
         w = (T.w - (T.cols - 1) * 12 * u) / T.cols,
         b = { x: T.x + Math.floor(t.i / T.rows) * (w + 12 * u), y: T.y + (t.i % T.rows) * T.row, w, h: T.row },
-        e = this.button(t, b, t.have ? 'Tape: ' + t.f!.name : 'A tape that is missing', 'spine' + fresh(t));
+        e = this.button(t, b, t.have ? 'Tape: ' + t.f!.name : 'A tape that is missing', 'tapeedge' + fresh(t));
       if (t.have) this.art(e, b, (g) => D.spine(g, b.w, Math.min(b.h, 34 * u), t.f!.name, seedOf(t.id) % 997), 3);
       else this.art(e, b, (g) => D.pencil(g, [[4, 3], [b.w - 4, 4], [b.w - 5, b.h - 4], [5, b.h - 3], [4, 3]], 1.2, D.PENCIL, t.i + 3), 0, 0.8); // prettier-ignore
       add(e);
@@ -660,13 +668,18 @@ class Shoebox {
         e,
         b,
         (g) => {
+          /* they stand in the tin: nothing of them shows below its edge */
+          g.save();
+          g.beginPath();
+          g.rect(-12, -14, b.w + 24, b.h * 0.6 + 14);
+          g.clip();
           show.forEach((t, i) => {
             if (t === out) return;
             const k = show.length > 1 ? i / (show.length - 1) - 0.5 : 0,
               spread = Math.min(1, show.length / 5);
             g.save();
-            g.translate(b.w / 2 + k * b.w * 0.44 * spread, b.h * 1.02);
-            g.rotate(k * 0.62 * spread + ((seedOf(t.id) % 7) - 3) * 0.008);
+            g.translate(b.w / 2 + k * b.w * 0.4 * spread, b.h * 1.02);
+            g.rotate(k * 0.5 * spread + ((seedOf(t.id) % 7) - 3) * 0.008);
             if (t.have) {
               g.shadowColor = 'rgba(20,8,0,.55)';
               g.shadowBlur = 5 * D.dpr();
@@ -674,10 +687,11 @@ class Shoebox {
               const p = picture(t.f!);
               if (p) g.drawImage(p, -cw / 2, -ch, cw, (cw * p.height) / p.width);
             } else {
-              D.pencil(g, [[-cw / 2, -ch], [cw / 2, -ch], [cw / 2, 0], [-cw / 2, 0], [-cw / 2, -ch]], 1.2, 'rgba(240,225,195,.5)', i + 2); // prettier-ignore
+              D.pencil(g, [[-cw / 2, -ch], [cw / 2, -ch], [cw / 2, 0], [-cw / 2, 0], [-cw / 2, -ch]], 1.1, 'rgba(240,225,195,.34)', i + 2); // prettier-ignore
             }
             g.restore();
           });
+          g.restore();
           g.save();
           g.translate(0, b.h * 0.56);
           D.tinFront(g, b.w, b.h * 0.44);
@@ -772,7 +786,7 @@ class Shoebox {
     this.held = null;
     q.close?.();
     q.el.remove();
-    if (LOOSE.has(q.t.at)) q.t.el?.classList.remove('out');
+    if (LOOSE.has(q.t.at)) q.t.el?.classList.remove('lifted');
     else this.heap(q.t.at);
   }
   /** draw the ring round a thing */
@@ -807,7 +821,7 @@ class Shoebox {
     this.lidOn = true;
     this.lid.classList.add('up');
     this.o.el.classList.add('taken');
-    if (LOOSE.has(t.at)) t.el?.classList.add('out');
+    if (LOOSE.has(t.at)) t.el?.classList.add('lifted');
     if (!o.quiet)
       snd(
         t.have
@@ -887,7 +901,7 @@ class Shoebox {
       i = l.indexOf(q.t),
       step = (d: number, name: string) =>
         h('button', {
-          class: 'tape arrow',
+          class: 'masking arrow',
           type: 'button',
           'aria-label': name,
           disabled: !l[i + d],
@@ -898,7 +912,7 @@ class Shoebox {
     if (arrows) this.row.append(step(-1, 'The one before'));
     for (const d of q.does)
       this.row.append(
-        h('button', { class: 'tape do ' + d.key, type: 'button', onclick: () => d.run(), html: cap(d.key) + `<span>${d.label}</span>` }),
+        h('button', { class: 'masking do ' + d.key, type: 'button', onclick: () => d.run(), html: cap(d.key) + `<span>${d.label}</span>` }),
       );
     if (arrows) this.row.append(step(1, 'The next one'));
     for (const e of this.o.el.querySelectorAll('.shut')) e.textContent = phone && this.lidOn ? 'Put it back' : phone ? 'Lid on' : 'Put the lid on';
@@ -1044,7 +1058,7 @@ class Shoebox {
       r = reel(D.REEL.r),
       shell = D.sheet(w, hh, (g) => D.cassette(g, w, hh, f.name, by, seed));
     cass.append(win, shell);
-    const inlay = h('div', { class: 'inlay' }),
+    const inlay = h('div', { class: 'liner' }),
       lines = [0, 1, 2].map(() => h('p'));
     Object.assign(inlay.style, { height: inlayH + 'px' });
     inlay.append(...lines);
@@ -1058,7 +1072,7 @@ class Shoebox {
       if (mine !== on) {
         on = mine;
         q.does = playable ? [{ key: 'use', label: mine ? 'Stop' : 'Play', run: () => this.toggle(f) }] : [];
-        inlay.classList.toggle('on', mine);
+        inlay.classList.toggle('chosen', mine);
         if (this.held === q) this.buttons();
         shown = -2;
       }
@@ -1081,6 +1095,7 @@ class Shoebox {
       lines[0].textContent = W[at - 1]?.line ?? '';
       lines[1].textContent = W[at]?.line ?? (mine && !W.length ? 'No words on this one.' : '');
       lines[2].textContent = W[at + 1]?.line ?? '';
+      for (const p of lines) fits(p);
       if (mine && !calm() && W.length)
         lines[1].animate?.(
           [
@@ -1119,7 +1134,7 @@ class Shoebox {
     if (facts && !f.back && front) otherSide(back.getContext('2d')!, front, back.width, back.height);
     else (f.back ?? plainBack)(back.getContext('2d')!, back.width, back.height);
     const shine = h('i', { class: 'shine' }),
-      flip = h('div', { class: 'flip' + (facts ? ' sheet' : '') }, side(front, 'front'), side(back, 'back'), shine);
+      flip = h('div', { class: 'flip' + (facts ? ' sheet' : '') }, side(front, 'recto'), side(back, 'verso'), shine);
     Object.assign(flip.style, { width: w + 'px', height: hh + 'px', left: (B.w - w) / 2 + 'px', top: (B.h - hh) / 2 + 'px' });
     q.el.append(flip);
     let turned = 0,
@@ -1177,7 +1192,7 @@ class Shoebox {
     const p = q.t.p!,
       B = this.P.thing,
       w = Math.min(B.w - 4, ((B.h - 4) * 1248) / 960);
-    const note = h('p', { class: 'fact save' }, HOLD + '.');
+    const note = h('p', { class: 'fact' }, HOLD + '.');
     this.say(p.cap || 'No words', p.loose ? 'There is no room left to keep it. Save it now, or it is gone when you close the game.' : EPWORDS(p), [
       note,
     ]);
@@ -1207,7 +1222,7 @@ class Shoebox {
         };
         this.does(q, [
           ...(canSave() ? [{ key: 'use' as const, label: 'Save', run: save }] : []),
-          { key: 'act', label: 'Throw it out', run: () => this.throwOut(q.t) },
+          { key: 'act', label: 'Toss it', run: () => this.throwOut(q.t) },
         ]);
       },
       () => (note.textContent = 'This one did not come out.'),
@@ -1229,7 +1244,7 @@ class Shoebox {
       this.again('pic ' + t.p!.id);
     };
     const b = (key: 'use' | 'act', label: string, run: () => void) =>
-      h('button', { class: 'tape do ' + key, type: 'button', onclick: run, html: cap(key) + `<span>${label}</span>` });
+      h('button', { class: 'masking do ' + key, type: 'button', onclick: run, html: cap(key) + `<span>${label}</span>` });
     this.row.replaceChildren(b('act', 'Take it back', undo), ...(next ? [b('use', 'The next one', () => this.go(next))] : []));
     this.basket = { undo, next };
   }
@@ -1291,7 +1306,7 @@ class Shoebox {
     const writing = document.activeElement?.tagName === 'INPUT';
     if (!writing && this.size !== innerWidth + 'x' + innerHeight && this.t > 0.4) return this.again();
     this.deck.step();
-    const k = this.o.el.querySelector<HTMLElement>('.keys');
+    const k = this.o.el.querySelector<HTMLElement>('.keyline');
     if (k && k.dataset.dev !== E.input.dev) {
       this.keys();
       this.buttons();
@@ -1470,6 +1485,13 @@ class Shoebox {
     e.addEventListener('pointerup', up);
     e.addEventListener('pointercancel', up);
   }
+}
+/** a line that is too long for its paper is written smaller, as far as one can still read it */
+function fits(p: HTMLElement, least = 11.5) {
+  p.style.fontSize = '';
+  if (p.scrollWidth <= p.clientWidth + 1 || !p.clientWidth) return;
+  const s = parseFloat(getComputedStyle(p).fontSize);
+  p.style.fontSize = Math.max(least, (s * p.clientWidth) / p.scrollWidth - 0.1) + 'px';
 }
 type Facts = (string | HTMLElement | false | null | undefined)[];
 /** the small print beside a belonging: when, whose, where, and who remembers */
@@ -1692,7 +1714,7 @@ class MapSheet {
     this.view = h('div', { class: 'view' }, this.sheet);
     this.note = h('p', { class: 'placename' });
     this.note.hidden = true;
-    const shut = h('button', { class: 'tape shut', type: 'button', onclick: () => this.close() }, 'Fold it up');
+    const shut = h('button', { class: 'masking shut', type: 'button', onclick: () => this.close() }, 'Fold it up');
     this.el = h('div', { class: 'mapsheet' + (phone ? ' small' : '') }, this.view, this.note, shut);
     host.append(this.el);
     this.sheet.onclick = (e) => {

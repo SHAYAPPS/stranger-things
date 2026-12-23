@@ -141,7 +141,7 @@ function load() {
   sort();
 }
 load();
-/** who has to go when there is no room: quiet ones with a neighbour from the same scene, then quiet ones, the oldest of the story, and only then the player's */
+/** who has to go when there is no room: quiet ones with a neighbor from the same scene, then quiet ones, the oldest of the story, and only then the player's */
 function first(but?: Pic) {
   const o = all.filter((p) => p !== but),
     q = o.filter(isQuiet),
@@ -187,8 +187,15 @@ function add(p: Pic, src: string) {
       p.loose = true;
       break;
     }
-  /* and leave some air for the rest of the game */
-  if (!p.loose) while (!write('~', 'x'.repeat(SPARE)) && more());
+  /* and leave some air for the rest of the game: rather a picture that is gone tomorrow than a place that is */
+  if (!p.loose) {
+    let air = write('~', 'x'.repeat(SPARE));
+    while (!air && more()) air = write('~', 'x'.repeat(SPARE));
+    if (!air) {
+      wipe(p.id);
+      p.loose = true;
+    }
+  }
   wipe('~');
   sort();
   list();

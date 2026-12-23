@@ -26,7 +26,7 @@ const PAGES: Page[] = [
     name: 'Wren',
     after: 'toast',
     say: 'Eats like somebody who has not eaten since Sunday. Will not sit down.',
-    more: ['thirty-five-octobers', "The bell ringer's daughter. Has been eleven since 1951."],
+    more: ['thirty-five-octobers', "The bell ringer's daughter. Has been twelve since 1951."],
   },
   {
     id: 'ada',
