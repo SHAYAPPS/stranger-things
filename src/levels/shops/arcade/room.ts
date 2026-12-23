@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { World } from '../../../core/world';
 import { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
-import { board, F, missing } from '../../../kit/signs';
+import { age, cut, F, fit, missing, sheetTex } from '../../../kit/signs';
 import { A } from '../../../core/audio';
 import { PI, rng, TAU, V } from '../../../core/util';
 import { hoop, M, part, path, snd, Swing, tick, till, worn, type Till } from '../common-b';
@@ -56,18 +56,16 @@ const VIOLET = '#4a3f80',
   NIGHT = '#1b1f45',
   GOLD = '#d8a84a';
 export function room(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj, v: string) {
-  const P = paper(),
-    lit = S.lit;
   b.cast = false;
   floor(b, S);
-  sky(w, b, S);
-  walls(b, S, v);
+  sky(b, S);
+  walls(b, v);
   booth(w, b, S, L, X);
   prizes(w, b, S, L, X);
   backWall(b, S, L, X);
   moon(w, b, S, L, X);
   snacks(w, b, S, L, X);
-  leftWall(w, b, S, L, X);
+  leftWall(b, S, L, X);
   rightWall(b, S, X);
   gum(w, b, S, L, X);
   canoe(w, b, S, L, X);
@@ -93,9 +91,8 @@ export function room(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj, 
     const g = q.build(L) as THREE.Object3D;
     g.position.set(0, 3.02, z);
     const l = w.light(0, 3.2, z, c, i, 11, { tag: 'cab', mesh: g.children as any });
-    l.on = lit;
+    l.on = S.lit;
   }
-  void P;
 }
 // ---- floor, ceiling, walls
 function floor(b: Builder, S: Shop) {
@@ -126,7 +123,7 @@ function floor(b: Builder, S: Shop) {
   b.use(M.chrome(), '#b89a58');
   b.box(0, 0.012, -0.06, 2.4, 0.012, 0.12);
 }
-function sky(w: World, b: Builder, S: Shop) {
+function sky(b: Builder, S: Shop) {
   const P = paper(),
     y = H - 0.004;
   b.use(M.matte(), NIGHT);
@@ -198,9 +195,8 @@ function sky(w: World, b: Builder, S: Shop) {
   }
   const g = q.build(S.obj.live) as THREE.Object3D;
   g.renderOrder = 1;
-  void w;
 }
-function walls(b: Builder, S: Shop, v: string) {
+function walls(b: Builder, v: string) {
   const P = paper(),
     len = FRONT - BACK,
     zm = (FRONT + BACK) / 2;
@@ -276,14 +272,12 @@ function walls(b: Builder, S: Shop, v: string) {
       );
     }
   }
-  void S;
 }
 // ---- the booth in the corner, where the quarters come from
 function booth(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   const P = paper(),
     BLUE = '#26356e',
-    RED = '#a8301e',
-    lit = S.lit;
+    RED = '#a8301e';
   b.use(mat('panel'), BLUE);
   b.box(-5.05, 0, -10.6, 0.9, 2.47, 0.06);
   b.solid(-5.05, 0, -10.6, 0.9, 2.47, 0.1);
@@ -467,14 +461,13 @@ function booth(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   for (let i = 0; i < 12; i++) for (const y of [2.075, 2.445]) g.sphere(-0.76 + i * 0.138, y, 0.042, 0.015, 0.015, 0.015, 7, 5);
   g.pop();
   const gg = g.build(L) as THREE.Object3D;
-  S.light(-4.6, 2.1, -11.55, '#ffd49a', 9, 3.6, { pri: 0.9, mesh: gg.children as any, on: lit });
+  S.light(-4.6, 2.1, -11.55, '#ffd49a', 9, 3.6, { pri: 0.9, mesh: gg.children as any });
   S.mark('counter', -4.5, -11.7, PI / 4);
   S.mark('till', -3.2, -10.4, (-3 * PI) / 4);
 }
 // ---- what the tickets are for
 function prizes(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   const P = paper(),
-    lit = S.lit,
     Z = -11.7,
     r = rng(400);
   /* the counter stands where it always stood, but the front is glass */
@@ -618,7 +611,6 @@ function prizes(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   b.box(0, 1.08, BACK + 0.034, 3.24, 1.14, 0.02);
   b.use(M.wood(), '#9a6a40');
   for (const y of [1.44, 1.84]) b.box(0, y, BACK + 0.14, 3.2, 0.022, 0.2);
-  board(b, 0, 2.5, BACK + 0.06, 2.6, 0.6, 'Prizes', { bg: '#ffd05a', fg: '#1c1838', font: F.mk, frame: null, lit: lit ? 1.1 : 0.4 });
   const zs = BACK + 0.13,
     y1 = 1.462,
     y2 = 1.862;
@@ -796,10 +788,19 @@ function prizes(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   g.use(glow('#ffffff', 1.4));
   g.box(0, 1.028, Z + 0.25, 3.2, 0.018, 0.022);
   g.box(0, 2.16, BACK + 0.2, 2.6, 0.02, 0.03);
+  const sign = cut('quarter moon prizes', 336, 78, (q, a, h) => {
+    q.fillStyle = '#ffd05a';
+    q.fillRect(0, 0, a, h);
+    q.fillStyle = '#1c1838';
+    fit(q, 'Prizes', a / 2, h * 0.54, a * 0.9, h * 0.76, F.mk);
+    age(q, a, h, 1, 6);
+  });
+  g.use(glow('#ffffff', 1.1, { map: sheetTex(sign.page) }));
+  g.pic(0, 2.5, BACK + 0.06, 2.6, 0.6, sign.u0, sign.v0, sign.u1, sign.v1);
   const gg = g.build(L) as THREE.Object3D;
   b.use(M.dark(), '#d8a84a');
   b.box(0, 2.18, BACK + 0.19, 2.7, 0.03, 0.1);
-  S.light(0, 1.95, BACK + 0.95, '#ffd8a0', 11, 4.2, { pri: 1.05, mesh: gg.children as any, on: lit });
+  S.light(0, 1.95, BACK + 0.95, '#ffd8a0', 11, 4.2, { pri: 1.05, mesh: gg.children as any });
   X.prizes = S.at(0, 1.55, BACK + 0.4);
   S.mark('work', 0.9, -12.3, 0);
   S.mark('a', 1.0, -10.85, PI);
@@ -827,7 +828,7 @@ function backWall(b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   g.use(glow('#ffffff', 1.3));
   g.box(cx, cy + 0.572, z + 0.16, 0.52, 0.008, 0.026);
   const gg = g.build(L) as THREE.Object3D;
-  S.light(cx + 0.1, cy + 0.5, z + 0.75, '#ffdca8', 6, 2.8, { pri: 0.95, mesh: gg.children as any, on: S.lit });
+  S.light(cx + 0.1, cy + 0.5, z + 0.75, '#ffdca8', 6, 2.8, { pri: 0.95, mesh: gg.children as any });
   X.posterAt = S.at(-1.79, 1.6, z + 0.03);
   X.poster = part(L, -1.79, 1.6, z + 0.014, (q) => {
     q.use(mat(null, { map: missing(), rough: 0.9, key: 'missing' }));
@@ -1039,8 +1040,7 @@ function moon(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
 }
 // ---- slush is food
 function snacks(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
-  const P = paper(),
-    lit = S.lit;
+  const P = paper();
   b.push()
     .t(5.2, 0, -6.15)
     .ry(-PI / 2);
@@ -1154,7 +1154,7 @@ function snacks(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   g.box(0, 0.62, -0.09, 0.44, 0.012, 0.03);
   g.pop();
   const gg = g.build(L) as THREE.Object3D;
-  S.light(4.7, 1.55, -6.0, '#ff9ab0', 6, 3, { pri: 0.85, mesh: gg.children as any, on: lit });
+  S.light(4.7, 1.55, -6.0, '#ff9ab0', 6, 3, { pri: 0.85, mesh: gg.children as any });
   b.push()
     .t(5.2, 0, -6.15)
     .ry(-PI / 2)
@@ -1234,7 +1234,7 @@ function snacks(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   S.mark('snack', 4.35, -6.1, PI / 2);
 }
 // ---- the left wall from the door on: coats, rules, a letter, a telephone
-function leftWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
+function leftWall(b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   const P = paper(),
     r = rng(31);
   /* coats and what stands under them */
@@ -1425,7 +1425,6 @@ function leftWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   };
   S.mark('rules', -4.5, -3.65, -PI / 2);
   S.mark('phone', -4.65, -8.6, -PI / 2);
-  void w;
 }
 /** knitted by somebody's grandmother, lost by somebody */
 export function mitten(b: Builder, x: number, y: number, z: number, c: string, s: number, rx = 0) {
@@ -1602,28 +1601,50 @@ function gum(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   );
   const c0 = V(Math.sin(-0.7) * 0.142 + x, 0.877, Math.cos(-0.7) * 0.142 + z);
   crank.position.copy(c0);
-  const ball = part(L, 0, 0, 0, (q) => {
-    q.use(M.shiny(), '#3fa04a');
-    q.sphere(0, 0, 0, 0.0145, 0.0145, 0.0145, 12, 8);
+  /* one each, it says. It has always given two */
+  const pairs = [
+    ['#d8303a', '#f0c43a'],
+    ['#3a7ad8', '#f4f0e4'],
+    ['#e87ab8', '#e87a2a'],
+  ].map((c) => {
+    const o = part(
+      L,
+      0,
+      0,
+      0,
+      (q) =>
+        c.forEach((k, i) => {
+          q.use(M.shiny(), k);
+          q.sphere(i ? 0.0135 : -0.0145, 0, i ? 0.004 : 0, 0.0145, 0.0145, 0.0145, 12, 8);
+        }),
+      -0.7,
+    );
+    o.position.copy(L0(slot));
+    o.visible = false;
+    return o;
   });
-  ball.position.copy(L0(slot));
-  ball.visible = false;
   crank.traverse((o) => (o.matrixAutoUpdate = true));
   let t = 9;
   tick(w, S, (dt) => {
     if (t > 1.2) return;
     t += dt;
     crank.rotation.z = -Math.min(1, t / 0.45) * PI;
-    if (t > 1.05) ball.visible = true;
+    if (t > 1.05) pairs[n % 3].visible = true;
   });
+  const clear = () => pairs.forEach((o) => (o.visible = false));
+  let n = -1;
   X.gum = {
     p: front,
     turn() {
       t = 0;
-      ball.visible = false;
+      n++;
+      clear();
       snd('gumball', front);
     },
-    clear: () => (ball.visible = false),
+    clear() {
+      t = 9;
+      clear();
+    },
   };
 }
 /** what is left when the cable is on the poles */

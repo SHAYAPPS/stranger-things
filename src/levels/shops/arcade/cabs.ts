@@ -9,7 +9,7 @@ import { canvasTex } from '../../../gfx/textures';
 import { F, fit } from '../../../kit/signs';
 import { E } from '../../../core/engine';
 import { canvas, PI, rng } from '../../../core/util';
-import { hoop, M, type G, type Sheet } from '../common-b';
+import { hoop, M, woken, type G, type Sheet } from '../common-b';
 /** one machine, for scenes: `l` its light (screen and sign follow it), `p` where the prompt is, `n` its name */
 export interface Cab {
   l: LightDef;
@@ -848,7 +848,7 @@ export function machines(
   b: Builder,
   S: Sheet,
   to: THREE.Object3D,
-  o: { W: number; lit: boolean; power: boolean; world: (x: number, y: number, z: number) => THREE.Vector3; on: () => boolean },
+  o: { W: number; lit: boolean; world: (x: number, y: number, z: number) => THREE.Vector3; on: () => boolean },
 ): Cab[] {
   const cabs: Cab[] = [],
     shows: { s: Show; p: THREE.Vector3; l: LightDef }[] = [];
@@ -898,19 +898,17 @@ export function machines(
     const made = q.build(g) as THREE.Object3D;
     to.add(g);
     /* the lamp that says there is power, even when it sleeps */
-    if (o.power) {
-      idle.push().t(cx, 0.017, cz).ry(yaw);
-      idle.col(new THREE.Color(k.c).multiplyScalar(0.55));
-      idle.box(0, a0[1] - 0.012, a0[0] + 0.002, 0.6, 0.007, 0.004);
-      idle.col('#ff3a20');
-      idle
-        .push()
-        .t(0, 0.02, foot)
-        .rx(Math.atan2(C.shelf[0][0] - 0.01 - foot, C.shelf[0][1]));
-      idle.box(0.13, 0.5, 0.017, 0.008, 0.008, 0.002);
-      idle.pop();
-      idle.pop();
-    }
+    idle.push().t(cx, 0.017, cz).ry(yaw);
+    idle.col(new THREE.Color(k.c).multiplyScalar(0.55));
+    idle.box(0, a0[1] - 0.012, a0[0] + 0.002, 0.6, 0.007, 0.004);
+    idle.col('#ff3a20');
+    idle
+      .push()
+      .t(0, 0.02, foot)
+      .rx(Math.atan2(C.shelf[0][0] - 0.01 - foot, C.shelf[0][1]));
+    idle.box(0.13, 0.5, 0.017, 0.008, 0.008, 0.002);
+    idle.pop();
+    idle.pop();
     const l = w.light(cx - s * 0.75, 1.5, cz, k.c, 11, 5, { mesh: made.children as any, tag: 'cab' });
     l.on = o.lit;
     const dir = o
@@ -937,7 +935,9 @@ export function machines(
     b.pop();
   });
   b.cast = cast;
-  if (o.power) idle.build(to);
+  const power = idle.build(to) as THREE.Object3D;
+  power.visible = o.lit;
+  woken(w, (on) => (power.visible = on));
   /* ten pictures a second for the nearest ones, a few for the rest, nothing for a machine that is off or out of sight */
   let turn = 0;
   w.ups.push((dt) => {

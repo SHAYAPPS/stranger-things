@@ -693,7 +693,7 @@ export const searched: Pt = (g, w, h) => {
   card('', { bg: '#f6f0dc', seed: 11 })(g, w, h);
   g.fillStyle = '#1c1c26';
   fit(g, 'Looked in here:', w / 2, h * 0.11, w * 0.86, h * 0.12, F.mk);
-  ['Mon 9:00', 'Mon 11:00', 'Tue 7:00', 'Tue 7:10', 'Tue 4:00', 'Tue 9:00', 'Wed 6:30', 'Wed 12:00'].forEach((t, i) =>
+  ['Mon 9:00', 'Mon 10:20', 'Tue 7:00', 'Tue 7:10', 'Tue 4:00', 'Tue 9:00', 'Wed 6:30', 'Wed 12:00'].forEach((t, i) =>
     fit(g, t, w * (i < 4 ? 0.27 : 0.74), h * (0.29 + (i % 4) * 0.135), w * 0.4, h * 0.1, F.mk),
   );
   fit(g, 'I’ll look again. C.', w / 2, h * 0.9, w * 0.8, h * 0.11, F.mk);
@@ -1153,8 +1153,8 @@ const scratches: Pt = (g, w, h) => {
   g.fillStyle = 'rgba(240,232,255,.85)';
   (
     [
-      ['Mom 4417', 0.36, 0.13, 0.5, -0.05],
-      ['work 2210', 0.62, 0.27, 0.5, 0.04],
+      ['Mom 0170', 0.36, 0.13, 0.5, -0.05],
+      ['Dad 0129', 0.62, 0.27, 0.5, 0.04],
       ['Taxi (Dale)', 0.4, 0.42, 0.6, 0.02],
       ['NOT Dale', 0.66, 0.54, 0.46, -0.04],
       ['your mother knows', 0.5, 0.71, 0.84, 0.02],
@@ -1245,7 +1245,7 @@ export const paper = () =>
         },
       ],
       ['tag key', 90, 44, card('CLAW', { bg: '#d8362a', fg: '#fff6e0', font: F.ov, wt: 900 })],
-      ['gum', 130, 60, card(['GUM 1¢', 'since 1958'], { bg: '#d8362a', fg: '#fff6e0', font: F.ov, wt: 800 })],
+      ['gum', 130, 60, card(['GUM 1¢', 'one each'], { bg: '#d8362a', fg: '#fff6e0', font: F.ov, wt: 800 })],
     );
     for (const [n, p] of PRIZES) c.push(['p ' + n, 74, 38, tag(p, '#fff3cc', '#a8281e')]);
     return c;
