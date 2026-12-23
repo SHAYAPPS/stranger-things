@@ -125,7 +125,7 @@ neighbours({
         again: 'You have to lift it.',
       };
     if (c.day === 'week' && flag('onni.wren'))
-      return { after: 'Somebody told me where the door went. She was eleven.', again: 'You have to lift it.' };
+      return { after: 'Somebody told me where the door went. She was twelve.', again: 'You have to lift it.' };
     return l;
   },
 });

@@ -215,13 +215,12 @@ export async function fourPasties(s: Dir) {
 }
 
 // ---------- Tuesday
-/** at night, for `toast`: she and Wally Pelto are doing cellars on this side of the road, and Ray keeps them on the porch */
+/** at night, for `toast`, after "June, honey? It's only Fern. We're doing the cellars. I brought a casserole." Wally Pelto is with her, and nobody inside may answer */
 export const CASSEROLE: Line[] = [
-  ['fern', "It's only us, hon. We're doing cellars on this side."],
   ['wally', "We've done nine. You'd be surprised what people keep."],
   ['fern', 'He means jars.'],
   ['wally', 'I mean a canoe.'],
-  ['fern', "Nobody's hungry, I know that. It'll keep. Eat it standing up.", { g: 'offer' }],
+  ['fern', "Nobody's hungry, I know that. It'll keep. Eat it standing up."],
   ['fern', '...Is somebody sitting with you? I can hear a spoon.', { after: 0.5 }],
 ];
 
@@ -399,7 +398,12 @@ neighbours({
       case 'fri':
         if (me === 'vic') return { after: "Was I on? I said 'pie' twice, didn't I.", again: 'Twice.' };
         if (me === 'wren')
-          return { talks: flag('fern.wren') ? [] : [stall(c)], after: ["Go on, then. That's two each.", ENDING], again: 'Eat, hon.' };
+          return {
+            talks: flag('fern.wren') ? [] : [stall(c)],
+            /* she did mind her, thirty-five years ago. She does not say it as if she knew */
+            after: ["Go on, then. That's two each.", ENDING, 'I used to mind a girl on Thursdays. She ate the crust first, too.'],
+            again: 'Eat, hon.',
+          };
         return { after: ["There's plenty. There's always been plenty.", ENDING], again: 'Plenty.' };
       case 'sat':
         return {

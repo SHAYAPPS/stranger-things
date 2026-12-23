@@ -111,6 +111,6 @@ export function neighbours(...l: Local[]) {
   for (const n of l) {
     TOWN[n.id] = n;
     LOCALS[n.id] = n.look;
-    VOICE[n.id] = { n: n.name, c: n.c, p: n.p, who: n.who ?? VOICE[n.id]?.who, ...(n.pace ? { pace: n.pace } : 0) };
+    VOICE[n.id] = { n: n.name, c: n.c, p: n.p, who: n.who, ...(n.pace ? { pace: n.pace } : 0) };
   }
 }

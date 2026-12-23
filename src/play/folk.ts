@@ -37,7 +37,8 @@ export interface PopulateO {
 }
 /** a mark, or a place on the ground (never on the roof above it). null: there is no such mark */
 export function spot(w: World, at: string | number[]) {
-  if (typeof at === 'string') return w.marks[at] ? { p: w.at(at), yaw: w.marks[at][3] } : null;
+  /* a door's mark looks at the door. Whoever stands there looks at the street */
+  if (typeof at === 'string') return w.marks[at] ? { p: w.at(at), yaw: w.marks[at][3] + (at.endsWith('.door') ? Math.PI : 0) } : null;
   if (at.length > 2) return { p: V(at[0], at[1], at[2]), yaw: at[3] ?? 0 };
   const [x, z] = at;
   return { p: V(x, w.phys.ground(x, z, w.phys.height(x, z) + 0.3), z), yaw: 0 };
