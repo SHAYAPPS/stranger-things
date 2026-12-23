@@ -245,6 +245,14 @@ export class Screen {
     }
   }
   ring(x: number, y: number, r: number, c: number, ry = r) {
+    if (r <= 2 && ry === r) {
+      /* too small for rounding: a bubble by hand */
+      x = Math.round(x);
+      y = Math.round(y);
+      const l = r <= 1 ? [0, -1, 1, 0, 0, 1, -1, 0] : [0, -2, 1, -2, 2, -1, 2, 0, 1, 1, 0, 1, -1, 0, -1, -1];
+      for (let i = 0; i < l.length; i += 2) this.dot(x + l[i], y + l[i + 1], c);
+      return;
+    }
     const n = Math.max(12, Math.ceil(r * 7));
     for (let i = 0; i < n; i++) this.dot(Math.round(x + Math.cos((i / n) * 6.2832) * r), Math.round(y + Math.sin((i / n) * 6.2832) * ry), c);
   }
@@ -305,6 +313,12 @@ export class Screen {
       u += 8 * k;
     }
     return w;
+  }
+  /** one line in the middle of the picture on a dark strip, for when it is busy behind it */
+  strip(t: string | number, x: number, y: number, c: number, back = 0) {
+    const w = String(t).length * 8 + 7;
+    this.rect(Math.round(x - w / 2), y - 3, w, 13, back);
+    this.text(t, x, y, c, { mid: true });
   }
   /** the small print, four squares a letter */
   tiny(t: string | number, x: number, y: number, c: number, o: { mid?: boolean; end?: boolean } = {}) {

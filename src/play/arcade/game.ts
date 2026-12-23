@@ -157,24 +157,24 @@ export abstract class Game {
     this.scr.ox = this.scr.oy = 0;
   }
 }
-/** copies `from` over the picture inside a circle, with a ragged edge that starts `soft` (0 to 1) of the way out */
-export function pool(scr: Screen, from: Uint8Array, x: number, y: number, r: number, soft = 0.66) {
+/** copies `from` over the picture inside a circle (or an oval), with a ragged edge that starts `soft` (0 to 1) of the way out */
+export function pool(scr: Screen, from: Uint8Array, x: number, y: number, r: number, soft = 0.66, ry = r) {
   const W = scr.W,
     x0 = Math.max(scr.x0, Math.floor(x - r)),
     x1 = Math.min(scr.x1, Math.ceil(x + r)),
-    y0 = Math.max(scr.y0, Math.floor(y - r)),
-    y1 = Math.min(scr.y1, Math.ceil(y + r)),
-    r2 = r * r,
-    q = r * soft,
-    in2 = q * q,
-    k = 16 / Math.max(1, r - q);
-  for (let v = y0; v < y1; v++)
+    y0 = Math.max(scr.y0, Math.floor(y - ry)),
+    y1 = Math.min(scr.y1, Math.ceil(y + ry)),
+    k = 16 / (1 - soft),
+    in2 = soft * soft;
+  for (let v = y0; v < y1; v++) {
+    const dy = ((v - y) * (v - y)) / (ry * ry);
     for (let u = x0; u < x1; u++) {
-      const d = (u - x) * (u - x) + (v - y) * (v - y);
-      if (d >= r2) continue;
-      if (d > in2 && (Math.sqrt(d) - q) * k > BAYER[(v & 3) * 4 + (u & 3)]) continue;
+      const d = ((u - x) * (u - x)) / (r * r) + dy;
+      if (d >= 1) continue;
+      if (d > in2 && (Math.sqrt(d) - soft) * k > BAYER[(v & 3) * 4 + (u & 3)]) continue;
       scr.px[v * W + u] = from[v * W + u];
     }
+  }
 }
 /** the shape of a picture in one colour, one pixel fatter all round: an outline to put behind it */
 export function outline(s: Spr, c: number): Spr {
