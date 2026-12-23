@@ -26,8 +26,9 @@ export const GIL = {
   mon: 'Stay off the dock, all right? ...I say that to everybody.',
   /** Friday, second hour, to Vic */
   vic: "I've got the barrier. It's a good barrier.",
-  /** Saturday evening, when people stand up in the lanes */
+  /** Saturday evening, when people stand up in the lanes; and afterwards, to Ada */
   league: 'Pruett. Daniel. I was going out there Sunday with the coffee. I had my boots on.',
+  sat: 'Do I sit down now, Chief? Is that how it goes?',
   week: {
     coat: 'Nora says it was you with the coat. I would have guessed, but I was asleep.',
     side: "You folded the corners over so they wouldn't tear. I looked.",
@@ -35,7 +36,7 @@ export const GIL = {
   } as Record<string, string>,
   light: {
     helped: "This one's for Danny Pruett. Twenty-six. He'd want it spelled *right*.",
-    plain: 'Deputy Arsenault. I have got the light bar on. Do you want the *siren?*',
+    plain: 'Deputy Arsenault. I have got the light bar on. Do you want the siren?',
   },
 };
 /** the sandwich tin from below, whatever the finds call it */
@@ -215,7 +216,7 @@ neighbours({
     fri: { at: 'barrier', or: [-60.6, -14.6], yaw: 1.4, do: 'stand' },
     /* up a ladder at the lamp post by Pine Star, taking the lanterns down */
     sat: { at: [36.6, 1.12, -17.13], yaw: 0, do: 'ladder' },
-    satdusk: { at: 'lanes.floor', do: 'stand' },
+    satdusk: { at: 'lanes.seat4', do: 'sit' },
     week: { at: [49.9, -16.55], yaw: 0.15, do: 'eat' },
   },
   dress: ({ s, a, day }) => {
@@ -252,6 +253,8 @@ neighbours({
         return { talks: steps(c, ['fri', true, fri], ['fri2', !!k, fri2]), after: 'Nobody goes past the barrier. ...The *lake* side of it.' };
       case 'sat':
         return { talks: steps(c, ['sat', n < 3, sat]), after: "Don't let go of it. I'm not good at the last step." };
+      case 'satdusk':
+        return { talks: [], after: GIL.sat };
       case 'week':
         return { talks: [], after: ['Slept nine hours. The Chief says it shows.', ...(k ? [GIL.week[k]] : [])] };
     }

@@ -23,6 +23,8 @@ export const AALTO: Lines = {
     any: ["I hand out toothbrushes. It's the only house they skip.", '~Go on. Everybody skips it.'],
   },
   sat: ["Twice a day. I'll be able to tell.", '~Twice.'],
+  /* when she has said it out loud (league.ts), to Ada */
+  satdusk: ["It's one block to that mailbox. I drive around it.", '~One block.'],
   week: ["I mailed a letter. It's three hundred and twelve steps. I counted.", '~Three hundred and twelve.'],
 };
 const stamp = () => ofKind('keep').find((f) => /aalto/i.test(f.id + f.name + f.text) && has(f.id));
@@ -88,6 +90,7 @@ neighbours({
     wed: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'stand' },
     fri: { at: [39.2, -10.0], yaw: -2.4, do: 'stand' },
     sat: { at: [29.4, -6.4], yaw: Math.PI, do: 'stand' },
+    satdusk: { at: 'lanes.seat6', do: 'sit' },
     week: { at: [39.2, -10.0], yaw: -2.4, do: 'stand' },
   },
   dress: ({ a, day }) => {

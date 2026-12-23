@@ -15,13 +15,11 @@ import { plain, shirt, VOICE } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
-import { asker, said, steps, type Lines, type Telling } from './telling';
+import { asker, overheard, said, steps, type Lines, type Telling } from './telling';
 import { beside, deadLantern, give, ladder, pie, tag, wear, wire } from './carried';
 
 const named = () => flag('whitlock.name') as 'lorraine' | 'mrs' | 'dez' | undefined;
 export const LORRAINE = {
-  /** Friday, first hour, to Nettie across the counter: overheard */
-  dam: "Five months, and I'm still the dam lady.",
   /** Friday, second hour, to Vic. One of them has no moth */
   count: 'I made forty. I just counted *forty-one*.',
   light: {
@@ -192,7 +190,7 @@ neighbours(
       seed: 3737,
     },
     days: {
-      mon: { at: 'pinestar.door', or: [46.2, -18.5], yaw: -1.4, do: 'talk' },
+      mon: { at: [46.5, -17.9], yaw: -1.9, do: 'talk' },
       wed: { at: [59.2, -17.7], yaw: 0.2, do: 'carry' },
       fri: { at: 'lanterns.keep', or: [16, -15.9], yaw: 0, do: 'watch' },
       sat: { at: [72.6, -16.3], yaw: -0.5, do: 'stand' },
@@ -205,6 +203,10 @@ neighbours(
         if (!flag('pie.lorraine')) give(a, 'R', pie('dome', '#c47a34'), { up: 2.0, at: [0.14, 0, 0.06], carry: 'loop' });
         s.w.obj.whitlockLadder = beside(s.w, a, -0.9, -0.5, ladder(2.2, -0.16), 0.5);
       }
+    },
+    here: (c) => {
+      if (c.day === 'fri') overheard(c, 'dam lady', [['lorraine', "Five months, and I'm still the dam lady."], ['marcus', 'What does that make me?'], ['lorraine', 'Tall.']], 5); // prettier-ignore
+      if (c.day === 'sat') overheard(c, 'forty down', [['lorraine', 'Forty up, forty down.'], ['marcus', 'You could have left them up.'], ['lorraine', "Then they'd just be there."]], 8); // prettier-ignore
     },
     talk: (c: Ctx) => {
       const n = fav('whitlock'),
@@ -223,7 +225,7 @@ neighbours(
         case 'sat':
           return {
             talks: steps(c, ['whit pie', !flag('pie.lorraine') && asker(c) === 'toby', sweet]),
-            after: 'Forty up, forty down. My arms are an inch longer.',
+            after: 'My arms are an inch longer than they were on Monday.',
           };
         case 'week':
           return {
@@ -270,7 +272,7 @@ neighbours(
     },
     days: {
       fri: { at: [19.4, -16.6], yaw: 0.4, do: 'tinker' },
-      sat: { at: [66.2, -17.4], yaw: 0.3, do: 'stand' },
+      sat: { at: [69.4, -16.9], yaw: 0.9, do: 'stand' },
       week: { at: [19.4, -16.6], yaw: 0.4, do: 'tinker' },
     },
     dress: ({ a }) => void wear(a, 'chest', 'pass', tag(a.look.h, 'Whitlock, M.', { photo: true })),

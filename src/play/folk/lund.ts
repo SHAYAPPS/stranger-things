@@ -27,6 +27,8 @@ export const LUND: Lines = {
     any: ["Fifty cents. The captain's free.", '~Fifty cents.'],
   },
   sat: ["You'd be the boy. Good. That's good.", '~Good.'],
+  /* after he has said it out loud (league.ts), to Ada */
+  satdusk: ["You'd have driven out there. If I'd picked up the phone.", '~I had the phone right there.'],
   week: ['The Chief took a boat out. She sat in it. She never let go of the dock.', "I didn't know what to charge her.", '~No charge.'],
 };
 /** Saturday evening in the lanes, on his feet, with his hat in his hands (see league.ts) */
@@ -71,10 +73,11 @@ neighbours({
     fri: { at: 'cider.keep', or: [-42, -15.8], yaw: 0, do: 'pour' },
     /* he does not come over */
     sat: { at: [-33.2, -6.0], yaw: Math.PI, do: 'watch', r: 3 },
+    satdusk: { at: 'lanes.seat7', do: 'sit' },
     week: { at: 'cider.keep', or: [-42, -15.8], yaw: 0, do: 'pour' },
   },
   dress: ({ a, day }) => {
-    if (day === 'sat') give(a, 'R', cap('#e6e0d0'), { up: 1.9, at: [0.06, 0.02, 0.05], carry: 'loop' });
+    if (day === 'sat' || day === 'satdusk') give(a, 'R', cap('#e6e0d0'), { up: 1.9, at: [0.06, 0.02, 0.05], carry: 'loop' });
     else wear(a, 'head', 'cap', skipper(a.look.h));
   },
   talk: oneLine(LUND),

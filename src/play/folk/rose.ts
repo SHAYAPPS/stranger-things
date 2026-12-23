@@ -74,7 +74,7 @@ neighbours({
   name: 'Rose Tervo',
   job: 'Flowers. Will not say who the wreath is for.',
   c: '#d8b0a0',
-  p: 0.88,
+  p: 0.82,
   pace: 0.85,
   light: 'roses',
   look: {

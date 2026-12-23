@@ -14,6 +14,8 @@ export const SWEDE: Lines = {
     any: ["There's a hole in the middle of that one. I walk around it. Every year.", '~I walk around it.'],
   },
   sat: ['Let the dog smell you. He does that with the ones who come back.', "~He's satisfied."],
+  /* after he has said it out loud (league.ts), to Ada */
+  satdusk: ["Somebody could have stopped me. I'm easy to stop.", '~I stop very easily.'],
   week: {
     wren: ['Stand there. If I get it wrong, you frown.', '~Right there.'],
     any: ["Listen. That's the middle. She hummed it for me.", '~There. That.'],
@@ -80,6 +82,7 @@ neighbours({
     wed: { at: 'vets.door', or: [50.6, -5.4], yaw: Math.PI, do: 'stand' },
     fri: { at: [60.6, -13.9], yaw: -2.0, do: 'accordion' },
     sat: { at: [52.4, -6.2], yaw: Math.PI, do: 'stand' },
+    satdusk: { at: 'lanes.seat8', do: 'sit' },
     week: { at: [60.6, -13.9], yaw: -2.0, do: 'accordion' },
   },
   talk: (c: Ctx) => {

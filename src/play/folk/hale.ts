@@ -73,10 +73,10 @@ neighbours({
     seed: 6309,
   },
   days: {
-    mon: { at: 'hall', or: [56, -17], yaw: 0, do: 'read' },
-    wed: { at: [60, -17.4], do: 'carry', path: [[60, -17.4], [36, -17.4]], speed: 1.7, stop: 2 }, // prettier-ignore
+    mon: { at: [56, -17.2], yaw: 0, do: 'read' },
+    wed: { at: [33.4, -17.2], do: 'carry', path: [[33.4, -17.2], [4.4, -17.2]], speed: 1.7, stop: 2 }, // prettier-ignore
     fri: { at: [66.4, -13.6], yaw: -1.9, do: 'read' },
-    sat: { at: 'hall', or: [56, -17], yaw: 0, do: 'talk' },
+    sat: { at: [56, -17.2], yaw: 0, do: 'talk' },
     week: { at: [66.4, -13.6], yaw: -1.9, do: 'read' },
   },
   dress: ({ a, day }) => {

@@ -19,15 +19,15 @@ import { V } from '../../core/util';
 import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { F, fit, paint } from '../../kit/signs';
-import { asker, lookAt, steps, type Telling } from './telling';
-import { beside, give, paperBag, pie } from './carried';
+import { asker, lookAt, overheard, steps, type Telling } from './telling';
+import { beside, give, paperBag, pie, sandwich } from './carried';
 
 export const DUNN = {
   /** Tuesday, on the shore, to Ada */
   tue: { posy: "It didn't have any moths.", dunn: "She was in bed by seven. She says she wasn't." },
   /** Friday, second hour, to Vic. She has the words from the radio and does not notice */
   vic: "I'm on at midnight. I just like the company.",
-  posy: { light: "It's on! I did it. I got the *stool*.", moths: "It's on! I got the *stool*. Mine's the one with the moths." },
+  posy: { light: "It's on! I did it. I got the stool.", moths: "It's on! I got the *stool*. Mine's the one with the moths." },
   light: { helped: 'Every window on the lake side. I asked the patients. They got up.', plain: "Second floor. It's only the desk lamp." },
 };
 define({
@@ -35,7 +35,7 @@ define({
   kind: 'note',
   ep: 3,
   name: "Mom's list",
-  text: 'Bread, stamps, bulb. She was going to the store. She was going to come *home* and put the bulb in.',
+  text: 'Bread, stamps, bulb. She was going to come *home* and put the bulb in.',
   hint: 'Next door has had something of ours for two years.',
   ratio: 0.62,
   art: (g, w, h) => {
@@ -90,7 +90,7 @@ const houses = async (t: Telling) => {
 const low = (c: Telling) => {
   const w = c.s.w,
     x = w.obj.extraLamp,
-    p = x?.p || x?.position || (x?.isVector3 ? x : null);
+    p = x?.top || x?.p || x?.position || (x?.isVector3 ? x : null);
   if (p) return V(p.x, p.y, p.z);
   const l = ((w.obj.main || []) as { p: { x: number; y: number; z: number } }[]).map((q) => V(q.p.x, q.p.y, q.p.z));
   return l.sort((a, b) => a.distanceTo(c.a.pos) - b.distanceTo(c.a.pos))[1] || V(c.a.pos.x + 9, 4, c.a.pos.z + 6);
@@ -315,9 +315,13 @@ neighbours(
       week: { at: [15.4, -13.1], yaw: 0.4, do: 'stand' },
     },
     dress: ({ s, a, day }) => {
+      if (day === 'wed') give(a, 'L', sandwich(), { up: 0.7 });
       if (day !== 'mon') return;
       a.an.mode = 'kneel';
       beside(s.w, a, -0.1, 0.72, chalk, 0.1);
+    },
+    here: (c) => {
+      if (c.day === 'wed') overheard(c, 'posy lake', [['posy', 'Mom, is he in the lake?'], ['dunn', '...Eat your sandwich.']], 7); // prettier-ignore
     },
     talk: (c: Ctx) => {
       switch (c.day) {
