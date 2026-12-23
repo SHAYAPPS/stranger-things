@@ -26,6 +26,8 @@ export interface House {
   pay?: () => void;
   /** knows how it goes already: no page to read before the first game */
   known?: boolean;
+  /** nothing may shake */
+  calm?: boolean;
 }
 /** what is inside a machine, as far as the cabinet has to know */
 export interface Works {
@@ -156,6 +158,7 @@ export class Board implements Works {
     const h = this.house,
       g = (this.game = this.cart.make(this.n++ * 977 + 3, this.one));
     g.hi = h.rows()[0]?.s ?? 0;
+    g.calm = !!h.calm;
     g.fx = h.fx;
     g.voice = h.voice;
     g.ev = h.ev;
@@ -186,7 +189,7 @@ export class Board implements Works {
           if (g.over && t < SHOW[i][1] - 60) this.t = SHOW[i][1] - 60;
         }
         /* with money in it, it waits */
-        if (t >= SHOW[i][1]) this.coins ? this.go('title') : this.go(SHOW[(i + 1) % SHOW.length][0]);
+        if (t >= SHOW[i][1]) this.coins ? this.go('title') : this.go(SHOW[(i + (this.cart.shut && this.page === 'how' ? 2 : 1)) % SHOW.length][0]);
         break;
       }
       case 'read':

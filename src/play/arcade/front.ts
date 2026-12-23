@@ -652,6 +652,149 @@ const COATS: Record<string, Coat> = {
       disc(g, top, y + h * 0.05, w * 0.1, round(g, top, y + h * 0.05, w * 0.1, [0, '#fff6d8', 0.4, '#ffd36a', 1, 'rgba(255,160,60,0)']));
     },
   },
+  muskiepatrol: {
+    wood: '#1c3a34',
+    edge: '#e0b050',
+    board: '#0d1b21',
+    panel: '#22474a',
+    stripe: '#f0c070',
+    cap: '#3f74cc',
+    cap2: '#3f74cc',
+    ball: '#d8703c',
+    glow: '#86c0a8',
+    sign(g, w, h) {
+      g.fillStyle = grad(g, 0, 0, 0, h, [0, '#5a2c40', 0.3, '#c8603c', 0.5, '#f4c070', 0.51, '#2f7068', 1, '#0d2a34']);
+      g.fillRect(0, 0, w, h);
+      /* one fish, as long as the sign */
+      const y = (u: number) => h * (0.6 + 0.04 * Math.sin(u * 5)),
+        k = (u: number) => h * 0.27 * (u < 0.2 ? 0.2 + 0.8 * Math.sin((u / 0.2) * 1.57) : u < 0.7 ? 1 : lerp(1, 0.26, (u - 0.7) / 0.22));
+      g.fillStyle = grad(g, 0, h * 0.3, 0, h * 0.9, [0, '#3c5c2c', 0.6, '#88a044', 1, '#dfe2a8']);
+      g.beginPath();
+      for (let i = 0; i <= 46; i++) g.lineTo(w * (0.03 + 0.9 * (i / 50)), y(i / 50) - k(i / 50));
+      g.lineTo(w * 0.975, h * 0.3);
+      g.lineTo(w * 0.95, h * 0.6);
+      g.lineTo(w * 0.975, h * 0.92);
+      for (let i = 46; i >= 0; i--) g.lineTo(w * (0.03 + 0.9 * (i / 50)), y(i / 50) + k(i / 50));
+      g.fill();
+      disc(g, w * 0.125, h * 0.5, h * 0.05, '#ffe9a0');
+      disc(g, w * 0.125, h * 0.5, h * 0.026, '#101010');
+      g.fillStyle = '#0c1a20';
+      words(g, 'Muskie Patrol', w * 0.53 + h * 0.035, h * 0.55, w * 0.74, h * 0.8, CAP);
+      g.fillStyle = '#fff6dc';
+      words(g, 'Muskie Patrol', w * 0.53, h * 0.51, w * 0.74, h * 0.8, CAP);
+      disc(
+        g,
+        w * 0.93,
+        h * 0.16,
+        h * 0.34,
+        round(g, w * 0.93, h * 0.16, h * 0.34, [0, 'rgba(120,170,255,.95)', 0.3, 'rgba(70,120,240,.7)', 1, 'rgba(60,110,240,0)']),
+      );
+    },
+    side(g, x, y, w, h, s) {
+      /* a ruler, for whoever does not believe it */
+      const u = s < 0 ? x + w * 0.1 : x + w * 0.62;
+      g.fillStyle = '#e8c884';
+      g.fillRect(u, y, w * 0.28, h);
+      g.fillStyle = '#3a2a1a';
+      for (let i = 0; i < 48; i++) {
+        const v = y + (i / 48) * h,
+          big = i % 4 === 0;
+        g.fillRect(s < 0 ? u + w * (big ? 0.1 : 0.17) : u, v, w * (big ? 0.18 : 0.11), Math.max(1, h * 0.0022));
+        if (big && i) {
+          g.font = `800 ${w * 0.085}px ${OV}`;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(String(i), s < 0 ? u + w * 0.05 : u + w * 0.235, v);
+        }
+      }
+      const cx = s < 0 ? x + w * 0.68 : x + w * 0.3;
+      g.fillStyle = grad(g, cx - w * 0.16, 0, cx + w * 0.16, 0, [0, '#3c5c2c', 0.7, '#88a044', 1, '#dfe2a8']);
+      g.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const q = i / 40;
+        g.lineTo(
+          cx - w * 0.17 * (q < 0.2 ? 0.2 + 0.8 * Math.sin((q / 0.2) * 1.57) : q < 0.7 ? 1 : lerp(1, 0.2, (q - 0.7) / 0.3)),
+          y + h * (0.03 + q * 0.86),
+        );
+      }
+      g.lineTo(cx - w * 0.2, y + h * 0.98);
+      g.lineTo(cx + w * 0.2, y + h * 0.98);
+      for (let i = 40; i >= 0; i--) {
+        const q = i / 40;
+        g.lineTo(
+          cx + w * 0.17 * (q < 0.2 ? 0.2 + 0.8 * Math.sin((q / 0.2) * 1.57) : q < 0.7 ? 1 : lerp(1, 0.2, (q - 0.7) / 0.3)),
+          y + h * (0.03 + q * 0.86),
+        );
+      }
+      g.fill();
+      disc(g, cx - w * 0.06, y + h * 0.14, w * 0.03, '#ffe9a0');
+      disc(g, cx - w * 0.06, y + h * 0.14, w * 0.015, '#101010');
+    },
+  },
+  coppercage: {
+    wood: '#38221f',
+    edge: '#58b894',
+    board: '#171015',
+    panel: '#4c2c22',
+    stripe: '#d8783a',
+    cap: '#58b894',
+    cap2: '#58b894',
+    ball: '#e8a050',
+    glow: '#f0ac60',
+    sign(g, w, h) {
+      g.fillStyle = grad(g, 0, 0, 0, h, [0, '#4a332c', 1, '#241a1e']);
+      g.fillRect(0, 0, w, h);
+      const d = dice(18);
+      for (let i = 0; i < 70; i++) disc(g, d.r(0, w), d.r(0, h), h * d.r(0.02, 0.09), d.pick(['#5a4036', '#33252a', '#6a4c3c']), h * d.r(0.02, 0.05));
+      for (const [y, c, l] of [
+        [0.86, '#2f7a66', 0.11],
+        [0.84, '#58b894', 0.05],
+        [0.14, '#8a4a28', 0.09],
+        [0.13, '#e08a48', 0.04],
+      ] as const) {
+        g.strokeStyle = c;
+        g.lineWidth = h * l;
+        g.beginPath();
+        for (let i = 0; i <= 60; i++) g.lineTo((i / 60) * w, h * (y + 0.05 * Math.sin(i * 0.7) + 0.03 * Math.sin(i * 1.9)));
+        g.stroke();
+      }
+      const x = w * 0.565;
+      g.fillStyle = '#0c080c';
+      g.fillRect(x - h * 0.36, 0, h * 0.72, h);
+      disc(g, x, h * 0.6, h * 0.5, round(g, x, h * 0.62, h * 0.5, [0, 'rgba(255,200,110,.8)', 1, 'rgba(255,170,70,0)']));
+      g.fillStyle = '#b8b4b0';
+      g.fillRect(x - h * 0.01, 0, h * 0.02, h * 0.24);
+      path(g, [x - h * 0.27, h * 0.32, x, h * 0.18, x + h * 0.27, h * 0.32], '#8a8690');
+      g.fillRect(x - h * 0.27, h * 0.86, h * 0.54, h * 0.05);
+      disc(g, x, h * 0.6, h * 0.07, '#fff6d8');
+      g.fillStyle = '#c8c4c0';
+      for (let i = 0; i <= 6; i++) g.fillRect(x - h * 0.27 + i * h * 0.087, h * 0.32, h * 0.016, h * 0.55);
+      for (const [t, u, m, c] of [
+        ['Copper', 0.26, 0.42, [0, '#ffe0b0', 0.5, '#f09850', 1, '#b85a28']],
+        ['Cage', 0.82, 0.28, [0, '#d8fff0', 0.5, '#68c8a4', 1, '#2f7a66']],
+      ] as const) {
+        g.fillStyle = '#120a0e';
+        words(g, t, w * u + h * 0.035, h * 0.56, w * m, h * 0.84, CAP);
+        g.fillStyle = grad(g, 0, h * 0.14, 0, h * 0.86, c as any);
+        words(g, t, w * u, h * 0.52, w * m, h * 0.84, CAP);
+      }
+    },
+    side(g, x, y, w, h, s) {
+      const cx = x + w * 0.5,
+        v = y + h * (s < 0 ? 0.62 : 0.3);
+      g.fillStyle = '#0a0709';
+      g.fillRect(cx - w * 0.3, y, w * 0.6, h);
+      g.fillStyle = '#6a4a36';
+      for (let i = 0; i < 14; i++) g.fillRect(cx - w * 0.36, y + (i / 14) * h, w * 0.72, h * 0.012);
+      g.fillStyle = '#8c8a88';
+      g.fillRect(cx - w * 0.012, y, w * 0.024, v - y);
+      disc(g, cx, v + w * 0.3, w * 0.5, round(g, cx, v + w * 0.3, w * 0.5, [0, 'rgba(255,200,110,.6)', 1, 'rgba(255,170,70,0)']));
+      path(g, [cx - w * 0.24, v + w * 0.1, cx, v - w * 0.04, cx + w * 0.24, v + w * 0.1], '#8a8690');
+      g.fillRect(cx - w * 0.24, v + w * 0.58, w * 0.48, w * 0.05);
+      disc(g, cx, v + w * 0.36, w * 0.05, '#fff6d8');
+      for (let i = 0; i <= 5; i++) g.fillRect(cx - w * 0.24 + i * w * 0.093, v + w * 0.1, w * 0.014, w * 0.5);
+    },
+  },
   starpike: {
     wood: '#1b1c2a',
     edge: '#6a6c80',
@@ -854,6 +997,24 @@ export function paintFront(g: G, L: Layout, c: Cart, d: number, dead = false) {
       g.fillRect(x, 0, q, h);
     }
     for (const b of [L.stick, ...L.buttons]) disc(g, b.x, b.y, b.r * 2.3, 'rgba(8,8,14,.6)');
+  }
+  if (c.shut === 'quarter') quarter(g, T.x + T.w * 0.12, T.y + T.h + f * 0.1, h * 0.017, 0, false);
+  if (c.shut === 'stick') {
+    /* two strips of tape over the hole. It says what is known */
+    const q = L.stick;
+    g.save();
+    g.translate(q.x, q.y + q.r * 0.8);
+    for (const a of [0.5, -0.42]) {
+      g.save();
+      g.rotate(a);
+      g.fillStyle = 'rgba(214,190,130,.92)';
+      g.fillRect(-q.r * 2.1, -q.r * 0.36, q.r * 4.2, q.r * 0.72);
+      g.restore();
+    }
+    g.fillStyle = '#4a2c1a';
+    g.rotate(-0.06);
+    words(g, 'ask Curtis', 0, 0, q.r * 3, q.r * 0.8, PM);
+    g.restore();
   }
   // the sign on top
   if (S.w) {

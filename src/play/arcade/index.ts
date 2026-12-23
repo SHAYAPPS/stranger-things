@@ -4,10 +4,14 @@ import type { Dir } from '../../story/director';
 import type { Mini } from '../../story/mini';
 import { E } from '../../core/engine';
 import { V } from '../../core/util';
+import { attractOf } from './attract';
 import { start } from './champions';
+import { sign } from './front';
 import type { Cart } from './game';
+import { COPPERCAGE } from './games/coppercage';
 import { LOONLAKE } from './games/loonlake';
 import { MOTHRUN } from './games/mothrun';
+import { MUSKIEPATROL } from './games/muskiepatrol';
 import { NIGHTMAIL } from './games/nightmail';
 import { RUSTBELT } from './games/rustbelt';
 import { SAWMILL } from './games/sawmill';
@@ -32,7 +36,8 @@ export interface Cabinet {
 export const CABINETS: Record<string, Cabinet> = {};
 export const cabinet = (id: string, c: Cabinet) => (CABINETS[id] = c);
 export const CARTS: Record<string, Cart> = {};
-for (const c of [MOTHRUN, LOONLAKE, NIGHTMAIL, SAWMILL, RUSTBELT]) {
+/* the last two run and show themselves off, but nobody can play them at the moment */
+for (const c of [MOTHRUN, LOONLAKE, NIGHTMAIL, SAWMILL, RUSTBELT, MUSKIEPATROL, COPPERCAGE]) {
   CARTS[c.id] = c;
   cabinet(c.id, { name: c.name, start: (o) => new Machine(c, o), table: start(c.id) });
 }
@@ -50,9 +55,23 @@ function below(s: Dir): Below {
   return ep > 1 && ep < 7 ? 'toby' : 'wren';
 }
 /** what whoever stands there has to say about Star Pike */
-function about(s: Dir, what: Below | 'ate'): [string, string][] {
+function about(s: Dir, what: Below | 'ate' | 'quarter' | 'stick'): [string, string][] {
   const me = E.player.a?.id ?? 'june',
     here = (id: string) => me !== id && !!s.get(id)?.root.visible;
+  if (what === 'quarter')
+    return here('toby') || me === 'toby'
+      ? [
+          [me, "That's Deputy Gil's quarter. That means he's next."],
+          ['toby', "He's *always* next."],
+        ]
+      : [[me, "That's Deputy Gil's quarter. That means he's next."]];
+  if (what === 'stick')
+    return here('toby') || me === 'toby'
+      ? [
+          [me, 'The stick came off.'],
+          ['toby', "Curtis has it in a drawer. He says it's evidence."],
+        ]
+      : [[me, 'The stick came off. Curtis has it in a drawer.']];
   if (what === 'ate')
     return here('toby')
       ? [['toby', "It ate it. It didn't even *chew.*"]]
@@ -91,6 +110,10 @@ function about(s: Dir, what: Below | 'ate'): [string, string][] {
       ]
     : [[me, "It gave it back. It's *wet.*"]];
 }
+/** the picture on the glass of a machine that nobody stands at (see attract.ts) */
+export const attract = (id: string) => attractOf(CARTS[id]);
+/** the lit sign of a machine: paints any canvas, about five times as wide as it is high */
+export { sign };
 /** the glass of a cabinet in the room: its middle, and the way it looks */
 interface Glass {
   p: THREE.Vector3;
@@ -131,6 +154,8 @@ export async function insertCoin(s: Dir, id: string, o: Coin = {}): Promise<numb
     elbow?.on?.(n, k, m);
     o.on?.(n, k, m);
   };
+  const shut = CARTS[id]?.shut;
+  if (shut) s.bg(s.lines(...about(s, shut)));
   let n = 0;
   try {
     n = await stand(s, id, c, q);

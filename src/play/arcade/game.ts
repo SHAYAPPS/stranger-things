@@ -66,6 +66,8 @@ export abstract class Game {
   hi = 0;
   /** the pages at the back that hardly anybody gets to */
   saw = false;
+  /** for people who do not like it when a picture shakes */
+  calm = false;
   /** how fast the tune wants to go (1 is as written), and how loud */
   pace = 1;
   music = 1;
@@ -152,7 +154,7 @@ export abstract class Game {
   }
   /** moves the whole picture when something has hit it */
   protected shake() {
-    const j = this.jolt;
+    const j = this.calm ? 0 : this.jolt;
     this.scr.ox = j ? Math.round(Math.sin(this.t * 2.3) * j) : 0;
     this.scr.oy = j ? Math.round(Math.cos(this.t * 3.1) * j * 0.6) : 0;
   }
@@ -226,4 +228,6 @@ export interface Cart {
   best: string;
   /** out of order: no light behind the sign, nothing on the glass */
   dead?: boolean;
+  /** it runs and shows itself off, but nobody can play it at the moment. The reason, as a sign: on the ledge ('quarter') or where the stick was ('stick') */
+  shut?: 'quarter' | 'stick';
 }

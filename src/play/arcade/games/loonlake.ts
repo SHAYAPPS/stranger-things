@@ -743,7 +743,7 @@ export class LoonDive extends Game {
       s.px.set(bed!.subarray(w, w + W), y * W);
     }
     this.shaft(cx, cy);
-    const j = this.jolt ? Math.round(Math.sin(this.t * 2) * this.jolt) : 0;
+    const j = this.jolt && !this.calm ? Math.round(Math.sin(this.t * 2) * this.jolt) : 0;
     s.ox = -cx + j;
     s.oy = TOP - cy;
     this.sheet();

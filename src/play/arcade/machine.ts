@@ -1,6 +1,6 @@
 // Standing at a machine: the glass, the stick, the buttons, a quarter, a way out. What happens on the glass is in board.ts and in the games; what the cabinet looks like is in front.ts.
 import { Mini } from '../../story/mini';
-import { E, store } from '../../core/engine';
+import { E, settings, store } from '../../core/engine';
 import { A } from '../../core/audio';
 import { SONGS } from '../../core/songs';
 import { Board, type House, type Works } from './board';
@@ -76,7 +76,7 @@ export class Machine extends Mini<number> {
     const me = LETTERS[o.who ?? E.player?.a?.id ?? ''] ?? 'JUN',
       id = cart.id;
     this.spk = new Speaker(id);
-    this.left = o.short ? 1 : 6;
+    this.left = cart.shut ? 0 : o.short ? 1 : 6;
     const house: House = {
       rows: () => rows(id),
       place: (n) => place(id, n),
@@ -89,8 +89,9 @@ export class Machine extends Mini<number> {
       fx: (n, r, v) => this.spk.play(n, r, v),
       voice: (i, f, v) => this.spk.voice(i, f, v),
       ev: (n, k = 0) => o.on?.(n, k, this),
-      pay: o.short ? undefined : () => this.pay(),
+      pay: o.short || cart.shut ? undefined : () => this.pay(),
       known: known.has(id),
+      calm: settings.shake < 0.1,
     };
     this.works = make ? make(house) : new Board(cart, house, !!o.short, TEST ? 1 : Date.now() % 9973);
     const root = document.createElement('div');
@@ -131,7 +132,7 @@ export class Machine extends Mini<number> {
     }
   }
   start() {
-    if (!this.o.short || this.works.done === false) this.wait = 0.55;
+    if (!this.cart.shut) this.wait = 0.55;
   }
   stop() {
     this.tune?.stop(0.4);
@@ -225,7 +226,7 @@ export class Machine extends Mini<number> {
       W = this.works,
       I = E.input;
     this.last = now;
-    if (this.bot && !this.ended) return this.quick();
+    if (this.bot && !this.ended) return this.cart.shut ? this.win(0, 0) : this.quick();
     if (this.ended) return this.paint(dt, ms);
     /* out? */
     if (I.hit.has('crouch')) {
@@ -404,7 +405,7 @@ export class Machine extends Mini<number> {
       quarter(g, x, y, r, this.drop * 22, !this.o.short);
       this.spot(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
     }
-    paintStick(g, S, id, this.sx, this.sy);
+    if (this.cart.shut !== 'stick') paintStick(g, S, id, this.sx, this.sy);
     this.spot(S.x - S.r * 3.2, S.y - S.r * 3.2, S.r * 7, S.r * 6.4);
     L.buttons.forEach((b, i) => {
       paintButton(g, b, id, i ? this.kb : this.ka, i > 0);
