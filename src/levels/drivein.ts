@@ -112,6 +112,8 @@ export function drivein(v: DriveV = 'wed'): World {
     play = playground(w),
     H = houses(w, cal);
   wallysSeat(w);
+  /* he is there, and it is a nice day */
+  if (v !== 'wed') (H.booth.snap(1.45), H.bar.snap(1.45));
   const show = new Show();
   show.cast(null);
   const lit = lamp(show);
@@ -470,7 +472,7 @@ function places(w: World, cams: Record<string, Cam>) {
   m('car', 0.6, 17.4, -PI / 2);
   w.mark('car.seat', -1.2, 17.05, 0, ground(-1.55, 17.2) + 0.55);
   w.mark('car.back', -1.55, 15.95, 0, ground(-1.55, 17.2) + 0.55);
-  m('screen', 0, 33.2, 0);
+  m('screen', -0.4, 35.6, 0);
   m('corner', -7.4, 30.5, -0.35);
   m('screen.door', 5.7, 38.6, 0);
   m('screen.back', 0, 45.2, PI);

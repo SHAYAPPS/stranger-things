@@ -9,7 +9,7 @@ import { FIRST_SUMMER } from './art';
 import { inBar, inBooth } from './houses';
 import { at, FENCE_Z, HUT, post, WALL_Z } from './plan';
 /**
- * `skip`: names of things that the scene wants for itself: bell till sign letter knot listen car swing round corner loan hotdog summers aprons lost broken
+ * `skip`: names of things that the scene wants for itself: door bardoor bell till sign letter knot listen car swing round corner loan hotdog summers aprons lost broken
  * fence seat fix tv heights nest lever phone sheet glasses. Gives back a function that takes all of it away
  */
 export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
@@ -26,6 +26,26 @@ export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
         },
         { bars: false },
       );
+  // ------------------------------------------------------------------ his two doors. On Wednesday they are locked, and Ray has the key
+  let keys = false;
+  for (const [id, d] of [
+    ['door', D.houses.booth],
+    ['bardoor', D.houses.bar],
+  ] as const)
+    put(
+      id,
+      d.p,
+      'The door',
+      async () => {
+        A.sfx(d.t ? 'shut' : 'door', { p: d.p, v: 0.6 });
+        d.t ? d.close() : d.open(1.45);
+        if (keys || !d.t) return;
+        keys = true;
+        await s.wait(0.6);
+        await say(KEYS);
+      },
+      { both: true },
+    );
   // ------------------------------------------------------------------ the road and the gate
   let lit = D.tower.want > 0.5;
   put('bell', V(HUT.x - 1.03, D.houses.y.hut + 1.06, HUT.z - 0.76), 'Ring for Wally', async () => {
@@ -270,6 +290,7 @@ export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
   return clear;
 }
 // ---------------------------------------------------------------- what they say
+const KEYS: By = { ray: ['Sixty keys on that ring. He owns *two* doors.'] };
 const BELL: By = {
   ray: ['...That works. Whole place is dead, and the *doorbell* works.', 'Nobody home, Wally.'],
   june: ['He has a *doorbell*. For a *field*.', 'Ding. Dong.'],

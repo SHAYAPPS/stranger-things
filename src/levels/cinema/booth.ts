@@ -794,9 +794,9 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
   b.pic(0.02, -0.02, 0, 0.13, 0.032);
   b.pop();
   /* ---- under the right-hand window: the stool, with a cushion that has given up */
-  N.stool(w, [1.12, y, -0.86, 0], 0.68);
+  N.stool(w, [1.46, y, -0.86, 0], 0.68);
   b.use(mat('fabric', { rough: 1 }), '#8a6a3c');
-  b.box(1.12, y + 0.68, -0.86, 0.32, 0.05, 0.32, { r: 0.022 });
+  b.box(1.46, y + 0.68, -0.86, 0.32, 0.05, 0.32, { r: 0.022 });
   /* ---- under the left one: a hotplate, a can for coffee, the radio, two records */
   N.table(w, [-1.62, y, -0.6, 0], 1.3, 0.5, 0.72, '#6a4a30');
   const U0 = y + 0.72;
@@ -962,7 +962,7 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
     tin.rotation.y = 0.3;
     g.add(tin);
   }
-  N.stool(w, [1.12, y, -0.86, 0], 0.68);
+  N.stool(w, [1.46, y, -0.86, 0], 0.68);
   /* a clean rectangle where the boards with the names were */
   b.push()
     .t(B.x0 + 0.012, 4.52, -2.35)

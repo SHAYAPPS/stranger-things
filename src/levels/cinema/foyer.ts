@@ -996,6 +996,7 @@ function back(
   b.use(glow(deep ? '#5a8a80' : '#ffd9a0', deep ? 0.3 : 0.9));
   b.pic(0, 1.45, 0.028, 0.56, 0.78);
   piece(b, 'office', 0, 1.5, 0.031, 0.42);
+  b.solid(0, 0, 0, 1, 2.1, 0.1);
   b.use(brass(), '#c8a24e');
   b.sphere(0.33, 0.98, 0.06, 0.03);
   b.pop();

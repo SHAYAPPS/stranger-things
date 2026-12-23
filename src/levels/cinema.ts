@@ -9,14 +9,37 @@ import { mat } from '../gfx/materials';
 import { loon } from '../kit/landmarks';
 import { Airs, type Air } from './cinema/air';
 import { lamp } from './cinema/beam';
-import { booth } from './cinema/booth';
+import { booth, type BoothKit, type Machine } from './cinema/booth';
 import { Crowd, FREE, TWO } from './cinema/crowd';
 import { foyer, type Foyer } from './cinema/foyer';
 import { ticketTex } from './cinema/paper';
 import { Show } from './cinema/film';
-import { hall } from './cinema/hall';
+import { hall, type Hall } from './cinema/hall';
 import { BOOTH, HALL, LENS, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './cinema/plan';
 export type CinemaWhen = 'both';
+/** what a scene finds in `s.w.obj`: `const o = s.w.obj as unknown as Cinema` */
+export interface Cinema {
+  /** the film, for both houses at once */
+  show: Show;
+  /** the two halls: seats, screen, the way out (`door`) */
+  lyric: Hall;
+  vista: Hall;
+  foyers: { lyric: Foyer; vista: Foyer };
+  /** everybody who sits down there */
+  aud: Crowd;
+  /** the real one, in the booth of the Vista */
+  machine: Machine;
+  booths: [BoothKit, BoothKit];
+  airs: Airs;
+  /** the tin with the last reel of the Tenant, in the booth of the Lyric: visible = false when somebody has taken it */
+  reel: THREE.Object3D;
+  /** ADMIT ONE, No. 37, on the seat that has its cushion down */
+  ticket: THREE.Object3D;
+  /** he has paid */
+  duane: THREE.Object3D;
+  /** good places for a camera, by name: `lyric.wide`, `vista.machine` .. */
+  cams: Record<string, Cam>;
+}
 const DEEP: Env = {
   bg: '#071a1e',
   fog: { c: '#0e2f35', sun: '#2f6f69', d: 0.034, k: 0.02, y: 0, max: 0.97 },
@@ -74,6 +97,8 @@ export function cinema(_v: CinemaWhen = 'both') {
     vista: House = { id: 'vista', o: new THREE.Vector3(160, 0, 0), deep: false };
   w.phys.height = (x, z) => {
     const q = x > 80 ? x - 160 : x;
+    /* the passage behind the way out lies as deep as the door */
+    if (q < -HALL.X && q > -HALL.X - 1.8 && Math.abs(z - HALL.exitZ + 0.25) < 0.8) return slope(HALL.exitZ);
     return Math.abs(q) < HALL.X + 0.3 && z > 0 && z < HALL.stageZ ? slope(z) : 0;
   };
   const L = hall({ w, h: lyric, lit }),
@@ -230,9 +255,9 @@ function places(w: World, h: House, cams: Record<string, Cam>, aud: Crowd) {
   m('booth.lens', 0.62, -1.2, -PI / 2, Y);
   m('booth.slides', -0.86, -3.35, PI, Y);
   m('booth.splicer', -1.5, -3.3, PI, Y);
-  m('booth.window', 1.05, -0.62, 0, Y);
-  m('booth.window2', -1.05, -0.62, 0, Y);
-  m('booth.stool', 1.12, -0.86, 0, Y + 0.71);
+  m('booth.window', 1.0, -0.62, 0.05, Y);
+  m('booth.window2', -0.66, -0.6, -0.5, Y);
+  m('booth.stool', 1.46, -0.86, -0.35, Y + 0.71);
   m('booth.names', -1.75, -2.35, -PI / 2, Y);
   m('booth.switches', 2.85, -2.86, PI / 2, Y);
   m('booth.record', -1.5, -1.15, 0, Y);
