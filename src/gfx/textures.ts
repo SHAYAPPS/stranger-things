@@ -3,13 +3,15 @@ import * as THREE from 'three';
 const LIB = /* glsl */ `
 precision highp float;
 uniform float uMode,uSeed,uRes,uBump; varying vec2 vUv;
-float h1(vec2 p){p=fract(p*vec2(123.34,456.21)+uSeed*.137);p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031+uSeed*.0137);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p,vec2 n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h1(mod(i,n)),h1(mod(i+vec2(1,0),n)),f.x),mix(h1(mod(i+vec2(0,1),n)),h1(mod(i+vec2(1,1),n)),f.x),f.y);}
 float fb(vec2 u,vec2 n,int o){float a=.5,s=0.,t=0.;for(int i=0;i<7;i++){if(i>=o)break;s+=a*vn(u*n,n);t+=a;a*=.5;n*=2.;}return s/t;}
 float fb(vec2 u,float n,int o){return fb(u,vec2(n),o);}
 vec3 wo(vec2 u,vec2 n){vec2 p=u*n,i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=mod(i+g,n),o=vec2(h1(c),h1(c+17.));float d=length(g+o-f);if(d<a){b=a;a=d;id=h1(c+31.);}else if(d<b)b=d;}return vec3(a,b,id);}
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
+/* a maple leaf with its stalk down: below 1 inside, 1 at the edge */
+float leaf(vec2 p,float s){float a=abs(atan(p.x,p.y)),r=length(p);float R=max(max(1.-1.15*a,(1.-1.25*abs(a-.95))*.94),max((1.-1.05*abs(a-1.95))*.70,.40));R*=.93+.07*abs(sin(a*9.+s*6.));return r/R;}
 struct S{vec3 c;float h;float r;float m;};
 `;
 const MAIN = /* glsl */ `
@@ -24,9 +26,10 @@ type Recipe = { tile: number; bump: number; g: string; res?: number };
 export const RECIPES: Record<string, Recipe> = {
   asphalt: {
     tile: 4,
-    bump: 1.2,
-    g: `float g=wo(u,vec2(110.)).x,b=fb(u,4.,5),f=fb(u,60.,3);vec3 cw=wo(u+.035*vec2(fb(u,9.,4),fb(u+.4,9.,4)),vec2(3.));float cr=ss(.016,.0,cw.y-cw.x)*ss(.46,.62,fb(u+.31,4.,3));float pt=ss(.63,.65,fb(u+.7,3.,2));
-   vec3 c=vec3(.052,.052,.056)+.045*b+.05*ss(.42,.1,g)*f;c=mix(c,c*.62,pt);c*=1.-.75*cr;return S(c,.35*g+.3*f-1.2*cr,.93-.18*b,0.);`,
+    bump: 1,
+    g: `vec3 a=wo(u,vec2(300.)),a2=wo(u+.31,vec2(150.));float b=fb(u,4.,5),f=fb(u,90.,3),g=h1(floor(u*1024.));float st=ss(.55,.15,a.x)*step(.35,a.z),s2=ss(.42,.12,a2.x)*step(.80,a2.z);
+   vec3 cw=wo(u+.03*vec2(fb(u,11.,4),fb(u+.4,11.,4)),vec2(3.));float cr=ss(.008,.0,cw.y-cw.x)*ss(.50,.66,fb(u+.31,4.,3));
+   vec3 c=vec3(.062,.062,.065)*(.70+.60*b)*(.86+.28*f);c+=st*(.010+.045*a.z*a.z)+s2*vec3(.055,.052,.047)*a2.z;c*=.88+.24*g;c*=1.-.7*cr;return S(c,.14*st+.20*s2+.14*f-.8*cr,.92-.14*b,0.);`,
   },
   concrete: {
     tile: 3,
@@ -44,7 +47,7 @@ export const RECIPES: Record<string, Recipe> = {
     tile: 1.6,
     bump: 2.2,
     g: `float n=10.,y=u.y*n,b=fract(y),id=mod(floor(y),n);float gr=fb(u+vec2(0.,id*.13),vec2(4.,90.),4),d=fb(u,6.,5);float jx=fract(u.x*1.+h1(vec2(id,1.)));float j=ss(.0,.004,abs(jx-.5));float sh=ss(0.,.10,b);
-   float peel=ss(.66,.72,fb(u+.17,vec2(9.,22.),5));vec3 c=vec3(.86)*(.86+.2*gr)*(.84+.24*d);c=mix(c,vec3(.36,.31,.26)*(.7+.5*gr),peel*.55);c*=.42+.58*sh;c*=.55+.45*j;return S(c,(1.-b)*.9+gr*.12-peel*.15,.72+.12*d,0.);`,
+   float peel=ss(.70,.725,fb(u+.17,vec2(9.,26.),5));vec3 c=vec3(.86)*(.86+.2*gr)*(.84+.24*d);c=mix(c,vec3(.36,.31,.26)*(.7+.5*gr),peel*.55);c*=.42+.58*sh;c*=.55+.45*j;return S(c,(1.-b)*.9+gr*.10*(1.-peel*.5),.72+.12*d,0.);`,
   },
   board: {
     tile: 2,
@@ -95,12 +98,21 @@ export const RECIPES: Record<string, Recipe> = {
   grass: {
     tile: 5,
     bump: 1.6,
-    g: `float a=fb(u,vec2(130.,70.),3),b=fb(u,5.,5),d=fb(u+.4,24.,4);vec3 c=mix(vec3(.045,.058,.018),vec3(.155,.155,.052),a);c=mix(c,vec3(.23,.175,.075)*(.5+.7*a),ss(.42,.75,b)*.75);c=mix(c,vec3(.08,.05,.03),ss(.62,.75,d)*.5);vec3 w=wo(u,vec2(34.));float lf=step(.80,w.z)*ss(.30,.22,w.x);c=mix(c,mix(vec3(.38,.13,.025),vec3(.50,.30,.05),fract(w.z*37.))*(.55+.6*a),lf*.85);return S(c,a*.6+d*.3+lf*.25,.96,0.);`,
+    g: `float a=fb(u,vec2(130.,70.),3),b=fb(u,5.,5),d=fb(u+.4,24.,4);vec3 c=mix(vec3(.045,.058,.018),vec3(.155,.155,.052),a);c=mix(c,vec3(.23,.175,.075)*(.5+.7*a),ss(.42,.75,b)*.75);c=mix(c,vec3(.08,.05,.03),ss(.62,.75,d)*.5);float h=a*.6+d*.3;
+   for(int i=0;i<3;i++){float k=float(i),n=31.+k*7.;vec2 q=(u+.02*vec2(fb(u+k*.2,vec2(6.),2),fb(u+.4+k*.3,vec2(6.),2)))*n+k*3.7,ci=mod(floor(q),n),f=fract(q)-.5;float r=h1(ci+k*9.),e=h1(ci+k*9.+4.);if(r>.16+.10*b)continue;
+    float t=e*6.2831;f=mat2(cos(t),-sin(t),sin(t),cos(t))*(f-(vec2(fract(r*77.),e)-.5)*.2)/(.27+.1*e);f.y+=.14;float z=leaf(f,e),m=ss(1.05,.95,z);c=mix(c,mix(vec3(.30,.13,.045),vec3(.44,.27,.075),fract(r*137.))*(.6+.5*a)*(.75+.3*z),m*.92);h=mix(h,.75+.15*z,m);}
+   return S(c,h,.95,0.);`,
   },
   leaves: {
     tile: 3.5,
-    bump: 2.2,
-    g: `vec3 c=vec3(.05,.032,.02)*(.6+fb(u,30.,3));float h=.1*fb(u,40.,3);for(int i=0;i<4;i++){float k=float(i);vec2 n=vec2(15.+k*5.);vec2 q=u+vec2(k*.23,k*.41);vec3 w=wo(q,n);float r=.36+.10*sin(w.z*90.);float m=ss(r,r-.05,w.x)*step(.22+.1*k,w.z);float vein=ss(.03,.0,abs(w.x-r*.5))*.0;vec3 lc=mix(vec3(.15,.062,.02),mix(vec3(.42,.155,.03),vec3(.52,.32,.07),fract(w.z*53.)),fract(w.z*17.));c=mix(c,lc*(.45+.75*(1.-w.x/r))*(.8+.4*fb(u,80.,2)),m);h=mix(h,.25+.17*k+.25*(1.-w.x/r),m);}return S(c,h,.86,0.);`,
+    bump: 1.4,
+    g: `float d=fb(u,36.,4);vec3 c=vec3(.075,.048,.028)*(.6+.8*d);float h=.08*d,ro=.95;
+   for(int i=0;i<10;i++){float k=float(i),n=21.+mod(k*5.,9.);vec2 wp=.045*vec2(fb(u+k*.17,vec2(5.),3),fb(u+.5+k*.29,vec2(5.),3)),q=(u+wp)*n+vec2(k*3.37,k*5.61),ci=mod(floor(q),n),f=fract(q)-.5;float a=h1(ci+k*7.),b=h1(ci+k*7.+3.),e=h1(ci+k*7.+5.);if(b<.12)continue;
+    f-=(vec2(a,e)-.5)*.24;float t=fract(a*7.3+e)*6.2831,s=.31+.13*e;f=mat2(cos(t),-sin(t),sin(t),cos(t))*f/s;f.y+=.14;float z=leaf(f,e);if(z>1.5)continue;float m=ss(1.03,.95,z);
+    vec3 l=b<.34?vec3(.185,.095,.042):b<.56?vec3(.37,.125,.034):b<.80?vec3(.46,.195,.045):vec3(.50,.315,.080);
+    float rib=ss(.045,.0,abs(f.x))+.6*ss(.04,.0,abs(abs(f.x)-(f.y+.28)*.80))*step(-.28,f.y);l*=(.72+.42*fb(u+k*.13,64.,2))*(.82+.24*z)*(1.-.20*min(rib,1.))*(.58+.048*k);
+    c=mix(c*(1.-.45*ss(1.4,1.,z)),l,m);h=mix(h,.14+.06*k+.09*z*z-.03*rib,m);ro=mix(ro,.74,m);}
+   return S(c,h,ro,0.);`,
   },
   dirt: {
     tile: 4,
@@ -109,15 +121,22 @@ export const RECIPES: Record<string, Recipe> = {
   },
   pebbles: {
     tile: 2.6,
-    bump: 2.6,
-    g: `vec3 w=wo(u,vec2(20.)),v=wo(u+.37,vec2(46.));float a=ss(.05,.28,w.y-w.x),b=ss(.05,.25,v.y-v.x);float big=step(.45,w.z);vec3 sc=mix(vec3(.13,.125,.12),vec3(.36,.33,.29),fract(w.z*23.)),sd=mix(vec3(.15,.125,.10),vec3(.30,.26,.21),v.z);vec3 c=mix(sd*(.3+.7*b),sc*(.35+.75*a),big*a);return S(c,mix(b*.4,.4+a*.7*(1.-w.x),big*a),.72,0.);`,
+    bump: 2,
+    g: `vec2 j=.012*vec2(fb(u,30.,2),fb(u+.5,30.,2));vec3 a=wo(u+j,vec2(44.)),b=wo(u+.37+j,vec2(92.)),g=wo(u+.71+j,vec2(16.));float f=fb(u,120.,2),d=fb(u,5.,4);vec3 c=mix(vec3(.14,.118,.092),vec3(.24,.21,.17),d)*(.6+.6*f);float h=.05*f;
+   float m=ss(.05,.30,b.y-b.x)*step(.25,b.z);vec3 k=mix(vec3(.16,.15,.14),vec3(.40,.36,.31),fract(b.z*37.));c=mix(c*(.55+.45*ss(0.,.15,b.y-b.x)),k*(.6+.5*m),m);h=mix(h,.12+.18*m*(1.-b.x),m);
+   m=ss(.08,.38,a.y-a.x)*step(.42,a.z);k=mix(vec3(.13,.135,.14),vec3(.44,.39,.33),fract(a.z*23.));k=mix(k,vec3(.27,.19,.155),step(.92,fract(a.z*91.)));c=mix(c*(1.-.4*step(.42,a.z)),k*(.55+.55*m)*(.85+.3*f),m);h=mix(h,.25+.42*m*(1.-a.x),m);
+   m=ss(.10,.34,g.y-g.x)*step(.88,g.z);k=mix(vec3(.17,.17,.17),vec3(.36,.33,.30),fract(g.z*57.));c=mix(c,k*(.55+.55*m)*(.85+.3*f),m);h=mix(h,.5+.6*m*(1.-g.x),m);return S(c,h,.74,0.);`,
   },
   silt: {
     tile: 6,
     bump: 1.8,
     g: `float w=fb(u,3.,3);float r=.5+.5*sin((u.y*16.+w*3.4)*6.2831);float f=fb(u,60.,4),b=fb(u+.3,4.,5);vec3 c=mix(vec3(.135,.13,.105),vec3(.27,.255,.205),r*.35+f*.4+b*.3);vec3 q=wo(u,vec2(26.));c=mix(c,vec3(.4,.38,.33),step(.93,q.z)*ss(.2,.12,q.x));c=mix(c,vec3(.055,.085,.05),ss(.55,.8,b)*.55);return S(c,r*.55+f*.35,.92,0.);`,
   },
-  plaster: { tile: 3, bump: 0.5, g: `float f=fb(u,46.,4),b=fb(u,3.,5);vec3 c=vec3(.84)*(.90+.12*f)*(.88+.18*b);return S(c,f*.6,.92,0.);` },
+  plaster: {
+    tile: 3,
+    bump: 0.18,
+    g: `float f=fb(u,46.,4),b=fb(u,3.,5),r=fb(u,170.,2);vec3 c=vec3(.84)*(.93+.07*f)*(.88+.18*b);return S(c,f*.55+r*.35,.92,0.);`,
+  },
   damp: {
     tile: 4,
     bump: 0.9,
@@ -249,5 +268,83 @@ export function canvasTex(c: HTMLCanvasElement, o: { repeat?: boolean; srgb?: bo
   t.anisotropy = 8;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (o.near) t.magFilter = THREE.NearestFilter;
+  return t;
+}
+
+/**
+ * a drawing with holes in it (leaves, needles, grass) as a texture that keeps its cover: from far away a tree does not go thin,
+ * and nothing dark bleeds in at the edges. `cut` is the alphaTest it will be used with
+ */
+export function cutout(c: HTMLCanvasElement, cut: number) {
+  const N = c.width,
+    src = c.getContext('2d')!.getImageData(0, 0, N, N).data;
+  let w = N,
+    a: Float32Array = new Float32Array(N * N * 4),
+    r = 0,
+    g = 0,
+    b = 0,
+    n = 0,
+    cover = 0;
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const i = ((N - 1 - y) * N + x) * 4,
+        j = (y * N + x) * 4,
+        k = src[i + 3] / 255;
+      a[j] = src[i] * k;
+      a[j + 1] = src[i + 1] * k;
+      a[j + 2] = src[i + 2] * k;
+      a[j + 3] = k;
+      r += a[j];
+      g += a[j + 1];
+      b += a[j + 2];
+      n += k;
+      if (k > cut) cover++;
+    }
+  r /= n;
+  g /= n;
+  b /= n;
+  cover /= N * N;
+  const mips: any[] = [];
+  for (;;) {
+    /* how much stronger the holes' edges must be here so that as much is covered as in the drawing */
+    let s = 1;
+    if (w < N && w > 2) {
+      const h = new Uint32Array(256);
+      for (let i = 3; i < a.length; i += 4) h[Math.min(255, (a[i] * 255) | 0)]++;
+      let sum = 0,
+        t = 255;
+      while (t > 1 && sum < cover * w * w) sum += h[t--];
+      s = Math.max(1, cut / (t / 255));
+    }
+    const d = new Uint8Array(w * w * 4);
+    for (let i = 0; i < d.length; i += 4) {
+      const k = a[i + 3],
+        q = Math.max(0, 0.02 - k);
+      d[i] = (a[i] + r * q) / (k + q);
+      d[i + 1] = (a[i + 1] + g * q) / (k + q);
+      d[i + 2] = (a[i + 2] + b * q) / (k + q);
+      d[i + 3] = Math.min(255, k * s * 255);
+    }
+    mips.push({ data: d, width: w, height: w });
+    if (w === 1) break;
+    const v = w >> 1,
+      e: Float32Array = new Float32Array(v * v * 4);
+    for (let y = 0; y < v; y++)
+      for (let x = 0; x < v; x++)
+        for (let k = 0; k < 4; k++) {
+          const i = (y * 2 * w + x * 2) * 4 + k;
+          e[(y * v + x) * 4 + k] = (a[i] + a[i + 4] + a[i + w * 4] + a[i + w * 4 + 4]) / 4;
+        }
+    a = e;
+    w = v;
+  }
+  const t = new THREE.DataTexture(mips[0].data, N, N);
+  t.mipmaps = mips;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
   return t;
 }
