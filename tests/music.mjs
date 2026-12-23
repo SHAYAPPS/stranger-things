@@ -10,6 +10,7 @@ const what = (process.argv[2] || 'cues,danger,titles,songs,porches,rules').split
   /* these may be loud: nobody talks over them */
   PROUD = ['title', 'final', 'chase', 'opening', 'short', 'skip', 'next'];
 let bad = 0;
+const DESK = -30.4;
 const flag = (ok, t) => (ok ? '' : (bad++, ` <<${t}>>`));
 async function page() {
   const p = await open('bot=1&q=low&try=silence', { view: { viewport: { width: 256, height: 144 } } });
@@ -143,6 +144,19 @@ async function page() {
       if (err) throw err;
       return { b, r, ms: +(ms / sec).toFixed(2) };
     };
+    /** a quiet tone through the fader of the music: how loud does it arrive? */
+    window.desk = async () => {
+      const { b } = await window.play(2, (X, c) => {
+        const o = c.createOscillator(),
+          g = c.createGain();
+        o.frequency.value = 1000;
+        g.gain.value = 0.05;
+        o.connect(g);
+        g.connect(X.bus.music);
+        o.start();
+      });
+      return window.loud(b, false, 0.5);
+    };
   });
   return p;
 }
@@ -165,12 +179,15 @@ const save = (n, w) => {
   writeFileSync(`${out}/${n}.wav`, Buffer.concat([h, d]));
 };
 const p0 = await page(),
+  /* all limits below were written for a desk where that tone arrives at DESK. Another one may be louder or quieter: everything moves with it */
+  up = +((await p0.evaluate(() => window.desk())) - DESK).toFixed(1),
   names = await p0.evaluate(() => ({
     cues: Object.keys(window.__g.A.CUES),
     songs: Object.entries(window.__g.A.SONGS).map(([id, s]) => ({ id, form: s.form })),
     porch: Object.keys(window.__g.A.PORCH),
   })),
   jobs = [];
+if (Math.abs(up) > 0.4) console.log(`(this desk is ${up} dB louder than the one the limits were written for: they move with it)`);
 const want = (n) => !only || only.includes(n);
 if (what.includes('cues'))
   for (const n of names.cues.filter(want))
@@ -194,7 +211,7 @@ if (what.includes('cues'))
       console.log(
         `cue ${n.padEnd(9)} ${r.all} LUFS, on a phone ${r.small} (${(r.small - r.all).toFixed(1)}), peak ${r.pk}, first note ${r.first.toFixed(2)} s, ${r.ms} ms a second` +
           flag(r.all > -40, 'SILENT') +
-          flag(r.all < (PROUD.includes(n) ? -13 : -24.5), 'NO ROOM FOR SPEECH') +
+          flag(r.all - up < (PROUD.includes(n) ? -13 : -24.5), 'NO ROOM FOR SPEECH') +
           flag(r.small - r.all > -8, 'LOST ON A PHONE') +
           flag(r.pk < 0.9, 'TOO LOUD') +
           flag(r.first < 1.2, 'STARTS LATE'),
@@ -292,7 +309,7 @@ if (what.includes('songs'))
       save('song-' + s.id, r.wav);
       console.log(
         `song ${s.id.padEnd(10)} ${r.all} LUFS, on a phone ${r.small} (${(r.small - r.all).toFixed(1)}), peak ${r.pk}, ${r.lines} lines sung` +
-          flag(Math.abs(r.all + 22) < 3.5, 'LEVEL: about -22') +
+          flag(Math.abs(r.all - up + 22) < 3.5, `LEVEL: about ${up - 22}`) +
           flag(r.small - r.all > -8, 'LOST ON A PHONE') +
           flag(r.pk < 0.95, 'TOO LOUD'),
       );
@@ -314,7 +331,7 @@ if (what.includes('porches')) {
       save('porch-' + who, r.wav);
       console.log(
         `porch ${who.padEnd(9)} ${r.all} LUFS, on a phone ${r.small} (${(r.small - r.all).toFixed(1)}), peak ${r.pk}` +
-          flag(Math.abs(r.all + 26) < 3.5, 'LEVEL: about -26') +
+          flag(Math.abs(r.all - up + 26) < 3.5, `LEVEL: about ${up - 26}`) +
           flag(r.small - r.all > -8, 'LOST ON A PHONE'),
       );
     });

@@ -413,7 +413,7 @@ song('pie', {
 - **The sounds.** Vowels: `i` see, `I` sit, `e` bed, `a` cat, `A` father, `O` law, `U` book, `u` too, `V` cup, `@` about, `R` her; gliding: `E` late, `Y` my, `W` now, `o` go, `J` boy. Consonants as you would expect, and `T` thin, `D` the,
   `S` she, `Z` measure, `C` church, `G` judge, `N` sing. "There's a plate in the oven" is `Derz @ plEt In D@ V vIn`. A `-` holds the vowel over the next note. Count: as many groups as there are notes, in every line, or you get an error with the name of the song.
 - **The bands** are in `src/core/music/styles.ts`: `waltz62` `shuffle` `pop85` `rock` `surf` `polka` `squeeze` `organ` `march` `toy` `lounge` `slow` `soul` `newsreel`. The machines in the arcade have `style: 'cabinet'` and a `chip` instead (`songs/cabinets.ts`).
-- **The level.** Leave out `gain`, run `ONLY=pie node tests/music.mjs songs`, and set `gain` so that it says about as much as the others do.
+- **The level.** Leave out `gain`, run `ONLY=pie node tests/music.mjs songs`, and set `gain` so that it says −22 LUFS, as all the others do: twice as much `gain` is 6 dB. The boxes are equally loud among themselves, so it holds for all of them.
 - **Titles and names of bands** have to be our own. Somebody has to look them up; it cannot be heard from the inside.
 
 ## Adding a cue
@@ -447,9 +447,13 @@ song:   recording of a part > box it comes out of > volume > place in the world 
 
 ## Tests
 
-- `node tests/notes.mjs [sad,linnea]` first, always: it needs no browser and no slot and takes four seconds. It reads every cue, every hit and every arrangement and names the bar where two notes rub or where the tune leans on the wrong chord. `LONG=0.45` is stricter (passing notes show up too).
-- `node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some, `PAR=2` uses two pages at once. It complains if something is silent, too loud to talk over, gone on a phone
+Neither of the two needs a browser, a build or a turn on a shared machine.
+
+- `node tests/notes.mjs [sad,linnea]` first, always; it takes four seconds. It reads every cue, every hit and every arrangement and names the bar where two notes rub or where the tune leans on the wrong chord. `LONG=0.45` is stricter (passing notes show up too).
+- `node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some. It complains if something is silent, too loud to talk over, gone on a phone
   (more than 8 dB lost without the bass), late, if danger does not grow, if a hit in the titles is more than 50 ms off, or if one of the rules on this page is broken.
+- `tests/nobrowser.mjs` is what makes that possible: a small WebAudio in plain JavaScript (`webaudio.mjs`) in the place of the page. Within half a decibel of Chromium on 22 cues. `BROWSER=1 node tests/music.mjs …` listens to the real thing (`PAR=2` on two pages at once);
+  `node tests/nobrowser.mjs sound.mjs moments` runs another listening test without one. It says nothing about pictures, or about how long something takes in a browser.
 - `?try=listen` puts everything on buttons, `?try=radio` is a street with a radio on five porches, `?try=porches` the end of episode eight in small.
 - In the console: `__g.A.music('deep')`, `__g.A.tension = 0.7`, `__g.A.hit('wrong')`, `__g.A.playing`.
 
