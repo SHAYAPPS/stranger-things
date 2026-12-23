@@ -218,6 +218,34 @@ export class HeadShape {
     const l = Math.hypot(x, y * 0.8, z) || 1;
     return [x + (x / l) * off, y + ((y * 0.8) / l) * off, z + (z / l) * off];
   }
+  /** the same without a face: what hair and hats lie on */
+  bare(a: number, y: number): number[] {
+    const s = Math.sin(a),
+      c = Math.cos(a);
+    return [this.w(y) * Math.sign(s) * Math.pow(Math.abs(s), SQ), y, (c > 0 ? KF(y) : KB(y)) * Math.sign(c) * Math.pow(Math.abs(c), SQ)];
+  }
+  /** the point of the bare skull in the direction (x, y, z) from the middle of the head, `off` above it */
+  on(x: number, y: number, z: number, off = 0): number[] {
+    const h = Math.hypot(x, z) || 1e-6,
+      el = Math.atan2(y, h),
+      E = 2 / SQ,
+      cx = Math.pow(Math.abs(x) / h, E),
+      cz = Math.pow(Math.abs(z) / h, E);
+    let lo = -0.499,
+      hi = 0.4999,
+      R = 0,
+      q = 0;
+    for (let k = 0; k < 12; k++) {
+      q = (lo + hi) / 2;
+      R = Math.pow(cx / Math.pow(this.w(q), E) + cz / Math.pow(z > 0 ? KF(q) : KB(q), E), -1 / E);
+      if (Math.atan2(q, R) < el) lo = q;
+      else hi = q;
+    }
+    const px = (R * x) / h,
+      pz = (R * z) / h,
+      l = Math.hypot(px, q * 0.8, pz) || 1;
+    return [px * (1 + off / l), q * (1 + (0.8 * off) / l), pz * (1 + off / l)];
+  }
   fz(x: number, y: number) {
     const w = this.w(y),
       n = 2.25,
@@ -589,7 +617,15 @@ export function paintFace(g: CanvasRenderingContext2D, w: number, h: number, hs:
 export function buildHead(
   rig: Rig,
   hs: HeadShape,
-  o: { hh: number; HC: THREE.Vector3; lod: number; skin: THREE.Color; blush: THREE.Color; hidden: (a: number, y: number) => boolean },
+  o: {
+    hh: number;
+    HC: THREE.Vector3;
+    lod: number;
+    skin: THREE.Color;
+    blush: THREE.Color;
+    hidden: (a: number, y: number) => boolean;
+    noEars?: boolean;
+  },
 ) {
   const { hh, HC, lod, skin, blush } = o,
     { L, F, EX, EY, MW, MY } = hs,
@@ -765,46 +801,48 @@ export function buildHead(
       R = hs.re * hh,
       e = J[`eye${s}`];
     rig.at('head');
-    rig.part(
-      'head',
-      'skin',
-      (b: Builder) => {
-        b.t(HC.x - J.head.x + k * hs.w(-0.02) * 0.985 * hh, HC.y - J.head.y + (EY - 0.005) * hh, HC.z - J.head.z - 0.035 * hh).ry(
-          k * (0.36 + 0.5 * F.earOut),
-        );
-        b.surf(
-          10,
-          8,
-          (u, w) => {
-            const a = u * TAU,
-              q = w * PI,
-              m = Math.sin(q);
-            return [
-              k * (0.02 + 0.018 * Math.cos(q)) * hh,
-              Math.cos(a) * m * 0.092 * hh * (1 + 0.12 * Math.cos(a)) * F.ear,
-              (Math.sin(a) * m * 0.056 * hh * (1 + 0.1 * Math.cos(a)) - 0.01 * hh) * F.ear,
-            ];
-          },
-          { flip: k < 0 },
-        );
-        b.col(blush.clone().multiplyScalar(0.62));
-        b.surf(
-          8,
-          4,
-          (u, w) => {
-            const a = u * TAU,
-              m = 0.3 + 0.7 * w;
-            return [
-              k * 0.0392 * hh - k * 0.006 * hh * (1 - w),
-              (Math.cos(a) * m * 0.05 * hh + 0.008 * hh) * F.ear,
-              (Math.sin(a) * m * 0.028 * hh - 0.01 * hh) * F.ear,
-            ];
-          },
-          { flip: k > 0 },
-        );
-      },
-      skin.clone().lerp(blush, 0.3),
-    );
+    /* long hair lies over the ears */
+    if (!o.noEars)
+      rig.part(
+        'head',
+        'skin',
+        (b: Builder) => {
+          b.t(HC.x - J.head.x + k * hs.w(-0.02) * 0.985 * hh, HC.y - J.head.y + (EY - 0.005) * hh, HC.z - J.head.z - 0.035 * hh).ry(
+            k * (0.36 + 0.5 * F.earOut),
+          );
+          b.surf(
+            10,
+            8,
+            (u, w) => {
+              const a = u * TAU,
+                q = w * PI,
+                m = Math.sin(q);
+              return [
+                k * (0.02 + 0.018 * Math.cos(q)) * hh,
+                Math.cos(a) * m * 0.092 * hh * (1 + 0.12 * Math.cos(a)) * F.ear,
+                (Math.sin(a) * m * 0.056 * hh * (1 + 0.1 * Math.cos(a)) - 0.01 * hh) * F.ear,
+              ];
+            },
+            { flip: k < 0 },
+          );
+          b.col(blush.clone().multiplyScalar(0.62));
+          b.surf(
+            8,
+            4,
+            (u, w) => {
+              const a = u * TAU,
+                m = 0.3 + 0.7 * w;
+              return [
+                k * 0.0392 * hh - k * 0.006 * hh * (1 - w),
+                (Math.cos(a) * m * 0.05 * hh + 0.008 * hh) * F.ear,
+                (Math.sin(a) * m * 0.028 * hh - 0.01 * hh) * F.ear,
+              ];
+            },
+            { flip: k > 0 },
+          );
+        },
+        skin.clone().lerp(blush, 0.3),
+      );
     /* the front of the ball only. The point's colour is the iris, its place on the ball says where the pupil is */
     rig.at('eyes');
     {

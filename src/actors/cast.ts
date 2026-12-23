@@ -196,8 +196,8 @@ export const jerseySl =
     }
     shade(g, w, h, 0.12);
   };
-export const shirt =
-  (c: string, btn = '#eee', pocket = true): Painter =>
+const shirtFront =
+  (c: string, btn: string, pocket: boolean): Painter =>
   (g, w, h) => {
     g.fillStyle = c;
     g.fillRect(0, 0, w, h);
@@ -217,7 +217,20 @@ export const shirt =
       for (const x of [0.405, 0.545]) g.strokeRect(w * x, h * 0.26, w * 0.055, h * 0.15);
     }
   };
-export const workJacket =
+export const shirt = (c: string, btn = '#eee', pocket = true): Painter => front(shirtFront(c, btn, pocket), cuffed(c, 'rgba(0,0,0,.22)', 0.14));
+/** cloth with something in front: the sleeves get the second one */
+const front = (p: Painter, sleeve: Painter): Painter => Object.assign(p, { sleeve });
+/** a sleeve with a cuff */
+const cuffed =
+  (c: string, d = 'rgba(0,0,0,.3)', soft = 0.18): Painter =>
+  (g, w, h, r) => {
+    plain(c, soft)(g, w, h, r);
+    g.fillStyle = d;
+    g.fillRect(0, h * 0.9, w, 3);
+    g.fillRect(w * 0.74, h * 0.9, 3, h * 0.1);
+  };
+export const workJacket = (c: string, d: string): Painter => front(workFront(c, d), cuffed(c, d));
+const workFront =
   (c: string, d: string): Painter =>
   (g, w, h) => {
     g.fillStyle = c;
@@ -239,34 +252,42 @@ export const workJacket =
     g.fillStyle = d;
     g.fillRect(0, h * 0.955, w, h * 0.045);
   };
-const denimJ: Painter = (g, w, h, r) => {
-  denim('#4e6d93')(g, w, h, r);
-  g.strokeStyle = 'rgba(30,45,75,.65)';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(0, h * 0.27);
-  g.lineTo(w, h * 0.27);
-  g.stroke();
-  const pins = ['#e4572e', '#f2c14e', '#efefe9', '#5fb49c', '#d64161'];
-  [0.14, 0.17, 0.155, 0.85, 0.865].forEach((x, i) => {
-    g.fillStyle = pins[i];
+const denimJ: Painter = front(
+  (g, w, h, r) => {
+    denim('#4e6d93')(g, w, h, r);
+    g.strokeStyle = 'rgba(30,45,75,.65)';
+    g.lineWidth = 3;
     g.beginPath();
-    g.arc(w * x, h * (0.36 + (i % 3) * 0.075), 11, 0, TAU);
-    g.fill();
-    g.fillStyle = 'rgba(0,0,0,.55)';
-    g.fillRect(w * x - 5, h * (0.36 + (i % 3) * 0.075) - 1.5, 10, 3);
-  });
-  g.fillStyle = 'rgba(30,45,75,.5)';
-  g.fillRect(0, h * 0.95, w, h * 0.05);
-};
-const coatW: Painter = (g, w, h) => {
-  g.fillStyle = '#27384f';
-  g.fillRect(0, 0, w, h);
-  shade(g, w, h, 0.2);
-  for (let i = 0; i < 1500; i++) {
-    g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)';
-    g.fillRect((i * 71.7) % w, (i * 39.1) % h, 3, 2);
-  }
+    g.moveTo(0, h * 0.27);
+    g.lineTo(w, h * 0.27);
+    g.stroke();
+    const pins = ['#e4572e', '#f2c14e', '#efefe9', '#5fb49c', '#d64161'];
+    [0.14, 0.17, 0.155, 0.85, 0.865].forEach((x, i) => {
+      g.fillStyle = pins[i];
+      g.beginPath();
+      g.arc(w * x, h * (0.36 + (i % 3) * 0.075), 11, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(0,0,0,.55)';
+      g.fillRect(w * x - 5, h * (0.36 + (i % 3) * 0.075) - 1.5, 10, 3);
+    });
+    g.fillStyle = 'rgba(30,45,75,.5)';
+    g.fillRect(0, h * 0.95, w, h * 0.05);
+  },
+  cuffed('#4e6d93', 'rgba(30,45,75,.6)', 0.2),
+);
+const wool =
+  (c: string): Painter =>
+  (g, w, h) => {
+    g.fillStyle = c;
+    g.fillRect(0, 0, w, h);
+    shade(g, w, h, 0.2);
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)';
+      g.fillRect((i * 71.7) % w, (i * 39.1) % h, 3, 2);
+    }
+  };
+const coatW: Painter = front((g, w, h, r) => {
+  wool('#27384f')(g, w, h, r);
   g.fillStyle = 'rgba(0,0,0,.28)';
   g.fillRect(w * 0.53, 0, 3, h);
   for (const x of [0.468, 0.52])
@@ -284,7 +305,7 @@ const coatW: Painter = (g, w, h) => {
       ])
         g.fillRect(w * x + a - 1, h * (0.14 + i * 0.2) + b - 1, 2.4, 2.4);
     }
-};
+}, wool('#27384f'));
 const skirtCoat: Painter = (g, w, h) => {
   g.fillStyle = '#27384f';
   g.fillRect(0, 0, w, h);
@@ -298,17 +319,30 @@ const skirtCoat: Painter = (g, w, h) => {
     g.fill();
   }
 };
-const cardigan: Painter = (g, w, h) => {
-  g.fillStyle = '#6b6047';
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < w; i += 10) {
-    g.fillStyle = 'rgba(0,0,0,.14)';
-    g.fillRect(i, 0, 4, h);
-  }
-  shade(g, w, h, 0.16);
-  g.fillStyle = '#4a4231';
-  g.fillRect(0, h * 0.94, w, h * 0.06);
-};
+const cardigan: Painter = front(
+  (g, w, h) => {
+    g.fillStyle = '#6b6047';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 10) {
+      g.fillStyle = 'rgba(0,0,0,.14)';
+      g.fillRect(i, 0, 4, h);
+    }
+    shade(g, w, h, 0.16);
+    g.fillStyle = '#4a4231';
+    g.fillRect(0, h * 0.94, w, h * 0.06);
+  },
+  (g, w, h) => {
+    g.fillStyle = '#6b6047';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 14) {
+      g.fillStyle = 'rgba(0,0,0,.14)';
+      g.fillRect(i, 0, 5, h);
+    }
+    shade(g, w, h, 0.16);
+    g.fillStyle = 'rgba(40,34,20,.4)';
+    g.fillRect(0, h * 0.93, w, h * 0.07);
+  },
+);
 
 export const CAST: Record<string, Look> = {
   june: {
@@ -1007,10 +1041,8 @@ export const CAST: Record<string, Look> = {
   },
 };
 function coatK(): Painter {
-  return (g, w, h) => {
-    g.fillStyle = '#9c3b2c';
-    g.fillRect(0, 0, w, h);
-    shade(g, w, h, 0.2);
+  return front((g, w, h, r) => {
+    wool('#9c3b2c')(g, w, h, r);
     g.fillStyle = 'rgba(0,0,0,.28)';
     g.fillRect(w * 0.52, 0, 3, h);
     for (let i = 0; i < 4; i++) {
@@ -1019,7 +1051,7 @@ function coatK(): Painter {
       g.arc(w * 0.505, h * (0.14 + i * 0.2), 10, 0, TAU);
       g.fill();
     }
-  };
+  }, wool('#9c3b2c'));
 }
 
 /** townsfolk: seeded, era-aware. era 50..86 dresses the Stills by the decade that took them. */
@@ -1050,7 +1082,7 @@ function stranger(seed: number, era: number, lod: number): Look {
     hairC = old ? r.pick(['#b8b4aa', '#d8d4ca', '#8a857a']) : r.pick(['#2a1e18', '#5a3d24', '#8a5c30', '#c79f5c', '#1d1512', '#7a3a20']);
   const pats: Painter[] = [plain(c), stripes(c, c2, r.i(5, 9)), plaid(c, c2, '#e8e0cc', r.i(6, 10), 6), shirt(c)];
   const skirt = fem && (era < 65 || r() < 0.3);
-  return {
+  return groomed(seed, era, {
     age,
     lod,
     seed,
@@ -1094,7 +1126,29 @@ function stranger(seed: number, era: number, lod: number): Look {
       fit: skirt ? 0 : 0.4,
     },
     shoes: { c: r.pick(['#2a1c14', '#4a2c1c', '#e8e2d2', '#34506e']), t: r.pick(['shoe', 'boot', 'sneaker']) },
-  };
+  });
+}
+/** hair and hats that go with the rest of somebody. It has dice of its own, so that a stranger keeps everything else */
+function groomed(seed: number, era: number, L: Look): Look {
+  const q = rng(seed * 131 + 7),
+    kid = L.age < 14,
+    fem = (L.fem ?? 0) > 0.1,
+    old = L.age > 58,
+    dark = ['#a8704a', '#7a4a2e'].includes(L.skin),
+    h = L.hair;
+  if (dark) {
+    h.c = old ? q.pick(['#8a857a', '#6e6a62']) : q.pick(['#1d1512', '#241a15', '#2a1e18']);
+    if (h.s !== 'bald') h.s = kid && fem ? 'bunches' : fem ? q.pick(['curly', 'afro', 'bun', 'curly']) : q.pick(['fade', 'fade', 'afro', 'crop']);
+  } else if (kid) h.s = fem ? q.pick(['bunches', 'pony', 'bob', 'braids']) : q.pick(['mop', 'mop', 'crop', 'curly']);
+  else if (era >= 80 && q() < (fem ? 0.3 : 0.12)) h.s = h.s === 'bald' ? 'bald' : 'curly';
+  if (L.beard && L.stache) L.stache = undefined;
+  if (kid) L.ribbon = q.pick(['#c8553d', '#e8b43a', '#2f5d62', '#8c2f4a']);
+  /* nobody wore a baseball cap to work in 1951 */
+  if (L.hat && era < 65)
+    L.hat = fem
+      ? undefined
+      : { s: q.pick(['felt', 'flat', 'flat']), c: q.pick(['#4a4438', '#3a3a34', '#5c4a3a']), c2: q.pick(['#2a2620', '#3a342a', '#6b5a48']) };
+  return L;
 }
 /** people who only live in one episode */
 export const LOCALS: Record<string, Look> = {
@@ -1154,7 +1208,7 @@ export const LOCALS: Record<string, Look> = {
     stache: '#d8d4ca',
     glasses: { c: '#3a3028', round: false },
     skirt: undefined,
-    hat: { s: 'cap', c: '#4a4438', c2: '#3a342a' },
+    hat: { s: 'flat', c: '#4a4438', c2: '#3a342a' },
   } as any,
 };
 /** subtitle colours */

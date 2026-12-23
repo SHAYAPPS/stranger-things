@@ -14,6 +14,7 @@ import { Sky } from './gfx/sky';
 import { Post } from './core/post';
 import { Builder } from './gfx/builder';
 import { World } from './core/world';
+import { A } from './core/audio';
 import { CAST, folk, LOCALS } from './actors/cast';
 import { Actor, Bike } from './actors/actor';
 import { Dog, Lamplighter } from './actors/creatures';
@@ -101,15 +102,26 @@ export async function view(q0: URLSearchParams) {
       an.blinkT = 99;
       if (each('hold', i)) a.hold(each('hold', i), 'R', each('carry', i) || undefined);
       if (each('do', i)) a.busy(each('do', i));
-      if (q.has('say')) an.talk = 1;
       const sp = +each('speed', i) || 0,
         T = n3('t', 2) + (film ? i * n3('dt', 0.12) : 0),
         g = each('g', i),
         gt = n3('gt', 0.7);
-      let t = 0;
+      let t = 0,
+        done = false;
+      /* `say=...`: they say it, and the picture is taken in the middle of the line */
+      const words = q.get('say') || (q.has('say') ? 'You left the light on. All of it, the whole *night*?' : '');
+      if (words) {
+        const d = Math.max(1.6, words.length * 0.06);
+        a.an.talk = 1;
+        A.say(1, words, d + T, { who: n });
+      }
       for (; t < T - 1e-6; t += 1 / 30) {
         an.speed = sp;
-        if (g && t >= T - gt - 1e-6 && !an.gesture) a.do(g);
+        if (g && t >= T - gt - 1e-6 && !done) {
+          a.do(g);
+          done = true;
+        }
+        if (words) A.talk.frame(1 / 30);
         a.update(1 / 30, true);
       }
     });

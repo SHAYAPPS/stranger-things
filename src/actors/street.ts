@@ -180,6 +180,8 @@ export class Street {
       const m = (this.mesh = new THREE.SkinnedMesh(g, bodyMaterial(this.tex, 0)));
       m.name = 'street';
       m.frustumCulled = false;
+      /* three.js would work it out from bones this skeleton does not have, and stop with an error */
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
       m.castShadow = m.receiveShadow = true;
       m.matrixAutoUpdate = false;
       m.onBeforeShadow = () => m.geometry.setDrawRange(this.main, this.shade);
