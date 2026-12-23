@@ -36,11 +36,41 @@ const KNOWN: Record<number, [string, string]> = {
   1985: ['Camper. Assisted.', 'First frost. The moon was one day short of full.'],
   1986: ['Maki, T. Not mine.', 'Clear. No wind at all.'],
 };
-/** thirty-six years. Where nothing is known the line says what he thought there was to say */
+/** and all the others: what they were, as far as he took notice. Who they were is in src/play/finds/thirtysix.ts */
+const WAS: Record<number, string> = {
+  1954: 'Cook. Assisted.',
+  1955: 'Lineman. Assisted.',
+  1956: 'Teacher. Assisted.',
+  1957: 'Substitute. Assisted.',
+  1959: 'Hunter. Assisted.',
+  1960: 'Press. Assisted.',
+  1961: 'Boatwright. Assisted.',
+  1962: 'Waitress. Assisted.',
+  1964: 'Warden. Assisted.',
+  1965: 'Visitor. Assisted.',
+  1966: 'Musician. Assisted.',
+  1967: 'Soldier. Assisted.',
+  1968: 'Resident. Assisted.',
+  1969: 'Repairman. Assisted.',
+  1970: 'Hiker. Walked in.',
+  1972: 'Driver. Assisted.',
+  1973: 'Carrier. Assisted.',
+  1974: 'County man. Assisted.',
+  1975: 'Geologist. Assisted.',
+  1976: 'Painter. Assisted.',
+  1977: 'Caller. Assisted.',
+  1978: 'Runner. Did not stop.',
+  1979: 'Lost a dog. Assisted.',
+  1980: 'Census. Assisted.',
+  1981: 'Driver. Assisted.',
+  1982: 'Astronomer. Assisted.',
+  1983: 'Singer. Assisted.',
+};
+/** thirty-six lines, 1951 to 1986: what people were, and the weather. A name stands there only three times */
 export const LINES: Line[] = SKIES.map((sky, i) => {
   const year = 1951 + i,
     k = KNOWN[year];
-  return { year, sky, what: k?.[0] ?? 'One. Assisted.', weather: k?.[1] ?? sky + '.' };
+  return { year, sky, what: k?.[0] ?? WAS[year], weather: k?.[1] ?? sky + '.' };
 });
 
 // the right-hand page, in metres: from its left edge, from its top

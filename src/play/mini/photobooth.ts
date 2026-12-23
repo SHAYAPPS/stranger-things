@@ -11,7 +11,7 @@ import type { World } from '../../core/world';
 import type { Actor } from '../../actors/actor';
 import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU, V } from '../../core/util';
 import { album, type Picture } from '../album';
-import { Stage, metal, snd, stick, slip, io, back, paper, upright, CAP, OV, type G } from './h3-bench';
+import { Stage, metal, snd, stick, slip, io, back, paper, wood, upright, CAP, OV, type G } from './h3-bench';
 
 // ---------------------------------------------------------------- faces
 export type FaceId = 'laugh' | 'wow' | 'tough' | 'duck' | 'asleep' | 'straight' | 'away';
@@ -300,7 +300,7 @@ export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0): Boo
     b.surf(n * 6, 3, (u, v) => [lerp(x0, x1, u), lerp(y1, y0, v), z + 0.024 * Math.sin(u * n * TAU) * (0.6 + 0.4 * v)], {});
   };
   cur(0.26, 0.74, 0.4, 0.62, 1.82, '#b98a3a', 7);
-  cur(-0.2, 0.74, -0.36, 0.5, 1.82, '#7a5a2a', 9);
+  cur(-0.2, 0.74, -0.36, 0.5, 1.82, '#5c4068', 9);
   board(b, -0.54, 1.62, 0.434, 0.5, 0.17, 'Photographs', { bg: '#8c2f24', fg: '#efe2c4', font: F.cap, frame: null });
   board(b, 0.1, 2.14, 0.12, 1.36, 0.2, '4 pictures  25¢', { bg: '#f3e6c0', fg: '#8c2f24', font: F.cap, frame: null, lit: 1.5 });
   b.use(lac, '#d9cba6').box(0.1, 2.03, 0.05, 1.42, 0.22, 0.12, { r: 0.02 });
@@ -430,7 +430,7 @@ interface Seat {
   roll: number;
   rv: number;
   pitch: number;
-  was: { p: THREE.Vector3; r: THREE.Euler; yaw: number; an: any; vis: boolean; look: any; ground: boolean; held: THREE.Object3D[] };
+  was: { p: THREE.Vector3; r: THREE.Euler; yaw: number; an: any; vis: boolean; look: any; ground: boolean; held: THREE.Object3D[]; by: any };
 }
 const EYE = 1.2,
   SEE = 0.64,
@@ -536,6 +536,7 @@ export class PhotoBooth extends Stage<Snapped> {
           vis: a.root.visible,
           look: a.lookTgt,
           ground: a.ground,
+          by: a.parentAct,
           held: Object.values(a.held).filter((h) => h.visible),
         },
       });
@@ -543,7 +544,9 @@ export class PhotoBooth extends Stage<Snapped> {
       a.follow = null;
       a.faceT = null;
       a.ground = false;
-      a.speed = 0;
+      /* from here on the booth moves them and nothing else does: no floor, no walls, no steps */
+      a.parentAct = this;
+      a.speed = an.speed = an.yawRate = 0;
       an.mode = 'sit';
       an.busy = null;
       an.crouch = 0;
@@ -571,6 +574,7 @@ export class PhotoBooth extends Stage<Snapped> {
       Object.assign(a.an, w.an);
       a.an.reach = {};
       a.ground = w.ground;
+      a.parentAct = w.by;
       a.root.position.copy(w.p);
       a.root.rotation.copy(w.r);
       a.yaw = w.yaw;
@@ -585,16 +589,18 @@ export class PhotoBooth extends Stage<Snapped> {
     const W = this.W,
       H = this.H,
       tall = upright(),
-      h = tall ? Math.min(W * 0.98, H * 0.46) : Math.min(H * 0.74, W * 0.5),
+      h = tall ? Math.min(W * 0.98, H * 0.46) : Math.min(H * 0.68, W * 0.5),
       w = h * 0.75,
-      cx = tall ? W * 0.5 : W * 0.385,
-      cy = tall ? Math.max(64 + h / 2, H * 0.335) : H * 0.5;
+      cx = tall ? W * 0.5 : W * 0.385;
+    /* a wooden hood over all of it: what people say is written there */
+    this.hood = tall ? 58 : clamp(H * 0.13, 54, 110);
+    const cy = tall ? Math.max(this.hood + 21 + h / 2, H * 0.335) : Math.max(this.hood + 25 + h / 2, (this.hood + H - 48) / 2);
     this.box = { x: cx - w / 2, y: cy - h / 2, w, h };
     const r = tall ? Math.min(W * 0.265, H * 0.135) : Math.min(H * 0.235, W * 0.13);
     this.dial = tall ? { x: W * 0.62, y: H - r - 84, r } : { x: W * 0.735, y: H * 0.56, r };
     this.cx = this.dial.x;
     this.cy = this.dial.y;
-    const ly = tall ? this.box.y + h + 30 : H * 0.17;
+    const ly = tall ? this.box.y + h + 30 : Math.max(this.hood + 26, H * 0.56 - r - 38);
     this.lamps = [0, 1, 2, 3].map((i) => (tall ? [W * 0.5 + (i - 1.5) * 38, ly] : [this.dial.x + (i - 1.5) * r * 0.44, ly]));
     this.slot = tall ? { x: W * 0.155, y: H - r * 1.55 - 84, s: 1 } : { x: W * 0.93, y: H * 0.42, s: 1.05 };
     this.mouth = tall ? { x: W * 0.155 - 26, y: H - r - 70, w: 52, h: 92 } : { x: W * 0.93 - 30, y: H * 0.56, w: 60, h: 116 };
@@ -608,6 +614,7 @@ export class PhotoBooth extends Stage<Snapped> {
     this.focus = 1.0;
     this.range = 0.5;
   }
+  private hood = 58;
   private makePlate() {
     const W = Math.round(this.W),
       H = Math.round(this.H),
@@ -670,23 +677,36 @@ export class PhotoBooth extends Stage<Snapped> {
         g.roundRect(x, y, w, h, r);
         g.fill();
       },
-      sign = (t: string, x: number, y: number, s: number, bg: string, fg: string, f = CAP) => {
-        g.font = `${s}px ${f}`;
+      /** enamel; with `tip` it is an arrow that points to the glass */
+      sign = (t: string, x: number, y: number, s: number, bg: string, fg: string, tip = false) => {
+        g.font = `${s}px ${CAP}`;
         const w = g.measureText(t).width + s * 1.5,
-          h = s * 1.75;
+          h = s * 1.75,
+          form = (e: number) => {
+            g.beginPath();
+            if (tip) {
+              const l = x - w / 2 + e,
+                m = x + w / 2 - e * 0.4,
+                k = h / 2 - e;
+              g.moveTo(l, y - k);
+              g.lineTo(m, y - k);
+              g.lineTo(m + k * 0.86, y);
+              g.lineTo(m, y + k);
+              g.lineTo(l, y + k);
+              g.closePath();
+            } else g.roundRect(x - w / 2 + e, y - h / 2 + e, w - 2 * e, h - 2 * e, h * (e ? 0.18 : 0.24));
+          };
         g.save();
         g.shadowColor = 'rgba(0,0,0,.45)';
         g.shadowBlur = 5;
         g.shadowOffsetY = 2;
         g.fillStyle = bg;
-        g.beginPath();
-        g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.24);
+        form(0);
         g.fill();
         g.restore();
         g.strokeStyle = 'rgba(255,255,255,.35)';
         g.lineWidth = 1.2;
-        g.beginPath();
-        g.roundRect(x - w / 2 + 2.5, y - h / 2 + 2.5, w - 5, h - 5, h * 0.18);
+        form(2.5);
         g.stroke();
         g.fillStyle = fg;
         g.textAlign = 'center';
@@ -694,8 +714,8 @@ export class PhotoBooth extends Stage<Snapped> {
         g.fillText(t, x, y + s * 0.06);
       };
     for (const [x, y, a] of [
-      [16, 16, 0.4],
-      [W - 16, 16, 1.2],
+      [16, this.hood + 20, 0.4],
+      [W - 16, this.hood + 20, 1.2],
       [16, H - 16, 2.1],
       [W - 16, H - 16, 0.1],
     ])
@@ -760,8 +780,38 @@ export class PhotoBooth extends Stage<Snapped> {
     well(m.x, m.y, m.w, m.h, 6);
     const sz = tall ? 14.5 : clamp(H * 0.03, 14, 22);
     sign('25¢', s.x, s.y - 50, sz * 1.25, '#8c2f24', '#f3e6c0');
-    if (!tall) sign('Four pictures', D.x, H * 0.075, sz * 1.15, '#23403f', '#f3e6c0');
-    if (!tall) sign('Hold still', b.x + b.w / 2, b.y - 15 - (b.y - 15) / 2, Math.min(sz, (b.y - 15) * 0.45), '#8c2f24', '#f3e6c0');
+    if (!tall) {
+      /* as large as there is room for beside the glass */
+      const room = b.x - 15 - 26,
+        z = Math.min(sz * 1.15, room / 8.6),
+        x = 14 + room * 0.47,
+        y = b.y + b.h * 0.3;
+      sign('Four pictures', x, y, z, '#23403f', '#f3e6c0');
+      sign('Hold still', x, y + z * 2.6, z, '#8c2f24', '#f3e6c0', true);
+    }
+    // ---- the hood
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, this.hood);
+    g.clip();
+    g.drawImage(wood(1024, 200, { seed: 23, col: '#4a2d1a', boards: 1 }), 0, 0, W, this.hood);
+    const u = g.createLinearGradient(0, 0, 0, this.hood);
+    u.addColorStop(0, 'rgba(8,4,2,.62)');
+    u.addColorStop(0.75, 'rgba(8,4,2,.42)');
+    u.addColorStop(1, 'rgba(8,4,2,.2)');
+    g.fillStyle = u;
+    g.fillRect(0, 0, W, this.hood);
+    g.restore();
+    const v = g.createLinearGradient(0, this.hood, 0, this.hood + 16);
+    v.addColorStop(0, 'rgba(10,5,2,.6)');
+    v.addColorStop(1, 'rgba(10,5,2,0)');
+    g.fillStyle = v;
+    g.fillRect(0, this.hood, W, 16);
+    const l = g.createLinearGradient(0, this.hood - 4, 0, this.hood + 1);
+    l.addColorStop(0, '#e2c07a');
+    l.addColorStop(1, '#6e5022');
+    g.fillStyle = l;
+    g.fillRect(0, this.hood - 4, W, 5);
     // ---- sockets for four bulbs
     for (const [x, y] of this.lamps) {
       g.fillStyle = '#5f5a52';
@@ -913,8 +963,9 @@ export class PhotoBooth extends Stage<Snapped> {
     [an.face.bi, an.face.bo, an.face.lid, an.face.smile, an.face.open] = s.f.map((q) => q * k);
     if (s.f[2] < 1) an.blinkT = Math.max(an.blinkT, soon < 0.5 ? 0.6 : 0);
     if (m.arms === 'up') {
-      an.reach.L = this.root.localToWorld(V(s.home.x + s.p.x + 0.105, EYE - 0.2, s.home.z + 0.14));
-      an.reach.R = this.root.localToWorld(V(s.home.x + s.p.x - 0.105, EYE - 0.19, s.home.z + 0.14));
+      const y = s.home.y + s.p.y;
+      an.reach.L = this.root.localToWorld(V(s.home.x + s.p.x + 0.105, y - 0.235, s.home.z + 0.14));
+      an.reach.R = this.root.localToWorld(V(s.home.x + s.p.x - 0.105, y - 0.225, s.home.z + 0.14));
     } else (delete an.reach.L, delete an.reach.R);
     if (a === E.player.a) E.player.yaw = this.root.rotation.y;
   }
