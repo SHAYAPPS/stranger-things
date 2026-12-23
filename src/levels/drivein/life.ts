@@ -10,7 +10,7 @@ import { inBar, inBooth } from './houses';
 import { at, FENCE_Z, HUT, post, WALL_Z } from './plan';
 /**
  * `skip`: names of things that the scene wants for itself: bell till sign letter knot listen car swing round corner loan hotdog summers aprons lost broken
- * fix tv heights nest lever phone sheet glasses seat lake. Gives back a function that takes all of it away
+ * fence seat fix tv heights nest lever phone sheet glasses. Gives back a function that takes all of it away
  */
 export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
   const D = s.w.obj as unknown as Drive,
@@ -128,7 +128,7 @@ export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
         body: [
           '1979 fix corner',
           '1980 fix corner',
-          '1981 ~~roof~~ corner',
+          '1981 roof. No. Corner.',
           '1982 corner!!',
           '1983 fix corner',
           '1984 *sit down for a minute*',

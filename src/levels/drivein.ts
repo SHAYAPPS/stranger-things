@@ -12,6 +12,7 @@ import { lake } from '../gfx/sky';
 import { parkedCar } from '../kit/cars';
 import type { Day } from '../kit/current';
 import * as X from '../kit/ext';
+import { loon } from '../kit/landmarks';
 import { Flora } from '../kit/flora';
 import { beam, lamp } from './cinema/beam';
 import { Show } from './cinema/film';
@@ -207,6 +208,18 @@ export function drivein(v: DriveV = 'wed'): World {
     w.ups.push(() => lf.follow?.(E.cam));
   }
   if (day) gulls(w);
+  /* ---- Wednesday: somebody at the end of row F has not heard that it is closed */
+  const duane = new THREE.Group();
+  if (v === 'wed') {
+    const q = new Builder(),
+      p = duaneAt();
+    loon(q, 0, 0, 0, 0, 1);
+    q.build(duane);
+    duane.position.copy(p);
+    duane.rotation.y = Math.atan2(SCREEN.x - p.x, SCREEN.z - p.z);
+    w.scene.add(duane);
+  }
+  w.obj.duane = duane;
   /* ---- Sunday: two cars that have not stood next to each other since spring */
   if (v === 'sun') {
     const c1 = polar(ROWS[2].r + 0.6, 0.05),
@@ -325,6 +338,11 @@ export function drivein(v: DriveV = 'wed'): World {
   w.build();
   return w;
 }
+/** beside the last speaker of row F, where a car would stand */
+const duaneAt = () => {
+  const [x, , z] = POSTS.find((p) => p.id === 'F8')!.p;
+  return V(x + 0.9, ground(x + 0.9, z + 0.35), z + 0.35);
+};
 /** the sky does not get into a hut with two holes in it */
 function indoors(w: World) {
   const box = [
@@ -406,8 +424,10 @@ function places(w: World, cams: Record<string, Cam>) {
   /* his place in row F, where the picture and the lake fit into one windshield. Nobody has parked there for two years */
   const f5 = polar(66 + 0.4, (((8 - 1) / 2 - 2.5) * 6.8) / 66);
   m('theirs', f5[0], f5[1], Math.atan2(-f5[0], SCREEN.z - f5[1]));
-  const f8 = POSTS.find((p) => p.id === 'F8')!;
-  w.mark('loon', f8.p[0] + 0.9, f8.p[2] + 0.35, Math.atan2(-f8.p[0], SCREEN.z - f8.p[2]), ground(f8.p[0] + 0.9, f8.p[2] + 0.35));
+  /* low on the hump behind the booth, where there is no post and nobody has ever parked */
+  m('notebook', 1.3, SCREEN.z - 57.2, 0.8);
+  const dp = duaneAt();
+  w.mark('loon', dp.x, dp.z, Math.atan2(SCREEN.x - dp.x, SCREEN.z - dp.z), dp.y);
   /* ---- the booth */
   into('booth.door', inBooth(3.3, 0, 0.4), -PI / 2);
   into('booth', inBooth(0.9, 0, -0.1), -PI / 2);

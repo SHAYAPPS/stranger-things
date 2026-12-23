@@ -10,7 +10,7 @@ import { loon } from '../kit/landmarks';
 import { Airs, type Air } from './cinema/air';
 import { lamp } from './cinema/beam';
 import { booth } from './cinema/booth';
-import { Crowd, FREE } from './cinema/crowd';
+import { Crowd, FREE, TWO } from './cinema/crowd';
 import { foyer, type Foyer } from './cinema/foyer';
 import { ticketTex } from './cinema/paper';
 import { Show } from './cinema/film';
@@ -48,11 +48,12 @@ const DRY: Env = {
 /** upstairs, where it is warm: one lamp on a bent neck, and what comes in through the roof */
 const BOOTHS: Record<string, Partial<Env>> = {
   vista: {
+    amb: 'projection',
     fog: { c: '#241a12', d: 0.004, k: 0, max: 0.5 },
     hemi: { s: '#a88a68', g: '#3a2a20', i: 0.62 },
     post: { exposure: 1.22, bloom: 0.55, thresh: 1, sat: 1.04, contrast: 1.04, shadow: '#7a7880', high: '#8c8068', vig: 0.42 },
   },
-  lyric: { hemi: { s: '#5fa0a2', g: '#22342f', i: 0.8 } },
+  lyric: { hemi: { s: '#5fa0a2', g: '#22342f', i: 0.8 }, amb: 'projection' },
 };
 /** downstairs on a Thursday: the street comes in through the glass, and somebody has left the machine on */
 const FOYERS: Record<string, Partial<Env>> = {
@@ -239,9 +240,9 @@ function places(w: World, h: House, cams: Record<string, Cam>, aud: Crowd) {
     /* a tin that should have gone back in 1951 */
     m('booth.reel', -1.42, -3.35, PI, Y);
     w.mark('reel', o.x - 1.42, o.z - 3.35, PI, o.y + Y);
-    /* what three of them left behind: on two seats at the end of the second row, and down in front, where the band would be */
-    seat('14', 14);
-    seat('15', 15);
+    /* what three of them left behind: on seats 14 and 15, in the second row, and down in front, where the band would be */
+    seat('14', TWO[0]);
+    seat('15', TWO[1]);
     m('screen', -1.3, HALL.stageZ + 0.55, PI, HALL.stageY);
     /* Linnea parked very neatly, walked in, and went away again. Her year is empty */
     seat('1984', aud.of(1984).seat);

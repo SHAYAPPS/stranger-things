@@ -7,7 +7,7 @@ import * as N from '../../kit/int';
 import type { World } from '../../core/world';
 import { clamp, damp, fbm, lerp, noise2, PI, rng, smooth, TAU, V } from '../../core/util';
 import { boardTex, nameTex, platesTex, signAt, signsTex } from './art';
-import { FENCE_Z, GAP, ground, HANG, HUT, IN, OUT, polar, post, POSTS, ROAD_Z, rowEnd, ROWS, SCREEN, WALL_Z } from './plan';
+import { FENCE_Z, GAP, ground, HANG, IN, OUT, polar, post, POSTS, ROAD_Z, rowEnd, ROWS, SCREEN, WALL_Z } from './plan';
 export const paintM = () => mat(null, { rough: 0.7, key: 'dipaint' }),
   steel = () => mat(null, { rough: 0.5, metal: 0.6, key: 'disteel' }),
   timber = () => mat('plank', { rough: 0.95, bump: 0.6 }),
@@ -792,4 +792,3 @@ export function wallysSeat(w: World) {
   b.pop();
   w.mark('wally.seat', x + 0.3, z + 0.95, 0).mark('wally.seat.seat', x + 0.34, z + 0.04, 0.06, y + 0.37);
 }
-void HUT;
