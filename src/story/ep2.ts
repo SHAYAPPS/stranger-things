@@ -576,6 +576,7 @@ export const EP2: Episode = {
               [1010, 'A preacher in Sault Ste. Marie'],
               [1180, 'Rain, probably'],
             ],
+            onOther: (t) => ui.hint([['', t]], 3),
           }),
         );
         await s.cut(async () => {

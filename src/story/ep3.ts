@@ -470,7 +470,7 @@ export const EP3: Episode = {
                 },
               ],
             ],
-            rate: 1,
+            rate: 0.05,
           }),
         );
         s.bg(

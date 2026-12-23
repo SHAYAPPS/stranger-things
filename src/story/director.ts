@@ -65,6 +65,8 @@ export class Dir {
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
+    E.player.canRun = E.player.canCrouch = true;
+    E.player.canLight = false;
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -881,7 +883,7 @@ export class Dir {
       }
     } else if (best) {
       const p = best.obj ? best.obj.getWorldPosition(V()) : best.p;
-      ui.prompt(p, best.label);
+      ui.prompt(p, best.label, 'use', best.hold ? clamp(this.hold / best.hold) : undefined);
       if (best.hold) {
         if (i.down.has('use')) {
           this.hold += dt;
