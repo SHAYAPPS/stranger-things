@@ -73,7 +73,7 @@ export const menu: Painter = (g, w, h) =>
       ['HOT DOG', '.75'],
       ['THE GOOD HOT DOG', '1.10'],
       ['PASTY', '1.25'],
-      ['PASTY, TODAYS', '1.50'],
+      ["PASTY, TODAY'S", '1.50'],
       ['FRIES', '.60'],
       ['POP C0RN', '.40'],
       ['L0ON POP', '.45'],

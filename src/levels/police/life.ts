@@ -201,7 +201,8 @@ export function policeLife(s: Dir) {
         ],
         june: [['june', 'This is the police. Turn it *up*.'], G(gil() ? 'June.' : 'June. I know it is you.')],
         dez: [['dez', "Marrow base, radio check. You've got a hum at sixty cycles."], G('That is the coffee machine, Dez.')],
-        wren: [['wren', 'Hello? Is it the box that talks?'], G('...Hello, miss.', { e: 'surprised' })],
+        /* the light had one of these. She knows exactly how it is done */
+        wren: [['wren', 'Over.'], G('That goes at the end, miss.'), ['wren', 'I know. That was all of it.', { e: 'happy' }]],
       };
       if (!bars++) await say(s, first[me] || []);
       else await s.wait(0.5);
