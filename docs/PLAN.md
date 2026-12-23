@@ -48,12 +48,12 @@ You don't pick a hero. **The story hands you whoever is standing in the worst pl
 |---|---|---|---|
 | **June Maki**, 12 | Records the sounds of Marrow on a tape deck for a state contest. Told her brother to go home alone. | **Record / play back** | 1, 2, 3, 4, 5, 7, 8 |
 | **Toby Maki**, 9 | Wears his dad's old hockey sweater to the knees. Never stops talking until he has to. | **Hide, crawl, ring** | 1, 4, 7 |
-| **Wren Calloway**, 11 | Bell-ringer's daughter. Has been eleven since 1951. | **Hum (resonance)** | 1, 2, 4, 5, 6, 8 |
+| **Wren Calloway**, 12 | Bell-ringer's daughter. Has been twelve since 1951. No powers: a trained ear, and a note she can hold until the bell stops. | **Hold a note** | 1, 2, 4, 5, 6, 8 |
 | **Dez Whitlock**, 12 | Moved up from Detroit when his dad took the dam job. Maps everything. Trusts circuits over people. | **Wire / reroute** | 2, 3, 5, 8 |
 | **Vic Sorensen**, 17 | The entire night staff of WMRW 1310 AM. | **Tune / broadcast** | 2, 3, 6, 7, 8 |
-| **Chief Ada Virtanen**, 46 | Was eleven in Old Marrow. Told one lie, once, about her best friend. | **Investigate** | 2, 4, 6, 7, 8 |
+| **Chief Ada Virtanen**, 47 | Was twelve in Old Marrow. Told one lie, once, about her best friend. | **Investigate** | 2, 4, 6, 7, 8 |
 | **Ray Maki**, 39 | Drives the tow truck. Has left the porch light on for two years. | **Drive / winch** | 3, 8 |
-| **Ada, age 11** | The night the valley flooded. | **Remember** | 7 |
+| **Ada, age 12** | The night the valley flooded. | **Remember** | 7 |
 | **Moose** | A very small dog with a very big opinion. | **Track scent** | 6 |
 
 Others: **Dr. Conrad Vale**, 68, the last scientist at the Naval Acoustic Station; **Linnea Maki**, a nurse who
