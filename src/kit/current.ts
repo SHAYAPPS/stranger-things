@@ -136,8 +136,8 @@ export function current(
     fit(g, big ? f.head.toUpperCase() : f.head, w / 2, y + h * s * 0.5, w * 0.9, h * s, F.ov, 800);
     y += h * s;
   }
-  fit(g, f.sub, w / 2, y + h * 0.022, w * 0.9, h * 0.034, F.ov, 600);
-  y += h * 0.05;
+  if (fine) fit(g, f.sub, w / 2, y + h * 0.022, w * 0.9, h * 0.034, F.ov, 600);
+  y += h * (fine ? 0.05 : 0.02);
   /* the photograph on the left, columns nobody reads round it */
   const pw = w * 0.54,
     ph = h * 0.27;
@@ -160,10 +160,10 @@ export function current(
     const x = w * (0.05 + i * 0.46),
       cw = w * 0.44;
     g.fillStyle = INK;
-    fit(g, a, x, y + h * 0.018, cw, h * 0.036, F.ov, 800, 'left');
+    if (fine) fit(g, a, x, y + h * 0.018, cw, h * 0.036, F.ov, 800, 'left');
     if (fine) fit(g, b, x, y + h * 0.05, cw, h * 0.024, F.ov, 600, 'left');
-    lines(x, y + h * (fine ? 0.075 : 0.05), cw * 0.47, h * 0.97);
-    lines(x + cw * 0.53, y + h * (fine ? 0.075 : 0.05), cw * 0.47, h * 0.97);
+    lines(x, y + h * (fine ? 0.075 : 0.01), cw * 0.47, h * 0.97);
+    lines(x + cw * 0.53, y + h * (fine ? 0.075 : 0.01), cw * 0.47, h * 0.97);
   });
   g.restore();
 }
@@ -353,7 +353,7 @@ export function calendar(g: CanvasRenderingContext2D, w: number, h: number, day:
       g.ellipse(x + cw * 0.5, y + ch * 0.5, cw * 0.52, ch * 0.5, -0.1, 0.3, 6.6);
       g.stroke();
       g.fillStyle = '#c0392b';
-      if (ring[n]) fit(g, ring[n], x + cw * 0.5, y + ch * 0.78, cw * 0.9, ch * 0.3, F.mk);
+      if (ring[n]) fit(g, ring[n], x + cw * 0.5, y + ch * 0.8, cw * 1.3, ch * 0.26, F.mk);
       g.restore();
     }
   }
