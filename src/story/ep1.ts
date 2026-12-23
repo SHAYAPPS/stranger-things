@@ -40,11 +40,11 @@ export const EP1: Episode = {
           wren.lookAt(w.obj.ropeP.clone().add(V(0, 1.2, 0)));
           wren.expr('sad');
           await s.wait(0.6);
-          await s.say('wren', "Papa says there's nobody left to ring it for.");
+          await s.say('wren', "Da says there's nobody left to ring it for.");
           await s.say('wren', "But the town can hear it. I think it would notice if we didn't say goodnight.");
         });
         s.play(wren);
-        s.pov('wren', "Eleven. The bell-ringer's daughter. For one more night.");
+        s.pov('wren', "Twelve. The bell-ringer's daughter. For one more night.");
         await s.wait(1.2);
         E.player.cy = 0;
         const rp = w.obj.ropeP.clone();
@@ -426,7 +426,7 @@ export const EP1: Episode = {
             ['dez', "Statistically, it's the dam."],
             ['june', "You've lived here five *months*."],
             ['dez', 'And in five months it has been the dam every single time.'],
-            ['dez', "My mom's made forty lanterns for Friday. Forty. Our kitchen is a fire hazard."],
+            ['dez', "My mom's made forty lanterns for Friday. Forty. One for every house down there. Our kitchen is a fire hazard."],
             ['june', "One for every house they flooded. It's supposed to be so they can find their way back."],
             ['dez', 'Who?'],
             ['june', "I don't know. That's just what you *say*."],
@@ -514,7 +514,7 @@ export const EP1: Episode = {
               f: async () => {
                 chat(s, [
                   ['june', "Toby? If you're hiding, you win. Come *on*."],
-                  ['june', 'His torch is gone. And one of his hockey cards. He said he was going to put it in his spokes.', { e: 'worried' }],
+                  ['june', "His flashlight's gone. And one of his hockey cards. He said he was going to put it in his spokes.", { e: 'worried' }],
                 ]);
               },
             },
@@ -566,7 +566,7 @@ export const EP1: Episode = {
           ray.lookAt(june);
           s.two(june, ray, { side: 1, d: 2, dur: 7 });
           await s.wait(0.4);
-          await R("Not in the yard. Not at the Halvorsens'.", { e: 'worried' });
+          await R('Not in the yard. Not next door.', { e: 'worried' });
           s.close(ray, { ang: 0.35, d: 1.05, dur: 6 });
           await R('How long, June? *Exactly* how long?');
           s.close(june, { ang: -0.4, d: 0.95, dur: 6 });
@@ -666,7 +666,7 @@ export const EP1: Episode = {
         E.player.canLight = true;
         E.player.toggle(true);
         s.pov('toby', 'Nine. Not lost. Taking the scenic way.');
-        ui.hint([['light', 'Torch']], 6);
+        ui.hint([['light', 'Flashlight']], 6);
         s.goal('See whose light it is');
         A.music('wonder', 3);
         const at = (z: number, ls: [string, string, any?][]) =>

@@ -99,7 +99,7 @@ export const EP2: Episode = {
           await s.say('gil', 'Fourteen hours, Chief.', { to: ada });
           await s.say('ada', 'Fourteen hours and ten minutes.', { to: V(0, 0, 12) });
           s.close(gil, { ang: -0.4 });
-          await s.say('gil', "Dive team's coming from Alpena. They said noon.", { to: ada });
+          await s.say('gil', "Dive team's coming from Marquette. They said noon.", { to: ada });
           s.close(ada, { ang: 0.4, dur: 8 });
           await s.say('ada', "Then we've got till noon to find him somewhere *dry*.", { to: gil });
         });
@@ -134,7 +134,7 @@ export const EP2: Episode = {
             },
             {
               at: [tp.x, tp.y, tp.z],
-              label: 'Pick up the torch',
+              label: 'Pick up the flashlight',
               r: 1.8,
               f: async () => {
                 await inspect(
@@ -409,7 +409,7 @@ export const EP2: Episode = {
               });
               wren.face(june);
               s.close(wren, { ang: 0.4, d: 1 });
-              await s.say('wren', 'We used to play this. Only it was my *father* with the torch.', { to: june, whisper: true, e: 'happy' });
+              await s.say('wren', 'We used to play this. Only it was my *father* with the flashlight.', { to: june, whisper: true, e: 'happy' });
               june.face(wren);
               june.lookAt(wren);
               s.close(june, { ang: -0.35, d: 1, dur: 4 });
@@ -449,7 +449,7 @@ export const EP2: Episode = {
               1.2,
             );
           await s.go('Cross the garden', 'yardA', 2.4);
-          await s.go('Get past the sailor with the torch', 'yardB', 2.6);
+          await s.go('Get past the sailor with the flashlight', 'yardB', 2.6);
           await s.go('Through the gate', 'gateW', 1.4);
           w.obj.gateW?.open?.();
           await s.go('Down the alley', [-61.5, 7], 2.2);
@@ -511,14 +511,14 @@ export const EP2: Episode = {
         await s.cut(async () => {
           s.shot({ from: [1.2, 2.5, 13], to: [0.7, 2.2, 10.6], look: [-2.6, 1.6, 3.2], fov: 38, dur: 6, dof: 0.2 });
           await s.fadeIn(1.4);
-          await Vq("This is Dead Air, on WMRW thirteen-ten. It's eleven fifty-eight. If you're awake, that makes two of us.", {
+          await Vq("This is Dead Air, on WMRW thirteen-ten. It's two minutes to midnight. If you're awake, that makes two of us.", {
             radio: true,
             name: 'Vic, on the radio',
           });
           s.two(vic, june, { side: 1, dur: 9 });
           await Vq('No.', { to: june, g: 'shake' });
           await s.say('june', "You don't know what I was going to say.", { to: vic });
-          await Vq("You've got the whole Navy driving round town and a girl in a wet coat. I can *guess*.");
+          await Vq("You've got the whole Navy driving around town and a girl in a wet coat. I can *guess*.");
           s.close(wren, { ang: 0.35, d: 0.95, dur: 6 });
           await s.say('wren', "You're the lady in the wireless.", { to: vic, e: 'happy' });
           s.close(vic, { ang: -0.35, dur: 7 });
@@ -554,7 +554,7 @@ export const EP2: Episode = {
           s.shot({ from: [1.5, 1.5, 4.1], to: [1.2, 1.42, 4.15], look: [0.05, 1.16, 3.0], fov: 38, dur: 14 });
           w.obj.vuL = 0.7;
           await Vq(
-            "Forty-one degrees at the harbour, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
+            "Forty-one degrees at the harbor, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
           );
           await Vq("And if anybody's seen Toby Maki, he's nine, he's got a hockey sweater that's too big for him, and he'll talk your ear off.", {
             e: 'sad',
@@ -580,6 +580,7 @@ export const EP2: Episode = {
               [1010, 'A preacher in Sault Ste. Marie'],
               [1180, 'Rain, probably'],
             ],
+            onOther: (t) => ui.hint([['', t]], 3),
           }),
         );
         await s.cut(async () => {
@@ -607,7 +608,7 @@ export const EP2: Episode = {
         dez.put(3.2, 0, 1.9, -0.6);
         s.goal('Look out of the window');
         for (const a of [june, wren, dez]) a.lookAt(V(1, 1.6, 16));
-        await s.use('window', 'Look at the car park', { r: 1.5, h: 1.4, g: '' });
+        await s.use('window', 'Look at the parking lot', { r: 1.5, h: 1.4, g: '' });
         await s.cut(async () => {
           s.shot({ from: [0.5, 1.62, 4.74], to: [0.6, 1.62, 4.95], look: [1.2, 1.7, 18], fov: 46, dur: 6, dof: 0 });
           await s.wait(1.2);

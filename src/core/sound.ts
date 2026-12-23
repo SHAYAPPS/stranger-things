@@ -125,7 +125,7 @@ export class Sound extends Syn {
     const runs = Promise.race([c.resume().then(() => true), new Promise<boolean>((r) => setTimeout(() => r(c.state === 'running'), 900))]).catch(
       () => false,
     );
-    if (first) snap(c, settings.sfx * ((settings as any).loud ?? 1));
+    if (first) snap(c, 0.75 * settings.sfx * ((settings as any).loud ?? 1));
     /* everything else can wait until the switch has been heard */
     await runs;
     const gone = () => (performance.now() - from) / 1000;
