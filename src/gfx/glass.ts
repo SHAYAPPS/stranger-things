@@ -81,7 +81,7 @@ export function roomGlass(o: { shop?: boolean; i?: number; c?: any; curtain?: an
   const m = dimmable(
     {
       vertexColors: true,
-      uniforms: { uL: { value: new THREE.Color(o.c ?? '#ffcf8c') }, uCu: { value: new THREE.Color(o.curtain ?? '#b0793a') } } as any,
+      uniforms: { uL: { value: new THREE.Color(o.c ?? '#ffcf8c') }, uCu: { value: new THREE.Color(o.curtain ?? '#a88a62') } } as any,
       defines: { ...(o.shop ? { SHOP: 1 } : {}), ...(o.curtain ? { CURTAIN: 1 } : {}) },
       vertexShader: VERT,
       fragmentShader: `varying vec2 vU;varying vec3 vWP,vC;uniform vec3 uC,uL,uCu;uniform samplerCube tSky;uniform float uExpo;${FOG_PARS}${NOISE}${ROOM}${FRAME}

@@ -125,4 +125,4 @@ It drops multisampling, corner shading, the roaming shadow, sun rays, the mirror
 - A copy of one of our materials (`m.clone()`) keeps the fog and everything else. A new `MeshStandardMaterial` has none of it.
 - `mat(..., { key })`: the key alone decides. Two calls with one key and different options give you the first.
 - The people's shaders replace pieces of ours by their exact text: `#define RIM`, `#define FUZZ` and the `#include <...>` lines must stay as they are.
-- Do not judge light at full brightness of your screen only. `settings.bright` runs from 0.8 to 1.4.
+- Do not judge light at full brightness of your screen only. `settings.bright` runs from 0.7 to 1.5.
