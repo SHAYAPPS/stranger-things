@@ -310,7 +310,7 @@ export const STYLES: Record<string, Style> = {
       if (P.str) gl(T(n.t), n.m + 12, 0.4);
     }
   },
-  // ---- the pep band: eleven of them, two of whom practise
+  // ---- the pep band: nine of them, two of whom practise
   *march(b) {
     const { P, spb } = b,
       T = (x: number) => b.T(x),
