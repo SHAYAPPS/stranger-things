@@ -11,7 +11,7 @@ const src =
           .map((f) => readFileSync(`src/${d}/${f}`, 'utf8')),
       )
       .join('\n') + readFileSync('src/main.ts', 'utf8'),
-  au = readFileSync('src/core/audio.ts', 'utf8');
+  au = ['sound', 'score'].map((f) => readFileSync(`src/core/${f}.ts`, 'utf8')).join('\n');
 /** the loudness each sound is really played at in the game: the middle one of all its uses */
 const vol = (re) => {
   const m = {};
@@ -20,8 +20,8 @@ const vol = (re) => {
 };
 const sfx = vol(/(?:A|this)\.sfx\('(\w+)'(, \{[^}]*\})?/g),
   loops = { ...vol(/(?:A|s|this)\.loop\('(\w+)'(, \{[^}]*\})?/g), engine: 0.21, freewheel: 0.75 },
-  beds = [...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- score')).matchAll(/case '(\w+)':/g)].map((x) => x[1]))],
-  cues = [...au.slice(au.indexOf('private CUES')).matchAll(/^    (\w+): \{ b:/gm)].map((x) => x[1]),
+  beds = [...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- murmured voices')).matchAll(/case '(\w+)':/g)].map((x) => x[1]))],
+  cues = [...au.slice(au.indexOf('  protected CUES'), au.indexOf('  override music(')).matchAll(/^    (\w+): \{/gm)].map((x) => x[1]),
   floors = [...au.slice(au.indexOf('  step(surface'), au.indexOf('// ---- loops')).matchAll(/case '(\w+)'/g)].map((x) => x[1]).concat('concrete');
 const errs = [],
   PAGES = +(process.env.PAR || 4);
