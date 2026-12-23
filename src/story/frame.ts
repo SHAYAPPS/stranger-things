@@ -341,7 +341,7 @@ export const FRAME: Record<number, Frame> = {
   },
   6: {
     titles: 'a-small-room',
-    ask: [{ q: 'Who got the microphone?', if: () => flag('mic') }, { q: 'What was the first thing you did as a dog?' }],
+    ask: [{ q: 'What was the first thing you did as a dog?' }],
     said: [
       { at: 'live-for-once', who: 'posy', text: 'Not *that* one. The one that says my name.' },
       { at: 'quarter-moon', who: 'june', text: 'It hates a clean note. This place is *eight* of them.' },
