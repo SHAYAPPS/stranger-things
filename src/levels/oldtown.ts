@@ -792,7 +792,7 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
   if (deep) w.obj.schoolD.snap(1.4);
   // blackboard
   {
-    const rules = v === 'deep';
+    const rules = deep;
     b.push()
       .t(18.38, y + 1.75, -2)
       .ry(-PI / 2);
@@ -807,7 +807,7 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
         ['1  It counts us.', '2  Warm lights lie.', '3  It hates bells.', '4  Don’t sit down.'].forEach((l, i) => g.fillText(l, 60, 78 + i * 72));
         g.lineWidth = 3;
         g.strokeStyle = '#c8ccb8';
-        for (let i = 0; i < 35; i++) {
+        for (let i = 0; i < (v === 'hour' ? 36 : 35); i++) {
           const x = 610 + (i % 12) * 30,
             yy = 60 + Math.floor(i / 12) * 92;
           if (i % 5 === 4) {
@@ -823,7 +823,11 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
           }
         }
         g.font = '30px "Permanent Marker"';
-        g.fillText('W.C.', 930, 318);
+        g.fillText('Wren C.', 880, 318);
+        if (v === 'hour') {
+          g.font = '22px "Permanent Marker"';
+          g.fillText('T.M. was here. Doesn’t count.', 610, 322);
+        }
       } else {
         g.fillText('Goodbye, school.', 80, 110);
         g.fillText('Goodbye, bell.', 80, 200);
