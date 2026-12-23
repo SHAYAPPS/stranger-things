@@ -122,7 +122,7 @@ Gives back `{ tries, outs, sticks, steady, moths, flicked, secs }`. `steady` 0 t
 ## `Slides` (`slides.ts`, the slides in `courtesy.ts`, the audience in `house.ts`)
 
 _A box of glass slides, thirty-five years dirty. You breathe on one, a word appears that somebody wrote with a finger, you wipe it with your sleeve.
-It goes in upside down and backwards. It says LADIES, KINDLY REMOVE YOUR HATS, and in the dark a hundred hats come off._
+It goes in upside down and backwards. It says PLEASE REMOVE YOUR HATS, and in the dark a hundred hats come off._
 
 ```ts
 await s.mini(new Slides({ need: 'hats', start: 'quiet', onShow: (id, right, picture) => screen(picture) }));
@@ -154,7 +154,7 @@ w.obj.machine.slide(picture)` and `onDoes: (what) => void w.obj.aud.obey(what)`.
 
 ## `Labels` (`labels.ts`, the things in `things.ts`)
 
-_A glass case. Under a butter churn it says WASHING MACHINE, "Held one shirt". Slide the glass open and carry the card to the washing machine: it
+_A glass case. Under a butter churn it says WASHING MACHINE, "Six shirts at a time." Slide the glass open and carry the card to the washing machine: it
 shakes off the dust, turns once, and shows its true colors. A thing that is called by its name says thank you._
 
 ```ts
