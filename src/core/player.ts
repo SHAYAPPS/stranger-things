@@ -9,7 +9,8 @@ const v = new THREE.Vector3(),
   d = new THREE.Vector3(),
   piv = new THREE.Vector3(),
   try_ = new THREE.Vector3(),
-  whisk = new THREE.Vector3();
+  whisk = new THREE.Vector3(),
+  still_ = new THREE.PerspectiveCamera();
 /** ground that swallows a bicycle's speed */
 const SOFT = /grass|leaves|gravel|sand|silt|mud/;
 /** Whoever the story says you are right now. */
@@ -74,6 +75,12 @@ export class Player {
   /** metres walked and radians looked round by hand, ever. What a lesson waits for */
   walked = 0;
   turned = 0;
+  /** somebody sits and looks: the camera stands here, breathes a little, and only turns its head */
+  rest: { p: THREE.Vector3; look: THREE.Vector3; fov?: number } | null = null;
+  private restK = 0;
+  private restWas: { p: THREE.Vector3; look: THREE.Vector3; fov?: number } | null = null;
+  private restY = 0;
+  private restP = 0;
   /** a turn that has been made and is not seen yet: the body follows the yaw */
   private lag = 0;
   /** pushing and getting nowhere, and how far the shoulder is turned because of that */
@@ -87,6 +94,8 @@ export class Player {
   private wasCut = false;
   private pic: { p: THREE.Vector3; q: THREE.Quaternion; f: number } | null = null;
   private near = 1;
+  /** how much the view is following the walker right now */
+  private swing = 0;
   /** 1 = the level's own camera distance; eases towards a zone's */
   private zd = 1;
   private snd: { k: string; l: Loop; at: number } | null = null;
@@ -120,6 +129,8 @@ export class Player {
     this.pathLock = null;
     this.lag = this.push = this.slim = 0;
     this.py = NaN;
+    this.rest = this.restWas = null;
+    this.restK = this.swing = 0;
     return this;
   }
   /** turn by so much at once, without the body jumping round */
@@ -585,8 +596,12 @@ export class Player {
           : this.mode === 'bike'
             ? 1.2
             : a!.look.h * (this.hidden ? 0.55 : lerp(0.9, 0.62, a!.an.crouch));
-    /* whoever has no hand free for looking round gets it done for them */
-    if (ft && i.lookIdle > 1.4 && (!i.locked || i.dev === 'pad') && a!.speed > 0.8 && i.mx * i.mx < 0.7) this.cy = dampA(this.cy, this.yaw, 1.1, dt);
+    /* whoever has no hand free for looking round gets it done for them: walk on, leave the mouse alone, and the view swings round behind you. Not when you
+       step aside or walk backwards, or it would never stop turning */
+    const steer =
+      ft && settings.follow && i.lookIdle > 1.4 && !this.aiming && !this.camLock && a!.speed > 0.8 && i.my > 0.3 ? smooth(1.4, 2.4, i.lookIdle) : 0;
+    this.swing = damp(this.swing, steer, 4, dt);
+    if (this.swing > 0.01) this.cy = dampA(this.cy, this.yaw, 1.1 * this.swing, dt);
     if (this.mode === 'dog' && i.lookIdle > 1.2 && this.dog!.speed > 0.5) this.cy = dampA(this.cy, this.yaw, 1.3, dt);
     if (this.camLock) {
       const y = Math.atan2(this.camLock.x - p.x, this.camLock.z - p.z);
@@ -655,6 +670,7 @@ export class Player {
       E.fovAdd;
     const o = this.back(c, piv);
     c.fov = damp(o ? o.f : c.fov, tf * asp, 5, dt);
+    this.quiet(c, dt);
     if (o) {
       o.k = Math.min(1, o.k + dt / 0.9);
       const k = smooth(0, 1, o.k);
@@ -664,6 +680,33 @@ export class Player {
       if (o.k >= 1) this.cutPic = null;
     }
     E.post.p.focus = 6;
+  }
+  /** the wide picture of somebody who has sat down. It comes slowly and goes slowly, and looking round turns the head, not the world */
+  private quiet(c: THREE.PerspectiveCamera, dt: number) {
+    const i = E.input;
+    if (this.rest) {
+      if (!this.restWas) this.restY = this.restP = 0;
+      this.restWas = this.rest;
+    }
+    this.restK = clamp(this.restK + (this.rest ? dt / 1.8 : -dt / 1.1));
+    const r = this.restWas;
+    if (!r) return;
+    if (!this.restK) return void (this.restWas = null);
+    this.restY = damp(clamp(this.restY - i.lx, -0.6, 0.6), 0, i.lookIdle > 3 ? 0.4 : 0, dt);
+    this.restP = damp(clamp(this.restP + i.ly * 0.7, -0.25, 0.3), 0, i.lookIdle > 3 ? 0.4 : 0, dt);
+    const k = smooth(0, 1, this.restK),
+      t = E.t * settings.sway,
+      w = still_;
+    w.position.copy(r.p);
+    w.position.x += 0.02 * Math.sin(t * 0.31);
+    w.position.y += 0.014 * Math.sin(t * 0.47 + 1);
+    w.lookAt(r.look);
+    w.rotateOnWorldAxis(c.up, this.restY);
+    w.rotateX(-this.restP);
+    c.position.lerp(w.position, k);
+    c.quaternion.slerp(w.quaternion, k);
+    c.fov = lerp(c.fov, (r.fov ?? 48) * (c.aspect < 1 ? 1.3 : 1), k);
+    if (this.a) this.a.root.visible = true;
   }
   /** a cut hands over: when its last picture is close by, the camera glides from there to its own place instead of jumping. `c` still holds that picture */
   private back(c: THREE.PerspectiveCamera, head: THREE.Vector3) {

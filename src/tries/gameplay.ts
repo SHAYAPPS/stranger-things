@@ -1,13 +1,21 @@
-// The sandbox for how the game feels in the hands: ?try=yard, ?try=bike, ?try=race. tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
+// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, stones, errands, lost.
+// tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { World } from '../core/world';
 import { E } from '../core/engine';
 import { Bike } from '../actors/actor';
 import { town } from '../levels/town';
+import { shore } from '../levels/shore';
 import { park, pillion, plank, raceLamps, Road } from '../play/bike';
+import { bank, bench, bottle, can, carry, doorbell, pane, pet, stones, swing, take, target } from '../play/verbs';
+import { channel } from '../play/walkie';
+import { afternoon } from '../story/kit';
+import { progress } from '../story/director';
+import { Dog } from '../actors/creatures';
+import { Wires } from '../story/mini';
 import { mat } from '../gfx/materials';
-import { bench, streetLamp } from '../kit/ext';
+import { bench as benchAt, streetLamp } from '../kit/ext';
 import { V, PI } from '../core/util';
 const q = new URLSearchParams(location.search);
 /** a bare yard, 120 m long: a wall with one gap in it, five steps, a doorway, a lamppost, and nothing that moves */
@@ -44,7 +52,7 @@ function yard() {
   b.use(mat('plank'), '#a07848');
   b.box(10.72, 0, -4, 1, 1, 1, { solid: true });
   b.box(12.24, 0, -4, 1, 1, 1, { solid: true });
-  bench(b, -6, 0, -10, 0);
+  benchAt(b, -6, 0, -10, 0);
   streetLamp(w, 3, 14, PI);
   w.mark('start', 0, -6, 0);
   w.mark('far', 0, 100, PI);
@@ -144,4 +152,115 @@ async function tryRace(s: Dir) {
     await s.note(r.won ? `${r.by} seconds ahead` : `${-r.by} seconds too late`, r.falls ? 'Off the bike: ' + r.falls : 'Never off the bike', 2.5);
   }
 }
-export const tries: Record<string, (s: Dir) => Promise<void>> = { yard: tryYard, bike: tryBike, race: tryRace };
+/** small things to do, all in one yard. &who= tells you who you are */
+async function tryVerbs(s: Dir) {
+  const w = await s.level(yard),
+    a = s.actor(q.get('who') || 'june', [0, -6], 0),
+    moose = new Dog(),
+    log: any[] = [];
+  (window as any).__verbs = { s, log, V };
+  w.scene.add(moose.root);
+  moose.w = w;
+  moose.pos.set(-2.6, 0, -8);
+  moose.yaw = 0.8;
+  moose.sit = 1;
+  w.ups.push((dt) => moose.update(dt));
+  s.play(a);
+  can(s, [0.3, -3.6]);
+  can(s, [2.2, -1]);
+  bottle(s, [-1.7, -5]);
+  bottle(s, [-3.4, -4.2], { lie: true });
+  bank(s, [-6.4, 5.6]);
+  bench(s, [-6, 0, -10], {
+    yaw: 0,
+    look: [3, 3.5, 14],
+    guest: { id: 'vic', from: [-12, -4], lines: [['vic', 'I always sit here when there is nothing to sit here for.']] },
+  });
+  swing(s, [5, -9], 0);
+  pet(s, moose);
+  doorbell(s, [3, 5.8], { who: 'beryl' });
+  target(s, [9.4, 1.6, 6], 0.6, () => log.push('hit'));
+  pane(s, [6, 1.7, 5.9], { flag: 'pane-try' });
+  stones(s, [1.6, -7], { n: 6 });
+  s.goal('Do something useless');
+  await s.fadeIn(0.2);
+  if (q.has('pie')) {
+    await take(s, 'pie', [2, 0, -4.4], 'Take the pie', { goal: 'Take the pie' });
+    const r = await carry(s, 'pie', { to: [-14, 1.0, -3], label: 'Put it down', goal: 'Take it up the steps', care: true, put: [-14, 0.9, -2.2], minds: [['june', 'Careful. *Careful*.'], ['june', 'The crust has moved.']] }); // prettier-ignore
+    log.push(r.slips);
+    s.goal('Do something useless');
+  }
+  await s.until(() => false);
+}
+/** the lake on Monday afternoon, and flat stones. &who= */
+async function tryStones(s: Dir) {
+  await s.level(() => shore('gold'));
+  const a = s.actor(q.get('who') || 'toby', [9, 0.6], 0);
+  (window as any).__verbs = { s };
+  s.play(a);
+  stones(s, [9.6, 1.2], { n: 12 });
+  E.player.cp = 0.2;
+  await s.fadeIn(0.2);
+  await s.until(() => false);
+}
+/** a free afternoon with three errands. Load the page again in the middle: what is done stays done, and you stand where you stood. &new starts over */
+async function tryErrands(s: Dir) {
+  s.id = 'try-errands';
+  s.from = !q.has('new') && progress.did?.at === s.id ? progress.mark : '';
+  const w = await s.level(yard),
+    a = s.actor('june', 'start');
+  (window as any).__err = { s, home: false };
+  s.play(a);
+  w.obj.done = [];
+  await s.errand('in', () =>
+    s.cut(async () => {
+      s.shot({ from: [3, 1.6, -2], to: [2.4, 1.6, -2.4], look: [0, 1.2, -6], fov: 40, dur: 3 });
+      await s.fadeIn(0.4);
+      await s.say('june', 'Three things. Then home.');
+    }),
+  );
+  const did = (k: string) => () => w.obj.done.push(k);
+  await afternoon(s, {
+    goal: 'Get the bulb',
+    list: {
+      bulb: { name: 'A bulb, sixty watts', at: [-4, 2], label: 'Take a bulb', need: true, f: () => s.wait(0.6), after: did('bulb') },
+      pie: { name: 'Something to eat', at: [6, 0], label: 'Take a pie', f: () => s.wait(0.6), after: did('pie') },
+      coin: { name: 'A quarter for Toby', at: [-10, -8], label: 'Look under the seat', f: () => s.wait(0.6), after: did('coin') },
+    },
+    leave: { at: [0, 60], label: 'Go home', goal: 'Go home', ask: 'Is that everything?', not: ['june', 'Not without the bulb.'] },
+    hints: ['me', 'Dad said sixty watts.', 'It is the box by the wall.'],
+  });
+  (window as any).__err.home = true;
+  await s.note('Home', w.obj.done.join(', '), 1);
+}
+/** nobody knows the way: how long until somebody says something. &gone=1: the way is long and has two corners */
+async function tryLost(s: Dir) {
+  await s.level(yard);
+  const a = s.actor(q.get('who') || 'june', 'start');
+  s.play(a);
+  (window as any).__lost = { s, heard: [] };
+  await s.fadeIn(0.2);
+  if (q.has('panel')) return void (await s.mini(new Wires({} as any)));
+  if (q.has('radio'))
+    channel(s, {
+      who: 'dez',
+      hints: ['Other side of the wall, probably.', 'It is the bell, behind the wall.', 'Through the door on the right, then left.'],
+      banter: [[['dez', 'Still here.']]],
+      dead: q.get('radio') === 'dead',
+    });
+  await s.use([-4, 1, 9], 'Ring the bell', {
+    goal: 'Find the bell',
+    ...(q.has('me') ? { hints: ['me', 'I heard it. Behind the wall.', 'There is a door in that wall.'] as any } : {}),
+  });
+  s.goal('There it is');
+  await s.wait(2);
+}
+export const tries: Record<string, (s: Dir) => Promise<void>> = {
+  yard: tryYard,
+  bike: tryBike,
+  race: tryRace,
+  verbs: tryVerbs,
+  stones: tryStones,
+  errands: tryErrands,
+  lost: tryLost,
+};

@@ -58,6 +58,8 @@ export const settings = store.get('settings', {
   press: false,
   /** small knocks in the hand, on phones and pads */
   buzz: true,
+  /** on foot the view swings round behind whoever walks on without touching the mouse */
+  follow: true,
   /** what stands behind words on the glass: a dark plate you can see through, a solid one, or nothing */
   plate: 'soft' as 'soft' | 'solid' | 'none',
   /** how long spoken words stay, times the usual */

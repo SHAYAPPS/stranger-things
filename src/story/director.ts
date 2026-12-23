@@ -43,7 +43,7 @@ export interface Episode {
   next?: { who: string; text: string }[];
 }
 /** a conversation that goes on while the player moves (see `chat` in kit.ts) */
-export interface Talk {
+export interface Talk extends PromiseLike<void> {
   /** seconds until everything in it has been said */
   left: () => number;
   /** say no more after this line */
@@ -54,6 +54,28 @@ export const lineTime = (text: string, o: { dur?: number; pace?: number } = {}) 
   o.dur ?? clamp((0.95 + text.length * 0.056) / (o.pace || 1), 1.5, 7.2) * settings.stay;
 type P3 = THREE.Vector3 | number[] | string;
 type ShotO = Parameters<typeof E.move>[0];
+/** what a shot is about: a thing, or somebody (then it is their face) */
+export type See = THREE.Object3D | Actor;
+/** the room it takes up */
+export function boxOf(see: See) {
+  if (see instanceof Actor) {
+    const p = see.headPos(V());
+    return new THREE.Box3(V(p.x - 0.12, p.y - 0.16, p.z - 0.12), V(p.x + 0.12, p.y + 0.16, p.z + 0.12));
+  }
+  see.updateWorldMatrix(true, true);
+  return new THREE.Box3().setFromObject(see);
+}
+/** what somebody has done in a scene that they have not finished (see `errand`) */
+export interface Did {
+  /** the scene */
+  at: string;
+  /** the errands */
+  l: string[];
+  /** who they were, where they stood, in which level */
+  who: string;
+  p: number[];
+  lv: string;
+}
 /** One running scene. Every wait goes through here so a scene can be cancelled, failed, skipped or fast-forwarded. */
 const SKIN = new THREE.Color();
 export class Dir {
@@ -279,6 +301,13 @@ export class Dir {
     if (on !== E.player.light) E.player.toggle(on);
   }
   play(a: Actor) {
+    /* somebody has come back to an afternoon they had left: they stand where they stood */
+    void this.deeds;
+    const b = this.back;
+    if (b && a.id === b.who && this.w.name + this.levels === b.lv) {
+      this.back = null;
+      a.put(b.p[0], this.w.phys.ground(b.p[0], b.p[2], b.p[1] + 0.4), b.p[2], b.p[3]);
+    }
     E.player.is(a);
     E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
     return a;
@@ -341,8 +370,7 @@ export class Dir {
           /* something smaller is being said: let them finish the sentence they are in, but not for longer than three seconds */
           if (L !== low) {
             low = L;
-            const at = [...L.text.matchAll(/[.!?…]\s/g)].map((m) => (L.lim * (m.index + 1)) / L.text.length).find((q) => q > L.t + 0.2);
-            end = L.lim - L.t < 2.5 ? L.lim : Math.min(at ?? L.lim, L.t + 3);
+            end = this.breath(L);
           }
           if (L.t >= end) L.done();
         } else if (!this.waits(pri)) res(true);
@@ -461,20 +489,36 @@ export class Dir {
     const t0 = this.t;
     await this.until(() => this.t - t0 > max || (!this.chats.size && !ui.speaking));
   }
+  /** where the sentence that is being said right now is over: not in the middle of a word, and `max` seconds from now at the latest */
+  private breath(L = this.line, max = 3) {
+    if (!L) return 0;
+    const at = [...L.text.matchAll(/[.!?…]\s/g)].map((m) => (L.lim * (m.index + 1)) / L.text.length).find((q) => q > L.t + 0.2);
+    return L.lim - L.t < max - 0.5 ? L.lim : Math.min(at ?? L.lim, L.t + max);
+  }
   bark(id: string, text: string, o: any = {}) {
     this.bg(this.say(id, text, o));
   }
   // ---- cutscenes
-  /** the game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set */
-  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean } = {}) {
-    if (!o.now && !this.cine && !this.stealth && !this.fast && ui.speaking) {
-      const t0 = this.t;
-      await this.until(() => !ui.speaking || this.t - t0 > 2.5);
+  /** how many cuts there have been. A line that a cut broke off is not said again */
+  cuts = 0;
+  /**
+   * The game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set,
+   * and then every conversation is over: nobody goes on with something from before the cut. If the rest of it matters, write `await s.talkDone()` before the cut.
+   * `keep`: only a short look at something, the talk goes on afterwards (`inspect` does that)
+   */
+  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean; keep?: boolean } = {}) {
+    const first = !this.cine;
+    if (first && !o.keep) for (const c of this.chats) c.stop();
+    if (first && !o.now && !this.stealth && !this.fast && this.line) {
+      const L = this.line,
+        end = this.breath(L, 4);
+      await this.until(() => this.line !== L || L.t >= end);
     }
+    if (first) this.cuts++;
     this.cine++;
     E.cine = true;
-    /* the street falls silent when the story begins to speak */
-    if (this.line?.pri < 2) this.line.done();
+    /* the street falls silent when the story begins to speak, and so does whoever was in the middle of something. Only a shout may run on into it */
+    if (first && this.line && (this.line.pri < 2 || !(o.now || this.stealth))) this.line.done();
     if (o.bars !== false) ui.bars(true);
     ui.quiet(true);
     ui.goal('');
@@ -523,11 +567,25 @@ export class Dir {
       }
     }
   }
-  shot(o: Partial<ShotO> & { from: any; look: any; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> {
+  /**
+   * `see`: what the words are about while this shot is on. It is what the camera looks at (unless `look` says otherwise), and without a `fov` of its own
+   * the picture is made so narrow that the thing fills a good third of the height. With CAMS=1 the playthrough lists every shot that shows too little of it
+   */
+  shot(o: Partial<ShotO> & { from: any; look?: any; see?: See; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> {
     if (this.skipping) return this.wait(0);
     E.pool.face.i = 0;
     const q: any = { ...o };
     for (const k of ['from', 'to', 'look', 'lookTo']) if (q[k] && typeof q[k] === 'string') q[k] = this.w.at(q[k]);
+    if (o.see) {
+      const b = boxOf(o.see),
+        c = b.getCenter(V()),
+        z = b.getSize(V()),
+        f = q.to || q.from,
+        d = Array.isArray(f) ? V(f[0], f[1], f[2]).distanceTo(c) : f.distanceTo(c);
+      q.look ??= c;
+      q.fov ??= clamp((Math.atan(Math.max(z.y, Math.max(z.x, z.z) * 0.55) / 0.42 / 2 / d) * 360) / PI, 12, 50);
+      if ((globalThis as any).__cams) this.proof(o.see, q);
+    }
     if (o.glow) {
       const v = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x) as THREE.Vector3;
       this.lit(v(q.look), v(q.from), o.glow, 0.55);
@@ -535,6 +593,61 @@ export class Dir {
     return this.p((res) => {
       this.bg(E.move(q).then(() => res()));
     });
+  }
+  /** for the tests: how much of the height of the picture shows what this shot is about, at its beginning and at its end */
+  private proof(see: See, q: any) {
+    const at = this.t,
+      vec = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x.clone()) as THREE.Vector3,
+      off = this.hook(() => {
+        off();
+        const root = see instanceof Actor ? see.root : see,
+          c = new THREE.PerspectiveCamera(q.fov ?? 38, 16 / 9, 0.05, 200),
+          ray = new THREE.Raycaster(),
+          mine = (o: THREE.Object3D | null) => {
+            for (; o; o = o.parent) if (o === root) return true;
+            return false;
+          },
+          share = (from: THREE.Vector3, look: THREE.Vector3, fov: number) => {
+            c.fov = fov;
+            c.updateProjectionMatrix();
+            c.position.copy(from);
+            c.lookAt(look);
+            c.updateMatrixWorld();
+            const b = boxOf(see),
+              p = V(),
+              side = V(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize(),
+              z = b.getSize(V()),
+              m = b.getCenter(V());
+            let lo = 9,
+              hi = -9;
+            for (let y = 0; y <= 6; y++)
+              for (const x of [-0.3, 0, 0.3]) {
+                p.copy(m)
+                  .addScaledVector(side, x * Math.max(z.x, z.z))
+                  .setY(lerp(b.min.y, b.max.y, y / 6));
+                const d = p.distanceTo(from),
+                  n = p.clone().project(c);
+                if (n.z > 1 || Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
+                ray.set(from, p.clone().sub(from).normalize());
+                ray.camera = c;
+                ray.far = d;
+                const h = ray.intersectObject(this.w.scene, true).find((k) => {
+                  const o = k.object as any;
+                  return o.visible && (o.isMesh || o.isSkinnedMesh) && !o.material?.transparent && !mine(o);
+                });
+                if (h && h.distance < d - 0.12) continue;
+                lo = Math.min(lo, n.y);
+                hi = Math.max(hi, n.y);
+              }
+            return hi > lo ? (hi - lo) / 2 : 0;
+          },
+          a = share(vec(q.from), vec(q.look), q.fov ?? 38),
+          z = share(vec(q.to || q.from), vec(q.lookTo || q.look), q.fovTo ?? q.fov ?? 38);
+        if (Math.max(a, z) < 0.25)
+          (globalThis as any).__cams.push(
+            `${this.label} t=${at.toFixed(1)} shows ${see instanceof Actor ? see.id : see.name || 'the thing'} over ${Math.round(Math.max(a, z) * 100)} % of the height: it should be 25`,
+          );
+      });
   }
   private clampCam(at: THREE.Vector3, c: THREE.Vector3) {
     const d = c.clone().sub(at),
@@ -775,10 +888,67 @@ export class Dir {
     ui.eptOff();
     await this.wait(0.8);
   }
+  // ---- keeping the place inside a scene
+  /** when the last `mark` was reached, by the engine's clock */
+  markT = 0;
+  /** where to begin when this scene is started again: the last `mark` that was reached in it, or '' */
+  from = '';
+  private book: Did | null = null;
+  private back: Did | null = null;
+  /** what has been done here on an earlier evening. Only somebody who goes on where they stopped (`from`) has done anything */
+  private get deeds() {
+    if (!this.book) {
+      const d = progress.did,
+        old = this.from && d?.at === this.id;
+      if (old && d.who) this.back = d;
+      this.book = old ? { ...d, l: [...d.l] } : { at: this.id, l: [], who: '', p: [], lv: '' };
+    }
+    return this.book;
+  }
+  /** keep this place inside the scene. Whoever comes back later finds it in `s.from`, and the scene has to know what to do with it */
+  mark(id: string) {
+    void this.deeds;
+    this.from = progress.mark = id;
+    this.markT = E.t;
+    if (!this.fast) save();
+  }
+  /** has this errand been done, today or on an earlier evening? */
+  did(id: string) {
+    return this.deeds.l.includes(id);
+  }
+  /** everything that can be done gets done, for a playthrough that wants to see it all (`?bot=1&see=all`) */
+  everything = false;
+  /**
+   * One thing out of several in a free afternoon: `await s.errand('bulb', async () => {...})`. It is done once and kept with the place, together with
+   * where the player stands. Whoever closes the computer and comes back finds it done: `f` is left out, and only `after` is called, which is called
+   * both times and puts the world as it is afterwards (the bulb in her hand, the ladder gone). True when it has just been done.
+   * The cut at the beginning of such a scene is an errand too: `await s.errand('in', () => s.cut(...))`
+   */
+  async errand(id: string, f: () => Promise<void> | void, after?: () => void): Promise<boolean> {
+    const b = this.deeds;
+    if (b.l.includes(id)) {
+      after?.();
+      if (!this.cine) ui.fade(0, 0.8);
+      return false;
+    }
+    await f();
+    b.l.push(id);
+    const P = E.player;
+    if (P.a && P.mode === 'foot') {
+      b.who = P.a.id;
+      b.lv = this.w.name + this.levels;
+      b.p = [P.pos.x, P.pos.y, P.pos.z, P.yaw].map((v) => +v.toFixed(2));
+    }
+    progress.did = b;
+    this.mark(id);
+    after?.();
+    return true;
+  }
   // ---- play
-  goal(t: string) {
+  /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
+  goal(t: string, list?: { t: string; done?: boolean; n?: number; of?: number }[]) {
     this.goalText = t;
-    ui.goal(t);
+    (ui.goal as (t: string, list?: any[]) => void).call(ui, t, list);
   }
   /**
    * What helps with the goal that is on now, from a nudge to plain directions: `s.hints('dez', 'Behind the counter.', 'The grey box.', 'Hold it down.')`.
@@ -1104,7 +1274,18 @@ export class Dir {
 }
 /** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
 /* saves from the first version have no `v` at all, so anything without one counts as 1 and is translated by `settle` */
-export const progress = store.get('progress', { v: 1, at: '', ep: 1, sc: 0, seen: [] as string[], done: false });
+export const progress = store.get('progress', {
+  v: 1,
+  at: '',
+  ep: 1,
+  sc: 0,
+  seen: [] as string[],
+  done: false,
+  /** a place inside the scene `at` (see `Dir.mark`) */
+  mark: '',
+  /** the errands that have been done in it (see `Dir.errand`) */
+  did: null as Did | null,
+});
 export const save = () => store.set('progress', progress);
 /** the season had 37 scenes when saves still went by number */
 const FIRST: Record<string, string> = {

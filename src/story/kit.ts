@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { E } from '../core/engine';
 import { World, LightDef } from '../core/world';
 import { Actor, Bike } from '../actors/actor';
-import { lineTime, type Dir, type Talk } from './director';
+import { boxOf, lineTime, type Dir, type See, type Talk } from './director';
+import type { Hints } from './help';
+import { pick } from '../play/talk';
 import { rideWith } from '../play/bike';
 import { clamp, damp, dampA, PI, wrapA, V } from '../core/util';
 import { halo } from '../gfx/fx';
@@ -73,18 +75,22 @@ export function when(s: Dir, f: () => boolean, cb: () => void) {
 }
 export const near = (p: THREE.Vector3, r: number) => () => Math.hypot(E.player.pos.x - p.x, E.player.pos.z - p.z) < r;
 /**
- * Say things in order, in the background, while the player is moving. It waits for cuts, papers and panels, and a line that somebody talked over is said again.
- * `await s.talkDone()` waits for the end of it, `s.talkLeft` is how long that takes, `.stop()` breaks it off after the line that is on
+ * Say things in order, in the background, while the player is moving. It waits for papers and panels, and a line that somebody talked over is said again.
+ * A cut ends it after the line that is on. `await chat(...)` and `await s.talkDone()` wait for the end of it, `s.talkLeft` is how long that takes, `.stop()` breaks it off
  */
 export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
   let i = 0,
     t0 = 0,
-    over = false;
+    over = false,
+    done = () => {};
+  /* a scene that ends ends this as well: whoever waits for it hears of that */
+  const end = s.p<void>((r) => void (done = r));
   const long = ([who, t, o]: [string, string, any?]) => lineTime(t, { dur: o?.dur, pace: (VOICE[who] as any)?.pace }),
     need = (l: [string, string, any?]) => long(l) + (l[2]?.after ?? 0.16) + gap,
     c: Talk = {
       left: () => ls.slice(i + 1).reduce((n, l) => n + need(l), i < ls.length ? Math.max(0, need(ls[i]) - (t0 ? s.t - t0 : 0)) : 0),
       stop: () => (over = true),
+      then: (f, g) => end.then(f, g),
     };
   s.chats.add(c);
   s.bg(
@@ -94,6 +100,8 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
           const [who, t, o] = ls[i];
           for (let k = 0; k < 2; k++) {
             await s.until(() => !E.cine && !ui.docOpen);
+            if (over) break;
+            const cuts = s.cuts;
             let on = -1;
             await s.say(who, t, {
               ...o,
@@ -102,7 +110,7 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
                 o?.start?.();
               },
             });
-            if (s.fast || s.skipping || (on >= 0 && s.t - on > long(ls[i]) * 0.66)) break;
+            if (s.fast || s.skipping || cuts !== s.cuts || (on >= 0 && s.t - on > long(ls[i]) * 0.66)) break;
             /* somebody talked over it. Once more, when they have finished */
             await s.until(() => !ui.speaking);
           }
@@ -111,6 +119,7 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
         }
       } finally {
         s.chats.delete(c);
+        done();
       }
     })(),
   );
@@ -129,6 +138,115 @@ export function glide(s: Dir, d: number, f: (k: number) => void) {
   );
 }
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(b.x - a.x, b.z - a.z);
+/** one thing out of several in a free afternoon */
+export interface Chore {
+  /** how it stands on the slip of paper: 'A bulb, sixty watts' */
+  name: string;
+  /** where it begins, and what the key does there. Without `at` it begins some other way (somebody talks to you), and calls `s.errand(id, ...)` itself */
+  at?: At;
+  label?: string;
+  r?: number;
+  h?: number;
+  f?: () => Promise<void> | void;
+  /** how the world looks afterwards. Also called when it was done on an earlier evening */
+  after?: () => void;
+  /** nobody goes home without it */
+  need?: boolean;
+}
+/**
+ * A free afternoon: some things that have to be done, some that may be, in any order, and a way out that asks once. Every one of them is kept as soon as it is
+ * done (`s.errand`). Whoever looks around is left alone: help comes four times slower, and the moth only knows what has to be done, and then the way home.
+ * The automated player does what has to be done and leaves; with `&see=all` it does everything. Gives back the names of what has been done
+ */
+export async function afternoon(
+  s: Dir,
+  o: {
+    goal: string;
+    list: Record<string, Chore>;
+    leave: {
+      at: At;
+      label: string;
+      goal: string;
+      r?: number;
+      h?: number;
+      ask?: string;
+      yes?: string;
+      no?: string;
+      /** what somebody says who wants to go too early */ not?: [string, string, any?];
+    };
+    hints?: Hints;
+  },
+): Promise<string[]> {
+  const ids = Object.keys(o.list),
+    left = () => ids.filter((k) => !s.did(k)),
+    need = () => left().filter((k) => o.list[k].need || (s.everything && o.list[k].f)),
+    spot = (at: At, h = 1) => {
+      const p = s.pt(at).clone();
+      if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += h;
+      return p;
+    },
+    was = s.help.easy;
+  s.help.easy = true;
+  /* what was done on another evening: the world as it was left */
+  for (const k of ids) if (s.did(k)) await s.errand(k, () => {}, o.list[k].after);
+  try {
+    for (;;) {
+      const must = need(),
+        n = left().length;
+      s.goal(must.length ? o.goal : o.leave.goal, ids.map((k) => ({ t: o.list[k].name, done: s.did(k) }))); // prettier-ignore
+      if (o.hints) s.hints(...o.hints);
+      const k = await s.p<string>((res) => {
+        const w = s.w,
+          at = new Map<string, THREE.Vector3>();
+        for (const id of left()) {
+          const c = o.list[id];
+          if (!c.at || !c.f) continue;
+          const p = spot(c.at, c.h);
+          at.set(id, p);
+          w.use('chore ' + id, p, c.label || c.name, () => res(id), { r: c.r ?? 1.7, must: must.includes(id) });
+        }
+        const out = spot(o.leave.at, o.leave.h);
+        w.use('chore home', out, o.leave.label, () => res(''), { r: o.leave.r ?? 1.9, must: !must.length });
+        /* the nearest one that is needed: that is where the moth flies */
+        const want = { k: 'use' as const, p: out, r: 1.2, id: 'chore home' };
+        s.want = want;
+        const off = s.hook(() => {
+          if (left().length !== n) return res('?');
+          let d = 1e9;
+          for (const id of must) {
+            const p = at.get(id),
+              l = p ? p.distanceTo(E.player.pos) - (want.id === 'chore ' + id ? 4 : 0) : 1e9;
+            if (l < d) {
+              d = l;
+              want.p = p!;
+              want.id = 'chore ' + id;
+            }
+          }
+        });
+        return () => {
+          off();
+          for (const id of at.keys()) w.unuse('chore ' + id);
+          w.unuse('chore home');
+          if (s.want === want) s.want = null;
+        };
+      });
+      if (k === '?') continue;
+      if (k) {
+        await s.errand(k, o.list[k].f!, o.list[k].after);
+        continue;
+      }
+      if (must.length) {
+        if (o.leave.not) await s.say(o.leave.not[0], o.leave.not[1], o.leave.not[2] || {});
+        else await s.wait(0.6);
+        continue;
+      }
+      if (!n || !o.leave.ask || (await pick(s, [o.leave.yes || "Let's go", o.leave.no || 'Not yet'], { ask: o.leave.ask })) === 0) break;
+    }
+  } finally {
+    s.help.easy = was;
+  }
+  return ids.filter((k) => s.did(k));
+}
 import { Builder } from '../gfx/builder';
 import { parkedCar, CarKind } from '../kit/cars';
 import { CAST, VOICE } from '../actors/cast';
@@ -188,29 +306,36 @@ export function car(w: World, kind: CarKind, color: string, x: number, z: number
 }
 /** a second guard, a second anybody: same clothes, different face */
 export const twin = (id: string, seed: number, o: any = {}) => ({ ...CAST[id], seed, ...o });
-/** a look at something: a short, skippable shot and a line or two */
+/** a look at something: a short, skippable shot and a line or two. Whoever was talking goes on afterwards */
 export async function inspect(
   s: Dir,
   p: THREE.Vector3,
   ls: [string, string, any?][],
-  o: { d?: number; h?: number; ang?: number; fov?: number } = {},
+  o: { d?: number; h?: number; ang?: number; fov?: number; /** the thing itself: then the camera goes as near as it has to */ see?: See } = {},
 ) {
+  const b = o.see && boxOf(o.see);
+  if (b) p = b.getCenter(V());
   const a = E.player.pos,
     y = Math.atan2(a.x - p.x, a.z - p.z) + (o.ang ?? 0.35),
-    d = o.d ?? 0.9;
-  await s.cut(async () => {
-    s.shot({
-      from: V(p.x + Math.sin(y) * d, p.y + (o.h ?? 0.55), p.z + Math.cos(y) * d),
-      to: V(p.x + Math.sin(y - 0.12) * d * 0.86, p.y + (o.h ?? 0.55) * 0.9, p.z + Math.cos(y - 0.12) * d * 0.86),
-      look: p,
-      fov: o.fov ?? 34,
-      dur: 9,
-      dof: 0.9,
-      range: 0.7,
-    });
-    for (const [i, t, q] of ls) await s.say(i, t, q || {});
-    await s.wait(0.25);
-  });
+    z = b?.getSize(V()),
+    d = o.d ?? (z ? clamp(Math.max(z.y, Math.max(z.x, z.z) * 0.6) / 0.27, 0.42, 3.4) : 0.9);
+  await s.cut(
+    async () => {
+      s.shot({
+        see: o.see,
+        from: V(p.x + Math.sin(y) * d, p.y + (o.h ?? 0.55), p.z + Math.cos(y) * d),
+        to: V(p.x + Math.sin(y - 0.12) * d * 0.86, p.y + (o.h ?? 0.55) * 0.9, p.z + Math.cos(y - 0.12) * d * 0.86),
+        look: p,
+        fov: o.fov ?? 34,
+        dur: 9,
+        dof: 0.9,
+        range: 0.7,
+      });
+      for (const [i, t, q] of ls) await s.say(i, t, q || {});
+      await s.wait(0.25);
+    },
+    { keep: true },
+  );
 }
 /** a small object in the world */
 export function thing(w: World, p: THREE.Vector3 | number[], f: (b: Builder) => void, yaw = 0) {
