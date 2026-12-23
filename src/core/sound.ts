@@ -213,7 +213,7 @@ export class Sound {
     this.bed?.tick?.(c.currentTime);
   }
   // ---- building blocks
-  protected node(o: O): Node_ {
+  node(o: O): Node_ {
     const c = this.c!,
       g = c.createGain();
     g.gain.value = o.v ?? 1;
@@ -239,7 +239,7 @@ export class Sound {
     }
     return g;
   }
-  protected osc(
+  osc(
     d: Node_,
     t: number,
     f: number,
@@ -277,7 +277,7 @@ export class Sound {
     s.stop(t + dur + 0.03);
     return s;
   }
-  protected nz(
+  nz(
     d: Node_,
     t: number,
     dur: number,
@@ -305,7 +305,7 @@ export class Sound {
     s.start(t, Math.random() * 2);
     s.stop(t + dur + 0.03);
   }
-  protected bellAt(d: Node_, t: number, f: number, v: number, dur: number, big = true) {
+  bellAt(d: Node_, t: number, f: number, v: number, dur: number, big = true) {
     for (const [m, a, k] of big
       ? [
           [0.5, 0.6, 1],

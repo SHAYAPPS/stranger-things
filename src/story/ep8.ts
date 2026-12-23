@@ -882,11 +882,12 @@ export const EP8: Episode = {
               wave(w, V(0, 0.35, 31.1), '#ffe8b8', 24, 2.4);
               while (said < n && said < 5) {
                 const [t, f] = say5[said++];
-                setTimeout(() => {
-                  if (s.dead) return;
-                  f();
-                  s.bark('wren', t);
-                }, 550);
+                s.bg(
+                  s.wait(0.55).then(() => {
+                    f();
+                    s.bark('wren', t);
+                  }),
+                );
               }
             },
           }),

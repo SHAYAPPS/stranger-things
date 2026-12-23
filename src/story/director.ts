@@ -679,6 +679,36 @@ export class Dir {
       E.player.a.do(o.g || (p.y - E.player.pos.y < 0.55 ? 'low' : 'reach'));
     }
   }
+  /**
+   * Something you may do and never have to: the hint moth and the automated player leave it alone, and the scene goes on without it.
+   * Runs once, or as often as you like with `again`. Gives back a function that takes it away
+   */
+  side(at: P3, label: string, f: () => Promise<void> | void, o: { r?: number; h?: number; id?: string; again?: boolean; hold?: number } = {}) {
+    const p = this.pt(at).clone(),
+      w = this.w,
+      id = o.id || `side ${label} ${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+    if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += o.h ?? 1;
+    const it = w.use(
+      id,
+      p,
+      label,
+      () => {
+        it.on = false;
+        this.bg(
+          (async () => {
+            try {
+              await f();
+            } finally {
+              if (o.again) it.on = true;
+              else w.unuse(id);
+            }
+          })(),
+        );
+      },
+      { r: o.r ?? 1.7, hold: o.hold },
+    );
+    return () => w.unuse(id);
+  }
   /** any order: use every one of these */
   async all(items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[], goal?: (n: number) => string) {
     let n = items.length;
@@ -747,6 +777,9 @@ export class Dir {
   // ---- danger
   /** run a dangerous stretch; being caught fades out and starts it again */
   async attempt(f: (n: number) => Promise<void>) {
+    /* what was running before a try stays; whatever a failed try has added goes, or it would still be there next time round */
+    const hooks = new Set(this.hooks),
+      loops = new Set(this.loops);
     for (let n = 0; ; n++) {
       try {
         await f(n);
@@ -755,6 +788,9 @@ export class Dir {
       } catch (e) {
         if (!(e instanceof Fail) || this.dead) throw e;
         this.fails++;
+        this.hooks = this.hooks.filter((h) => hooks.has(h));
+        for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
+        this.loops = this.loops.filter((l) => loops.has(l));
         this.stealth = false;
         this.want = null;
         this.modal = 0;

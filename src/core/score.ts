@@ -1,5 +1,7 @@
 import { clamp } from './util';
-import { BELLS, Sound, hz, type Node_ } from './sound';
+import * as THREE from 'three';
+import { BELLS, Sound, hz, type Loop, type Node_ } from './sound';
+import { SONGS, type Song } from './songs';
 /* The score: instruments, cues and the clock that plays them. Built from Wren's five bells. */
 const CUE: Record<string, number> = {
   chase: 1,
@@ -17,7 +19,7 @@ const CUE: Record<string, number> = {
   wonder: 0.66,
 };
 export class Score extends Sound {
-  protected celesta(g: Node_, t: number, m: number, v: number, d = 2.2) {
+  celesta(g: Node_, t: number, m: number, v: number, d = 2.2) {
     const f = hz(m);
     this.osc(g, t, f, d, v * 0.5, { a: 0.003 });
     this.osc(g, t, f * 2, d * 0.6, v * 0.22);
@@ -25,7 +27,7 @@ export class Score extends Sound {
     this.osc(g, t, f * 1.002, d, v * 0.3);
     this.nz(g, t, 0.02, v * 0.1, { f: 3500, q: 1 });
   }
-  protected felt(g: Node_, t: number, m: number, v: number, d = 2.6) {
+  felt(g: Node_, t: number, m: number, v: number, d = 2.6) {
     const f = hz(m);
     for (const [k, a, e] of [
       [1, 1, 1],
@@ -37,7 +39,7 @@ export class Score extends Sound {
       this.osc(g, t, f * k * (1 + 0.0003 * k * k), d * e, v * a * 0.4, { a: 0.012 });
     this.nz(g, t, 0.05, v * 0.12, { k: 'pink', ty: 'lowpass', f: 700 });
   }
-  protected reed(g: Node_, t: number, m: number, v: number, d: number) {
+  reed(g: Node_, t: number, m: number, v: number, d: number) {
     const c = this.c!,
       f = c.createBiquadFilter();
     f.type = 'lowpass';
@@ -47,7 +49,7 @@ export class Score extends Sound {
     for (const k of [-5, 5]) this.osc(f, t, hz(m), d, v * 0.12, { w: 'sawtooth', a: Math.min(0.5, d * 0.25), hold: true, det: k, vib: 4, vf: 4.6 });
     this.osc(f, t, hz(m), d, v * 0.12, { w: 'square', a: Math.min(0.5, d * 0.25), hold: true });
   }
-  protected choir(g: Node_, t: number, m: number, v: number, d: number) {
+  choir(g: Node_, t: number, m: number, v: number, d: number) {
     const c = this.c!,
       mix = c.createGain();
     mix.gain.value = 1;
@@ -68,7 +70,7 @@ export class Score extends Sound {
     }
     for (const k of [-9, 0, 8]) this.osc(mix, t, hz(m), d, v * 0.3, { w: 'sawtooth', a: d * 0.32, hold: true, det: k, vib: 14, vf: 4.8 + k * 0.03 });
   }
-  protected bow(g: Node_, t: number, m: number, v: number, d: number, to?: number) {
+  bow(g: Node_, t: number, m: number, v: number, d: number, to?: number) {
     const c = this.c!,
       f = c.createBiquadFilter();
     f.type = 'lowpass';
@@ -76,11 +78,11 @@ export class Score extends Sound {
     f.connect(g);
     for (const k of [-6, 6]) this.osc(f, t, hz(m), d, v * 0.2, { w: 'sawtooth', a: d * 0.3, hold: true, det: k, to: to ? hz(to) : undefined });
   }
-  protected bassN(g: Node_, t: number, m: number, v: number, d: number) {
+  bassN(g: Node_, t: number, m: number, v: number, d: number) {
     this.osc(g, t, hz(m), d, v * 0.7, { a: 0.02 });
     this.osc(g, t, hz(m) * 2, d * 0.5, v * 0.14, { w: 'triangle' });
   }
-  protected drum(g: Node_, t: number, f: number, v: number) {
+  drum(g: Node_, t: number, f: number, v: number) {
     this.osc(g, t, f, 0.34, v, { to: f * 0.45 });
     this.nz(g, t, 0.05, v * 0.35, { f: f * 7, q: 0.6 });
   }
@@ -387,10 +389,68 @@ export class Score extends Sound {
     s.connect(this.revIn);
     this.cue = { n: n!, g, next: t + 0.15, i: 0, f: q.f, b: q.b };
   }
+  private playing: { s: Song; g: GainNode; next: number; i: number; again: boolean; end?: () => void }[] = [];
+  /**
+   * Play a song that people in the story can hear too. `p`: it comes from there (a jukebox, a car); without it, it is in your ears.
+   * `small`: through a little speaker. `from`: start at that beat. `again`: round and round. Several can play at once
+   */
+  song(id: string, o: { p?: THREE.Vector3; v?: number; small?: boolean; from?: number; again?: boolean; ref?: number; end?: () => void } = {}): Loop {
+    const c = this.c,
+      s = SONGS[id];
+    if (!s) throw new Error('no song ' + id);
+    if (!c) return this.loop('');
+    const d = this.node({ p: o.p, v: o.v ?? 0.8, bus: 'music', ref: o.ref }) as GainNode,
+      g = c.createGain();
+    if (o.small) {
+      const hp = c.createBiquadFilter(),
+        lp = c.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 320;
+      lp.type = 'lowpass';
+      lp.frequency.value = 3400;
+      g.connect(hp);
+      hp.connect(lp);
+      lp.connect(d);
+    } else g.connect(d);
+    const it = { s, g, next: c.currentTime + 0.1, i: o.from ?? 0, again: !!o.again, end: o.end };
+    this.playing.push(it);
+    const L: Loop = {
+      g: d,
+      vol: (v, k = 0.25) => {
+        d.gain.setTargetAtTime(v, c.currentTime, k);
+        return L;
+      },
+      rate: () => L,
+      at: () => L,
+      stop: (k = 0.4) => {
+        this.playing = this.playing.filter((x) => x !== it);
+        d.gain.setTargetAtTime(0, c.currentTime, k);
+        setTimeout(() => d.disconnect(), k * 7000);
+      },
+    };
+    return L;
+  }
   protected override seq() {
     const c = this.c!,
       q = this.cue;
-    if (!q || c.state !== 'running') return;
+    if (c.state !== 'running') return;
+    for (const p of [...this.playing]) {
+      if (p.next < c.currentTime - 0.5) p.next = c.currentTime + 0.05;
+      while (p.next < c.currentTime + 0.22) {
+        if (p.i >= p.s.beats) {
+          if (!p.again) {
+            this.playing = this.playing.filter((x) => x !== p);
+            p.end?.();
+            break;
+          }
+          p.i = 0;
+        }
+        p.s.f(this, p.i, p.next, p.g, p.s.b);
+        p.i++;
+        p.next += p.s.b;
+      }
+    }
+    if (!q) return;
     if (q.next < c.currentTime - 0.5) q.next = c.currentTime + 0.05;
     while (q.next < c.currentTime + 0.22) {
       q.f(q.i, q.next, q.g, q.b);

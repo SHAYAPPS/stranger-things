@@ -62,7 +62,7 @@ export const EP1: Episode = {
               E.shake = 0.12;
               while (said < n) {
                 const t = say3[said++];
-                setTimeout(() => !s.dead && s.bark('wren', t), 500);
+                s.bg(s.wait(0.5).then(() => s.bark('wren', t)));
               }
             },
           }),
