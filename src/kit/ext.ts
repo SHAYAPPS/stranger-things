@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Builder } from '../gfx/builder';
 import { Builder as B2 } from '../gfx/builder';
 import { mat, glow } from '../gfx/materials';
-import { halo, cone, pool } from '../gfx/fx';
-import { board, curtainTex, paint, fit, F, age, neon } from './signs';
+import { board, curtainTex, cut, fit, F, age, neonCut, stick, windowCut } from './signs';
+import { glowsOf, shared } from './glows';
+import { SHOWS, type Stage } from './displays';
 import { clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../core/util';
 import type { World, LightDef } from '../core/world';
 export const WARM = '#ffb45e',
@@ -152,64 +153,60 @@ export function streetLamp(
   o: { on?: boolean; tag?: string; h?: number; i?: number; y?: number; moths?: boolean; fl?: LightDef['fl']; dead?: boolean; col?: string } = {},
 ): LightDef {
   const b = w.b,
+    G = glowsOf(w),
     y = o.y ?? w.phys.height(x, z),
     h = o.h ?? 4.05;
   b.push().t(x, y, z).ry(yaw);
   b.use(M.iron(), '#2b3532');
-  b.cyl(0, 0, 0, 0.1, 0.075, 0.5, 10);
-  b.cyl(0, 0.5, 0, 0.055, 0.045, h - 0.75, 10, { cap: false });
-  b.cyl(0, 0.48, 0, 0.085, 0.085, 0.05, 10);
+  b.cyl(0, 0, 0, 0.1, 0.075, 0.5, 8);
+  b.cyl(0, 0.5, 0, 0.055, 0.045, h - 0.75, 8, { cap: false });
+  b.cyl(0, 0.48, 0, 0.085, 0.085, 0.05, 8);
   const p: number[][] = [];
-  for (let i = 0; i <= 10; i++) {
-    const a = PI - (i / 10) * PI * 0.94;
+  for (let i = 0; i <= 8; i++) {
+    const a = PI - (i / 8) * PI * 0.94;
     p.push([0, h - 0.28 + Math.sin(a) * 0.34, 0.36 + Math.cos(a) * 0.36]);
   }
-  b.tube(p, 0.032, 8);
-  const sh = mat(null, { rough: 0.4, side: THREE.DoubleSide, key: 'enamel' });
-  b.use(sh, '#2c3b38');
-  b.lathe(
-    0,
-    h - 0.42,
-    0.71,
-    [
-      [0.235, -0.02],
-      [0.225, 0],
-      [0.15, 0.075],
-      [0.075, 0.125],
-      [0.05, 0.17],
-      [0.001, 0.18],
-    ],
-    20,
-  );
+  b.tube(p, 0.032, 6, false);
+  b.col('#2c3b38');
+  const shade = [
+    [0.235, -0.02],
+    [0.225, 0],
+    [0.15, 0.075],
+    [0.075, 0.125],
+    [0.05, 0.17],
+    [0.001, 0.18],
+  ];
+  b.lathe(0, h - 0.42, 0.71, shade, 14);
   b.solid(0, 0, 0, 0.24, 4, 0.24, { nocam: true });
-  const bp = b.world(0, h - 0.46, 0.71);
-  b.pop();
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), glow(o.col || '#ffbf70', 8));
-  bulb.scale.y = 1.2;
-  bulb.position.copy(bp);
-  w.scene.add(bulb);
-  const hl = halo(o.col || '#ffae5c', 2.1, 0.85);
-  hl.position.copy(bp);
-  w.scene.add(hl);
-  const cn = cone(o.col || '#ffb868', 1.9, h - 0.4, 0.15, 0.2);
-  cn.position.copy(bp);
-  cn.userData.i = 0.15;
-  w.scene.add(cn);
-  const gy = w.phys.ground(bp.x, bp.z, y + 0.4);
-  const dc = pool(o.col || '#ffac55', 7.5, 0.24);
-  dc.position.set(bp.x, gy + 0.03, bp.z);
-  w.scene.add(dc);
-  const l = w.light(0, 0, 0, o.col || AMBER, o.i ?? 78, 17, {
-    mesh: bulb,
-    halo: hl,
-    cone: cn,
-    decal: dc,
-    tag: o.tag || 'street',
-    moths: o.moths !== false,
-    fl: o.fl,
-  });
+  const bp = b.world(0, h - 0.46, 0.71),
+    l = w.light(0, 0, 0, o.col || AMBER, o.i ?? 78, 17, { tag: o.tag || 'street', moths: o.moths !== false, fl: o.fl });
   l.p.set(bp.x, bp.y - 0.25, bp.z);
   l.on = o.on !== false && !o.dead;
+  G.bulbs.set(l, bp);
+  /* the inside of the shade: white enamel, bright when the lamp is on */
+  G.panel(
+    l,
+    b,
+    o.col || '#ffc98a',
+    1.5,
+    (q) =>
+      q.surf(
+        14,
+        3,
+        (u, v) => {
+          const k = shade[Math.round(v * 3)],
+            a = u * TAU;
+          return [Math.sin(a) * k[0] * 0.97, h - 0.422 + k[1], 0.71 + Math.cos(a) * k[0] * 0.97];
+        },
+        { closed: true, flip: true },
+      ),
+    { off: 0.09 },
+  );
+  G.panel(l, b, o.col || '#ffbf70', 8, (q) => q.sphere(0, h - 0.46, 0.71, 0.075, 0.09, 0.075, 10, 7), { off: 0.03 });
+  G.halo(l, bp, 2.1, o.col || '#ffae5c', 0.85);
+  G.cone(l, bp, 0.2, 1.9, h - 0.4, o.col || '#ffb868', 0.15);
+  G.pool(l, [0, w.phys.ground(bp.x, bp.z, y + 0.4) + 0.03 - y, 0.71], 7.5, o.col || '#ffac55', 0.24);
+  b.pop();
   return l;
 }
 export function pole(w: World, x: number, z: number, yaw = 0, h = 8.5) {
@@ -247,17 +244,25 @@ export function wires(w: World, a: THREE.Vector3[], c: THREE.Vector3[], sag = 0.
   }
   b.cast = cs;
 }
-/** a window on a wall facing +z at (x,y,z): frame, sash, sill, and either a lit room or dark glass */
-export function window_(
-  b: Builder,
-  w: World | null,
-  x: number,
-  y: number,
-  z: number,
-  W: number,
-  H: number,
-  o: { lit?: boolean | string; trim?: string; cur?: string; tag?: string; shut?: string; i?: number; dark?: string } = {},
-) {
+export interface WindowO {
+  /** lit from inside: true, or the color of the curtains */
+  lit?: boolean | string;
+  trim?: string;
+  cur?: string;
+  /** gives it a light of its own with this tag, that can be switched */
+  tag?: string;
+  shut?: string;
+  i?: number;
+  dark?: string;
+  /** what can be seen in it: 'lamp' | 'cat' | 'plant' | 'tv' | 'bats' | 'stairs' | 'kitchen' | 'plain' */
+  pic?: string;
+  /** starts dark, but can be switched on */
+  off?: boolean;
+  /** the light it goes on and off with, if it has none of its own */
+  by?: LightDef | null;
+}
+/** a window on a wall facing +z at (x,y,z): frame, sash, sill, dark glass, and a lit room behind it. Gives back its light */
+export function window_(b: Builder, w: World | null, x: number, y: number, z: number, W: number, H: number, o: WindowO = {}): LightDef | null {
   b.use(M.white(), o.trim || '#e8e0cc');
   const f = 0.075;
   b.box(x, y + H, z, W + 0.24, 0.11, 0.09);
@@ -265,31 +270,45 @@ export function window_(
   for (const s of [1, -1]) b.box(x + s * (W / 2 + f / 2), y, z, f, H, 0.07);
   b.box(x, y + H / 2 - 0.025, z - 0.005, W, 0.05, 0.05);
   b.box(x, y, z - 0.012, 0.028, H, 0.035);
-  if (o.lit) {
-    const m = glow('#ffffff', o.i ?? 1.5, { map: curtainTex(typeof o.lit === 'string' ? o.lit : o.cur || '#b0793a') });
-    if (w && o.tag) {
-      const q = new B2();
-      q.M.copy(b.M);
-      q.use(m);
-      q.pic(x, y + H / 2, z - 0.02, W, H);
-      const g = q.build(w.scene);
-      w.light(x, y + H / 2, z + 0.7, WARM, 6, 5, { mesh: g.children[0] as THREE.Mesh, tag: o.tag, pri: 0.7 });
-    } else {
-      b.use(m);
-      b.pic(x, y + H / 2, z - 0.02, W, H);
-    }
-  } else {
+  let l = o.by || null;
+  const own = shared(w, b);
+  if (!o.lit || own) {
     b.use(mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' }), o.dark || '#10171b');
     b.pic(x, y + H / 2, z - 0.02, W, H);
-    b.use(mat('curtain', { rough: 1 }), '#3a3630');
   }
-  if (o.shut) {
-    b.use(mat(null, { rough: 0.7 }), o.shut);
-    for (const s of [1, -1]) {
-      b.box(x + s * (W / 2 + 0.32), y - 0.03, z, 0.36, H + 0.08, 0.04);
-      for (let i = 0; i < 9; i++) b.box(x + s * (W / 2 + 0.32), y + 0.06 + (i * (H - 0.1)) / 9, z + 0.018, 0.28, 0.02, 0.02);
+  if (o.lit) {
+    const cur = typeof o.lit === 'string' ? o.lit : o.cur || '#b0793a',
+      tv = o.pic === 'tv';
+    if (own) {
+      if (o.tag) {
+        l = w!.light(x, y + H / 2, z + 0.7, tv ? '#9ab8ff' : WARM, 6, 5, { tag: o.tag, pri: 0.7, fl: tv ? 'tv' : undefined });
+        l.on = !o.off;
+      }
+      glowsOf(w!).panel(l, b, '#ffffff', o.i ?? 1.5, (q) => q.pic(x, y + H / 2, z - 0.016, W, H), { cut: windowCut(o.pic || 'plain', cur) });
+    } else {
+      const m = glow('#ffffff', o.i ?? 1.5, { map: curtainTex(cur) });
+      if (w && o.tag) {
+        const q = new B2();
+        q.M.copy(b.M);
+        q.use(m);
+        q.pic(x, y + H / 2, z - 0.02, W, H);
+        const g = q.build(w.scene);
+        l = w.light(x, y + H / 2, z + 0.7, WARM, 6, 5, { mesh: g.children[0] as THREE.Mesh, tag: o.tag, pri: 0.7 });
+        l.on = !o.off;
+      } else {
+        b.use(m);
+        b.pic(x, y + H / 2, z - 0.02, W, H);
+      }
     }
   }
+  if (o.shut) {
+    b.use(M.white(), o.shut);
+    for (const s of [1, -1]) {
+      b.box(x + s * (W / 2 + 0.32), y - 0.03, z, 0.36, H + 0.08, 0.04);
+      for (let i = 0; i < 7; i++) b.box(x + s * (W / 2 + 0.32), y + 0.08 + (i * (H - 0.12)) / 7, z + 0.018, 0.28, 0.03, 0.02);
+    }
+  }
+  return l;
 }
 export function door_(
   b: Builder,
@@ -297,7 +316,15 @@ export function door_(
   y: number,
   z: number,
   col: string,
-  o: { trim?: string; glass?: boolean; lit?: boolean; w?: number; h?: number } = {},
+  o: {
+    trim?: string;
+    glass?: boolean;
+    lit?: boolean;
+    w?: number;
+    h?: number;
+    /** the light its pane goes on and off with, and the level it is in */
+    by?: [World, LightDef | null];
+  } = {},
 ) {
   const W = o.w ?? 0.95,
     H = o.h ?? 2.08;
@@ -319,11 +346,16 @@ export function door_(
   ])
     b.box(x + px * W, y + py, z + 0.012, pw * W * 1.1, ph, 0.012);
   if (o.glass) {
-    b.use(o.lit ? glow('#ffc878', 1.3) : mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' }), '#131a1e');
-    b.pic(x, y + 1.42, z + 0.022, W * 0.66, 0.85);
+    const by = o.by && shared(o.by[0], b) ? o.by : null;
+    if (!o.lit || by) {
+      b.use(mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' }), '#131a1e');
+      b.pic(x, y + 1.42, z + 0.022, W * 0.66, 0.85);
+    }
+    if (o.lit && by) glowsOf(by[0]).panel(by[1], b, '#ffc878', 1.3, (q) => q.pic(x, y + 1.42, z + 0.026, W * 0.66, 0.85));
+    else if (o.lit) b.use(glow('#ffc878', 1.3)).pic(x, y + 1.42, z + 0.022, W * 0.66, 0.85);
   }
   b.use(M.chrome(), '#c9a85a');
-  b.sphere(x + W * 0.4, y + 1.0, z + 0.06, 0.035, 0.035, 0.035, 10, 7);
+  b.sphere(x + W * 0.4, y + 1.0, z + 0.06, 0.035, 0.035, 0.035, 8, 6);
 }
 export interface HouseO {
   w?: number;
@@ -348,6 +380,8 @@ export interface HouseO {
   swing?: boolean;
   porchTag?: string;
   bare?: boolean;
+  /** its windows can be lit, but start dark */
+  asleep?: boolean;
 }
 /** a whole house facing +z (front). returns the porch light and useful points */
 export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {}) {
@@ -426,8 +460,10 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
     b.pop();
   }
   b.pop();
+  let smoke: THREE.Vector3 | null = null;
   if (o.chim ?? r() < 0.7) {
     const cx = r.pick([-1, 1]) * W * 0.3;
+    smoke = b.world(cx, H + rise + 1.5, -D * 0.12);
     b.use(mat('brick'));
     b.box(cx, H - 0.3, -D * 0.12, 0.75, rise + 1.3, 0.6);
     b.use(mat('concrete'), '#aaa');
@@ -437,17 +473,25 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
   }
   // windows all round
   const tag = o.tag,
-    L = o.lit ?? 0.35;
+    L = o.lit ?? 0.35,
+    pr = rng((o.seed ?? 1) * 77 + 5),
+    /* windows have luck of their own: pumpkins and porch swings must not come and go with the lights */
+    wr = rng((o.seed ?? 1) * 131 + 9),
+    PICS = ['plain', 'plain', 'lamp', 'lamp', 'cat', 'plant', 'stairs', 'kitchen', 'bats', 'tv'],
+    wins: LightDef[] = [];
   const win = (px: number, py: number, pz: number, a: number, ww = 1.0, wh = 1.4) => {
     b.push().t(px, py, pz).ry(a);
-    const lit = !o.ruin && r() < L;
-    window_(b, w, 0, 0, 0.03, ww, wh, {
-      trim,
-      lit: lit ? r.pick(['#b0793a', '#a8573a', '#8a7a4a', '#c79a5a']) : undefined,
-      tag: lit ? tag : undefined,
-      shut: o.shut && a === 0 ? o.shut : undefined,
-      dark: o.ruin ? '#050708' : undefined,
-    });
+    const lit = !o.ruin && wr() < L,
+      q = window_(b, w, 0, 0, 0.03, ww, wh, {
+        trim,
+        lit: lit ? wr.pick(['#b0793a', '#a8573a', '#8a7a4a', '#c79a5a']) : undefined,
+        tag: lit ? tag : undefined,
+        pic: PICS[Math.floor(pr() * PICS.length)],
+        off: o.asleep,
+        shut: o.shut && a === 0 ? o.shut : undefined,
+        dark: o.ruin ? '#050708' : undefined,
+      });
+    if (q) wins.push(q);
     b.pop();
   };
   const doorX = o.porch === 'stoop' ? 0 : r.pick([-1, 1]) * W * 0.16;
@@ -473,6 +517,7 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
       trim,
       glass: r() < 0.6,
       lit: !o.ruin && L > 0.3 && r() < 0.6,
+      by: wins.length ? [w, wins[0]] : undefined,
     });
   b.use(mat('plank'), '#8f8676');
   b.box(px, base - 0.09, pz, pw, 0.09, pd);
@@ -551,25 +596,23 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
     12,
   );
   const bp = b.world(lx, ly + 0.09, lz);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 9), glow('#ffc478', 9));
-  bulb.position.copy(bp);
-  w.scene.add(bulb);
-  const hl = halo('#ffb566', 1.3, 0.8);
-  hl.position.copy(bp);
-  w.scene.add(hl);
-  const l = w.light(0, 0, 0, WARM, 17, 10, { mesh: bulb, halo: hl, tag: o.porchTag || 'porch', moths: true });
+  const G = glowsOf(w),
+    l = w.light(0, 0, 0, WARM, 17, 10, { tag: o.porchTag || 'porch', moths: true });
   l.p.copy(b.world(lx, ly - 0.05, lz + 0.35));
   l.on = !!o.porchOn;
+  G.bulbs.set(l, bp);
+  G.panel(l, b, '#ffc478', 9, (q) => q.sphere(lx, ly + 0.09, lz, 0.042, 0.05, 0.042, 8, 6), { off: 0.03 });
+  G.halo(l, bp, 1.3, '#ffb566', 0.8);
+  G.pool(l, [lx - 0.4, base + 0.012, lz + 0.8], 2.6, '#ffb060', 0.22);
   if (o.num) {
     b.use(M.chrome(), '#b89a5a');
-    const t = paint('num' + o.num, 128, 64, (g, a, h) => {
+    const t = cut('num' + o.num, 128, 64, (g, a, h) => {
       g.fillStyle = '#23302e';
       g.fillRect(0, 0, a, h);
       g.fillStyle = '#e8d8a8';
       fit(g, o.num!, a / 2, h / 2 + 3, a * 0.86, 46, F.ov, 800);
     });
-    b.use(mat(null, { map: t, rough: 0.5, key: 'n' + o.num }));
-    b.pic(doorX - 0.78, base + 1.75, D / 2 + 0.012, 0.3, 0.15);
+    stick(b, t, doorX - 0.78, base + 1.75, D / 2 + 0.012, 0.3, 0.15);
   }
   if (o.pumpkin ?? (!o.ruin && r() < 0.6)) {
     for (const [k, q] of [
@@ -596,6 +639,10 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
   b.bar(W / 2 + 0.04, H - 0.4, D / 2 - 0.2, W / 2 + 0.04, 0.2, D / 2 - 0.2, 0.04, 6);
   const out = {
     light: l,
+    /** the lights of its lit windows, one by one */
+    wins,
+    /** the top of its chimney */
+    smoke,
     bulb: bp,
     door: b.world(doorX, base, D / 2 + 0.7),
     step: b.world(doorX, 0, D / 2 + pd + 1.6),
@@ -650,18 +697,17 @@ export function mailbox(b: Builder, x: number, y: number, z: number, yaw: number
   if (flag) b.box(0.115, 1.1, 0.1, 0.012, 0.24, 0.03);
   else b.box(0.115, 1.1, 0.02, 0.012, 0.03, 0.2);
   if (name) {
-    const t = paint('mb' + name, 256, 64, (g, w, h) => {
+    const t = cut('mb' + name, 256, 64, (g, w, h) => {
       g.fillStyle = '#9aa09c';
       g.fillRect(0, 0, w, h);
       g.fillStyle = '#23302e';
       fit(g, name, w / 2, h / 2 + 2, w * 0.9, 44, F.mk);
     });
-    b.use(mat(null, { map: t, rough: 0.6, key: 'mb' + name }));
     for (const s of [1, -1]) {
       b.push()
         .t(s * 0.106, 1.1, 0)
         .ry((s * PI) / 2);
-      b.pic(0, 0, 0, 0.4, 0.1);
+      stick(b, t, 0, 0, 0, 0.4, 0.1);
       b.pop();
     }
   }
@@ -727,7 +773,18 @@ export interface ShopO {
   fl?: number;
   lit?: boolean;
   neon?: [string, string];
+  /** what the window shows: a name from `SHOWS` in `kit/displays.ts` */
+  show?: string;
+  /** older fronts name their goods; a window of dry goods until they have one of their own */
   goods?: string;
+  /** gold lettering on the glass, one line or two */
+  glass?: string[];
+  /** a hand-lettered card in the door */
+  card?: string;
+  /** has everything that shines, but starts with the lights off: they can be switched on one by one */
+  asleep?: boolean;
+  /** which day it is, for windows that change */
+  day?: string;
   seed?: number;
   tag?: string;
   font?: string;
@@ -736,15 +793,34 @@ export interface ShopO {
   /** which side the door is on, seen from the shop: 1 is its left, -1 its right */
   side?: 1 | -1;
 }
-/** a Main Street storefront facing +z, origin at the middle of its front wall */
+/** how bright the inside of an unlit window is, by the light in the street */
+const dim = (w: World) => {
+  const e = w.env,
+    lum = (c: any) => {
+      const q = new THREE.Color(c);
+      return 0.3 * q.r + 0.6 * q.g + 0.1 * q.b;
+    };
+  if (!e) return 0.3;
+  if (e.deep) return 0.2;
+  const k = e.hemi.i * lum(e.hemi.s) + (e.sun ? e.sun.i * lum(e.sun.c) * 0.25 : 0);
+  return clamp(0.28 * k * k, 0.05, 0.6);
+};
+/**
+ * A Main Street storefront facing +z, origin at the middle of its front wall. Everything that shines in it hangs on one light,
+ * `out.light`: the window, the door, the rooms upstairs that are lit, the pool on the pavement. The neon has its own, `out.neon`.
+ */
 export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   const b = w.b,
+    G = glowsOf(w),
     r = rng((o.seed ?? o.name.length) * 71 + 5),
     W = o.w ?? 8,
     D = o.d ?? 9,
     fl = o.fl ?? 2,
     H = 3.7 + (fl - 1) * 3.2 + 0.7,
-    y = w.phys.height(x, z) + 0.14;
+    y = w.phys.height(x, z) + 0.14,
+    asleep = o.asleep ?? !!w.obj.asleep,
+    lit = !!o.lit || asleep,
+    on = lit && !asleep;
   b.push().t(x, y, z).ry(yaw);
   const br = mat(o.wall || 'brick');
   b.use(br, o.brick || '#ffffff');
@@ -765,87 +841,70 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   b.box(0, H - 0.18, 0.12, W + 0.1, 0.2, 0.34);
   for (let i = 0; i < W / 0.5; i++) b.box(-W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2);
   /* the door picks its side first: lit windows use up random numbers, and it used to change sides at night */
-  const dx = (o.side ?? r.pick([-1, 1])) * (W / 2 - 1.25);
+  const dx = (o.side ?? r.pick([-1, 1])) * (W / 2 - 1.25),
+    wx = -Math.sign(dx) * 0.7,
+    ww = W - 2.75,
+    l = w.light(o.open ? 0 : wx, 1.9, 0.9, '#ffbe78', 15, 7, { tag: o.tag || 'shop', noPool: o.open || !lit });
+  l.on = on;
   if (fl > 1)
     for (let f = 1; f < fl; f++)
       for (const px of W > 6.5 ? [-W * 0.32, 0, W * 0.32] : [-W * 0.24, W * 0.24]) {
-        const lit = o.lit && r() < 0.35;
-        window_(b, null, px, 4.35 + (f - 1) * 3.2, 0.03, 1.05, 1.75, {
-          trim: '#d8cfba',
-          lit: lit ? r.pick(['#a8573a', '#8a7a4a', '#b0793a']) : undefined,
-          i: 1.1,
-        });
+        const up = r() < 0.4,
+          c = r.pick(['#a8573a', '#8a7a4a', '#b0793a']),
+          pic = r.pick(['plain', 'lamp', 'plant', 'cat', 'stairs']);
+        window_(b, w, px, 4.35 + (f - 1) * 3.2, 0.03, 1.05, 1.75, { trim: '#d8cfba', lit: up && lit ? c : undefined, by: l, pic, i: 1.1 });
         b.use(mat('concrete'), '#b9b09c');
         b.box(px, 6.22 + (f - 1) * 3.2, 0.03, 1.4, 0.2, 0.12);
       }
   if (!o.open) {
     // display window and recessed door
-    const wx = -Math.sign(dx) * 0.7,
-      ww = W - 2.75;
     b.use(M.white(), o.bg || '#1f3b38');
     b.box(wx, -0.2, 0, ww + 0.1, 0.72, 0.14);
     for (const s of [1, -1]) b.box(wx + s * (ww / 2), 0.5, 0, 0.09, 2.25, 0.12);
     b.box(wx, 0.5, 0, 0.06, 2.25, 0.1);
     b.box(wx, 2.68, 0, ww, 0.08, 0.12);
-    const back = paint('disp' + o.name + (o.lit ? 1 : 0), 512, 256, (g, a, h) => {
-      const q = g.createLinearGradient(0, 0, 0, h);
-      q.addColorStop(0, '#e8bd7c');
-      q.addColorStop(1, '#8a5a32');
-      g.fillStyle = q;
-      g.fillRect(0, 0, a, h);
-      for (let s = 0; s < 3; s++) {
-        g.fillStyle = '#5a3a20';
-        g.fillRect(0, 70 + s * 62, a, 6);
-        let X = 6;
-        while (X < a - 10) {
-          const bw = r.r(12, 34),
-            bh = r.r(20, 52);
-          g.fillStyle = r.pick(['#a83a2c', '#2f5a5a', '#d9a03a', '#e8dcc0', '#4a5a34', '#6a3a4a', '#c8702c']);
-          g.fillRect(X, 70 + s * 62 - bh, bw, bh);
-          g.fillStyle = 'rgba(255,255,255,.3)';
-          g.fillRect(X + 2, 70 + s * 62 - bh * 0.6, bw - 4, 4);
-          X += bw + r.r(2, 10);
-        }
-      }
-      g.fillStyle = 'rgba(20,8,2,.25)';
-      g.fillRect(0, 0, a, 12);
-    });
-    b.use(o.lit ? glow('#fff', 1.0, { map: back }) : mat(null, { map: back, rough: 0.9, key: 'db' + o.name }));
-    b.pic(wx, 1.6, -1.25, ww, 2.2);
-    b.use(mat('plank'), '#7a6248');
-    b.box(wx, 0.42, -0.65, ww, 0.06, 1.25);
-    b.use(M.white(), '#d8c8a4');
-    for (const s of [1, -1])
-      b.quad(
-        [wx + s * ww * 0.5, 0.48, s > 0 ? 0 : -1.25],
-        [wx + s * ww * 0.5, 0.48, s > 0 ? -1.25 : 0],
-        [wx + s * ww * 0.5, 2.7, s > 0 ? -1.25 : 0],
-        [wx + s * ww * 0.5, 2.7, s > 0 ? 0 : -1.25],
-      );
-    const gd = o.goods || 'box';
-    for (let i = 0; i < 6; i++) {
-      const gx = wx - ww * 0.4 + (i * ww * 0.8) / 5,
-        gz = r.r(-0.85, -0.3),
-        s = r.r(0.16, 0.3);
-      b.use(mat(null, { rough: 0.6 }), r.pick(['#a83a2c', '#2f5a5a', '#d9a03a', '#e8dcc0', '#4a5a34', '#c8702c']));
-      if (gd === 'pumpkin' && i % 2) pumpkin(b, gx, 0.48, gz, s * 0.8);
-      else if (gd === 'round') b.cyl(gx, 0.48, gz, s * 0.5, s * 0.5, s * 1.4, 12);
-      else b.box(gx, 0.48, gz, s, s * r.r(0.8, 1.6), s * 0.7, { r: 0.012 });
-    }
+    b.push().t(wx, 0.5, -0.06);
+    const st: Stage = {
+      G,
+      l: lit ? l : null,
+      b,
+      W: ww - 0.08,
+      H: 2.2,
+      D: 1.26,
+      r,
+      dim: dim(w),
+      day: o.day,
+      name: o.name,
+      hue: w.env?.deep ? '#5fa89c' : undefined,
+    };
+    (SHOWS[o.show || ''] || SHOWS.boxes)(st);
+    b.pop();
     b.use(mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.16, env: 3, key: 'shopglass' }), '#bcd0d0');
     b.pic(wx, 1.6, 0.02, ww, 2.2);
-    door_(b, dx, 0, -0.35, o.bg || '#1f3b38', { glass: true, lit: o.lit, trim: '#d8cfba' });
+    if (o.glass) {
+      const gl = o.glass,
+        t = cut('glass' + gl.join('|'), 512, 60 * gl.length + 30, (g, a, h) => {
+          g.fillStyle = '#e2bd62';
+          gl.forEach((q, i) => fit(g, q, a / 2, (h * (i + 0.55)) / gl.length, a * 0.94, i ? 34 : 60, i ? F.ov : F.cap, i ? 700 : 400));
+        }),
+        gw = Math.min(2.4, ww * 0.62);
+      stick(b, t, wx, 2.16, 0.03, gw, (gw * t.h) / t.w);
+    }
+    door_(b, dx, 0, -0.35, o.bg || '#1f3b38', { glass: true, lit, trim: '#d8cfba', by: [w, l] });
+    if (o.card) {
+      const cd = o.card,
+        t = cut('card' + cd, 200, 150, (g, a, h) => {
+          g.fillStyle = '#f3ead2';
+          g.fillRect(4, 4, a - 8, h - 8);
+          g.fillStyle = '#2a3a4a';
+          const L = cd.split('|');
+          L.forEach((q, i) => fit(g, q, a / 2, (h * (i + 0.6)) / (L.length + 0.2), a * 0.84, Math.min(44, (h / L.length) * 0.7), F.mk));
+        });
+      stick(b, t, dx - 0.04, 1.5, -0.32, 0.34, 0.255);
+    }
     b.use(br, o.brick || '#ffffff');
     b.box(dx, 2.2, -0.2, 1.4, 0.6, 0.5);
-    if (o.lit) {
-      const l = w.light(wx, 1.9, 0.9, '#ffbe78', 15, 7, { tag: o.tag || 'shop' });
-      const dc = pool('#ffb060', 6, 0.2);
-      const p = b.world(wx, -0.09, 1.2);
-      dc.position.copy(p);
-      dc.rotation.z = yaw;
-      w.scene.add(dc);
-      l.decal = dc;
-    }
+    if (lit) G.pool(l, [wx, -0.09 + 0.02, 1.2], 6, '#ffb060', 0.2);
   }
   if (o.aw) {
     const [c1, c2] = o.aw,
@@ -861,23 +920,128 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
     b.use(M.iron(), '#444');
     for (const s of [1, -1]) b.bar(s * (W / 2 - 0.2), 2.28, 1.34, s * (W / 2 - 0.2), 2.45, 0.05, 0.014);
   }
+  let nl: LightDef | null = null;
   if (o.neon) {
-    const m = neon(o.neon[0], o.neon[1]);
-    const q = new B2();
-    q.M.copy(b.M);
-    q.use(m);
-    q.pic(-W * 0.12, 2.15, 0.05, 1.5, 0.47);
-    const g = q.build(w.scene);
-    const l = w.light(-W * 0.12, 2.1, 0.7, o.neon[1], 7, 5, {
-      mesh: g.children[0] as THREE.Mesh,
-      tag: o.tag || 'shop',
-      fl: r() < 0.4 ? 'tube' : undefined,
-    });
-    l.on = !!o.lit;
+    const [text, c] = o.neon;
+    nl = w.light(-W * 0.12, 2.1, 0.7, c, 7, 5, { tag: o.tag || 'shop', fl: r() < 0.4 ? 'tube' : undefined });
+    nl.on = on;
+    neonSign(w, b, nl, text, c, -W * 0.12, 2.15, 0.05, 1.5, 0.47);
   }
-  const front = b.world(0, 0, 1.6);
+  const front = b.world(0, 0, 1.6),
+    out = { front, y, light: l, neon: nl, doorX: dx, W, D, H, door: b.world(dx, 0, 0.8) };
   b.pop();
-  return { front, y };
+  (w.obj.fronts ||= []).push(out);
+  return out;
+}
+/** glass-tube lettering that belongs to a light. Its unlit tubes can be seen by day */
+export function neonSign(
+  w: World,
+  b: Builder,
+  l: LightDef | null,
+  text: string,
+  c: string,
+  x: number,
+  y: number,
+  z: number,
+  W: number,
+  H: number,
+  font = F.mk,
+) {
+  const n = neonCut(text, c, font);
+  stick(b, n.tube, x, y, z, W, H);
+  glowsOf(w).panel(l, b, '#ffffff', 2.4, (q) => q.pic(x, y, z + 0.004, W, H), { cut: n.light, add: true });
+}
+/**
+ * The back of a shop, seen from the alley: door and step, a lamp with its moths, a window with bars, a downpipe, the meter, crates, and an
+ * old name that never quite came off the bricks. Origin at the middle of the back wall, facing +z (away from the shop).
+ */
+export function back(
+  w: World,
+  x: number,
+  z: number,
+  yaw: number,
+  W: number,
+  o: { seed?: number; on?: boolean; name?: string; lamp?: boolean; h?: number; side?: 1 | -1; crates?: number } = {},
+) {
+  const b = w.b,
+    r = rng((o.seed ?? 3) * 17 + 11),
+    y = w.phys.height(x, z),
+    q0 = r.s(),
+    s = o.side ?? q0,
+    dx = s * (W / 2 - 1.5);
+  b.push().t(x, y, z).ry(yaw);
+  b.use(mat('concrete'), '#a8a090');
+  b.box(dx, 0, 0.45, 1.5, 0.16, 0.9);
+  door_(b, dx, 0.16, 0.03, r.pick(['#4a5a52', '#5a4a3c', '#6a3a30', '#3c4a5a']), { trim: '#8a8478' });
+  b.use(M.iron(), '#6a706c');
+  b.box(dx, 0.36, 0.06, 0.8, 0.3, 0.012);
+  /* a downpipe with a splash under it */
+  const px = -s * (W / 2 - 0.35);
+  b.bar(px, 0.25, 0.1, px, (o.h ?? 6.4) - 0.3, 0.1, 0.05, 6);
+  b.bar(px, 0.27, 0.1, px, 0.12, 0.34, 0.05, 6);
+  /* a window with bars */
+  if (W > 6) {
+    const wx = -s * W * 0.12;
+    b.use(M.white(), '#8a8272');
+    b.box(wx, 1.55, 0.02, 1.2, 0.08, 0.14);
+    b.box(wx, 2.45, 0.02, 1.2, 0.1, 0.1);
+    b.use(mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' }), '#10171b').pic(wx, 2.04, 0.012, 1.05, 0.84);
+    b.use(M.iron(), '#3a3f3c');
+    for (let i = 0; i < 6; i++) b.bar(wx - 0.45 + i * 0.18, 1.6, 0.06, wx - 0.45 + i * 0.18, 2.48, 0.06, 0.012, 4);
+  }
+  /* gas meter, conduit */
+  b.use(M.iron(), '#8a908a');
+  const mx = -s * (W / 2 - 1.3);
+  b.box(mx, 0.55, 0.14, 0.34, 0.42, 0.22, { r: 0.02 });
+  b.bar(mx, 0.0, 0.14, mx, 0.56, 0.14, 0.02, 5);
+  b.bar(mx + 0.12, 0.96, 0.08, mx + 0.12, 3.3, 0.08, 0.016, 5);
+  /* crates that will be needed again one day */
+  b.use(mat('plank'), '#9a7a52');
+  const n = o.crates ?? r.i(1, 3),
+    cx = dx - s * 1.35;
+  for (let i = 0; i < n; i++) b.box(cx + (i % 2) * 0.12, i * 0.33, 0.42 + r.r(-0.05, 0.05), 0.56, 0.31, 0.4);
+  if (n) b.solid(cx, 0, 0.42, 0.7, n * 0.33, 0.45, { nocam: true });
+  if (o.name) {
+    const nm = o.name,
+      t = cut('ghost' + nm, 640, 130, (g, a, h) => {
+        g.fillStyle = 'rgba(236,224,196,.62)';
+        fit(g, nm, a / 2, h / 2, a * 0.96, 104, F.cap);
+        g.globalCompositeOperation = 'destination-out';
+        const q = rng(nm.length * 9 + 2);
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = `rgba(0,0,0,${q.r(0.3, 1)})`;
+          g.fillRect(q() * a, Math.floor(q() * 13) * 10 + q.r(-1, 1), q.r(2, 30), q.r(1, 3));
+        }
+      });
+    stick(b, t, 0, 3.9, 0.012, Math.min(W * 0.8, 5.6), Math.min(W * 0.8, 5.6) * 0.203, '#d8ccb4');
+  }
+  let l: LightDef | null = null;
+  if (o.lamp !== false) {
+    b.use(M.iron(), '#2b3532');
+    b.bar(dx, 2.72, 0, dx, 2.8, 0.26, 0.018, 5);
+    b.lathe(
+      dx,
+      2.66,
+      0.28,
+      [
+        [0.17, 0],
+        [0.12, 0.07],
+        [0.04, 0.12],
+        [0.001, 0.13],
+      ],
+      12,
+    );
+    const G = glowsOf(w),
+      p = b.world(dx, 2.64, 0.28);
+    l = w.light(dx, 2.5, 0.5, AMBER, 16, 8, { tag: 'back', moths: true, pri: 0.8 });
+    l.on = !!o.on;
+    G.bulbs.set(l, p);
+    G.panel(l, b, '#ffc478', 7, (q) => q.sphere(dx, 2.64, 0.28, 0.05, 0.06, 0.05, 8, 6), { off: 0.03 });
+    G.halo(l, p, 1.4, '#ffb566', 0.75);
+    G.pool(l, [dx, 0.05, 0.9], 4, '#ffac55', 0.22);
+  }
+  b.pop();
+  return l;
 }
 export function bench(b: Builder, x: number, y: number, z: number, yaw: number, solid = true) {
   b.push().t(x, y, z).ry(yaw);
@@ -911,27 +1075,93 @@ export function hydrant(b: Builder, x: number, y: number, z: number) {
   b.cyl(0, -0.16, 0, 0.045, 0.045, 0.32, 8);
   b.pop();
 }
-export function booth(w: World, x: number, z: number, yaw: number, lit = true) {
+/**
+ * A telephone booth, open towards +z. The handset hangs on its hook on a real cord, and the book hangs on a chain.
+ * Gives back the floor of it; the telephone is at `w.obj.phone`, in the world.
+ */
+export function booth(w: World, x: number, z: number, yaw: number, lit = true, y = w.phys.height(x, z)) {
   const b = w.b,
-    y = w.phys.height(x, z);
+    G = glowsOf(w);
   b.push().t(x, y, z).ry(yaw);
   b.use(mat('metal'), '#7d8a86');
   for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 0.43, 0, sz * 0.43, 0.06, 2.25, 0.06);
   b.box(0, 2.15, 0, 0.95, 0.25, 0.95);
-  board(b, 0, 2.28, 0.485, 0.7, 0.16, 'Telephone', { bg: '#23405a', font: F.ov, wt: 800, frame: null, lit: lit ? 1.2 : undefined });
-  b.use(mat(null, { rough: 0.04, transparent: true, opacity: 0.14, env: 3, key: 'shopglass' }), '#bcd0d0');
-  for (const a of [PI / 2, -PI / 2, PI]) {
-    b.push().ry(a);
-    b.pic(0, 1.25, 0.43, 0.8, 1.8);
-    b.pop();
-  }
-  b.use(mat(null, { rough: 0.4 }), '#15181a');
-  b.box(0, 1.15, -0.36, 0.22, 0.42, 0.12, { r: 0.015 });
-  b.solid(0, 0, -0.42, 0.95, 2.3, 0.1);
-  for (const s of [1, -1]) b.solid(s * 0.45, 0, 0, 0.08, 2.3, 0.95);
+  b.box(0, 0, 0, 0.9, 0.05, 0.9);
+  for (const sx of [1, -1]) b.box(sx * 0.43, 0, 0, 0.03, 0.5, 0.82);
+  b.box(0, 0, -0.43, 0.82, 0.5, 0.03);
   const l = w.light(0, 2.05, 0, '#dff0e4', 7, 4, { tag: 'street', fl: 'tube' });
   l.on = lit;
+  const s = cut('telephone', 320, 74, (g, a, h) => {
+    g.fillStyle = '#23405a';
+    g.fillRect(0, 0, a, h);
+    g.fillStyle = '#f4efe0';
+    fit(g, 'Telephone', a / 2, h / 2 + 3, a * 0.86, 54, F.ov, 800);
+  });
+  for (const a of [0, PI / 2, -PI / 2]) {
+    b.push().ry(a);
+    G.panel(l, b, '#ffffff', 1.25, (q) => q.pic(0, 2.28, 0.485, 0.72, 0.166), { cut: s, off: 0.45 });
+    b.pop();
+  }
+  /* the ceiling plate that hums */
+  G.panel(l, b, '#e6fff0', 1.6, (q) => q.quad([-0.3, 2.14, -0.2], [0.3, 2.14, -0.2], [0.3, 2.14, 0.2], [-0.3, 2.14, 0.2]), { off: 0.3 });
+  b.use(mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.16, env: 3, key: 'shopglass' }), '#bcd0d0');
+  for (const a of [PI / 2, -PI / 2, PI]) {
+    b.push().ry(a);
+    b.pic(0, 1.32, 0.43, 0.8, 1.64);
+    b.pop();
+  }
+  b.use(M.white(), '#15181a');
+  b.box(0, 1.15, -0.36, 0.24, 0.46, 0.12, { r: 0.015 });
+  b.col('#8a9290');
+  b.box(0, 1.5, -0.3, 0.2, 0.05, 0.02);
+  b.box(0.05, 1.22, -0.295, 0.08, 0.1, 0.012);
+  const face = cut('dialface', 96, 96, (g, a) => {
+    g.fillStyle = '#c9cfcc';
+    g.beginPath();
+    g.arc(a / 2, a / 2, a / 2 - 2, 0, 7);
+    g.fill();
+    g.fillStyle = '#1c2022';
+    for (let i = 0; i < 10; i++) {
+      const q = 0.9 + i * 0.52;
+      g.beginPath();
+      g.arc(a / 2 + Math.cos(q) * 32, a / 2 + Math.sin(q) * 32, 6.5, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = '#efe6d0';
+    g.beginPath();
+    g.arc(a / 2, a / 2, 17, 0, 7);
+    g.fill();
+    g.fillStyle = '#2a2a2a';
+    fit(g, '0117', a / 2, a / 2 + 1, 28, 15, F.ov, 800);
+  });
+  stick(b, face, 0.03, 1.4, -0.296, 0.13, 0.13);
+  /* handset on its hook, and the cord */
+  b.use(M.white(), '#1d2022');
+  b.bar(-0.17, 1.26, -0.32, -0.17, 1.52, -0.32, 0.019, 6);
+  for (const k of [1.25, 1.53]) b.cyl(-0.17, k - 0.022, -0.305, 0.034, 0.034, 0.045, 8);
+  const cord: number[][] = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26,
+      a = i * 1.9;
+    cord.push([-0.17 + 0.13 * t + Math.cos(a) * 0.012, 1.23 - Math.sin(t * PI) * 0.3 + Math.sin(a) * 0.012, -0.315 + 0.02 * t]);
+  }
+  b.tube(cord, 0.006, 4, false);
+  /* a shelf, and the book on its chain */
+  b.use(mat('metal'), '#7d8a86');
+  b.box(0.0, 1.02, -0.33, 0.66, 0.025, 0.2);
+  b.use(M.white(), '#d9b23a');
+  b.push().t(0.27, 0.74, -0.3).rz(0.12);
+  b.box(0, 0, 0, 0.2, 0.27, 0.045);
+  b.col('#e9e0c8');
+  b.box(0.0, 0.006, 0, 0.206, 0.258, 0.036);
+  b.pop();
+  b.use(M.iron(), '#8a908c');
+  b.bar(0.27, 1.02, -0.3, 0.26, 0.98, -0.3, 0.006, 4);
+  b.solid(0, 0, -0.42, 0.95, 2.3, 0.1);
+  for (const q of [1, -1]) b.solid(q * 0.45, 0, 0, 0.08, 2.3, 0.95);
   const p = b.world(0, 0, 0);
+  w.obj.phone = b.world(0, 1.35, -0.3);
+  w.obj.phonebook = b.world(0.27, 0.85, -0.3);
   b.pop();
   return p;
 }
@@ -1029,7 +1259,7 @@ export function barricade(b: Builder, x: number, y: number, z: number, yaw: numb
     b.bar(s * 1.05, 0, 0.35, s * 1.05, 1.15, 0, 0.035, 5);
     b.bar(s * 1.05, 0, -0.35, s * 1.05, 1.15, 0, 0.035, 5);
   }
-  const t = paint('barr', 512, 48, (g, w, h) => {
+  const t = cut('barr', 512, 48, (g, w, h) => {
     for (let i = -2; i < 20; i++) {
       g.fillStyle = i % 2 ? '#e8e2d2' : '#c8502f';
       g.beginPath();
@@ -1041,13 +1271,12 @@ export function barricade(b: Builder, x: number, y: number, z: number, yaw: numb
     }
     age(g, w, h, 1.5);
   });
-  b.use(mat(null, { map: t, rough: 0.7, key: 'barr' }));
   for (const yy of [0.62, 0.98])
     for (const s of [1, -1]) {
       b.push()
         .t(0, yy, 0)
         .ry(s > 0 ? 0 : PI);
-      b.pic(0, 0, 0.02, 2.5, 0.2);
+      stick(b, t, 0, 0, 0.02, 2.5, 0.2);
       b.pop();
     }
   if (text) board(b, 0, 1.36, 0.03, 1.15, 0.36, text, { bg: '#e8e2d2', fg: '#1c1712', font: F.ov, wt: 800, frame: '#8a7a66' });
