@@ -30,6 +30,8 @@ const nightSky = {
   moon: [-0.45, 0.42, 0.75],
   moonI: 1,
 };
+/** cold outside, not in: their breath can be seen on the porch. `cold`, `stock`, `shafts` and `high` belong to docs/handbook/graphics.md; what does not know them passes them over */
+const out = (k: number) => (p: { x: number; z: number }) => (Math.abs(p.x) > 5 || Math.abs(p.z) > 4.2 ? k : 0);
 const base = (o: any): Env => ({
   interior: true,
   fog: { c: '#141c2c', d: 0.004, max: 0.9 },
@@ -45,7 +47,8 @@ const ENV: Record<Light, Env> = {
     fog: { c: '#3a3450', d: 0.006, max: 0.9 },
     sun: { c: '#8a80c0', i: 0.5, dir: [-0.6, 0.5, 0.7] },
     hemi: { s: '#8a7c88', g: '#7a5c40', i: 0.95 },
-    post: { exposure: 1.12, bloom: 0.42, sat: 1.06, shadow: '#7a7c8c', high: '#92846e', vig: 0.42 },
+    cold: out(0.5),
+    post: { stock: 'home', exposure: 1.12, bloom: 0.42, sat: 1.06, shadow: '#7a7c8c', high: '#92846e', vig: 0.42 },
   }),
   night: base({
     sky: nightSky,
@@ -54,7 +57,8 @@ const ENV: Record<Light, Env> = {
     wind: 0.7,
     wet: 0.1,
     amb: 'house',
-    post: { exposure: 1.28, bloom: 0.6, sat: 1.0, shadow: '#6c7a94', high: '#90826c', vig: 0.55 },
+    cold: out(0.8),
+    post: { stock: 'night', exposure: 1.28, bloom: 0.6, sat: 1.0, shadow: '#6c7a94', high: '#90826c', vig: 0.55 },
   }),
   title: base({
     sky: nightSky,
@@ -64,7 +68,8 @@ const ENV: Record<Light, Env> = {
     wind: 0.8,
     amb: 'night',
     interior: false,
-    post: { exposure: 1.25, bloom: 0.7, sat: 1.02, shadow: '#6c7a94', high: '#96846a', vig: 0.5 },
+    cold: out(0.8),
+    post: { stock: 'night', exposure: 1.25, bloom: 0.7, sat: 1.02, shadow: '#6c7a94', high: '#96846a', vig: 0.5 },
   }),
   day: base({
     sky: { top: '#8a9aa4', mid: '#b8c0c0', low: '#d0d0c4', cloud: 1, cloudCol: '#949c9c', cloudLit: '#d8dcd4' },
@@ -73,16 +78,16 @@ const ENV: Record<Light, Env> = {
     hemi: { s: '#c4ccd0', g: '#8a7a64', i: 1.25 },
     env: 0.55,
     rim: '#2a3034',
-    post: { exposure: 1.0, bloom: 0.4, sat: 0.96, shadow: '#7c8488', high: '#8c8474', vig: 0.4 },
+    post: { stock: 'home', exposure: 1.0, bloom: 0.4, sat: 0.96, shadow: '#7c8488', high: '#8c8474', vig: 0.4 },
   }),
   home: base({
-    sky: { top: '#5a86b4', mid: '#a8c4d4', low: '#f0dcb8', cloud: 0.5, cloudCol: '#c0c8cc', cloudLit: '#fff4e0' },
+    sky: { top: '#5a86b4', mid: '#a8c4d4', low: '#f0dcb8', high: 0.6, cloud: 0.5, cloudCol: '#c0c8cc', cloudLit: '#fff4e0' },
     fog: { c: '#c4ccc8', d: 0.004, max: 0.85 },
     sun: { c: '#ffe0b0', i: 5.2, dir: [-0.62, 0.5, 0.68] },
     hemi: { s: '#c0ccd8', g: '#a08058', i: 1.1 },
     env: 0.55,
     rim: '#4a3c30',
-    post: { exposure: 0.98, bloom: 0.5, sat: 1.05, shadow: '#7e8290', high: '#948670', vig: 0.4 },
+    post: { stock: 'home', exposure: 0.98, bloom: 0.5, sat: 1.05, shadow: '#7e8290', high: '#948670', vig: 0.4 },
   }),
   dawn: base({
     sky: {
@@ -93,6 +98,7 @@ const ENV: Record<Light, Env> = {
       sunCol: '#ffd8a8',
       sunSize: 0.9,
       cloud: 0.55,
+      high: 0.7,
       cloudCol: '#a88a9c',
       cloudLit: '#ffcfa8',
     },
@@ -102,7 +108,8 @@ const ENV: Record<Light, Env> = {
     env: 0.6,
     rim: '#6a5048',
     amb: 'town',
-    post: { exposure: 1.0, bloom: 0.55, sat: 1.06, shadow: '#7c7e92', high: '#968470', vig: 0.4 },
+    cold: out(0.8),
+    post: { stock: 'home', shafts: 0.9, exposure: 1.0, bloom: 0.55, sat: 1.06, shadow: '#7c7e92', high: '#968470', vig: 0.4 },
   }),
 };
 /** 114 Shoreline Road. `v` is a day: eve, night, tue, wed, home, sundown, sat, midnight, sun (see `DAYS` in plan.ts); `title` is only its outside */
