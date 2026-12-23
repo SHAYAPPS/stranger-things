@@ -63,8 +63,8 @@ export interface HeronObj {
   bird: THREE.Vector3;
   /** the lamps by group; `w.setLights('heron', false)` puts out all of them */
   lamps: { bar: LightDef; booths: LightDef; tables: LightDef; pie: LightDef; juke: LightDef; kitchen: LightDef };
-  /** where a poster can hang in the window, seen from the street */
-  poster: { p: THREE.Vector3; yaw: number };
+  /** where a sheet of paper (0.5 x 0.67) can hang: `window` is seen from the street, `inside` is where Fern would put it, by the register */
+  posters: { window: { p: THREE.Vector3; yaw: number }; inside: { p: THREE.Vector3; yaw: number } };
   /** good places for a camera: [from, look] */
   shots: Record<string, [THREE.Vector3, THREE.Vector3]>;
   /** Monday, Wednesday or Saturday: pies, paper, calendar, what the wooden heron wears */
@@ -74,7 +74,7 @@ const BLUE = '#2c4a66',
   CREAM = '#e8dcc0',
   TEAL = '#4a7c80',
   GOLD = '#c8902c',
-  PINE = '#e0aa70';
+  PINE = '#e6a864';
 /* the counter */
 const TOP = 0.98,
   CZ = -7.2,
@@ -152,7 +152,7 @@ export function heron(w: World, l: Lot, v: When) {
       c.mark('hatch', 1.4, -8.3, PI);
       c.mark('stove', 1.6, -11.2, PI);
       c.mark('kitchen', 1.4, -10.55, 0);
-      c.mark('photo', -3.55, -4.78, -PI / 2);
+      c.mark('photo', -3.6, -3.95, -PI / 2);
       c.mark('window', -1.6, 1.0, PI);
       seats.forEach((q, i) => w.mark('heron.seat' + (i + 1), q.p.x, q.p.z, q.yaw, q.p.y));
     },
@@ -164,7 +164,7 @@ export function heron(w: World, l: Lot, v: When) {
 
   // ---------- the room: panelling below, cream above, the wall with the hatch, and what feet have done to the floor
   function room(b: Builder, c: Shop) {
-    const pine = mat('panel', { bump: 0.6 }),
+    const pine = mat('board', { rough: 0.62, bump: 0.5 }),
       rail = (x: number, y: number, z: number, W: number, D: number) => {
         b.use(M.wood(), '#8a5a34');
         b.box(x, y, z, W, 0.05, D);
@@ -239,7 +239,7 @@ export function heron(w: World, l: Lot, v: When) {
     for (let i = 0; i <= 14; i++) b.box(x0 + 0.03 + (i * (W - 0.06)) / 14, 0.16, CZ + 0.236, 0.045, TOP - 0.26, 0.016);
     for (const y of [0.13, 0.86]) (b.use(M.chrome(), '#b8b8b2'), b.box(m, y, CZ + 0.238, W, 0.028, 0.022));
     /* laminate, worn pale where elbows go, with a steel edge */
-    b.use(M.gloss(), '#c4b692');
+    b.use(M.laminate(), '#d8cca8');
     b.box(m, TOP - 0.036, CZ - 0.005, W + 0.02, 0.036, 0.66);
     b.use(M.chrome(), '#c4c2ba');
     b.box(m, TOP - 0.042, CZ + 0.33, W + 0.03, 0.045, 0.014);
@@ -872,7 +872,7 @@ export function heron(w: World, l: Lot, v: When) {
   function booth(b: Builder, x: number, z: number, yaw: number) {
     b.push().t(x, 0, z).ry(yaw);
     /* table: origin in the middle; benches at ±z, the wall at -x */
-    b.use(M.gloss(), '#d4c8a8');
+    b.use(M.laminate(), '#e0d4b4');
     b.box(0, 0.715, 0, 1.22, 0.032, 0.74, { r: 0.004 });
     b.use(M.chrome(), '#bcbab2');
     for (const s of [1, -1]) b.box(0, 0.712, s * 0.371, 1.235, 0.038, 0.01);
@@ -935,7 +935,7 @@ export function heron(w: World, l: Lot, v: When) {
       [0, 1.75, -3.35],
       [1, -1.55, -4.05],
     ]) {
-      b.use(M.gloss(), '#d4c8a8');
+      b.use(M.laminate(), '#e0d4b4');
       b.cyl(x, 0.725, z, 0.46, 0.46, 0.028, 28);
       b.use(M.chrome(), '#b8b6ae');
       b.lathe(
@@ -1102,33 +1102,44 @@ export function heron(w: World, l: Lot, v: When) {
           6,
         );
       }
-      const coat = (x: number, len: number, col: string, col2: string) => {
-        b.use(M.cloth(), col);
+      const coat = (x: number, len: number, col: string, plaid: boolean) => {
+        b.use(M.dull(), col);
+        const sh = (u: number, q: number) =>
+          plaid ? (Math.floor(u * 16) % 2 ? 0.62 : 1) * (Math.floor(q * 12) % 2 ? 0.5 : 1) : 0.86 + 0.14 * Math.sin(u * 32);
         b.surf(
-          16,
-          8,
+          32,
+          12,
           (u, q) => {
-            const a = u * PI * 2,
-              s = 0.05 + 0.14 * Math.min(1, q * 2.4) + 0.05 * q,
-              f = 1 + 0.12 * Math.sin(a * 5 + q * 2) * q;
-            return [x + Math.sin(a) * s * f, 0.05 - q * len, 0.06 + Math.cos(a) * (0.035 + 0.045 * q) * f];
+            const a = u * TAU,
+              s = q < 0.1 ? 0.035 + q * 1.35 : 0.17 + 0.05 * q,
+              f = 1 + 0.07 * Math.sin(a * 4 + 1) * q;
+            return [x + Math.sin(a) * s * f, 0.05 - q * len, 0.07 + Math.cos(a) * (0.035 + 0.04 * Math.min(1, q * 3)) * f];
           },
-          { closed: true, flip: true, shade: (u, q) => (Math.floor(u * 12) % 2 === Math.floor(q * 9) % 2 ? 1 : col2 ? 0.55 : 0.9) },
+          { closed: true, flip: true, shade: sh },
         );
+        /* sleeves, a collar, a row of buttons */
         for (const s of [1, -1])
-          b.tube(
-            [
-              [x + s * 0.13, -0.02, 0.06],
-              [x + s * 0.19, -0.22, 0.07],
-              [x + s * 0.18, -0.5, 0.08],
-            ],
-            (t) => 0.045 - 0.012 * t,
+          b.surf(
+            10,
             8,
+            (u, q) => {
+              const a = u * TAU,
+                k = 0.047 - 0.008 * q;
+              return [x + s * (0.13 + 0.07 * Math.min(1, q * 2.2)) + Math.sin(a) * k, -0.045 - q * 0.52, 0.085 + Math.cos(a) * k];
+            },
+            { closed: true, flip: true, shade: (u, q) => sh(u * 0.4, q * 0.62) },
           );
+        b.tint.multiplyScalar(0.7);
+        b.surf(12, 2, (u, q) => [x + Math.sin(u * TAU) * (0.052 + 0.03 * q), 0.062 - 0.035 * q, 0.07 + Math.cos(u * TAU) * (0.045 + 0.028 * q)], {
+          closed: true,
+          flip: true,
+        });
+        b.use(M.gloss(), '#1c1814');
+        for (let i = 0; i < 4; i++) b.sphere(x + 0.012, -0.14 - i * 0.15, 0.146, 0.012, 0.012, 0.005, 8, 5);
       };
-      coat(-0.4, 0.86, '#a8382c', 'x');
-      coat(0.2, 0.95, '#5a5a3c', '');
-      b.use(M.cloth(), '#d9a032');
+      coat(-0.4, 0.86, '#a8382c', true);
+      coat(0.2, 0.98, '#6a6a48', false);
+      b.use(M.dull(), '#d9a032');
       b.sphere(0.4, 0.06, 0.09, 0.09, 0.07, 0.075, 12, 7);
       b.col('#8c2f24');
       b.lathe(
@@ -1168,9 +1179,9 @@ export function heron(w: World, l: Lot, v: When) {
     b.box(px, 1.72, pz, 0.7, 0.024, 0.7);
     for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(px + sx * 0.33, 0.33, pz + sz * 0.33, 0.026, 1.4, 0.026);
     b.box(px - 0.352, 0.9, pz + 0.27, 0.02, 0.16, 0.02, { r: 0.006 });
-    lum(b, L.pie, '#fff0cc', 3);
+    lum(b, L.pie, '#fff0cc', 1.25);
     b.box(px, 1.7, pz, 0.56, 0.018, 0.56);
-    lum(b, L.pie, '#ffe8c0', 1.8);
+    lum(b, L.pie, '#ffe8c0', 0.95);
     for (const sz of [1, -1]) b.box(px + 0.31, 0.36, pz + sz * 0.3, 0.02, 1.34, 0.02);
     b.use(M.glass(), '#eef4f0');
     for (let i = 0; i < 4; i++)
@@ -1238,7 +1249,7 @@ export function heron(w: World, l: Lot, v: When) {
     shade(b, gx, gz, 0.22, 0.22, { k: 0.42 });
     at.gum = c.at(gx - 0.12, 0.7, gz);
     /* on the left: June 1950, and a fish */
-    LF(-IN, 1.78, -4.78, () => {
+    LF(-IN, 1.78, -3.95, () => {
       b.use(M.wood(), '#3c2818');
       b.box(0, -0.4, 0.012, 1.18, 0.86, 0.03, { r: 0.008 });
       b.use(M.dull(), '#ece2c8');
@@ -1246,8 +1257,8 @@ export function heron(w: World, l: Lot, v: When) {
       art.pic(b, 'photo', 0, 0.045, 0.0285, 0.98);
       art.pic(b, 'caption', 0, -0.305, 0.0288, 0.98);
     });
-    at.photo = c.at(-IN + 0.03, 1.82, -4.78);
-    LF(-IN, 1.86, -3.05, () => trout(b));
+    at.photo = c.at(-IN + 0.03, 1.82, -3.95);
+    LF(-IN, 1.9, -6.75, () => trout(b));
     /* rest room */
     b.push().t(-3.38, 0, P0 + 0.001);
     b.use(M.wood(), '#9a6a40');
@@ -1442,7 +1453,7 @@ export function heron(w: World, l: Lot, v: When) {
     b.use(M.chrome(), '#c8c4b8');
     for (let i = 0; i < 15; i++) b.box(-0.42 + i * 0.06, 0.12, 0.276, i % 5 ? 0.008 : 0.018, 0.64, i % 5 ? 0.01 : 0.022);
     for (const y of [0.115, 0.755]) b.box(0, y, 0.276, 0.9, 0.022, 0.032, { r: 0.006 });
-    art.pic(b, 'brand', 0, 0.835, 0.302, 0.42);
+    art.pic(b, 'brand', 0, 0.835, 0.3035, 0.42);
     b.use(M.paint(), '#8c1c18');
     b.box(0, 0.775, 0.262, 0.89, 0.12, 0.08, { r: 0.01 });
     /* the keys, the slot, the titles */
@@ -1465,17 +1476,17 @@ export function heron(w: World, l: Lot, v: When) {
     b.pop();
     /* above: glass, and the works */
     b.use(M.dull(), '#231a14');
-    b.box(0, 0.98, -0.16, 0.88, 0.02, 0.28);
-    lum(b, L.juke, '#ffb458', 0.55);
-    b.box(0, 1.0, -0.293, 0.88, 0.4, 0.01);
+    b.box(0, 1.07, -0.12, 0.88, 0.02, 0.36);
+    lum(b, L.juke, '#ffb458', 0.6);
+    b.box(0, 1.09, -0.293, 0.88, 0.33, 0.01);
     b.use(M.chrome(), '#c4c0b4');
-    b.cyl(0.2, 1.0, -0.12, 0.13, 0.13, 0.05, 20);
+    b.cyl(0.2, 1.09, -0.1, 0.125, 0.125, 0.05, 20);
     b.tube(
       [
-        [0.37, 1.0, -0.2],
-        [0.37, 1.1, -0.2],
-        [0.35, 1.11, -0.14],
-        [0.27, 1.085, -0.06],
+        [0.38, 1.09, -0.2],
+        [0.38, 1.18, -0.2],
+        [0.36, 1.19, -0.14],
+        [0.27, 1.16, -0.05],
       ],
       0.008,
       6,
@@ -1485,7 +1496,7 @@ export function heron(w: World, l: Lot, v: When) {
     for (let i = 0; i < 40; i++) {
       const a = -1.35 + (i / 39) * 2.7;
       b.push()
-        .t(-0.2 + Math.sin(a) * 0.09, 1.09, -0.16 + Math.cos(a) * 0.045)
+        .t(-0.2 + Math.sin(a) * 0.09, 1.175, -0.18 + Math.cos(a) * 0.045)
         .ry(a);
       b.col(i % 9 === 4 ? '#8c2f24' : i % 5 ? '#16120e' : '#2a241c');
       b.box(0, -0.075, 0.03, 0.003, 0.17, 0.15);
@@ -1512,7 +1523,7 @@ export function heron(w: World, l: Lot, v: When) {
     shade(b, 0, 0, 0.94, 0.6, { k: 0.5 });
     b.pop();
     at.juke = c.at(-4.42, 1.0, P0 + 0.7);
-    at.record = c.at(-4.42 + 0.2, 1.054, P0 + 0.4 - 0.12);
+    at.record = c.at(-4.42 + 0.2, 1.144, P0 + 0.4 - 0.1);
   }
   function side(b: Builder, s: number) {
     const p = [
@@ -2030,7 +2041,7 @@ export function heron(w: World, l: Lot, v: When) {
   {
     const b = new B2();
     b.cast = false;
-    b.use(M.gloss(), '#c4b692');
+    b.use(M.laminate(), '#d8cca8');
     b.box(-0.37, -0.018, -0.005, 0.72, 0.036, 0.64);
     b.use(M.chrome(), '#c4c2ba');
     b.box(-0.37, -0.024, 0.32, 0.74, 0.045, 0.014);
@@ -2392,7 +2403,7 @@ export function heron(w: World, l: Lot, v: When) {
     bird: at.bird,
     lamps,
     notes,
-    poster: { p: S.at(2.55, 1.42, 0.03), yaw: S.yaw(0) },
+    posters: { window: { p: S.at(2.55, 1.42, 0.03), yaw: S.yaw(0) }, inside: { p: S.at(5.2, 1.52, -6.62), yaw: S.yaw(-PI / 2) } },
     shots: {
       counter: [S.at(1.9, 1.62, -5.4), S.at(3.6, 1.35, -7.9)],
       fern: [S.at(3.1, 1.5, -6.6), S.at(3.72, 1.45, -8.05)],

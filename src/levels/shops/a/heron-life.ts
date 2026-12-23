@@ -1,4 +1,5 @@
 // What people can do in the Blue Heron. A scene in town calls heronLife(s, 'mon' | 'wed' | 'sat') after it has opened the level; nothing in here is ever needed.
+// `{ skip: ['heron.pies'] }` leaves out what the scene wants to do itself.
 // Lines for Fern are said only if she is in the room: `townsfolk` puts her there.
 import type { Dir } from '../../../story/director';
 import type { HeronObj } from '../heron';
@@ -22,12 +23,12 @@ const ROWS: Row[] = [
   { title: 'Removed. You know why.', by: 'F.', note: true, act: 'gone' },
   { id: 'thirteen', title: '', by: '' },
   { id: 'blast', title: '', by: '' },
-  { title: 'Loons of the Upper Lakes, Side 2', by: 'recorded by Dr. Aalto on his vacation', act: 'loons' },
+  { title: 'Loons of the Upper Lakes, Side 2', by: 'recorded by Dr. Aalto on her vacation', act: 'loons' },
 ];
 export const jukeRows = () =>
   ROWS.filter((r) => !r.id || SONGS[r.id]).map((r) => (r.id ? { ...r, title: SONGS[r.id].title, by: SONGS[r.id].by } : r));
 
-export function heronLife(s: Dir, when: Day3 = 'mon') {
+export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } = {}) {
   const S = s.w.obj.heron as Shop | undefined;
   if (!S?.room) return;
   const o = S.obj as HeronObj & Record<string, any>,
@@ -128,7 +129,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon') {
         await remark(s, {
           toby: [['toby', 'That one is a person.']],
           june: has('toby') ? [['toby', 'The third one is a person.']] : [],
-          dez: [['dez', 'You can hear his wife say his name.']],
+          dez: [['dez', 'You can hear her husband say her name.']],
         });
       } else {
         /* the needle in an empty groove */
@@ -225,7 +226,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon') {
     o.photo.clone().add(S.at(1.2, -0.7, 0).sub(S.at(0, 0, 0))),
     'Look at the photograph',
     () =>
-      peek(s, { from: S.at(-4.05, 1.8, -4.72), to: S.at(-4.3, 1.8, -4.78), look: o.photo, fov: 46, range: 1 }, () =>
+      peek(s, { from: S.at(-4.02, 1.8, -3.9), to: S.at(-4.3, 1.8, -3.95), look: o.photo, fov: 46, range: 1 }, () =>
         remark(s, {
           june: has('toby')
             ? [
@@ -422,4 +423,5 @@ export function heronLife(s: Dir, when: Day3 = 'mon') {
     },
     'heron.till',
   );
+  for (const id of opt.skip || []) s.w.unuse(id);
 }

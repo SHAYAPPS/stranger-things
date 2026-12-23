@@ -23,12 +23,63 @@ export const M = {
   paint: () => mat(null, { rough: 0.55, key: 'ipaint' }),
   gloss: () => mat(null, { rough: 0.25, key: 'china' }),
   dull: () => mat(null, { rough: 0.92, key: 'adull' }),
-  chrome: () => mat(null, { rough: 0.2, metal: 0.95 }),
+  /* the sky in the reflections is turned down: indoors it made every tap blue */
+  chrome: () => mat(null, { rough: 0.24, metal: 0.85, env: 0.55, key: 'achrome' }),
   brass: () => mat(null, { rough: 0.34, metal: 0.85, key: 'abrass' }),
   vinyl: () => mat(null, { rough: 0.45, key: 'vinyl' }),
   wood: () => mat('wood', { rough: 0.6 }),
   cloth: () => mat('fabric', { rough: 1 }),
+  /** what counters and tables are covered with: flecks and little boomerangs */
+  laminate: () => {
+    const m = mat(null, { map: flecks(), rough: 0.34, key: 'alam' });
+    (m as any).tile = 0.42;
+    return m;
+  },
   glass: () => mat(null, { rough: 0.05, metal: 0.1, transparent: true, opacity: 0.16, env: 2.2, key: 'aglass' }),
+};
+let fleck: THREE.Texture | null = null;
+const flecks = () => {
+  if (fleck) return fleck;
+  const [c, g] = canvas(256, 256),
+    r = rng(58),
+    cols = ['rgba(150,110,60,.55)', 'rgba(255,252,240,.8)', 'rgba(70,120,124,.5)', 'rgba(200,140,44,.55)'];
+  g.fillStyle = '#e6dcc4';
+  g.fillRect(0, 0, 256, 256);
+  /* everything is drawn nine times, so that it goes on at the edges */
+  const nine = (x: number, y: number, f: () => void) => {
+    for (const a of [-256, 0, 256])
+      for (const b of [-256, 0, 256]) {
+        g.save();
+        g.translate(x + a, y + b);
+        f();
+        g.restore();
+      }
+  };
+  for (let i = 0; i < 260; i++) {
+    const w = r.r(0.6, 2.2),
+      a = r() * TAU,
+      k = r.pick(cols);
+    nine(r() * 256, r() * 256, () => {
+      g.rotate(a);
+      g.fillStyle = k;
+      g.fillRect(-w, -0.6, w * 2, 1.2);
+    });
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = r() * TAU,
+      k = cols[[0, 2, 3][i % 3]];
+    nine(r() * 256, r() * 256, () => {
+      g.rotate(a);
+      g.strokeStyle = k;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(-13, 7);
+      g.quadraticCurveTo(-2, -9, 13, 5);
+      g.quadraticCurveTo(0, 0, -13, 7);
+      g.stroke();
+    });
+  }
+  return (fleck = canvasTex(c, { repeat: true }));
 };
 /** colour a glowing thing: `k` above 1 makes it bloom */
 export const lum = (b: Builder, m: THREE.Material, c: string, k = 1) => {
@@ -253,7 +304,7 @@ export function shade(
   d: number,
   o: { edge?: number; c?: string; y?: number; turn?: number; k?: number } = {},
 ) {
-  const e = o.edge ?? 0.14,
+  const e = Math.min(o.edge ?? 0.14, w / 2, d / 2),
     y = o.y ?? 0.0165;
   b.use(
     mat(null, { map: soft(), transparent: true, opacity: o.k ?? 0.5, rough: 1, env: 0, decal: true, key: 'asoft' + (o.k ?? 0.5) }),
@@ -448,6 +499,70 @@ export function bed(
   return L;
 }
 
+/**
+ * A door that shuts out the world: everything that is not music gets quiet. Returns what opens it again.
+ * (The master levels are put back by `A.levels()`, so the sliders in the menu keep their word)
+ */
+export function hush(k = 0.06, s = 0.16) {
+  const c = A.c;
+  if (!c) return () => {};
+  for (const n of ['sfx', 'amb']) {
+    const g = A.bus[n]?.gain;
+    g?.setTargetAtTime(g.value * k, c.currentTime, s);
+  }
+  return () => {
+    for (const n of ['sfx', 'amb']) A.bus[n]?.gain.cancelScheduledValues(c.currentTime);
+    A.levels();
+  };
+}
+/** put headphones on somebody. Returns how to take them off */
+export function headset(a: any): () => void {
+  const e = a?.B?.dim?.ear as [number, number, number] | undefined,
+    h = a?.B?.bones?.head as THREE.Object3D | undefined;
+  if (!e || !h) return () => {};
+  const b = new Builder(),
+    x = Math.abs(e[0]) + 0.016,
+    up = x * 1.22;
+  b.use(M.dull(), '#1c1a1c');
+  b.tube(
+    Array.from({ length: 11 }, (_, i) => {
+      const t = (i / 10) * PI;
+      return [Math.cos(t) * (x + 0.006), e[1] + Math.sin(t) * up, e[2] - 0.004];
+    }),
+    0.0075,
+    6,
+  );
+  for (const s of [1, -1]) {
+    b.push()
+      .t(s * x, e[1], e[2])
+      .rz((-s * PI) / 2);
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.036, -0.014],
+        [0.044, 0],
+        [0.041, 0.014],
+        [0.02, 0.02],
+        [0.001, 0.021],
+      ],
+      16,
+    );
+    b.use(M.chrome(), '#c8c4b8');
+    b.cyl(0, 0.021, 0, 0.018, 0.018, 0.002, 12);
+    b.use(M.dull(), '#1c1a1c');
+    b.pop();
+  }
+  const o = b.build() as THREE.Object3D;
+  o.traverse((m) => (m.matrixAutoUpdate = true));
+  h.add(o);
+  return () => {
+    o.removeFromParent();
+    o.traverse((m: any) => m.geometry?.dispose());
+  };
+}
+
 // ---------- things people may do
 /** run something with its own panel without touching what the scene wants from the player */
 export async function hands<T>(s: Dir, m: Mini<T>): Promise<T> {
@@ -580,7 +695,7 @@ export interface Seat {
   turn?: (a: number) => void;
 }
 /** sit down like a customer: look about, touch what is in reach, turn if the seat turns. Walk, and you are up again */
-export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void> } = {}) {
+export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?: string } = {}) {
   const P = E.player,
     a = P.a;
   if (!a || P.mode !== 'foot' || P.frozen) return;
@@ -600,14 +715,14 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void> } = 
     p.x = t.p.x;
     p.z = t.p.z;
   };
-  const un = s.side(t.p.clone().setY(t.p.y + 0.8), 'Get up', () => void (up = true), { id: 'getup', r: 0.9 });
+  const un = s.side(t.p.clone().setY(t.p.y + 0.8), o.up || 'Get up', () => void (up = true), { id: 'getup', r: 0.9 });
   ui.hint(
     t.turn
       ? [
           ['A D', 'Turn'],
-          ['W S', 'Get up'],
+          ['W S', o.up || 'Get up'],
         ]
-      : [['W S', 'Get up']],
+      : [['W S', o.up || 'Get up']],
     4,
   );
   try {
