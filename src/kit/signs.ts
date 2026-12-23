@@ -89,18 +89,25 @@ export function cut(key: string, w: number, h: number, f: Pt): Cut {
     y = row.y + PAD,
     g = s.g;
   row.x += W;
-  g.save();
-  g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  g.translate(x, y);
-  f(g, w, h);
-  g.restore();
+  /* painted on a canvas of its own: a browser copies a whole sheet each time the sheet is drawn onto itself */
+  const [own, o] = canvas(w, h);
+  f(o, w, h);
+  g.drawImage(own, x, y);
   /* the edge runs on for a few points, so that the smaller copies used far away do not mix with the neighbors */
-  g.drawImage(s.c, x, y, w, 1, x, y - PAD, w, PAD);
-  g.drawImage(s.c, x, y + h - 1, w, 1, x, y + h, w, PAD);
-  g.drawImage(s.c, x, y - PAD, 1, H, x - PAD, y - PAD, PAD, H);
-  g.drawImage(s.c, x + w - 1, y - PAD, 1, H, x + w, y - PAD, PAD, H);
+  g.imageSmoothingEnabled = false;
+  for (const [sx, dx, dw] of [
+    [0, x - PAD, PAD],
+    [-1, x, w],
+    [w - 1, x + w, PAD],
+  ])
+    for (const [sy, dy, dh] of [
+      [0, y - PAD, PAD],
+      [-1, y, h],
+      [h - 1, y + h, PAD],
+    ])
+      if (sx >= 0 || sy >= 0) g.drawImage(own, Math.max(0, sx), Math.max(0, sy), sx < 0 ? w : 1, sy < 0 ? h : 1, dx, dy, dw, dh);
+  g.imageSmoothingEnabled = true;
+  own.width = own.height = 0;
   s.t.needsUpdate = true;
   const c: Cut = { page, u0: x / SHEET, v0: 1 - (y + h) / SHEET, u1: (x + w) / SHEET, v1: 1 - y / SHEET, w, h };
   cuts.set(key, c);
