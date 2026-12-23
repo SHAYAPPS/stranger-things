@@ -194,6 +194,11 @@ A scene that puts the camera somewhere unusual need not do anything: `w.obj.see(
 `import * as N from '../kit/int'`. Everything stands on its origin, looks towards +Z, and takes `[x, y, z, yaw]` (with `w`, brings its own collision box) or a builder and `x, y, z, yaw`
 (small things on `b`). New since the first season: everything below. What was there before has kept its name and its behaviour.
 
+## Walls
+
+`N.wall(…)` as before. The molding under the ceiling runs in one piece over doors and windows now. A wall between two rooms has it only on its first side: `crown: 'both'` gives it to the second one too,
+`crown: false` to none. Two surfaces in one plane flicker, so what lies on something stands two millimeters above it.
+
 ## Doors
 
 ```ts
@@ -247,15 +252,15 @@ One person is drawn in each frame that is really shown, so a house full of photo
 
 ## Things
 
-|                   |                                                                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kitchen           | `kettle percolator toaster casserole pie jar mug bowl saltpepper dishrack bottle steam`                                                                                                                       |
-| Living            | `radio telephone vcr piano metronome rocker plant blanket pillow freezer`                                                                                                                                     |
-| Hall and wardrobe | `pegs coat boots dress wardrobe basket towel snowshoes broom mothwing`; `mothwings(actor)` puts them on somebody, with two feelers: they open wider the faster he runs                                        |
-| Bath and sauna    | `toilet basin brushes(…, jar) washer saunastove bench bucket whisk`                                                                                                                                           |
-| Children          | `tapedeck cassettes headphones alarm eggs rodmike stick`                                                                                                                                                      |
-| Elsewhere         | `hurricane` (a lantern with a moving flame; `hang: true` for a hook) `foldchair binoculars ironing volumes`                                                                                                   |
-| Changed           | `lamp` (shade follows), `stove(…, { bare, clock })`, `fridge(…, { bare })`, `tvset(…, { tex })` with `tube()` from `play/tv.ts`, `bed(…, { under, slept, turn, W })`, `rug(…, 'rag')`, `shelf` kind `'empty'` |
+|                   |                                                                                                                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kitchen           | `kettle percolator toaster casserole pie jar mug bowl saltpepper dishrack bottle steam`                                                                                                                                                            |
+| Living            | `radio telephone vcr piano metronome rocker plant blanket pillow freezer`                                                                                                                                                                          |
+| Hall and wardrobe | `pegs` (hooks closer than 0.36 make the coats hang one behind the other, `turn`) `coat boots dress wardrobe basket towel snowshoes broom mothwing`; `mothwings(actor)` puts them on somebody, with two feelers: they open wider the faster he runs |
+| Bath and sauna    | `toilet basin brushes(…, jar) washer saunastove bench bucket whisk`                                                                                                                                                                                |
+| Children          | `tapedeck cassettes headphones alarm eggs rodmike stick`                                                                                                                                                                                           |
+| Elsewhere         | `hurricane` (a lantern with a moving flame; `hang: true` for a hook) `foldchair binoculars ironing volumes`                                                                                                                                        |
+| Changed           | `lamp` (shade follows), `stove(…, { bare, clock })`, `fridge(…, { bare })`, `tvset(…, { tex })` with `tube()` from `play/tv.ts`, `bed(…, { under, slept, turn, W })`, `rug(…, 'rag')`, `shelf` kind `'empty'`                                      |
 
 `telephone`, `radio`, `piano`, `vcr`, `wardrobe`, `clock`, `steam`, `hurricane` and `ironing` give back something you can use. Every option has a comment where it is defined: `src/kit/home.ts`, `wear.ts`, `rest.ts`,
 `door.ts`, `hide.ts`, `paper.ts`, `photo.ts`. Helpers for modelling (`P wood lacquer pt gloss ch blk fab cloth linen tin clear at small shade lit ball dial put`) come from `src/kit/base.ts`.
