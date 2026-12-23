@@ -55,7 +55,7 @@ export interface Tune extends Loop {
   until(words: string, note?: number): number;
   /** 1.2 is a little faster. A machine in the arcade gets faster and not higher */
   speed(x: number): Tune;
-  /** machines only: the tune falls over its own feet. It begins again after `rest` seconds, or never */
+  /** machines only: the tune falls over its own feet. It begins again after `rest` seconds; without a number that was the end of it */
   lose(rest?: number): Tune;
   /** somebody pulls the plug. Returns how many seconds it takes to die */
   unplug(k?: number): number;
@@ -89,7 +89,7 @@ async function work() {
     try {
       q.v = await q.run();
     } catch (e) {
-      console.error('[porchlight] a song could not be played', q.key, e);
+      console.error('[music] a song could not be played', q.key, e);
       shelf.delete(q.key);
     }
     q.done();
@@ -291,9 +291,14 @@ export class Recorded implements Tune {
     for (const x of this.src) x.s.stop(t + k + 0.2);
     setTimeout(() => this.g.disconnect(), (k + 0.5) * 1000);
   }
+  /** the fader. Whatever was planned for it before is forgotten: a tune may be told to be louder in the same moment it is put on */
+  private fade(v: number, t: number, k: number) {
+    this.g.gain.cancelScheduledValues(t);
+    this.g.gain.setTargetAtTime(v, t, k);
+  }
   vol(v: number, k = 0.25) {
     this.v = v;
-    if (this.on && this.H.c) this.g.gain.setTargetAtTime(v * (this.S.gain ?? 1), this.H.now(), k);
+    if (this.on && this.H.c) this.fade(v * (this.S.gain ?? 1), this.H.now(), k);
     return this;
   }
   rate(r: number) {
@@ -335,7 +340,7 @@ export class Recorded implements Tune {
         x.s.playbackRate.cancelScheduledValues(now);
         x.s.playbackRate.setTargetAtTime(0.02, now, k / 3.2);
       }
-      this.g.gain.setTargetAtTime(0, now + k * 0.75, k / 12);
+      this.fade(0, now + k * 0.75, k / 12);
     }
     this.over(k * 1.2);
     return k;
@@ -347,7 +352,7 @@ export class Recorded implements Tune {
   }
   stop(k = 0.4) {
     if (!this.on) return;
-    if (this.H.c) this.g.gain.setTargetAtTime(0, this.H.now(), k / 2.5);
+    if (this.H.c) this.fade(0, this.H.now(), k / 2.5);
     this.over(k * 1.5);
   }
   near(x: number, y: number, z: number) {

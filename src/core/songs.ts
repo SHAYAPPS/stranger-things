@@ -50,6 +50,8 @@ export interface Song {
   year: number;
   /** a line for the back of the sleeve */
   note?: string;
+  /** the words, line by line, and when they are sung. Nobody writes them here: they are read off the parts (see `words`) */
+  readonly words?: Line[];
   bpm: number;
   beats: number;
   /** where the second half of a beat falls: 0.5 straight, 0.64 swung */
@@ -66,8 +68,9 @@ export interface Song {
   chip?: Chip;
 }
 export type Medium = 'air' | 'am' | 'tape' | 'jukebox' | 'speaker' | 'drivein' | 'hall' | 'gym' | 'cabinet' | 'phone' | 'drowned';
-export const SONGS: Record<string, Song> = { ...LINNEA, ...RECORDS, ...MARROW, ...CABINETS };
-export const song = (id: string, s: Song) => (SONGS[id] = s);
+export const SONGS: Record<string, Song> = {};
+export const song = (id: string, s: Song) => (SONGS[id] = Object.defineProperty(s, 'words', { get: () => words(id), configurable: true }));
+for (const [id, s] of Object.entries({ ...LINNEA, ...RECORDS, ...MARROW, ...CABINETS })) song(id, s);
 export const seconds = (s: Song, form = s.form) => form.split(' ').reduce((a, p) => a + (s.parts[p].ch.split('|').length * s.beats * 60) / s.bpm, 0);
 export interface Line {
   /** when it is sung, from the start of the song, and for how long */

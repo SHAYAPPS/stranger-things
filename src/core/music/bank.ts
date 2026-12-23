@@ -617,7 +617,7 @@ async function go() {
   if (going) return;
   going = true;
   for (let id = todo.shift(); id; id = todo.shift()) {
-    await record(id).catch((e) => console.error('[porchlight] could not record', id, e));
+    await record(id).catch((e) => console.error('[music] could not record', id, e));
     done.get(id)?.();
   }
   going = false;

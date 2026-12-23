@@ -45,7 +45,7 @@ export const PROGRAMME: Record<string, Item[]> = {
   ],
   /* Thursday, polka (sorry) */
   thursday: [
-    { talk: vic("It's Thursday, it's four o'clock, and it's polka. Sorry."), song: 'loyly' },
+    { talk: vic("It's Thursday, and that means polka. Sorry."), song: 'loyly' },
     {
       talk: vic('The Steam Room Six. And now, by popular demand, the same one again.', 'Popular demand was one phone call. It was the band.'),
       song: 'loyly',

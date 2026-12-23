@@ -130,15 +130,18 @@ export async function press(S: Song, name: string, by?: string, solo?: string): 
     work.slice = Math.max(work.slice, d);
     work.log.push(d);
   };
-  const B = new Band(c, S, P, name.charCodeAt(0) + n, solo),
-    style = STYLES[by ?? S.style];
-  if (!style) throw new Error(`nobody plays "${by ?? S.style}"`);
-  for (const _ of style(B)) {
-    if (performance.now() - t < 2.5) continue;
+  const rest = async (least: number) => {
+    if (performance.now() - t < least) return;
     tick();
     await pause();
     t = performance.now();
-  }
+  };
+  const style = STYLES[by ?? S.style];
+  if (!style) throw new Error(`nobody plays "${by ?? S.style}"`);
+  await rest(0.5);
+  const B = new Band(c, S, P, name.charCodeAt(0) + n, solo);
+  await rest(0.5);
+  for (const _ of style(B)) await rest(2.5);
   tick();
   t = performance.now();
   const b = await c.startRendering();

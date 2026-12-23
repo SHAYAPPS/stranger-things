@@ -207,8 +207,9 @@ export class Machine implements Tune {
     this.tempo = Math.max(0.2, x);
     return this;
   }
-  lose(rest = Infinity) {
-    let t = this.H.now() + 0.02;
+  lose(rest?: number) {
+    const now = this.H.now();
+    let t = now + 0.02;
     if (!this.on) return this;
     this.clear(t);
     if (this.ch) {
@@ -222,7 +223,8 @@ export class Machine implements Tune {
       }
       this.spit(t - 0.4, 0.45, 0.24, 0.3);
     } else t += 1.7;
-    this.quiet = t + rest;
+    if (rest === undefined) this.over(t - now + 0.4);
+    else this.quiet = t + rest;
     return this;
   }
   /** stop writing at this moment, wait there */

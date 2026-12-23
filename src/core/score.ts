@@ -249,13 +249,17 @@ export class Score extends Sound implements Studio {
    * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'home' belongs to episode eight, and so do its two halves: 'ask' stops before the last note,
    * 'answer' is the last note. Returns the seconds until it is heard
    */
-  hit(k: HitName, v = 1): number {
-    const h = HITS[k];
+  hit(k: HitName, v?: number): number;
+  /** the workbench of the effects has a `hit` too: one thing struck against another. What begins with a node is meant for that one */
+  hit(to: AudioNode, ...how: any[]): any;
+  hit(k: any, v: any = 1, ...how: any[]): any {
+    if (typeof k !== 'string') return (Sound.prototype as any).hit.call(this, k, v, ...how);
+    const h = HITS[k as HitName];
     if (!this.c) return 0;
     const now = this.now(),
       s = this.on && this.on.state === 'play' ? this.on : null,
       t = h.when === 'beat' && s ? s.line(now, 'beat') : now + 0.02,
-      key = s && !HOME.includes(k) ? chord(s.cue.key).r : 9,
+      key = s && !HOME.includes(k as HitName) ? chord(s.cue.key).r : 9,
       up = mod(key - 9 + 6, 12) - 6;
     const go = (t: number) => {
       const x = this.strokes();

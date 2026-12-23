@@ -52,7 +52,7 @@ async function listen(s: Dir) {
   const cues = row('The score (changes on the bar line)');
   for (const n in A.CUES) if (!['opening', 'short', 'skip'].includes(n)) key(cues, n, () => (live?.stop(0.3), put(null, n), A.music(n)));
   const hits = row('Hits, in the key of whatever is playing');
-  for (const k of ['found', 'safe', 'fright', 'caught', 'wrong', 'home'] as const) key(hits, k, () => A.hit(k));
+  for (const k of ['found', 'safe', 'fright', 'caught', 'wrong', 'home', 'ask', 'answer'] as const) key(hits, k, () => A.hit(k));
   const frame = row('Titles and closing card');
   const opening = (short: boolean) => {
     quiet();

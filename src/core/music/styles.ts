@@ -525,11 +525,12 @@ export const STYLES: Record<string, Style> = {
         yield;
       }
     }
-    for (const n of b.tune(P.lead)) {
+    for (const [i, n] of b.tune(P.lead).entries()) {
       st(T(n.t), n.m, b.sec(n) * 0.95);
       st(T(n.t), n.m - 12, b.sec(n) * 0.95, 0.8);
       if (n.d <= 1) fl(T(n.t), n.m + 12, b.sec(n) * 0.9);
       if (n.t % b.beats === 0) gl(T(n.t), n.m + 12, 0.4);
+      if (i % 5 === 4) yield;
     }
     if (P.beep) {
       const g = b.gain(0, b.bus('beep', 0.406)),
