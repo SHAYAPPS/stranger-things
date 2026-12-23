@@ -358,7 +358,7 @@ export class LoonDive extends Game {
     this.back();
     this.cx = this.x - W / 2;
     /* the first ones are right under you. After that they have heard of you */
-    this.school(0, LW / 2 + 10, 62 + Math.min(70, this.n * 22));
+    this.school(0, LW / 2 + 10, 62 + Math.min(80, this.n * 28));
     this.schools[0].vx = 0.08;
     this.school(1, LW / 2 + this.r.s() * 60, 168);
     this.fx('year');
@@ -383,7 +383,7 @@ export class LoonDive extends Game {
   private school(k: number, x?: number, y?: number) {
     const F = FISH[k],
       r = this.r,
-      Y = y ?? r.i(F.d[0] + (k ? 0 : Math.min(50, this.n * 16)), F.d[1]);
+      Y = y ?? r.i(F.d[0] + (k ? 0 : Math.min(55, this.n * 24)), F.d[1]);
     let X = x ?? 0;
     if (x === undefined) {
       const l = r() < 0.5;
@@ -448,7 +448,7 @@ export class LoonDive extends Game {
     this.beasts();
     if (this.phase !== 'lake') return;
     // the ice
-    const cold = (3.2 + 0.95 * this.n) / 60,
+    const cold = (3.2 + 1.5 * this.n) / 60,
       c = this.crack > 0 ? (this.crack--, 0.55) : -cold / 2;
     this.ice[0] = Math.max(20, this.ice[0] - c);
     this.ice[1] = Math.min(LW - 20, this.ice[1] + c);

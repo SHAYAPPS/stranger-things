@@ -1260,25 +1260,17 @@ export class MothRun extends Game {
     };
     if (this.phase === 'last') return this.pt < 120 ? to(W / 2, 190) : k > 0.5 || this.pt > 900 ? pad(0, 0, true) : to(W / 2, 120);
     if (this.phase !== 'yard') return pad();
-    if (k > 0.6) return this.well();
-    const safe = traps.every((l) => Math.hypot(l.x - this.x, l.y - this.y) > (l.kind === 'zap' ? 78 : 104)),
-      close = after.filter((m) => Math.hypot(m.x - this.x, m.y - this.y) < 16 + 14 * m.hot).length,
+    if (k > 0.4) return this.well();
+    const close = after.filter((m) => Math.hypot(m.x - this.x, m.y - this.y) < 16 + 14 * m.hot).length,
       home = fly.filter((m) => Math.hypot(m.x - porch.x, m.y - porch.y) < 80).length;
     /* there: out with the light until the last of them has gone over */
     if (k > 0.35 && home && dp < 74 && (dp < 44 || !this.on) && this.dark < 150) return dp > 30 ? to(porch.x, porch.y + 20, true) : pad(0, 0, true);
     if (k > 0.35 && c && dp < 36) return pad(0, 0, true);
-    /* a bat about, and something for it to see */
-    if (k > 0.6 && after.length && this.bats.some((b) => b.wait < 14 && !b.got && Math.hypot(b.x - this.x, b.y - this.y) < 100))
-      return to(porch.x, porch.y + 22, true);
     /* a fifth one on its way: a moment of dark and they have forgotten what they wanted */
-    if (k > 0.3 && c + close >= SMOTHER && (safe || k < 0.6)) return to(porch.x, porch.y + 20, true);
-    if (k > 0.5 && !this.on && this.dark < 26 && safe) return to(porch.x, porch.y + 20, true);
+    if (k > 0.3 && c + close >= SMOTHER) return to(porch.x, porch.y + 20, true);
     const out = this.moths.filter((m) => m.st === 'rest' || (m.st === 'web' && k > 0.2) || (m.st === 'fly' && !after.includes(m) && m.to !== porch)),
       hot = Math.max(0, ...after.map((m) => m.hot)),
-      full = has >= (k > 0.6 ? 6 : k > 0.3 ? 4 : 3) || !out.length || this.night < 480 || (hot > 0.5 && has > 1);
-    const far = Math.max(0, ...after.map((m) => Math.hypot(m.x - this.x, m.y - this.y)));
-    /* not so fast, they have to be able to follow */
-    if (k > 0.45 && has && far > 58 && !close) return pad(0, 0);
+      full = has >= (k > 0.3 ? 4 : 3) || !out.length || this.night < 480 || (hot > 0.5 && has > 1);
     if (has && full) return to(porch.x, porch.y + 14);
     const m = out.sort((a, b) => near(a, this) - near(b, this))[0];
     return m ? to(m.x, m.y) : to(porch.x, porch.y + 30);

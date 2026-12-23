@@ -142,8 +142,9 @@ interface Loose {
   t: number;
 }
 export class RustBelt extends Game {
-  /** runs finished */
+  /** shifts gone by, and how many of them ended at the boat */
   n = 0;
+  runs = 0;
   phase: 'run' | 'dock' | 'crash' | 'last' = 'run';
   pt = 0;
   /** the front of the engine, along the line */
@@ -193,11 +194,12 @@ export class RustBelt extends Game {
     this.puffs = [];
     this.guests = [];
     this.tipped = 0;
-    this.len = last ? 2200 : 2450 + Math.min(7, n) * 190;
-    this.cars = last ? 6 : Math.min(15, 3 + n * 2);
+    /* four shifts, each a little longer, and then the short ones: less line, less time, and more on it */
+    this.len = last ? 2200 : n > 3 ? 2050 : 2450 + n * 100;
+    this.cars = last ? 6 : Math.min(10, 3 + n * 2);
     this.gaps = Array(30).fill(0);
     this.x = this.cars * CAR + ENGINE + 30;
-    this.clock = Math.round((last ? 80 : n > 4 ? 44 - (n - 4) * 2 : 34 + n * 3) * 60);
+    this.clock = Math.round((last ? 80 : n > 3 ? Math.max(16, 30 - (n - 4) * 2) : 34 + n * 1.5) * 60);
     this.hills = [];
     this.things = [];
     this.lamps = 12;
@@ -218,10 +220,10 @@ export class RustBelt extends Game {
         ['red', 'bridge', 'deer'],
         ['deer', 'red', 'false', 'red'],
         ['bridge', 'moose', 'red', 'deer'],
-        ['red', 'false', 'deer', 'bridge', 'red'],
-        ['moose', 'red', 'bridge', 'false', 'red'],
+        ['red', 'false', 'deer', 'red'],
+        ['moose', 'red', 'false', 'red'],
       ][Math.min(5, n)] as Kind[],
-      more = n > 5 ? [r.pick(['red', 'moose', 'bridge'] as Kind[])] : [],
+      more = n > 5 ? [r.pick(['deer', 'moose', 'false'] as Kind[])] : [],
       all = [...(n > 0 ? r.shuffle(kinds) : kinds), ...more],
       gap = (this.len - 1080) / all.length;
     all.forEach((k, i) => {
@@ -397,7 +399,8 @@ export class RustBelt extends Game {
         } else if (t.k === 'moose' && d < 220) {
           t.red++;
           /* he has seen trains before. He goes when he feels like it */
-          if (t.red > 340) ((t.done = true), (t.t = 0), this.add(400, t.x - this.cam, 104, 6), this.fx('hop', 0.5), this.ev('moose'));
+          if (t.red > 170 + (Math.round(t.x) % 5) * 32)
+            ((t.done = true), (t.t = 0), this.add(400, t.x - this.cam, 104, 6), this.fx('hop', 0.5), this.ev('moose'));
         }
         if (!t.done && d < 4) {
           if (t.k === 'moose' && this.v > 0.35) return this.lose('THE MOOSE WON');
@@ -506,7 +509,7 @@ export class RustBelt extends Game {
     if (this.pt > 100 + this.cars * 7) {
       this.add(Math.max(0, Math.ceil(this.clock / 60)) * 10);
       this.n++;
-      if (this.n === 4) {
+      if (++this.runs === 4) {
         this.saw = true;
         return this.line(true);
       }
@@ -532,6 +535,8 @@ export class RustBelt extends Game {
     }
     if (this.pt > 130) {
       if (this.lives <= 0) return void (this.over = true);
+      /* a wreck has to be done again. A boat that has gone has gone, and tomorrow there is another one */
+      if (this.why === 'THE BOAT DID NOT WAIT') this.n++;
       this.line();
     }
   }
@@ -960,9 +965,10 @@ export class RustBelt extends Game {
         else if (d < need * 0.8 + 30 && this.v > SLOW - 0.1) want = Math.min(want, SLOW - 0.2);
       } else if (t.k === 'false' && k < 0.35 && need > d - 10) stop = true;
     }
-    /* let the loose one come */
-    const l = this.loose;
-    if (l && k > 0.2 && !stop) {
+    /* let the loose one come. Somebody who is good at it looks at the clock first: another car is another ton */
+    const l = this.loose,
+      late = k > 0.6 && this.clock / 60 < (this.len - this.x) / (74 - this.cars);
+    if (l && k > 0.2 && !stop && !late) {
       const g = this.tail - l.x - CAR,
         rel = l.v - this.v;
       if (rel < 0.12) want = Math.min(want, this.v - 0.05);

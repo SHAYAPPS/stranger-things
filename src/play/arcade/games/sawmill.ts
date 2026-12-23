@@ -436,7 +436,7 @@ export class SawMill extends Game {
     this.paint();
   }
   private get every() {
-    return Math.max(190, 400 - this.n * 10);
+    return Math.max(140, 400 - this.n * 10);
   }
   /** the river does not wait */
   private flow() {
