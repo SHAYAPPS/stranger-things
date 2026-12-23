@@ -33,9 +33,8 @@ if (part === 'marks') {
   }
   for (const x of m.errs || []) no(x);
   await m.close();
-  await lib.finish();
   say(bad.length ? `\n${bad.length} things to look at` : '\nevery mark is there');
-  process.exit(bad.length ? 1 : 0);
+  await lib.finish(bad.length ? 1 : 0);
 }
 const p = await lib.open('try=silence', { view: { viewport: { width: 320, height: 180 } } });
 await p.waitForFunction(() => window.__g?.A && window.__g?.E, null, { timeout: 60000 });
@@ -257,6 +256,5 @@ if (want('names')) {
 }
 for (const x of p.errs || []) no(x);
 await p.close();
-await lib.finish();
 say(bad.length ? `\n${bad.length} things to look at` : '\nall within the plan');
-process.exit(bad.length ? 1 : 0);
+await lib.finish(bad.length ? 1 : 0);
