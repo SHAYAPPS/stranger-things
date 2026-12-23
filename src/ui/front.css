@@ -1,0 +1,457 @@
+/* The first screen. The lamp stands at 68 % / 36 % of the picture (upright: 50 % / 26 %), so the words keep to the left (upright: to the lower half). */
+.front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --l: max(4.6vw, 22px, env(safe-area-inset-left));
+  --r: max(4.4vw, 22px, env(safe-area-inset-right));
+  --b: env(safe-area-inset-bottom, 0px);
+  --t: env(safe-area-inset-top, 0px);
+}
+.front .shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(3, 7, 13, 0.88), rgba(3, 7, 13, 0.7) 30%, rgba(3, 7, 13, 0.24) 47%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.front.named .shade {
+  opacity: 1;
+}
+.front .col {
+  position: absolute;
+  left: var(--l);
+  top: 0;
+  bottom: 0;
+  width: min(45vw, 640px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  visibility: hidden;
+}
+.front.named .col {
+  visibility: visible;
+}
+.front .logo {
+  font-size: min(8.1vw, 16.5vh, 132px);
+  line-height: 0.9;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.8s,
+    transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+.front.named .logo {
+  opacity: 1;
+  transform: none;
+}
+.front.off .logo i::before {
+  background: #4d4637;
+  box-shadow: none;
+  animation: none;
+}
+.front .tag {
+  margin: clamp(8px, 1.9vh, 18px) 0 clamp(12px, 3.4vh, 34px);
+  font-weight: 600;
+  font-size: clamp(17px, 1.5vw, 22px);
+  color: #ddd2ba;
+  opacity: 0;
+  transition: opacity 0.8s 0.25s;
+}
+.front.named .tag {
+  opacity: 1;
+}
+.front .hush {
+  align-self: flex-start;
+  margin: -6px 0 14px;
+  padding: 5px 12px 4px;
+  border-radius: 9px;
+  background: rgba(8, 16, 17, 0.8);
+  font-weight: 600;
+  font-size: 15px;
+}
+.front .list {
+  gap: 0;
+}
+.front .list button {
+  min-height: 48px;
+  padding: 4px 14px 4px 0;
+  font-size: 22px;
+  color: #ddd2ba;
+}
+.front .list button:hover,
+.front .list button:focus {
+  color: #fff;
+}
+.front .list button > span {
+  display: block;
+}
+.front .list button small {
+  display: block;
+  margin: 1px 0 0;
+  font-size: 15px;
+  line-height: 1.25;
+  color: #cabfa6;
+}
+/* one line after the other */
+.front :is(.list button, .deck, .go, .less) {
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 0.3s calc(var(--i, 0) * 60ms),
+    transform 0.3s calc(var(--i, 0) * 60ms),
+    color 0.15s;
+}
+.front.here :is(.list button, .deck, .go, .less) {
+  opacity: 1;
+  transform: none;
+}
+.front.quick :is(.logo, .tag, .shade, .list button, .deck, .go, .less) {
+  transition-duration: 0s;
+  transition-delay: 0s;
+}
+/* the plate with the four things that matter, and one way on */
+.comfort {
+  width: min(460px, 100%);
+}
+.go {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-top: 14px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 20px;
+  color: #20140a;
+  background: linear-gradient(#ffc877, #ffae49);
+  box-shadow:
+    0 4px 0 #9a6420,
+    0 8px 26px rgba(255, 160, 60, 0.25);
+}
+.go:active {
+  box-shadow: 0 1px 0 #9a6420;
+  translate: 0 3px;
+}
+.go:focus-visible {
+  outline: 3px solid #fff3d8;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.less {
+  display: flex;
+  gap: 26px;
+  margin-top: 8px;
+}
+.less button {
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 17px;
+  color: #ddd2ba;
+}
+.less button:hover {
+  color: #fff;
+}
+.front.step .tag {
+  display: none;
+}
+.front.step .logo {
+  font-size: min(7.4vw, 13vh, 112px);
+  margin-bottom: 20px;
+}
+/* a light switch */
+.wall {
+  position: absolute;
+  left: 50%;
+  bottom: max(10vh, calc(50px + var(--b)));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  height: 56px;
+  min-width: 280px;
+  padding: 0 26px 0 13px;
+  white-space: nowrap;
+  border-radius: 14px;
+  background: rgba(8, 16, 17, 0.82);
+  box-shadow:
+    0 0 0 1px rgba(247, 236, 214, 0.24),
+    0 10px 34px rgba(0, 0, 0, 0.6);
+  font-weight: 600;
+  font-size: 20px;
+  transition: opacity 0.4s;
+}
+.wall:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 2px var(--lamp),
+    0 10px 34px rgba(0, 0, 0, 0.6);
+  border-radius: 14px;
+}
+.wall.gone {
+  opacity: 0;
+}
+.wall .plate {
+  position: relative;
+  width: 27px;
+  height: 42px;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 50% 5px, #6d4e1c 0 1.3px, transparent 2px),
+    radial-gradient(circle at 50% calc(100% - 5px), #6d4e1c 0 1.3px, transparent 2px),
+    linear-gradient(155deg, #e6c67e, #a87c35 48%, #d0a354 60%, #8a6428);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 1px 3px #000;
+}
+.wall .plate::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 12px;
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  background: #1b1409;
+}
+.wall .plate i {
+  position: absolute;
+  left: 10px;
+  top: 21px;
+  width: 7px;
+  height: 13px;
+  border-radius: 2px;
+  background: linear-gradient(#cfc4a8, #fff7e4);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+  transition: transform 0.06s;
+}
+.wall.up .plate i {
+  transform: translateY(-13px) scaleY(0.92);
+  background: linear-gradient(#fff7e4, #cfc4a8);
+}
+.front .phones {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(max(10vh, 50px + var(--b)) - 34px);
+  text-align: center;
+  font-size: 15px;
+  color: #b9b3a2;
+  text-shadow: 0 1px 3px #000;
+  transition: opacity 0.4s;
+}
+.front:is(.come, .here) .phones {
+  opacity: 0;
+}
+.front .keys {
+  right: var(--r);
+  bottom: max(5vh, 22px);
+  font-size: 16px;
+  color: #ddd2ba;
+  text-shadow: 0 1px 3px #000;
+  opacity: 0;
+  transition: opacity 0.6s 0.4s;
+}
+.front .keys kbd {
+  font-size: 14px;
+}
+.front.here .keys {
+  opacity: 1;
+}
+/* the newest picture from their own game */
+.snap {
+  position: absolute;
+  right: calc(var(--r) + 10px);
+  bottom: max(7vh, 30px);
+  width: 258px;
+  padding: 9px 9px 0;
+  background: #f1e7d0;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  transform: rotate(2deg);
+  opacity: 0;
+  transition: opacity 0.7s 0.5s;
+}
+.front.here .snap {
+  opacity: 1;
+}
+.snap img {
+  display: block;
+  width: 240px;
+  height: 135px;
+  object-fit: cover;
+}
+.snap figcaption {
+  min-height: 34px;
+  padding: 7px 4px 8px;
+  font:
+    400 15px/1.2 'Permanent Marker',
+    cursive;
+  color: #2b2a33;
+}
+.front .aside {
+  position: absolute;
+  right: var(--r);
+  bottom: max(4vh, 18px);
+  max-width: min(46vw, 480px);
+  padding: 8px 15px 7px;
+  border-radius: 10px;
+  background: rgba(8, 16, 17, 0.88);
+  font-weight: 600;
+  z-index: 2;
+  transition: opacity 0.45s;
+}
+.front .aside.bye {
+  opacity: 0;
+}
+.front.morning .shade {
+  background: linear-gradient(90deg, rgba(8, 14, 18, 0.9), rgba(8, 14, 18, 0.74) 32%, rgba(8, 14, 18, 0.3) 48%, transparent 62%);
+}
+/* a phone on its side: the name on one line, the plate along the bottom */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .front .logo br {
+    display: none;
+  }
+  .front .col {
+    width: 56vw;
+    justify-content: center;
+    padding: 6px 0 calc(6px + var(--b));
+  }
+  .front .logo,
+  .front.step .logo {
+    font-size: min(6.4vw, 54px);
+    margin: 0;
+  }
+  .front .tag {
+    margin: 5px 0 8px;
+    font-size: 16px;
+  }
+  .front .list {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 26px;
+  }
+  .front .list button {
+    min-height: 44px;
+    font-size: 19px;
+  }
+  .front .list button.wide {
+    grid-column: 1 / -1;
+  }
+  .front.step .col {
+    width: auto;
+    right: var(--r);
+    justify-content: space-between;
+    padding: 16px 0 calc(8px + var(--b));
+  }
+  .front.step .shade {
+    background:
+      linear-gradient(0deg, rgba(3, 7, 13, 0.86), rgba(3, 7, 13, 0.6) 46%, transparent 66%),
+      linear-gradient(90deg, rgba(3, 7, 13, 0.7), transparent 44%);
+  }
+  .front.step .comfort {
+    width: 100%;
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 24px;
+  }
+  .front.step .deck {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 30px;
+    padding: 4px 22px;
+  }
+  .front.step .deck .row {
+    grid-template-columns: 1fr minmax(0, 58%);
+    border: 0;
+    box-shadow: none;
+  }
+  .front.step .go {
+    margin-top: 9px;
+    height: 48px;
+    grid-column: 1;
+  }
+  .front.step .less {
+    margin-top: 9px;
+  }
+  .front .keys,
+  .snap {
+    display: none;
+  }
+}
+/* a phone held upright */
+@media (max-aspect-ratio: 1/1) {
+  .front {
+    --l: max(20px, env(safe-area-inset-left));
+    --r: max(20px, env(safe-area-inset-right));
+  }
+  .front .shade,
+  .front.morning .shade {
+    background: linear-gradient(0deg, rgba(3, 7, 13, 0.93) 44%, rgba(3, 7, 13, 0.72) 54%, transparent 66%);
+  }
+  .front .col {
+    width: auto;
+    right: var(--r);
+    top: auto;
+    bottom: calc(10px + var(--b));
+    justify-content: flex-end;
+    max-height: 60vh;
+  }
+  .front .logo {
+    font-size: min(15vw, 9vh, 104px);
+  }
+  .front.step .logo {
+    font-size: min(11.6vw, 7.4vh, 84px);
+    margin-bottom: 12px;
+  }
+  .front.step .logo br {
+    display: none;
+  }
+  .comfort {
+    width: min(460px, 100%);
+    align-self: center;
+  }
+  .less {
+    justify-content: space-around;
+  }
+  .front .keys,
+  .snap {
+    display: none;
+  }
+  .front .aside {
+    left: var(--l);
+    max-width: none;
+    bottom: 58vh;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .front .list button {
+    min-height: 44px;
+    font-size: 20px;
+  }
+  .front.step .deck {
+    padding-block: 4px 6px;
+  }
+  .front.step .row {
+    min-height: 46px;
+  }
+  .go {
+    height: 52px;
+    margin-top: 10px;
+  }
+  .less {
+    margin-top: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .front :is(.logo, .list button, .deck, .go, .less) {
+    transform: none;
+  }
+}

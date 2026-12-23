@@ -1,0 +1,140 @@
+/* the words beside a thing you can use */
+.prompt,
+.stay {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 17px;
+  white-space: nowrap;
+  padding: 6px 15px 6px 6px;
+  border-radius: 12px;
+  background: rgba(8, 16, 17, 0.74);
+  opacity: 0;
+  z-index: 5;
+}
+.prompt {
+  left: 0;
+  top: 0;
+  transition: opacity 0.12s;
+  will-change: transform;
+}
+.prompt.v {
+  opacity: 1;
+}
+/* it grows out of the little light that stood there before */
+.prompt.new > * {
+  animation: grow 0.14s cubic-bezier(0.2, 0.7, 0.3, 1.2);
+}
+@keyframes grow {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+}
+/* no room on the right: it opens the other way */
+.prompt.l {
+  flex-direction: row-reverse;
+  padding: 6px 6px 6px 15px;
+}
+.prompt kbd,
+.stay kbd {
+  font-size: 17px;
+  min-width: 34px;
+  height: 34px;
+  padding: 3px 9px 0;
+}
+.prompt .cap {
+  display: grid;
+  font-style: normal;
+}
+.prompt em {
+  font-style: normal;
+  margin: 0 -2px 0 9px;
+}
+.prompt.l em {
+  order: 1;
+  margin: 0 0 0 -2px;
+}
+/* a key that has to stay down: the ring round it fills */
+.prompt.held .cap {
+  padding: 3px;
+  margin: -3px 0;
+  border-radius: 14px;
+  background: conic-gradient(var(--lamp) var(--h, 0deg), rgba(255, 255, 255, 0.24) 0);
+}
+.prompt.held .cap kbd {
+  border-radius: 11px;
+  box-shadow: 0 0 0 2px rgba(8, 16, 17, 0.9);
+}
+.prompt[data-kind='side'] {
+  background: rgba(8, 16, 17, 0.6);
+}
+:root[data-plate='solid'] .prompt {
+  background: #0a1315;
+}
+/* something that goes on until you say stop */
+.stay {
+  left: 50%;
+  bottom: calc(var(--edge) + 92px);
+  transform: translateX(-50%);
+  transition: opacity 0.2s;
+}
+.stay.v {
+  opacity: 1;
+}
+/* something that can be used, a few steps away */
+.dot {
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 2px rgba(8, 16, 17, 0.55);
+  opacity: 0;
+  z-index: 4;
+  will-change: transform;
+}
+.dot[data-kind='story'] {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: var(--lamp);
+  box-shadow:
+    0 0 0 2px rgba(8, 16, 17, 0.55),
+    0 0 12px 3px rgba(255, 170, 70, 0.5);
+}
+.dot[data-kind='hide'] {
+  background: rgba(8, 16, 17, 0.55);
+  box-shadow: 0 0 0 2px var(--teal);
+}
+/* the mouse belongs to somebody else */
+.ask {
+  left: 50%;
+  top: 56%;
+  transform: translateX(-50%);
+  padding: 9px 18px 7px;
+  border-radius: 12px;
+  background: rgba(8, 16, 17, 0.8);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+  z-index: 6;
+}
+.ask.v {
+  opacity: 1;
+}
+:is(.cine, .quiet, .holding) > :is(.dot, .stay, .ask, .lesson) {
+  opacity: 0 !important;
+}
+@media (pointer: coarse) {
+  .prompt kbd,
+  .stay kbd {
+    height: 44px;
+    min-width: 44px;
+    font-size: 16px;
+  }
+}

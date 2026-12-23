@@ -1,0 +1,272 @@
+/* two thumbs */
+.touch {
+  inset: 0;
+  z-index: 3;
+  --l: max(20px, env(safe-area-inset-left, 0px));
+  --r: max(20px, env(safe-area-inset-right, 0px));
+  --t: max(12px, env(safe-area-inset-top, 0px));
+  --b: max(20px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+  --main: 76px;
+  --small: 56px;
+  --arc: 104px;
+}
+.touch [hidden] {
+  display: none !important;
+}
+.touch .z {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch .l {
+  left: 0;
+  width: 45%;
+}
+.touch .r {
+  right: 0;
+  width: 55%;
+}
+.touch button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(8, 16, 17, 0.58);
+  box-shadow: inset 0 0 0 2px rgba(247, 236, 214, 0.34);
+  color: var(--cream);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch button.dn {
+  background: rgba(127, 184, 174, 0.86);
+  color: #08201d;
+}
+/* the stick: a faint ring where a thumb would lie, until one does */
+.stick {
+  position: absolute;
+  left: calc(var(--l) + 60px);
+  top: calc(100% - var(--b) - 60px);
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(247, 236, 214, 0.26);
+  background: rgba(8, 16, 17, 0.2);
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    background 0.2s;
+}
+.stick.on {
+  position: fixed;
+  left: var(--l);
+  top: var(--t);
+  background: rgba(8, 16, 17, 0.36);
+}
+.stick i {
+  position: absolute;
+  left: 34px;
+  top: 34px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 236, 205, 0.34);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.stick.on i {
+  background: rgba(255, 236, 205, 0.8);
+}
+.stick b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -26px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--lamp);
+  text-shadow: 0 1px 3px #000;
+  opacity: 0;
+}
+.stick.run {
+  box-shadow:
+    inset 0 0 0 3px var(--lamp),
+    0 0 16px rgba(255, 180, 84, 0.35);
+}
+.stick.run b {
+  opacity: 1;
+}
+/* the big one says what it would do */
+.touch .main {
+  right: var(--r);
+  bottom: var(--b);
+  width: var(--main);
+  height: var(--main);
+  font-size: 18px;
+  opacity: 0.42;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.touch .main.lit {
+  opacity: 1;
+  color: #20140a;
+  background: var(--lamp);
+  box-shadow:
+    0 0 0 5px rgba(8, 16, 17, 0.5),
+    0 0 22px rgba(255, 180, 84, 0.4);
+}
+.touch .main.long {
+  font-size: 14px;
+}
+.touch .main span {
+  max-width: 66px;
+}
+.touch .main::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(#fff6e2 var(--h, 0deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent calc(50% + 4px), #000 calc(50% + 5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  pointer-events: none;
+}
+.touch .main.dn {
+  background: #ffe0ab;
+  color: #20140a;
+}
+/* the others on an arc round it */
+.touch :is(.p1, .p2, .p3, .p4) {
+  width: var(--small);
+  height: var(--small);
+  right: calc(var(--r) + (var(--main) - var(--small)) / 2 + var(--dx));
+  bottom: calc(var(--b) + (var(--main) - var(--small)) / 2 + var(--dy));
+}
+.touch .p1 {
+  --dx: var(--arc);
+  --dy: 0px;
+}
+.touch .p2 {
+  --dx: calc(var(--arc) * 0.72);
+  --dy: calc(var(--arc) * 0.72);
+}
+.touch .p3 {
+  --dx: 0px;
+  --dy: var(--arc);
+}
+.touch .p4 {
+  --dx: calc(var(--arc) * 1.38);
+  --dy: calc(var(--arc) * 1.24);
+}
+.touch .p1.on {
+  background: var(--cream);
+  color: #1a1712;
+}
+/* lost, and stop */
+.touch .top {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  top: var(--t);
+  display: flex;
+  gap: 12px;
+}
+.touch .top button {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+.touch .top svg {
+  display: block;
+  width: 25px;
+}
+.touch .top small {
+  position: absolute;
+  top: 51px;
+  left: -8px;
+  right: -8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 6px #000;
+}
+.touch .ii {
+  width: 14px;
+  height: 17px;
+  border: solid var(--cream);
+  border-width: 0 5px;
+}
+.touch .skip {
+  right: var(--r);
+  bottom: var(--b);
+  min-width: 132px;
+  height: 48px;
+  padding: 2px 18px 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: rgba(8, 16, 17, 0.8);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.touch .skip.v {
+  opacity: 1;
+  visibility: visible;
+}
+.touch .skip s {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--lamp);
+  transform: scaleX(var(--k, 0));
+  transform-origin: 0 50%;
+}
+.touch .skip.dn {
+  background: rgba(8, 16, 17, 0.92);
+  color: var(--cream);
+}
+/* a small phone upright */
+@media (max-width: 380px) {
+  .touch {
+    --main: 64px;
+    --small: 48px;
+    --arc: 88px;
+  }
+}
+/* nothing to read lies under a thumb */
+@media (pointer: coarse) {
+  .goal {
+    max-width: min(60vw, calc(100vw - 160px));
+  }
+  .sub {
+    width: min(27em, calc(100vw - 352px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .lesson {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) {
+  .sub {
+    width: 92vw;
+    bottom: calc(222px + env(safe-area-inset-bottom, 0px));
+  }
+  .cine .sub {
+    bottom: calc(9.5vh + 14px);
+  }
+  .lesson {
+    bottom: calc(322px + env(safe-area-inset-bottom, 0px));
+  }
+}

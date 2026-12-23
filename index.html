@@ -1,14 +1,235 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>%NAME%</title>
-<meta name="claude:search" content="%NAME% is a playable 3D story game: an original eight-episode supernatural mystery set in a small lakeside town in 1986. The player walks, hides, records sounds, tunes a radio, drives and solves puzzles as whichever character the story hands them. Cinematic night lighting, a drowned town under a lake, third-person camera, keyboard, gamepad and touch controls.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="color-scheme" content="dark">
-</head>
-<body>
-<div id="app"></div>
-<script type="module" src="/src/main.ts"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>%NAME%</title>
+    <meta
+      name="claude:search"
+      content="%NAME% is a playable 3D story game: an original eight-episode supernatural mystery set in a small lakeside town in 1986. The player walks, hides, records sounds, tunes a radio, drives and solves puzzles as whichever character the story hands them. Cinematic night lighting, a drowned town under a lake, third-person camera, keyboard, gamepad and touch controls."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #03070d;
+        overflow: hidden;
+      }
+      #dark {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        overflow: hidden;
+        background: linear-gradient(#030711, #070d1c 70%);
+        --x: 68%;
+        --y: 36%;
+        --h: 330.6vh;
+        --r: 46vmin;
+        color: #f7ecd6;
+        font:
+          600 17px/1.4 Overpass,
+          system-ui,
+          sans-serif;
+        transition: opacity 0.9s linear;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #dark.bye {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #dark .p {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        height: var(--h);
+        transform: translate(-49.71%, -35.29%);
+      }
+      #dark .orb {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        transform: scaleY(0.62);
+      }
+      #dark .turn {
+        animation: turn 6.4s linear infinite;
+        will-change: transform;
+      }
+      #dark .far {
+        transform: translateX(var(--r));
+        transition: transform 1.7s cubic-bezier(0.3, 0, 0.3, 1);
+        will-change: transform;
+      }
+      #dark .moth {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        margin: -13px;
+        transform: rotate(180deg) scaleY(1.3);
+        overflow: visible;
+        filter: drop-shadow(0 0 7px rgba(255, 214, 150, 0.35));
+      }
+      #dark .moth g {
+        fill: #d9c9a6;
+        animation: flap 0.13s linear infinite alternate;
+        will-change: transform;
+      }
+      #dark p {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: max(13vh, calc(13vh + env(safe-area-inset-bottom)));
+        margin: 0;
+        text-align: center;
+        opacity: 0;
+        text-shadow: 0 1px 3px #000;
+      }
+      #dark p.a {
+        animation:
+          say 0.6s 2s both,
+          hush 0.4s 8s forwards;
+      }
+      #dark p.b {
+        animation: say 0.6s 8.4s both;
+      }
+      #dark button {
+        position: absolute;
+        left: 50%;
+        bottom: calc(5vh + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        opacity: 0;
+        visibility: hidden;
+        font: inherit;
+        color: inherit;
+        background: rgba(8, 16, 17, 0.8);
+        border: 1px solid rgba(247, 236, 214, 0.4);
+        border-radius: 12px;
+        padding: 11px 20px 9px;
+        cursor: pointer;
+        animation: say 0.6s 25s forwards;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #dark {
+          --x: 50%;
+          --y: 26%;
+          --h: 190vh;
+        }
+      }
+      @media (max-aspect-ratio: 7/10) {
+        #dark {
+          --h: 163vh;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #dark .turn {
+          animation-duration: 16s;
+        }
+        #dark .moth g {
+          animation-duration: 0.5s;
+        }
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes flap {
+        to {
+          transform: scaleX(0.3);
+        }
+      }
+      @keyframes say {
+        to {
+          opacity: 1;
+          visibility: visible;
+        }
+      }
+      @keyframes hush {
+        to {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="dark" role="status">
+      <svg class="p" viewBox="-855 -420 1720 1190" aria-hidden="true">
+        <path fill="#050a14" d="M-855 83L-283 83L-283 96L-855 96z" />
+        <path fill="#081020" d="M-855 92L-283 92L-283 126L-855 126z" />
+        <path fill="#0b151d" d="M-283 -550L865 -550L865 -50L-283 -38z" />
+        <path
+          fill="#131d27"
+          d="M-209 -144L-136 -144L-136 -73L-209 -73zM-63 -146L-9 -146L-9 -81L-63 -81zM68 -148L143 -148L143 -85L68 -85zM265 -150L340 -150L340 -88L265 -88z"
+        />
+        <path
+          fill="#050912"
+          d="M-204 -140L-141 -140L-141 -79L-204 -79zM-58 -142L-14 -142L-14 -87L-58 -87zM73 -144L138 -144L138 -91L73 -91zM270 -146L335 -146L335 -94L270 -94z"
+        />
+        <path fill="#060b13" d="M-283 -38L865 -46L865 116L-283 108z" />
+        <path fill="#0c1720" d="M-283 -38L-221 -38L-221 105L-283 105z" />
+        <path fill="#101722" d="M-223 -8L-143 -8L-143 59L-223 59zM67 -14L145 -14L145 59L67 59zM-61 -9L-7 -9L-7 99L-61 99z" />
+        <path fill="#04070e" d="M-218 -3L-148 -3L-148 54L-218 54zM72 -9L140 -9L140 54L72 54z" />
+        <path fill="#02040a" d="M-56 -4L-12 -4L-12 99L-56 99z" />
+        <path fill="#0e1722" d="M-331 106L865 108L865 132L-331 124z" />
+        <path fill="#080d14" d="M-331 102L865 102L865 108L-331 107z" />
+        <path fill="#0a0e15" d="M-139 109L-3 109L-3 116L-139 116zM-143 119L3 119L3 126L-143 126zM-147 129L9 129L9 136L-147 136z" />
+        <path fill="#04080a" d="M-855 124L-331 122L865 132L865 770L-855 770z" />
+        <path fill="#0b101c" d="M-101 137L-23 138L-73 204L-213 198z" />
+        <path fill="#0a0f1b" d="M-855 182L865 226L865 262L-855 215z" />
+        <path fill="#04070b" d="M-343 -31L-317 -40L865 -82L865 -38L-343 -26z" />
+        <path fill="#0f1822" d="M-343 -31L865 -52L865 -45L-343 -26z" />
+        <path fill="#141f2b" d="M-323 56L-118 56L-118 60L-323 60z" />
+        <path stroke="#101a26" stroke-width="42" stroke-dasharray="3 3.9" d="M-323 81H-118" />
+        <path fill="#141f2b" d="M18 56L565 55L565 59L18 60z" />
+        <path stroke="#101a26" stroke-width="42" stroke-dasharray="3 3.9" d="M18 81H565" />
+        <path
+          fill="#182432"
+          d="M-332 -28L-323 -28L-323 110L-332 110zM-229 -29L-220 -29L-220 109L-229 109zM-118 -31L-109 -31L-109 107L-118 107zM9 -33L18 -33L18 107L9 107zM109 -36L118 -36L118 106L109 106zM205 -38L214 -38L214 106L205 106zM325 -40L334 -40L334 106L325 106z"
+        />
+        <g fill="#03060a">
+          <circle cx="-320" cy="114" r="19" />
+          <circle cx="-236" cy="117" r="22" />
+          <circle cx="94" cy="112" r="21" />
+          <circle cx="190" cy="118" r="24" />
+        </g>
+        <path fill="#070b10" d="M64 75L92 75L92 93L64 93zM73 92L84 92L84 214L73 214z" />
+        <path fill="#0b1318" d="M-9-6Q-7-14 0-16Q7-14 9-6z" />
+        <circle cy="-1" r="3.4" fill="#2b2a24" />
+      </svg>
+      <div class="orb">
+        <div class="turn">
+          <div class="far">
+            <svg class="moth" viewBox="-12 -12 24 24" aria-hidden="true">
+              <g>
+                <path
+                  d="M0-3C4-10 11-9 11-5 11-1 5 1 0 2zM0-3C-4-10-11-9-11-5-11-1-5 1 0 2zM0 1C5 0 8 4 6 8 3 9 1 6 0 3zM0 1C-5 0-8 4-6 8-3 9-1 6 0 3z"
+                />
+              </g>
+              <path fill="#8c7a5a" d="M-1.2-5h2.4L.8 6h-1.6z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <p class="a">Finding the switch</p>
+      <p class="b">Still finding the switch. The first time takes longest.</p>
+      <button
+        type="button"
+        onclick="
+          try {
+            var k = 'porchlight.settings',
+              s = JSON.parse(localStorage.getItem(k) || '{}');
+            s.quality = 'low';
+            localStorage.setItem(k, JSON.stringify(s));
+          } catch (e) {}
+          location.search = '?q=low';
+        "
+      >
+        Try a smaller picture
+      </button>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

@@ -1,11 +1,14 @@
-import { LOGO, NAME } from './name';
+import { NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
 import { plain } from './ui/dom';
+import { clock, loading, porch } from './ui/front';
+import { album } from './play/album';
+import { season } from './play/state';
+import { FINDS } from './play/finds/finds';
 import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
-import { house } from './levels/house';
 import './play/finds/index';
 import { V, nextFrame, isTouch } from './core/util';
 const q = new URLSearchParams(location.search),
@@ -31,11 +34,13 @@ export async function play(ep: number, sc0: number | string) {
   const sc = place(ep, sc0);
   const me = ++tok;
   titleTok++;
+  /* what is playing on the porch ends by itself, under the dark */
+  const quiet = dir ? 1.2 : 2.5;
   dir?.end();
   dir = null;
   ui.close(0.35);
   ui.fade(1, 0.35);
-  A.music(null, 1.2);
+  A.music(null, quiet);
   await new Promise((r) => setTimeout(r, BOT ? 0 : 420));
   if (me !== tok) return;
   ui.close();
@@ -93,6 +98,8 @@ export async function play(ep: number, sc0: number | string) {
   progress.sc = 0;
   progress.at = EPISODES[0].scenes[0].id;
   save();
+  /* somebody has turned it off on the way out */
+  porchOff = true;
   title();
 }
 /** the last few things that went wrong, for whoever made this (they can be copied from the settings) */
@@ -287,7 +294,7 @@ function howto(): Menu {
                 ['Right thumb', 'Drag to look around'],
                 ['Tap', 'Use, talk, hide, step out'],
                 ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your torch, when you have one'],
+                ['Light', 'Your flashlight, when you have one'],
                 ['Moth', 'Lost? It knows the way to where you need to be'],
                 ['Hold to skip', 'Jump past a scene'],
                 ['II', 'Pause'],
@@ -298,7 +305,7 @@ function howto(): Menu {
                 ['E', 'Use, talk, hide, step out'],
                 ['Shift', 'Run. It can hear you run'],
                 ['C', 'Crouch. Slower, much quieter'],
-                ['F', 'Torch, when you have one'],
+                ['F', 'Flashlight, when you have one'],
                 ['Q', 'Send a moth. It knows the way to where you need to be'],
                 ['Space', 'Hold to skip a scene'],
                 ['Esc', 'Pause'],
@@ -395,6 +402,12 @@ function pause() {
     back: resume,
   });
 }
+/** somebody goes, or may be about to: what they were doing stands beside "Continue" next time */
+function leave() {
+  if (!dir || BOT || !dir.goalText) return;
+  progress.aim = dir.goalText;
+  save();
+}
 /** one small scene from the sandbox, by name */
 async function attempt(name: string) {
   const { TRIES } = await import('./tries/index');
@@ -420,9 +433,13 @@ async function attempt(name: string) {
   }
 }
 const TRY = import.meta.env.VITE_RELEASE ? null : q.get('try');
-export async function title() {
+/** the porch light is off when the page is opened after the last episode, and when the last episode ends */
+let porchOff = progress.done;
+/** the first screen (src/ui/front.ts). `L`: the picture that is on the page until this one is ready */
+export async function title(L?: ReturnType<typeof loading>) {
   const me = ++titleTok;
   tok++;
+  leave();
   dir?.end();
   dir = null;
   ui.close(0.4);
@@ -430,58 +447,61 @@ export async function title() {
   ui.blockPause = true;
   E.paused = false;
   E.input.unlock();
-  await new Promise((r) => setTimeout(r, 450));
+  if (!L) await new Promise((r) => setTimeout(r, 450));
   if (me !== titleTok) return;
-  ui.close();
   E.player.release();
   E.ff = 1;
-  const w = house('title');
-  E.setWorld(w);
-  A.amb('shorenight');
-  A.music('title', 2);
-  E.cine = true;
-  const views = [
-    [[-5.4, 1.55, 17.6], [-3.2, 1.85, 13.8], [2.8, 2.25, 4.6], [1.9, 2.3, 4.6], 40, 34],
-    [[5.6, 1.2, 11.6], [3.4, 1.5, 9.6], [0.2, 2.2, 4.4], [0.4, 2.3, 4.4], 36, 40],
-  ];
-  const drift = async () => {
-    for (let k = 0; me === titleTok; k++) {
-      const v = views[k % views.length] as any;
-      await E.move({ from: v[0], to: v[1], look: v[2], lookTo: v[3], fov: v[4], fovTo: v[5], dur: 46, ease: 'io', dof: 0.35, range: 7, hand: 0.6 });
-    }
-  };
-  drift();
-  const el = h(
-    'div',
-    { class: 'title' },
-    h('div', { class: 'logo', html: LOGO, 'aria-label': NAME }),
-    h('p', { class: 'tag' }, 'Be home before the lights come on.'),
-    h(
-      'div',
-      { class: 'list' },
-      started() && !progress.done
-        ? ui.btn('Continue', () => play(progress.ep, progress.sc), {
-            'data-first': true,
-            small: `Episode ${NUM[progress.ep]}, ${EPISODES[progress.ep - 1].title}`,
-          })
-        : ui.btn('Start episode one', () => play(1, 0), { 'data-first': true }),
-      started() ? ui.btn('Episodes', () => ui.open(tape())) : null,
-      started() && !progress.done ? ui.btn('Start over', () => play(1, 0)) : null,
-      ui.btn('How to play', () => ui.open(howto())),
-      ui.btn('Settings', () => ui.open(ui.settingsMenu())),
-    ),
-    h('div', {
-      class: 'keys',
-      html: '<kbd>W A S D</kbd><span>Walk</span><kbd>Mouse</kbd><span>Look</span><kbd>E</kbd><span>Use</span><kbd>Shift</kbd><span>Run</span><kbd>C</kbd><span>Crouch</span><kbd>Q</kbd><span>Lost? Send a moth</span>',
-    }),
+  const again = progress.done,
+    fresh = !started() && !again,
+    P = EPISODES[progress.ep - 1],
+    morning = clock().getHours() >= 6 && clock().getHours() < 16;
+  await porch(
+    {
+      alive: () => me === titleTok,
+      fresh,
+      dark: (fresh && !dir) || (again && porchOff),
+      far: progress.seen.length / EPISODES.reduce((a, e) => a + e.scenes.length, 0),
+      loon: season.found.some((id) => FINDS.get(id)?.kind === 'loon'),
+      switchText: again ? 'Turn it back on' : 'Turn on the porch light' + (morning ? ' anyway' : ''),
+      greeting: greeting(fresh, again),
+      lines: () => [
+        fresh
+          ? ui.btn('Start episode one', () => play(1, 0), { 'data-first': true, class: 'wide' })
+          : again
+            ? ui.btn('Play it again', () => play(1, 0), { 'data-first': true, class: 'wide', small: 'From the beginning. The shoebox stays yours' })
+            : ui.btn('Continue', () => play(progress.ep, progress.sc), {
+                'data-first': true,
+                class: 'wide',
+                small: `Episode ${NUM[progress.ep]}, ${P.title}` + (progress.aim ? `<br>${plain(progress.aim)}` : ''),
+              }),
+        !fresh && ui.btn('Episodes', () => ui.open(tape())),
+        !fresh && openShoebox && ui.btn('June’s shoebox', openShoebox),
+        !fresh && !again && ui.btn('Start over', () => play(1, 0)),
+        ui.btn('How to play', () => ui.open(howto())),
+        ui.btn('Settings', () => ui.open(ui.settingsMenu())),
+      ],
+      picture: fresh ? null : album[album.length - 1],
+      start: () => play(1, 0),
+      howto: () => ui.open(howto()),
+      settings: () => ui.open(ui.settingsMenu()),
+    },
+    L,
   );
-  await nextFrame();
-  await nextFrame();
-  if (me !== titleTok) return;
-  ui.open({ el }, true);
-  ui.fade(0, 1.6);
+  porchOff = false;
+}
+/** what stands under the name */
+function greeting(fresh: boolean, again: boolean) {
+  const d = clock(),
+    k = d.getMonth() === 9 && d.getDate() >= 20 && d.getDate() <= 26 ? EPISODES.find((P) => +P.date.split(' ')[1] === d.getDate()) : null;
+  /* the same week, a good many years later */
+  if (k) return `Today is ${k.date.split(' ').slice(1, 3).join(' ')}. So is episode ${NUM[k.n]}.`;
+  if (fresh) return 'Be home before the lights come on.';
+  if (again) return 'It’s Monday in Marrow.';
+  return `Welcome back. It’s ${EPISODES[progress.ep - 1].date.split(' ')[0]} in Marrow.`;
 }
 async function boot() {
+  const L = loading();
+  L.set(0.12);
   const F = [
     '400 40px Caprasimo',
     '400 16px Overpass',
@@ -527,7 +547,9 @@ async function boot() {
   addEventListener('unhandledrejection', (e) => remember(e.reason));
   (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES };
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && dir && !E.paused && !BOT) pause();
+    if (!document.hidden) return;
+    leave();
+    if (dir && !E.paused && !BOT) pause();
   });
   const wake = () => {
     A.unlock();
@@ -537,13 +559,13 @@ async function boot() {
   if (BOT) {
     const { bot } = await import('./bot');
     bot(() => dir);
+    L.done();
     if (TRY) attempt(TRY);
     else play(+(q.get('ep') || 1), q.get('sc') || 0);
     E.run();
     return;
   }
-  const L = ui.load();
-  L.set(0.35);
+  L.set(0.45);
   await nextFrame();
   await nextFrame();
   E.run();
@@ -559,11 +581,9 @@ async function boot() {
     play(+q.get('ep')!, q.get('sc') || 0);
     return;
   }
-  const t = title();
-  L.set(0.8, 'Leaving a light on');
-  await t;
-  L.set(1);
-  L.done();
+  L.set(0.7);
+  await nextFrame();
+  await title(L);
 }
 if (!import.meta.env.VITE_RELEASE && q.has('view')) import('./view').then((m) => m.view(q));
 else if (!import.meta.env.VITE_RELEASE && q.has('lab')) import('./lab').then((m) => m.lab(app));

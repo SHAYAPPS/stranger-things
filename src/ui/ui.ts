@@ -7,16 +7,29 @@ import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
 import type { Find } from '../play/finds';
 import { h, fmt, plain, MOTH } from './dom';
+import { PromptView, type Dot, type PromptO } from './prompt';
+import { Teach, type Row } from './teach';
+import { Thumbs } from './touch';
 export { h };
+/** a line on the slip of paper of a free afternoon: crossed out when it is done, counted when there are several */
+export interface Slip {
+  t: string;
+  done?: boolean;
+  n?: number;
+  of?: number;
+}
+const ACTS = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'talk', 'pause', 'skip'];
+/** what an old hint calls "W A S D" and "Mouse", on a phone */
+const THUMB: Record<string, string> = { Mouse: 'Right thumb' };
 export type Menu = { el: HTMLElement; back?: () => void; /** which line had the focus when another page was opened on top */ at?: number };
-/** the sounds of the glass itself: the pause menu closes every other bus */
-const snd = (n: string, o: any = {}) => A.sfx(n, { bus: (A as any).bus?.ui ? undefined : 'music', ...o });
 class UI {
   root!: HTMLElement;
   private q: Record<string, HTMLElement> = {};
-  private pv = new THREE.Vector3();
-  private subT = 0;
-  private hintT = 0;
+  /** the words beside things, the small lights, the ring (prompt.ts) */
+  prompts!: PromptView;
+  /** the first lessons (teach.ts) */
+  lessons!: Teach;
+  private thumbs: Thumbs | null = null;
   menu: Menu | null = null;
   private stack: Menu[] = [];
   private docRes: (() => void) | null = null;
@@ -29,18 +42,24 @@ class UI {
   private saveT = 0;
   private povT = 0;
   fadeV = 0;
-  private touchEls: Record<string, HTMLElement> = {};
+  /** what the notch and the home bar of a phone take away on each side, in pixels */
+  margin = { l: 0, t: 0, r: 0, b: 0 };
   init(app: HTMLElement) {
     const mk = (n: string, c = n) => (this.q[n] = h('div', { class: c }));
     this.root = h('div', { class: 'ui' });
     app.append(this.root);
+    this.prompts = new PromptView(this, this.root);
+    this.lessons = new Teach(this);
+    this.q.lesson = this.lessons.el;
     this.root.append(
       mk('edge'),
       mk('bt', 'bar t'),
       mk('bb', 'bar b'),
       mk('goal'),
-      mk('hint'),
-      mk('prompt'),
+      this.prompts.el,
+      this.prompts.two,
+      this.lessons.el,
+      mk('ask'),
       mk('pov'),
       mk('sub'),
       mk('ring'),
@@ -58,14 +77,42 @@ class UI {
     );
     this.q.save.innerHTML = MOTH;
     this.q.ring.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>';
+    this.q.ask.textContent = 'Click to look around';
     this.q.menu.hidden = true;
     this.q.cred.hidden = true;
     this.q.sub.setAttribute('aria-live', 'polite');
     this.q.sub.setAttribute('role', 'status');
     this.apply();
-    if (isTouch()) this.touch();
+    if (isTouch()) {
+      this.touchOn = true;
+      this.thumbs = new Thumbs(this);
+      this.q.touch = this.thumbs.el;
+      this.root.append(this.thumbs.el);
+    }
+    const measure = () => {
+      const p = h('div', { class: 'notch' });
+      this.root.append(p);
+      const c = getComputedStyle(p);
+      this.margin = {
+        l: parseFloat(c.paddingLeft) || 0,
+        t: parseFloat(c.paddingTop) || 0,
+        r: parseFloat(c.paddingRight) || 0,
+        b: parseFloat(c.paddingBottom) || 0,
+      };
+      p.remove();
+    };
+    measure();
+    addEventListener('resize', measure);
     this.q.doc.addEventListener('click', () => this.closeDoc());
     E.hooks.push((dt) => this.step(dt));
+  }
+  private loud = -1;
+  /** the loudness of everything. The sound has its own faders behind this one, and may be opened long after the settings are read */
+  private volume() {
+    const g = (A as any).out?.gain as AudioParam | undefined;
+    if (!g || this.loud === settings.loud) return;
+    this.loud = settings.loud;
+    g.value = 0.9 * settings.loud;
   }
   /** put what `settings` says into effect */
   apply() {
@@ -76,6 +123,7 @@ class UI {
     E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
     if (E.pool) E.pool.steady = !settings.flash;
     A.levels();
+    this.loud = -1;
     /* a slider moved in the pause menu must not wake the world */
     if (E.paused) A.mute(true);
     A.sysVoice = (settings as any).spoken === true;
@@ -83,6 +131,10 @@ class UI {
       E.post.p.grain = settings.grain ? 0.05 : 0;
       E.post.bright = settings.bright;
     }
+  }
+  /** the sounds of the glass itself: the pause menu closes every other bus */
+  snd(n: string, o: any = {}) {
+    A.sfx(n, { bus: (A as any).bus?.ui ? undefined : 'music', ...o });
   }
   private set(n: string, v: boolean) {
     this.q[n].classList.toggle('v', v);
@@ -113,57 +165,68 @@ class UI {
   subOff() {
     this.set('sub', false);
   }
-  goal(t: string) {
-    if (t === this.goalText) return;
-    this.goalText = t;
+  /** is somebody saying something on the glass? */
+  get speaking() {
+    return this.q.sub.classList.contains('v');
+  }
+  private slips: Record<string, Slip[]> = {};
+  /**
+   * What to do now, one line. With a list it is a slip of paper with things to cross out ("Dad's list"): call it again with the same title
+   * whenever something on it has changed
+   */
+  goal(t: string, list?: Slip[]) {
     const g = this.q.goal;
-    if (!t) {
-      this.set('goal', false);
+    if (list) this.slips[t] = list;
+    if (t === this.goalText) {
+      if (list && g.classList.contains('slip')) this.slip(list);
       return;
     }
+    this.goalText = t;
     this.set('goal', false);
+    if (!t) return;
     setTimeout(() => {
-      if (this.goalText === t) {
-        g.innerHTML = `<span>${fmt(t)}</span>`;
-        this.set('goal', true);
+      if (this.goalText !== t) return;
+      const l = list || this.slips[t];
+      g.classList.toggle('slip', !!l);
+      g.innerHTML = `<span>${fmt(t)}</span>`;
+      if (l) {
+        g.append(...l.map(() => h('p')));
+        this.slip(l, true);
       }
+      this.set('goal', true);
     }, 260);
   }
+  /** pencil on paper. `fresh`: what is already done was crossed out before */
+  private slip(l: Slip[], fresh = false) {
+    const g = this.q.goal;
+    while (g.querySelectorAll('p').length < l.length) g.append(h('p'));
+    g.querySelectorAll('p').forEach((p, i) => {
+      const o = l[i];
+      if (!o) return p.remove();
+      const t = fmt(o.t) + (o.of ? ` <em>${o.n || 0} of ${o.of}</em>` : ''),
+        done = o.done || (!!o.of && (o.n || 0) >= o.of);
+      if (p.dataset.t !== t) p.innerHTML = `<span>${(p.dataset.t = t)}</span>`;
+      if (done && !p.classList.contains('x') && !fresh) this.snd('pencil', { v: 0.4 });
+      p.classList.toggle('old', fresh);
+      p.classList.toggle('x', done);
+    });
+  }
+  /** an action ('use'), or a key spelled out ('W A S D', 'Mouse'), as it is called on whatever the player has in their hands */
   keycap(a: Act | string) {
-    const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'talk', 'pause', 'skip'].includes(a)
-      ? E.input.label(a as Act)
-      : E.input.dev === 'touch'
-        ? (
-            {
-              'W A S D': 'Left thumb',
-              W: 'Left thumb',
-              S: 'Left thumb',
-              A: 'Left thumb',
-              D: 'Left thumb',
-              'A D': 'Left thumb',
-              'W S': 'Left thumb',
-              Mouse: 'Right thumb',
-            } as any
-          )[a] || a
-        : a;
+    const i = E.input as any,
+      l = i.word ? i.word(a) : ACTS.includes(a) ? i.label(a) : i.dev === 'touch' ? THUMB[a] || (/^[WASD]( |$)/.test(a) ? 'Left thumb' : a) : a;
     return `<kbd>${l || '●'}</kbd>`;
   }
-  hint(rows: [string, string][], t = 7) {
-    this.q.hint.innerHTML = rows
-      .map(
-        ([k, l]) =>
-          `<span>${fmt(l)} ${k
-            .split('+')
-            .map((x) => this.keycap(x))
-            .join('')}</span>`,
-      )
-      .join('');
-    this.set('hint', rows.length > 0);
-    this.hintT = t;
+  /** a lesson that stays until it has been done once (teach.ts): `ui.teach('duck')`, or rows and a test of your own */
+  teach(id: string, rows?: Row[], done?: (dt: number) => boolean, max?: number) {
+    return this.lessons.teach(id, rows, done, max);
+  }
+  /** keys and what they do. The usual ones are lessons and never come back once they are known; anything else stays until it has been used */
+  hint(rows: Row[], t = 7) {
+    this.lessons.rows(rows, t);
   }
   hintOff() {
-    this.set('hint', false);
-    this.hintT = 0;
+    this.lessons.off();
   }
   povOff() {
     this.povT = 0;
@@ -194,6 +257,9 @@ class UI {
   skipRing(k: number) {
     this.skipK = k;
     this.set('ring', k > 0 || this.skipT > 0);
+    const kb = this.q.ring.querySelector('kbd');
+    if (kb && k > 0) kb.textContent = E.input.label('skip');
+    this.thumbs?.ring(k);
     (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
   }
   /** somebody presses something while people are talking: say how to get past it */
@@ -215,40 +281,23 @@ class UI {
     e.setProperty('--ex', (1 - x) * 100 + '%');
     e.setProperty('--ey', y * 100 + '%');
   }
-  /** how wide and high the words of the prompt really are */
-  private pw = [0, 0];
-  /** `hold`: this one has to be held, and how far it is (0 to 1) */
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use', o: { hold?: number } | number = {}) {
-    const el = this.q.prompt,
-      hold = typeof o === 'number' ? o : o.hold;
-    if (!p) {
-      this.set('prompt', false);
-      return;
-    }
-    const v = this.pv.copy(p).project(E.cam);
-    if (v.z > 1) {
-      this.set('prompt', false);
-      return;
-    }
-    const key = act + label + E.input.dev + (hold !== undefined);
-    if (el.dataset.k !== key) {
-      el.dataset.k = key;
-      el.innerHTML = (hold !== undefined ? '<em>Hold</em>' : '') + this.keycap(act) + `<span>${fmt(label)}</span>`;
-      el.classList.remove('l');
-      this.pw = [el.offsetWidth, el.offsetHeight];
-    }
-    el.style.setProperty('--k', String(hold || 0));
-    const w = innerWidth,
-      hh = innerHeight,
-      [pw, ph] = this.pw,
-      px = (v.x * 0.5 + 0.5) * w,
-      /* it opens to the right of its point, and to the left where there is no room */
-      left = px - 24 + pw > w - 12 && px > w / 2,
-      x = clamp(left ? px + 24 - pw : px - 24, 12, Math.max(12, w - 12 - pw)),
-      y = clamp((-v.y * 0.5 + 0.5) * hh, 12 + ph / 2, hh - 12 - ph / 2 - (this.touchOn ? 118 : 60));
-    el.classList.toggle('l', left);
-    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(0,-50%)`;
-    this.set('prompt', true);
+  private said = { label: '', hold: undefined as number | undefined };
+  /**
+   * The words beside a thing. `o`: the action, or `{ act, hold, kind }`: `hold` from 0 to 1 means that the key has to stay down, and how far it is;
+   * `kind` 'side' that nobody has to. null takes the words away
+   */
+  prompt(p: THREE.Vector3 | null, label = '', o: Act | PromptO = 'use', hold?: number | { hold?: number }) {
+    const q: PromptO = typeof o === 'string' ? { act: o, hold: typeof hold === 'object' ? hold.hold : hold } : o;
+    this.said = { label, hold: q.hold };
+    this.prompts.show(p, label, q);
+  }
+  /** small lights on things that can be used and are not in reach yet */
+  dots(l: Dot[]) {
+    this.prompts.dots(l);
+  }
+  /** a second key that stays on the glass while something goes on ("Let go"); null takes it away */
+  stay(label: string | null, act: Act = 'use') {
+    this.prompts.stay(label, act);
   }
   /** a paper to read. `date` stands on top (in a newspaper: beside its name), `sign` at the bottom right */
   doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; sign?: string; body: string[] }): Promise<void> {
@@ -422,7 +471,7 @@ class UI {
   back() {
     const m = this.menu;
     if (this.stack.length) {
-      snd('ui', { r: 0.8 });
+      this.snd('ui', { r: 0.8 });
       this.menu = null;
       this.open(this.stack.pop()!);
     } else m?.back?.();
@@ -449,24 +498,34 @@ class UI {
         type: 'button',
         onclick: () => {
           A.unlock();
-          snd('uiok');
+          this.snd('uiok');
           f();
         },
-        onpointerenter: () => snd('ui'),
+        onpointerenter: () => this.snd('ui'),
         ...o,
       },
-      label,
-      o.small ? h('small', {}, o.small) : null,
+      o.small ? h('span', {}, label, h('small', { html: o.small })) : label,
     );
   }
   private step(dt: number) {
     const i = E.input;
+    this.volume();
     if (!this.menu && !E.paused) {
-      if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
+      if (!E.cine && !this.root.classList.contains('quiet') && !this.chosen && !this.docOpen && !this.holding) this.lessons.step(dt);
       if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
       if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
       this.skipHint(dt);
     }
+    this.set('ask', !!(i as any).ask && !this.menu);
+    this.thumbs?.step(dt, {
+      menu: !!this.menu,
+      busy: !!this.chosen || this.docOpen || this.holding || this.root.classList.contains('mining'),
+      on: this.prompts.on,
+      label: this.said.label,
+      hold: this.prompts.on ? this.said.hold : undefined,
+      bell: this.hasBell,
+      radio: this.onAir,
+    });
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
     this.edgeT = 0;
@@ -479,7 +538,7 @@ class UI {
         const n = fs[(k + d + fs.length) % fs.length];
         n.focus();
         n.scrollIntoView({ block: 'nearest' });
-        snd('ui');
+        this.snd('ui');
       };
       const rg = a?.tagName === 'INPUT',
         /* what a button of the menu presses in turn ("Show me the way") is for the game and stays */
@@ -525,7 +584,6 @@ class UI {
       i.hit.clear();
       this.onPause?.();
     }
-    if (this.touchOn) this.touchState();
   }
   settingsMenu(): Menu {
     const el = h('div', { class: 'panel' }),
@@ -647,146 +705,8 @@ class UI {
     );
     return { el };
   }
-  // ---- touch
-  private touch() {
-    this.touchOn = true;
-    const i = E.input;
-    const t = h('div', { class: 'touch' }),
-      L = h('div', { class: 'z l' }),
-      R = h('div', { class: 'z r' }),
-      nub = h('div', { class: 'nub' });
-    L.append(nub);
-    let id = -1,
-      sx = 0,
-      sy = 0;
-    L.onpointerdown = (e) => {
-      i.dev = 'touch';
-      id = e.pointerId;
-      sx = e.clientX;
-      sy = e.clientY;
-      nub.style.left = sx + 'px';
-      nub.style.top = sy + 'px';
-      nub.style.opacity = '1';
-      L.setPointerCapture(id);
-      A.unlock();
-    };
-    L.onpointermove = (e) => {
-      if (e.pointerId !== id) return;
-      let x = (e.clientX - sx) / 52,
-        y = (e.clientY - sy) / 52;
-      const l = Math.hypot(x, y);
-      if (l > 1) {
-        x /= l;
-        y /= l;
-      }
-      nub.style.setProperty('--x', x * 34 + 'px');
-      nub.style.setProperty('--y', y * 34 + 'px');
-      i.stick.x = x;
-      i.stick.y = -y;
-      if (l > 1.5) i.down.add('run');
-      else i.down.delete('run');
-    };
-    const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
-      id = -1;
-      i.stick.x = i.stick.y = 0;
-      i.down.delete('run');
-      nub.style.opacity = '0';
-      nub.style.setProperty('--x', '0px');
-      nub.style.setProperty('--y', '0px');
-    };
-    L.onpointerup = up;
-    L.onpointercancel = up;
-    let rid = -1,
-      rx = 0,
-      ry = 0,
-      moved = 0;
-    R.onpointerdown = (e) => {
-      i.dev = 'touch';
-      rid = e.pointerId;
-      rx = e.clientX;
-      ry = e.clientY;
-      moved = 0;
-      R.setPointerCapture(rid);
-      A.unlock();
-    };
-    R.onpointermove = (e) => {
-      if (e.pointerId !== rid) return;
-      i.touchLook(e.clientX - rx, e.clientY - ry);
-      moved += Math.abs(e.clientX - rx) + Math.abs(e.clientY - ry);
-      rx = e.clientX;
-      ry = e.clientY;
-    };
-    R.onpointerup = (e) => {
-      if (e.pointerId === rid) {
-        rid = -1;
-        if (moved < 8) {
-          i.press('use');
-          setTimeout(() => i.release('use'), 60);
-        }
-      }
-    };
-    const tb = h('div', { class: 'tb' });
-    for (const [a, l, c] of [
-      ['light', 'Light', ''],
-      ['act', 'Bell', ''],
-      ['talk', 'Radio', ''],
-      ['crouch', 'Duck', ''],
-      ['use', 'Use', 'big'],
-    ] as [Act, string, string][]) {
-      const b = h('button', { type: 'button', class: c }, l);
-      b.onpointerdown = (e) => {
-        e.stopPropagation();
-        i.dev = 'touch';
-        b.setPointerCapture(e.pointerId);
-        i.press(a);
-        b.classList.add('held');
-        A.unlock();
-      };
-      b.onpointerup = b.onpointercancel = () => {
-        i.release(a);
-        b.classList.remove('held');
-      };
-      this.touchEls[a] = b;
-      tb.append(b);
-    }
-    const p = h('button', { type: 'button', class: 'tp', 'aria-label': 'Pause' }, 'II');
-    p.onclick = () => i.press('pause');
-    const mo = h('button', { type: 'button', class: 'tp mo', 'aria-label': 'Send a moth to show the way', html: MOTH });
-    mo.onclick = () => {
-      i.dev = 'touch';
-      i.press('alt');
-      setTimeout(() => i.release('alt'), 60);
-    };
-    const sk = h('button', { type: 'button', class: 'tskip' }, 'Hold to skip');
-    sk.onpointerdown = (e) => {
-      e.stopPropagation();
-      i.dev = 'touch';
-      sk.setPointerCapture(e.pointerId);
-      i.press('skip');
-      A.unlock();
-    };
-    sk.onpointerup = sk.onpointercancel = () => i.release('skip');
-    this.touchEls.moth = mo;
-    this.touchEls.skip = sk;
-    this.touchEls.pads = tb;
-    t.append(L, R, tb, p, mo, sk);
-    this.root.append(t);
-    this.q.touch = t;
-  }
-  /** what the bell button should offer, if anything */ hasBell = false;
-  private touchState() {
-    const P = E.player,
-      free = !E.cine && P.mode !== 'none';
-    this.q.touch.hidden = !!this.menu;
-    this.touchEls.pads.hidden = !free;
-    this.touchEls.moth.hidden = !free;
-    this.touchEls.skip.hidden = !E.cine;
-    this.touchEls.act.hidden = !this.hasBell;
-    this.touchEls.talk.hidden = !this.onAir;
-    this.touchEls.light.hidden = !P.canLight;
-    this.touchEls.crouch.hidden = P.mode !== 'foot' || !P.canCrouch;
-  }
+  /** the scene has a bell for the button */
+  hasBell = false;
   credits(rows: [string, string[]][], dur: number): Promise<void> {
     const c = this.q.cred;
     c.hidden = false;
@@ -814,24 +734,6 @@ class UI {
       E.hooks.push(f);
     });
   }
-  load() {
-    const s = h('span', {}, NAME),
-      b = h('b', {}, NAME, s),
-      p = h('p', {}, 'Warming up');
-    const d = h('div', { class: 'load' }, b, p);
-    this.root.append(d);
-    return {
-      set: (k: number, t?: string) => {
-        s.style.setProperty('--k', k * 100 + '%');
-        b.style.setProperty('--k', k * 100 + '%');
-        if (t) p.textContent = t;
-      },
-      done: () => {
-        d.style.opacity = '0';
-        setTimeout(() => d.remove(), 900);
-      },
-    };
-  }
   clear() {
     this.hasBell = false;
     this.choose(null);
@@ -839,8 +741,11 @@ class UI {
     this.walkie(null);
     this.subOff();
     this.goal('');
-    this.hintOff();
+    this.slips = {};
+    this.lessons.clear();
     this.prompt(null);
+    this.dots([]);
+    this.stay(null);
     this.eptOff();
     this.noteOff();
     this.mini(null);

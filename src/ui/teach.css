@@ -1,0 +1,197 @@
+/* a lesson that waits */
+.lesson {
+  left: 50%;
+  bottom: calc(max(var(--edge), 96px) + 24px);
+  transform: translate(-50%, 8px);
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  max-width: 92vw;
+  padding: 12px 22px 12px 16px;
+  border-radius: 14px;
+  background: rgba(8, 16, 17, 0.78);
+  font-size: 19px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s,
+    transform 0.25s,
+    visibility 0.25s;
+  z-index: 6;
+}
+.lesson.v {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.lesson .les {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.lesson b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lesson .caps {
+  display: flex;
+  gap: 5px;
+}
+.lesson kbd {
+  font-size: 17px;
+  min-width: 36px;
+  height: 36px;
+  padding: 3px 9px 0;
+  transition:
+    background 0.08s,
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.lesson kbd.dn {
+  background: var(--lamp);
+  transform: translateY(2px);
+  box-shadow: 0 0 14px rgba(255, 180, 84, 0.6);
+}
+/* four keys as they lie under the hand */
+.cross {
+  display: grid;
+  grid-template: 'a w c' 'l s r' / 36px 36px 36px;
+  gap: 5px;
+}
+.cross kbd {
+  padding: 3px 0 0;
+}
+.cross kbd:nth-child(1) {
+  grid-area: w;
+}
+.cross kbd:nth-child(2) {
+  grid-area: l;
+}
+.cross kbd:nth-child(3) {
+  grid-area: s;
+}
+.cross kbd:nth-child(4) {
+  grid-area: r;
+}
+.lesson svg {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lesson .mse {
+  width: 50px;
+  height: 42px;
+}
+.lesson .mse .ar {
+  stroke: var(--lamp);
+  animation: sway 1.5s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: translateX(-2px);
+  }
+  to {
+    transform: translateX(2px);
+  }
+}
+.lesson .stk {
+  width: 44px;
+  height: 44px;
+}
+.lesson .stk .t {
+  fill: var(--cream);
+}
+.lesson .stk :is(.t, text) {
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.lesson .stk text {
+  stroke: none;
+  fill: #1a1712;
+  font: 800 13px Overpass;
+  text-anchor: middle;
+}
+/* a phone, and where the thumb goes */
+.lesson .hand {
+  width: 86px;
+  height: 48px;
+}
+.lesson .hand .o {
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+.lesson .hand .t {
+  fill: var(--lamp);
+  stroke: none;
+  animation: thumb 1.9s ease-in-out infinite alternate;
+}
+.lesson .hand.sl .t {
+  animation-name: thumbup;
+}
+.lesson .hand.push .t {
+  animation-name: thumbout;
+}
+.lesson .hand.tap .t {
+  animation: thumbtap 1.1s ease-out infinite;
+  transform-origin: 45px 19px;
+}
+@keyframes thumb {
+  from {
+    transform: translateX(-11px);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+@keyframes thumbup {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+@keyframes thumbout {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-15px);
+  }
+}
+@keyframes thumbtap {
+  0%,
+  55% {
+    transform: scale(1.5);
+    opacity: 0.3;
+  }
+  70%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.lesson .tick {
+  display: none;
+  width: 30px;
+  height: 30px;
+  stroke: var(--lamp);
+  stroke-width: 3.6;
+}
+.lesson.ok .tick {
+  display: block;
+  stroke-dasharray: 30;
+  animation: tick 0.25s ease-out;
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+@media (max-width: 560px) {
+  .lesson {
+    gap: 14px;
+    font-size: 17px;
+  }
+}

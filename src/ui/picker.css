@@ -1,0 +1,335 @@
+/* the season as the inlay of a cassette, and the three cassettes themselves */
+.tape {
+  width: min(1080px, 100%);
+  background: var(--paper);
+  color: #231c12;
+  border-radius: 6px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  display: grid;
+  grid-template-columns: clamp(74px, 10vw, 128px) 1fr 1fr;
+  overflow: hidden;
+}
+.spine {
+  background: var(--lake);
+  color: var(--cream);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.spine b {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font:
+    400 clamp(34px, 5vw, 62px)/1 Caprasimo,
+    Georgia,
+    serif;
+}
+.spine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 15%;
+  background: linear-gradient(#ffb454 0 33%, #e0762a 33% 66%, #c8502f 66%);
+}
+.side {
+  padding: clamp(16px, 2.4vw, 30px);
+}
+.side + .side {
+  border-left: 2px dashed #cdb98e;
+}
+.side h3 {
+  font: 800 clamp(24px, 2.6vw, 36px)/1 Overpass;
+  margin-bottom: 10px;
+  color: var(--brick);
+}
+.trk {
+  border-bottom: 1.5px solid #c9b88f;
+  width: 100%;
+  padding: 9px 0 6px;
+  display: block;
+}
+.trk > button {
+  display: grid;
+  grid-template-columns: 1.4em 1fr auto;
+  width: 100%;
+  align-items: baseline;
+  font-family: 'Permanent Marker', cursive;
+  font-size: clamp(19px, 1.95vw, 26px);
+  line-height: 1.16;
+  color: #1f3f7a;
+}
+.trk > button:hover,
+.trk > button:focus {
+  color: var(--brick);
+}
+.trk > button em {
+  font-style: normal;
+  font-family: Overpass;
+  font-weight: 800;
+  font-size: 0.72em;
+  color: #6f5f3f;
+}
+.trk small {
+  font-family: Overpass;
+  font-size: 14px;
+  grid-column: 2;
+  color: #6a5a3c;
+  font-weight: 400;
+}
+.trk.no > button {
+  color: #6f5f3f;
+  cursor: default;
+}
+.scn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 0 5px 1.7em;
+}
+.scn button {
+  background: #fff8e6;
+  border-radius: 7px;
+  padding: 5px 10px 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #2a2217;
+}
+.scn button:hover,
+.scn button:focus {
+  background: #1f3f7a;
+  color: #fff;
+}
+.scn button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+.tfoot {
+  grid-column: 2/-1;
+  padding: 0 clamp(16px, 2.4vw, 30px) 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+}
+.tfoot button {
+  font-weight: 800;
+  padding: 10px 18px 8px;
+  border-radius: 9px;
+  background: #231c12;
+  color: var(--cream);
+}
+.tfoot span {
+  font-size: 14.5px;
+  color: #6a5a3c;
+}
+/* a small box of paper on the right: how much of the shoebox comes from here */
+.trk > button i {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  font: 600 14px/1.2 Overpass;
+  color: #6a5a3c;
+  white-space: nowrap;
+}
+.trk > button small {
+  grid-column: 2 / -1;
+}
+.scn button.here {
+  box-shadow: inset 0 0 0 2px var(--brick);
+}
+.shots {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0 8px 1.9em;
+}
+.shots img {
+  width: 104px;
+  height: 58px;
+  object-fit: cover;
+  border: 4px solid #fffaf0;
+  box-shadow: 0 3px 8px rgba(60, 40, 10, 0.4);
+}
+.tfoot button.dk {
+  background: #1f3f7a;
+  color: #fff;
+}
+/* three cassettes */
+.shelf {
+  width: min(860px, 100%);
+}
+.shelf h2 {
+  font:
+    400 clamp(32px, 4.4vw, 56px)/1 Caprasimo,
+    Georgia,
+    serif;
+}
+.shelf .where {
+  margin: 10px 0 24px;
+  color: var(--dim);
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 240px);
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.cass p {
+  margin-top: 11px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.cass .less {
+  margin-top: 0;
+  gap: 22px;
+}
+.cass .less button {
+  font-size: 16px;
+}
+.shell {
+  position: relative;
+  display: block;
+  width: 240px;
+  height: 152px;
+  border-radius: 9px 9px 6px 6px;
+  color: #2b2a33;
+  background:
+    radial-gradient(circle at 9px 9px, #6c706c 0 2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #6c706c 0 2px, transparent 3px),
+    radial-gradient(circle at 9px calc(100% - 9px), #6c706c 0 2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #6c706c 0 2px, transparent 3px),
+    linear-gradient(#0000 0 0) 0 0,
+    linear-gradient(170deg, #343938, #1b1f1e);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s;
+}
+.shell::after {
+  content: '';
+  position: absolute;
+  left: 46px;
+  right: 46px;
+  bottom: 0;
+  height: 23px;
+  background: linear-gradient(#262b2a, #161a19);
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+}
+button.shell:hover,
+button.shell:focus {
+  transform: translateY(-5px);
+}
+button.shell:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.shell .lab {
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 14px;
+  height: 104px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: linear-gradient(transparent 76%, #c8502f 0 84%, #e0762a 0 92%, #ffb454 0), var(--paper);
+}
+.shell .lab :is(b, input) {
+  display: block;
+  width: 100%;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid #b9a77d;
+  outline: 0;
+  background: none;
+  font:
+    400 21px/27px 'Permanent Marker',
+    cursive;
+  color: #1f3f7a;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.shell .lab input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.shell .lab input::placeholder {
+  color: #6f6550;
+}
+.shell .lab small {
+  position: absolute;
+  left: 12px;
+  bottom: 25px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5f5134;
+}
+.shell .win {
+  position: absolute;
+  left: 62px;
+  right: 62px;
+  top: 55px;
+  height: 30px;
+  border-radius: 5px;
+  background: #15110c;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 7px;
+  z-index: 1;
+}
+.shell .win i {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#e8dfc8 0 24deg, #8c8674 24deg 60deg);
+  -webkit-mask: radial-gradient(circle, transparent 4px, #000 5px);
+  mask: radial-gradient(circle, transparent 4px, #000 5px);
+}
+.cass.in .shell {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 3px var(--lamp),
+    0 12px 26px rgba(0, 0, 0, 0.55);
+}
+.cass.in .win i {
+  animation: reel 3.4s linear infinite;
+}
+@keyframes reel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cass.new .shell {
+  opacity: 0.86;
+}
+@media (max-width: 860px) {
+  .three {
+    grid-template-columns: repeat(auto-fit, 240px);
+    justify-content: center;
+  }
+}
+@media (max-width: 560px) {
+  .cass {
+    display: grid;
+    grid-template-columns: 240px;
+  }
+  .cass p {
+    margin-top: 6px;
+  }
+  .shots {
+    padding-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cass.in .win i {
+    animation: none;
+  }
+}

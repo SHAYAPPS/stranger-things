@@ -58,6 +58,8 @@ export const settings = store.get('settings', {
   press: false,
   /** small knocks in the hand, on phones and pads */
   buzz: true,
+  /** everything there is to hear, on top of the three faders for music, world and voices */
+  loud: 1,
   /** what stands behind words on the glass: a dark plate you can see through, a solid one, or nothing */
   plate: 'soft' as 'soft' | 'solid' | 'none',
   /** how long spoken words stay, times the usual */

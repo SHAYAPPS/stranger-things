@@ -1,0 +1,108 @@
+// The knobs on the front of June's tape deck: faders and piano keys. The settings are made of them (settings.ts), and so is
+// the plate on the first screen with the four things that decide whether somebody can play at all.
+import './comfort.css';
+import { settings, saveSettings } from '../core/engine';
+import { A } from '../core/audio';
+import { h, fmt } from './dom';
+import { ui } from './ui';
+const s: any = settings;
+/** remember it and put it into effect */
+export const put = (k: string, v: any) => {
+  s[k] = v;
+  saveSettings();
+  ui.apply();
+};
+interface RowO {
+  /** a small line under the name */
+  note?: string;
+  /** called after every change */
+  then?: (v: any) => void;
+  cls?: string;
+}
+let n = 0;
+const row = (name: HTMLElement, o: RowO, ctl: HTMLElement) => h('div', { class: 'row ' + (o.cls || '') }, name, ctl);
+const words = (tag: 'label' | 'span', a: any, label: string, note?: string) =>
+  h(tag, { class: 'nm', ...a }, label, note ? h('small', { html: fmt(note) }) : null);
+/** a fader for a number in the settings */
+export function fader(k: string, label: string, a: number, b: number, st: number, o: RowO = {}) {
+  const id = `set-${k}-${++n}`,
+    I = h('input', { id, type: 'range', min: a, max: b, step: st, value: s[k] }) as HTMLInputElement,
+    show = () => I.style.setProperty('--at', String((+I.value - a) / (b - a)));
+  I.oninput = () => {
+    show();
+    put(k, +I.value);
+    o.then?.(+I.value);
+  };
+  show();
+  return row(words('label', { for: id }, label, o.note), o, h('span', { class: 'fad' }, I));
+}
+/** piano keys: one of them stays down */
+export function keys(k: string, label: string, opts: [any, string][], o: RowO = {}) {
+  const id = `set-${k}-${++n}`,
+    d = h('div', { class: 'pno', role: 'radiogroup', 'aria-labelledby': id }),
+    is = (v: any) => s[k] === v || (v === false && !s[k]);
+  for (const [v, t] of opts)
+    d.append(
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'radio',
+          'aria-checked': is(v) ? 'true' : 'false',
+          onclick: () => {
+            [...d.children].forEach((b, i) => b.setAttribute('aria-checked', opts[i][0] === v ? 'true' : 'false'));
+            A.unlock();
+            ui.snd('uiok');
+            put(k, v);
+            o.then?.(v);
+          },
+        },
+        t,
+      ),
+    );
+  return row(words('span', { id }, label, o.note), o, d);
+}
+/** the plate everything is screwed to */
+export const plate = (cls: string, ...k: (HTMLElement | null)[]) =>
+  h('div', { class: 'deck ' + cls }, h('i', { class: 'scr', 'aria-hidden': 'true' }), ...k);
+const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** a bell to set the loudness by */
+export const bell = () => ui.snd('bell', { v: 0.55 });
+/**
+ * Loudness, brightness, how big the words are, how scary it may get. `scene`: there is a mailbox in the picture behind the plate.
+ * The same four rows stand on the first screen and on the first page of the settings
+ */
+export function four(scene = false) {
+  const say = h('small', { class: 'say', html: '<b>June</b> This is how big we talk.' }),
+    size = keys(
+      'subs',
+      'Words',
+      [
+        [1, 'Aa'],
+        [1.25, 'Aa'],
+        [1.55, 'Aa'],
+      ],
+      { cls: 'aa' },
+    );
+  size.querySelector('.nm')!.append(say);
+  size.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', ['Regular', 'Large', 'Huge'][i]));
+  let t = 0;
+  return [
+    fader('loud', 'Loudness', 0, 1, 0.05, {
+      note: apple() ? 'You should hear the bell. Nothing? Look at the switch on its side.' : 'You should hear the bell.',
+      then: () => {
+        const now = performance.now();
+        if (now - t > 420) bell();
+        t = now;
+      },
+    }),
+    fader('bright', 'Brightness', 0.7, 1.5, 0.05, {
+      note: scene ? 'You should just be able to read the mailbox.' : 'Night should be dark, and never black.',
+    }),
+    size,
+    keys('story', 'The scary parts', [
+      [false, 'can catch me'],
+      [true, 'can only scare me'],
+    ]),
+  ];
+}
