@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
-import { schoolLife, schoolStaff } from '../levels/school';
+import { clipboard, schoolLife, schoolStaff } from '../levels/school';
 import { museumCards, museumLife, museumRound, museumStaff } from '../levels/museum';
 const q = new URLSearchParams(location.search);
 async function school(s: Dir) {
@@ -101,6 +101,7 @@ async function museumglass(s: Dir) {
     kivela = museumStaff(s).kivela;
   s.play(s.actor('wren', 'girl'));
   const vale = s.actor('vale', 'map');
+  clipboard(vale);
   await s.fadeIn(0.1);
   await s.cut(async () => {
     const at = (m: string) => w.at(m).toArray(),

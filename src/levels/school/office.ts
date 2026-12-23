@@ -77,11 +77,11 @@ export function office(c: Ctx) {
         for (let k = 0; k < 9; k++) b.cyl(x + r.r(-0.11, 0.11), C.h + 0.012 + k * 0.001, z + r.r(-0.08, 0.08), 0.0105, 0.0105, 0.0018, 9);
       }
     });
-    /* a bell for service with a note on it, a jar of pencils that write */
+    /* a bell for service, a jar of pencils that write. Between them and the trays there is room for a clipboard */
     b.use(T.chr(), '#d0ccbc');
-    b.cyl(6.95, C.h, C.z + 0.1, 0.04, 0.043, 0.012, 14);
-    b.sphere(6.95, C.h + 0.012, C.z + 0.1, 0.034, 0.03, 0.034, 12, 6);
-    b.sphere(6.95, C.h + 0.046, C.z + 0.1, 0.007, 0.007, 0.007, 6, 4);
+    b.cyl(6.3, C.h, C.z + 0.12, 0.04, 0.043, 0.012, 14);
+    b.sphere(6.3, C.h + 0.012, C.z + 0.12, 0.034, 0.03, 0.034, 12, 6);
+    b.sphere(6.3, C.h + 0.046, C.z + 0.12, 0.007, 0.007, 0.007, 6, 4);
     b.use(T.china(), '#7a5a3a');
     b.cyl(6.6, C.h, C.z - 0.05, 0.038, 0.045, 0.1, 12);
     for (let i = 0; i < 7; i++) {

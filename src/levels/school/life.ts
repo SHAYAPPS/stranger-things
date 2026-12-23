@@ -5,6 +5,7 @@ import { E } from '../../core/engine';
 import { PI } from '../../core/util';
 import type { Actor } from '../../actors/actor';
 import type { Dir } from '../../story/director';
+import { clipboard } from './clipboard';
 import type { Kids } from './kids';
 import { sides } from './side';
 import type { Strip } from './six';
@@ -25,6 +26,12 @@ export function schoolStaff(s: Dir, o: { not?: string[] } = {}) {
   put('tervo', mon ? 'six-teacher' : 'six-back');
   put('ollila', 'secretary')?.busy('write');
   put('uusitalo', 'janitor')?.busy('sweep');
+  /* every October, for an hour, and he is very polite */
+  const vale = mon ? undefined : put('vale', 'vale');
+  if (vale) {
+    clipboard(vale);
+    vale.busy('write');
+  }
   return r;
 }
 export function schoolLife(

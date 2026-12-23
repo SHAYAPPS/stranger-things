@@ -23,6 +23,7 @@ export { FOUR, SIX, NEW, STAFF } from './school/pupils';
 export { FOUR_SEATS, SIX_SEATS } from './school/plan';
 export { TRAYS } from './school/art';
 export { schoolLife, schoolStaff } from './school/life';
+export { clipboard } from './school/clipboard';
 /** 'tue', 'mon'; 'tue-empty' and 'mon-empty' are the same without a single child in the building */
 export function school(v = 'tue') {
   const day: Day = v.startsWith('mon') ? 'mon' : 'tue',

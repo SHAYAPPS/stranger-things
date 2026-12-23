@@ -37,7 +37,7 @@ const { kids, doors, strip, office, lockers, hamster } = w.obj;
 doors.six.open(1); // six, four, office, side, frontN, frontS. They open by themselves for whoever comes near; `doors.six.auto = false` stops that
 strip.frame(3); // 0 to 13, the frames of STRIP in src/play/mini/strip.ts; or any texture or canvas, 4:3. Only on `tue`
 strip.on(false); // the lamp. `strip.moth.set('hands' | 'alone' | 'off')`: the shadow of a moth on the wall; `strip.inBeam(x, y)`: where a hand has to be
-office.count(210); // the number on the board behind the counter (tue 209, mon 212)
+office.count(210); // the cards on the board behind the counter. There are 212 children in the building: 210 on `tue` ("and two out"), 213 on `mon`
 office.mimeo.crank();
 lockers[36].open(1.9); // 16, 20, 25, 29 and 36 have doors that move. `.close()`
 w.obj.fountain.run(true, 0.6); // the water, and how far it leans towards the lake
@@ -48,11 +48,11 @@ w.obj.art.redo('today', painter); // any piece of paper on the walls can be pain
 
 ### The children
 
-They are drawn in crews (one draw call per part of the body for a whole class), so nineteen children cost about as much as two people. They are not in `w.actors`; ask for them.
+They are ordinary actors in `w.actors`, drawn by the street like everybody else (`townsfolk.md`), so a class of nineteen costs about as much as two people in the foreground. They only move while their room is drawn. A level holds 64 different looks; the two classes use 36.
 
 ```ts
 kids.get('k-missy'); // ids and names are in pupils.ts: FOUR (fourth grade), SIX (sixth grade), each with the answer to the roll call in `here`
-kids.get('k-missy')!.a; // the Actor: walk, face, lookAt, an.reach, expr as usual. s.say('k-missy', '...') works, voices are set
+s.get('k-missy'); // the Actor, as soon as she is there: walk, face, lookAt, expr, busy('write') as usual. s.say('k-missy', '...', { pri: 1 }) works, voices are set
 kids.in('four'); // all of one class
 kids.bell('break'); // the bell rings, they get up and go out into the corridor, each to a place of his own. bell('lesson') brings them back
 kids.bell('break', { snap: true, quiet: true }); // they are simply there
@@ -61,8 +61,8 @@ kids.shy = false; // they stop looking at whoever is played
 await kids.fill('six'); // resolves when the class is complete: one child is made per frame after the level opens
 ```
 
-Grown-ups: `schoolStaff(s, { not: ['vale'] })` puts `tervo`, `ostrander`, `ollila` (office), `uusitalo` (floors) and `vale` in their places and returns them. Looks and voices of the first four are in `STAFF` until `src/play/folk` brings its own, which then win.
-Dr. Vale has his clipboard; what he does is for the scene to write.
+Grown-ups: `schoolStaff(s, { not: ['vale'] })` puts `tervo`, `ostrander`, `ollila` (she writes, behind the counter), `uusitalo` (he sweeps) and on `tue` `vale` (at the counter, with his clipboard) in their places and returns them. Looks and voices of the first four are in `STAFF` until `src/play/folk` brings its own, which then win.
+`clipboard(vale)` (from `src/levels/school`) puts Dr. Vale's clipboard into anybody's left hand, anywhere in the game. With `vale.busy('write')` he writes on it, at a counter or in the middle of a room; with his arm down it hangs beside his leg.
 
 ### Things to touch
 
@@ -73,15 +73,16 @@ Dr. Vale has his clipboard; what he does is for the scene to write.
 ### Add to it
 
 - **A child**: one `P(...)` in `FOUR` or `SIX` in `pupils.ts`, and its chair in `FOUR_PLAN` or `SIX_PLAN` in `plan.ts`. The hook in the corridor, the drawing and the name on the desk follow by themselves.
+  Before you leave: would a stranger say a name when he sees this hair, this top and these trousers together? Then change two of the three. No red hair, no stripes under overalls, no braids; those have been somebody else's already.
 - **Something on a wall**: `s.add('id', width, height, painter)` in `art.ts`, then `art.hang(b, 'id', x, y, z, width in metres)` inside a `T.at(...)`. All paper of the building is one texture (2048 by 2560, about 85 % full), so keep it small.
 - **Something that never moves**: into the builder `b` of its room, with the materials from `stuff.ts` (`T.wd()`, `T.pnt()`, `T.chr()`, `T.cloth()`...). A new colour costs nothing, a new material costs a draw call in the picture and one in the shadow.
 
 ## The History Room
 
-`s.level(() => museum('thu'))`: Thursday 23 October 1986, late afternoon, low sun, upstairs in the town hall. `museum('after')`: a morning in November; the cards are right, the photograph has eleven names, the house of the bell ringer stands on the model, the roof does not drip.
+`s.level(() => museum('thu'))`: Thursday 23 October 1986, late afternoon, low sun, upstairs in the town hall. `museum('after')`: a morning in November; the cards are right, the photograph has thirteen names, the house of the bell ringer stands on the model, the roof does not drip.
 Code in `src/levels/museum/`; `plan.ts` has the measures, `cases.ts` every text.
 
-You come up the stairs in the east (`start`). The first room (x 0 to 9) has the kitchen, the shop, the long case, the bell rope, the model of the valley and Mrs. Kivela's desk by the door. Through the passage in the west (x −7.6 to 0) stands the glass schoolroom, opposite it hangs the map, and in the corner is the door to the archive: eleven steps down to `archive-down`, where the scene can end.
+You come up the stairs in the east (`start`). The first room (x 0 to 9) has the kitchen, the shop, the long case, the bell rope, the model of the valley and Mrs. Kivela's desk by the door. Through the passage in the west (x −7.6 to 0) stands the glass schoolroom, opposite it hangs the map, and in the corner is the door to the archive: twelve steps down to `archive-down`, where the scene can end.
 
 ### Marks
 
@@ -95,7 +96,7 @@ You come up the stairs in the east (`start`). The first room (x 0 to 9) has the 
 
 ### The cards
 
-`CASES` (from `src/levels/museum`) is a list of `{ id, at, card, yaw, tilt, stand, wrong, right, swap, wren }`: the thing, its card, where a visitor stands, both texts, and what Wren says. `WALL` has the cards that cannot be mixed up, `FACES` who is where in the photograph of the last class (number 7 has no name), `BOOK` the visitors' book.
+`CASES` (from `src/levels/museum`) is a list of `{ id, at, card, yaw, tilt, stand, wrong, right, swap, wren }`: the thing, its card, where a visitor stands, both texts, and what Wren says. `WALL` has the cards that cannot be mixed up, `FACES` who is where in the photograph of the last class: thirteen faces, twelve names (the one without is number `MOVED`), `BOOK` the visitors' book.
 
 ```ts
 const { cards } = w.obj;
@@ -131,7 +132,7 @@ lake.turn(true); // the lake comes down on its chains (7 s), windows light up un
 rope.pull(); // the first time a shoe falls out of the ceiling; rope.other() drops the second one
 till.open(true);
 archive.open();
-photo.face(7);
+photo.face(8); // where Wren sits in the picture, as a place in the room, for the camera
 photo.name('W. Calloway');
 book.sign('W. Calloway');
 lamps.set(false); // the switch by the door
@@ -141,7 +142,7 @@ w.obj.light(0.8); // the daylight in the rooms
 ### People, and things to touch
 
 `museumStaff(s)` puts Mrs. Kivela (`kivela`) at her desk. `museumRound(s, kivela)` sends her round with the duster; she dusts everything, and the children last (`from`, `to`, `say` by number of the mark). It returns `{ done, stop }`.
-`museumLife(s, { not: [], shoe: true })`: `school` (press for school) `rope` (please do not) `lake` (turn to make the lake) `book` (sign it) `type` (type a card on the machine with the jumping e) `till` (an old debt) `photo` (eleven faces, ten names) `map` `ham` (it is plaster).
+`museumLife(s, { not: [], shoe: true })`: `school` (press for school) `rope` (please do not) `lake` (turn to make the lake) `book` (sign it) `type` (type a card on the machine with the jumping e) `till` (an old debt) `photo` (thirteen faces, twelve names) `map` `ham` (it is plaster).
 With `shoe: false` the second shoe waits until the scene drops it.
 
 ### Add to it
@@ -155,4 +156,5 @@ With `shoe: false` the second shoe waits until the scene drops it.
 - **Which rooms are drawn** is decided once a frame from where the camera is (`area(name, sees, build)`). If a shot shows a hole, the function `sees` of that area is too narrow.
 - **One lamp casts shadows** (`w.key`): in the school the projector (`tue`), in the museum the sun does. Everything else is a pool of the nearest lamps, chosen by room, so that a lamp never shines through a wall.
 - **The mirror in the glass** draws the first room a second time at half size, only while you are near it, and not at all below medium quality. `w.obj.glass.calls` says what it costs.
-- **Sounds** are called by the names in `sound.md`: `schoolbell`, `locker`, `rope`, `till`; loops `fountain`, `mimeo`, `whir`.
+- **What casts a shadow** costs a draw call a second time. Small loose things, floors, glass and everything the sun never reaches cast none (`b.cast = false`).
+- **Sounds** are called by the names in `sound.md`: `schoolbell`, `locker`, `rope`, `till`; loops `fountain`, `mimeo`, `whir`. The projector, the radiators, the clock and the hamster call `w.sound(...)` for themselves and are silent until the engine has it (`hums` in `src/levels/school/own.ts`).
