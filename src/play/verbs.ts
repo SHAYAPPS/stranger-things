@@ -45,19 +45,19 @@ export function lake(w: World, x: number, z: number): number | null {
   const y = (w.obj.lake as THREE.Object3D | undefined)?.position.y;
   return y !== undefined && w.phys.height(x, z) < y - 0.02 && w.phys.ground(x, z, y + 0.5) < y ? y : null;
 }
-/** rings running out over still water */
-export function rings(w: World, p: THREE.Vector3, k = 1) {
+/** rings running out over still water, `k` times as wide as a stone makes them, for `sec` seconds */
+export function rings(w: World, p: THREE.Vector3, k = 1, sec = 1.9) {
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(
-      new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2),
+      new THREE.RingGeometry(k > 8 ? 0.95 : 0.86, 1, k > 8 ? 96 : 40).rotateX(-PI / 2),
       new THREE.MeshBasicMaterial({ color: '#f2f7f6', transparent: true, opacity: 0, depthWrite: false }),
     );
     m.position.set(p.x, p.y + 0.012 + i * 0.002, p.z);
     m.renderOrder = 3;
-    let t = -i * 0.22;
+    let t = -i * 0.116 * sec;
     const f = (dt: number) => {
       t += dt;
-      const q = clamp(t / 1.9);
+      const q = clamp(t / sec);
       m.scale.setScalar(0.05 + 1.5 * k * (1 - (1 - q) * (1 - q)));
       (m.material as THREE.MeshBasicMaterial).opacity = t < 0 ? 0 : 0.6 * (1 - q) * (1 - i * 0.25);
       if (q < 1) return;
@@ -70,7 +70,6 @@ export function rings(w: World, p: THREE.Vector3, k = 1) {
     w.ups.push(f);
   }
 }
-/** the shine on something small: now and then, for somebody within six steps, and never through a wall */
 /** a handful of drops where something has hit the water */
 export function spray(w: World, p: THREE.Vector3, k = 1) {
   const n = 18,

@@ -11,6 +11,7 @@ import { house } from '../levels/house';
 import { chat, glide, lampAt, near, rideAlong, rideOff, sit, stand, tag, when } from './kit';
 import { Rec, Toll } from './mini';
 import { cruise, raceLamps, Road } from '../play/bike';
+import { lake, rings } from '../play/verbs';
 import { setFlag } from '../play/state';
 export const EP1: Episode = {
   n: 1,
@@ -284,11 +285,27 @@ export const EP1: Episode = {
         await J('Wait. *Shh.*');
         await s.go('Find where that is coming from', [0.4, -1.6], 2.4);
         A.sfx('deepbell', { v: 0.5, rev: 1 });
-        const bl = s.hook(() => {
-          if (Math.random() < 0.006) A.sfx('deepbell', { v: 0.45, rev: 1 });
+        /* a bell under the lake: every stroke runs over the water as a ring, from where it comes from. The needle does not move, and June says so */
+        const bell = V(1, -1, 90),
+          LINES: [number, string][] = [
+            [2, "Huh. The needle's dead."],
+            [5.4, 'But I can *hear* it.'],
+          ];
+        let bt = 0,
+          stroke = 0.4;
+        const bl = s.hook((dt) => {
+          bt += dt;
+          if (bt > stroke) {
+            stroke = bt + 2.8 + Math.random() * 1.1;
+            A.sfx('deepbell', { v: 0.5, rev: 1 });
+            rings(w, V(1, lake(w, 1, 58) ?? 0, 58), 36, 5.5);
+          }
+          if (LINES.length && bt > LINES[0][0]) s.bark('june', LINES.shift()![1]);
         });
-        await s.mini(new Rec({ p: V(1, -1, 90), name: '?', dead: true, need: 5 }));
+        s.goal('Turn until it is loudest');
+        await s.mini(new Rec({ p: bell, name: '?', dead: true, need: 5 }));
         bl();
+        await s.talkDone(3);
         await s.cut(async () => {
           const g = (x: number, z: number) => w.phys.ground(x, z, 3);
           june.put(0.35, g(0.35, -1.8), -1.8, 0.1);

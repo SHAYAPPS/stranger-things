@@ -1,4 +1,4 @@
-// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, useless (the same in the real town), stones, table, errands, lost.
+// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, useless (the same in the real town), stones, table, errands, recorder, lost.
 // tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
@@ -10,6 +10,7 @@ import { shore } from '../levels/shore';
 import { card, park, pillion, plank, raceLamps, Road } from '../play/bike';
 import { bank, bench, bottle, can, carry, doorbell, give, load, pane, pet, seat, stones, swing, take, target } from '../play/verbs';
 import { channel } from '../play/walkie';
+import { recorder, takes } from '../play/recorder';
 import { afternoon, chat, lookFor, sit } from '../story/kit';
 import { progress } from '../story/director';
 import { Dog } from '../actors/creatures';
@@ -334,6 +335,20 @@ async function tryTable(s: Dir) {
   s.goal('Walk about');
   await s.until(() => false);
 }
+/** June with her recorder, in the street at night: moths, the soda machine, the rope on the flagpole, and one lamp that leaves the tape empty. &at= */
+async function tryRecorder(s: Dir) {
+  await s.level(() => town(q.has('day') ? 'day' : 'night'));
+  const at = q.get('at') || 'extralamp',
+    a = s.actor('june', at);
+  s.play(a);
+  E.player.cy = s.yawOf(at);
+  (window as any).__takes = { s, takes, on: [] };
+  const off = recorder(s, { on: (t) => (window as any).__takes.on.push(t) });
+  (window as any).__takes.off = off;
+  s.goal('Listen to things');
+  await s.fadeIn(0.2);
+  await s.until(() => false);
+}
 /** nobody knows the way: how long until somebody says something. &gone=1: the way is long and has two corners */
 async function tryLost(s: Dir) {
   await s.level(yard);
@@ -366,5 +381,6 @@ export const tries: Record<string, (s: Dir) => Promise<void>> = {
   stones: tryStones,
   errands: tryErrands,
   table: tryTable,
+  recorder: tryRecorder,
   lost: tryLost,
 };

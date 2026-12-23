@@ -23,6 +23,8 @@ const eye = new THREE.Vector3();
 export class Prompts {
   /** for how long the game has been in the player's hands, without a cut, a paper or a panel */
   free = 0;
+  /** the key is needed for something else for a while: nothing is offered */
+  off = false;
   private seen = new Map<object, Mark>();
   private id = '';
   private filling = false;
@@ -67,7 +69,7 @@ export class Prompts {
       i = E.input,
       w = s.w,
       /* somebody who sits on a bench is offered nothing. That is what the bench is for */
-      on = !E.cine && !s.modal && P.mode !== 'none' && !ui.docOpen && !ui.holding && !P.rest;
+      on = !this.off && !E.cine && !s.modal && P.mode !== 'none' && !ui.docOpen && !ui.holding && !P.rest;
     if (!on) {
       this.free = s.hold = 0;
       s.near = null;
