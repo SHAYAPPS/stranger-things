@@ -371,7 +371,7 @@ export function station(v: StationV): World {
     b.pop();
   }
   N.swivel(w, [0.05, 0, 3.05, 0], '#6a2f24');
-  N.clock(w, [2.28, 2.3, 3.0, -PI / 2], v === 'final' ? 1 : v === 'night' ? 11 : 4, v === 'final' ? 0 : v === 'night' ? 46 : 10, 0.17, '#23211f');
+  N.clock(w, [2.28, 2.3, 3.0, -PI / 2], v === 'final' ? 1 : v === 'night' ? 11 : 4, v === 'final' ? 0 : v === 'night' ? 58 : 10, 0.17, '#23211f');
   {
     b.push()
       .t(2.3, 2.28, 2.2)

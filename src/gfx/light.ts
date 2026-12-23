@@ -20,6 +20,8 @@ export class LightPool {
   key = new THREE.SpotLight(0xffffff, 0, 14, 1.2, 0.8, 1.6);
   g = new THREE.Group();
   torchOn = 0;
+  /** nothing flickers: every unsteady lamp holds 0.8 (the setting "Flashing lights") */
+  steady = false;
   /** soft light carried with the camera for close-ups */ face: LightDef = {
     p: new THREE.Vector3(),
     c: new THREE.Color('#ffe6d2'),
@@ -264,6 +266,7 @@ export class LightPool {
       else if (l.fl === 'dying') v = Math.sin(q * 3.1) + Math.sin(q * 7.7) + Math.sin(q * 31) * 0.6 > 0.6 ? 0.12 : 0.9;
       else if (l.fl === 'tv') v = 0.6 + 0.4 * Math.abs(Math.sin(q * 7.1) * Math.sin(q * 3.3));
       else if (l.fl === 'pulse') v = 0.6 + 0.4 * Math.sin(q * 2.2);
+      if (l.fl && this.steady) v = 0.8;
       l.k = damp(l.k, l.on ? 1 : 0, l.on ? 10 : 16, dt);
       l.v = v * l.k;
       if (l.mesh)

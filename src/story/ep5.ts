@@ -38,7 +38,7 @@ export const EP5: Episode = {
                 whisper: true,
               });
               await s.say('june', "We're at the loading door. It's locked.", { radio: true, whisper: true });
-              await D("The lift's locked as well. Everything's locked. It's all on Dad's card.", { whisper: true });
+              await D("The elevator's locked too. Everything's locked. It's all on Dad's card.", { whisper: true });
               await s.say('june', 'Is he going to be mad?', { radio: true, whisper: true });
               await D('He moved us seven hundred miles for this job, June.', { whisper: true, sad: true });
               await D("...He's going to be *so* mad.", { whisper: true, after: 0.3 });
@@ -85,7 +85,7 @@ export const EP5: Episode = {
           await s.doc({
             kind: 'typed',
             title: 'Naval Acoustic Station. Annual reconciliation',
-            date: 'C. Vale',
+            sign: 'C. Vale',
             body: [
               '**1951** Calloway, W. Calloway, E. *Not on truck.*',
               '**1952** Surveyor. Walked in unassisted.',
@@ -113,7 +113,7 @@ export const EP5: Episode = {
               dez.expr('sad');
               await D('...That year he was late.', { whisper: true, sad: true, after: 0.8 });
             });
-          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the lift', r: 1.9 });
+          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the elevator', r: 1.9 });
           A.sfx('bleep', { v: 0.7 });
           A.sfx('powerup', { v: 0.5 });
           s.stealth = false;
@@ -155,7 +155,7 @@ export const EP5: Episode = {
         s.play(wren);
         tag(june, wren, 1.7, 0.6);
         tag(dez, wren, 2.2, -0.6);
-        s.pov('wren', 'Eleven. Has been for some time.');
+        s.pov('wren', 'Twelve. Has been for some time.');
         await s.go('Walk out onto the ring', [-3.6, -5.6], 2.4);
         await s.cut(async () => {
           for (const a of [june, dez]) a.follow = null;
@@ -216,14 +216,14 @@ export const EP5: Episode = {
           s.close(wren, { ang: 0.35, d: 0.95, dur: 7 });
           wren.expr('happy');
           await W("That's my *school* bell!", { after: 0.3 });
-          await s.say('toby', '...and the Porcupines lost, and the *other* Porcupines lost, and this one\'s called "Song About a Frog"...', {
+          await s.say('toby', '...thirty-four, thirty-five, thirty-*four*. No. Hang on. I lost count. *One*...', {
             radio: true,
             name: 'The deep bell',
           });
           s.close(june, { ang: -0.35, d: 0.95, dur: 8 });
           june.expr('happy');
-          await s.say('june', "He's *singing* to it.", { sad: true, after: 0.5 });
-          await s.say('dez', "He's annoying it.", { e: 'smirk' });
+          await s.say('june', 'He never loses count.', { sad: true, after: 0.5 });
+          await s.say('dez', "He's making it start *over*.", { e: 'smirk' });
           keep();
           s.close(vale, { ang: 0.3, d: 1.0, dur: 9, push: 0.2 });
           vale.expr('worried');
@@ -277,7 +277,7 @@ export const EP5: Episode = {
           [
             ['wren', "You needn't hold so tight.", { whisper: true, sad: true }],
             ['wren', "He'll be cold. When he comes up. You should have a blanket.", { whisper: true, sad: true }],
-            ['wren', 'And toast.', { whisper: true, sad: true }],
+            ['wren', 'He can have the fourth one.', { whisper: true, sad: true }],
           ],
           1,
         );
@@ -360,25 +360,34 @@ export const EP5: Episode = {
           await W("Oh, it's *cross*.", { whisper: true, e: 'scared' });
           await J('RUN!', { g: 'yell', after: 0 });
         });
-        const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt', run: 3.2 });
-        L.pos.y = 0;
-        E.player.canRun = true;
-        E.player.slow = 1;
-        A.music('chase', 0.3);
-        s.stealth = true;
-        june.put(-1.6, 0, -6.2, PI);
-        s.play(june);
-        E.player.cy = PI;
-        june.expr('scared');
-        wren.follow = null;
-        dez.follow = null;
-        s.bg(wren.walk(s.pt([0.4, -21]), 4.4));
-        s.bg(dez.walk(s.pt([-0.4, -21.4]), 4.6));
-        w.obj.door.open(1.4);
-        await s.go('Get out of the shaft', 'door', 1.7);
-        w.obj.door.close();
-        A.sfx('slam', { v: 1 });
-        L.show(false);
+        await s.attempt(async (n) => {
+          const L = s.hunter({ at: [0.6, 3.4], yaw: PI, state: 'hunt', run: 3.2 });
+          L.pos.y = 0;
+          E.player.canRun = true;
+          E.player.slow = 1;
+          A.music('chase', 0.3);
+          s.stealth = true;
+          june.put(-1.6, 0, -6.2, PI);
+          s.play(june);
+          E.player.cy = PI;
+          june.expr('scared');
+          wren.follow = null;
+          dez.follow = null;
+          if (n) {
+            // the others wait a few steps further on, and shout
+            wren.put(0.4, 0, -9.4, PI);
+            dez.put(-0.4, 0, -9.8, PI);
+            await s.fadeIn(0.3);
+            s.bark('dez', 'June! This way!', { g: 'yell' });
+          }
+          s.bg(wren.walk(s.pt([0.4, -21]), 4.4));
+          s.bg(dez.walk(s.pt([-0.4, -21.4]), 4.6));
+          w.obj.door.open(1.4);
+          await s.go('Get out of the shaft', 'door', 1.7);
+          w.obj.door.close();
+          A.sfx('slam', { v: 1 });
+          L.show(false);
+        });
         s.stealth = false;
         await s.fadeOut(0.3);
       },

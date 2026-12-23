@@ -451,65 +451,15 @@ export function oldtown(v: OldV): World {
   w.build();
   return w;
 }
-/** dressed people who stopped. baked to plain geometry so a street of them is cheap */
+/** dressed people who stopped. They never move again, so a street of them is cheap */
 export function still(w: World, x: number, z: number, yaw: number, seed: number, era: number, look?: any, pose?: (a: Actor) => void): THREE.Group {
   const a = new Actor((pose ? 'folk' : 'still') + seed, look || folk(seed, era, 0.42));
   a.an.mode = 'still';
   a.expr('still');
   pose?.(a);
-  a.root.position.set(0, 0, 0);
-  a.root.rotation.set(0, 0, 0);
-  for (let i = 0; i < 3; i++) a.an.update(0.4, a.root);
-  a.root.updateMatrixWorld(true);
-  const g = new THREE.Group(),
-    hd = new THREE.Group();
-  g.add(hd);
-  const p = new THREE.Vector3(),
-    n = new THREE.Vector3(),
-    nm = new THREE.Matrix3(),
-    bm = new THREE.Matrix4();
-  a.root.traverse((o: any) => {
-    if (!o.isMesh && !o.isSkinnedMesh) return;
-    const src = o.geometry as THREE.BufferGeometry,
-      geo = src.clone();
-    const P = geo.attributes.position as THREE.BufferAttribute,
-      Nn = geo.attributes.normal as THREE.BufferAttribute;
-    if (o.isSkinnedMesh) {
-      const si = geo.attributes.skinIndex,
-        sw = geo.attributes.skinWeight;
-      const m = new THREE.Matrix4(),
-        t = new THREE.Matrix4();
-      const mats = o.skeleton.bones.map((bn: any, i: number) => new THREE.Matrix4().multiplyMatrices(bn.matrixWorld, o.skeleton.boneInverses[i]));
-      for (let i = 0; i < P.count; i++) {
-        m.elements.fill(0);
-        for (let k = 0; k < 4; k++) {
-          const wt = (sw as any).getComponent(i, k);
-          if (!wt) continue;
-          t.copy(mats[(si as any).getComponent(i, k)]);
-          for (let e = 0; e < 16; e++) m.elements[e] += t.elements[e] * wt;
-        }
-        bm.multiplyMatrices(m, o.bindMatrix);
-        p.fromBufferAttribute(P, i).applyMatrix4(bm);
-        P.setXYZ(i, p.x, p.y, p.z);
-        nm.setFromMatrix4(bm);
-        n.fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize();
-        Nn.setXYZ(i, n.x, n.y, n.z);
-      }
-      geo.deleteAttribute('skinIndex');
-      geo.deleteAttribute('skinWeight');
-    } else {
-      geo.applyMatrix4(o.matrixWorld);
-    }
-    const q = new THREE.Mesh(geo, o.material);
-    q.castShadow = true;
-    q.receiveShadow = true;
-    q.frustumCulled = true;
-    geo.computeBoundingSphere();
-    g.add(q);
-  });
+  const g = a.freeze(w);
   g.position.set(x, w.phys.ground(x, z, 4), z);
   g.rotation.y = yaw;
-  w.scene.add(g);
   (w.obj.stills ||= []).push(g);
   g.userData.yaw = yaw;
   g.userData.head = 1.5;
@@ -792,7 +742,7 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
   if (deep) w.obj.schoolD.snap(1.4);
   // blackboard
   {
-    const rules = v === 'deep';
+    const rules = deep;
     b.push()
       .t(18.38, y + 1.75, -2)
       .ry(-PI / 2);
@@ -807,7 +757,7 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
         ['1  It counts us.', '2  Warm lights lie.', '3  It hates bells.', '4  Don’t sit down.'].forEach((l, i) => g.fillText(l, 60, 78 + i * 72));
         g.lineWidth = 3;
         g.strokeStyle = '#c8ccb8';
-        for (let i = 0; i < 35; i++) {
+        for (let i = 0; i < (v === 'hour' ? 36 : 35); i++) {
           const x = 610 + (i % 12) * 30,
             yy = 60 + Math.floor(i / 12) * 92;
           if (i % 5 === 4) {
@@ -823,7 +773,11 @@ function school(w: World, v: OldV, y: number, wp: (c: string) => string) {
           }
         }
         g.font = '30px "Permanent Marker"';
-        g.fillText('W.C.', 930, 318);
+        g.fillText('Wren C.', 880, 318);
+        if (v === 'hour') {
+          g.font = '22px "Permanent Marker"';
+          g.fillText('T.M. was here. Doesn’t count.', 610, 322);
+        }
       } else {
         g.fillText('Goodbye, school.', 80, 110);
         g.fillText('Goodbye, bell.', 80, 200);
