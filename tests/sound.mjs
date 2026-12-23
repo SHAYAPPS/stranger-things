@@ -1,8 +1,9 @@
 // Listens to the whole sound system on a clock that runs as fast as it can, and holds it to the level plan in src/core/sound/mix.ts.
 //   node tests/sound.mjs                    everything
-//   node tests/sound.mjs moments            one part, or several (names,steps): fx loops places steps voices doors moments names
+//   node tests/sound.mjs moments            one part, or several (names,steps): fx loops places steps voices doors moments cost names
 //   node tests/sound.mjs fx till,ding       one part, only these
 //   node tests/sound.mjs marks              builds every level: what is looking for a mark that is not there? (only when asked for: it takes minutes)
+//   node tests/sound.mjs season [1,3]      whole episodes without a browser: what is left running, what breaks, what it costs (only when asked for)
 //   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
 //   WAV=folder                              also writes what it heard, to look at or to listen to
 // Numbers are LUFS over the loudest 0.4 seconds. "small" is what is left of it on a loudspeaker that has nothing below 250 Hz.
@@ -21,6 +22,78 @@ const want = (p) => !part || part.split(',').includes(p),
 /** every .ts file of the game */
 const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.ts') ? [join(d, f)] : []));
 
+if (part === 'season') {
+  /* whole episodes, with the sound on, on a loudspeaker that makes none: no browser, no turn in the queue. One episode to a process */
+  if (list?.length !== 1) {
+    const { spawnSync } = await import('child_process');
+    for (const n of list ?? ['1', '2', '3', '4', '5', '6', '7', '8'])
+      if (spawnSync(process.execPath, ['--max-old-space-size=1500', process.argv[1], 'season', n], { stdio: 'inherit' }).status) bad.push(n);
+    say(bad.length ? `\nlook at episode ${bad.join(', ')}` : '\nall within the plan');
+    process.exit(bad.length ? 1 : 0);
+  }
+  const real = () => Number(process.hrtime.bigint()) / 1e6,
+    until = real() + 1.5e6,
+    { SILENT, Still } = await import('./still.mjs'),
+    { game } = await import('./nodraw.mjs'),
+    T = await game(`bot=1&only=1&q=low&ep=${list[0]}`, { window: SILENT }),
+    { A } = T.g,
+    where = () => T.g.dir()?.label || 'before the first scene';
+  T.win.dispatchEvent({ type: 'pointerdown' });
+  const c = Still.last,
+    desk = c.all,
+    was = new Map(),
+    quiet = [],
+    left = new Set();
+  let world = null,
+    seen = 0,
+    sec = 0,
+    n = 0,
+    ms = 0,
+    most = 0,
+    at = '';
+  /* what a picture costs. What is done in little pieces looks at the clock, and the one of the game stands still during a picture */
+  const frame = A.frame.bind(A),
+    cpu = () => (process.threadCpuUsage ?? process.cpuUsage)().user / 1000;
+  A.frame = (...a) => {
+    const old = performance.now,
+      t = cpu();
+    performance.now = real;
+    frame(...a);
+    performance.now = old;
+    ms += cpu() - t;
+  };
+  const step = T.E.step.bind(T.E);
+  T.E.step = (dt) => {
+    if (T.E.world !== world) {
+      /* whatever goes on now belongs to the level that has just been closed */
+      for (const l of A.going) was.set(l, where());
+      world = T.E.world;
+      seen = sec;
+    }
+    c.go(dt);
+    step(dt);
+    sec += dt;
+    if (world && seen && sec - seen > 4) {
+      for (const l of A.going) if (was.has(l)) left.add(`"${l.n}", begun in "${was.get(l)}", still goes on in "${where()}"`);
+      seen = 0;
+    }
+    if (++n % 15) return;
+    const k = c.alive(desk);
+    if (k > most) [most, at] = [k, where()];
+    if (!A.talk.loud && !A.cue && !T.E.cine) quiet.push(k);
+  };
+  await T.run(5400, () => T.log.some((l) => l.done) || real() > until, 1 / 30);
+  const mid = quiet.sort((a, b) => a - b)[quiet.length >> 1];
+  say(
+    `episode ${list[0]}: ${sec.toFixed(0)} s, ${c.started} sounds and parts of sounds; ${desk.size} nodes are always there, ${mid ?? '-'} at work in a quiet moment, ${most} at the most (${at}); ${(ms / n).toFixed(2)} ms a picture`,
+  );
+  if (!T.log.some((l) => l.done)) no('it did not end');
+  for (const x of [...left, ...new Set(T.errors)]) no(x);
+  for (const l of T.log) if (l.n && !l.ok) no(`the scene "${l.n}" was not finished`);
+  if (most > 300) no(`${most} nodes at work, meant to be 300 at the most`);
+  if (ms / n > 1.5) no(`${(ms / n).toFixed(2)} ms a picture, meant to be 1.5 at the most`);
+  process.exit(bad.length ? 1 : 0);
+}
 const lib = await import('./lib.mjs');
 if (part === 'marks') {
   /* builds every level there is (once each, or in every version with MARKS=all) and lists the noises that look for a mark which is not there */
@@ -230,6 +303,21 @@ if (want('moments'))
     if (r.hot || r.peak >= 0.99) no(`${n} touches the ceiling: ${r.peak}`);
     if (o.is && Math.abs(r.mom - o.is) > (o.off ?? 1.5)) no(`${n}: ${r.mom}, meant to be ${o.is}`);
   }
+if (want('cost')) {
+  /* a quiet minute: a place, with nothing or with six things that hum nearby. Nobody talks. The desk itself has about forty nodes that are always there */
+  const SIX = `['streetlamp', 'streetlamp', 'tube', 'fridge', 'soda', 'clock'].forEach((n, i) => X.loop(n, { p: V(3 + 2 * i, 1, i % 2 ? 4 : -4), v: 0.5, dull: 9000 }))`;
+  for (const [n, b, max] of [
+    ['a street at dusk', `X.amb('dusk')`, 60],
+    ['a street at dusk with six things that hum', `X.amb('dusk'); ${SIX}`, 90],
+    ['the drowned town', `X.amb('deep')`, 60],
+  ]) {
+    const r = await e.hear(20, b, { from: 1, fps: 5 });
+    say(
+      `${n}: ${r.nodes} nodes made in twenty seconds; every second costs ${(r.cpu / 20.7).toFixed(1)} ms beside the page and ${(r.work / 20.7).toFixed(1)} ms in it`,
+    );
+    if (r.nodes > max) no(`${n}: ${r.nodes} nodes, meant to be ${max} at the most`);
+  }
+}
 if (want('names')) {
   /* everything the game calls by name has to be there */
   const src = files('src').map((f) => [f, readFileSync(f, 'utf8')]),

@@ -220,7 +220,7 @@ export const PLACES: Record<string, Place> = {
     now: 'sleeve -41 3 .9 1.1, needle -42 5 .95 1.05, cards -44 4 .7 .8, creak -45 5 .9 1.1, till -44 6 .97 1.03',
   },
   /* a glass door, and the shop is gone */
-  booth: { room: 'car', gap: [20, 50], air: 'room -46, hum -54', now: 'creak -48 1 1.1 1.3' },
+  booth: { room: 'car', gap: [20, 50], air: 'room -42, hum -50', now: 'creak -48 1 1.1 1.3' },
   arcade: {
     room: 'shop',
     gap: [4, 14],

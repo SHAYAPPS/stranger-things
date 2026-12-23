@@ -50,7 +50,7 @@ async function marks(s: Dir) {
         out.levels[id] = { n: 0, miss: ['cannot be built: ' + e] };
       }
       /* a breath between two levels, or the page looks dead */
-      await new Promise((r) => requestAnimationFrame(r));
+      await s.wait(0.02);
     }
   }
   out.done = true;

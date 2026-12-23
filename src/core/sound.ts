@@ -295,8 +295,14 @@ export class Sound extends Syn {
     if (o.p && !x[3] && this.stands === E.world && x[0] + 20 * Math.log10(Math.max(1e-6, (o.v ?? 1) * this.reach(o.p, o.ref ?? 2.4))) < -64) return;
     /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
     if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
-    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1),
-      t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
+    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1);
+    /* the creature cries by itself when it begins to run, and many a scene asks for it in the same moment: that is one cry */
+    if (n === 'lamphunt') {
+      const near = v * (o.p ? this.reach(o.p, o.ref ?? 2.4) : 1);
+      if (c.currentTime < this.cried.t + 0.4 && near < this.cried.v * 1.5) return;
+      this.cried = { t: c.currentTime, v: near };
+    }
+    const t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
       d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
     if (n === 'ring') this.held = d;
     /* bells, scares and crashes: for a moment nothing else matters */
@@ -316,6 +322,7 @@ export class Sound extends Syn {
     }
     x[2](this, d, t, r, this.r);
   }
+  private cried = { t: -9, v: 0 };
   private held?: Node_;
   /** somebody has picked it up: the bell of the telephone stops at once */
   cut(_n = 'ring') {

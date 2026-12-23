@@ -135,6 +135,6 @@ people and animals `crowd` `murmur` `kids` `hum5` `purr` `hamster` `flies`; whee
 
 ## Tests
 
-`node tests/sound.mjs` measures everything against the plan. Parts: `fx` `loops` `places` `steps` `doors` `voices` `moments` `names`, one or several (`steps,doors`); a list of names after it: only those. `names` checks that every effect, loop and place that the code calls is there. `marks` builds every level and lists the noises whose mark is missing.
+`node tests/sound.mjs` measures everything against the plan. Parts: `fx` `loops` `places` `steps` `doors` `voices` `moments` `cost` `names`, one or several (`steps,doors`); a list of names after it: only those. `names` checks that every effect, loop and place that the code calls is there. `marks` builds every level and lists the noises whose mark is missing.
 `tests/ear.mjs` is an ear for your own test: `await e.hear(4, "X.sfx('bell')")` says how loud, how long, how bright. `SOUND=1 node tests/playthrough.mjs` plays with the sound on; episode 2 always does.
 Sandboxes: `?try=sounds` (the board), `?try=lamps` (find the lamp without moths with your eyes shut), `?try=ears` (headphones on, in June's house).
