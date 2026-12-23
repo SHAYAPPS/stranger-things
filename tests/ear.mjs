@@ -166,9 +166,9 @@ function install() {
     X.unlock();
     window.AudioContext = Real;
     const base = { ...made },
-      cam = { position: new G.THREE.Vector3(0, 1.6, 0), matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } },
+      cam = { position: G.V(0, 1.6, 0), matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } },
       todo = [],
-      V = (x = 0, y = 0, z = 0) => new G.THREE.Vector3(x, y, z),
+      V = G.V,
       at = (t, f) => todo.push([t + PRE, f]);
     let err = null,
       work = 0,
