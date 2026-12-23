@@ -4,6 +4,8 @@ import { patch } from '../gfx/materials';
 import { canvasTex } from '../gfx/textures';
 import { TAU, PI, clamp, curve, smooth, lerp, rng, canvas, noise2 } from '../core/util';
 import type { Street, Walkon } from './street';
+import { restOf, type Row } from './face';
+import { buildHead, headBones, HeadShape, paintFace, type Face } from './head';
 import { bodyMaterial, geometry, KIND, pack, partId, sheetId, SHEET, surf, WHITE, type Pack, type Part, type SK, type Soup } from './body';
 
 export type Painter = (g: CanvasRenderingContext2D, w: number, h: number, r: ReturnType<typeof rng>) => void;
@@ -27,6 +29,8 @@ export interface Look {
   jaw?: number;
   lips?: string;
   freckles?: boolean;
+  /** what makes this face theirs (see head.ts). Whatever is left out follows from age, build and seed */ face?: Partial<Face>;
+  /** the face they have when nothing happens (see face.ts) */ rest?: Row;
   hair: { s: string; c: string; c2?: string; n?: number };
   beard?: string;
   stache?: string;
@@ -85,6 +89,12 @@ export const BN = [
   'mD',
   'mL',
   'mR',
+  'jaw',
+  /* cheeks, lower lids */
+  'ckL',
+  'ckR',
+  'llL',
+  'llR',
   'clL',
   'upL',
   'loL',
@@ -129,6 +139,11 @@ const PAR: Record<string, BoneName | null> = {
   mD: 'head',
   mL: 'head',
   mR: 'head',
+  jaw: 'head',
+  ckL: 'head',
+  ckR: 'head',
+  llL: 'head',
+  llR: 'head',
   clL: 'chest',
   upL: 'clL',
   loL: 'upL',
@@ -154,7 +169,7 @@ const PAR: Record<string, BoneName | null> = {
   gyR: 'gxR',
   tmR: 'haR',
 };
-type W = [BoneName, number][];
+export type W = [BoneName, number][];
 type Ring = {
   x?: number;
   y: number;
@@ -179,6 +194,7 @@ const STUFF: Record<string, number[]> = {
   cloth: surf(0.88, 1.1, 0.35, KIND.cloth),
   skin: surf(0.56, 0.9, 0, KIND.skin),
   eye: surf(0.12, 0, 0, KIND.eye),
+  wet: surf(0.34, 0.2),
   hair: surf(0.52, 1.7, 0.5),
   fuzz: surf(1, 1.5, 1.1),
   trim: surf(0.8, 1, 0.3),
@@ -186,7 +202,7 @@ const STUFF: Record<string, number[]> = {
   gloss: surf(0.28, 0.6, 0.65, KIND.metal),
 };
 
-class Rig {
+export class Rig {
   buf: Record<string, Buf> = {};
   J = {} as Record<BoneName, THREE.Vector3>;
   col = new THREE.Color(1, 1, 1);
@@ -385,19 +401,32 @@ class Rig {
       b.sw.push(q[k] ? q[k][1] / s : 0);
     }
   }
-  /** generic grid with per-vertex weights in character space */
-  grid(k: string, nu: number, nv: number, f: (u: number, v: number) => { p: number[]; w: W; c?: THREE.Color; uv?: number[] }, flip = false) {
+  /** generic grid with per-vertex weights in character space. With `rect` its uv (0..1, v down) lies in that piece of the sheet; `round`: the last column is the first one again */
+  grid(
+    k: string,
+    nu: number,
+    nv: number,
+    f: (u: number, v: number) => { p: number[]; w: W; c?: THREE.Color; uv?: number[]; g?: Part },
+    flip = false,
+    rect?: RK,
+    round = false,
+  ) {
     const b = this.b(k),
       base = b.p.length / 3,
-      W1 = nu + 1;
+      W1 = nu + 1,
+      R = rect ? RC[rect] : null,
+      h = sheetId(rect);
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const q = f(i / nu, j / nv);
         b.p.push(q.p[0], q.p[1], q.p[2]);
         b.n.push(0, 0, 0);
-        b.u.push(q.uv ? q.uv[0] : i / nu, q.uv ? q.uv[1] : j / nv);
+        if (R) b.u.push((R[0] + 2 + q.uv[0] * (R[2] - 4)) / 1024, 1 - (R[1] + 2 + q.uv[1] * (R[3] - 4)) / 2048);
+        else b.u.push(q.uv ? q.uv[0] : i / nu, q.uv ? q.uv[1] : j / nv);
         const c = q.c || this.col;
         b.c.push(c.r, c.g, c.b);
+        b.g.push(q.g ? partId(q.g) : this.cur);
+        b.h.push(h);
         this.wt(b, q.w);
       }
     for (let j = 0; j < nv; j++)
@@ -405,8 +434,7 @@ class Rig {
         const q = base + j * W1 + i;
         flip ? b.i.push(q, q + W1, q + W1 + 1, q, q + W1 + 1, q + 1) : b.i.push(q, q + W1 + 1, q + W1, q, q + 1, q + W1 + 1);
       }
-    this.tag(b);
-    this.norm(b, base, nv + 1, W1, false);
+    this.norm(b, base, nv + 1, W1, round);
   }
   /** model a rigid part in the local space of a bone (origin at the joint) */
   part(bone: BoneName, k: string, f: (b: Builder) => void, tint: any = 0xffffff, w?: (p: THREE.Vector3) => W) {
@@ -433,103 +461,6 @@ class Rig {
 }
 const DUMMY = new THREE.MeshBasicMaterial();
 (DUMMY as any).tile = 1;
-/** head shape in head units: y -0.5 chin .. +0.5 crown, +z face */
-const KW = curve([
-  [-0.5, 0],
-  [-0.485, 0.09],
-  [-0.44, 0.16],
-  [-0.36, 0.235],
-  [-0.25, 0.3],
-  [-0.12, 0.35],
-  [0, 0.375],
-  [0.12, 0.378],
-  [0.26, 0.345],
-  [0.38, 0.265],
-  [0.46, 0.15],
-  [0.5, 0],
-]);
-const KF = curve([
-  [-0.5, 0.1],
-  [-0.485, 0.25],
-  [-0.44, 0.315],
-  [-0.36, 0.338],
-  [-0.25, 0.352],
-  [-0.12, 0.372],
-  [0, 0.375],
-  [0.12, 0.385],
-  [0.26, 0.345],
-  [0.38, 0.25],
-  [0.46, 0.13],
-  [0.5, 0],
-]);
-const KB = curve([
-  [-0.5, -0.1],
-  [-0.485, -0.02],
-  [-0.44, 0.06],
-  [-0.36, 0.17],
-  [-0.25, 0.28],
-  [-0.12, 0.38],
-  [0, 0.435],
-  [0.12, 0.45],
-  [0.26, 0.41],
-  [0.38, 0.31],
-  [0.46, 0.18],
-  [0.5, 0],
-]);
-export class HeadShape {
-  EY = -0.015;
-  EX = 0.158;
-  jaw: number;
-  nose: number;
-  round: number;
-  re: number;
-  constructor(public L: Look) {
-    this.jaw = L.jaw ?? 1;
-    this.nose = L.nose ?? 1;
-    this.round = L.age !== undefined && L.age < 14 ? 1 : 0;
-    this.EY = this.round ? -0.05 : -0.01;
-    this.re = (this.round ? 0.092 : 0.078) * (L.eyeR ?? 1);
-    this.EX = this.round ? 0.165 : 0.156;
-  }
-  w(y: number) {
-    return KW(y) * (1 + this.round * 0.05) * (y < 0 ? lerp(1, this.jaw, smooth(0, -0.4, y)) : 1);
-  }
-  feat(x: number, y: number) {
-    const ax = Math.abs(x),
-      g = (cx: number, cy: number, sx: number, sy: number) => Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
-    let z = 0;
-    const ny = this.EY - 0.115;
-    const pr = y > ny ? smooth(this.EY + 0.09, ny + 0.01, y) : smooth(ny - 0.045, ny, y);
-    const sx = lerp(0.032, 0.056, smooth(this.EY + 0.03, ny, y));
-    z += this.nose * (this.round ? 0.082 : 0.108) * Math.pow(pr, 1.35) * Math.exp(-((x / sx) ** 2));
-    z += this.nose * 0.018 * (g(0.048, ny - 0.012, 0.022, 0.022) + g(-0.048, ny - 0.012, 0.022, 0.022));
-    z -= 0.036 * Math.exp(-(((ax - this.EX) / 0.085) ** 2) - ((y - this.EY) / 0.06) ** 2);
-    z += 0.014 * Math.exp(-(((ax - 0.14) / 0.12) ** 2) - ((y - this.EY - 0.105) / 0.035) ** 2);
-    z += (0.014 + this.round * 0.012) * Math.exp(-(((ax - 0.2) / 0.09) ** 2) - ((y + 0.15) / 0.08) ** 2);
-    z += 0.016 * g(0, -0.27, 0.11, 0.06);
-    z -= 0.01 * g(0, -0.335, 0.08, 0.018);
-    z += 0.02 * g(0, -0.41, 0.08, 0.05);
-    return z;
-  }
-  p(a: number, y: number, off = 0): number[] {
-    const w = this.w(y),
-      s = Math.sin(a),
-      c = Math.cos(a),
-      e = 2 / 2.25;
-    const x = w * Math.sign(s) * Math.pow(Math.abs(s), e),
-      d = c > 0 ? KF(y) : KB(y);
-    let z = d * Math.sign(c) * Math.pow(Math.abs(c), e);
-    if (c > 0) z += this.feat(x, y) * smooth(0, 0.35, c);
-    const l = Math.hypot(x, y * 0.8, z) || 1;
-    return [x + (x / l) * off, y + ((y * 0.8) / l) * off, z + (z / l) * off];
-  }
-  fz(x: number, y: number) {
-    const w = this.w(y),
-      n = 2.25,
-      q = clamp(Math.abs(x) / (w || 1e-3), 0, 0.999);
-    return KF(y) * Math.pow(1 - Math.pow(q, n), 1 / n) + this.feat(x, y);
-  }
-}
 type Glass = { geo: THREE.BufferGeometry; mat: THREE.Material };
 export interface Dim {
   up: number;
@@ -551,6 +482,8 @@ export interface Shape {
   J: Record<BoneName, THREE.Vector3>;
   hh: number;
   dim: Dim;
+  /** the face when nothing happens, and how far the upper lid has to come down */ rest: Row;
+  lids: number;
   /** the full body */ geo: THREE.BufferGeometry;
   mat: THREE.MeshStandardMaterial;
   glass: Glass | null;
@@ -618,24 +551,7 @@ export function shapeOf(L: Look): Shape {
   const HC = v(0, H - hh * 0.5, 0.012 * H),
     hs = new HeadShape(L),
     hp = (q: number[]) => [HC.x + q[0] * hh, HC.y + q[1] * hh, HC.z + q[2] * hh];
-  for (const [s, k] of [
-    ['L', 1],
-    ['R', -1],
-  ] as const) {
-    const ez = hs.fz(hs.EX, hs.EY) - hs.re * 0.62;
-    const e = hp([k * hs.EX, hs.EY, ez]);
-    J[`eye${s}`] = v(e[0], e[1], e[2]);
-    J[`lid${s}`] = J[`eye${s}`].clone();
-    const b = hp([k * (hs.EX + 0.005), hs.EY + 0.128, hs.fz(hs.EX, hs.EY + 0.128) + 0.008]);
-    J[`brow${s}`] = v(b[0], b[1], b[2]);
-    const m = hp([k * 0.1, -0.265, hs.fz(0.1, -0.265)]);
-    J[`m${s}`] = v(m[0], m[1], m[2]);
-  }
-  {
-    const m = hp([0, -0.265, hs.fz(0, -0.265)]);
-    J.mU = v(m[0], m[1], m[2]);
-    J.mD = v(m[0], m[1] - 0.01, m[2]);
-  }
+  headBones(hs, hp, (n, q) => (J[n] = v(q[0], q[1], q[2])));
   // ---- cloth atlas
   const Q = lod >= 0.9 ? 1 : 0.35,
     [cv, g] = canvas(1024 * Q, 2048 * Q);
@@ -655,8 +571,8 @@ export function shapeOf(L: Look): Shape {
   const sp = L.jacket ? L.jacket.sp || L.jacket.p : L.top.sp || L.top.p;
   paint('slL', sp);
   paint('slR', sp);
-  paint('legL', L.pants.p);
-  paint('legR', L.pants.p);
+  paint('leg', L.pants.p);
+  paint('face', (g, w, h) => paintFace(g, w, h, hs));
   if (L.jacket) paint('jack', L.jacket.p);
   if (L.skirt) paint('misc', L.skirt.p);
   g.fillStyle = '#fff';
@@ -1111,7 +1027,7 @@ export function shapeOf(L: Look): Shape {
     const rs = mk(-0.07, end, pf, Math.round(34 * Math.sqrt(lod)), 1);
     const l = rs[rs.length - 1];
     rs.push({ ...l, rx: l.rx * 0.85, rz: l.rz * 0.85, y: l.y + 0.006 * H });
-    rig.loft('cloth', rs, 20, s === 'L' ? 'legL' : 'legR');
+    rig.loft('cloth', rs, 20, 'leg');
     if (pl < 0.97) {
       rig.col.set(L.socks || L.skin);
       rig.loft(L.socks ? 'fuzz' : 'skin', mk(Math.max(0, pl - 0.08), 1.02, 0.001, 14, 0), 14);
@@ -1214,7 +1130,7 @@ export function shapeOf(L: Look): Shape {
         rs[i].rx *= 0.86 + i * 0.04;
         rs[i].rz *= 0.86 + i * 0.04;
       }
-    rig.loft('cloth', rs, 26, 'legL');
+    rig.loft('cloth', rs, 26, 'leg');
     if (tuck) {
       rig.col.set('#2a1d12');
       const br = 0.0915 * hw * B + th + 0.0085,
@@ -1274,247 +1190,15 @@ export function shapeOf(L: Look): Shape {
     }
   }
   // ---- head
-  rig.at('head');
-  const lc = new THREE.Color(L.lips ?? '#b5695c'),
-    tmp = new THREE.Color();
-  {
-    const nu = Math.round(56 * Math.sqrt(lod)),
-      nv = Math.round(44 * Math.sqrt(lod));
-    rig.grid('skin', nu, nv, (u, w) => {
-      const t = u * 2 - 1,
-        a = Math.sign(t) * PI * Math.pow(Math.abs(t), 1.45),
-        y = lerp(-0.5, 0.5, 0.5 - 0.5 * Math.cos(w * PI) * 0.35 - (0.5 - w) * 0.65),
-        q = hs.p(a, y),
-        x = q[0],
-        fr = q[2] > 0 ? 1 : 0;
-      tmp.copy(skin);
-      const bl =
-        fr *
-        (0.55 * Math.exp(-(((Math.abs(x) - 0.2) / 0.08) ** 2) - ((q[1] + 0.13) / 0.06) ** 2) +
-          0.4 * Math.exp(-((x / 0.05) ** 2) - ((q[1] - hs.EY + 0.12) / 0.035) ** 2));
-      tmp.lerp(blush, clamp(bl));
-      const so = fr * Math.exp(-(((Math.abs(x) - hs.EX) / 0.09) ** 2) - ((q[1] - hs.EY + 0.01) / 0.055) ** 2);
-      tmp.multiplyScalar(1 - 0.22 * so);
-      if (L.freckles && fr && noise2(x * 90 + 7, q[1] * 90) > 0.74 && Math.abs(q[1] + 0.12) < 0.09) tmp.multiplyScalar(0.8);
-      return { p: hp(q), w: [['head', 1]], c: tmp.clone() };
-    });
+  buildHead(rig, hs, {
+    hh,
+    HC,
+    lod,
+    skin,
+    blush,
     /* nobody sees the skull under a full head of hair */
-    if (!['none', 'bald'].includes(L.hair.s)) {
-      const b = rig.b('skin'),
-        b0 = b.g.length - (nu + 1) * (nv + 1);
-      for (let j = 0, i = b0; j <= nv; j++)
-        for (let k = 0; k <= nu; k++, i++) {
-          const t = (k / nu) * 2 - 1,
-            y = b.p[i * 3 + 1] / hh - HC.y / hh;
-          if (y > hairline(L.hair.s, Math.sign(t) * PI * Math.pow(Math.abs(t), 1.45)) + 0.05) b.g[i] = partId('hidden');
-        }
-    }
-  }
-  for (const s of ['L', 'R'] as const) {
-    const k = s === 'L' ? 1 : -1,
-      R = hs.re * hh;
-    rig.at('head');
-    rig.part(
-      'head',
-      'skin',
-      (b) => {
-        b.t(HC.x - J.head.x + k * hs.w(-0.02) * 0.985 * hh, HC.y - J.head.y + (hs.EY - 0.005) * hh, HC.z - J.head.z - 0.035 * hh).ry(k * 0.42);
-        b.surf(
-          10,
-          8,
-          (u, w) => {
-            const a = u * TAU,
-              q = w * PI,
-              e = Math.sin(q);
-            return [
-              k * (0.02 + 0.018 * Math.cos(q)) * hh,
-              Math.cos(a) * e * 0.092 * hh * (1 + 0.12 * Math.cos(a)),
-              Math.sin(a) * e * 0.056 * hh * (1 + 0.1 * Math.cos(a)) - 0.01 * hh,
-            ];
-          },
-          { flip: k < 0 },
-        );
-        b.col(blush.clone().multiplyScalar(0.7));
-        b.surf(
-          8,
-          4,
-          (u, w) => {
-            const a = u * TAU,
-              e = 0.3 + 0.7 * w;
-            return [k * 0.0392 * hh - k * 0.006 * hh * (1 - w), Math.cos(a) * e * 0.05 * hh + 0.008 * hh, Math.sin(a) * e * 0.028 * hh - 0.01 * hh];
-          },
-          { flip: k > 0 },
-        );
-      },
-      skin,
-    );
-    /* the front of the ball only. The point's colour is the iris, its place on the ball says where the pupil is */
-    rig.at('eyes');
-    rig.part(
-      `eye${s}`,
-      'eye',
-      (b) => {
-        b.surf(18, 14, (u, w) => {
-          const a = (u - 0.5) * PI * 1.24,
-            q = (w - 0.5) * PI;
-          return [Math.sin(a) * Math.cos(q) * R, Math.sin(q) * R, Math.cos(a) * Math.cos(q) * R];
-        });
-      },
-      L.eye || '#5a4632',
-    );
-    {
-      const b = rig.b('eye'),
-        n = 19 * 15;
-      for (let i = b.p.length / 3 - n; i < b.p.length / 3; i++) {
-        const x = (b.p[i * 3] - J[`eye${s}`].x) / R,
-          y = (b.p[i * 3 + 1] - J[`eye${s}`].y) / R,
-          z = b.p[i * 3 + 2] - J[`eye${s}`].z;
-        b.u[i * 2] = z < 0 ? (x < 0 ? 0 : 1) : 0.5 + x * 0.5;
-        b.u[i * 2 + 1] = 0.5 + y * 0.5;
-      }
-    }
-    rig.at('lids');
-    const lidc = skin.clone().lerp(blush, 0.2).multiplyScalar(0.86),
-      Rl = R * 1.075;
-    const lid = (e0: number, e1: number, dir: number) => (b: Builder) => {
-      b.surf(
-        16,
-        8,
-        (u, w) => {
-          const a = (u - 0.5) * PI * 1.12,
-            el = lerp(e0 + dir * 0.13 * (1 - Math.cos(a)) * -1, e1, w);
-          return [Math.sin(a) * Math.cos(el) * Rl, Math.sin(el) * Rl, Math.cos(a) * Math.cos(el) * Rl];
-        },
-        { flip: dir < 0 },
-      );
-    };
-    rig.part(`lid${s}`, 'skin', lid(0.5, 1.75, 1), lidc);
-    rig.part(
-      'head',
-      'skin',
-      (b) => {
-        b.t(J[`eye${s}`].x - J.head.x, J[`eye${s}`].y - J.head.y, J[`eye${s}`].z - J.head.z);
-        lid(-0.56, -1.7, -1)(b);
-      },
-      lidc,
-    );
-    rig.at('lash');
-    rig.part(
-      `lid${s}`,
-      'hair',
-      (b) => {
-        const pts: number[][] = [];
-        for (let i = 0; i <= 12; i++) {
-          const a = (i / 12 - 0.5) * PI * 0.92,
-            el = 0.5 - 0.13 * (1 - Math.cos(a)),
-            q = Rl * 1.012;
-          pts.push([Math.sin(a) * Math.cos(el) * q, Math.sin(el) * q, Math.cos(a) * Math.cos(el) * q]);
-        }
-        b.tube(pts, (t) => (0.004 + 0.0075 * Math.sin(t * PI) * (fem ? 1.25 : 0.9)) * hh, 5);
-      },
-      '#1a1210',
-    );
-    rig.at('brow');
-    rig.part(
-      `brow${s}`,
-      'hair',
-      (b) => {
-        const bt = (L.browT ?? 1) * 0.0165 * hh,
-          pts: number[][] = [];
-        for (let i = 0; i <= 8; i++) {
-          const t = i / 8,
-            x = k * lerp(-0.078, 0.088, t),
-            yy = 0.012 * Math.sin(t * PI * 0.8) - 0.014 * t * t;
-          const wx = k * (hs.EX + 0.005) + x;
-          pts.push([x * hh, yy * hh, (hs.fz(wx, hs.EY + 0.128 + yy) - hs.fz(hs.EX, hs.EY + 0.128) + 0.002) * hh]);
-        }
-        b.tube(pts, (t) => bt * (0.45 + 0.75 * Math.sin(Math.min(1, 0.25 + t * 0.9) * PI)), 6);
-      },
-      L.brow || L.hair.c,
-    );
-  }
-  {
-    // mouth: lips weighted to corner / upper / lower bones, dark interior and teeth hidden until they part
-    const mw = kid ? 0.092 : 0.108,
-      my = -0.265,
-      bw = (s: number, m: BoneName, k: number): W => {
-        const c = Math.pow(Math.abs(s), 2.2);
-        return [
-          ['head', 1 - k],
-          [m, k * (1 - c)],
-          [s > 0 ? 'mL' : 'mR', k * c],
-        ];
-      };
-    const pt = (s: number, dy: number, dz: number) => {
-      const x = s * mw,
-        y = my + dy + 0.006 * s * s;
-      return hp([x, y, hs.fz(x, y) + dz]);
-    };
-    const th2 = (s: number) => Math.sqrt(Math.max(0.012, 1 - s * s));
-    const NU = 14;
-    rig.at('mouth');
-    const lip = lc,
-      edge = skin.clone().lerp(lc, 0.35);
-    rig.grid(
-      'skin',
-      NU,
-      4,
-      (u, w) => {
-        const s = u * 2 - 1,
-          t = th2(s),
-          cu = 1 - 0.3 * Math.exp(-((s / 0.16) ** 2));
-        const dy = lerp(0.034 * t * cu, 0, w),
-          dz = 0.0035 + 0.0115 * Math.sin(w * PI * 0.85 + 0.1) * t;
-        return { p: pt(s, dy, dz), w: bw(s, 'mU', smooth(0, 1, w)), c: w < 0.2 ? edge : lip };
-      },
-      true,
-    );
-    rig.grid(
-      'skin',
-      NU,
-      4,
-      (u, w) => {
-        const s = u * 2 - 1,
-          t = th2(s);
-        const dy = lerp(-0.001, -0.042 * t, w),
-          dz = 0.0035 + 0.0155 * Math.sin((1 - w) * PI * 0.85 + 0.1) * t;
-        return { p: pt(s, dy, dz), w: bw(s, 'mD', smooth(1.15, 0.2, w)), c: w > 0.8 ? edge : lip };
-      },
-      true,
-    );
-    rig.at('teeth');
-    const dk = new THREE.Color('#1c0708'),
-      tooth = new THREE.Color('#d9d2c2');
-    rig.grid(
-      'skin',
-      NU,
-      1,
-      (u, w) => {
-        const s = u * 2 - 1;
-        return { p: pt(s * 0.985, w ? -0.0015 : 0.0005, 0.0022), w: bw(s, w ? 'mD' : 'mU', 1), c: dk };
-      },
-      true,
-    );
-    rig.grid(
-      'skin',
-      NU,
-      1,
-      (u, w) => {
-        const s = (u * 2 - 1) * 0.72;
-        return {
-          p: pt(s, w ? -0.0004 : 0.0006, 0.0032),
-          w: w
-            ? [
-                ['mU', 0.72],
-                ['mD', 0.28],
-              ]
-            : [['mU', 1]],
-          c: tooth,
-        };
-      },
-      true,
-    );
-  }
+    hidden: ['none', 'bald'].includes(L.hair.s) ? () => false : (a, y) => y > hairline(L.hair.s, a) + 0.05,
+  });
   rig.at('hair');
   hair(rig, L, hs, hp, hh, J, H, r, nb0, lod);
   rig.at('gear');
@@ -1531,13 +1215,15 @@ export function shapeOf(L: Look): Shape {
     ge.setIndex(gb.i);
     glass = {
       geo: ge,
+      /* clear glass is only what it mirrors: black, and added to what is behind it. Tinted glass darkens as well */
       mat: patch(
         new THREE.MeshStandardMaterial({
-          color: L.glasses?.tint ? 0x2a1c10 : 0xbfd4d8,
-          roughness: 0.16,
-          metalness: 0.1,
+          color: L.glasses?.tint ? 0x2a1c10 : 0x000000,
+          roughness: 0.06,
+          metalness: 0,
           transparent: true,
-          opacity: L.glasses?.tint ? 0.72 : 0.2,
+          opacity: L.glasses?.tint ? 0.72 : 1,
+          blending: L.glasses?.tint ? THREE.NormalBlending : THREE.AdditiveBlending,
           depthWrite: false,
         }),
         { nodeep: true },
@@ -1568,6 +1254,8 @@ export function shapeOf(L: Look): Shape {
     tex,
     cv,
     mat: bodyMaterial(tex),
+    rest: restOf(L),
+    lids: hs.lids[0] + hs.lids[1] + 0.02,
     inv: BN.map((n) => new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z)),
     dim: {
       up,
@@ -2158,7 +1846,7 @@ function gear(
     const rib = (a: number) => 1 + 0.02 * Math.sin(a * 34);
     rig.grid('fuzz', 68, 18, (u, v) => {
       const a = (u * 2 - 1) * PI,
-        y = lerp(0.17, 0.5, Math.pow(v, 0.8)),
+        y = lerp(0.17 + 0.05 * Math.cos(a), 0.5, Math.pow(v, 0.8)),
         q = hs.p(a, Math.min(y, 0.4995), 0.075 * rib(a) + 0.03 * smooth(0.6, 1, v));
       q[1] += 0.045 * v;
       const st = T.c2 && v > 0.42 && v < 0.6;
@@ -2166,7 +1854,7 @@ function gear(
     });
     rig.grid('fuzz', 68, 6, (u, v) => {
       const a = (u * 2 - 1) * PI,
-        q = hs.p(a, lerp(0.13, 0.25, v) - 0.02 * Math.cos(a), 0.085 * rib(a) + 0.022 * Math.sin(v * PI));
+        q = hs.p(a, lerp(0.13, 0.25, v) + 0.04 * Math.cos(a), 0.085 * rib(a) + 0.022 * Math.sin(v * PI));
       return { p: hp(q), w: hd, c: new THREE.Color(T.c2 || T.c).multiplyScalar(0.75 + 0.25 * Math.sin(a * 34)) };
     });
     const c = hp([0, 0.63, -0.02]);

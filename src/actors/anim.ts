@@ -3,22 +3,11 @@ import { TAU, PI, clamp, damp, lerp, smooth, wrapA } from '../core/util';
 import { known } from './props';
 import type { Built, BoneName } from './character';
 import { BN } from './character';
+import { FaceRig, type Expr } from './face';
 import { Limbs, SHAPES, type Side } from './limbs';
 import { Body, WORK, wayOf, type Job } from './work';
 type P = Partial<Record<BoneName, [number, number, number]>> & { x?: number; y?: number; z?: number };
-export type Expr = 'neutral' | 'happy' | 'sad' | 'scared' | 'angry' | 'surprised' | 'worried' | 'smirk' | 'still' | 'asleep';
-const EX: Record<Expr, { bi: number; bo: number; lid: number; smile: number; open: number }> = {
-  neutral: { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 },
-  happy: { bi: 0.1, bo: 0.15, lid: 0.12, smile: 1, open: 0.12 },
-  smirk: { bi: -0.1, bo: 0.3, lid: 0.18, smile: 0.55, open: 0 },
-  sad: { bi: 0.75, bo: -0.35, lid: 0.28, smile: -0.8, open: 0 },
-  worried: { bi: 0.6, bo: 0, lid: 0, smile: -0.4, open: 0 },
-  scared: { bi: 0.85, bo: 0.55, lid: -0.35, smile: -0.5, open: 0.3 },
-  angry: { bi: -0.9, bo: 0.3, lid: 0.16, smile: -0.5, open: 0 },
-  surprised: { bi: 0.8, bo: 0.9, lid: -0.4, smile: 0, open: 0.45 },
-  still: { bi: 0, bo: 0, lid: 0.35, smile: -0.1, open: 0 },
-  asleep: { bi: 0.12, bo: -0.1, lid: 2.1, smile: 0.12, open: 0.03 },
-};
+export type { Expr } from './face';
 const v1 = new THREE.Vector3();
 /** Procedural animation: every pose is a function, blended by damping joint angles. */
 export class Anim {
@@ -54,6 +43,7 @@ export class Anim {
   /** what is round them: a counter in front, a wall behind. Asked when a job begins */ probe: (() => Partial<Body>) | null = null;
   /** the mouth, when nobody hears anything: chewing, and words too far away to be heard */ chew = 0;
   murmur = 0;
+  /** what the mouth of whoever speaks does at this moment: how open 0 to 1, how wide -1 to 1 */ lips: [number, number] | null = null;
   /** somebody is close, and they have seen it */ near = 0;
   /** where somebody is whom they watch from a distance, seen from between the feet */ eyeOn: { x: number; y: number; z: number } | null = null;
   /** 1: the eyes are shut, whatever the face does */ shut = 0;
@@ -72,11 +62,9 @@ export class Anim {
   tired = 0;
   /** the hand that has the telephone */ side: 'L' | 'R' = 'R';
   reach: Partial<Record<'L' | 'R', THREE.Vector3>> = {};
-  blinkT = 2;
-  blink = 0;
-  face = { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 };
+  /** seconds to the next blink */ blinkT = 1 + Math.random() * 4;
+  /** brows, eyes, lids, mouth */ face: FaceRig;
   yawRate = 0;
-  eye = [0, 0];
   k = 11;
   hipDrop = 0;
   stepCb: ((s: number) => void) | null = null;
@@ -84,6 +72,7 @@ export class Anim {
   constructor(public B: Built) {
     for (const n of BN) this.cur[n] = [0, 0, 0];
     this.limbs = new Limbs(B);
+    this.face = new FaceRig(B);
   }
   rnd() {
     return Math.random();
@@ -708,86 +697,19 @@ export class Anim {
       B[n].rotation.set(c[0], c[1], c[2]);
     }
     B.hips.position.set(this.x, this.B.J.hips.y + this.y, this.B.J.hips.z + this.z);
-    // look-at: split between chest, neck, head and eyes
-    let ly = 0,
-      lp = 0,
+    // what they look at, and the face
+    let to: THREE.Vector3 | null = null,
       on = 0;
     if (this.lookW) {
       root.updateWorldMatrix(true, false);
-      v1.copy(this.lookW);
-      root.worldToLocal(v1);
-      v1.y -= this.B.J.head.y + this.y + this.B.hh * 0.3;
-      const yaw = Math.atan2(v1.x, v1.z),
-        d = Math.hypot(v1.x, v1.z);
-      if (Math.abs(yaw) < 2.2) {
-        ly = clamp(yaw, -1.25, 1.25);
-        lp = clamp(-Math.atan2(v1.y, d), -0.6, 0.6);
-        on = this.lookK;
-      }
+      to = root.worldToLocal(v1.copy(this.lookW));
+      on = this.lookK;
     } else if (this.gz.k > 0.01) {
-      const g = this.gz,
-        y = g.y - (this.B.J.head.y + this.y + this.B.hh * 0.3),
-        z = g.z - this.z - (1 - Math.cos(cur.hips[0] + cur.spine[0])) * 0.1,
-        d = Math.hypot(g.x - this.x, z);
-      ly = clamp(Math.atan2(g.x - this.x, z), -1.25, 1.25);
-      lp = clamp(-Math.atan2(y, d) * 0.8 - (cur.hips[0] + cur.spine[0] + cur.chest[0]) * 0.7, -0.7, 0.62);
-      on = g.k;
+      to = v1.set(this.gz.x, this.gz.y, this.gz.z);
+      on = this.gz.k;
     }
-    this.eye[0] = damp(this.eye[0], ly * on, 7, dt);
-    this.eye[1] = damp(this.eye[1], lp * on, 7, dt);
-    const [ey, ep] = this.eye;
-    B.chest.rotation.y += ey * 0.14;
-    B.neck.rotation.y += ey * 0.3;
-    B.neck.rotation.x += ep * 0.3;
-    B.head.rotation.y += ey * 0.38;
-    B.head.rotation.x += ep * 0.4;
-    const sac = Math.floor(this.t * 0.7) * 12.9898,
-      sx = Math.sin(sac) * 0.5 * 0.09,
-      sy = Math.cos(sac * 1.7) * 0.5 * 0.05;
-    for (const e of ['eyeL', 'eyeR'] as const) B[e].rotation.set(clamp(ep * 0.35 + sy, -0.35, 0.35), clamp(ey * 0.3 + sx, -0.5, 0.5), 0);
-    // face
-    const X = EX[this.expr],
-      F = this.face,
-      fk = 1 - Math.exp(-9 * dt);
-    for (const q in F) (F as any)[q] += ((X as any)[q] - (F as any)[q]) * fk;
-    this.blinkT -= dt;
-    if (this.blinkT < 0) {
-      this.blink = 1;
-      this.blinkT = this.expr === 'still' ? 9 : 1.6 + Math.random() * 3.6;
-    }
-    this.blink = Math.max(0, this.blink - dt * 7.5);
-    const bl = Math.sin(Math.min(1, this.blink) * PI),
-      hh = this.B.hh;
-    const lid = clamp(F.lid * 0.5 - ep * -0.25 + bl * 1.02 + (this.mode === 'lie' && this.expr === 'neutral' ? 1 : 0) + this.shut, -0.3, 1.02);
-    B.lidL.rotation.x = lid;
-    B.lidR.rotation.x = lid;
-    const J = this.B.J;
-    for (const [n, s] of [
-      ['browL', 1],
-      ['browR', -1],
-    ] as const) {
-      B[n].position.y = J[n].y - J.head.y + (F.bi * 0.4 + F.bo * 0.5) * 0.045 * hh;
-      B[n].rotation.z = s * (F.bo - F.bi) * -0.3 * -1;
-    }
-    const mo = clamp(
-      F.open +
-        this.chew +
-        this.murmur * (0.12 + 0.3 * Math.abs(Math.sin(this.t * 8.3) * Math.sin(this.t * 5.2 + 1))) +
-        this.talk * (0.35 + 0.45 * Math.abs(Math.sin(this.t * 9.7) * Math.sin(this.t * 6.1 + 1))) * (0.55 + 0.45 * Math.sin(this.t * 2.3)),
-      0,
-      1.1,
-    );
-    B.mU.position.y = J.mU.y - J.head.y + mo * 0.012 * hh;
-    B.mD.position.y = J.mD.y - J.head.y - mo * 0.072 * hh;
-    B.mD.position.z = J.mD.z - J.head.z - mo * 0.016 * hh;
-    for (const [n, s] of [
-      ['mL', 1],
-      ['mR', -1],
-    ] as const) {
-      B[n].position.y = J[n].y - J.head.y + F.smile * 0.03 * hh - mo * 0.018 * hh;
-      B[n].position.x = J[n].x - J.head.x + s * (F.smile * 0.018 - mo * 0.02) * hh;
-      B[n].position.z = J[n].z - J.head.z - Math.max(0, F.smile) * 0.012 * hh;
-    }
+    this.face.look(to, on, dt, this, born);
+    this.face.tick(dt, this, born);
     // arms and legs that go somewhere, last
     for (const s of ['L', 'R'] as const) {
       const T = this.reach[s];
@@ -833,5 +755,5 @@ const FINGERS: Record<string, string[]> = {
   pull: ['fist', 'fist'],
 };
 /** the joints a pose is made of: not the face, not the fingers */
-const BENDS = BN.filter((n) => !/^(eye|lid|brow|m[UDLR]$|ix|iy|gx|gy|tm)/.test(n)),
+const BENDS = BN.filter((n) => !/^(eye|lid|ll|ck|jaw|brow|m[UDLR]$|ix|iy|gx|gy|tm)/.test(n)),
   ZERO: [number, number, number] = [0, 0, 0];
