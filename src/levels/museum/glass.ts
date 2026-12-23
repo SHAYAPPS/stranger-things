@@ -31,7 +31,7 @@ vec3 around(vec3 p,vec3 r){vec3 c=vec3(0.);float room=step(p.x,-.1);
   vec2 g=vec2((u-A.z)/(B.x-A.z)*2.,(h.y-B.y)/(B.z-B.y)*3.);vec2 e=abs(fract(g+.5)-.5);
   float bar=smoothstep(.01,.05+bl,e.x)*smoothstep(.01,.06+bl,e.y);
   c+=mix(uLow,uTop,clamp((h.y-B.y)/(B.z-B.y),0.,1.))*in_*bar;}
- for(int i=0;i<${NL};i++){vec4 L=uL[i];if(L.w<=0.)continue;vec3 d=L.xyz-p;float t=dot(d,r);if(t<=0.)continue;float o=length(d-r*t);c+=uLamp*L.w*(smoothstep(.15,.08,o)+.12*smoothstep(.6,.1,o));}
+ for(int i=0;i<${NL};i++){vec4 L=uL[i];if(L.w<=0.)continue;vec3 d=L.xyz-p;float t=dot(d,r);if(t<=0.)continue;float o=length(d-r*t);c+=uLamp*L.w*(1.12-smoothstep(.08,.15,o)-.12*smoothstep(.1,.6,o));}
  return c;}
 `,
   VERT =
@@ -148,6 +148,8 @@ export class Glass {
     b.z *= -1;
     m.up.copy(b);
     m.lookAt(a.add(m.position));
+    /* the crowd asks for the angle, to know how small people are in the picture */
+    m.fov = c.fov;
     m.near = c.near;
     m.far = c.far;
     m.updateMatrixWorld();
