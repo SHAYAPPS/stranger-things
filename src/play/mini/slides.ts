@@ -344,29 +344,52 @@ export class Slides extends Bench<SlidesOut> {
         [['A+D', 'Look through the box'], ['use', 'Take it'], ...arc],
         [['Slide', 'Look through the box'], ['Tap', 'Take it'], ...arcT],
         [['Left stick', 'Look through the box'], ['use', 'Take it'], ...arcP],
+        [this.wish()],
       );
     else if (this.st === 'clean')
       this.keys(
         [['use', breathe], ['Mouse', 'Wipe'], ['act', 'Good enough'], ...arc],
         [[settings.press ? 'Tap' : 'Hold still', 'Breathe on it'], ['Rub', 'Wipe'], ...arcT],
         [['use', breathe], ['Left stick', 'Wipe'], ['act', 'Good enough'], ...arcP],
+        ['Breathe on it. Then the sleeve, before it dries.'],
       );
     else if (this.st === 'write')
       this.keys(
         this.text === '' ? [['use', draw], ['act', 'Done'], ...arc] : [['Mouse', 'Write'], ...arc],
         this.text === '' ? [['Drag', 'Draw'], ...arcT] : [['Rub', 'Write'], ...arcT],
         this.text === '' ? [settings.press ? ['use', draw] : ['use+Left stick', draw], ['act', 'Done'], ...arcP] : [['Left stick', 'Write'], ...arcP],
+        [this.text === '' ? "Hold the pencil down and draw. It's only wax." : 'Rub back and forth. The words come by themselves.'],
       );
     else if (this.st === 'turn')
       this.keys(
         [['A+D', 'Turn over'], ['W+S', 'Upside down'], ['use', 'Drop it in'], ...arc],
         [['Swipe the slide', 'Turn it'], ['Tap the slot', 'Drop it in'], ...arcT],
         [['Left stick', 'Turn it'], ['use', 'Drop it in'], ...arcP],
+        ['The lens turns everything around. So it goes in back to front, and on its head.'],
       );
-    else if (this.st === 'push') this.keys([['use', 'Push'], ...arc], [['Tap or drag', 'Push'], ...arcT], [['use', 'Push'], ...arcP]);
+    else if (this.st === 'push')
+      this.keys([['use', 'Push'], ...arc], [['Tap or drag', 'Push'], ...arcT], [['use', 'Push'], ...arcP], ['All the way in, until it clicks.']);
     else if (this.st === 'wrong')
-      this.keys([['use', 'Pull it back'], ...arc], [['Tap', 'Pull it back'], ...arcT], [['use', 'Pull it back'], ...arcP]);
+      this.keys(
+        [['use', 'Pull it back'], ...arc],
+        [['Tap', 'Pull it back'], ...arcT],
+        [['use', 'Pull it back'], ...arcP],
+        ['Out with it, turn it over, and try again.'],
+      );
     else this.keys(arc, arcT, arcP);
+  }
+  /** what she would say in front of the box: which one it has to be, in the words that are on it */
+  private wish() {
+    const n = this.o.need,
+      id = typeof n === 'string' ? n : n?.[0],
+      s = this.list.find((q) => q && q.id === id);
+    if (id === 'blank') return "There is a clean one in the box. It doesn't say anything yet.";
+    return s ? `You want the one that says "${s.a.replace(/\//g, ' ')}".` : 'Any of them will do. Look through them. Some were never funny.';
+  }
+  private lit = -1;
+  show() {
+    this.idle = 99;
+    this.lit = this.t + 3;
   }
   private to(st: St) {
     this.st = st;
@@ -1537,7 +1560,8 @@ export class Slides extends Bench<SlidesOut> {
       [x0, x1, y0, y1] = L.box,
       n = this.list.length,
       w = (x1 - x0) / n,
-      late = this.t > 45 && this.st === 'box' && this.o.need,
+      shown = this.t < this.lit,
+      late = (shown || this.t > 45) && this.st === 'box' && this.o.need,
       need = late ? this.list.findIndex((s) => (s?.id ?? 'blank') === (typeof this.o.need === 'string' ? this.o.need : this.o.need![0])) : -1;
     for (let i = 0; i < n; i++) {
       const up = this.lift[i],
@@ -1552,6 +1576,14 @@ export class Slides extends Bench<SlidesOut> {
         g.fillStyle = '#ffd27a';
         g.globalCompositeOperation = 'soft-light';
         g.fillRect(x0 + i * w, y0 + lean - (tall ? 40 : 44) * up, w - 3, y1 - y0 + 40);
+        g.restore();
+      }
+      if (shown && i === need) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.28 + 0.2 * Math.sin(this.t * 8);
+        g.fillStyle = '#ffc45a';
+        g.fillRect(x0 + i * w - 2, y0 + lean - (tall ? 40 : 44) * up - j, w + 1, y1 - y0 + 40);
         g.restore();
       }
     }

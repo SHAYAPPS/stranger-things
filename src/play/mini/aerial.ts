@@ -153,6 +153,7 @@ export class Aerial extends Bench<AerialOut> {
           ['Left stick', 'Round and round'],
           ['use', hold],
         ],
+        [`Round and round, ${this.turns} times. Don't race it, or the wire jumps off.`],
       );
     else if (this.st === 'bare')
       this.keys(
@@ -162,6 +163,7 @@ export class Aerial extends Bench<AerialOut> {
         ],
         [['Rub', 'Scrape']],
         pad('Scrape'),
+        ['The varnish has to come off. All the way across the top, and at both loose ends.'],
       );
     else if (this.st === 'tune')
       this.keys(
@@ -171,6 +173,7 @@ export class Aerial extends Bench<AerialOut> {
         ],
         [['Drag', 'Slide the hanger']],
         pad('Slide the hanger'),
+        ['One wire at a time. When it starts to glow, stay right there.'],
       );
     else this.keys([], []);
   }

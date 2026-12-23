@@ -379,6 +379,7 @@ interface Fly {
   t: number;
 }
 type Spot = { x: number; y: number; r: number };
+const BURNS = ['The rods burn away all the time. Keep both points on the marks.', 'A moth on the glass? Shoo it away. Gently.'];
 export class ArcLamp extends Bench<ArcOut> {
   st: 'off' | 'strike' | 'burn' | 'open' | 'beam' | 'out' | 'dark' = 'off';
   arc: Arc;
@@ -466,6 +467,11 @@ export class ArcLamp extends Bench<ArcOut> {
         ['Left stick', 'Rods together, apart'],
         ['use', 'Switch'],
       ],
+      this.o.mode === 'out'
+        ? ['Keep pulling them apart. Sooner or later it has to let go.']
+        : this.o.mode === 'keep'
+          ? BURNS
+          : ['The switch first. Then the two rods have to touch.', 'When they spit, pull them apart. A little, not a lot.'],
     );
     if (this.o.mode === 'out') for (let i = 0; i < (this.o.moths ?? 5); i++) this.come(true);
     if (this.o.mode === 'keep') this.next = 1.4;
@@ -634,6 +640,7 @@ export class ArcLamp extends Bench<ArcOut> {
             ['Left stick', 'Keep them on the marks'],
             ['use', 'Shutter'],
           ],
+          ['It burns. Now open the shutter, so that the light can get out.'],
         );
       }
     } else if (this.st === 'open') {
@@ -711,6 +718,7 @@ export class ArcLamp extends Bench<ArcOut> {
         ['Left stick', 'Keep them on the marks'],
         ['use', 'Shoo'],
       ],
+      BURNS,
     );
     this.o.onBeam?.();
   }
@@ -1237,6 +1245,9 @@ export class ArcLamp extends Bench<ArcOut> {
       arrow(g, [X, s.y + 46], [X, s.y - 40], { w: 5, col: '#ffe2a8', head: 17 });
       g.globalAlpha = 1;
     }
+  }
+  show() {
+    this.idle = 99;
   }
   /** arrows beside the rods, in chalk, for a hand that waits */
   private hint(g: G) {

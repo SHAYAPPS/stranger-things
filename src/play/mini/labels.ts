@@ -151,7 +151,7 @@ export class Labels extends Bench<LabelsOut> {
     return [0.045, -0.055, 0.035, -0.04][c % 4];
   }
   private help0() {
-    if (this.st === 'glass') this.keys([['use', 'Slide the glass']], [['Drag', 'Slide the glass']]);
+    if (this.st === 'glass') this.keys([['use', 'Slide the glass']], [['Drag', 'Slide the glass']], undefined, ['It slides to the left.']);
     else if (this.st === 'sort')
       this.keys(
         [
@@ -164,6 +164,7 @@ export class Labels extends Bench<LabelsOut> {
           ['Left stick', 'Choose'],
           ['use', 'Take, put down'],
         ],
+        ['Read the small print. Only one of them could have done that.', 'Take a card to the thing it belongs to. The two change places.'],
       );
     else this.keys([]!, [], []);
   }

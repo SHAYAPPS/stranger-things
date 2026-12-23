@@ -59,17 +59,24 @@ export abstract class Bench<T> extends Mini<T> {
     /* a tap must not come a second time, as a mouse */
     c.addEventListener('pointerdown', (e) => e.pointerType !== 'mouse' && e.preventDefault());
   }
-  /** what to press, for each way of playing. The line under the picture follows the hand that is being used */
-  protected keys(kb: Row[], touch: Row[], pad: Row[] = kb) {
+  /**
+   * What to press, for each way of playing. The line under the picture follows the hand that is being used.
+   * `say`: what helps, one sentence for each press of "Help", in the words of whoever stands there (the bar of the interface, bar.ts)
+   */
+  protected keys(kb: Row[], touch: Row[], pad: Row[] = kb, say: string[] = []) {
     this.rows = { kb, pad, touch };
+    this.say = say;
     this.latch = false;
     this.dev = E.input.dev;
     this.help = this.rows[E.input.dev];
-    if (this.cv.isConnected) ui.mini(this.cv, this.help, this.cls);
+    if (this.cv.isConnected) (ui.mini as any)(this.cv, this.help, this.cls, { hints: say, ...(this.show && { show: () => this.show!() }) });
   }
+  private say: string[] = [];
+  /** after the sentences: let the next right piece glow for three seconds */
+  show?(): void;
   step(dt: number) {
     const i = E.input;
-    if (i.dev !== this.dev && !this.held) this.keys(this.rows.kb, this.rows.touch, this.rows.pad);
+    if (i.dev !== this.dev && !this.held) this.keys(this.rows.kb, this.rows.touch, this.rows.pad, this.say);
     this.press = i.hit.has('use') || (this.click && !i.locked);
     if (i.hit.has('use')) this.latch = settings.press && !this.latch;
     this.down = this.latch || this.held || (i.down.has('use') && !settings.press);
