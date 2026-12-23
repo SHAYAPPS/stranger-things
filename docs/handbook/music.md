@@ -204,12 +204,12 @@ p.line(); p.bar(); p.vol(0.5); p.stop(2); // the refrain is 30 s long and goes r
 With the helper that plays the whole scene (`src/play/folk/porch.ts`, builder `townlife`) it comes to this:
 
 ```ts
-const { speak, last } = callers(),
-  p = A.porches([...speak, last].map((c) => c.id)); // who will come is known beforehand, so nobody has to be waited for
+const { speak, silent, last } = callers(),
+  p = A.porches([...speak, last, ...silent].map((c) => c.id)); // who will come is known beforehand, so nobody has to be waited for
 await porchLights(s, { lit: (c, at) => p.add(c.id, at), all: () => p.record(radios) });
 ```
 
-Each press that answers a line is one `add`. The newest one stands out for four seconds, about as long as a porch fills the picture; after that they are one of many, and the street stays about as loud as four people, however many come out. Somebody who comes late is on the beat with the others.
+Each press that answers a line is one `add`. The newest one stands out for four seconds, about as long as a porch fills the picture; after that they are one of many, and the street stays about as loud as four people, however many come out. Where ten lamps go on at once, those ten share the front. Somebody who comes late is on the beat with the others.
 `add` takes the ids of `LIGHTS` and of the cast. Whoever is not in this list picks up something that is lying about, and always the same thing:
 
 | Who | What |
@@ -414,7 +414,7 @@ song('pie', {
       ph: 'kEm In fOr @ kO fi …', // what the singer pronounces, one group of sounds for each note
       w: 'Came in for a coffee, …', // the same as people read it. '/' ends a line, in both
       up: 1, // beats that lie before the first bar
-      lead: '…', // the solo instrument. Some bands have a `riff` too; `str: true` strings or claps for the good part, `two: true` a second voice, `stop: 4` the band is quiet for four bars. A bar with '-' instead of a chord: nobody plays
+      lead: '…', // the solo instrument. Some bands have a `riff` too; `str: true` strings or claps for the good part, `two: true` a second voice, `pick: true` (`waltz62`) the guitar has the tune, `stop: 4` the band is quiet for four bars. A bar with '-' instead of a chord: nobody plays
     },
   },
 });
@@ -448,7 +448,7 @@ song:   recording of a part > box it comes out of > volume > place in the world 
 
 - **The score.** Every instrument is recorded once, a few notes of it, in the background (`bank.ts`). A note in a cue is then one recording and one volume, however rich it sounds. `Stage` in `cue.ts` writes one bar after the other, two and a half seconds ahead, so that a level can be built
   without a hole in the music. When the plan changes, everything that hangs there after the change is taken down again. Notes that belong to a layer of danger are decided only a third of a second before they sound.
-- **A song** is played once, part by part, into recordings (`band.ts`), a few bars at a time so that no picture waits for it, and kept as long as there is room (52 MB; the last ones stay). A machine in the arcade is not recorded: four channels, written a fifth of a second ahead, because it has to react to the game.
+- **A song** is played once, part by part, into recordings (`band.ts`), a few bars at a time so that no picture waits for it, and kept as long as there is room (64 MB; what was used last stays, and that is every porch in town at once). A machine in the arcade is not recorded: four channels, written a fifth of a second ahead, because it has to react to the game.
 - **Before the first key or click** a browser gives no sound at all. The score remembers what was wanted; songs, radios and machines keep time, and with the first key they can be heard, at the place they have got to.
 - **In tests** (`?bot=1`) that is how it stays: a song has its words, its length and its end, on the clock of the game, so a scene may wait for them. Only the score knows no bars then: `A.beat()`, `A.finish()`, `A.hit()` return 0, `A.five()` 2.5.
 - **In a hidden tab** everything stands still, and goes on where it was.

@@ -26,8 +26,13 @@ const sung = (b: Band, first: string, rest: string, lines = [0, 1, 2, 3]) => {
     tune: () => L,
   });
 };
-/** how fine a recording has to be, in Hz: they stand on the other side of a street, and some of them have nothing up there at all */
-export const FINE: Record<string, number> = { hum: 11025, couple: 11025, sisters: 11025, bench: 11025, street: 11025, tuba: 11025, foghorn: 11025 };
+/** how fine a recording has to be, in Hz: they stand on the other side of a street, and these have nothing up there that anybody would miss */
+export const FINE: Record<string, number> = {
+  squeeze: 16000,
+  ...Object.fromEntries(
+    'hum couple sisters bench street tuba foghorn whistle keys piano saw glasses accordion hallelujah brass comb'.split(' ').map((k) => [k, 11025]),
+  ),
+};
 /** how far each of them is turned up, so that all are equally loud: -26 LUFS alone on a porch, three meters away. `tests/music.mjs porches` measures it */
 export const LEVEL: Record<string, number> = {
   glock: 3.47,
@@ -45,7 +50,7 @@ export const LEVEL: Record<string, number> = {
   hum: 2.74,
   harmonica: 2.88,
   bench: 4.37,
-  saw: 1.84,
+  saw: 1.52,
   buckets: 3.36,
   squeeze: 4.07,
   train: 9.77,

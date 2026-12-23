@@ -123,7 +123,7 @@ export async function press(S: Song, name: string, by?: string, solo?: string): 
   const who = by && !STYLES[by] ? (console.warn(`[music] nobody plays "${by}"`), S.style) : (by ?? S.style);
   let c: OfflineAudioContext;
   try {
-    c = make(who in NEIGHBORS ? (FINE[who] ?? STREET) : RATE);
+    c = make((by && FINE[who]) || (who in NEIGHBORS ? STREET : RATE));
   } catch {
     /* an old browser that wants full quality only */
     c = make(44100);

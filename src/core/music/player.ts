@@ -76,6 +76,8 @@ interface Slot {
   key: string;
   sec: number;
   used: number;
+  /** somebody plays from it: it is pressed, however full the shelf is */
+  held?: boolean;
   run: () => Promise<Pressing>;
   v?: Pressing;
   p: Promise<void>;
@@ -83,14 +85,23 @@ interface Slot {
 }
 const shelf = new Map<string, Slot>(),
   todo: Slot[] = [];
-/** keep at most so many samples: every porch of episode eight at once, or ten minutes of records. 52 MB */
-const KEEP = 13e6,
-  size = (q: Slot) => q.v?.b?.length ?? 0;
-let busy = false;
+/** keep at most so many samples: every porch of episode eight at once, or twelve minutes of records. 64 MB */
+const KEEP = 16e6,
+  size = (q: Slot) => q.v?.b?.length ?? 0,
+  /** what has been in use since, in samples */
+  taken = (since: number) => [...shelf.values()].reduce((a, x) => a + (x.used >= since ? size(x) : 0), 0);
+let busy = false,
+  breath = 0;
 async function work() {
   if (busy) return;
   busy = true;
   for (let q = todo.shift(); q; q = todo.shift()) {
+    /* more has been ordered than there is room for: what was asked for first stays, and this one is pressed when somebody plays it */
+    if (!q.held && taken(q.used) > KEEP) {
+      shelf.delete(q.key);
+      q.done();
+      continue;
+    }
     try {
       q.v = await q.run();
     } catch (e) {
@@ -122,7 +133,10 @@ function want(id: string, part: string, by = '', soon = false): Slot {
     todo.splice(todo.indexOf(q), 1);
     todo.unshift(q);
   }
-  q.used = performance.now();
+  /* what is asked for in one breath is equally old */
+  const t = performance.now();
+  if (t - breath > 200) breath = t;
+  q.used = breath;
   void work();
   return q;
 }
@@ -203,7 +217,7 @@ export class Recorded implements Tune {
     this.g.gain.setTargetAtTime(this.v * (S.gain ?? 1), Math.max(H.now(), this.first), (o.fade ?? 0.03) / 3);
     b.out.connect(this.g);
     /* the part that is needed first is pressed first */
-    for (let k = 0; k < f.length; k++) this.slots[(this.i + k) % f.length] = want(this.id, f[(this.i + k) % f.length], o.by, k < 1);
+    for (let k = 0; k < f.length; k++) (this.slots[(this.i + k) % f.length] = want(this.id, f[(this.i + k) % f.length], o.by, k < 1)).held = true;
   }
   come(jump: number) {
     this.first += jump;

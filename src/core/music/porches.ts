@@ -42,37 +42,35 @@ export class Refrain implements Porches {
   get n() {
     return this.l.filter((x) => x.t.on).length;
   }
-  /** four are as loud as they like. From then on the street stays about as loud as it is, however many come out, and everybody makes room */
-  private crowd() {
-    const p = this.l.reduce((a, x) => a + (x.radio ? 0 : x.v ** 2), 0);
-    return Math.min(1, Math.sqrt(1 / Math.max(p, 1e-6)));
+  /** four are as loud as they like. From then on they stay about as loud as they are, however many there are, and everybody makes room */
+  private crowd(l: { v: number }[]) {
+    return Math.min(1, Math.sqrt(1 / l.reduce((a, x) => a + x.v ** 2, 1e-6)));
   }
+  /** those who have just come out share the front among themselves, and all the others the street */
   private level(x: { v: number; k: number; fresh: number; radio?: boolean }) {
-    return x.v * x.k * this.k * (x.radio || x.fresh > this.H.now() ? 1 : this.crowd() * (this.l.some((y) => y.radio) ? 0.3 : 1));
+    const l = this.l.filter((y) => !y.radio);
+    return x.v * x.k * this.k * (x.radio ? 1 : x.fresh ? this.crowd(l.filter((y) => y.fresh)) : this.crowd(l) * (l.length < this.l.length ? 0.3 : 1));
   }
   add(who: string, p: THREE.Vector3, v = 0.5) {
     const now = this.H.now(),
       t = this.t0 + Math.ceil((now + 0.12 - this.t0) / this.spb) * this.spb,
       [by, medium, k] = plays(who),
-      x = {
-        v,
-        k,
-        fresh: t + 4,
-        t: new Recorded(this.H, this.id, {
-          p,
-          by,
-          form: this.form,
-          medium,
-          v: v * k * this.k,
-          sync: this.t0,
-          late: t - now,
-          ref: 5,
-          rev: 0.5,
-          again: true,
-        }),
-      };
+      x = { v, k, fresh: t + 4, t: null as unknown as Tune };
     this.l.push(x);
-    for (const y of this.l) if (y !== x) y.t.vol(this.level(y), 0.6);
+    x.t = new Recorded(this.H, this.id, {
+      p,
+      by,
+      form: this.form,
+      medium,
+      v: this.level(x),
+      sync: this.t0,
+      late: t - now,
+      ref: 5,
+      rev: 0.5,
+      again: true,
+    });
+    /* whoever has not begun yet does so at the right level; the others give way */
+    for (const y of this.l) if (y !== x) y.t.vol(this.level(y), y.fresh - 4 > now ? 0.01 : 0.6);
     return t - now;
   }
   record(at: THREE.Vector3[], from?: THREE.Vector3, v = 0.75) {
@@ -112,14 +110,16 @@ export class Refrain implements Porches {
     for (const x of this.l) x.t.stop(t);
   }
   tick(now: number) {
+    let less = false;
     for (const x of this.l) {
       x.t.tick(now);
       if (x.fresh && now > x.fresh) {
         /* they have been heard; now they are one of many */
         x.fresh = 0;
-        x.t.vol(this.level(x), 1.5);
+        less = true;
       }
     }
+    if (less) this.vol(this.k, 1.5);
   }
   come(jump: number) {
     this.t0 += jump;
