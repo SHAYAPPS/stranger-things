@@ -24,7 +24,7 @@ import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { F, fit, paint } from '../../kit/signs';
 import { asker, lookAt, overheard, recall, remembers, steps, type Telling } from './telling';
-import { beside, blanket, carryFlat, give, paperBag, pie, sandwich, takes, together } from './carried';
+import { beside, carryFlat, give, lap, looks, paperBag, pie, sandwich, takes, together } from './carried';
 
 export const DUNN = {
   /** Tuesday, on the shore, to Ada */
@@ -255,7 +255,7 @@ const uniform: Painter = (g, w, h, r) => {
   g.arc(w * 0.585, h * 0.27, 6.5, 0, 7);
   g.fill();
 };
-const mother: Look = {
+const mother: Look = looks({
   name: 'Mrs. Dunn',
   h: 1.66,
   age: 34,
@@ -275,7 +275,11 @@ const mother: Look = {
   shoes: { c: '#f2efe6', sole: '#e2dccb', t: 'shoe' },
   lod: 0.62,
   seed: 5011,
-};
+  /* two years of nights */
+  face: { jaw: 0.92, chin: 0.1, cheek: 0.5, bone: 0.3, ridge: 0.2, nose: 0.94, noseW: 1.08, noseL: -0.1, tip: 0.3, bridge: 0.15, bump: 0, eyeR: 1.08, tilt: 0.05, hood: 0.08, bag: 0.45, tired: 0.7, mouth: 1.04, upLip: 1.15, loLip: 1.2, ear: 0.96, earOut: 0.1, browT: 0.75, browY: 0.006, browA: 0.08, lines: 0.12, ruddy: 0.1, mole: null }, // prettier-ignore
+  rest: { bi: 0.28, bo: -0.05, up: [0.12, 0.05], lid: 0.16 },
+  manner: { hands: 0.4, head: 0.8, side: 'R', habit: ['watch', 'yawn'], stance: 'folded' },
+});
 /** four houses on a sidewalk, one of them with a light */
 const chalk = (b: Builder) => {
   b.use(CHALK(), '#ffffff');
@@ -335,7 +339,13 @@ neighbours(
     p: VOICE.posy.p,
     who: 'from next door',
     light: 1,
-    look: LOCALS.posy,
+    look: looks({
+      ...LOCALS.posy,
+      /* one front tooth is only halfway down, and she has shown it to everybody */
+      face: { jaw: 1.02, chin: -0.5, cheek: 1.3, nose: 0.64, noseW: 1, noseL: -1, tip: 1, bridge: 0, eyeR: 1.12, tilt: 0.05, hood: -0.03, mouth: 1, upLip: 1, loLip: 1.05, ear: 1.02, earOut: 0.35, browT: 0.75, browY: 0.012, browA: 0.08, ruddy: 0.5, tired: 0, gap: [1, 0.45] }, // prettier-ignore
+      rest: { bi: 0.15, bo: 0.25, up: 0.12, lid: -0.14 },
+      manner: { hands: 0.9, head: 1.4, side: 'both', habit: ['bounce', 'scuff'], stance: 'fidget' },
+    }),
     days: {
       mon: { at: 'chalk', or: [-60, -17.6], yaw: 0.4, do: 'chalk' },
       tue: { at: [5.2, -8.8], yaw: 0, do: 'watch' },
@@ -401,7 +411,7 @@ neighbours(
       const k = flag('dunn.bag');
       if (day === 'wed' && (!k || k === 'keep')) standBag(s, a, -0.45, 0.04, 0.45);
       /* straight from the night shift: her coat over her knees */
-      if (day === 'wed') beside(s.w, a, 0, 0, blanket([0], { wide: 0.31, drop: 0.36, cloth: '#6b3f45' }), 0, 0);
+      if (day === 'wed') lap(s, a, [0], { wide: 0.31, drop: 0.36, cloth: '#6b3f45' });
       if (day === 'sat' && k === 'keep') standBag(s, a, 0.34, 0.12);
       if (day === 'sat' && !flag('pie.dunn')) carryFlat(s, a, pie('bandage'));
     },
@@ -445,6 +455,8 @@ LIGHTS.dunn = {
   who: 'dunn',
   light: 'clinic',
   order: 30,
+  /* her story has two steps */
+  full: 2,
   known: () => fav('dunn') >= 1,
   line: () => (fav('dunn') >= 1 ? DUNN.light.helped : DUNN.light.plain),
 };

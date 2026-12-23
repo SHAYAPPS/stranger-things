@@ -15,7 +15,7 @@ import { plain, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import type { Line } from '../talk';
 import { asker, oneLine, remembers, said, steps, type Lines, type Telling } from './telling';
-import { beside, blanket, can, carryFlat, crate, doughnutBox, give, paddle, pie, sash, takes, wear } from './carried';
+import { beside, can, carryFlat, crate, doughnutBox, give, kerchief, lap, looks, OWN, paddle, pie, putOn, sash, takes, wear } from './carried';
 
 type Call = [who: string, text: string, name?: string];
 const NURSE = 'Night nurse',
@@ -109,7 +109,7 @@ neighbours({
   p: 0.84,
   who: 'the crossing guard',
   light: 'plow',
-  look: {
+  look: looks({
     name: 'Vera Niemi',
     h: 1.64,
     age: 61,
@@ -144,7 +144,37 @@ neighbours({
     gloves: '#8c2f3a',
     lod: 0.6,
     seed: 5061,
-  },
+    /* fifty winters out of a side window */
+    face: {
+      jaw: 1.05,
+      chin: 0.25,
+      cheek: 0.8,
+      bone: 0.15,
+      ridge: 0.45,
+      nose: 1.05,
+      noseW: 1.1,
+      noseL: 0,
+      tip: 0.5,
+      bridge: 0.25,
+      bump: 0,
+      tilt: -0.03,
+      hood: 0.12,
+      bag: 0.4,
+      tired: 0.1,
+      mouth: 1.14,
+      upLip: 0.6,
+      loLip: 0.8,
+      ear: 1.1,
+      earOut: 0.25,
+      browT: 0.95,
+      browA: -0.05,
+      lines: 0.7,
+      ruddy: 0.95,
+      mole: null,
+    },
+    rest: { bi: -0.1, bo: 0.15, up: 0.18, low: 0.2 },
+    manner: { hands: 0.8, head: 1, side: 'R', habit: ['warm', 'heels'], stance: 'hip' },
+  }),
   days: {
     mon: { at: 'school.cross', or: [79, -12], yaw: -1.57, do: 'paddle' },
     wed: { at: 'school.cross', or: [79, -12], yaw: -1.57, do: 'paddle' },
@@ -230,7 +260,7 @@ const flour: Painter = (g, w, h, r) => {
   g.fillRect(0, h * 0.35, w, h);
 };
 /** the apron goes on over a dark skirt */
-const lap: Painter = (g, w, h, r) => {
+const under: Painter = (g, w, h, r) => {
   plain('#5a3a44', 0.14)(g, w, h, r);
   g.fillStyle = 'rgba(20,8,12,.4)';
   g.fillRect(w * 0.285, 0, w * 0.43, h * 0.885);
@@ -248,7 +278,7 @@ neighbours({
   who: 'from the bakery',
   pace: 0.92,
   light: 'bakery',
-  look: {
+  look: looks({
     name: 'Lou Zanetti',
     h: 1.59,
     age: 52,
@@ -266,13 +296,46 @@ neighbours({
     jaw: 1.06,
     lips: '#b4584a',
     hair: { s: 'bun', c: '#4a3a34', c2: '#8f8580' },
+    hat: OWN,
     top: { p: apron, sp: flour, fit: 0.55, collar: 'crew', collarC: ROSE, hem: -0.06, sleeve: 0.62 },
-    skirt: { p: lap, len: 0.24, flare: 0.05 },
+    skirt: { p: under, len: 0.24, flare: 0.05 },
     pants: { p: plain('#c9a98c', 0.06), fit: 0 },
     shoes: { c: '#efe9dc', sole: '#d8d0c0', t: 'shoe' },
     lod: 0.6,
     seed: 5252,
-  },
+    /* round, warm from the oven, and up since two */
+    face: {
+      jaw: 1.03,
+      chin: 0.05,
+      cheek: 1,
+      bone: 0,
+      ridge: 0.3,
+      nose: 1.08,
+      noseW: 1.06,
+      noseL: 0.1,
+      tip: 0.15,
+      bridge: 0.6,
+      bump: 0,
+      eyeR: 1.04,
+      tilt: -0.02,
+      hood: 0.18,
+      bag: 0.7,
+      tired: 0.75,
+      mouth: 1.16,
+      upLip: 1.1,
+      loLip: 1.2,
+      ear: 1,
+      earOut: 0.1,
+      browT: 0.92,
+      browY: 0.006,
+      browL: 1.05,
+      lines: 0.4,
+      ruddy: 0.7,
+      mole: [-0.2, -0.2],
+    },
+    rest: { bi: 0.1, bo: 0.1, up: [0.25, 0.15], lid: 0.22, low: 0.2 },
+    manner: { hands: 1, head: 1.1, side: 'both', habit: ['yawn', 'pat'], stance: 'hip' },
+  }),
   days: {
     mon: { at: 'bakery.step', or: [22, -5.1], yaw: Math.PI, do: 'sit' },
     wed: { at: 'bakery.door', or: [24.2, -4.8], yaw: Math.PI, do: 'stand' },
@@ -281,13 +344,14 @@ neighbours({
     week: { at: 'donuts.keep', or: [2, -8.2], yaw: Math.PI, do: 'pour' },
   },
   dress: ({ s, a, day }) => {
+    putOn(a, kerchief('#eee7d8', ROSE), 0);
     if (day === 'mon') {
       /* she sits on whatever the bread came in; eyes shut */
       if (!s.w.marks['bakery.step']) beside(s.w, a, 0, -0.05, crate());
       a.an.seat = 0.44;
       a.expr('asleep');
       /* the apron lies over her knees */
-      beside(s.w, a, 0, 0, blanket([0], { top: 0.655, wide: 0.25, drop: 0.3, cloth: '#efe9dc' }), 0, 0);
+      lap(s, a, [0], { top: 0.655, wide: 0.25, drop: 0.3, cloth: '#efe9dc' });
     }
     if (day === 'wed') carryFlat(s, a, doughnutBox());
     if (day === 'sat' && !flag('pie.lou')) carryFlat(s, a, lattice);

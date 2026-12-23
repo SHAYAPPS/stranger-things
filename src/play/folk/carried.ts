@@ -4,7 +4,8 @@
 // looks like ours) and `carryFlat` (a pie on both hands, which is `instead` with the right job).
 import * as THREE from 'three';
 import type { Actor } from '../../actors/actor';
-import type { BoneName } from '../../actors/character';
+import type { BoneName, Look } from '../../actors/character';
+import { CAST } from '../../actors/cast';
 import { fit as grasp, GRIP } from '../../actors/props';
 import { WORK } from '../../actors/work';
 import type { World } from '../../core/world';
@@ -833,6 +834,53 @@ export const putOn = (a: Actor, hat: Draw, y = 0.2) =>
     }),
   );
 
+/**
+ * A look with a face of its own (`face`: Partial<Face> in src/actors/head.ts), a face when nothing happens (`rest`: a row of face.ts) and a manner: what the
+ * hands say, what somebody does while they wait, how they stand (anim.ts). Bodies that know nothing of these pass over them
+ */
+export const looks = (l: Look & { face?: object; rest?: object; manner?: object }): Look => l;
+/** do the heads know about faces? Then they know a close cut ('fade') and pressed hair, too */
+export const finer = () => 'face' in CAST.june;
+/** a baker's kerchief, tied at the back. It covers the hair, so it needs `hat: OWN` as well. In heads, from the middle of the skull */
+export const kerchief =
+  (c: string, edge: string): Draw =>
+  (b) => {
+    const Y0 = 0.08,
+      TOP = 0.535,
+      /** how low it comes: over the forehead, above the ears, down to the nape */
+      rim = (q: number) => lerp(lerp(0.265, 0.07, smooth(0, 1.5, q)), -0.2, smooth(1.5, 2.9, q)),
+      on = (a: number, y: number, off = 0) => {
+        const t = Math.max(0, (y - Y0) / (TOP - Y0)),
+          r = Math.sqrt(Math.max(0, 1 - t * t)) * (y < Y0 ? 1 - 0.35 * (Y0 - y) : 1) + off;
+        return [Math.sin(a) * 0.408 * r, y, Math.cos(a) * 0.452 * r - 0.015];
+      };
+    b.use(mat(null, { rough: 0.9, key: 'lap', side: THREE.DoubleSide } as any), c);
+    b.surf(48, 12, (u, v) => {
+      const a = (u * 2 - 1) * PI,
+        q = Math.abs(a),
+        y = lerp(rim(q), TOP, Math.pow(v, 0.8)),
+        /* pulled together towards the knot */
+        fold = 0.014 * Math.sin(a * 17) * smooth(1.6, 2.9, q) * (1 - v) + 0.006 * Math.sin(a * 5 + v * 9) * (1 - v);
+      return on(a, y, fold);
+    });
+    const N = 40;
+    b.col(edge).tube(
+      Array.from({ length: N + 1 }, (_, i) => {
+        const a = ((i / N) * 2 - 1) * PI;
+        return on(a, rim(Math.abs(a)), 0.006);
+      }),
+      0.011,
+      5,
+    );
+    b.col(c).sphere(0, -0.2, -0.465, 0.05, 0.042, 0.04, 8, 6);
+    for (const k of [-1, 1])
+      b.surf(3, 6, (u, v) => [
+        k * (0.02 + 0.075 * v) + (u - 0.5) * (0.05 + 0.05 * v),
+        -0.21 - 0.17 * v,
+        -0.47 - 0.05 * Math.sin(v * 2.4) + 0.012 * u,
+      ]);
+  };
+
 // ---------- cloth
 /** a uniform coat lying over somebody's knees and chest, or over the arm of a bench */
 export const coat =
@@ -931,6 +979,10 @@ export const blanket =
       return [x, y - R * (1 - Math.cos(a)) - down, edge + R * Math.sin(a) + fold - down * 0.1];
     });
   };
+/** the same on somebody who is sitting now (whoever stands has nothing on their knees). It stays where they sit */
+export const lap = (s: Dir, a: Actor, xs = [0], o?: Parameters<typeof blanket>[1]) => {
+  if (a.an.mode === 'sit') beside(s.w, a, 0, 0, blanket(xs, o), 0, 0);
+};
 /** a crate to sit on */
 export const crate =
   (c = '#a8824e', w = 0.5, h = 0.36, d = 0.36): Draw =>

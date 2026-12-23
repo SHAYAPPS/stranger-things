@@ -21,7 +21,7 @@ import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { F, fit } from '../../kit/signs';
 import { asker, remembers, steps, tally, type Telling } from './telling';
-import { beside, blanket, carryFlat, deadLantern, give, pie, postcard, putDown, takes } from './carried';
+import { carryFlat, deadLantern, give, lap, looks, pie, postcard, putDown, takes } from './carried';
 
 /** how the messages have mostly been carried */
 export const manner = (): 'none' | 'plain' | 'kind' | 'bad' => {
@@ -273,39 +273,53 @@ const buttons =
         g.fill();
       }
   };
-const sister = (name: string, coat: string, dark: string, h: number, age: number): Look => ({
-  name,
-  h,
-  age,
-  fem: 0.85,
-  build: 0.98,
-  sh: 0.92,
-  hip: 1.06,
-  belly: 0.02,
-  skin: '#ecc9b2',
-  blush: '#d08a7c',
-  eye: '#6d8aa0',
-  eyeR: 0.96,
-  brow: '#c4beb2',
-  browT: 0.8,
-  nose: 1.16,
-  jaw: 0.9,
-  lips: '#b0685c',
-  hair: { s: 'bun', c: '#d9d4ca', c2: '#c4beb2' },
-  top: { p: plain('#d9cdb8'), fit: 0.3, collar: 'roll', collarC: '#d9cdb8' },
-  jacket: { p: buttons(coat, dark), sp: plain(coat), fit: 0.8, open: 0.05, collar: 'flat', collarC: dark, hem: -0.36, edge: dark },
-  skirt: { p: plain('#4a4440'), len: 0.27, flare: 0.05 },
-  pants: { p: plain('#8a7a6c', 0.06), fit: 0 },
-  shoes: { c: '#3a2c24', t: 'boot' },
-  lod: 0.6,
-  seed: 7169,
-});
+const sister = (name: string, coat: string, dark: string, h: number, age: number, own: object): Look =>
+  looks({
+    name,
+    h,
+    age,
+    fem: 0.85,
+    build: 0.98,
+    sh: 0.92,
+    hip: 1.06,
+    belly: 0.02,
+    skin: '#ecc9b2',
+    blush: '#d08a7c',
+    eye: '#6d8aa0',
+    eyeR: 0.96,
+    brow: '#c4beb2',
+    browT: 0.8,
+    nose: 1.16,
+    jaw: 0.9,
+    lips: '#b0685c',
+    hair: { s: 'bun', c: '#d9d4ca', c2: '#c4beb2' },
+    top: { p: plain('#d9cdb8'), fit: 0.3, collar: 'roll', collarC: '#d9cdb8' },
+    jacket: { p: buttons(coat, dark), sp: plain(coat), fit: 0.8, open: 0.05, collar: 'flat', collarC: dark, hem: -0.36, edge: dark },
+    skirt: { p: plain('#4a4440'), len: 0.27, flare: 0.05 },
+    pants: { p: plain('#8a7a6c', 0.06), fit: 0 },
+    shoes: { c: '#3a2c24', t: 'boot' },
+    lod: 0.6,
+    seed: 7169,
+    ...own,
+  });
+/** one face, and what thirty-five years have done with it on two sides of a wall */
+const FACE = { jaw: 0.96, bone: 0.5, ridge: 0.3, nose: 1.02, noseW: 0.92, noseL: 0.3, tip: 0.1, bridge: 0.4, bump: 0, hood: 0.15, bag: 0.45, tired: 0.2, mouth: 0.98, upLip: 0.6, loLip: 0.75, ear: 1.1, earOut: 0.2, browT: 0.7, lines: 0.8, ruddy: 0.45 }, // prettier-ignore
+  OLDER = {
+    face: { ...FACE, chin: 0.4, cheek: 0.3, browA: -0.08, mole: null },
+    rest: { bi: -0.16, bo: 0.05, up: -0.16, press: 0.5 },
+    manner: { hands: 0.25, head: 0.6, side: 'R', habit: ['cuffs', 'watch'], stance: 'folded' },
+  },
+  YOUNGER = {
+    face: { ...FACE, chin: 0.2, cheek: 0.55, browA: 0.08, mole: [0.17, -0.24] },
+    rest: { bi: 0.16, bo: 0.02, up: 0.04, press: 0.2 },
+    manner: { hands: 0.5, head: 0.9, side: 'L', habit: ['strand', 'warm'], stance: 'front' },
+  };
 const dress = (c: Ctx, kind: 'helmi' | 'lempi') => {
   const { a, day } = c;
   /* one bench, one blanket. On Monday it has to reach a long way */
   if (kind === 'helmi' && (day === 'mon' || day === 'week')) {
     const other = day === 'mon' && c.s.w.marks['bench3.b'];
-    beside(c.s.w, a, 0, 0, blanket([0, day === 'week' ? 0.56 : other ? Math.abs(other[0] - a.pos.x) : 0.84]), 0, 0);
+    lap(c.s, a, [0, day === 'week' ? 0.56 : other ? Math.min(1.2, Math.abs(other[0] - a.pos.x)) : 0.84]);
   }
   if (day === 'sat' && !flag('pie.' + kind)) carryFlat(c.s, a, pie('leaf'));
   if (day === 'fri' && kind === 'helmi') give(a, 'L', deadLantern('#ffb45a'), { as: 'lantern' });
@@ -384,7 +398,7 @@ neighbours(
     who: 'the older sister',
     pace: 0.85,
     light: 0,
-    look: sister('Helmi Aho', '#4a6a4c', '#2f4a34', 1.58, 71),
+    look: sister('Helmi Aho', '#4a6a4c', '#2f4a34', 1.58, 71, OLDER),
     days: {
       mon: { at: 'bench3.a', or: [28.58, 0.14, -18.5], yaw: 0, do: 'sit' },
       tue: { at: [9.2, -6.4], yaw: 0, do: 'watch' },
@@ -404,7 +418,7 @@ neighbours(
     p: 1.0,
     who: 'the younger sister',
     light: 0,
-    look: sister('Lempi Aho', '#75415c', '#4e2a40', 1.55, 69),
+    look: sister('Lempi Aho', '#75415c', '#4e2a40', 1.55, 69, YOUNGER),
     days: {
       mon: { at: 'bench3.b', or: [29.42, 0.14, -18.5], yaw: 0, do: 'sit' },
       tue: { at: [12.6, -6.0], yaw: 0, do: 'watch' },

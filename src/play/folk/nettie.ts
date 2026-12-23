@@ -10,7 +10,7 @@ import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
 import { asker, goesUp, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
-import { boxedPie, carryFlat, tag, takes, wear } from './carried';
+import { boxedPie, carryFlat, looks, tag, takes, wear } from './carried';
 export const NETTIE: Lines = {
   mon: ["I don't count bottles. Tell me what you're short.", '~Near enough, my lovely.'],
   wed: ['~Right over the dial.'],
@@ -57,7 +57,7 @@ neighbours({
   who: 'from Pine Star',
   pace: 1.15,
   light: 'pinestar',
-  look: {
+  look: looks({
     name: 'Nettie Pascoe',
     h: 1.61,
     age: 55,
@@ -79,7 +79,37 @@ neighbours({
     shoes: { c: '#e4ded0', sole: '#b8b0a0', t: 'sneaker' },
     lod: 0.6,
     seed: 5514,
-  },
+    /* small, quick, interested in everything */
+    face: {
+      jaw: 0.98,
+      chin: 0.15,
+      cheek: 0.7,
+      bone: 0.1,
+      ridge: 0.25,
+      nose: 0.92,
+      noseW: 0.9,
+      noseL: -0.1,
+      tip: 0.9,
+      bridge: 0.2,
+      bump: 0,
+      eyeR: 1.1,
+      hood: 0.04,
+      bag: 0.35,
+      tired: 0.1,
+      mouth: 1.2,
+      upLip: 0.8,
+      loLip: 0.9,
+      browT: 0.7,
+      browY: 0.016,
+      browL: 1.1,
+      lines: 0.35,
+      liner: 0.3,
+      ruddy: 0.45,
+      mole: null,
+    },
+    rest: { bi: 0.2, bo: 0.35, up: 0.2, lid: -0.08 },
+    manner: { hands: 1, head: 1.3, side: 'both', habit: ['glasses', 'tap', 'pat'], stance: 'hip' },
+  }),
   days: {
     mon: { at: 'pinestar.door', or: [44.9, -18.6], yaw: 0.5, do: 'talk' },
     wed: { at: 'pinestar.door', or: [44.9, -18.6], yaw: 0, do: 'stand' },

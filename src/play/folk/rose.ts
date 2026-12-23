@@ -8,7 +8,7 @@ import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
 import { asker, goesUp, remembers, said, steps, type Lines, type Telling } from './telling';
-import { bucket, buttonhole, give, wear } from './carried';
+import { bucket, buttonhole, give, looks, wear } from './carried';
 export const ROSE: Lines = {
   mon: ['Mums last. Nobody asks them for more than that.', "~They'll last."],
   wed: ["One wreath, every October. Cash, no card. That's thirty-five.", '~By the door.'],
@@ -79,7 +79,7 @@ neighbours({
   who: 'the flower lady',
   pace: 0.85,
   light: 'roses',
-  look: {
+  look: looks({
     name: 'Rose Tervo',
     h: 1.6,
     age: 66,
@@ -101,7 +101,35 @@ neighbours({
     shoes: { c: '#3f5a44', sole: '#2a3a2c', t: 'boot' },
     lod: 0.6,
     seed: 6613,
-  },
+    /* she talks to flowers all day, and it shows around the mouth */
+    face: {
+      jaw: 0.98,
+      chin: -0.05,
+      cheek: 0.9,
+      bone: 0.1,
+      ridge: 0.25,
+      nose: 0.95,
+      noseW: 1,
+      noseL: 0,
+      tip: 0.6,
+      bridge: 0.2,
+      bump: 0,
+      hood: 0.14,
+      bag: 0.4,
+      tired: 0.1,
+      mouth: 1.08,
+      upLip: 0.8,
+      loLip: 0.95,
+      browT: 0.6,
+      browY: 0.012,
+      browA: 0.08,
+      lines: 0.6,
+      ruddy: 0.75,
+      mole: null,
+    },
+    rest: { bi: 0.25, bo: 0.05, up: 0.25, low: 0.25 },
+    manner: { hands: 0.5, head: 0.9, side: 'both', habit: ['warm', 'scarf'], stance: 'front' },
+  }),
   days: {
     mon: { at: 'roses.door', or: [-41.8, -5.3], yaw: Math.PI, do: 'stand' },
     wed: { at: 'roses.door', or: [-41.8, -5.3], yaw: Math.PI, do: 'stand' },

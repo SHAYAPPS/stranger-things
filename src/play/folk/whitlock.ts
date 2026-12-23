@@ -17,7 +17,7 @@ import type { Painter } from '../../actors/character';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
 import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
-import { beside, carryFlat, deadLantern, give, ladder, pie, tag, takes, wear, wire } from './carried';
+import { beside, carryFlat, deadLantern, finer, give, ladder, looks, pie, tag, takes, wear, wire } from './carried';
 
 /** everything the lake took has been found: she has made one lantern too many */
 const everything = () => ofKind('keep').length > 30 && ofKind('keep').every((f) => has(f.id));
@@ -169,7 +169,7 @@ neighbours(
     p: 0.98,
     who: "Dez's mom",
     light: 3,
-    look: {
+    look: looks({
       name: 'Mrs. Whitlock',
       h: 1.7,
       age: 37,
@@ -181,7 +181,8 @@ neighbours(
       nose: 1.02,
       jaw: 0.96,
       lips: '#a8443c',
-      hair: { s: 'afro', c: '#1a1310' },
+      /* pressed on Wednesday. That is what the comb by the stove is for */
+      hair: finer() ? { s: 'bobr', c: '#16100d', c2: '#241914' } : { s: 'afro', c: '#1a1310' },
       top: { p: plain('#7a2f3a'), fit: 0.3, collar: 'roll', collarC: '#7a2f3a' },
       jacket: { p: wool, sp: plain('#d9a53a', 0.14), fit: 0.75, open: 0.14, collar: 'flat', collarC: '#c08f2c', hem: -0.36 },
       skirt: { p: plain('#4a2a30'), len: 0.25, flare: 0.04 },
@@ -189,7 +190,26 @@ neighbours(
       shoes: { c: '#5a2f24', t: 'boot' },
       lod: 0.64,
       seed: 3737,
-    },
+      /* put next to each other, these two make Dez */
+      face: {
+        jaw: 0.95,
+        chin: 0.05,
+        cheek: 0.6,
+        bone: 0.35,
+        nose: 1,
+        noseW: 1.26,
+        noseL: -0.1,
+        bridge: 0,
+        eyeR: 1.04,
+        mouth: 1.14,
+        upLip: 1.45,
+        loLip: 1.4,
+        lines: 0.12,
+        mole: null,
+      },
+      rest: { bi: -0.1, bo: 0.15, up: [0.1, 0.22], low: 0.15 },
+      manner: { hands: 0.6, head: 0.9, side: 'R', habit: ['cuffs', 'tap'], stance: 'hip' },
+    }),
     days: {
       mon: { at: [46.5, -17.9], yaw: -1.9, do: 'talk' },
       wed: { at: [59.2, -17.7], yaw: 0.2, do: 'stand' },
@@ -249,7 +269,7 @@ neighbours(
     p: VOICE.marcus.p,
     who: "Dez's dad",
     light: 3,
-    look: {
+    look: looks({
       name: 'Mr. Whitlock',
       h: 1.85,
       age: 41,
@@ -262,7 +282,7 @@ neighbours(
       nose: 1.14,
       jaw: 1.06,
       lips: '#8c4a3c',
-      hair: { s: 'afro', c: '#1d1714' },
+      hair: { s: finer() ? 'fade' : 'afro', c: '#17110e' },
       stache: '#17110e',
       glasses: { c: '#2a2420' },
       top: { p: pens, fit: 0.32, collar: 'shirt', collarC: '#c8cdd2' },
@@ -272,7 +292,26 @@ neighbours(
       shoes: { c: '#2a1c14', t: 'boot' },
       lod: 0.62,
       seed: 4141,
-    },
+      face: {
+        jaw: 1.06,
+        chin: 0.25,
+        cheek: 0.35,
+        bone: 0.3,
+        nose: 1.1,
+        noseW: 1.32,
+        noseL: 0.05,
+        bridge: 0,
+        eyeR: 0.98,
+        mouth: 1.12,
+        upLip: 1.3,
+        loLip: 1.35,
+        lines: 0.2,
+        stubble: 0,
+        mole: null,
+      },
+      rest: { bi: 0.05, up: 0.04, press: 0.3 },
+      manner: { hands: 0.3, head: 0.6, side: 'L', habit: ['watch', 'glasses'], stance: 'pockets' },
+    }),
     days: {
       fri: { at: [19.4, -16.6], yaw: 0.4, do: 'tinker' },
       sat: { at: [69.4, -16.9], yaw: 0.9, do: 'stand' },

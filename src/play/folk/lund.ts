@@ -5,7 +5,7 @@ import type { Painter } from '../../actors/character';
 import type { Builder } from '../../gfx/builder';
 import { neighbours } from './who';
 import { oneLine, overheard, remembers, type Lines } from './telling';
-import { give, OWN, putOn, skipper } from './carried';
+import { give, looks, OWN, putOn, skipper } from './carried';
 export const LUND: Lines = {
   mon: ['Four rowboats. That makes me a captain.', 'Three are sitting on the mud. The lake went down. I did not.', '~Captain will do.'],
   tue: [
@@ -57,7 +57,7 @@ neighbours({
   who: 'with the rowboats',
   pace: 0.9,
   light: 'dock',
-  look: {
+  look: looks({
     name: 'Captain Lund',
     h: 1.78,
     age: 57,
@@ -81,7 +81,38 @@ neighbours({
     shoes: { c: '#3f4a34', sole: '#2a3022', t: 'boot' },
     lod: 0.6,
     seed: 5710,
-  },
+    /* weather, and a nose that has met a boom. He looks at the water even when he looks at you */
+    face: {
+      jaw: 1.1,
+      chin: 0.5,
+      cheek: 0.2,
+      bone: 0.6,
+      ridge: 1,
+      nose: 1.1,
+      noseW: 1.1,
+      noseL: 0.3,
+      tip: -0.1,
+      bridge: 0.6,
+      bump: 0.5,
+      hood: 0.22,
+      bag: 0.5,
+      tired: 0.15,
+      mouth: 1.04,
+      upLip: 0.4,
+      loLip: 0.7,
+      ear: 1.15,
+      earOut: 0.55,
+      browT: 1.35,
+      browA: 0.05,
+      lines: 0.85,
+      stubble: 0.8,
+      ruddy: 1,
+      scar: [0.13, 0.1, 0.2, 0.19],
+      mole: null,
+    },
+    rest: { bi: 0.1, bo: -0.15, up: -0.12, low: 0.32 },
+    manner: { hands: 0.3, head: 0.6, side: 'R', habit: ['cap', 'neck'], stance: 'pockets' },
+  }),
   days: {
     mon: { at: [-54, -18.6], yaw: 0.1, do: 'lean' },
     tue: { at: [-18.6, -10.6], yaw: 1.0, do: 'stand' },

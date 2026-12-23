@@ -7,7 +7,7 @@ import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
 import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
-import { give, sheets } from './carried';
+import { give, looks, sheets } from './carried';
 export const OSTRANDER: Lines = {
   mon: ['!Toby Maki, that is still running.', 'He can do it sitting down.', '~Walk.'],
   wed: ["I read his name out Tuesday. I'd said it before I thought.", 'Nobody laughed. They always laugh.', '~Out loud. In front of everybody.'],
@@ -57,7 +57,7 @@ neighbours({
   c: '#c0c8a0',
   p: 0.76,
   who: "Toby's teacher",
-  look: {
+  look: looks({
     name: 'Mr. Ostrander',
     h: 1.86,
     age: 44,
@@ -80,7 +80,38 @@ neighbours({
     shoes: { c: '#5a3a22', t: 'shoe' },
     lod: 0.6,
     seed: 4412,
-  },
+    /* twenty-two years of fourth grade */
+    face: {
+      jaw: 0.93,
+      chin: -0.2,
+      cheek: 0.2,
+      bone: 0.55,
+      ridge: 0.5,
+      nose: 1.14,
+      noseW: 0.85,
+      noseL: 0.7,
+      tip: -0.1,
+      bridge: 0.8,
+      bump: 0,
+      hood: 0.1,
+      bag: 0.5,
+      tired: 0.5,
+      mouth: 0.98,
+      upLip: 0.6,
+      loLip: 0.8,
+      ear: 1.1,
+      earOut: 0.45,
+      browT: 1,
+      browY: 0.01,
+      browA: 0.12,
+      lines: 0.35,
+      stubble: 0.15,
+      ruddy: 0.2,
+      mole: null,
+    },
+    rest: { bi: 0.3, bo: 0.1, up: [0.02, 0.12] },
+    manner: { hands: 0.7, head: 0.9, side: 'R', habit: ['glasses', 'count'], stance: 'behind' },
+  }),
   days: {
     mon: { at: [66, -6.0], do: 'stand', path: [[66, -6.0], [36.6, -6.0]], stop: 4 }, // prettier-ignore
     wed: { at: [64.2, -6.0], yaw: Math.PI, do: 'stand' },

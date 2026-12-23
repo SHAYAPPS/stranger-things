@@ -4,7 +4,7 @@ import { plain, shirt } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours } from './who';
 import { oneLine, overheard, remembers, type Lines } from './telling';
-import { can, give, instead, ribbon, sheets, wear } from './carried';
+import { can, give, instead, looks, ribbon, sheets, wear } from './carried';
 export const HALE: Lines = {
   mon: ["Six hundred pasties. You can't un-order a pasty.", 'The pasties are us. The lanterns are a donation. ...From a donor.', '~Six hundred.'],
   wed: [
@@ -47,7 +47,7 @@ neighbours({
   p: 0.7,
   who: 'since 1974',
   light: 9,
-  look: {
+  look: looks({
     name: 'Mayor Hale',
     h: 1.75,
     age: 63,
@@ -73,7 +73,38 @@ neighbours({
     shoes: { c: '#4a2e1c', t: 'shoe' },
     lod: 0.6,
     seed: 6309,
-  },
+    /* a face for posters, twelve years later */
+    face: {
+      jaw: 1.12,
+      chin: -0.1,
+      cheek: 0.9,
+      bone: 0.1,
+      ridge: 0.6,
+      nose: 1.12,
+      noseW: 1.25,
+      noseL: 0.3,
+      tip: -0.1,
+      bridge: 0.4,
+      bump: 0,
+      eyeR: 0.97,
+      hood: 0.14,
+      bag: 0.8,
+      tired: 0.25,
+      mouth: 1.12,
+      upLip: 0.6,
+      loLip: 1,
+      ear: 1.15,
+      earOut: 0.3,
+      browT: 1.3,
+      browA: 0.06,
+      lines: 0.6,
+      stubble: 0,
+      ruddy: 0.9,
+      mole: null,
+    },
+    rest: { bi: 0.25, bo: 0.2, up: 0.18, low: 0.1 },
+    manner: { hands: 1, head: 1.1, side: 'both', habit: ['cuffs', 'watch'], stance: 'behind' },
+  }),
   days: {
     mon: { at: [56, -17.2], yaw: 0, do: 'read' },
     wed: { at: [33.4, -17.2], do: 'stand', path: [[33.4, -17.2], [4.4, -17.2]], speed: 1.7, stop: 2 }, // prettier-ignore

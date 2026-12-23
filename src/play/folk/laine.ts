@@ -4,7 +4,7 @@ import { denim, plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
 import { oneLine, overheard, remembers, said, type Lines } from './telling';
-import { beside, bundle, camera, can, give, hairPencil, instead, newspaper, openPaper, sandwich, satchel, wear } from './carried';
+import { beside, bundle, camera, can, give, hairPencil, instead, looks, newspaper, openPaper, sandwich, satchel, wear } from './carried';
 export const NORA: Lines = {
   mon: ["Four pages to fill and it's Monday. Do something, would you?", '~Anything at all.'],
   wed: [
@@ -86,7 +86,7 @@ neighbours(
     who: 'from the paper',
     pace: 1.2,
     light: 7,
-    look: {
+    look: looks({
       name: 'Nora Laine',
       h: 1.67,
       age: 33,
@@ -107,7 +107,38 @@ neighbours(
       shoes: { c: '#7a3a24', t: 'boot' },
       lod: 0.62,
       seed: 3307,
-    },
+      /* sharp, awake on coffee, one brow always ahead of the other */
+      face: {
+        jaw: 0.95,
+        chin: 0.3,
+        cheek: 0.35,
+        bone: 0.35,
+        ridge: 0.35,
+        nose: 1,
+        noseW: 0.86,
+        noseL: 0.1,
+        tip: 0.6,
+        bridge: 0.55,
+        bump: 0,
+        eyeR: 1.06,
+        tilt: 0.08,
+        hood: 0.02,
+        bag: 0.3,
+        tired: 0.4,
+        mouth: 1.1,
+        upLip: 0.85,
+        loLip: 0.95,
+        browT: 0.95,
+        browA: -0.08,
+        browL: 1.08,
+        lines: 0.1,
+        freckles: 0.8,
+        ruddy: 0.25,
+        mole: null,
+      },
+      rest: { bi: -0.12, bo: [0.35, 0.05], up: [0.02, 0.2], low: 0.2 },
+      manner: { hands: 0.8, head: 1.1, side: 'R', habit: ['tap', 'strand'], stance: 'hip' },
+    }),
     days: {
       mon: { at: 'current.door', or: [18, -18.6], yaw: 0, do: 'write' },
       wed: { at: 'current.door', or: [18, -18.6], yaw: 0, do: 'read' },
@@ -142,7 +173,7 @@ neighbours(
     who: 'the paper boy',
     pace: 1.2,
     light: 7,
-    look: {
+    look: looks({
       name: 'Arlo',
       h: 1.4,
       age: 10,
@@ -161,7 +192,32 @@ neighbours(
       shoes: { c: '#b8322a', sole: '#e8e0d0' },
       lod: 0.62,
       seed: 1107,
-    },
+      /* her freckles, and ears that are waiting for the rest of him */
+      face: {
+        jaw: 1,
+        chin: -0.1,
+        cheek: 0.75,
+        nose: 0.86,
+        noseW: 0.9,
+        noseL: -0.4,
+        tip: 0.8,
+        bridge: 0.2,
+        eyeR: 1.04,
+        tilt: 0.05,
+        mouth: 1.12,
+        upLip: 0.75,
+        loLip: 0.8,
+        ear: 1.2,
+        earOut: 1,
+        browT: 0.95,
+        browA: -0.1,
+        freckles: 1,
+        ruddy: 0.5,
+        tired: 0.15,
+      },
+      rest: { bi: -0.2, bo: 0.15, up: [0.2, -0.02] },
+      manner: { hands: 0.7, head: 1.1, side: 'R', habit: ['cap', 'scuff'], stance: 'pockets' },
+    }),
     days: {
       mon: { at: 'hobby.step', or: [14, -5.0], yaw: Math.PI, do: 'sit', sits: true },
       wed: { at: [16.4, -5.0], yaw: Math.PI, do: 'stand' },

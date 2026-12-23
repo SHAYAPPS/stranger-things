@@ -17,7 +17,7 @@ import { define } from '../finds';
 import { workJacket, plain, shirt } from '../../actors/cast';
 import { F, fit } from '../../kit/signs';
 import { asker, remembers, steps, type Telling } from './telling';
-import { beside, deadLantern, give, lightOnCord, openBook, satchel, wear } from './carried';
+import { beside, deadLantern, give, lightOnCord, looks, openBook, satchel, wear } from './carried';
 
 /** what stands in the book behind the last zero */
 const WORDS = ['so Toby can find the door', 'for their mother', 'just on'];
@@ -196,7 +196,7 @@ neighbours({
   who: 'the meter man',
   pace: 0.8,
   light: 6,
-  look: {
+  look: looks({
     name: 'Mr. Brandt',
     h: 1.74,
     age: 70,
@@ -224,7 +224,39 @@ neighbours({
     shoes: { c: '#2a2320', t: 'boot' },
     lod: 0.6,
     seed: 6106,
-  },
+    /* long, and kept in order. He has counted other people's light since before most of them were born */
+    face: {
+      jaw: 0.94,
+      chin: 0.1,
+      cheek: 0.1,
+      bone: 0.55,
+      ridge: 0.8,
+      nose: 1.14,
+      noseW: 0.98,
+      noseL: 0.8,
+      tip: -0.5,
+      bridge: 0.6,
+      bump: 0,
+      eyeR: 0.95,
+      tilt: -0.05,
+      hood: 0.22,
+      bag: 0.6,
+      tired: 0.4,
+      mouth: 0.94,
+      upLip: 0.6,
+      loLip: 0.8,
+      ear: 1.2,
+      earOut: 0.45,
+      browT: 1.25,
+      browA: 0.1,
+      lines: 0.85,
+      stubble: 0,
+      ruddy: 0.3,
+      mole: null,
+    },
+    rest: { bi: 0.14, bo: -0.12, up: -0.12, lid: 0.1, press: 0.25 },
+    manner: { hands: 0.2, head: 0.6, side: 'R', habit: ['watch', 'stretch'], stance: 'behind' },
+  }),
   days: {
     mon: { at: 'meter1', or: [-20, -17.6], do: 'write', path: [[-20, -17.6], [-38, -17.6], [-49, -17.6]] }, // prettier-ignore
     wed: { at: 'meter4', or: [-49.4, -4.4], yaw: Math.PI, do: 'write' },

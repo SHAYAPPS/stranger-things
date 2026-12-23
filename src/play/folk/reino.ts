@@ -4,7 +4,7 @@ import { plain } from '../../actors/cast';
 import { fav } from '../state';
 import { neighbours, type Ctx } from './who';
 import { overheard, remembers, said, type Lines } from './telling';
-import { give, letters, satchel, wear } from './carried';
+import { give, letters, looks, satchel, wear } from './carried';
 export const REINO: Lines = {
   mon: ['Those two send each other postcards. Same house. Same box.', '~Same box.'],
   wed: ["One in every box. I'm not supposed to. I did the Navy's twice.", '~Twice.'],
@@ -30,7 +30,7 @@ neighbours({
   p: 0.67,
   who: 'the mailman',
   pace: 1.1,
-  look: {
+  look: looks({
     name: 'Reino Aho',
     h: 1.76,
     age: 59,
@@ -53,7 +53,36 @@ neighbours({
     shoes: { c: '#4a3424', t: 'boot' },
     lod: 0.6,
     seed: 5915,
-  },
+    /* the sisters' nose, and thirty winters of other people's front steps */
+    face: {
+      jaw: 0.98,
+      chin: 0.3,
+      cheek: 0.3,
+      bone: 0.5,
+      ridge: 0.7,
+      nose: 1.1,
+      noseW: 1.02,
+      noseL: 0.25,
+      tip: 0.1,
+      bridge: 0.35,
+      bump: 0,
+      hood: 0.16,
+      bag: 0.4,
+      tired: 0.05,
+      mouth: 1.14,
+      upLip: 0.5,
+      loLip: 0.75,
+      ear: 1.2,
+      earOut: 0.7,
+      browT: 1.1,
+      lines: 0.7,
+      stubble: 0.25,
+      ruddy: 1,
+      mole: null,
+    },
+    rest: { bo: 0.1, up: 0.16, low: 0.2 },
+    manner: { hands: 0.6, head: 1, side: 'L', habit: ['warm', 'heels'], stance: 'loose' },
+  }),
   days: {
     mon: { at: [18.8, -6.1], do: 'stand', path: [[18.8, -6.1], [-24, -6.1], [-46, -6.1]], stop: 3.5 }, // prettier-ignore
     wed: { at: [17.6, -6.3], do: 'stand', path: [[17.6, -6.3], [-24, -6.1]], stop: 3.5 }, // prettier-ignore

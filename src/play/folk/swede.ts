@@ -6,7 +6,7 @@ import { knit, plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
 import { asker, goesUp, remembers, said, steps, type Lines, type Telling } from './telling';
-import { beside, crate } from './carried';
+import { beside, crate, looks } from './carried';
 export const SWEDE: Lines = {
   mon: ["I'm Norwegian. It's been forty years. You get tired.", '~Norwegian.'],
   wed: ['~Under the flag.'],
@@ -46,7 +46,7 @@ neighbours({
   who: "from Veterans' Hall",
   pace: 0.85,
   light: 'vets',
-  look: {
+  look: looks({
     name: 'Swede Moen',
     h: 1.93,
     age: 64,
@@ -78,7 +78,37 @@ neighbours({
     shoes: { c: '#4a2e1c', t: 'boot' },
     lod: 0.6,
     seed: 6411,
-  },
+    /* a big one, and somebody broke his nose for him, a long time ago and in English */
+    face: {
+      jaw: 1.14,
+      chin: 0.35,
+      cheek: 0.5,
+      bone: 0.3,
+      ridge: 1.1,
+      nose: 1.2,
+      noseW: 1.25,
+      noseL: 0.2,
+      tip: 0.2,
+      bridge: 0.3,
+      bump: 0.9,
+      eyeR: 0.94,
+      hood: 0.18,
+      bag: 0.6,
+      tired: 0.1,
+      mouth: 1.1,
+      upLip: 0.5,
+      loLip: 0.8,
+      ear: 1.25,
+      earOut: 0.6,
+      browT: 1.2,
+      lines: 0.7,
+      stubble: 0,
+      ruddy: 0.85,
+      mole: null,
+    },
+    rest: { bi: 0.12, up: 0.06, low: 0.12 },
+    manner: { hands: 0.4, head: 0.8, side: 'R', habit: ['stretch', 'neck'], stance: 'back' },
+  }),
   days: {
     mon: { at: 'vets.door', or: [50.6, -5.4], yaw: Math.PI, do: 'sweep' },
     wed: { at: 'vets.door', or: [50.6, -5.4], yaw: Math.PI, do: 'stand' },

@@ -4,7 +4,7 @@ import { plain, shirt, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
 import { goesUp, oneLine, overheard, remembers, said, type Lines } from './telling';
-import { can, give, hookPole, instead, openBook } from './carried';
+import { can, give, hookPole, instead, looks, openBook } from './carried';
 export const INES: Lines = {
   mon: ['Seven people last night. One was asleep. I let him sleep.', "~I'm short an E."],
   wed: ['~Up there. Where the stars go.'],
@@ -109,7 +109,7 @@ neighbours(
     p: 1.06,
     who: 'from the theater',
     light: 8,
-    look: {
+    look: looks({
       name: 'Ines Ruiz',
       h: 1.62,
       age: 38,
@@ -126,7 +126,37 @@ neighbours(
       shoes: { c: '#1a1614', t: 'shoe' },
       lod: 0.62,
       seed: 3808,
-    },
+      /* all three have his nose */
+      face: {
+        jaw: 0.97,
+        chin: 0.2,
+        cheek: 0.45,
+        bone: 0.5,
+        ridge: 0.35,
+        nose: 1.1,
+        noseW: 1,
+        noseL: 0.3,
+        tip: -0.1,
+        bridge: 0.75,
+        bump: 0,
+        eyeR: 1.06,
+        tilt: 0.06,
+        hood: 0.06,
+        bag: 0.2,
+        tired: 0.3,
+        mouth: 1.1,
+        upLip: 1.1,
+        loLip: 1.15,
+        browT: 1,
+        browA: -0.05,
+        browL: 1.1,
+        lines: 0.15,
+        liner: 0.5,
+        mole: [0.13, -0.3],
+      },
+      rest: { bi: 0.05, bo: 0.2, up: [0.15, 0.1] },
+      manner: { hands: 0.9, head: 1, side: 'both', habit: ['cuffs', 'heels'], stance: 'behind' },
+    }),
     days: {
       mon: { at: 'marquee', or: [-7, -17.2], yaw: Math.PI, do: 'pole' },
       wed: { at: [-9.6, -17.8], yaw: 0.2, do: 'stand' },
@@ -140,7 +170,7 @@ neighbours(
       else give(a, 'R', hookPole('E'), { up: 1.4, carry: 'lantern', far: 60 });
     },
     here: (c) => {
-      if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Apá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
+      if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', 'Papá. Come and eat.'], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
     },
     talk: (c: Ctx) => {
       const l = said(INES, c);
@@ -155,7 +185,7 @@ neighbours(
     p: 1.18,
     who: 'with the popcorn',
     light: 8,
-    look: {
+    look: looks({
       name: 'Marisol',
       h: 1.6,
       age: 16,
@@ -170,7 +200,36 @@ neighbours(
       shoes: { c: '#e8e0d0', sole: '#c8407a', t: 'sneaker' },
       lod: 0.62,
       seed: 1608,
-    },
+      face: {
+        jaw: 0.96,
+        chin: 0.1,
+        cheek: 0.7,
+        bone: 0.15,
+        ridge: 0.25,
+        nose: 1.02,
+        noseW: 0.98,
+        noseL: 0.05,
+        tip: 0.1,
+        bridge: 0.6,
+        bump: 0,
+        eyeR: 1.1,
+        tilt: 0.06,
+        hood: 0,
+        bag: 0,
+        mouth: 1.06,
+        upLip: 1.15,
+        loLip: 1.25,
+        browT: 1,
+        browA: -0.03,
+        browL: 1.08,
+        liner: 0.8,
+        shadow: '#5f9a96',
+        ruddy: 0.35,
+        mole: null,
+      },
+      rest: { bi: -0.05, up: [-0.04, 0.1], lid: 0.15 },
+      manner: { hands: 0.5, head: 0.9, side: 'L', habit: ['strand', 'yawn'], stance: 'hip' },
+    }),
     days: {
       mon: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
       wed: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
@@ -192,7 +251,7 @@ neighbours(
     who: 'the projectionist',
     pace: 0.9,
     light: 'vista',
-    look: {
+    look: looks({
       name: 'Tomás Ruiz',
       h: 1.63,
       age: 70,
@@ -213,7 +272,36 @@ neighbours(
       shoes: { c: '#3a261a', t: 'shoe' },
       lod: 0.6,
       seed: 7008,
-    },
+      face: {
+        jaw: 1,
+        chin: 0.3,
+        cheek: 0.1,
+        bone: 0.7,
+        ridge: 0.8,
+        nose: 1.2,
+        noseW: 1.08,
+        noseL: 0.6,
+        tip: -0.5,
+        bridge: 0.9,
+        bump: 0.3,
+        hood: 0.22,
+        bag: 0.7,
+        tired: 0.3,
+        mouth: 1,
+        upLip: 0.7,
+        loLip: 0.9,
+        ear: 1.25,
+        earOut: 0.4,
+        browT: 1.5,
+        browA: 0.08,
+        lines: 0.95,
+        stubble: 0,
+        ruddy: 0.15,
+        mole: null,
+      },
+      rest: { bi: 0.3, bo: -0.05, up: 0.1, lid: 0.15 },
+      manner: { hands: 0.5, head: 0.7, side: 'R', habit: ['watch', 'stretch'], stance: 'behind' },
+    }),
     days: {
       fri: { at: [48.6, -13.9], yaw: 0.7, do: 'watch' },
       sat: { at: [-11.6, -17.1], yaw: 0.6, do: 'stand' },

@@ -6,7 +6,7 @@ import { plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
 import { asker, goesUp, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
-import { give, toothbrush } from './carried';
+import { give, looks, toothbrush } from './carried';
 export const AALTO: Lines = {
   mon: ['I can hear that taffy from here.', '~Both sides.'],
   wed: ['~Lower.'],
@@ -53,7 +53,7 @@ neighbours({
   p: 0.9,
   who: 'the dentist',
   light: 'dentist',
-  look: {
+  look: looks({
     name: 'Dr. Aalto',
     h: 1.71,
     age: 55,
@@ -75,7 +75,39 @@ neighbours({
     shoes: { c: '#d8d4c8', sole: '#a8a49a', t: 'shoe' },
     lod: 0.6,
     seed: 5507,
-  },
+    /* all bones, and she looks at your mouth */
+    face: {
+      jaw: 0.92,
+      chin: 0.35,
+      cheek: 0.15,
+      bone: 0.85,
+      ridge: 0.35,
+      nose: 1.02,
+      noseW: 0.82,
+      noseL: 0.35,
+      tip: 0.2,
+      bridge: 0.8,
+      bump: 0,
+      tilt: 0.07,
+      hood: 0.1,
+      bag: 0.3,
+      tired: 0.1,
+      mouth: 1.06,
+      upLip: 0.7,
+      loLip: 0.8,
+      ear: 1,
+      earOut: 0.05,
+      browT: 0.7,
+      browY: 0.008,
+      browA: -0.1,
+      browL: 1.1,
+      lines: 0.45,
+      ruddy: 0.1,
+      mole: null,
+    },
+    rest: { bi: -0.08, bo: 0.12, up: [0.02, 0.1], press: 0.3, low: 0.15 },
+    manner: { hands: 0.3, head: 0.7, side: 'R', habit: ['glasses', 'cuffs'], stance: 'front' },
+  }),
   days: {
     mon: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'lean' },
     wed: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'stand' },
