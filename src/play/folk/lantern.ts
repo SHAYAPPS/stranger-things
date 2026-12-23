@@ -84,7 +84,7 @@ const SAY: Record<string, { wren: Says; vic: Says; any: string }> = {
   },
   bea: {
     wren: { talks: [[['bea', "Who's holding *yours*?"]]], after: "You can have my mom's other one." }, // prettier-ignore
-    vic: { talks: [[['me', ABOUT], ['bea', 'Fish.'], ['me', 'How come fish?'], ['bea', "That's who lives there now."]]], after: "In the houses. That's why it's lanterns.", small: true }, // prettier-ignore
+    vic: { talks: [[['me', ABOUT], ['bea', 'Fish.'], ['me', 'How come fish?'], ['bea', "That's who lives there now."]]], after: 'Carp, mostly.', small: true }, // prettier-ignore
     any: "Who's holding *yours*?",
   },
   denny: {

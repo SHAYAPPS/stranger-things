@@ -4,6 +4,7 @@
 //   ?try=smalltalk                     every way of talking, side by side
 //   ?try=animals                       the cat, the dog, the porcupine and the gulls, close enough to touch
 //   ?try=called                        the ride home past ten porches (&again=1: everybody is called in, one after the other, while you stand there)
+//   ?try=evening                       Wednesday at dusk: everybody goes in (&at=-30,38,3.14: Shoreline Road, with somebody at the windows)
 //   ?try=lantern&hour=2                Lantern Night (&then=turn: they look at the stage and go on; &then=run: the lights go out from the west)
 //   ?try=lastnight&known=some          the porch lights (known: none, some, all)
 //   ?try=census&day=mon                for tests/town.mjs
@@ -22,7 +23,8 @@ import * as state from '../play/state';
 import { everyName } from '../play/folk/calls';
 import { lanternNight } from '../play/folk/lantern';
 import { callers, leftOn, porchLights } from '../play/folk/porch';
-import { PAIRS, person } from '../play/folk/overheard';
+import { hearing, PAIRS, person } from '../play/folk/overheard';
+import { atWindows, goIn } from '../play/folk/evening';
 import { admiral, herring, porcupine } from '../play/folk/pets';
 const q = new URLSearchParams(location.search);
 const town = LEVELS.town as (v?: string, day?: string) => ReturnType<typeof LEVELS.town>;
@@ -662,6 +664,21 @@ async function lastnight(s: Dir) {
   });
   if (!s.fast) await s.until(() => false);
 }
+/** Wednesday, when it gets dark: everybody goes in, and the lamps come on over nobody. Then Shoreline Road, with somebody at the windows */
+async function evening(s: Dir) {
+  standIns();
+  await s.level(() => town(q.get('v') || 'dusk', 'wed'));
+  standInMarks(s);
+  const at = (q.get('at') || '-16,-12,-1.57').split(',').map(Number);
+  s.play(s.actor('june', [at[0], at[1]], at[2]));
+  const f = populate(s, 'wed');
+  atWindows(s);
+  await s.fadeIn(0.3);
+  await f.ready();
+  await s.wait(3);
+  await goIn(s, f).done;
+  if (!s.fast) await s.until(() => false);
+}
 /** the cat and the dog where one can walk round them */
 async function animals(s: Dir) {
   await s.level(() => town('day', 'mon'));
@@ -716,4 +733,4 @@ async function census(s: Dir) {
   T.step = 2;
   await s.until(() => T.over);
 }
-export const tries = { folk: street, smalltalk, animals, called, lantern, lastnight, census };
+export const tries = { folk: street, smalltalk, animals, called, evening, lantern, lastnight, census };
