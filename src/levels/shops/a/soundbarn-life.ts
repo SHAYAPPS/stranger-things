@@ -64,7 +64,7 @@ const LOCAL = (when: Day3): Card[] => [
     under: 'Taped during a matinee. You can hear the popcorn.',
   },
   { art: tape('#a8b8c8', '#1c2430', 'Capt. Lund', 'Every Boat I Ever Owned', 'side A of 6'), under: 'He gets sad around the fourth one.' },
-  { art: tape('#f0e8d8', '#3a2c4a', 'First Lutheran Choir', 'Still Needs an Alto', ''), under: 'You can hear exactly where.' },
+  { art: tape('#f0e8d8', '#3a2c4a', 'First Lutheran Choir', 'Still Needs a Bass', ''), under: 'You can hear exactly where.' },
   {
     art: tape('#e8e4dc', '#8a8478', '', '', ''),
     under: when === 'sat' ? 'No name. It has moved to the front since Monday.' : 'No name. No price either.',
@@ -307,7 +307,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
               s,
               'corinne',
               n === 1
-                ? 'It was eleven-fifty. Then you asked.'
+                ? 'It was twelve-fifty. Then you asked.'
                 : n === 2
                   ? 'You’re doing this to yourself.'
                   : n === 3
@@ -315,7 +315,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
                     : 'I could do this all day. I have a pen.',
             )
           : remark(s, {
-              june: [['me', n === 1 ? 'It said eleven-fifty when we came in.' : 'I have to stop looking at it.']],
+              june: [['me', n === 1 ? 'It said twelve-fifty when we came in.' : 'I have to stop looking at it.']],
               toby: [['toby', n === 1 ? 'It heard you.' : 'It’s doing it on purpose.']],
               dez: [['dez', n === 1 ? 'That’s inflation. In front of my eyes.' : 'At this rate the moon is cheaper by Christmas.']],
             }),

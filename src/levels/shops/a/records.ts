@@ -254,7 +254,7 @@ export const RECORDS: Rec[] = [
     '$4',
     'Played it at my cousin’s wedding. They’re still married.',
   ),
-  R('The Quiet Plumbers', 'Under the Sink', 1981, 'tube', ['#e8e0cc', '#2f6a5a', '#c8482c'], '$3', 'Eleven songs. One of them is on purpose.'),
+  R('The Quiet Plumbers', 'Under the Sink', 1981, 'tube', ['#e8e0cc', '#2f6a5a', '#c8482c'], '$3', 'Nine songs. One of them is on purpose.'),
   R('Hank Ollila', 'My Truck, My Wife, My Truck', 1968, 'road', ['#e8b050', '#f8ecc8', '#5a4030'], '$2', 'In that order.'),
   R('Fog Delay', 'All Flights', 1984, 'grid', ['#2a3440', '#8ab8c8', '#d8e4e8'], '$6', 'Good for snow. Bad for driving in it.'),
   R(

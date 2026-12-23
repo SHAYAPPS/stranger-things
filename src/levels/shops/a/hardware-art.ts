@@ -158,7 +158,7 @@ export const cal =
     g.fillStyle = '#26408a';
     fit(g, 'Same days as this year.', w / 2, H + (h - H) * 0.32, w * 0.86, h * 0.042, F.mk);
     fit(g, 'I checked. Leave it. A.', w / 2, H + (h - H) * 0.74, w * 0.86, h * 0.042, F.mk);
-    /* eleven years of paint shaker */
+    /* twenty years of paint shaker */
     g.fillStyle = 'rgba(150,104,40,.2)';
     g.fillRect(0, 0, w, h);
     grime(g, w, h, 1.1, 75);

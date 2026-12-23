@@ -441,7 +441,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       await remark(s, {
         june: [['me', 'Nope. Shut. Nobody saw that.']],
         toby: [['toby', 'There’s a button in with the quarters.']],
-        dez: [['dez', 'Eleven dollars and a Canadian dime.']],
+        dez: [['dez', 'Nine dollars and a Canadian dime.']],
       });
     },
     'heron.till',

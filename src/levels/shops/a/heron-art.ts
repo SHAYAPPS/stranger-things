@@ -53,7 +53,7 @@ export const pieBoard =
     g.lineTo(w * 0.4, h * 0.69);
     g.stroke();
   };
-/** the paper by the till, read by eleven people before lunch */
+/** the paper by the till, read by a dozen people before lunch */
 export const paperFront =
   (d: Day): Pt =>
   (g, w, h) => {
@@ -317,7 +317,7 @@ const cork: Pt = (g, w, h) => {
   N(14, 16, 150, 92, ['#Free kittens', 'One bites. We will', 'tell you which.'], '#f2e6c4', -0.04);
   N(182, 12, 158, 84, ['4 SNOW TIRES', '3 are good', 'see Lou'], '#d8e4e0', 0.03);
   N(356, 20, 142, 116, ['LOST:', 'left mitten, red', 'FOUND:', 'right mitten, red', '-Talk to each other. F.'], '#f4ecd8', -0.02);
-  N(20, 126, 138, 104, ['CHOIR', 'needs an alto.', '#Any alto.'], '#f0d8a0', 0.035);
+  N(20, 126, 138, 104, ['CHOIR', 'needs a bass.', '#Any bass.'], '#f0d8a0', 0.035);
   N(172, 112, 170, 128, ['DEER CAMP', 'needs a cook', 'No snorers', 'No advice', 'No Larry'], '#efe6d0', -0.03, F.cp);
   N(360, 152, 136, 86, ['Typing 50¢ a page', '60¢ if I have', 'to read it'], '#e8dcc8', 0.045, F.cp);
   N(16, 246, 160, 86, ['SAUNA FOR RENT', 'Saturdays', '-house attached'], '#f2e2b8', -0.02);

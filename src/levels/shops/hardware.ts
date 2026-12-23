@@ -345,7 +345,7 @@ const pumpkin = (b: Builder, k = 1, n = 18, m = 6) => {
 };
 
 const again = (t: THREE.Texture) => ((t.wrapS = t.wrapT = THREE.RepeatWrapping), t);
-/** a ceiling of pressed tin, painted over eleven times */
+/** a ceiling of pressed tin, painted over nine times */
 const tin = () => {
   const m = mat(null, {
     key: 'tinceil',

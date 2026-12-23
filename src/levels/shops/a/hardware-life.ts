@@ -89,7 +89,7 @@ const SAY: Record<string, Record<string, Said[]>> = {
   pencils: {
     june: [['me', 'I still have one. Third grade.']],
     toby: [['toby', 'I brought mine back. It was short.']],
-    dez: [['dez', 'I owe him eleven dollars in pencils.']],
+    dez: [['dez', 'I owe him nine dollars in pencils.']],
   },
   hands: {
     june: [['me', 'Thirty-four hands and no face.']],

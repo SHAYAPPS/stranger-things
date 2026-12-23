@@ -570,7 +570,7 @@ export const goldLeaf = (g: G2, w: number, h: number) => {
   g.shadowOffsetX = g.shadowOffsetY = 2;
   g.fillStyle = '#e4bc5c';
   fit(g, 'Est. 1921 in Old Marrow.', w / 2, h * 0.24, w * 0.9, h * 0.27, F.cap);
-  fit(g, 'Moved 1951. Lost eleven minutes.', w / 2, h * 0.66, w * 0.96, h * 0.22, F.cap);
+  fit(g, 'Moved 1951. Lost twelve minutes.', w / 2, h * 0.66, w * 0.96, h * 0.22, F.cap);
 };
 
 // ---------- the drawer
@@ -754,7 +754,7 @@ export const DRAWER = (t: [number, number]): Card[] => [
   { art: WATCH(1, ['Pvt. Rautio, Nov. ’42', 'Overhaul.', 'Wrote to ask, was it done.', 'It was done.'], { h: 7, m: 21 }) },
   { art: WATCH(2, ['No name. On the counter, Aug. ’66', 'Runs.'], { h: 2, m: 48 }) },
   { art: WATCH(3, ['Mr. Oja’s. Strap. Paid.', 'She comes Tuesdays to wind it.', 'It can stay here.'], { h: t[0], m: t[1] }) },
-  { art: WATCH(4, ['Boy, about ten, July ’71', 'Dropped in lake. Cried.', 'Dried it out. No charge.', 'Come and get it.'], { h: 11, m: 33 }) },
+  { art: WATCH(4, ['Boy, about ten, July ’71', 'Dropped in lake. Cried.', 'Dried it out. No charge.', 'Come and get it.'], { h: 10, m: 33 }) },
   { art: WATCH(5, ['Dr. Aalto, the dentist', 'Complaint: ticks.', 'It’s a watch.'], { h: 9, m: 14 }) },
   { art: WATCH(6, ['From Luc. Quartz.', 'Never been wrong.', 'Nothing in it to fix.'], { h: t[0], m: t[1], ink: '#28406a' }) },
 ];
@@ -766,7 +766,7 @@ export const BEEPS = 6;
 export const SCRATCHED: [string, number, number, number, number][] = [
   ['J. P. 1923', -0.42, -0.5, 0.075, -0.3],
   ['A. P. 3-38', 0.2, -0.62, 0.075, 0.16],
-  ['A. P. 11-51  wet', -0.38, -0.18, 0.07, -0.08],
+  ['A. P. Nov 51  wet', -0.38, -0.18, 0.07, -0.08],
   ['A. P. 6-60', 0.4, -0.24, 0.07, 0.2],
   ['A. P. & L. 8-69', -0.1, 0.12, 0.09, -0.05],
   ['L. P. 4-74', 0.36, 0.34, 0.08, 0.12],
@@ -909,7 +909,7 @@ export function movement(): (g: G2, t: number) => void {
     g.translate(X - 72, Y - 116);
     g.rotate(-0.42);
     fit(g, 'Nordlund', 0, 0, 120, 25, F.cap);
-    fit(g, 'OLD MARROW  No. 311', 2, 21, 118, 11, F.ov, 700);
+    fit(g, 'OLD MARROW  No. 309', 2, 21, 118, 11, F.ov, 700);
     g.restore();
     for (const [x, y, k, a] of [
       [-146, -58, 8, 0.6],
@@ -1052,13 +1052,15 @@ export function movement(): (g: G2, t: number) => void {
     screw(g, X - 160, Y + 54, 7, 0.5);
   };
 }
-/** a time as he says it into the telephone: "four-oh-six", "twelve o'clock" */
+/** a time as he says it into the telephone: "four-oh-six", "twelve o'clock", "eighteen to twelve" (the last hour before twelve is counted down) */
 export function spoken(h: number, m: number) {
-  const N = 'twelve one two three four five six seven eight nine ten eleven'.split(' '),
-    T = 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),
+  const N = 'twelve one two three four five six seven eight nine ten'.split(' '),
+    T = 'ten - twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),
     Z = ' one two three four five six seven eight nine'.split(' '),
     t = ['', '', 'twenty', 'thirty', 'forty', 'fifty'],
-    q = !m ? ' o’clock' : m < 10 ? `-oh-${Z[m]}` : m < 20 ? `-${T[m - 10]}` : ` ${t[Math.floor(m / 10)]}${m % 10 ? '-' + Z[m % 10] : ''}`;
-  return N[((h % 12) + 12) % 12] + q;
+    n = (k: number) => (k < 10 ? Z[k] : k < 20 ? T[k - 10] : t[Math.floor(k / 10)] + (k % 10 ? '-' + Z[k % 10] : '')),
+    H = ((h % 12) + 12) % 12;
+  if (H === N.length) return !m ? 'an hour to twelve' : m === 49 ? 'nearly ten to twelve' : `${n(60 - m)} to twelve`;
+  return !m ? N[H] + ' o’clock' : m === N.length ? `nearly twelve past ${N[H]}` : N[H] + (m < 10 ? '-oh-' : m < 20 ? '-' : ' ') + n(m);
 }
 export const papers = (d: Day3) => (d === 'sat' ? SUNDAY : LEDGER);

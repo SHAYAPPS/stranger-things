@@ -292,7 +292,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
             ],
         toby: [['toby', 'He dried it out for free. And nobody *came*.']],
         dez: [['dez', 'Forty-four years, and it still says “wrote to ask.”']],
-        wren: [['wren', 'I know Rautio. He owes my father a hat.']],
+        wren: [['wren', 'I know Rautio. He owes Da a hat.']],
       });
     },
     { again: true, r: 0.85, id: 'peltier.drawer' },
@@ -528,7 +528,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
               ]
             : [['dez', 'I had a staring contest with that owl. Fourth grade. I don’t want to talk about it.']],
           toby: [['toby', 'You blinked. ...No. That was me.']],
-          dez: [['dez', 'Fourth grade. Eleven minutes. I don’t want to talk about it.']],
+          dez: [['dez', 'Fourth grade. Nine minutes. I don’t want to talk about it.']],
         });
       }),
     { again: true, r: 0.95, id: 'peltier.owl' },

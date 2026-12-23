@@ -967,7 +967,7 @@ export function peltier(w: World, l: Lot, v: When) {
           [
             0.26,
             () => {
-              /* a slice of cedar under eleven coats of varnish */
+              /* a slice of cedar under a dozen coats of varnish */
               b.use(M.wood(), '#c07a3a');
               const p: number[][] = [];
               for (let i = 0; i < 18; i++) {

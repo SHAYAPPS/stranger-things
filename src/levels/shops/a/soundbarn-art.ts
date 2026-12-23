@@ -209,11 +209,11 @@ const spines: Pt = (g, w, h) => {
 export const guitarTag =
   (n: number): Pt =>
   (g, w, h) => {
-    const list = [1150, 1175, 1225, 1300, 1400, 1525, 1675, 1850];
+    const list = [1250, 1275, 1325, 1400, 1500, 1625, 1775, 1950];
     g.fillStyle = '#f4ecd4';
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#2a1c14';
-    fit(g, 'Larkin “Nocturne”', w / 2, h * 0.16, w * 0.86, h * 0.17, F.mk);
+    fit(g, 'Vesterby “Blue Hour”', w / 2, h * 0.16, w * 0.86, h * 0.17, F.mk);
     /* the old prices, each with a line through it */
     const k = Math.min(n, list.length - 1);
     for (let i = Math.max(0, k - 3); i < k; i++) {
