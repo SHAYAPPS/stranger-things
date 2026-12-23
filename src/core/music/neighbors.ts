@@ -33,7 +33,7 @@ export const LEVEL: Record<string, number> = {
   glock: 3.47,
   cups: 3.24,
   snare: 4.59,
-  kantele: 12.6,
+  kantele: 2.4,
   couple: 2.79,
   beeps: 8.13,
   sisters: 2.57,
@@ -74,13 +74,15 @@ export const NEIGHBORS: Record<string, Style> = {
   },
   /** Mr. Koski has a kantele, strings on a box, that came over the sea in a suitcase. Nobody stops the strings */
   *kantele(b) {
-    const k = b.pluck(b.bus('kantele', 1, 0.45), 0.5, 0.85);
+    const k = b.kantele(b.bus('kantele', 1, 0.45), 0.5),
+      lead = tune(b, 12);
+    yield* b.strung([...lead.map((n) => n.m), ...[...b.each()].flatMap(([ch]) => [low(ch.b, 45), ...voice(ch, 69, 4)])]);
     for (const [ch, t, n] of b.each()) {
       k(b.T(t), low(ch.b, 45), (n + 0.1) * b.spb, 0.6);
       if (n > 2) voice(ch, 69, 4).forEach((m, i) => k(b.T(t + 1) + i * 0.09, m, 1.9 * b.spb - i * 0.09, 0.3));
       yield;
     }
-    for (const n of tune(b, 12)) k(n.t + b.hum(0.012), n.m, n.on, n.k);
+    for (const n of lead) k(n.t + b.hum(0.012), n.m, n.on, n.k);
     yield;
   },
   /** Fern: coffee cups filled to different heights, and a spoon */

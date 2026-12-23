@@ -118,6 +118,25 @@ export class Desk {
       }
     };
   }
+  /** steel strings on a box, and nobody stops them in a hurry */
+  kantele(to: AudioNode, v: number, keep = true): Play {
+    return (t, m, d, k = 1) => {
+      const p = this.kit.steel(m, keep),
+        g = this.gain(1, to),
+        s = this.sample(p.d, t, v * k, g, hz(m) / p.f);
+      g.gain.setTargetAtTime(0, Math.max(0, t) + d, 0.12);
+      s.stop(Math.max(0, t) + d + 0.8);
+      this.drum('thud', t, v * k * 0.05, to, 2.2);
+      this.drum('tick', t, v * k * 0.04, to, 0.5);
+    };
+  }
+  /** put the strings on beforehand, one by one: the first bar would take too long otherwise */
+  *strung(notes: number[]) {
+    for (const k of new Set(notes.map((m) => Math.round(m / 3)))) {
+      this.kit.steel(k * 3);
+      yield;
+    }
+  }
   bass(to: AudioNode, v: number, tone = 1): Play {
     const w = this.wave('bass' + tone, (k) => [0, 1, 0.62 * tone, 0.34 * tone, 0.2 * tone, 0.1 * tone, 0.05 * tone][k] ?? 0, 8);
     return (t, m, d, k = 1) => {

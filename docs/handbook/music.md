@@ -215,7 +215,7 @@ Each press that answers a line is one `add`. The newest one stands out for four 
 | Who | What |
 | --- | --- |
 | `posy` (`nettie`) | toy bars of steel |
-| `koski` | his mother's kantele: strings on a box, and nobody stops them |
+| `koski` | his mother's kantele. It is the sound the theme has had since the title |
 | `fern` | coffee cups filled to different heights, and a spoon |
 | `gil` | the drum from the Fourth of July |
 | `dunn` | hums, over the telephone, from the ward |
