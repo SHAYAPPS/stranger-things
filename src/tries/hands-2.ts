@@ -1,0 +1,129 @@
+// The hands-on games of the drive-in, the picture house, the museum and Dez's table: ?try=aerial, ?try=speakerpost, ...
+import type { Dir } from '../story/director';
+import { World } from '../core/world';
+import { C, noise2, smooth } from '../core/util';
+import { mat } from '../gfx/materials';
+import { lake } from '../gfx/sky';
+import { Flora } from '../kit/flora';
+import * as X from '../kit/ext';
+import { emptyRoom } from '../levels/empty';
+import { ui } from '../ui/ui';
+import { Aerial } from '../play/mini/aerial';
+import { ArcLamp } from '../play/mini/arclamp';
+import { whisperers, type Post } from '../play/mini/speaker';
+/** a room, somebody in it, and a note with what the game gave back */
+async function bare(s: Dir, who: string) {
+  await s.level(() => emptyRoom('museum', 'day'));
+  s.play(s.actor(who, 'start'));
+  await s.fadeIn(0.3);
+}
+/** run a game, and let the scripts that take pictures get at it */
+const run = <T>(s: Dir, m: { run(): Promise<T>; auto(): void; stop(): void }) => (((window as any).__mini = m), s.mini(m));
+async function told(s: Dir, r: unknown) {
+  ui.note('Done', JSON.stringify(r));
+  await s.wait(2.5);
+  ui.noteOff();
+}
+async function aerial(s: Dir) {
+  await bare(s, 'dez');
+  const rules: Record<number, string> = {
+    10: 'One. It counts us.',
+    20: 'Two. Warm lights lie.',
+    30: 'Three. It hates bells.',
+    40: "Four. Don't sit down.",
+  };
+  const r = await run(s, new Aerial({ onTurn: (n) => rules[n] && s.bark('wren', rules[n]) }));
+  await told(s, r);
+}
+/** a sloping field by the lake at night, humped for cars, with nothing in it */
+function field() {
+  const w = new World(30);
+  w.name = 'field';
+  w.env = {
+    sky: {
+      top: '#081226',
+      mid: '#16283c',
+      low: '#2c4452',
+      stars: 0.8,
+      cloud: 0.4,
+      cloudCol: '#101a28',
+      cloudLit: '#2c4054',
+      moon: [-0.35, 0.3, 0.88],
+      moonI: 1,
+    },
+    fog: { c: '#1a2c3a', sun: '#3a5466', d: 0.012, k: 0.05, y: 0, max: 0.94 },
+    sun: { c: '#9cc0ea', i: 1.7, dir: [-0.35, 0.45, 0.84] },
+    hemi: { s: '#4a6a94', g: '#26302c', i: 1.25 },
+    env: 0.8,
+    wind: 0.8,
+    rim: '#2c4668',
+    amb: 'shorenight',
+    post: { exposure: 1.25, bloom: 0.62, shadow: '#6c7c90', high: '#8a8274', vig: 0.55 },
+  };
+  w.phys.height = (x, z) =>
+    2.1 -
+    0.055 * z +
+    0.16 * Math.sin((z / 5.4) * Math.PI * 2 + 1) * smooth(24, 18, Math.abs(z - 8)) -
+    1.4 * smooth(23, 32, z) +
+    0.12 * noise2(x * 0.2, z * 0.2);
+  w.phys.bounds = [-17, -17, 17, 20.5];
+  w.surf = () => 'leaves';
+  const c = C('#fff');
+  X.terrain(
+    w,
+    [-60, -40, 60, 44],
+    2,
+    (x, z) => (noise2(x * 0.09 + 3, z * 0.09) > 0.62 ? mat('dirt') : mat('grass')),
+    (x, z) => c.setRGB(0.95, 0.86, 0.66).multiplyScalar(0.8 + 0.4 * noise2(x * 0.3, z * 0.3)),
+  );
+  const f = new Flora(w);
+  f.grass([-20, -20, 20, 24], 3600, () => false, ['#8c7c4c', '#a08a54', '#7a6c44'], 0.4);
+  f.grass([-20, 18, 20, 25], 500, () => false, ['#a8986a', '#8c8258'], 0.8, 'weed');
+  for (let i = 0; i < 16; i++) f.pine((i % 2 ? 1 : -1) * (21 + ((i * 7) % 13)), -18 + i * 2.6, { h: 9 + ((i * 5) % 6), seed: i });
+  f.done();
+  X.picket(w, [
+    [-18, 21.6],
+    [18, 21.6],
+  ]);
+  const lk = lake(400, 300, { deep: '#050c14', sky: '#101e2e', low: '#1e2e3a', glit: '#a8c8f0', chop: 0.8 }) as any;
+  lk.position.set(0, -0.6, 180);
+  w.scene.add(lk);
+  w.mark('start', -3, -13.5, 0);
+  w.b.build(w.scene);
+  return w;
+}
+/** six rows of posts, letters from the back to the front, and the last one alone at the fence */
+export const FIELD: Post[] = [];
+for (let r = 0; r < 6; r++)
+  for (let i = 0; i < 7; i++) {
+    const x = -13.5 + i * 4.5 + (r % 2) * 0.6;
+    if (!(r === 2 && i === 5) && !(r === 4 && i === 0)) FIELD.push({ p: [x, -8.5 + r * 5.2], yaw: Math.PI, row: 'FEDCBA'[r], n: i + 1 });
+  }
+FIELD.push({ p: [3.4, 20.2], yaw: Math.PI, row: 'A', n: 9 });
+async function speakerpost(s: Dir) {
+  await s.level(() => field());
+  s.play(s.actor('ray', 'start'));
+  s.torch();
+  await s.fadeIn(0.3);
+  const q = whisperers(s, FIELD, [4, 17, 28, FIELD.length - 1], {
+    build: true,
+    goal: 'Find the one that sings',
+    onFind: async (k) => {
+      const t = ['Toby?', "That's him. ...That's *him*.", 'Keep singing, bud. I can hear you.', ''][k];
+      if (t) await s.say('ray', t, { whisper: k < 2 });
+    },
+  });
+  (window as any).__mini = q;
+  await told(s, await q.done);
+}
+async function arclamp(s: Dir) {
+  await bare(s, 'june');
+  const r = await run(s, new ArcLamp({ onMoth: (n) => n === 1 && s.bark('june', "Oh. You're real.") }));
+  await told(s, r);
+}
+/** the end of it: the tall one looks up the beam */
+async function arcout(s: Dir) {
+  await bare(s, 'june');
+  await told(s, await run(s, new ArcLamp({ mode: 'out', usher: true })));
+}
+export const tries = { aerial, speakerpost, arclamp, arcout };
