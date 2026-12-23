@@ -1,6 +1,13 @@
 # The shoebox, the album, the camera
 
-Where what you found is kept, looked at and shown to somebody. Try it: `?try=shoebox&n=12` (0, 3, 12, 100 things), `?try=camera`, `?try=print`.
+Where what you found is kept, looked at and shown to somebody.
+
+| Try it                                    | What you get                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `?try=shoebox&n=12`                       | The box with so many things in it: 0, 3, 12, 100. What the game has comes first, the rest is made up, and only here. `&at=<find>` is taken out first; `&pics=4 &who=6` pictures and people; `&fresh=1` nothing looked at yet; `&town=1` real pictures of the town (slow) |
+| `__box(100, { pics: 24 })` in the console | Another number of things, in the same page                                                                                                                                                                                                                               |
+| `?try=camera`                             | The viewfinder, downstairs in Wren's house, with Ray. `&level=town:dusk &at=x,z,yaw &who=june,toby` for somewhere else                                                                                                                                                   |
+| `?try=print`                              | A print that develops in your hand                                                                                                                                                                                                                                       |
 
 | File                       | What it is                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -60,7 +67,10 @@ await own(canvas, 'Photo booth'); // one of the player's own, from any canvas
 await expose(1152, 864, { cam }); // the world as it stands, any size, any eye. Call it right after a picture was drawn
 ```
 
-Several tapes, one shelf: `openAlbum(1)` shows the pictures of the second tape and puts new ones there, `emptyAlbum(1)` throws them out. The first tape is 0. Do not keep a copy of `album` anywhere else: every picture lies in the storage by itself (`porchlight.album.<id>`), and the list only names them.
+Several tapes, one shelf: `openAlbum(1)` shows the pictures of the second tape and puts new ones there, `emptyAlbum(1)` throws them out. The first
+tape is 0. Do not keep a copy of `album` anywhere else: every picture lies in the storage by itself (`porchlight.album.<id>`, on the other tapes
+`porchlight.album.<tape>@<id>`), and the list `porchlight.album` only names them. A sandbox calls `playAlbum([...])`: then nothing is read, written
+or thrown away, and the box shows exactly those pictures.
 
 It never fills the storage: 160 000 letters always stay free for the saved game, and when somebody else needs the room (`store.room`) pictures go.
 A picture that cannot be stored is `loose`: it is there until the game is closed, and says so.
