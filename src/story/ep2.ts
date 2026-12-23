@@ -143,7 +143,7 @@ export const EP2: Episode = {
           await s.say('ada', "Then we've got till noon to find him somewhere *dry*.", { to: gil });
         });
         s.play(ada);
-        s.pov('ada', "Forty-six. Chief of police. Grew up in a town that isn't there.");
+        s.pov('ada', "Forty-seven. Chief of police. Grew up in a town that isn't there.");
         s.bg(s.walk(gil, 'ramp', 1.4));
         A.music('invest', 3);
         await s.all(

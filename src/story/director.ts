@@ -1012,9 +1012,9 @@ export class Dir {
     return true;
   }
   // ---- play
-  /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
   /** the goal that has been reached already, while its words are still on the screen */
   private reached = '';
+  /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
   goal(t: string, list?: { t: string; done?: boolean; n?: number; of?: number }[]) {
     this.goalText = t;
     this.reached = '';

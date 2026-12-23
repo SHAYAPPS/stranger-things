@@ -192,7 +192,7 @@ export const EP8: Episode = {
           await s.note("Sunday, one o'clock", 'The second time', 2);
         });
         s.play(ada);
-        s.pov('ada', 'Forty-six. Thirty-five years late.');
+        s.pov('ada', 'Forty-seven. Thirty-five years late.');
         tag(june, ada, 1.5, 0.7);
         tag(vale, ada, 2.7, -0.7);
         A.music('wonder', 5);

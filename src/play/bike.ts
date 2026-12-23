@@ -132,7 +132,6 @@ export function looksUp(s: Dir, p: THREE.Vector3, r: number, wave = true) {
 /** every scene does this for whatever bike the player sits on (see `Dir`) */
 export function wheels(s: Dir) {
   let b: Bike | null = null,
-    card: Loop | null = null,
     marks: Marks | null = null,
     mw: World | null = null,
     cd = 0,
@@ -141,8 +140,6 @@ export function wheels(s: Dir) {
     lit = false;
   const P = E.player,
     off = () => {
-      card?.stop(0.2);
-      card = null;
       b = null;
       if (lit) ui.hasBell = lit = false;
       P.onWheels = null;
@@ -183,10 +180,6 @@ export function wheels(s: Dir) {
     cd -= dt;
     squeal -= dt;
     const v = Math.abs(b.v);
-    /* a playing card in the spokes, and it goes as fast as you do */
-    card ??= A.loop('spokes', { v: 0 });
-    card.rate(0.35 + v / 6);
-    card.vol(P.air || P.skid ? 0 : 0.16 * clamp(v / 4), 0.08);
     if (E.input.my < -0.3 && b.v > 1.6 && !P.skid && squeal <= 0 && !E.cine) {
       squeal = 1.2;
       A.sfx('brake', { p: b.g.position, v: 0.12 + 0.03 * v });
@@ -201,6 +194,32 @@ export function wheels(s: Dir) {
       ring(s, b);
     }
   });
+}
+/** a card in the spokes, held by a clothespin. From now on this bike goes trrrr, as fast as its wheels turn and from wherever it is, whoever rides it */
+export function card(s: Dir, b: Bike) {
+  const p = b.g.position,
+    was = p.clone();
+  let v = 0,
+    l: Loop | null = null;
+  const quiet = s.hook((dt) => {
+      const d = Math.hypot(p.x - was.x, p.z - was.z) / Math.max(dt, 1e-3),
+        turns = b !== E.player.bike || (!E.player.air && !E.player.skid);
+      was.copy(p);
+      /* somebody has put it somewhere else: that is not riding */
+      v = damp(v, d > 16 || !turns ? 0 : d, 9, dt);
+      if (v > 0.2) l ??= A.loop('spokes', { v: 0, p });
+      l?.at(p);
+      l?.rate(0.35 + v / 6);
+      l?.vol(0.2 * clamp(v / 4), 0.08);
+    }),
+    off = () => {
+      quiet();
+      s.offs.delete(off);
+      l?.stop(0.2);
+      l = null;
+    };
+  s.offs.add(off);
+  return off;
 }
 /** ring-ring. People look up, and whoever has a bell of their own answers */
 export function ring(s: Dir, b: Bike, who = P0()) {

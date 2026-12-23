@@ -7,7 +7,7 @@ import { E } from '../core/engine';
 import { Bike } from '../actors/actor';
 import { town } from '../levels/town';
 import { shore } from '../levels/shore';
-import { park, pillion, plank, raceLamps, Road } from '../play/bike';
+import { card, park, pillion, plank, raceLamps, Road } from '../play/bike';
 import { bank, bench, bottle, can, carry, doorbell, pane, pet, stones, swing, take, target } from '../play/verbs';
 import { channel } from '../play/walkie';
 import { afternoon } from '../story/kit';
@@ -93,6 +93,7 @@ async function tryBike(s: Dir) {
     jumps: number[] = [];
   s.play(a);
   const bike = park(s, b, [0, -2], 0);
+  card(s, b);
   plank(s, [0, 30], 0, {
     on: (m) => {
       jumps.push(m);

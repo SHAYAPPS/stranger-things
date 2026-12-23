@@ -265,7 +265,7 @@ export const EP4: Episode = {
           await Ad("Nobody comes down here. That's what an archive is. It's a place to put things so nobody has to *remember* them.");
         });
         s.play(ada);
-        s.pov('ada', 'Forty-six. Has been keeping count.');
+        s.pov('ada', 'Forty-seven. Has been keeping count.');
         await s.all(
           [
             {
