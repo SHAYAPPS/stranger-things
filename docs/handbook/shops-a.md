@@ -122,7 +122,7 @@ Ninety-four clocks, all of them right but one. When you come in it is twenty sec
 **For scenes**: `o.set(12, 0)`, `o.strike(3)` (returns how many seconds it takes), `o.back(6)` (Sunday: every hand goes back an hour, only the wrong one stays), `o.time`, `o.beat()`; `o.top.run(true)`; `o.letter.show(false)`; `o.four.take()`; `o.home(true)` (the son is back: lamp on, apron gone, work on his bench).
 `s.w.obj.greenBay = true` before `peltierLife` keeps the letter away.
 **Flags** (`src/play/state.ts`): `peltier.top` the day on which somebody started the clock, `peltier.time` how the player answered the telephone, `peltier.letter` and `peltier.four` are set by his side story.
-**Sound**: the shop makes its own ticking (`a/ticking.ts`). The zone's ambience is called `peltier` and is silent on purpose: a room full of clocks from the sound system would be ninety-four more.
+**Sound**: the shop makes its own ticking (`a/ticking.ts`). The zone asks for the place `booth`, a small dry room with nothing in it, on purpose: `clocks` (also under the name `peltier`) would tick, strike and cuckoo on its own on top of ninety-four that keep time.
 
 ## Adding something
 

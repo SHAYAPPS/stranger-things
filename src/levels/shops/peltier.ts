@@ -173,9 +173,9 @@ export function peltier(w: World, l: Lot, v: When) {
       open: lit,
       lit,
       dark,
-      /* a name of its own, which is silent: the ticking is worked out in a/ticking.ts and keeps time with the pendulums.
-         The room `clocks` of the sound system would be forty more */
-      amb: 'peltier',
+      /* a small dry room with nothing in it. The ticking is worked out in a/ticking.ts and keeps time with the pendulums;
+         the sound system's place `clocks` (also under the name `peltier`) would be forty more, and strikes and cuckoos whenever it likes */
+      amb: 'booth',
       surf: 'wood',
       exposure: 1.1,
       floor: mat('parquet'),
