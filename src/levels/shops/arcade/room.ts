@@ -339,6 +339,14 @@ function booth(w: World, b: Builder, S: Shop, L: THREE.Group, X: RoomObj) {
   b.use(M.glass(), '#b8c8d0');
   for (const s of [1, -1]) b.pic(s * 0.51, 1.548, 0, 0.66, 1.005);
   b.pic(0, 1.64, 0, 0.36, 0.82);
+  /* and round the arch, down to its rim */
+  const rim = (i: number) => [-Math.cos((i / 12) * PI) * 0.17, 1.045 + Math.sin((i / 12) * PI) * 0.17];
+  for (let i = 0; i < 12; i++) {
+    const [x0, y0] = rim(i),
+      [x1, y1] = rim(i + 1);
+    b.quad([x0, y0, 0], [x1, y1, 0], [x1, 1.23, 0], [x0, 1.23, 0]);
+  }
+  for (const s of [1, -1]) b.pic(s * 0.175, 1.1378, 0, 0.01, 0.1845);
   P.pic(b, 'booth', -0.5, 1.8, 0.004, 0.36);
   /* the bell, and how it is meant */
   b.push().t(0.56, 1.046, 0.14);

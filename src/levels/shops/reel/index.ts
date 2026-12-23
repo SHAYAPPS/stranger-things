@@ -17,7 +17,7 @@ import { beads, popper, snail, telly } from './parts';
 export { reelLife } from './life';
 /** everything a scene can get hold of, in `w.obj.reel.obj` */
 export interface ReelObj {
-  /** camera places that have been looked at with people on the marks: `[from, look]`, good with fov 36 to 58 */
+  /** camera places that have been looked at: `[from, look]`, good with fov 36 to 58 */
   shots: Shots;
   /** how it looks on a day of the week. The street has done this for its own day. `wally`: has her father written on the tag? */
   dress(day: string, wally?: boolean): void;
