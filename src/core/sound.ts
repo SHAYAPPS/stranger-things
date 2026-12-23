@@ -296,15 +296,20 @@ export class Sound extends Syn {
     /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
     if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
     const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1);
-    /* the creature cries by itself when it begins to run, and many a scene asks for it in the same moment: that is one cry */
+    /* the creature cries by itself when it begins to run, and many a scene asks for it in the same moment: that is one cry, the louder of the two */
     if (n === 'lamphunt') {
-      const near = v * (o.p ? this.reach(o.p, o.ref ?? 2.4) : 1);
-      if (c.currentTime < this.cried.t + 0.4 && near < this.cried.v * 1.5) return;
-      this.cried = { t: c.currentTime, v: near };
+      const k = v * (o.p ? 0.7 * this.reach(o.p, o.ref ?? 2.4) : 1),
+        q = this.cried;
+      if (c.currentTime < q.t + 0.4) {
+        if (k <= q.v) return;
+        if (q.d) this.glide(q.d.gain, 0, 0.03);
+      }
+      this.cried = { t: c.currentTime, v: k };
     }
     const t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
       d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
     if (n === 'ring') this.held = d;
+    if (n === 'lamphunt') this.cried.d = d as GainNode;
     /* bells, scares and crashes: for a moment nothing else matters */
     if (x[3] && v > 0.4) this.banged = c.currentTime + 0.8;
     /* what has very many parts is worked out once, and is one source from then on */
@@ -322,7 +327,7 @@ export class Sound extends Syn {
     }
     x[2](this, d, t, r, this.r);
   }
-  private cried = { t: -9, v: 0 };
+  private cried: { t: number; v: number; d?: GainNode } = { t: -9, v: 0 };
   private held?: Node_;
   /** somebody has picked it up: the bell of the telephone stops at once */
   cut(_n = 'ring') {

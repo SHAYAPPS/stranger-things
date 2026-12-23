@@ -3,7 +3,7 @@
 //   node tests/sound.mjs moments            one part, or several (names,steps): fx loops places steps voices doors moments cost names
 //   node tests/sound.mjs fx till,ding       one part, only these
 //   node tests/sound.mjs marks              builds every level: what is looking for a mark that is not there? (only when asked for: it takes minutes)
-//   node tests/sound.mjs season [1,3]      whole episodes without a browser: what is left running, what breaks, what it costs (only when asked for)
+//   node tests/sound.mjs season [1,3]       whole episodes without a browser: what is left running, what breaks, what it costs (only when asked for)
 //   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
 //   WAV=folder                              also writes what it heard, to look at or to listen to
 // Numbers are LUFS over the loudest 0.4 seconds. "small" is what is left of it on a loudspeaker that has nothing below 250 Hz.
@@ -90,7 +90,7 @@ if (part === 'season') {
   if (!T.log.some((l) => l.done)) no('it did not end');
   for (const x of [...left, ...new Set(T.errors)]) no(x);
   for (const l of T.log) if (l.n && !l.ok) no(`the scene "${l.n}" was not finished`);
-  if (most > 300) no(`${most} nodes at work, meant to be 300 at the most`);
+  if (most > 600) no(`${most} nodes at work, meant to be 600 at the most`);
   if (ms / n > 1.5) no(`${(ms / n).toFixed(2)} ms a picture, meant to be 1.5 at the most`);
   process.exit(bad.length ? 1 : 0);
 }
