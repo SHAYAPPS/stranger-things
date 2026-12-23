@@ -590,18 +590,22 @@ export const deadLantern =
   };
 
 // ---------- on a strap
+/** half their width and how far they come out in front and at the back, `y` metres above the ground, clothes and all */
+const round = (a: Actor, y: number) => {
+  const h = a.look.h,
+    d = a.B.dim,
+    top = a.B.J.neck.y,
+    low = a.B.J.thL.y - 0.03 * h,
+    /* the bodies say how thick the cloth is lower down. Towards the neck it lies close */
+    k = smooth(0.86, 0.975, (y - low) / (top - low));
+  return [d.wide(y) - k * Math.max(0, d.wide(top) - 0.048 * h), ...[d.front, d.back].map((f) => f(y) - k * Math.max(0, f(top) - 0.044 * h))];
+};
 /** a place on their clothes, in front (1) or on the back (-1): `x` and `y` in metres from between the feet, `off` above the cloth */
 const cloth = (a: Actor, x: number, y: number, s: number, off = 0) => {
-  const d = a.B.dim,
-    W = d.wide(y) + off,
-    F = d.front(y) + off,
-    K = d.back(y) + off;
+  const [W, F, K] = round(a, y).map((q) => q + off);
   /* bodies are rounder than a box and squarer than a barrel */
-  return new THREE.Vector3(
-    x,
-    y,
-    (F - K) / 2 + ((s * (F + K)) / 2) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / W), 2.35)), 1 / 2.35),
-  );
+  const e = Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / W), 2.35)), 1 / 2.35);
+  return new THREE.Vector3(x, y, (F - K) / 2 + ((s * (F + K)) / 2) * e);
 };
 /**
  * Over the right shoulder, beside the collar, and down to the left hip (`low` of their height), over the chest (1) or the back (-1). Both begin at the same
@@ -609,12 +613,13 @@ const cloth = (a: Actor, x: number, y: number, s: number, off = 0) => {
  */
 const across = (a: Actor, s: number, off: number, low = 0.5) => {
   const h = a.look.h,
-    wide = (y: number) => a.B.dim.wide(y) + off;
-  let top = 0.87 * h;
-  while (top > 0.7 * h && wide(top) < 0.082 * h) top -= 0.002 * h;
+    x0 = 0.78 * a.B.J.upL.x;
+  let top = a.B.J.neck.y;
+  while (top > 0.7 * h && round(a, top)[0] + off < x0) top -= 0.001 * h;
+  const x1 = round(a, low * h)[0] + off;
   return Array.from({ length: 25 }, (_, i) => {
     const t = Math.pow(i / 24, 1.5);
-    return cloth(a, lerp(-wide(top), wide(low * h), t), lerp(top, low * h, t), s, off);
+    return cloth(a, lerp(-x0, x1, t), lerp(top, low * h, t), s, off);
   });
 };
 const xyz = (l: THREE.Vector3[]) => l.map((q) => [q.x, q.y, q.z]);
@@ -681,8 +686,7 @@ export const lightOnCord =
 /** a flat band from the right shoulder to the left hip, front and back, lying on whatever they wear */
 const band = (b: Builder, a: Actor, w: number, front: THREE.Material, back = front) => {
   for (const s of [1, -1]) {
-    const c = new THREE.CatmullRomCurve3(across(a, s, 0.007)),
-      d = a.B.dim,
+    const c = new THREE.CatmullRomCurve3(across(a, s, 0.009)),
       T = new THREE.Vector3(),
       N = new THREE.Vector3();
     b.use(s > 0 ? front : back, '#ffffff');
@@ -693,10 +697,10 @@ const band = (b: Builder, a: Actor, w: number, front: THREE.Material, back = fro
         const p = c.getPoint(u),
           /* on top of the shoulder it lies flat and runs straight to the back */
           k = smooth(0.2, 0, u),
-          W = d.wide(p.y),
-          D = (d.front(p.y) + d.back(p.y)) / 2;
+          [W, F, K] = round(a, p.y),
+          D = (F + K) / 2;
         T.copy(c.getTangent(u)).lerp(new THREE.Vector3(0, 0, s), k);
-        N.set(p.x / (W * W), 0, (p.z - (d.front(p.y) - d.back(p.y)) / 2) / (D * D) || 0.001 * s)
+        N.set(p.x / (W * W), 0, (p.z - (F - K) / 2) / (D * D) || 0.001 * s)
           .normalize()
           .lerp(new THREE.Vector3(0, 1, 0), k);
         const q = T.cross(N)
@@ -705,8 +709,9 @@ const band = (b: Builder, a: Actor, w: number, front: THREE.Material, back = fro
             .add(p),
           x = Math.min(Math.abs(q.x), W) * Math.sign(q.x),
           /* a wide one bends with the chest, too */
-          on = cloth(a, x, q.y, s, 0.007);
-        return [q.x, q.y, lerp(s > 0 ? Math.max(q.z, on.z) : Math.min(q.z, on.z), q.z, k)];
+          on = cloth(a, x, q.y, s, 0.009);
+        /* and there the sleeve comes up under it */
+        return [q.x, q.y + 0.02 * smooth(0.4, 0, u), lerp(s > 0 ? Math.max(q.z, on.z) : Math.min(q.z, on.z), q.z, k)];
       },
       { us: 1, vs: 1 },
     );
@@ -888,7 +893,7 @@ export const headscarf =
         [[0, -0.42, -0.9], [0.62, -0.34, -0.66], [0.98, 0.1, -0.3], [0.66, 0.72, 0.06], [0, 1, 0.16], [-0.66, 0.72, 0.06], [-0.98, 0.1, -0.3], [-0.62, -0.34, -0.66], [0, -0.42, -0.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize()), // prettier-ignore
       ),
       /* a head with its hair on */
-      on = (d: THREE.Vector3, off = 0) => d.multiplyScalar(1 / Math.hypot(d.x / (0.45 + off), d.y / (0.59 + off), d.z / (0.5 + off))),
+      on = (d: THREE.Vector3, off = 0) => d.multiplyScalar(1 / Math.hypot(d.x / (0.495 + off), d.y / (0.635 + off), d.z / (0.545 + off))),
       at = (u: number, v: number, off = 0) => {
         const d = path.getPointAt(Math.min(1, Math.max(0, u))).normalize(),
           side = path

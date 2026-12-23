@@ -106,13 +106,21 @@ The smallest file is `tess.ts`: a table of lines, a look, where she is. Everythi
 - `carryFlat(s, a, pie('leaf'))`: a pie on both hands. In a talk, `takes(t, pie('leaf'))` moves it into the player's (or `takes(t, ..., june)`), who holds it until they
   have finished talking; `putDown(a)` empties the hands.
 
-`wear(a, 'chest', 'bag', satchel(a.look.h, {...}))` hangs something on a body (`shed` takes it off); wear things only on `chest` and `head`: a new body only clears those
-and the hands. `beside(w, a, x, z, ladder(2.6))` stands something on the ground. `together(s, 'posy', 'dunn')` makes two people hold hands for as long as they stand side by side.
-`putOn(a, whiteHat(0.16))` puts a hat on a head: hats are drawn in heads, not in metres, because heads here are bigger than ours, and a look with a hat of its own has
-`hat: OWN`, or the hair comes through. Dark hair needs its second color (`c2`), or the bodies mix one that is far too light into it.
+`wear(a, 'chest', 'bag', satchel(a, {...}))` hangs something on a body (`shed` takes it off); wear things only on `chest` and `head`: a new body only clears those
+and the hands. Whatever runs across a chest (`satchel lightOnCord sash ribbon camera tag`) takes the person, not a size: it asks their body how far the clothes come out
+(`a.B.dim.wide/front/back`) and lies on them, front and back, whoever builds the bodies next.
+`putOn(a, whiteHat(0.16))` puts a hat on a head, over short hair. Hats are drawn in heads, not in metres, because heads here are bigger than ours.
+`onHead(a, headscarf(c, edge))` is the baker's: her bun looks out behind it.
+`lap(s, a, [0, 0.62], { wide, drop, cloth })` lays one blanket (or, with a `cloth` color, a coat or an apron) over the knees of everybody who sits in that row, if they do sit.
+`beside(w, a, x, z, ladder(2.6))` stands something on the ground. `together(s, 'posy', 'dunn')` makes two people hold hands for as long as they stand side by side.
 There are: `poster posters pinUp paperBag newspaper(day) openPaper(day) sheets openBook pad pencil letters postcard`, `pie(kind) boxedPie sandwich doughnutBox toothbrush`,
-`paddle hookPole bucket buttonhole wire deadLantern ladder crate bundle`, `satchel lightOnCord sash ribbon tag camera hairPencil skipper whiteHat`, `coat coatOver`, and `blanket(xs)`: one blanket over the knees of everybody who sits in a row.
+`paddle hookPole bucket buttonhole wire deadLantern ladder crate bundle`, `satchel lightOnCord sash ribbon tag camera hairPencil skipper whiteHat headscarf`, `coat coatOver blanket`.
 The front page is always that day's (`src/kit/current.ts`).
+
+**A face.** `look: looks({ ..., face, rest, manner })`: `face` is what somebody is born with (`src/actors/head.ts`), `rest` what their face does when it does nothing
+(a row of `src/actors/face.ts`), `manner` what their hands do (`src/actors/anim.ts`). Say in a comment what a stranger would remember them by, then change two or three
+numbers a lot and leave the rest alone. The two sisters share one `FACE` and differ in what fifty years without a word have done with it. Dark hair needs its second color
+(`c2`), or the bodies mix one that is far too light into it. Dez's parents have the hair they have at home (`src/levels/whitlock/people.ts`): change both.
 
 **House rules for lines.** At most 90 characters. Stress in at most one line in five, never two in a row. Four to nine lines to a talk, and something is
 different at the end of it. Nobody says what they feel, nobody says what the player has just seen. An answer to pick is something that kid would really
