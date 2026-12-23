@@ -882,6 +882,7 @@ export function art(w: World, day: Day) {
     lines(g, ['R. MAKI 57  R. MAKI 58', 'R. MAKI 58  A.V. 53', 'j. maki 84 (sorry)'], a / 2, 20, a * 0.94, 22, { font: F.mk, wt: 400, lh: 1.2 });
   });
   s.add('keys', 150, 40, door('KEYS', '', { bg: '#4a5a54' }));
+  s.add('gate', 250, 92, door('DELIVERIES', 'Ring. If nobody comes, he is sweeping.', { bg: '#e8e0c8', fg: '#5a2420' }));
   /* one green blank in the corner, for small lids and labels */
   s.add('blank', 40, 40, (g, a, h) => paper(g, a, h, '#efe8d4', false));
   if (s.used > 1) console.warn('school sheet is', s.used.toFixed(2), 'full');

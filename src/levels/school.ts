@@ -358,6 +358,8 @@ export function school(v = 'tue') {
     for (const k in c.areas) for (const a of c.areas[k as AreaName]!) a.g.visible = a.see(p);
     for (const k in beams) for (const q of beams[k as AreaName]!) q.visible = c.areas[k as AreaName]![0].g.visible && (k !== 'corridor' || p.z < 0.2);
     kids.see();
+    /* the shadows of the projector are only drawn again while somebody can see them */
+    if (E.pool && w.key) E.pool.key.shadow.autoUpdate = c.areas.six![0].g.visible;
     /* a lamp in the next room does not shine through the wall */
     const near = air === 'porch' ? 'corridor' : air;
     for (const l of w.lights) {

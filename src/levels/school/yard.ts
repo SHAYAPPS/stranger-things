@@ -179,6 +179,13 @@ export function yard(c: Ctx) {
     };
     lawn(E0, -44, 23.4, 40, 8);
     lawn(32.4, -50, 80, 50, 6);
+    lawn(-60, -60, E0, 0, 6);
+    /* and as far as the hills, so that the world does not end at the corner of the building */
+    b.col('#b8aa78');
+    b.quad([-260, OUT - 0.12, 8.3], [260, OUT - 0.12, 8.3], [260, OUT - 0.12, -260], [-260, OUT - 0.12, -260]);
+    b.quad([32.4, OUT - 0.12, 50], [260, OUT - 0.12, 50], [260, OUT - 0.12, 8.3], [32.4, OUT - 0.12, 8.3]);
+    X.hills(w, 250, 24, '#6a6e64', 0.95, TAU - 0.95, -1, 5);
+    boilers(c, b);
     b.use(mat('concrete'), '#d8d0c0');
     b.quad([15.5, OUT + 0.012, -0.5], [23.4, OUT + 0.012, -0.5], [23.4, OUT + 0.012, -2.7], [15.5, OUT + 0.012, -2.7]);
     b.box(24.2, OUT - 0.1, 0, 1.7, 0.12, 90);
@@ -295,21 +302,37 @@ export function yard(c: Ctx) {
     ])
       f.pine(x, z, { h: 13, seed: x, y: OUT });
     for (let i = 0; i < 5; i++) f.bush(E0 + 1, 1.6 + i * 1.35, { r: 0.62, seed: i + 2, y: OUT, pal: ['#5a3a24', '#7a4a2a', '#6a5a2c'] });
+    /* this is where the school stops being the school's: a hedge towards either neighbor */
+    f.hedge(E0 + 0.7, -13.45, 22.9, -13.45, 1.15);
+    f.hedge(E0 + 0.9, 8.4, 22.9, 8.4, 1.05);
     f.done();
   });
   // ---- behind the school
-  const back = (p: THREE.Vector3) => (p.z > 0 && p.z < 8 && p.x < 5) || p.z > 7;
+  const rooms = (p: THREE.Vector3) => (p.z > 0 && p.z < 8 && p.x < 5) || p.z > 8,
+    back = (p: THREE.Vector3) => rooms(p) || p.x > E0 + 0.15,
+    field = (b: Builder, x0: number, n: number, seed: number) => {
+      const r = rng(seed);
+      b.use(mat('grass'), '#d0c088');
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < 8; j++) {
+          const X = x0 + i * 10,
+            Z = 8.3 + j * 4.6;
+          b.col(new THREE.Color('#d0c088').multiplyScalar(r.r(0.86, 1.1)));
+          b.quad([X, slope(Z + 4.6), Z + 4.6], [X + 10, slope(Z + 4.6), Z + 4.6], [X + 10, slope(Z), Z], [X, slope(Z), Z]);
+        }
+    };
+  /* seen from the windows it goes on to the east; from the front there are a lawn and a road */
+  c.area(
+    'south',
+    (p) => rooms(p) && !out(p),
+    (b) => {
+      b.cast = false;
+      field(b, E0, 3, 39);
+    },
+  );
   c.area('south', back, (b) => {
     b.cast = false;
-    const r = rng(38);
-    b.use(mat('grass'), '#d0c088');
-    for (let i = 0; i < 9; i++)
-      for (let j = 0; j < 8; j++) {
-        const X = -46 + i * 10,
-          Z = 8.3 + j * 4.6;
-        b.col(new THREE.Color('#d0c088').multiplyScalar(r.r(0.86, 1.1)));
-        b.quad([X, slope(Z + 4.6), Z + 4.6], [X + 10, slope(Z + 4.6), Z + 4.6], [X + 10, slope(Z), Z], [X, slope(Z), Z]);
-      }
+    field(b, E0 - 60, 6, 38);
     b.use(mat('asphalt'), '#ffffff');
     b.quad([-14, OUT + 0.015, 22], [5, OUT + 0.015, 22], [5, OUT + 0.015, 10.5], [-14, OUT + 0.015, 10.5]);
     b.use(T.pnt(), '#e0d8c0');
@@ -336,17 +359,17 @@ export function yard(c: Ctx) {
     }
     /* a fence with a hole that everybody knows */
     b.use(T.chr(), '#9aa09a');
-    for (let i = 0; i < 22; i++) if (i !== 13) b.bar(-26 + i * 2.4, slope(26), 26, -26 + i * 2.4, slope(26) + 1.35, 26, 0.024, 6);
+    for (let i = 0; i < 21; i++) if (i !== 13) b.bar(-26 + i * 2.4, slope(26), 26, -26 + i * 2.4, slope(26) + 1.35, 26, 0.024, 6);
     for (const y of [0.1, 1.3]) {
       b.bar(-26, slope(26) + y, 26, 2.8, slope(26) + y, 26, 0.014, 5);
-      b.bar(7.6, slope(26) + y, 26, 26.8, slope(26) + y, 26, 0.014, 5);
+      b.bar(7.6, slope(26) + y, 26, 22, slope(26) + y, 26, 0.014, 5);
     }
     const f = new Flora(w);
     [-24, -17.5, -11, -7.5, 0.5, 4, 9.5, 15, 22].forEach((x, i) =>
       f.birch(x, 31 + ((i * 3) % 4), { h: 7 + ((i * 5) % 4), seed: i + 11, y: slope(31 + ((i * 3) % 4)) }),
     );
     f.pine(-31, 30, { h: 12, seed: 5, y: slope(30) });
-    f.pine(29, 33, { h: 14, seed: 6, y: slope(33) });
+    f.pine(37, 33, { h: 14, seed: 6, y: slope(33) });
     f.done();
     X.hills(w, 250, 26, '#5a6a6c', -1.25, 1.25, -3, 9);
   });
@@ -363,7 +386,7 @@ export function yard(c: Ctx) {
   g.setAttribute('aD', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(9), 1));
   L.geometry = g;
   L.position.set(0, -2.45, 166);
-  w.scene.add(L);
+  c.areas.south!.at(-1)!.g.add(L);
   if (!mon) {
     c.area('south', back, (b) => {
       b.cast = false;
@@ -393,9 +416,49 @@ export function yard(c: Ctx) {
         });
     });
   }
-  w.ups.push(() => {
-    L.visible = c.areas.south![0].g.visible;
-  });
+}
+/** a board fence round the boiler house, a gate in it, and the chimney that says the radiators are on */
+function boilers(c: Ctx, b: Builder) {
+  const { w, art } = c,
+    r = rng(1953),
+    x = E0 + 0.12,
+    z0 = -9.3,
+    z1 = -13.5,
+    G = [-10.6, -12.2],
+    /* boards from a to d; along z if `side` */
+    boards = (a: number, d: number, side: boolean, h: number, y = OUT + 0.06) => {
+      const n = Math.round(Math.abs(d - a) / 0.152),
+        W = (d - a) / n;
+      for (let i = 0; i < n; i++) {
+        b.col(new THREE.Color('#6d7f6c').multiplyScalar(r.r(0.8, 1.12)));
+        const q = a + (i + 0.5) * W,
+          H = h + r.r(-0.018, 0.012);
+        if (side) b.box(x, y, q, 0.022, H, Math.abs(W) - 0.008);
+        else b.box(q, y, z1, Math.abs(W) - 0.008, H, 0.022);
+      }
+    };
+  b.use(T.wd(), '#6d7f6c');
+  boards(z0, G[0], true, 1.94);
+  boards(G[1], z1, true, 1.94);
+  boards(x, -7, false, 1.94);
+  boards(G[0] - 0.03, G[1] + 0.03, true, 1.78, OUT + 0.12);
+  b.col('#4f5f50');
+  for (const q of [z0 + 0.06, G[0], G[1], z1]) b.box(x - 0.06, OUT, q, 0.11, 2.08, 0.11);
+  for (const y of [0.42, 1.56]) b.box(x - 0.045, OUT + y, (z0 + z1) / 2, 0.05, 0.09, z0 - z1);
+  /* the gate: two boards across, and one that keeps it from sagging, which it does */
+  b.col('#5d6d5c');
+  for (const y of [0.4, 1.5]) b.box(x + 0.022, OUT + y, (G[0] + G[1]) / 2, 0.024, 0.11, G[0] - G[1] - 0.1);
+  b.bar(x + 0.022, OUT + 0.5, G[0] - 0.08, x + 0.022, OUT + 1.52, G[1] + 0.08, 0.045, 4);
+  b.use(T.blk(), '#2a2622');
+  for (const y of [0.455, 1.555]) b.box(x + 0.037, OUT + y - 0.02, G[0] - 0.2, 0.008, 0.04, 0.42);
+  b.box(x + 0.04, OUT + 0.98, G[1] + 0.06, 0.02, 0.09, 0.2);
+  T.at(b, x + 0.04, OUT + 1.22, (G[0] + G[1]) / 2, PI / 2, () => art.hang(b, 'gate', 0, 0, 0, 0.62));
+  w.phys.box(x, (z0 + z1) / 2, 0.16, z0 - z1 + 0.3, OUT - 0.1, 2.4, 0, { nocam: true });
+  /* half of it would do; the Navy paid by the brick */
+  b.use(mat('brick'), '#c8a890');
+  b.cyl(2.4, OUT, -11.6, 0.62, 0.46, 9.4, 12);
+  b.use(mat('concrete'), '#a89c8c');
+  b.cyl(2.4, OUT + 9.4, -11.6, 0.54, 0.54, 0.16, 12);
 }
 /** nine metres of yellow. Number 3; there are two */
 function bus(c: Ctx, b: Builder) {
