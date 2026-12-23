@@ -31,7 +31,8 @@ No real brand, band, film, game, team, club, chain or slogan, not even bent a li
 
 ## Numbers
 All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. Three are to be added: 0180 (the mother of Nancy Ojala), 0195 (Dr. Vale's office), 0196 (Dial-a-Story).
-Thirty-six people, three o'clock twelve in the morning, eleven cents a night: 36, 3:12 and 11 are the numbers that come back.
+Thirty-six people, twelve minutes past three in the morning: 36 and 3:12 are the numbers that come back. **Eleven never appears**, as a word, a figure or a joke: another story owns it. When you need an odd number, take nine or thirteen.
+Wren, Ada (in 1951), June and Dez are all **twelve**. Ada is 47 in 1986. Wren calls her father **Da**.
 
 ## Prices (October 1986)
 Paper 25¢ · telephone two dimes · arcade 25¢ · stamp 22¢ · returned bottle 10¢ · bulb 79¢ · pie 95¢ · pasty $1.45 at the Heron, $1.25 at the Lanes, $1.10 at the drive-in · video $2.00 a night · gas 86.9¢ a gallon · blank tape $2.49 · sales tax 4 %, not on groceries: three dollars ring up as $3.12.
