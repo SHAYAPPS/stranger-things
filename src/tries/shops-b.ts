@@ -9,8 +9,9 @@ import type { Day } from '../levels/shops/common-b';
 import type { Shop } from '../levels/shops/shell';
 import { reelLife } from '../levels/shops/reel';
 import { hobbyLife } from '../levels/shops/hobby';
+import { barberLife } from '../levels/shops/barber';
 const q = new URLSearchParams(location.search);
-const LIFE: Record<string, (s: Dir, when: Day) => { off(): void }> = { reel: reelLife, hobby: hobbyLife };
+const LIFE: Record<string, (s: Dir, when: Day) => { off(): void }> = { reel: reelLife, hobby: hobbyLife, barber: barberLife };
 const ready = () => ((window as any).__tryReady = true);
 const enter = (id: string) => async (s: Dir) => {
   const day = (q.get('day') || 'mon') as Day;
@@ -60,4 +61,4 @@ async function shopsb(s: Dir) {
   console.warn('LAB touched ' + n + ' things');
   ready();
 }
-export const tries = { reel: enter('reel'), hobby: enter('hobby'), shopsb };
+export const tries = { reel: enter('reel'), hobby: enter('hobby'), barber: enter('barber'), shopsb };

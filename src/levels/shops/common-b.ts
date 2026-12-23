@@ -717,7 +717,7 @@ const cardMat = (key: string, lit: boolean, r: number, f: (g: G, w: number, h: n
     const [c, g] = canvas(Math.round(256 * r), 256);
     f(g, c.width, c.height, lit);
     const t = canvasTex(c);
-    m = lit ? glow('#ffffff', 0.85, { map: t }) : mat(null, { map: t, rough: 0.9, color: '#8c8478', key: 'view' + k });
+    m = lit ? glow('#ffffff', 0.85, { map: t }) : mat(null, { map: t, rough: 0.9, color: '#8c8478', vc: false, key: 'view' + k });
     cards.set(k, m);
   }
   return m;

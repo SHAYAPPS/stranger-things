@@ -40,7 +40,7 @@ export const SOUTH: Front[] = [
   { id: 'bakery', x: 22, w: 8.6, name: 'Bakery', bg: '#c89a5a', wall: '#e4d4b0', aw: '#e8dcc0' },
   { id: 'dentist', x: 31.4, w: 8.6, name: 'Dr. Aalto', bg: '#5a6a5c', wall: '#c8b89c' },
   { id: 'loan', x: 41, w: 8.6, name: 'Lake Loan', bg: '#4a3a2c', wall: '#a8785a' },
-  { id: 'vfw', x: 50.6, w: 8.6, name: 'VFW', bg: '#23405a', wall: '#d8d0bc', fl: 1 },
+  { id: 'vets', x: 50.6, w: 8.6, name: 'Veterans’ Hall', bg: '#23405a', wall: '#d8d0bc', fl: 1 },
 ];
 /** one front, painted with a very small brush by somebody who has walked past it every day since 1938 */
 export const front =

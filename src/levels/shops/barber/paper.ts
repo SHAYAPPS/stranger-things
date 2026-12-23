@@ -1,0 +1,636 @@
+// Everything printed, painted, carved or written at Toivo's: one sheet.
+import { F, fit } from '../../../kit/signs';
+import { PI, rng, TAU } from '../../../core/util';
+import { card, sheet, type Cell, type Day, type G, type Pt } from '../common-b';
+import { wrapText } from '../leaf';
+export const DOOR: Record<Day, string[]> = {
+  mon: ['Walk in. Sit down.', 'Mind the game.'],
+  wed: ['Cold? Hot towels.', 'No charge.'],
+  sat: ['Open till everybody', 'looks like themselves.'],
+};
+/** the fish, by T. Rautio. Every time somebody has asked, he sits down in the evening and puts it right */
+export const FISH: { size: string; text: string }[] = [
+  { size: '14 in.', text: 'Caught off the pier on May 9, 1961, by T. Rautio. It measured 14 inches. It took a minute.' },
+  { size: '17 in.', text: 'Caught off the pier on May 9, 1961, by T. Rautio, in rain. It measured 17 inches. It took a while.' },
+  {
+    size: '20 in.',
+    text: 'Caught from a boat on May 9, 1961, by T. Rautio, in rain and some wind. It measured 20 inches. It took an hour. My brother-in-law held my belt.',
+  },
+  {
+    size: '24 in.',
+    text: 'Caught from a borrowed boat, May 9, 1961, by T. Rautio, in a storm. It measured 24 inches. It took until dark. My brother-in-law can tell you.',
+  },
+  {
+    size: '29 in.',
+    text: 'Caught from what was left of a borrowed boat, May 9 and 10, 1961. It measured 29 inches. We had one sandwich. My brother-in-law says it was his sandwich.',
+  },
+  {
+    size: '33 in.',
+    text: 'Caught May 9 to 12, 1961. It measured 33 inches. It pulled us as far as Canada. They were very nice about it. They gave us another sandwich.',
+  },
+  { size: 'See below', text: 'I let it go. It looked at me, and I let it go. This is its little brother.' },
+];
+const label =
+  (n: number): Pt =>
+  (g, w, h) => {
+    card('', { bg: '#d8c088', seed: 3 })(g, w, h);
+    g.fillStyle = '#3a2414';
+    fit(g, 'Walleye. T. Rautio, 1961', w / 2, h * 0.24, w * 0.9, h * 0.3, F.cap);
+    /* every size he has believed in, crossed out in order */
+    const L = FISH.slice(0, n + 1).map((q) => q.size.replace(' in.', '″')),
+      s = Math.min(w / (L.length + 0.6), w * 0.26);
+    L.forEach((t, i) => {
+      const x = w / 2 + (i - (L.length - 1) / 2) * s;
+      g.fillStyle = i === L.length - 1 ? '#8c2f24' : 'rgba(58,36,20,.7)';
+      fit(g, t, x, h * 0.68, s * 0.92, h * 0.4, F.mk);
+      if (i < L.length - 1) {
+        g.strokeStyle = '#8c2f24';
+        g.lineWidth = Math.max(1.6, h * 0.05);
+        g.beginPath();
+        g.moveTo(x - s * 0.42, h * 0.72);
+        g.lineTo(x + s * 0.42, h * 0.62);
+        g.stroke();
+      }
+    });
+  };
+export { label };
+/** the page in the frame beside it: typed, crossed out, typed again */
+export const story =
+  (n: number): Pt =>
+  (g, w, h) => {
+    card('', { bg: '#f3ecd6', seed: 12 + n })(g, w, h);
+    g.fillStyle = '#2a2420';
+    fit(g, 'THE FISH', w / 2, h * 0.09, w * 0.6, h * 0.075, F.cp, 700);
+    fit(g, 'by T. Rautio', w / 2, h * 0.155, w * 0.5, h * 0.042, F.cp, 400);
+    const px = h * 0.047;
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left';
+    g.font = `400 ${px}px ${F.cp}`;
+    let y = h * 0.25;
+    /* what it said last time is still legible, and he would like you not to look */
+    if (n) {
+      const L: string[] = [];
+      let line = '';
+      for (const q of FISH[n - 1].text.split(' ')) {
+        const t = line ? line + ' ' + q : q;
+        if (line && g.measureText(t).width > w * 0.84) {
+          L.push(line);
+          line = q;
+        } else line = t;
+      }
+      L.push(line);
+      for (const t of L) {
+        g.fillStyle = 'rgba(42,36,32,.5)';
+        g.fillText(t, w * 0.08, y);
+        g.strokeStyle = 'rgba(140,40,30,.75)';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(w * 0.07, y - px * 0.28);
+        g.lineTo(w * 0.09 + g.measureText(t).width, y - px * 0.34);
+        g.stroke();
+        y += px * 1.42;
+      }
+      y += px * 0.7;
+    }
+    g.fillStyle = '#1e1a18';
+    y = wrapText(g, FISH[n].text, w * 0.08, y, w * 0.84, px * 1.42);
+    g.fillStyle = '#24406a';
+    fit(
+      g,
+      n >= FISH.length - 1
+        ? 'That is the end. T. R.'
+        : 'Corrected ' + ['', 'in July', 'in August', 'last week', 'Sunday', 'last night'][n] + '. T. R.',
+      w * 0.92,
+      h * 0.93,
+      w * 0.7,
+      h * 0.05,
+      F.mk,
+      400,
+      'right',
+    );
+    if (!n) {
+      g.fillStyle = '#f3ecd6';
+      g.fillRect(w * 0.2, h * 0.89, w * 0.76, h * 0.09);
+      g.fillStyle = '#24406a';
+      fit(g, 'First version. T. R.', w * 0.92, h * 0.93, w * 0.7, h * 0.05, F.mk, 400, 'right');
+    }
+  };
+const prices: Pt = (g, w, h) => {
+  g.fillStyle = '#1f3f38';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#d8b868';
+  g.lineWidth = w * 0.012;
+  g.strokeRect(w * 0.035, w * 0.035, w * 0.93, h - w * 0.07);
+  g.fillStyle = '#f0e0b4';
+  fit(g, 'Toivo’s', w / 2, h * 0.115, w * 0.6, h * 0.12, F.cap);
+  const L: [string, string][] = [
+    ['Haircut', '4.00'],
+    ['Haircut, quiet', '4.50'],
+    ['Shave', '3.00'],
+    ['Child', '3.00'],
+    ['Child who sits still', '2.50'],
+    ['Bangs cut at home', '5.00'],
+    ['Opinions', 'included'],
+  ];
+  L.forEach(([a, b], i) => {
+    const y = h * (0.265 + i * 0.079);
+    g.fillStyle = '#f4ecd4';
+    fit(g, a, w * 0.09, y, w * 0.58, h * 0.058, F.ov, 600, 'left');
+    fit(g, b, w * 0.91, y, w * 0.27, h * 0.058, F.ov, 600, 'right');
+  });
+  g.fillStyle = '#d8b868';
+  fit(g, 'If you don’t like it, it grows back.', w / 2, h * 0.865, w * 0.82, h * 0.052, F.ov, 600);
+  fit(g, 'Same price.', w / 2, h * 0.925, w * 0.82, h * 0.046, F.ov, 600);
+};
+export const calendar =
+  (d: Day): Pt =>
+  (g, w, h) => {
+    g.fillStyle = '#f6efdc';
+    g.fillRect(0, 0, w, h);
+    /* a meadow at six in the morning, and in it, in very good light, a box */
+    const H = h * 0.42,
+      q = g.createLinearGradient(0, 0, 0, H);
+    q.addColorStop(0, '#8fb4c8');
+    q.addColorStop(0.55, '#f4d09a');
+    q.addColorStop(0.56, '#6a8a4a');
+    q.addColorStop(1, '#4a6a34');
+    g.fillStyle = q;
+    g.fillRect(0, 0, w, H);
+    g.fillStyle = '#fff2c8';
+    g.beginPath();
+    g.arc(w * 0.7, H * 0.5, H * 0.1, PI, TAU);
+    g.fill();
+    g.fillStyle = '#a8702e';
+    g.beginPath();
+    g.moveTo(w * 0.24, H * 0.76);
+    g.lineTo(w * 0.33, H * 0.66);
+    g.lineTo(w * 0.62, H * 0.66);
+    g.lineTo(w * 0.7, H * 0.76);
+    g.lineTo(w * 0.62, H * 0.88);
+    g.lineTo(w * 0.33, H * 0.88);
+    g.fill();
+    g.fillStyle = '#c8924a';
+    g.beginPath();
+    g.moveTo(w * 0.24, H * 0.76);
+    g.lineTo(w * 0.33, H * 0.66);
+    g.lineTo(w * 0.62, H * 0.66);
+    g.lineTo(w * 0.7, H * 0.76);
+    g.fill();
+    g.strokeStyle = '#e8c86a';
+    g.lineWidth = 1.6;
+    for (const x of [0.36, 0.56]) {
+      g.beginPath();
+      g.arc(w * x, H * 0.81, H * 0.03, 0, PI);
+      g.stroke();
+    }
+    g.fillStyle = '#e8e0d0';
+    for (let i = 0; i < 14; i++) g.fillRect(w * ((i * 0.077 + 0.03) % 1), H * (0.9 + ((i * 7) % 5) * 0.018), 2, 2);
+    g.fillStyle = '#2a2420';
+    fit(g, 'Kangas & Sons', w / 2, h * 0.475, w * 0.8, h * 0.062, F.cap);
+    fit(g, 'Coffins and cabinets. Good wood. No hurry.', w / 2, h * 0.525, w * 0.9, h * 0.033, F.ov, 600);
+    g.fillStyle = '#8c2f24';
+    fit(g, 'October 1986', w / 2, h * 0.58, w * 0.8, h * 0.05, F.ov, 800);
+    /* the first was a Wednesday */
+    const done = d === 'mon' ? 20 : d === 'wed' ? 22 : 25;
+    for (let i = 1; i <= 31; i++) {
+      const k = i + 2,
+        x = w * (0.1 + (k % 7) * 0.133),
+        y = h * (0.655 + ((k / 7) | 0) * 0.064);
+      g.fillStyle = k % 7 ? '#2a2420' : '#8c2f24';
+      fit(g, String(i), x, y, w * 0.1, h * 0.042, F.ov, 600);
+      if (i < done) {
+        g.strokeStyle = 'rgba(36,64,106,.75)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(x - w * 0.035, y + h * 0.018);
+        g.lineTo(x + w * 0.035, y - h * 0.018);
+        g.stroke();
+      }
+      if (i === 24) {
+        g.strokeStyle = '#e8a02a';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x, y, w * 0.05, 0, TAU);
+        g.stroke();
+      }
+    }
+  };
+/** the county final of 1958. Nine men, one ball, one catcher */
+export const team: Pt = (g, w, h) => {
+  g.fillStyle = '#efe8d4';
+  g.fillRect(0, 0, w, h);
+  g.save();
+  g.translate(w * 0.035, h * 0.045);
+  const W = w * 0.93,
+    H = h * 0.78;
+  g.beginPath();
+  g.rect(0, 0, W, H);
+  g.clip();
+  const q = g.createLinearGradient(0, 0, 0, H);
+  q.addColorStop(0, '#b4b0a2');
+  q.addColorStop(0.5, '#96917f');
+  q.addColorStop(1, '#5a574c');
+  g.fillStyle = q;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#6a665a';
+  g.fillRect(0, H * 0.4, W, H * 0.05);
+  for (let i = 0; i < 26; i++) g.fillRect((i / 26) * W, H * 0.36, W * 0.012, H * 0.1);
+  const r = rng(58);
+  const man = (x: number, y: number, k: number, o: { mitt?: boolean; big?: number }) => {
+    const b = o.big ?? 1,
+      skin = r.pick(['#c8bca4', '#b8ac94', '#d0c4ac']);
+    g.fillStyle = '#e4dece';
+    g.beginPath();
+    g.moveTo(x - k * 0.19 * b, y);
+    g.quadraticCurveTo(x - k * 0.23 * b, y - k * 0.44, x - k * 0.07, y - k * 0.5);
+    g.lineTo(x + k * 0.07, y - k * 0.5);
+    g.quadraticCurveTo(x + k * 0.23 * b, y - k * 0.44, x + k * 0.19 * b, y);
+    g.fill();
+    g.fillStyle = '#4a463c';
+    fit(g, 'SMELTS', x, y - k * 0.31, k * 0.3, k * 0.09, F.ov, 800);
+    g.fillStyle = skin;
+    g.beginPath();
+    g.ellipse(x, y - k * 0.62, k * 0.088 * b, k * 0.11, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#3a372e';
+    g.beginPath();
+    g.ellipse(x, y - k * 0.68, k * 0.1 * b, k * 0.075, 0, PI, TAU);
+    g.fill();
+    g.fillRect(x - k * 0.1, y - k * 0.69, k * 0.24 * (r() < 0.5 ? 1 : -1), k * 0.022);
+    g.fillStyle = '#3a372e';
+    for (const s of [1, -1]) g.fillRect(x + s * k * 0.036 - 1, y - k * 0.625, 2, 2);
+    g.strokeStyle = '#4a4438';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x - k * 0.03, y - k * 0.56);
+    g.lineTo(x + k * 0.03, y - k * (0.56 + r.r(-0.006, 0.006)));
+    g.stroke();
+    if (o.mitt) {
+      g.fillStyle = '#4f4636';
+      g.beginPath();
+      g.arc(x + k * 0.17, y - k * 0.12, k * 0.11, 0, TAU);
+      g.fill();
+    }
+  };
+  for (let i = 0; i < 5; i++) man(W * (0.13 + i * 0.185), H * 0.78, H * 0.68, { big: r.r(0.85, 1.1) });
+  for (let i = 0; i < 4; i++) man(W * (0.22 + i * 0.187), H * 1.04, H * 0.66, { mitt: i === 1, big: i === 1 ? 1.3 : r.r(0.85, 1.05) });
+  g.restore();
+  g.fillStyle = '#2a2420';
+  fit(g, 'The Old Marrow Smelts, August 3, 1958', w / 2, h * 0.875, w * 0.9, h * 0.066, F.cp, 700);
+  fit(g, 'Second in the county.', w / 2, h * 0.945, w * 0.9, h * 0.055, F.cp, 400);
+};
+const TEAMBACK: Pt = (g, w, h) => {
+  card('', { bg: '#cdbf9c', seed: 58 })(g, w, h);
+  g.fillStyle = '#24406a';
+  const L = [
+    'Left to right: Moen, Aho, Lund, my brother-in-law,',
+    'Aho again. Sitting: Maki, me, Peltier, Pascoe.',
+    '',
+    'There were three teams.',
+    'One had the mumps.',
+  ];
+  L.forEach((t, i) => fit(g, t, w * 0.07, h * (0.2 + i * 0.13), w * 0.86, h * 0.075, F.mk, 400, 'left'));
+};
+export { TEAMBACK };
+/** the board that goes across the arms for somebody who is too small for the chair. Everybody has carved it */
+export const plank =
+  (d: Day): Pt =>
+  (g, w, h) => {
+    g.fillStyle = '#b8834c';
+    g.fillRect(0, 0, w, h);
+    const r = rng(77);
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = `rgba(${r() < 0.5 ? '70,36,12' : '236,190,130'},${r.r(0.05, 0.18)})`;
+      const y = r() * h;
+      g.fillRect(0, y, w, r.r(0.6, 2.6));
+    }
+    const cut = (t: string, x: number, y: number, px: number, a: number, fresh = false) => {
+      g.save();
+      g.translate(x * w, y * h);
+      g.rotate(a);
+      g.font = `400 ${px * h}px ${F.mk}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(255,226,170,.55)';
+      g.fillText(t, 1.4, 1.6);
+      g.fillStyle = fresh ? '#f0cf96' : '#4a260e';
+      g.fillText(t, 0, 0);
+      if (fresh) {
+        g.lineWidth = 1;
+        g.strokeStyle = '#6a3a18';
+        g.strokeText(t, 0, 0);
+      }
+      g.restore();
+    };
+    cut('D. HALE 1931', 0.13, 0.2, 0.13, -0.05);
+    cut('GIL', 0.09, 0.5, 0.17, 0.1);
+    cut('KYLE 75', 0.12, 0.8, 0.13, -0.03);
+    cut('LUND BOYS', 0.31, 0.16, 0.12, 0.04);
+    cut('CURTIS WAS BRAVE', 0.33, 0.86, 0.11, 0.02);
+    cut('MARISOL', 0.28, 0.5, 0.15, -0.09);
+    cut('DEZ, AGE 6.4', 0.5, 0.2, 0.12, -0.03);
+    cut('ARLO', 0.94, 0.82, 0.12, 0.08);
+    cut('HELMI', 0.92, 0.15, 0.12, -0.05);
+    cut('LEMPI', 0.93, 0.32, 0.12, 0.02);
+    cut('JUNE 77 78 79 80', 0.52, 0.5, 0.15, 0.03);
+    cut('T.M. 80 81 82 83 84 85', 0.735, 0.66, 0.15, -0.02);
+    if (d === 'sat') cut('86', 0.905, 0.6, 0.17, -0.06, true);
+    g.fillStyle = 'rgba(36,50,90,.8)';
+    g.save();
+    g.translate(w * 0.62, h * 0.88);
+    g.rotate(-0.01);
+    fit(g, d === 'sat' ? 'One more, he says.' : 'Says he is too big for it now.', 0, 0, w * 0.3, h * 0.1, F.mk);
+    g.restore();
+  };
+/** three men in the window */
+const portrait =
+  (name: string, f: (g: G, x: number, y: number, k: number) => void): Pt =>
+  (g, w, h) => {
+    g.fillStyle = '#e4dac0';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b8c4b8';
+    g.fillRect(w * 0.08, h * 0.06, w * 0.84, h * 0.7);
+    const x = w / 2,
+      y = h * 0.42,
+      k = w * 0.5;
+    g.fillStyle = '#5a6a7a';
+    g.beginPath();
+    g.moveTo(w * 0.14, h * 0.76);
+    g.quadraticCurveTo(w * 0.16, h * 0.62, w * 0.38, h * 0.59);
+    g.lineTo(w * 0.62, h * 0.59);
+    g.quadraticCurveTo(w * 0.84, h * 0.62, w * 0.86, h * 0.76);
+    g.fill();
+    g.fillStyle = '#e0ae88';
+    g.fillRect(x - k * 0.15, y + k * 0.24, k * 0.3, k * 0.24);
+    g.beginPath();
+    g.ellipse(x, y, k * 0.3, k * 0.4, 0, 0, TAU);
+    g.fill();
+    for (const s of [1, -1]) {
+      g.beginPath();
+      g.ellipse(x + s * k * 0.3, y + k * 0.03, k * 0.055, k * 0.09, 0, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = '#2a2420';
+    for (const s of [1, -1]) {
+      g.beginPath();
+      g.arc(x + s * k * 0.11, y + k * 0.01, k * 0.022, 0, TAU);
+      g.fill();
+      g.fillRect(x + s * k * 0.11 - k * 0.05, y - k * 0.075, k * 0.1, k * 0.018);
+    }
+    g.strokeStyle = '#8a5a40';
+    g.lineWidth = k * 0.018;
+    g.beginPath();
+    g.moveTo(x - k * 0.02, y + k * 0.03);
+    g.lineTo(x + k * 0.03, y + k * 0.13);
+    g.lineTo(x - k * 0.02, y + k * 0.14);
+    g.moveTo(x - k * 0.08, y + k * 0.23);
+    g.lineTo(x + k * 0.08, y + k * 0.23);
+    g.stroke();
+    f(g, x, y, k);
+    g.fillStyle = '#2a2420';
+    fit(g, name, w / 2, h * 0.88, w * 0.86, h * 0.09, F.cap);
+  };
+const cap =
+  (c: string, top = 1, drip = false) =>
+  (g: G, x: number, y: number, k: number) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.moveTo(x - k * 0.31, y - k * 0.02);
+    g.quadraticCurveTo(x - k * 0.36, y - k * 0.44 * top, x, y - k * 0.47 * top);
+    g.quadraticCurveTo(x + k * 0.36, y - k * 0.44 * top, x + k * 0.31, y - k * 0.02);
+    g.quadraticCurveTo(x + k * 0.27, y - k * 0.2, x + k * 0.1, y - k * 0.24);
+    g.quadraticCurveTo(x - k * 0.2, y - k * 0.22, x - k * 0.31, y - k * 0.02);
+    g.fill();
+    g.strokeStyle = 'rgba(255,240,210,.35)';
+    g.lineWidth = k * 0.02;
+    g.beginPath();
+    g.moveTo(x - k * 0.12, y - k * 0.25);
+    g.quadraticCurveTo(x - k * 0.1, y - k * 0.4, x - k * 0.05, y - k * 0.45);
+    g.stroke();
+    if (drip) {
+      g.fillStyle = '#7ab0d0';
+      for (const [a, b] of [
+        [-0.2, 0.05],
+        [0.18, 0.16],
+        [0.04, -0.12],
+        [-0.28, 0.24],
+      ]) {
+        g.beginPath();
+        g.arc(x + a * k, y + b * k, k * 0.024, 0, TAU);
+        g.moveTo(x + a * k - k * 0.02, y + b * k);
+        g.lineTo(x + a * k, y + b * k - k * 0.07);
+        g.lineTo(x + a * k + k * 0.02, y + b * k);
+        g.fill();
+      }
+    }
+  };
+export const clock =
+  (d: Day): Pt =>
+  (g, w) => {
+    const [hr, mi] = d === 'mon' ? [3, 42] : d === 'wed' ? [2, 10] : [12, 8],
+      R = w / 2;
+    g.fillStyle = '#f4eedc';
+    g.fillRect(0, 0, w, w);
+    /* it runs the wrong way round, so that a man in the chair can read it in the glass */
+    g.save();
+    g.translate(R, R);
+    g.scale(-1, 1);
+    g.fillStyle = '#2a2420';
+    for (let i = 1; i <= 12; i++) {
+      const a = (i / 12) * TAU;
+      fit(g, String(i), Math.sin(a) * R * 0.76, -Math.cos(a) * R * 0.76, R * 0.3, R * 0.24, F.ov, 700);
+    }
+    g.strokeStyle = '#2a2420';
+    g.lineCap = 'round';
+    for (const [a, l, q] of [
+      [((hr % 12) + mi / 60) / 12, 0.42, 0.07],
+      [mi / 60, 0.62, 0.045],
+    ]) {
+      g.lineWidth = R * q;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.sin(a * TAU) * R * l, -Math.cos(a * TAU) * R * l);
+      g.stroke();
+    }
+    g.fillStyle = '#8c2f24';
+    fit(g, 'Kangas & Sons', 0, R * 0.36, R * 0.8, R * 0.13, F.cap);
+    g.beginPath();
+    g.arc(0, 0, R * 0.05, 0, TAU);
+    g.fill();
+    g.restore();
+  };
+const mag =
+  (name: string, line: string, bg: string, fg: string, f: (g: G, w: number, h: number) => void): Pt =>
+  (g, w, h) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    f(g, w, h);
+    g.fillStyle = fg;
+    fit(g, name, w / 2, h * 0.13, w * 0.9, h * 0.17, F.cap);
+    fit(g, line, w / 2, h * 0.92, w * 0.92, h * 0.075, F.ov, 700);
+    g.fillStyle = 'rgba(80,50,20,.2)';
+    g.beginPath();
+    g.arc(w * 0.68, h * 0.6, w * 0.2, 0, TAU);
+    g.arc(w * 0.68, h * 0.6, w * 0.17, 0, TAU, true);
+    g.fill();
+  };
+const board: Pt = (g, w, h) => {
+  g.fillStyle = '#7a4c2a';
+  g.fillRect(0, 0, w, h);
+  const m = w * 0.06,
+    s = (w - m * 2) / 8;
+  for (let i = 0; i < 64; i++) {
+    g.fillStyle = (i + ((i / 8) | 0)) % 2 ? '#8c2f24' : '#e8d8b0';
+    g.fillRect(m + (i % 8) * s, m + ((i / 8) | 0) * s, s, s);
+  }
+};
+const dial: Pt = (g, w, h) => {
+  g.fillStyle = '#f8dc9a';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#5a3414';
+  for (let i = 0; i < 9; i++) {
+    g.fillRect(w * (0.08 + i * 0.105), h * 0.46, 1.6, h * (i % 2 ? 0.16 : 0.26));
+    if (i % 2 === 0) fit(g, String(55 + i * 13), w * (0.08 + i * 0.105), h * 0.24, w * 0.17, h * 0.24, F.ov, 700);
+  }
+  fit(g, 'W M R O', w * 0.5, h * 0.88, w * 0.4, h * 0.18, F.ov, 800);
+  g.fillStyle = '#c8281e';
+  g.fillRect(w * 0.615, 0, w * 0.02, h);
+};
+export const note = (d: Day): Pt =>
+  card(d === 'sat' ? ['T. Rautio to move.', 'Well, well.'] : ['T. Koski to move.', 'He is thinking. Since August 9.'], {
+    bg: '#f4ecd2',
+    fg: '#24406a',
+    head: '#8c2f24',
+    k: 0.9,
+  });
+/** on the set: he knows how it ends */
+export const wireless = (d: Day): Pt =>
+  d === 'wed'
+    ? card(['Leave it on.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true })
+    : card(['Off before the ninth,', 'please. T. R.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true });
+export const paper = () =>
+  sheet('barber', 1024, 1024, () => {
+    const L: Cell[] = [
+      ['prices', 260, 320, prices],
+      ['cal', 200, 290, calendar('mon')],
+      ['team', 280, 210, team],
+      ['plank', 330, 96, plank('mon')],
+      ['clock', 170, 170, clock('mon')],
+      ['fish', 230, 76, label(0)],
+      ['door', 230, 90, card(DOOR.mon, { bg: '#f4f1e6', fg: '#24406a', tape: true })],
+      ['cut1', 132, 168, portrait('The Regular', cap('#4a3020'))],
+      ['cut2', 132, 168, portrait('The Short Regular', cap('#4a3020', 0.93))],
+      ['cut3', 132, 168, portrait('The Regular, wet', cap('#2a1c14', 0.96, true))],
+      ['check', 128, 128, board],
+      ['note', 220, 70, note('mon')],
+      ['wireless', 180, 70, wireless('mon')],
+      ['dial', 120, 60, dial],
+      ['braid', 190, 76, card(['Left here June 4, 1952.', 'It’s still yours.'], { bg: '#f4ecd2', fg: '#5a2a3a' })],
+      ['cat', 190, 70, card(['He is not for petting.', 'He decides.'], { bg: '#f4ecd2', fg: '#24406a' })],
+      ['towels', 180, 60, card(['Hot towels. No charge.'], { bg: '#f4f1e6', fg: '#8c2f24', tape: true })],
+      ['credit', 170, 66, card(['No credit.', 'Reino knows why.'], { bg: '#f4f1e6', fg: '#8c2f24' })],
+      ['sheet', 90, 120, story(0)],
+      ['label0', 48, 40, card(['BAY RUM'], { bg: '#efe2c0', fg: '#7a2a1c', font: F.cap, rim: '#7a2a1c' })],
+      ['label1', 48, 40, card(['TONIC', 'No. 2'], { bg: '#e8e8d8', fg: '#1f4a3a', font: F.ov, wt: 800, rim: '#1f4a3a' })],
+      ['label2', 48, 40, card(['LILAC', '& PINE'], { bg: '#e8dcea', fg: '#4a2a5a', font: F.cap })],
+      [
+        'mag0',
+        96,
+        126,
+        mag('Ice & Bait', 'You can wait better.', '#8ab4c8', '#1c2a3a', (g, w, h) => {
+          g.fillStyle = '#f2f6f6';
+          g.fillRect(0, h * 0.5, w, h * 0.5);
+          g.fillStyle = '#1c2a3a';
+          g.beginPath();
+          g.ellipse(w * 0.5, h * 0.72, w * 0.16, h * 0.04, 0, 0, TAU);
+          g.fill();
+          g.fillStyle = '#b5261c';
+          g.fillRect(w * 0.3, h * 0.42, w * 0.13, h * 0.26);
+        }),
+      ],
+      [
+        'mag1',
+        96,
+        126,
+        mag('Modern Shed', 'Is yours big enough? July 1974', '#d8b04a', '#3a1c14', (g, w, h) => {
+          g.fillStyle = '#8c3a24';
+          g.fillRect(w * 0.24, h * 0.42, w * 0.52, h * 0.38);
+          g.fillStyle = '#4a2418';
+          g.beginPath();
+          g.moveTo(w * 0.18, h * 0.42);
+          g.lineTo(w * 0.5, h * 0.26);
+          g.lineTo(w * 0.82, h * 0.42);
+          g.fill();
+        }),
+      ],
+      [
+        'mag2',
+        96,
+        126,
+        mag('Truck', 'More trucks inside', '#2f4a6a', '#f0e6c8', (g, w, h) => {
+          g.fillStyle = '#c8a03a';
+          g.fillRect(w * 0.16, h * 0.5, w * 0.7, h * 0.16);
+          g.fillRect(w * 0.5, h * 0.36, w * 0.24, h * 0.16);
+          g.fillStyle = '#141414';
+          for (const x of [0.3, 0.7]) {
+            g.beginPath();
+            g.arc(w * x, h * 0.68, w * 0.09, 0, TAU);
+            g.fill();
+          }
+        }),
+      ],
+      [
+        'mag3',
+        96,
+        126,
+        mag('The Accordion', 'Quarterly. Play softer.', '#e4dcc4', '#6a1f2a', (g, w, h) => {
+          for (let i = 0; i < 9; i++) {
+            g.fillStyle = i % 2 ? '#1c1a18' : '#b3261e';
+            g.fillRect(w * (0.2 + i * 0.067), h * (0.36 + 0.02 * (i % 2)), w * 0.06, h * 0.36);
+          }
+        }),
+      ],
+    ];
+    return L;
+  });
+/** what the street sees when nobody is near: a pale room, two dark chairs, and the room again */
+export const view = (g: G, w: number, h: number, lit: boolean) => {
+  const q = g.createLinearGradient(0, 0, 0, h);
+  q.addColorStop(0, lit ? '#f0dcae' : '#c8c0a4');
+  q.addColorStop(0.62, lit ? '#d8c08a' : '#a8a084');
+  q.addColorStop(0.63, lit ? '#8a7a5a' : '#6a6450');
+  q.addColorStop(1, lit ? '#4a4030' : '#3a362c');
+  g.fillStyle = q;
+  g.fillRect(0, 0, w, h);
+  /* the row of mirrors runs away on the right, as one sees it from the street */
+  g.fillStyle = lit ? '#fff0c8' : '#dfe6dc';
+  g.beginPath();
+  g.moveTo(w * 0.72, h * 0.2);
+  g.lineTo(w * 0.98, h * 0.06);
+  g.lineTo(w * 0.98, h * 0.62);
+  g.lineTo(w * 0.72, h * 0.5);
+  g.fill();
+  g.strokeStyle = 'rgba(60,40,20,.7)';
+  g.lineWidth = 3;
+  g.stroke();
+  for (const [x, k] of [
+    [0.66, 0.8],
+    [0.82, 1.15],
+  ]) {
+    g.fillStyle = '#6a1f1a';
+    g.beginPath();
+    g.roundRect(w * x - 13 * k, h * 0.5 - 12 * k, 26 * k, 34 * k, 6);
+    g.fill();
+    g.fillStyle = '#e8e4d8';
+    g.fillRect(w * x - 17 * k, h * 0.5 + 20 * k, 34 * k, 7 * k);
+    g.fillStyle = '#9aa0a0';
+    g.fillRect(w * x - 3 * k, h * 0.5 + 26 * k, 6 * k, 26 * k);
+  }
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = ['#7a3a2a', '#7a3a2a', '#3a5a4a', '#7a3a2a'][i];
+    g.fillRect(w * (0.06 + i * 0.09), h * 0.56, w * 0.07, h * 0.12);
+    g.fillRect(w * (0.06 + i * 0.09), h * 0.42, w * 0.07, h * 0.13);
+  }
+  g.fillStyle = '#6a3f22';
+  g.fillRect(w * 0.4, h * 0.2, w * 0.15, h * 0.1);
+};

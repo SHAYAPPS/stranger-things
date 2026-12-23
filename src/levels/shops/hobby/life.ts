@@ -220,7 +220,7 @@ export function hobbyLife(s: Dir, when: Day): HobbyLife {
         const from = V(-1.9, a.look.h * 0.98, -1.5),
           p = S.at(-2.15, 0, -1.35);
         await s.cut(async () => {
-          a.put(p.x, p.z, S.yaw(2.6));
+          a.put(p.x, p.y, p.z, S.yaw(2.6));
           s.shot({ from: S.at(3.1, 1.15, -6.9), to: S.at(3.1, 1.35, -6.6), look: S.at(-1.6, 1.4, -1.8), fov: 62, dur: 8, dof: 0 });
           a.do('reach');
           await s.wait(0.42);

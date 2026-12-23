@@ -69,14 +69,17 @@ export async function tryFaces(s: Dir): Promise<Face | null> {
   const a = E.player.a;
   if (!a || quick(s)) return null;
   let f: Face = 'loon';
-  await s.cut(async () => {
-    const h = a.headPos(),
-      y = a.yaw,
-      at = V(h.x + Math.sin(y) * 0.98 + Math.cos(y) * 0.1, h.y + 0.05, h.z + Math.cos(y) * 0.98 - Math.sin(y) * 0.1);
-    s.shot({ from: at, look: V(h.x, h.y - 0.02, h.z), fov: 34, dur: 6, dof: 0.6, range: 0.8 });
-    a.lookAt(at);
-    f = await s.mini(new Trying(a));
-    a.lookAt(null);
-  });
+  await s.cut(
+    async () => {
+      const h = a.headPos(),
+        y = a.yaw,
+        at = V(h.x + Math.sin(y) * 0.98 + Math.cos(y) * 0.1, h.y + 0.05, h.z + Math.cos(y) * 0.98 - Math.sin(y) * 0.1);
+      s.shot({ from: at, look: V(h.x, h.y - 0.02, h.z), fov: 34, dur: 6, dof: 0.6, range: 0.8 });
+      a.lookAt(at);
+      f = await s.mini(new Trying(a));
+      a.lookAt(null);
+    },
+    { skip: false },
+  );
   return f;
 }
