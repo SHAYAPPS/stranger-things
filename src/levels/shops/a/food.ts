@@ -50,7 +50,7 @@ export function pie(b: Builder, x: number, y: number, z: number, kind: Pie, left
           r = IN * v;
         return [Math.sin(a) * r, 0.032 + 0.021 * (1 - v * v) + 0.0016 * Math.sin(a * 5 + v * 9), Math.cos(a) * r];
       },
-      { shade: (u, v) => 0.86 + 0.2 * v * v - (Math.abs((((u * arc * 4) / TAU) % 1) - 0.5) < 0.045 && v > 0.25 && v < 0.75 ? 0.5 : 0) },
+      { flip: true, shade: (u, v) => 0.86 + 0.2 * v * v - (Math.abs((((u * arc * 4) / TAU) % 1) - 0.5) < 0.045 && v > 0.25 && v < 0.75 ? 0.5 : 0) },
     );
   } else if (kind === 'lemon') {
     b.col('#f4ead0');
@@ -63,11 +63,12 @@ export function pie(b: Builder, x: number, y: number, z: number, kind: Pie, left
           q = Math.sin(a * 6 + v * 5) * Math.sin(v * 11);
         return [Math.sin(a) * r, 0.035 + 0.045 * Math.sqrt(1 - v * v * 0.96) + 0.009 * q, Math.cos(a) * r];
       },
-      { shade: (u, v) => 0.8 + 0.22 * (1 - Math.max(0, Math.sin(u * arc * 6 + v * 5) * Math.sin(v * 11)) * 1.5) },
+      { flip: true, shade: (u, v) => 0.8 + 0.22 * (1 - Math.max(0, Math.sin(u * arc * 6 + v * 5) * Math.sin(v * 11)) * 1.5) },
     );
   } else {
     b.use(M.gloss(), FILL[kind]);
     b.surf(Math.round(22 * left) + 2, 1, (u, v) => [Math.sin(u * arc) * IN * v, 0.036, Math.cos(u * arc) * IN * v], {
+      flip: true,
       shade: (u, v) => 0.8 + 0.4 * Math.abs(Math.sin(u * 19 + v)),
     });
     if (kind !== 'pumpkin') {
@@ -179,7 +180,7 @@ export function pasty(b: Builder, x: number, y: number, z: number, yaw = 0, k = 
         h = 0.048 * Math.sqrt(Math.max(0, 1 - Math.pow(v, 2.6)));
       return [ex * v, h + 0.0012 * Math.sin(u * 40 + v * 7), ez * v + 0.004];
     },
-    { closed: true, flip: true, shade: (u, v) => 0.72 + 0.42 * Math.pow(v, 1.5) - (Math.abs(u - 0.75) < 0.02 && v > 0.1 && v < 0.5 ? 0.35 : 0) },
+    { closed: true, shade: (u, v) => 0.72 + 0.42 * Math.pow(v, 1.5) - (Math.abs(u - 0.75) < 0.02 && v > 0.1 && v < 0.5 ? 0.35 : 0) },
   );
   /* the crimp, a thumb wide each */
   const n = 34,

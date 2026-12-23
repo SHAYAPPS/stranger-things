@@ -213,7 +213,7 @@ const napkin: Pt = (g, w, h) => {
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   const L = (y: number, x: number, ...t: [string, boolean?][]) => {
-    g.font = `400 ${h * 0.078}px ${F.mk}`;
+    g.font = `400 ${h * 0.066}px ${F.mk}`;
     for (const [q, out] of t) {
       const n = g.measureText(q).width;
       g.fillText(q, x, y);
@@ -227,11 +227,12 @@ const napkin: Pt = (g, w, h) => {
       x += n + h * 0.03;
     }
   };
-  L(h * 0.15, w * 0.08, ['the band has packed its gear']);
-  L(h * 0.28, w * 0.08, ['I’m dancing with my'], ['wife', true]);
-  L(h * 0.39, w * 0.3, ['coat on, dear']);
-  L(h * 0.53, w * 0.08, ['the last'], ['fool', true], ['one']);
-  L(h * 0.64, w * 0.24, ['on the pier']);
+  L(h * 0.12, w * 0.08, ['the band has packed']);
+  L(h * 0.21, w * 0.3, ['its gear']);
+  L(h * 0.34, w * 0.08, ['I’m dancing with my'], ['wife', true]);
+  L(h * 0.43, w * 0.3, ['coat on, dear']);
+  L(h * 0.56, w * 0.08, ['the last'], ['fool', true], ['one']);
+  L(h * 0.65, w * 0.24, ['on the pier']);
   g.save();
   g.translate(w * 0.13, h * 0.86);
   g.rotate(-0.12);
@@ -394,6 +395,11 @@ export const heronArt = () =>
       photo: [840, 520, photo],
       menu: [940, 420, menu],
       cork: [512, 348, cork],
+      held: [
+        160,
+        238,
+        card(['#Menu_', 'It’s all on', 'the wall.', '-This is to have', '-something to hold.'], { bg: '#23405e', fg: '#f0e6cc', pad: 0.12 }),
+      ],
       paper: [300, 400, paperFront('mon')],
       pie: [320, 210, pieBoard('mon')],
       cal: [270, 360, wallCalendar('mon')],

@@ -1107,7 +1107,7 @@ export function peltier(w: World, l: Lot, v: When) {
               b.use(M.gloss(), '#7a8a5a');
               b.prism([...lo, [0.2, -0.066], [0.182, 0], [0.2, 0.066], ...up.reverse()], 0.02, 0.046);
               b.col('#c8683a');
-              b.prism([[-0.07, -0.058], [0.0, -0.062], [-0.02, -0.1]], 0.024, 0.036); // prettier-ignore
+              b.prism([[-0.02, -0.1], [0.0, -0.062], [-0.07, -0.058]], 0.024, 0.036); // prettier-ignore
               b.prism([[-0.03, 0.06], [-0.01, 0.1], [-0.08, 0.064]], 0.024, 0.036); // prettier-ignore
               b.col('#f0dca0');
               for (let k = 0; k < 16; k++) {

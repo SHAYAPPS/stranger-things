@@ -788,30 +788,54 @@ export function soundbarn(w: World, l: Lot, v: When) {
   }
   function guitar(b: Builder, x: number, y: number, z: number) {
     b.push().t(x, y, z);
+    /* the outline, from the bottom up on the right and down again on the left, where the hand has to get in */
+    const line = [
+        [0, -0.408],
+        [0.105, -0.392],
+        [0.18, -0.33],
+        [0.19, -0.25],
+        [0.155, -0.175],
+        [0.12, -0.115],
+        [0.127, -0.05],
+        [0.146, 0.005],
+        [0.118, 0.06],
+        [0.05, 0.083],
+        [-0.04, 0.074],
+        [-0.062, 0.03],
+        [-0.108, 0.052],
+        [-0.142, 0.012],
+        [-0.127, -0.05],
+        [-0.12, -0.115],
+        [-0.155, -0.175],
+        [-0.19, -0.25],
+        [-0.18, -0.33],
+        [-0.105, -0.392],
+      ].map(([p, q]) => new THREE.Vector3(p, q, 0)),
+      body = new THREE.CatmullRomCurve3(line, true).getPoints(56).slice(0, -1),
+      /* dark at the rim, dusk in the middle, a cream line round all of it */
+      layer = (k: number, col: string, z0: number, z1: number) => {
+        b.col(col);
+        b.prism(
+          body.map((q) => [q.x * k, (q.y + 0.18) * k - 0.18]),
+          z0,
+          z1,
+        );
+      };
     b.use(M.gloss(), '#16244a');
-    const body: number[][] = [];
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * TAU,
-        s = Math.sin(a),
-        k = Math.cos(a);
-      const R = 0.2 * (1 + 0.14 * -k) * (1 - 0.24 * Math.pow(Math.abs(s), 6) * (Math.abs(k) < 0.34 ? 1 : 0.25));
-      body.push([s * R * 1.0, k * R * 1.22 - 0.16]);
-    }
-    b.prism(body, -0.03, 0.03);
-    b.col('#3a5a9a');
-    b.prism(
-      body.map(([p, q]) => [p * 0.72, (q + 0.16) * 0.72 - 0.16]),
-      0.03,
-      0.032,
-    );
+    layer(1, '#121d3c', -0.03, 0.029);
+    layer(1.012, '#e8dcc0', 0.027, 0.0302);
+    layer(0.972, '#16244a', 0.029, 0.0312);
+    layer(0.86, '#1f3566', 0.031, 0.0318);
+    layer(0.72, '#2f5290', 0.0316, 0.0324);
+    layer(0.54, '#4a78b4', 0.0322, 0.033);
     b.use(M.dull(), '#0c0a08');
     for (const s of [1, -1])
       b.tube(
         [
-          [s * 0.09, -0.08, 0.033],
-          [s * 0.1, -0.13, 0.033],
-          [s * 0.088, -0.18, 0.033],
-          [s * 0.1, -0.23, 0.033],
+          [s * 0.086, -0.12, 0.034],
+          [s * 0.096, -0.165, 0.034],
+          [s * 0.084, -0.21, 0.034],
+          [s * 0.096, -0.255, 0.034],
         ],
         0.006,
         5,

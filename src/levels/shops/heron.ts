@@ -145,7 +145,8 @@ export function heron(w: World, l: Lot, v: When) {
       lamps.bar = c.light(1.5, 2.3, -6.9, '#ffd09a', 21, 8, { pri: 1.5 });
       lamps.booths = c.light(-2.7, 1.85, -1.7, '#ffc487', 13, 6.5, { pri: 1.1 });
       lamps.tables = c.light(0.1, 2.15, -3.9, '#ffdcae', 15, 8, { pri: 1.2 });
-      lamps.pie = c.light(4.3, 1.45, -5.2, '#ffe2b0', 5, 3.6, { pri: 1.2 });
+      /* a step in front of the glass: any nearer and the pies are nothing but light */
+      lamps.pie = c.light(4.0, 1.5, -5.2, '#ffe2b0', 3.4, 3.8, { pri: 1.2 });
       lamps.juke = c.light(-4.2, 1.0, -7.9, '#ff8a4a', 6, 4.2, { pri: 1.1 });
       lamps.kitchen = c.light(1.6, 2.5, -10.6, '#e8f0dc', 13, 6.5, { pri: 0.9 });
       /* ---- places to stand */
@@ -384,6 +385,7 @@ export function heron(w: World, l: Lot, v: When) {
       .ry(-0.3);
     b.use(M.gloss(), '#23405e');
     b.box(0, 0, 0, 0.17, 0.25, 0.012);
+    art.pic(b, 'held', 0, 0.125, 0.0068, 0.16);
     b.pop();
     b.use(M.gloss(), '#e4dac4');
     b.lathe(
@@ -679,6 +681,7 @@ export function heron(w: World, l: Lot, v: When) {
       y,
       z,
       [
+        [0.184 * k, 0.013],
         [0.19 * k, 0],
         [0.192 * k, 0.012],
         [0.15 * k, 0.09 * k],
@@ -1190,7 +1193,8 @@ export function heron(w: World, l: Lot, v: When) {
     b.box(px, 1.7, pz, 0.56, 0.018, 0.56);
     lum(b, L.pie, '#ffe8c0', 0.95);
     for (const sz of [1, -1]) b.box(px + 0.31, 0.36, pz + sz * 0.3, 0.02, 1.34, 0.02);
-    b.use(M.glass(), '#eef4f0');
+    /* dark glass: with a lamp this close, pale glass is a fog with pies in it */
+    b.use(M.glass(), '#2c3432');
     for (let i = 0; i < 4; i++)
       b.push()
         .t(px, 1.03, pz)
@@ -1218,6 +1222,8 @@ export function heron(w: World, l: Lot, v: When) {
         [0.105, 0.6],
         [0.105, 0.76],
         [0.125, 0.79],
+        [0.12, 0.795],
+        [0.001, 0.79],
       ],
       18,
     );
@@ -1422,18 +1428,18 @@ export function heron(w: World, l: Lot, v: When) {
     b.prism(
       [
         [0.38, 0],
-        [0.53, 0.1],
-        [0.5, 0],
         [0.53, -0.09],
+        [0.5, 0],
+        [0.53, 0.1],
       ],
       -0.006,
       0.006,
     );
     b.prism(
       [
-        [-0.02, 0.075],
-        [0.09, 0.13],
         [0.12, 0.06],
+        [0.09, 0.13],
+        [-0.02, 0.075],
       ],
       -0.004,
       0.004,
@@ -1744,8 +1750,24 @@ export function heron(w: World, l: Lot, v: When) {
       .t(0.82, 0.937, -9.72)
       .ry(0.3)
       .rz(PI / 2);
-    b.cyl(0, -0.17, 0, 0.026, 0.026, 0.34, 12);
-    b.cyl(0, -0.25, 0, 0.011, 0.011, 0.5, 8);
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.001, -0.25],
+        [0.012, -0.246],
+        [0.011, -0.172],
+        [0.022, -0.17],
+        [0.026, -0.16],
+        [0.026, 0.16],
+        [0.022, 0.17],
+        [0.011, 0.172],
+        [0.012, 0.246],
+        [0.001, 0.25],
+      ],
+      12,
+    );
     b.pop();
     b.use(M.dull(), '#e8d8b0');
     b.sphere(1.12, 0.93, -9.95, 0.1, 0.045, 0.085, 14, 8);
@@ -2424,7 +2446,7 @@ export function heron(w: World, l: Lot, v: When) {
     notes,
     posters: { window: { p: S.at(2.55, 1.42, 0.03), yaw: S.yaw(0) }, inside: { p: S.at(5.2, 1.52, -6.62), yaw: S.yaw(-PI / 2) } },
     shots: {
-      counter: [S.at(1.9, 1.62, -5.4), S.at(3.6, 1.35, -7.9)],
+      counter: [S.at(1.9, 1.22, -5.3), S.at(3.55, 1.42, -7.9)],
       fern: [S.at(3.1, 1.5, -6.6), S.at(3.72, 1.45, -8.05)],
       pack: [S.at(3.35, 1.62, -6.85), S.at(2.9, 1.0, CZ - 0.12)],
       booth: [S.at(-3.3, 1.45, -2.2), S.at(-4.25, 1.0, -0.84)],
