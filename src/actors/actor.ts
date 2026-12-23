@@ -4,7 +4,8 @@ import { instance, shapeOf, type Built, type Look, type Shape } from './characte
 import { Anim, type Expr } from './anim';
 import { CAST, LOCALS } from './cast';
 import { closed, SHAPES, type Side } from './limbs';
-import { fit, GRIP, known, prop, thing } from './props';
+import { fit, GRIP, known, prop, thing, type Grip } from './props';
+import { Bike } from './bike';
 import { WORK } from './work';
 import { lighter, Street, type Walkon } from './street';
 import { clamp, damp, dampA, wrapA } from '../core/util';
@@ -45,7 +46,15 @@ function tidy() {
     for (const [id, b] of BODY) if (b.shape === k.S) BODY.delete(id);
   }
 }
-const ONE = new THREE.Matrix4();
+const ONE = new THREE.Matrix4(),
+  m_ = new THREE.Matrix4(),
+  at_ = new THREE.Vector3(),
+  d_ = new THREE.Vector3(),
+  x_ = new THREE.Vector3(),
+  y_ = new THREE.Vector3(),
+  z_ = new THREE.Vector3(),
+  q_ = new THREE.Quaternion(),
+  r_ = new THREE.Quaternion();
 
 export class Actor {
   readonly isActor = true;
@@ -219,16 +228,10 @@ export class Actor {
       return null;
     }
     const o = prop(n),
-      H = this.look.h,
       B = this.B;
     if (n === 'phone' && carry === 'phone') {
-      const e = B.dim.ear,
-        q = hand === 'L' ? 1 : -1;
       this.an.side = hand;
-      o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
-      o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
-      o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
-      B.bones.head.add(o);
+      this.toEar(o, hand);
     } else {
       fit(o, n, hand === 'L' ? 1 : -1, B.dim.hand);
       B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
@@ -239,6 +242,52 @@ export class Actor {
     if (carry !== undefined) this.an.carry = carry;
     return o;
   }
+  /** a receiver goes with the head, and the hand goes with the receiver */
+  private toEar(o: THREE.Object3D, hand: Side) {
+    const e = this.B.dim.ear,
+      q = hand === 'L' ? 1 : -1,
+      H = this.look.h;
+    o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
+    o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
+    o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
+    this.B.bones.head.add(o);
+  }
+  /** what hangs from a hand, and where its lower end is just now (in the world), and was a moment ago */
+  private hangs: { o: THREE.Object3D; s: Side; g: Grip; a: THREE.Vector3; b: THREE.Vector3; new: boolean }[] = [];
+  /** a lantern hangs straight down and swings a little, whatever the hand does */
+  private swing(dt: number) {
+    const hs = this.B.dim.hand;
+    for (const h of this.hangs) {
+      const hand = this.B.bones[`ha${h.s}`],
+        k = h.s === 'L' ? 1 : -1;
+      hand.updateWorldMatrix(true, false);
+      const P = at_.set(-k * (0.0105 * hs + (h.g.r ?? 0.012)), -0.046 * hs, 0.002 * hs).applyMatrix4(hand.matrixWorld),
+        l = 0.27;
+      if (h.new || h.a.distanceToSquared(P) > 1) {
+        h.a.set(P.x, P.y - l, P.z);
+        h.b.copy(h.a);
+        h.new = false;
+      }
+      const t = Math.min(dt, 0.04);
+      d_.subVectors(h.a, h.b).multiplyScalar(Math.exp(-1.7 * t));
+      h.b.copy(h.a);
+      h.a.add(d_);
+      h.a.y -= 9.8 * t * t;
+      d_.subVectors(h.a, P).setLength(l);
+      h.a.copy(P).add(d_);
+      /* y of the thing points up the string, and it turns with whoever carries it */
+      y_.copy(d_).negate().normalize();
+      x_.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      x_.addScaledVector(y_, -x_.dot(y_)).normalize();
+      z_.crossVectors(x_, y_);
+      q_.setFromRotationMatrix(m_.makeBasis(x_, y_, z_));
+      hand.getWorldQuaternion(r_).invert();
+      h.o.quaternion.copy(r_.multiply(q_));
+      h.o.position.set(-k * (0.0105 * hs + (h.g.r ?? 0.012)), -0.046 * hs, 0.002 * hs);
+      if (h.g.at) h.o.position.sub(d_.fromArray(h.g.at).applyQuaternion(h.o.quaternion));
+    }
+  }
+  /** a bicycle they push along */ bike: Bike | null = null;
   /** what is in the hands because of the job they are at */ tools: Record<string, THREE.Object3D> = {};
   /** fetch what the job needs, and put away what the last one needed */
   private equip() {
@@ -247,11 +296,20 @@ export class Actor {
       this.tools[k].removeFromParent();
     }
     this.tools = {};
+    this.bike?.g.removeFromParent();
+    this.bike = null;
     const b = this.an.body;
     if (b) {
       const [kind, other] = this.an.job!.split(':'),
-        T = WORK[kind].things || {};
-      let first = true;
+        J = WORK[kind].things,
+        T = typeof J === 'function' ? J(b) : J || {};
+      let first = typeof J !== 'function';
+      if (kind === 'push') {
+        this.bike = new Bike(['#c8402c', '#3f7a72', '#d0a040', '#5a4a8c'][Math.floor(b.s * 997) % 4], { basket: b.s > 0.6 });
+        this.root.add(this.bike.g);
+        this.bike.put(-0.4, 0, 0.12, 0);
+        this.bike.lean = -0.04;
+      }
       for (const k in T) {
         const [n, on] = T[k],
           what = first && other && known(other) ? other : n;
@@ -263,6 +321,7 @@ export class Actor {
           fit(o, what, on === 'L' ? 1 : -1, this.B.dim.hand);
           this.B.bones[`ha${on}`].add(o);
         } else if (on === 'root') this.root.add(o);
+        else if (what === 'phone') this.toEar(o, 'R');
         else this.B.bones[on].add(o);
         o.userData.on = on;
         this.tools[k] = b.things[k] = o;
@@ -319,6 +378,9 @@ export class Actor {
       e.since = 0;
     }
     e.since += dt;
+    an.eyeOn = null;
+    if (me && me !== this && /^(watch|wave)/.test(an.job || '') && me.w === this.w && me.root.visible && me.pos.distanceTo(this.root.position) < 16)
+      an.eyeOn = this.root.worldToLocal(me.headPos(new THREE.Vector3()));
     if (this.lookTgt) near = this.lookTgt instanceof Actor && e.since < 3 ? 1 : 0;
     else if (me && me !== this && !E.cine && P.mode !== 'none' && !P.hidden && E.world === this.w && !this.parentAct && me.w === this.w) {
       const p = this.root.position,
@@ -375,6 +437,10 @@ export class Actor {
         g = o && GRIP[o.name];
       this.an.holds[s] = o ? o.name || '?' : '';
       this.an.grips[s] = !o ? null : g?.hand ? SHAPES[g.hand] : closed(g?.r ?? 0.016, this.B.dim.hand);
+      const old = this.hangs.find((h) => h.s === s);
+      if (old && old.o === o) continue;
+      this.hangs = this.hangs.filter((h) => h.s !== s);
+      if (o && g?.hang) this.hangs.push({ o, s, g, a: new THREE.Vector3(), b: new THREE.Vector3(), new: true });
     }
   }
   drop(hand: 'L' | 'R' = 'R') {
@@ -529,6 +595,11 @@ export class Actor {
     this.lag += dt;
     if (this.pace > 1 && ++this.tick % this.pace) return;
     an.update(this.lag, this.root);
+    if (this.hangs.length) this.swing(this.lag);
+    if (this.bike) {
+      this.bike.v = this.speed;
+      this.bike.sync(this.lag);
+    }
     this.lag = 0;
   }
   /** make room: one step to the side (x, z says which), and back again once there is nobody in the way */

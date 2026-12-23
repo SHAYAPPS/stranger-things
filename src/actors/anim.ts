@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TAU, PI, clamp, damp, lerp, smooth, wrapA } from '../core/util';
+import { known } from './props';
 import type { Built, BoneName } from './character';
 import { BN } from './character';
 import { Limbs, SHAPES, type Side } from './limbs';
@@ -54,6 +55,8 @@ export class Anim {
   /** the mouth, when nobody hears anything: chewing, and words too far away to be heard */ chew = 0;
   murmur = 0;
   /** somebody is close, and they have seen it */ near = 0;
+  /** where somebody is whom they watch from a distance, seen from between the feet */ eyeOn: { x: number; y: number; z: number } | null = null;
+  /** 1: the eyes are shut, whatever the face does */ shut = 0;
   private gz = { x: 0, y: 0, z: 0, k: 0 };
   private P: P = {};
   gt = 0;
@@ -329,35 +332,7 @@ export class Anim {
       a('thR', 0.25);
       a('shR', 0.2);
     }
-    // held objects
-    if (this.carry === 'torch') {
-      a('upR', -0.62 - this.aim * 0.5, 0, -0.02);
-      a('loR', -0.95 + this.aim * 0.5, 0.15);
-      a('haR', 0.1);
-      this.mute(p, 'upR', 'loR', [-0.62 - this.aim, 0.05, -0.1], [-0.92 + this.aim * 0.4, 0.1, 0]);
-    } else if (this.carry === 'deck') {
-      this.mute(p, 'upL', 'loL', [-0.38, 0.35, 0.12], [-1.25, 0.2, 0]);
-      this.mute(p, 'upR', 'loR', [-0.72 - 0.75 * this.aim, -0.1, -0.08], [-1.0 + 0.72 * this.aim, 0.1, 0]);
-    } else if (this.carry === 'phone') {
-      const q = this.side === 'L' ? -1 : 1,
-        e = this.B.dim.ear,
-        J = this.B.J.head;
-      this.mute(p, `up${this.side}` as BoneName, `lo${this.side}` as BoneName, [-0.75, 0.55 * q, -0.32 * q], [-2.32, 0.1 * q, 0]);
-      a('head', 0.02, 0, -0.07 * q);
-      this.limbs.hand(this.side, J.x - q * (e[0] + 0.03 * H), J.y + e[1] - 0.04 * H, J.z + e[2] + 0.026 * H, {
-        on: 'head',
-        h: [0, 0.93, -0.36],
-        n: [q, 0, -0.25],
-        r: 0.0155,
-        el: [-q * 0.75, -1, 0.35],
-      });
-    } else if (this.carry === 'mic') this.mute(p, 'upR', 'loR', [-0.62, 0.45, -0.18], [-2.0, 0.1, 0]);
-    else if (this.carry === 'lantern' || this.carry === 'bell')
-      this.mute(p, 'upR', 'loR', [-0.72 - this.aim * 0.7, 0, -0.14], [-0.95 + this.aim * 0.4, 0, 0]);
-    else if (this.carry === 'loop') {
-      this.mute(p, 'upR', 'loR', [-0.85, 0.12, -0.06], [-1.15, 0.2, 0]);
-      this.mute(p, 'upL', 'loL', [-0.85, -0.12, 0.06], [-1.15, -0.2, 0]);
-    }
+    this.carrying(p, a);
     if (this.hunch > 0) {
       const h = this.hunch;
       a('spine', 0.16 * h);
@@ -373,7 +348,9 @@ export class Anim {
         a('loR', -1.05 * h);
       }
     }
+    this.took.L = this.took.R = 0;
     this.gestures(p, a);
+    this.holding();
     if (this.talk > 0 && this.mode !== 'bike') {
       const q = this.talk;
       a('head', 0.05 * Math.sin(t * 5.3) * q, 0.06 * Math.sin(t * 2.1) * q, 0.03 * Math.sin(t * 3.3) * q);
@@ -398,7 +375,7 @@ export class Anim {
     const g = this.gesture,
       m = this.mode;
     return (
-      (m === 'loco' ? this.crouch < 0.3 && !this.deep : m === 'sit' || m === J.mode) &&
+      (m === 'loco' ? this.crouch < 0.3 && !this.deep : m === 'sit' ? J.mode !== 'kneel' : m === J.mode) &&
       !this.carry &&
       !(g && !['nod', 'shake'].includes(g)) &&
       !this.reach.L &&
@@ -441,15 +418,124 @@ export class Anim {
     b.tick(dt, J, on && this.talk <= 0 && b.walk < 0.2);
     if (b.k > 0) J.pose(b);
   }
+  /** how much of each arm a gesture has taken */ private took = { L: 0, R: 0 };
+  /** what the arms do with something somebody else made, at the height those were made for */
+  private carrying(p: P, a: (n: BoneName, x?: number, y?: number, z?: number) => void) {
+    const c = this.carry,
+      own = known(this.holds.R) || known(this.holds.L);
+    if (c === 'phone') {
+      const q = this.side === 'L' ? -1 : 1;
+      this.mute(p, `up${this.side}` as BoneName, `lo${this.side}` as BoneName, [-0.75, 0.55 * q, -0.32 * q], [-2.32, 0.1 * q, 0]);
+      a('head', 0.02, 0, -0.07 * q);
+    } else if (c === 'mic') this.mute(p, 'upR', 'loR', [-0.62, 0.45, -0.18], [-2.0, 0.1, 0]);
+    else if (c === 'lantern' || c === 'bell') this.mute(p, 'upR', 'loR', [-0.72 - this.aim * 0.7, 0, -0.14], [-0.95 + this.aim * 0.4, 0, 0]);
+    else if (own) return;
+    else if (c === 'torch') {
+      a('haR', 0.1);
+      this.mute(p, 'upR', 'loR', [-0.62 - this.aim, 0.05, -0.1], [-0.92 + this.aim * 0.4, 0.1, 0]);
+    } else if (c === 'deck') {
+      this.mute(p, 'upL', 'loL', [-0.38, 0.35, 0.12], [-1.25, 0.2, 0]);
+      this.mute(p, 'upR', 'loR', [-0.72 - 0.75 * this.aim, -0.1, -0.08], [-1.0 + 0.72 * this.aim, 0.1, 0]);
+    } else if (c === 'loop') {
+      this.mute(p, 'upR', 'loR', [-0.85, 0.12, -0.06], [-1.15, 0.2, 0]);
+      this.mute(p, 'upL', 'loL', [-0.85, -0.12, 0.06], [-1.15, -0.2, 0]);
+    }
+  }
+  /** the things that everybody in the story carries: the hands go where the thing wants them */
+  private holding() {
+    const c = this.carry,
+      l = this.limbs,
+      H = this.B.L.h,
+      hs = l.hs,
+      d = this.B.dim,
+      J = this.B.J,
+      up = this.aim,
+      free = (s: Side) => 1 - this.took[s],
+      /* the arms go on swinging a little while they walk */
+      sw = this.mode === 'loco' ? 0.012 * H * Math.sin(this.ph) * smooth(0.3, 2, this.speed) : 0;
+    if (c === 'phone') this.earpiece(this.side, free(this.side));
+    else if (c === 'torch' && known(this.holds.R)) {
+      const fork = this.holds.R === 'fork';
+      l.hand('R', (-0.118 + 0.02 * up) * H, (0.54 + 0.19 * up) * H + sw * 0.4, (0.17 + 0.07 * up) * H + sw, {
+        on: 'chest',
+        h: fork ? [0.1, 1, 0.45] : [0.02, -0.12 + 0.9 * up, 1],
+        n: [1, 0, 0],
+        el: [-0.35, -1, -0.5],
+        w: free('R'),
+      });
+    } else if (c === 'deck' && known(this.holds.L)) {
+      const y = 0.515 * H,
+        z = Math.max(d.front(y + 0.03 * H), d.front(y + 0.1 * H)) + 0.075;
+      l.hand('L', 0.015 * H, y, z, { on: 'chest', at: 'palm', f: [-1, 0, 0.12], n: [0, 0.94, -0.34], el: [0.5, -1, -0.25], w: free('L') });
+      if (up > 0.02 || this.holds.R)
+        l.hand('R', (-0.1 + 0.05 * up) * H, (0.56 + 0.25 * up) * H, z + (0.03 + 0.2 * up) * H + sw, {
+          on: 'chest',
+          h: [0.05, 0.25 - 0.1 * up, 1],
+          n: [1, 0.15, 0],
+          el: [-0.4, -1, -0.4],
+          w: free('R'),
+        });
+      /* the other hand lies on the keys */ else
+        l.hand('R', -0.03 * H, y + 0.165, z - 0.035, {
+          on: 'chest',
+          at: 'tips',
+          f: [0.75, -0.62, -0.1],
+          n: [0, -0.45, -0.9],
+          hand: 'claw',
+          el: [-0.7, -0.7, -0.2],
+          w: free('R') * (1 - smooth(0.4, 2.2, this.speed)),
+        });
+    } else if (c === 'loop' && known(this.holds.R)) {
+      l.hand('R', -0.03 * H, (0.63 + 0.1 * up) * H, (0.2 + 0.03 * up) * H, {
+        on: 'chest',
+        h: [0.06, 1, 0.3],
+        n: [1, 0, -0.1],
+        el: [-0.6, -1, -0.2],
+        w: free('R'),
+      });
+      if (!this.holds.L)
+        l.hand('L', J.haR.x + 0.0105 * hs + 0.017, J.haR.y - 0.046 * hs, J.haR.z - 0.085, {
+          on: 'haR',
+          h: [0, 0, 1],
+          n: [-1, 0, 0],
+          r: 0.017,
+          el: [0.6, -1, -0.2],
+          w: free('L'),
+        });
+    } else if (c === 'bikepush') {
+      /* one hand on each end of the bar, the bicycle on the left */
+      const y = Math.min(0.56 * H, 0.9);
+      l.hand('L', 0.4, y, 0.36, { h: [-1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('L') });
+      l.hand('R', -0.02, y, 0.38, { h: [1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('R') });
+    }
+  }
+  /** a hand holds a receiver to the ear */
+  earpiece(s: Side, w = 1) {
+    const q = s === 'L' ? -1 : 1,
+      e = this.B.dim.ear,
+      h = this.B.J.head,
+      H = this.B.L.h;
+    this.limbs.hand(s, h.x - q * (e[0] + 0.03 * H), h.y + e[1] - 0.04 * H, h.z + e[2] + 0.026 * H, {
+      on: 'head',
+      h: [0, 0.93, -0.36],
+      n: [q, 0, -0.25],
+      r: 0.0155,
+      el: [-q * 0.75, -1, 0.35],
+      w,
+    });
+  }
   private mute(p: P, u: BoneName, l: BoneName, U: [number, number, number], L: [number, number, number]) {
+    this.took[u[2] as Side] = this.gk;
     const o = p[u] || [0, 0, 0];
     p[u] = [U[0] + o[0] * 0.12, U[1], U[2]];
     p[l] = [...L];
   }
+  private gk = 0;
   private gestures(p: P, a: (n: BoneName, x?: number, y?: number, z?: number) => void) {
     const g = this.gesture,
       t = this.gt;
     if (!g) return;
+    this.gk = smooth(0, 0.25, t) * smooth(LONG[g] ?? 1e3, (LONG[g] ?? 1e3) - 0.35, t);
     const w = (d: number) => smooth(0, 0.25, t) * smooth(d, d - 0.35, t),
       F = FINGERS[g];
     if (F) {
@@ -599,16 +685,18 @@ export class Anim {
     const L = this.limbs;
     L.dt = dt;
     L.next();
-    this.chew = this.murmur = 0;
+    this.chew = this.murmur = this.shut = 0;
     this.gz.k = 0;
     const tg = this.target(dt),
       B = this.B.bones,
       k = 1 - Math.exp(-this.k * dt),
       fast = 1 - Math.exp(-22 * dt);
     const loco = this.mode === 'loco' || this.mode === 'bike' ? fast : k;
-    this.x = lerp(this.x, tg.x || 0, k);
-    this.y = lerp(this.y, tg.y || 0, loco);
-    this.z = lerp(this.z, tg.z || 0, k);
+    /* whoever has only just come into the world is there already */
+    const born = this.age < 0.25;
+    this.x = born ? tg.x || 0 : lerp(this.x, tg.x || 0, k);
+    this.y = born ? tg.y || 0 : lerp(this.y, tg.y || 0, loco);
+    this.z = born ? tg.z || 0 : lerp(this.z, tg.z || 0, k);
     const cur = this.cur;
     for (const n of BENDS) {
       const c = cur[n],
@@ -670,7 +758,7 @@ export class Anim {
     this.blink = Math.max(0, this.blink - dt * 7.5);
     const bl = Math.sin(Math.min(1, this.blink) * PI),
       hh = this.B.hh;
-    const lid = clamp(F.lid * 0.5 - ep * -0.25 + bl * 1.02 + (this.mode === 'lie' && this.expr === 'neutral' ? 1 : 0), -0.3, 1.02);
+    const lid = clamp(F.lid * 0.5 - ep * -0.25 + bl * 1.02 + (this.mode === 'lie' && this.expr === 'neutral' ? 1 : 0) + this.shut, -0.3, 1.02);
     B.lidL.rotation.x = lid;
     B.lidR.rotation.x = lid;
     const J = this.B.J;
@@ -713,6 +801,20 @@ export class Anim {
     L.solveLegs(dt);
   }
 }
+/** how long the gestures take that end by themselves */
+const LONG: Record<string, number> = {
+  point: 2.2,
+  wave: 2,
+  reach: 1.1,
+  low: 1.4,
+  cover: 3,
+  pull: 1.6,
+  chin: 3.4,
+  flinch: 1,
+  yell: 1.8,
+  ring: 0.9,
+  offer: 2.6,
+};
 /** what the fingers do in a gesture: the right hand, the left hand */
 const FINGERS: Record<string, string[]> = {
   point: ['point'],

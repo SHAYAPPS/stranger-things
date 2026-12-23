@@ -16,6 +16,7 @@ export interface Reach {
   at?: 'grip' | 'palm' | 'tips' | 'wrist';
   /** how thick the thing is */ r?: number;
   /** a shape of the hand, see SHAPES */ hand?: string;
+  /** or the seven numbers themselves, for fingers that do something */ fingers?: number[];
   /** where the elbow is, seen from the shoulder */ el?: number[];
   /** how much of it, 0 to 1 */ w?: number;
   /** how quickly the hand follows (16) */ k?: number;
@@ -322,8 +323,8 @@ export class Limbs {
         if (!turned) this.B.bones[`ha${s}`].quaternion.slerp(q0.identity(), h.w);
       }
       /* the fingers: round what they hold, or what they were told, or at rest */
-      const to = o?.hand ? SHAPES[o.hand] : o?.r !== undefined ? closed(o.r, this.hs) : (hold[s] ?? h.shape ?? SHAPES.rest),
-        f = 1 - Math.exp(-13 * dt),
+      const to = o?.fingers ? o.fingers : o?.hand ? SHAPES[o.hand] : o?.r !== undefined ? closed(o.r, this.hs) : (hold[s] ?? h.shape ?? SHAPES.rest),
+        f = 1 - Math.exp(-(o?.fingers ? 30 : 13) * dt),
         c = h.curl,
         bones = this.B.bones;
       for (let i = 0; i < 7; i++) c[i] += (to[i] - c[i]) * f;
