@@ -933,7 +933,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
       june: ['Locked.'],
       '*': ['Locked.'],
     });
-    for (const k of ['d1', 'd2', 'd3', 'd4', 'd5'] as const) doorUse(s, O[k], { id: 'dam door ' + k, r: 1.05, locked: no });
+    for (const k of ['d1', 'd2', 'd3', 'd4', 'd5'] as const) off.push(doorUse(s, O[k], { id: 'dam door ' + k, r: 1.05, locked: no }));
   }
   return away;
 }

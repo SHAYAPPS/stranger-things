@@ -10,6 +10,7 @@ import { parkedCar } from '../../kit/cars';
 import { Builder } from '../../gfx/builder';
 import { Flora } from '../../kit/flora';
 import { PI, rng, lerp } from '../../core/util';
+import { mothLamps } from '../works/kit';
 import { bulkhead, haz } from './shared';
 /** the road along the top. Water on one side, a long drop on the other, a locked gate at the end */
 export function gate(): World {
@@ -155,16 +156,16 @@ export function gate(): World {
     const h = halo('#e8f0ff', 2, 0.8);
     h.position.set(x - 0.45, 5.2, s * 4.3);
     w.scene.add(h);
-    const l = w.light(x - 1.6, 4.6, s * 3.4, '#dce8ff', 50, 15, { tag: 'flood', pri: 1.3 });
-    void l;
+    w.light(x - 1.6, 4.6, s * 3.4, '#dce8ff', 50, 15, { tag: 'flood', pri: 1.3, halo: h });
   }
-  for (const [x, z] of [
+  /* real lamps have moths. When one goes out, they go */
+  const crest = [
     [-18, 3.6],
     [-6, -3.6],
     [6, 3.6],
     [18, -3.6],
-  ])
-    X.streetLamp(w, x, z, z > 0 ? PI : 0, { on: true, tag: 'crest', y: 0 });
+  ].map(([x, z]) => X.streetLamp(w, x, z, z > 0 ? PI : 0, { on: true, tag: 'crest', y: 0 }));
+  w.obj.moths = mothLamps(w, crest, 16);
   b.use(mat('plank'), '#a88a62');
   for (const [x, z] of [
     [-12, -2.6],

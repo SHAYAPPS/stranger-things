@@ -689,25 +689,6 @@ export const sheets = (): Sheet[] => [
     },
   ],
   [
-    'answer',
-    420,
-    210,
-    (g, w, h) => {
-      g.fillStyle = '#23405a';
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = CREAM;
-      g.lineWidth = 5;
-      g.strokeRect(9, 9, w - 18, h - 18);
-      g.fillStyle = CREAM;
-      fit(g, 'IT HAS BEEN', w / 2, 36, w * 0.8, 25, F.ov, 800);
-      fit(g, 'DAYS SINCE IT ANSWERED', w / 2, h - 50, w * 0.84, 25, F.ov, 800);
-      g.fillStyle = '#f4eede';
-      g.fillRect(w / 2 - 76, 56, 152, 84);
-      g.fillStyle = INK;
-      fit(g, '364', w / 2, 99, 130, 70, F.ov, 800);
-    },
-  ],
-  [
     'gus1',
     230,
     320,
@@ -1063,8 +1044,6 @@ export const sheets = (): Sheet[] => [
   ['sMop', 200, 60, plate('MOPS')],
   ['sLift', 420, 74, plate('SHAFT', '#b03424', CREAM, 'Authorized persons only. If you have to ask, no.')],
   ['sPlant', 300, 64, plate('MARROW DAM', NAVY, CREAM, 'U.S. Naval Acoustic Station')],
-  ['felt', 330, 84, plate('FELT SOLES ONLY', '#f0e6cc', '#23281f', 'beyond this line')],
-  ['whistle', 260, 74, plate('NO WHISTLING', '#f0e6cc', '#b03424')],
   [
     'shut',
     300,
@@ -1359,4 +1338,85 @@ export const sheets = (): Sheet[] => [
       });
     },
   ],
+];
+
+/** how long it took until something answered, every October. It gets shorter */
+export const WAITED = Array.from({ length: 35 }, (_, i) => Math.max(1, Math.round(552 * Math.exp(-0.1857 * i) * (1 + 0.05 * Math.sin(i * 7.3)))));
+const span = (t: number) => (t >= 60 ? `${Math.floor(t / 60)} min ${t % 60} s` : `${t} s`);
+/** the way to the bell */
+export const shaftSheets = (): Sheet[] => [
+  [
+    'answer',
+    420,
+    210,
+    (g, w, h) => {
+      g.fillStyle = '#23405a';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = CREAM;
+      g.lineWidth = 5;
+      g.strokeRect(9, 9, w - 18, h - 18);
+      g.fillStyle = CREAM;
+      fit(g, 'IT HAS BEEN', w / 2, 36, w * 0.8, 25, F.ov, 800);
+      fit(g, 'DAYS SINCE IT ANSWERED', w / 2, h - 58, w * 0.84, 25, F.ov, 800);
+      fit(g, 'Before that, 358.', w / 2, h - 28, w * 0.7, 17, F.cp, 700);
+      g.fillStyle = '#f4eede';
+      g.fillRect(w / 2 - 62, 56, 124, 76);
+      g.fillStyle = INK;
+      fit(g, '3', w / 2, 95, 100, 70, F.ov, 800);
+    },
+  ],
+  ['felt', 330, 84, plate('FELT SOLES ONLY', '#f0e6cc', '#23281f', 'beyond this line')],
+  ['whistle', 260, 74, plate('NO WHISTLING', '#f0e6cc', '#b03424')],
+  ['forks', 260, 60, typed(['PUT THEM BACK IN ORDER. C.V.'], 16, '#f4eede')],
+  ['next', 90, 60, hand(['1986'], 'rgba(0,0,0,0)', 90, 26, PENCIL)],
+  [
+    'count',
+    300,
+    210,
+    (g, w, h) => {
+      sheet(g, w, h, '#f0e6cc', 91, 0.12);
+      for (let i = 0; i < 35; i++) {
+        const f = Math.floor(i / 5),
+          x = 24 + (f % 4) * 66,
+          y = 34 + Math.floor(f / 4) * 58;
+        g.strokeStyle = BLUE;
+        g.lineWidth = 2.6;
+        g.beginPath();
+        if (i % 5 === 4) {
+          g.moveTo(x - 6, y + 34);
+          g.lineTo(x + 40, y + 6);
+        } else {
+          g.moveTo(x + (i % 5) * 10, y);
+          g.lineTo(x + (i % 5) * 10 - 2, y + 38);
+        }
+        g.stroke();
+      }
+      g.fillStyle = PENCIL;
+      fit(g, 'and?', w - 62, h - 30, 70, 24, F.mk);
+    },
+  ],
+  ...WAITED.map((t, i): Sheet => [
+    'y' + (1951 + i),
+    128,
+    72,
+    (g, w, h) => {
+      const q = g.createLinearGradient(0, 0, w, h);
+      q.addColorStop(0, '#a88444');
+      q.addColorStop(0.5, '#dcbc7a');
+      q.addColorStop(1, '#94702f');
+      g.fillStyle = q;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(50,32,10,.55)';
+      g.lineWidth = 2;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.fillStyle = '#2f2010';
+      for (const x of [10, w - 10]) {
+        g.beginPath();
+        g.arc(x, h / 2, 2.6, 0, TAU);
+        g.fill();
+      }
+      fit(g, String(1951 + i), w / 2, 28, w * 0.7, 32, F.ov, 800);
+      fit(g, span(t), w / 2, 55, w * 0.74, 16, F.cp, 700);
+    },
+  ]),
 ];

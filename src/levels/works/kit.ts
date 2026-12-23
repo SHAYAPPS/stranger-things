@@ -720,13 +720,13 @@ export function leaf(
   d.onSnd = (op) => ((d as any).voice ? (d as any).voice(op) : A.sfx(op ? 'door' : 'shut', { v, p: d.p, r: o.steel ? 0.82 : 1 }));
   return d;
 }
-/** lets the player open and shut a door. Until `N.Door` does that by itself */
+/** lets the player open and shut a door. Until `N.Door` does that by itself. Returns: put the prompt away */
 export function doorUse(s: Dir, d: N.Door, o: { r?: number; k?: number; id?: string; name?: string; locked?: () => Promise<void> | void } = {}) {
   /* doors that belong to everybody have a prompt of their own */
-  if ((d as any).free) return;
+  if ((d as any).free) return () => {};
   const id = o.id || `door ${d.p.x.toFixed(1)},${d.p.z.toFixed(1)}`,
     lab = () => (d.t ? 'Close' : (d as any).locked ? 'Try' : 'Open') + (o.name ? ` the ${o.name}` : ' the door');
-  s.side(
+  return s.side(
     d.p.clone(),
     lab(),
     () => {

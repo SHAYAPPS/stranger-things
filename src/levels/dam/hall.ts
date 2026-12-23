@@ -125,7 +125,7 @@ export function gallery(C: Ctx) {
       O.crank.v = Math.min(1, O.crank.v + x);
     },
     p: V(3.95, 0.9, 4.75),
-    light: w.light(bp.x, bp.y + 0.1, bp.z - 0.2, '#ffd890', 5, 3.5, { tag: 'crank', mesh: bulb.children[0] as THREE.Mesh }),
+    light: w.light(bp.x, bp.y + 0.1, bp.z - 0.2, '#ffd890', 5, 3.5, { tag: 'crank', mesh: bulb.children[0].children[0] as THREE.Mesh }),
   };
   O.crank.light.on = false;
   w.ups.push((dt) => {

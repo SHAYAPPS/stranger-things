@@ -7,6 +7,9 @@ import * as N from '../../kit/int';
 import { Builder } from '../../gfx/builder';
 import { E } from '../../core/engine';
 import { PI, rng, V, TAU, lerp } from '../../core/util';
+import { chromeM, clothM, darkM, Leds, metalM, paintM, Paper, woodM } from '../works/kit';
+import * as Q from '../works/props';
+import { shaftSheets } from './paper';
 import { bulkhead, haz, inEnv } from './shared';
 /** where the forty-one-ton bell hangs over black water */
 export function shaft(): World {
@@ -183,8 +186,7 @@ export function shaft(): World {
     lk.position.set(0, -2.6, 0);
     w.scene.add(lk);
     w.obj.water = lk;
-    const l = w.light(0, -1.6, 0, '#5ad0b8', 60, 14, { tag: 'deep', fl: 'pulse', pri: 1.6 });
-    void l;
+    w.light(0, -1.6, 0, '#5ad0b8', 60, 14, { tag: 'deep', fl: 'pulse', pri: 1.6 });
     w.key = { p: V(-3.5, 14.2, -5.5), t: V(0.4, 1.5, 0.4), c: '#cfe8e4', i: 620, ang: 0.62, r: 26 } as any;
     w.scene.add(shafts(6, [-3.6, -3.6, 3.6, 3.6], -2.6, 9, '#7ae0cc', 0.045, 4));
   }
@@ -217,8 +219,7 @@ export function shaft(): World {
       const a = -PI / 2 + (i - 1.5) * 0.17;
       N.rack(w, [Math.sin(a) * 9.4, 0, Math.cos(a) * 9.4, a + PI], 2.2, { seed: 60 + i });
     }
-    const l = w.light(-7.6, 1.7, 0, '#ffc070', 11, 6, { tag: 'console' });
-    void l;
+    w.light(-7.6, 1.7, 0, '#ffc070', 11, 6, { tag: 'console' });
   }
   // ladders of light up the walls, a spiral of pipes
   for (let i = 0; i < 8; i++) {
@@ -236,14 +237,11 @@ export function shaft(): World {
   b.use(con, '#8a9488');
   b.quad([-1.3, 0.004, -9.6], [1.3, 0.004, -9.6], [1.3, 0.004, -23], [-1.3, 0.004, -23]);
   b.use(form, '#a8b4ac');
-  b.box(0, 2.7, -9.95, 2.6, 0.0, 0.0);
   N.wall(w, 1.3, -22.6, -1.3, -22.6, 2.7, { in_: mat('plaster', { bump: 0.35 }), ic: '#b8c8b8', ops: [{ u: 1.3, w: 1.1, k: 'door' }] });
   w.obj.door = new N.Door(w, 0, 0, -22.6, 0, { w: 1.06, metal: true, col: '#a83a2c', window: true });
   bulkhead(w, -1.2, 2.2, -14, PI / 2, { tag: 'tun', i: 9 });
   bulkhead(w, 1.2, 2.2, -19, -PI / 2, { tag: 'tun', i: 9 });
-  b.use(blk, '#0a0e0c');
-  b.push().t(0, 0, -9.92);
-  b.pop();
+  way(w);
   {
     const d = motes(150, [9, 6, 9], {
       c: '#a8e8d8',
@@ -272,4 +270,187 @@ export function shaft(): World {
     .mark('edge', -2.2, -5.2, 0.4, 0);
   w.build();
   return w;
+}
+
+/** Thirteen metres, one step for every year. The bell stands at the end of them, and grows */
+function way(w: World) {
+  const b = w.b,
+    O = w.obj,
+    paper = (O.paper = new Paper('shaft', 1024, shaftSheets())),
+    leds = (O.leds = new Leds());
+  /* ribs */
+  for (let i = 0; i < 6; i++) {
+    const z = -21.25 + i * 2.13;
+    b.use(metalM(), '#54685e');
+    for (const s of [1, -1]) {
+      b.box(s * 1.235, 0, z, 0.13, 2.7, 0.16);
+      b.box(s * 1.16, 0, z, 0.03, 2.62, 0.24);
+      b.push()
+        .t(s * 1.08, 2.5, z)
+        .rz(s * 0.785);
+      b.box(0, -0.05, 0, 0.42, 0.1, 0.12);
+      b.pop();
+    }
+    b.box(0, 2.58, z, 2.6, 0.12, 0.16);
+    b.box(0, 2.565, z, 2.3, 0.02, 0.24);
+  }
+  /* something soft to walk on, from the line */
+  b.use(mat('carpet'), '#2c4a48');
+  b.box(0, 0.003, -15.55, 1.35, 0.008, 11.3);
+  b.use(paintM(), '#c8a03a');
+  b.box(0, 0.005, -21.25, 2.4, 0.004, 0.09);
+  /* cables, all of them going the same way */
+  const r = rng(77);
+  for (let i = 0; i < 7; i++) {
+    b.use(darkM(), ['#1c1a18', '#5a2a20', '#1c1a18', '#23404a', '#1c1a18', '#6a5a2c', '#1c1a18'][i]);
+    const p: number[][] = [];
+    for (let k = 0; k <= 6; k++) p.push([1.27 - 0.022, 2.12 + i * 0.045 - (k % 2) * 0.018 * r(), -22.5 + k * 2.1]);
+    b.tube(p, 0.014 + 0.006 * r(), 5, false);
+  }
+  /* 1951 to 1985: how long they waited for an answer */
+  for (let i = 0; i < 36; i++) {
+    const s = i % 2 ? -1 : 1,
+      z = -20.85 + i * 0.302;
+    /* a rib is in the way: hang it beside the rib */
+    let q = z;
+    for (let k = 0; k < 6; k++) {
+      const c = -21.25 + k * 2.13;
+      if (Math.abs(q - c) < 0.31) q = c + (q < c ? -0.31 : 0.31);
+    }
+    b.push()
+      .t(s * 1.3, 1.52, q)
+      .ry((-s * PI) / 2);
+    if (i < 35) {
+      b.use(woodM(), '#4a3020');
+      b.box(0, -0.1, 0.006, 0.37, 0.2, 0.014);
+      paper.pic(b, 'y' + (1951 + i), 0, 0, 0.0145, 0.34);
+    } else {
+      /* and a place for the next one */
+      b.use(darkM(), '#141210');
+      for (const x of [-0.13, 0.13]) b.box(x, -0.006, 0.002, 0.012, 0.012, 0.002);
+      paper.pic(b, 'next', 0, 0.01, 0.003, 0.2, { m: mat(null, { map: paper.t, transparent: true, opacity: 0.8, rough: 1, key: 'pencil' }) });
+    }
+    b.pop();
+  }
+  /* by the door: how things stand, and what to put on your feet */
+  b.push()
+    .t(1.3, 1.62, -21.93)
+    .ry(-PI / 2);
+  b.use(metalM(), '#1c3040');
+  b.box(0, -0.25, 0.006, 0.96, 0.5, 0.012);
+  paper.pic(b, 'answer', 0, 0, 0.0135, 0.94);
+  b.pop();
+  b.push()
+    .t(-1.3, 0, -21.93)
+    .ry(PI / 2);
+  paper.pic(b, 'felt', 0, 1.78, 0.008, 0.62);
+  b.use(woodM(), '#6a4a2c');
+  for (const y of [0.18, 0.44]) b.box(0, y, 0.13, 0.92, 0.022, 0.25);
+  for (const s of [1, -1]) b.box(s * 0.45, 0, 0.13, 0.022, 0.6, 0.25);
+  for (let i = 0; i < 6; i++) {
+    /* four pairs. One of them is out */
+    if (i === 4) continue;
+    b.push().t(-0.3 + (i % 3) * 0.3, i < 3 ? 0.202 : 0.462, 0.14);
+    for (const s of [1, -1]) {
+      b.use(clothM(), ['#7a7466', '#6a6458', '#84705a'][i % 3]);
+      b.box(s * 0.05, 0, 0, 0.082, 0.018, 0.235, { r: 0.008 });
+      b.sphere(s * 0.05, 0.026, 0.055, 0.042, 0.032, 0.066, 8, 6);
+    }
+    b.pop();
+  }
+  b.pop();
+  /* a case of tuning forks, from the length of a hand to the length of an arm */
+  b.push()
+    .t(-1.3, 0, -10.62)
+    .ry(PI / 2);
+  b.use(woodM(), '#4a3020');
+  b.box(0, 1.02, 0.03, 0.86, 0.8, 0.06, { r: 0.006 });
+  b.use(clothM(), '#23404a');
+  b.box(0, 1.05, 0.062, 0.8, 0.74, 0.004);
+  b.use(chromeM(), '#c8ccc8');
+  for (let i = 0; i < 7; i++) {
+    if (i === 5) continue;
+    const x = -0.34 + i * 0.105 + i * i * 0.0022,
+      L = 0.13 + i * 0.075;
+    b.cyl(x, 1.74 - L - 0.09, 0.08, 0.0055 + i * 0.0006, 0.0055 + i * 0.0006, 0.1, 6);
+    b.tube(
+      [
+        [x - 0.012 - i * 0.0018, 1.74, 0.08],
+        [x - 0.012 - i * 0.0018, 1.74 - L, 0.08],
+        [x, 1.74 - L - 0.015, 0.08],
+        [x + 0.012 + i * 0.0018, 1.74 - L, 0.08],
+        [x + 0.012 + i * 0.0018, 1.74, 0.08],
+      ],
+      0.0045 + i * 0.0006,
+      5,
+    );
+  }
+  paper.pic(b, 'forks', 0, 0.95, 0.008, 0.5, { rz: 0.02 });
+  b.pop();
+  O.forks = V(-1.2, 1.45, -10.62);
+  O.plates = V(0, 1.5, -15.5);
+  O.answer = V(1.25, 1.65, -21.93);
+  b.push()
+    .t(1.3, 1.95, -10.62)
+    .ry(-PI / 2);
+  paper.pic(b, 'whistle', 0, 0, 0.006, 0.6);
+  b.pop();
+  /* over the way in: it listens, and it says so */
+  b.push().t(0, 2.44, -9.98).ry(PI);
+  b.use(darkM(), '#1c211f');
+  b.box(0, -0.085, 0, 0.92, 0.19, 0.1, { r: 0.012 });
+  word(b, leds, 'QUIET', 0, 0.01, 0.052, 0.115);
+  b.pop();
+  /* and the frame round it */
+  b.use(metalM(), '#4a5c54');
+  for (const s of [1, -1]) b.box(s * 1.22, 0, -9.86, 0.2, 2.7, 0.3);
+  b.box(0, 2.5, -9.86, 2.6, 0.24, 0.3);
+  b.use(mat(null, { map: haz(1), rough: 0.6, key: 'haz' }));
+  for (const s of [1, -1]) {
+    b.push()
+      .t(s * 1.115, 1.25, -9.86)
+      .ry((-s * PI) / 2)
+      .rz(PI / 2);
+    b.pic(0, 0, 0.002, 2.4, 0.2);
+    b.pop();
+  }
+  /* ---- where he stands, thirty-five years: a chair he does not use, one cup, soup, the count */
+  N.swivel(w, [-7.5, 0, -3.3, 2.1], '#4a2f24');
+  b.push().t(-7.62, 0.74, -3.38).ry(2.1);
+  b.use(clothM(), '#7a6a4a');
+  b.box(0, 0, -0.13, 0.46, 0.36, 0.05, { r: 0.022 });
+  for (const s of [1, -1]) b.box(s * 0.25, -0.2, -0.1, 0.1, 0.5, 0.07, { r: 0.03 });
+  b.pop();
+  b.push()
+    .t(-7.78, 0.965, 1.62)
+    .ry(PI / 2);
+  b.push().rx(0.32);
+  paper.flat(b, 'count', -0.18, 0.006, 0.02, 0.08, 0.36);
+  b.pop();
+  b.pop();
+  O.count = V(-7.7, 1.05, 1.75);
+  O.listen = (k: number) => leds.set(0, k);
+  w.ups.push((_d, t) => leds.set(0, 0.72 + 0.12 * Math.sin(t * 0.8) + 0.9 * (O.bellK || 0)));
+}
+/** letters made of small lamps in a row: enough for one word over a door */
+const DOTS: Record<string, string[]> = {
+  Q: ['01110', '10001', '10001', '10101', '10010', '01101'],
+  U: ['10001', '10001', '10001', '10001', '10001', '01110'],
+  I: ['111', '010', '010', '010', '010', '111'],
+  E: ['1111', '1000', '1110', '1000', '1000', '1111'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100'],
+};
+function word(b: Builder, leds: Leds, s: string, x: number, y: number, z: number, h: number) {
+  const d = h / 6;
+  let W = -d;
+  for (const c of s) W += (DOTS[c][0].length + 1) * d;
+  let q = x - W / 2;
+  for (const c of s) {
+    DOTS[c].forEach((row, j) =>
+      [...row].forEach(
+        (k, i) => k === '1' && leds.put(b, q + (i + 0.5) * d, y + h / 2 - (j + 0.5) * d, z, d * 0.8, d * 0.8, '#5affc0', 2.2, { g: 0, d: 0.004 }),
+      ),
+    );
+    q += (DOTS[c][0].length + 1) * d;
+  }
 }

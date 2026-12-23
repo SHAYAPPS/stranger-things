@@ -213,7 +213,9 @@ export function station(v: StationV): World {
     rack: leaf(w, 1.4, 0, -1, PI, { steel: true, col: '#6a746a', dir: -1, pane: [1.2, 1.8, 0.24] }),
   };
   Object.assign(w.obj, { doors: dr, front: dr.front, back: dr.back });
-  for (const d of [dr.studio, dr.live, dr.lib, dr.rack]) d.snap(1.52);
+  for (const d of [dr.studio, dr.lib, dr.rack]) d.snap(1.52);
+  /* this one folds back against the wall, so it is never in anybody's way */
+  dr.live.snap(2.97);
   plan
     .link('lobby', 'hall', { k: 0.9 })
     .link('studio', 'hall', { d: dr.studio, k: 0.82, pane: true })
@@ -229,7 +231,7 @@ export function station(v: StationV): World {
   for (const [x, y, z, a] of [
     [-6.45, 1.18, 0.485, 0],
     [-0.62, 1.18, 0.485, 0],
-    [4.55, 1.18, 0.485, 0],
+    [2.94, 1.18, 0.485, 0],
     [-2.6, 1.18, -1.085, PI],
     [0.6, 1.18, -1.085, PI],
   ])
@@ -243,7 +245,7 @@ export function station(v: StationV): World {
   // ------------------------------------------------------------ lamps
   const day = v === 'day',
     cl = N.lamp(w, [0, H, 2.2, 0], 'ceil', { on, i: 7, r: 5.5, drop: 0.25, shade: '#8c2f24', tag: 'in' }),
-    tl = N.lamp(w, [4.3, H, 3.3, 0], 'ceil', { on, i: 5, r: 6, drop: 0.7, shade: '#2f5a4a', tag: 'in' }),
+    tl = N.lamp(w, [4.3, H, 3.3, 0], 'ceil', { on, i: 3.2, r: 6, drop: 0.55, shade: '#2f5a4a', tag: 'in' }),
     lb = N.lamp(w, [-2.9, H, -2.7, 0], 'bare', { on: on || v === 'sat', i: 9, r: 6.5, drop: 0.4, tag: 'in' });
   N.lamp(w, [1.12, 0.75, 3.72, PI * 0.82], 'desk', { on: on || day, i: 2.2, r: 3, tag: 'desk' });
   clothLamp(w, [6.6, 0, 0.74, 0], 'floor', { on, i: 13, r: 6, shade: '#d8a860', tag: 'in' });
@@ -274,7 +276,7 @@ export function station(v: StationV): World {
   }
   plan
     .key('studio', [0, 2.4, 2.2], [0.1, 0, 2.9], '#ffc68a', 20, 1.12, 6, { l: cl })
-    .key('live', [4.3, 1.92, 3.3], [4.4, 0, 3.1], '#ffcf96', 7.5, 1.2, 6, { l: tl })
+    .key('live', [4.3, 2.07, 3.3], [4.4, 0, 3.1], '#ffcf96', 6, 1.2, 6, { l: tl })
     .key('lobby', [-4.7, 2.62, 2.6], [-4.7, 0, 2.7], '#dcefe2', 11, 1.24, 6.5, { l: t1 })
     .key('lib', [-2.9, 2.24, -2.7], [-3.0, 0, -2.8], '#ffc88a', 14, 1.26, 6, { l: lb })
     .key('rack', [0.24, 1.5, -3.66], [2.6, 0.35, -1.9], '#8a68ff', 17, 1.05, 10, { l: valve, f: () => 0.7 + 0.5 * w.obj.voice })
@@ -842,8 +844,8 @@ function live(w: World, v: StationV, P: Paper, nt: boolean) {
   b.use(darkM(), '#23211f');
   b.sphere(0, 0.06, 0, 0.035, 0.045, 0.035, 12, 8);
   b.pop();
-  N.shelf(w, [5.35, 0, 0.62, 0], 0.95, 1.36, { n: 4, kind: 'books', seed: 8, D: 0.28 });
-  Q.radio(b, 5.2, 1.36, 0.62, 0.1, w.obj.leds, 0);
+  N.shelf(w, [5.48, 0, 0.64, 0], 0.95, 1.36, { n: 4, kind: 'books', seed: 8, D: 0.28 });
+  Q.radio(b, 5.33, 1.36, 0.64, 0.1, w.obj.leds, 0);
   Q.speaker(b, 2.62, 2.1, 4.28, PI * 0.72, 0.36);
   b.at(2.49, 0, 0, PI / 2, () => P.pic(b, 'gig1', -1.12, 1.62, 0.002, 0.4, { rz: -0.012 }));
   b.at(0, 0, 0.485, 0, () => P.pic(b, 'gig0', 6.05, 1.72, 0.002, 0.42));
@@ -1185,7 +1187,7 @@ function transmitter(w: World, v: StationV, P: Paper, L: Leds, D: Dials) {
         0.005,
         5,
       );
-      P.pic(q, 'danger', 0.4, 1.5, 0.012, 0.42);
+      P.pic(q, 'danger', 0.4, 1.86, 0.012, 0.36);
     },
     true,
   );
@@ -1478,6 +1480,9 @@ function transmitter(w: World, v: StationV, P: Paper, L: Leds, D: Dials) {
   b.cyl(0.14, 0.9, 0.05, 0.018, 0.018, 0.86, 10);
   b.pop();
   w.obj.breaker = V(3.0, 1.35, -1.4);
+  /* the one the dam rings on */
+  N.wallphone(w, [3.66, 1.42, -1.09, PI], '#5a6a5e');
+  w.obj.phone2 = V(3.66, 1.4, -1.25);
   /* somewhere to wash a mug */
   b.at(4.7, 0, -1.09, PI, () => {
     b.use(mat(null, { rough: 0.25, key: 'china' }), '#d8d4c8');
@@ -1635,14 +1640,16 @@ function outside(w: World, v: StationV, r: ReturnType<typeof rng>, gy: number, n
   w.obj.lot = [l1, l2];
   w.obj.moths = mothLamps(w, [l1, l2, porch], 18, { size: 0.055 });
   {
-    const vb = new Builder(w.phys);
+    /* on Saturday afternoon she leaves the window its lake */
+    const vb = new Builder(w.phys),
+      [vx, vz] = v === 'sat' ? [-10.2, 9.4] : [-3.2, 10.4];
     vb.push()
-      .t(-3.2, gy + 0.03, 10.4)
+      .t(vx, gy + 0.03, vz)
       .ry(PI);
     carBody(vb, 'van', '#efe2c4', {});
     vb.pop();
     w.obj.van = pack(vb, w.scene);
-    w.phys.box(-3.2, 10.4, 2, 4.9, -1, 2.2);
+    w.phys.box(vx, vz, 2, 4.9, -1, 2.2);
   }
   if (v !== 'final') parkedCar(b, 'hatch', '#c8842c', 5.6, gy + 0.03, 9.4, 0.04);
   /* round the back: the generator that starts on the third pull */
