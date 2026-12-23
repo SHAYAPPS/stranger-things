@@ -762,13 +762,12 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
           from: [-1.95, 1.35, 6.35],
           to: [-1.95, 1.35, 6.35],
           look: k.clone().add(V(-0.9, 0.7, 0.4)),
-          look2: k,
+          lookTo: k,
           fov: 9,
           dur: 5,
-          ease: 'inOut',
           dof: 0.4,
           range: 3,
-        } as any);
+        });
         await s.wait(1.4);
         for (const [i, t, q] of mine({
           dez: [
