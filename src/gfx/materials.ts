@@ -106,6 +106,8 @@ type MOpt = {
   emissiveMap?: THREE.Texture;
   key?: string;
   fuzz?: number;
+  /** relief, roughness and metal lie in one picture (all surfaces of `textures.ts`). `mat` sets it */
+  packed?: boolean;
 };
 export function patch(m: THREE.Material, o: MOpt = {}) {
   const defs: string[] = [];
@@ -119,6 +121,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
   if (o.weave) defs.push(`#define WEAVE ${o.weave.toFixed(2)}`);
   if (o.fuzz) defs.push(`#define FUZZ ${o.fuzz.toFixed(3)}`);
   if (o.ground) defs.push(`#define GROUND ${o.ground}`);
+  if (o.packed) defs.push('#define PACKED');
   if (!o.nodeep) defs.push('#define DEEPABLE');
   const D = defs.join('\n') + '\n';
   m.onBeforeCompile = (s) => {
@@ -215,6 +218,16 @@ ${ROAD}
 #endif`,
         )
         .replace(
+          '#include <metalnessmap_fragment>',
+          `#include <metalnessmap_fragment>
+#if defined(PACKED) && !defined(FUZZ) && !defined(GROUND) && !defined(FLAT_SHADED)
+ /* paint comes off where hands and boots and other boxes touch it: at the edges. On a rounded edge the normal is on its way from one side to
+    the next, and shorter there. What shines (rough below .66) is looked after */
+ { float e=1.-length(vNormal);if(e>.05&&roughness>.66){float k=smoothstep(.06,.22,e)*smoothstep(.25,.8,.5+.5*sin(vWP.x*23.+vWP.y*31.+3.*sin(vWP.z*19.+vWP.y*11.)+2.*sin(vWP.x*47.)));
+  float st=step(.02,texelRoughness.b);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.22,.15),vec3(.52,.50,.47),st),k*(.45+.35*st));metalnessFactor=mix(metalnessFactor,.85,k*st);roughnessFactor=mix(roughnessFactor,.38,k*st);}}
+#endif`,
+        )
+        .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
 #ifdef GROUND
@@ -263,6 +276,8 @@ ${ROAD}
     }
   };
   m.customProgramCacheKey = () => D;
+  /* a copy keeps all this: three.js leaves it behind */
+  m.clone = () => patch((Object.getPrototypeOf(m) as THREE.Material).clone.call(m), o) as any;
   return m;
 }
 const cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -296,6 +311,21 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 		pointLight.color = twin(pointLight, geometryPosition);
 		#endif`,
 );
+/* one look into the picture where three things lie: see `textures.ts` */
+for (const [chunk, was, now] of [
+  [
+    'roughnessmap_fragment',
+    'vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );',
+    'vec4 texelRoughness = texture2D( normalMap, vNormalMapUv );',
+  ],
+  ['metalnessmap_fragment', 'vec4 texelMetalness = texture2D( metalnessMap, vMetalnessMapUv );', 'vec4 texelMetalness = texelRoughness;'],
+  [
+    'normal_fragment_maps',
+    'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+    'vec3 mapN = vec3(texelRoughness.ra * 2.0 - 1.0, 0.); mapN.z = sqrt(saturate(1.0 - dot(mapN.xy, mapN.xy)));',
+  ],
+] as const)
+  (THREE.ShaderChunk as any)[chunk] = THREE.ShaderChunk[chunk].replace(was, `\n#ifdef PACKED\n${now}\n#else\n${was}\n#endif\n`);
 /** textured, tinted-by-vertex-colour, fogged PBR material */
 export function mat(kind: string | null, o: MOpt = {}): THREE.MeshStandardMaterial {
   const key = o.key || kind + JSON.stringify(o, (k, v) => (v && v.isTexture ? v.uuid : v));
@@ -311,9 +341,8 @@ export function mat(kind: string | null, o: MOpt = {}): THREE.MeshStandardMateri
   if (kind) {
     const t = tex(kind);
     p.map = t.map;
-    p.normalMap = t.normalMap;
-    p.roughnessMap = t.orm;
-    p.metalnessMap = t.orm;
+    p.normalMap = p.roughnessMap = p.metalnessMap = t.orm;
+    if (!o.normalMap) o = { ...o, packed: true };
     p.roughness = o.rough ?? 1;
     p.metalness = o.metal ?? 1;
     p.normalScale = new THREE.Vector2(1, 1).multiplyScalar((o.bump ?? 1) * (BUMP[kind] ?? 1));

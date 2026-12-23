@@ -10,6 +10,15 @@ import { Shafts, windows } from './windows';
 import { mirror } from './mirror';
 import { U } from './materials';
 const tmp = { c: new THREE.Color(), d: new THREE.Vector3(), x: new THREE.Vector3(), y: new THREE.Vector3(), f: new THREE.Vector3() };
+/* what three.js would put up for a shadow, except that the color picture nobody looks at has one channel instead of four */
+const thin = (s: THREE.LightShadow) => {
+  const { x, y } = s.mapSize,
+    m = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat }),
+    d = (m.depthTexture = new THREE.DepthTexture(x, y, THREE.UnsignedIntType));
+  d.compareFunction = THREE.LessEqualCompare;
+  d.minFilter = d.magFilter = THREE.LinearFilter;
+  s.map = m;
+};
 /** Fixed-size pool of real lights handed to whichever fixtures matter most this frame, so shaders never recompile. */
 export class LightPool {
   pts: THREE.PointLight[] = [];
@@ -72,6 +81,7 @@ export class LightPool {
       s.shadow.camera.near = 0.15;
       this.g.add(s, s.target);
     }
+    for (const s of [this.sun, this.torch, this.key]) thin(s.shadow);
     this.torch.color.set('#ffe9c4');
     this.key.shadow.radius = 2.4;
     /* its shadow is only wanted near the lamp. Without this every house down the street would be drawn into it */

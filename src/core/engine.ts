@@ -168,7 +168,7 @@ class Engine {
       this.draw = false;
       this.broken?.(new Error('the graphics context was lost'), 'picture');
     });
-    initTextures(this.r, lvl === 'low' ? 512 : 1024);
+    initTextures(this.r, lvl === 'low' ? 512 : 1024, lvl === 'ultra');
     this.post = new Post(this.r);
     this.post.useAO = this.q.ao;
     this.post.msaa = this.q.msaa;
