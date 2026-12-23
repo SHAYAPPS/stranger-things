@@ -312,7 +312,7 @@ export const EP3: Episode = {
           s.shot({ from: [p.x + 7, 1.2, p.z - 3], to: [p.x + 7.6, 1.15, p.z - 2.6], look: [p.x, 1.35, p.z], fov: 38, dur: 8, dof: 0.3 });
           await s.fadeIn(1.2);
           A.sfx('start', { v: 0.6 });
-          await R("Third time round. He's cold, he's mad at his sister, he's sat under somebody's porch.");
+          await R("Third time round. He's cold, he's mad at his sister, he's sitting under somebody's porch.");
           await R("That's all this is.", { sad: true, after: 0.3 });
         });
         s.pov('ray', 'Thirty-nine. Drives the tow truck. Has left a light on for two years.');

@@ -222,7 +222,7 @@ function howto(): Menu {
                 ['Right thumb', 'Drag to look around'],
                 ['Tap', 'Use, talk, hide, step out'],
                 ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your torch, when you have one'],
+                ['Light', 'Your flashlight, when you have one'],
                 ['Moth', 'Lost? It knows the way to where you need to be'],
                 ['Hold to skip', 'Jump past a scene'],
                 ['II', 'Pause'],

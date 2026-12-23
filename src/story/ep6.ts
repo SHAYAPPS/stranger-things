@@ -145,7 +145,7 @@ export const EP6: Episode = {
           await Vi(
             "It's the thirty-fifth Lantern Night. The chief asked the council to cancel it. The council said the pasties were already *made*.",
           );
-          await Vi('Two hundred lanterns, folks. One for every neighbour who had to leave. So they can find their way back.', { after: 0.5 });
+          await Vi('Two hundred lanterns, folks. One for every neighbor who had to leave. So they can find their way back.', { after: 0.5 });
           vic.expr('worried');
           await Vi("Here's some music.", { after: 0.3 });
           vic.lookAt(wren);
@@ -615,7 +615,7 @@ export const EP6: Episode = {
           june.put(33.6, 0.14, -30.9, PI);
           await s.wait(1);
           const Wt = (t: string, o: any = {}) => s.say('wren', t, { radio: true, name: 'The tape', ...o });
-          await Wt("Is it going round? ...Hello, June. It's Wren Calloway, Grade Six.", { after: 0.5 });
+          await Wt("Is it going round? ...Hello, June. It's Wren Calloway. Sixth grade.", { after: 0.5 });
           await Wt(
             "I've done the sum again. If I stay up here, it keeps Toby. And if it hasn't got Toby, it wants somebody *else*. Someone small, I expect.",
             { after: 0.4 },
@@ -848,7 +848,7 @@ export const EP6: Episode = {
         });
         dog.sitT = 0;
         E.player.isDog(dog);
-        s.pov('moose', 'Four kilos. Has a *job*.');
+        s.pov('moose', 'Nine pounds. Has a *job*.');
         ui.hint(
           [
             ['W', 'Trot'],
