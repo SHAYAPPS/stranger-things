@@ -128,7 +128,7 @@ export async function pages(
     await s.until(() => picked >= 0);
     A.sfx('uiok');
     root.classList.add('bye');
-    ui.fade(1, 0.45);
+    ui.fade(1, 0);
     await s.wait(0.5);
     return picked;
   } finally {

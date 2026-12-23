@@ -4,7 +4,8 @@
 .sea {
   position: fixed;
   inset: 0;
-  z-index: 33;
+  /* under the black that `ui.fade` draws (30). What is opened as a menu lies above it, and fades by itself */
+  z-index: 28;
   overflow: hidden;
   color: var(--cream);
   pointer-events: none;
@@ -14,6 +15,13 @@
 }
 .menu .sea {
   pointer-events: auto;
+}
+.sea-card {
+  animation: sea-in 0.6s both;
+}
+.sea.bye {
+  opacity: 0;
+  transition: opacity 0.45s;
 }
 .sea .bg {
   position: absolute;

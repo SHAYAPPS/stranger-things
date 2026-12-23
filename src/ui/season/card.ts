@@ -196,8 +196,8 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
   const fit = () => fitCard(root);
   fit();
   addEventListener('resize', fit);
+  /* it comes out of the black by itself: a menu lies above what `ui.fade` draws */
   ui.open({ el: root }, true);
-  ui.fade(0, 0.6);
   const off = anyPress(s, hurry);
   s.want = { k: 'mini', auto: () => (turned = true) } as any;
   const step = s.hook((dt) => {
