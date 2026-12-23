@@ -443,10 +443,13 @@ export const CAM = {
   card: { from: [-1.95, 1.56, -1.85], look: [-1.08, 1.5, -1.24], fov: 30 },
   /** four generations and a back door */
   photos: { from: [-2.35, 1.62, -2.65], look: [-1.0, 1.62, -3.65], fov: 38 },
-  /** over the taps, at what is there and what should not be */
-  sink: { from: [-3.75, 1.5, -2.6], look: [0.1, 1.62, -9], fov: 40 },
-  /** past the head of whoever stands there: only the window, and the one that has no moths */
-  lamp: { from: [-3.3, 1.5, -3.52], look: [-0.6, 1.72, -9], fov: 34 },
+  /**
+   * Over the taps, with half a curtain on each side. Left, over the back door of the Lanes, the bulb that has always been there, and its moths;
+   * right, by the brick wall, the lamp that has not. Nobody has to point at anything, and drawing the curtains closes the picture
+   */
+  sink: { from: [-3.3, 1.5, -2.9], look: [-2.5, 1.7, -13.3], fov: 40 },
+  /** the same two lights with nothing around them but the frame of the window */
+  lamp: { from: [-3.15, 1.5, -3.3], look: [-2.1, 1.75, -13.3], fov: 31 },
   /** the whole kitchen, from the door to the hall */
   wide: { from: [-1.1, 1.72, -2.62], look: [-3.6, 1.05, -1.7], fov: 62 },
   /** through the arch, for coming and going */

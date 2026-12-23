@@ -148,7 +148,7 @@ export const RECORDS: [string, string, string][] = [
   ['smelt', 'SMELT RUN', 'The Ice Augers'],
   ['harbor', 'LAST ONE ON THE PIER (SLOW)', 'Dale Harju and the Pelicans'],
   ['corner', 'SAVE ME THE CORNER PIECE', 'The Sunday Hats'],
-  ['loyly', "SHUT THE DOOR, YOU'RE LETTING THE", 'L\u00d6YLY OUT. The Steam Room Six'],
+  ['loyly', "SHUT THE DOOR, YOU'RE LETTING", 'THE L\u00d6YLY OUT. The Steam Room Six'],
   ['harbor', 'LAST ONE ON THE PIER (POLKA)', 'The Steam Room Six'],
   ['blast', 'BLAST THURSDAY', 'Lean Ore'],
   ['', 'HAPPY BIRTHDAY, DOT', 'everybody'],
@@ -510,6 +510,12 @@ export const prints = () =>
         ['(It is fresh.)', 0.84, 0.24],
       ]),
     );
+    s.add('minutes', 150, 96, (g, w, h) => {
+      ground(g, w, h, '#f4ecd6', 33);
+      letters(g, 'KYLE:', w / 2, h * 0.34, h * 0.24, { align: 'center', wt: 800, col: RED });
+      letters(g, '3 MINUTES.', w / 2, h * 0.64, h * 0.2, { align: 'center', wt: 800, max: w * 0.86 });
+      scrawl(g, 'She can call you.', w * 0.1, h * 0.9, h * 0.17, { col: BLUE, up: 0.03, max: w * 0.8 });
+    });
     s.add('lost', 210, 150, (g, w, h) => {
       ground(g, w, h, '#eee6d0', 29);
       letters(g, 'FOUND IN THE GUTTER', w / 2, h * 0.17, h * 0.105, { align: 'center', wt: 800, max: w * 0.88 });

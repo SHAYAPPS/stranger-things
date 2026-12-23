@@ -90,7 +90,7 @@ const HEAD_AT = FOUL - HEAD;
  */
 export function oiled(
   m: Mirror,
-  l: { uLane: { value: number }; uDeck: { value: number }; uWall: { value: number }; uPair: { value: THREE.Vector3 } },
+  l: { uLane: { value: number }; uDeck: { value: number }; uWall: { value: number }; uKey: { value: number }; uPair: { value: THREE.Vector3 } },
 ) {
   const q = new THREE.MeshStandardMaterial({ map: boards(), roughness: 0.42, metalness: 0, envMapIntensity: 0.35 });
   patch(q, {});
@@ -102,10 +102,13 @@ export function oiled(
       'attribute vec2 oil;varying vec2 vOil;uniform mat4 uMir;varying vec4 vM;varying vec2 vLu;\n' +
       s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvOil=oil;vLu=uv;vM=uMir*vec4(vWP,1.);');
     s.fragmentShader =
-      'uniform sampler2D tMir;uniform float uMirOn,uLane,uDeck,uWall;uniform vec3 uPair;varying vec2 vOil;varying vec4 vM;varying vec2 vLu;\n' +
-      s.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `{
+      'uniform sampler2D tMir;uniform float uMirOn,uLane,uDeck,uWall,uKey;uniform vec3 uPair;varying vec2 vOil;varying vec4 vM;varying vec2 vLu;\n' +
+      s.fragmentShader
+        /* the lamp that stands in for the wall must not shine in the oil itself: the wall is already in there, and it can be read */
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular*=1.-uKey;')
+        .replace(
+          '#include <opaque_fragment>',
+          `{
   vec3 V_=normalize(vWP-cameraPosition);float c_=clamp(-V_.y,0.,1.);
   float bd=floor(vLu.x*39.);float h_=fract(sin(bd*12.9898)*43758.5453);float h2_=fract(sin(bd*78.233)*43758.5453);
   /* oil lies thick in the middle and thins out towards the pins and the gutters */
@@ -130,7 +133,7 @@ export function oiled(
   }else outgoingLight=mix(outgoingLight,vec3(.34,.24,.15)*vOil.y,F*.6);
  }
 #include <opaque_fragment>`,
-      );
+        );
   };
   q.customProgramCacheKey = () => 'lanes oil';
   q.name = 'lanes oil';

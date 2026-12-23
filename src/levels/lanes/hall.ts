@@ -160,7 +160,7 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   const keep = w.b,
     b = (w.b = new Builder());
   // ---- the floor
-  const u = { uLane: { value: 1 }, uDeck: { value: 1 }, uWall: { value: 0 }, uPair: { value: new THREE.Vector3(...pairs) } },
+  const u = { uLane: { value: 1 }, uDeck: { value: 1 }, uWall: { value: 0 }, uKey: { value: 0 }, uPair: { value: new THREE.Vector3(...pairs) } },
     fl = oiled(M, u),
     ps: Parameters<typeof planks>[0] = [];
   for (const x of LX) {
@@ -194,7 +194,7 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   for (const x of PX) {
     b.box(x, -0.09, mz, 0.35, 0.115, L);
     /* the rail: two rods on little iron feet, and a ball could not miss it if it tried */
-    b.use(chrome(), '#a8a49a');
+    b.use(mat(null, { rough: 0.5, metal: 0.8, key: 'lanes rail' }), '#8f8a80');
     const P = railPath(x);
     for (const s of [1, -1])
       b.tube(
@@ -262,12 +262,12 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   w.phys.box(HW + 0.1, -5, 0.2, 18, 0, 4);
   b.use(mat('ceiling'), '#b09a78');
   b.quad([-HW, TOP, Z1], [HW, TOP, Z1], [HW, TOP, Z0], [-HW, TOP, Z0], [0, 0, 6, 0, 6, 9, 0, 9]);
-  b.use(paint(), '#d8c49a');
+  /* flat paint: anything that shines up here looks like a lamp when the wall is bright */
   for (const q of SOFFITS) {
+    b.use(fabric(), '#d8c49a');
     b.box(0, TOP - 0.25, q, HW * 2, 0.25, 0.1);
-    b.use(wood(), '#7a4a28');
+    b.use(fabric(), '#7a4a28');
     b.box(0, TOP - 0.262, q + 0.02, HW * 2, 0.024, 0.16);
-    b.use(paint(), '#d8c49a');
   }
   const g = b.build(w.scene);
   w.b = keep;

@@ -6,7 +6,7 @@ import { F } from '../../kit/signs';
 export type Team = keyof typeof TEAMS;
 const dark = (c: string, k: number) => {
   const n = parseInt(c.slice(1), 16),
-    q = (v: number) => Math.round(v * k);
+    q = (v: number) => Math.min(255, Math.round(v * k));
   return `rgb(${q(n >> 16)},${q((n >> 8) & 255)},${q(n & 255)})`;
 };
 /** a bowling shirt: the team across the back, the first name over the pocket, in thread */
@@ -53,6 +53,8 @@ export function dressed(l: Look, team: Team, name = ''): Look {
   const T = TEAMS[team];
   return {
     ...l,
+    /* big hair has a yellow streak in it unless it is told not to, and that streak is Vic's */
+    hair: l.hair?.s === 'big' && !l.hair.c2 ? { ...l.hair, c2: dark(l.hair.c, 1.3) } : l.hair,
     top: { p: bowling(team, name), sp: plain(T.c, 0.14), fit: 0.55, sleeve: 0.42, collar: 'shirt', collarC: dark(T.c, 0.82), hem: -0.02 },
     jacket: undefined,
     scarf: undefined,

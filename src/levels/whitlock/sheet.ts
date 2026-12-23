@@ -41,24 +41,26 @@ export class Sheet {
     if (end > this.H) console.error(`The sheet "${this.key}" needs ${end} and may only have ${this.H}`);
     this.H = Math.ceil(end / 8) * 8;
     const k = E.q.dens < 0.5 ? 0.5 : 1,
-      [c, g] = canvas(this.W * k, this.H * k);
-    g.scale(k, k);
+      P = Math.ceil(PAD * k),
+      [c, g] = canvas(this.W * k, this.H * k),
+      /* each picture is painted on a small canvas first: a browser copies the whole sheet each time a sheet is drawn onto itself */
+      [own, o] = canvas(8, 8);
+    g.imageSmoothingEnabled = false;
     for (const i of this.items) {
-      const [x, y] = this.at.get(i.n)!;
-      g.save();
-      g.translate(x, y);
-      g.beginPath();
-      g.rect(0, 0, i.w, i.h);
-      g.clip();
-      i.f(g, i.w, i.h);
-      g.restore();
-      /* let the edges run over, or thin lines of the neighbour show from far away */
-      const [X, Y, W, H] = [x * k, y * k, i.w * k, i.h * k];
-      g.drawImage(c, X, Y, W, 1, x, y - PAD, i.w, PAD);
-      g.drawImage(c, X, Y + H - 1, W, 1, x, y + i.h, i.w, PAD);
-      g.drawImage(c, X, Y, 1, H, x - PAD, y, PAD, i.h);
-      g.drawImage(c, X + W - 1, Y, 1, H, x + i.w, y, PAD, i.h);
+      const [X, Y, W, H] = this.at.get(i.n)!.map((v) => Math.round(v * k));
+      own.width = W;
+      own.height = H;
+      o.scale(W / i.w, H / i.h);
+      i.f(o, i.w, i.h);
+      g.drawImage(own, X, Y);
+      /* let the edges run over, or thin lines of the neighbor show from far away */
+      g.drawImage(own, 0, 0, W, 1, X, Y - P, W, P);
+      g.drawImage(own, 0, H - 1, W, 1, X, Y + H, W, P);
+      g.drawImage(own, 0, 0, 1, H, X - P, Y, P, H);
+      g.drawImage(own, W - 1, 0, 1, H, X + W, Y, P, H);
+      this.at.set(i.n, [X / k, Y / k, W / k, H / k]);
     }
+    own.width = own.height = 0;
     this.items = [];
     this.tex = canvasTex(c);
     this.m = mat(null, { map: this.tex, rough, key: 'sheet ' + this.key });

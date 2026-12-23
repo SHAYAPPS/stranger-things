@@ -7,7 +7,7 @@ import { E } from '../core/engine';
 import { Builder } from '../gfx/builder';
 import { glow, mat } from '../gfx/materials';
 import { motes } from '../gfx/fx';
-import { clamp, damp, lerp, PI, rng, V } from '../core/util';
+import { clamp, damp, lerp, PI, rng, smooth, V } from '../core/util';
 import { parkedCar } from '../kit/cars';
 import { letLightIn } from './whitlock/door';
 import * as X from '../kit/ext';
@@ -77,6 +77,8 @@ const PENDANTS: [x: number, y: number, z: number, i: number, r: number][] = [
   [1.8, 2.62, 9.2, 10, 6],
   [4.9, 2.5, 8.2, 11, 6],
 ];
+/** a wall full of names, seen from the first row, is worth about one good reading lamp */
+const WALLGLOW = 190;
 export function lanes(v: LanesV = 'league'): World {
   const w = new World(0),
     S = prints(),
@@ -143,9 +145,12 @@ export function lanes(v: LanesV = 'league'): World {
   house.push(w.light(0, 2.95, 0.7, '#ffd6a4', day ? 7 : 10, 8, { tag: 'house', pri: 1.1 }));
   if (day) w.light(DOOR.x, Y2 + 1.35, ZW - 0.75, '#dbe6ee', 13, 7.5, { tag: 'day', pri: 1.3 });
   const hi = house.map((l) => l.i);
-  /* what comes back from the wall, on to everybody who is looking at it */
-  const front = [-3.3, 0, 3.3].map((x) => w.light(x, 2.1, -1.7, '#ffe4b6', 0, 10.5, { tag: 'wall', pri: 1.5 })),
-    plate = w.light(PROJ.x - 0.05, PROJ.y + 0.32, PROJ.z - 0.02, '#ffdca4', 0, 2.6, { tag: 'wall', pri: 1.3 });
+  /*
+   * What comes back from the wall, on to everybody who is looking at it. The more names there are, the better you can see the people who read
+   * them, and the taller they stand on the wall behind. It costs nothing on an ordinary evening: then the lamps are on, and it is not
+   */
+  if (!day) w.key = { p: V(0, 2.0, -11.4), t: V(0, 1.35, 5.2), c: '#ffe8c4', i: 0, ang: 0.74, r: 44 };
+  const plate = w.light(PROJ.x - 0.05, PROJ.y + 0.32, PROJ.z - 0.02, '#ffdca4', 0, 2.6, { tag: 'wall', pri: 1.3 });
   let level = 1,
     want = 1,
     pace = 1.6;
@@ -155,12 +160,20 @@ export function lanes(v: LanesV = 'league'): World {
     house.forEach((l, i) => (l.i = hi[i] * level));
     shade.emissiveIntensity = 0.05 + 0.85 * level;
     bulbs.color.copy(base).multiplyScalar(0.03 + 0.97 * level);
-    for (const l of front) l.i = 15 * g * (1 - 0.45 * level);
     plate.i = 2.2 * wall.on;
     H.lanes(lerp(0.06, 1, level));
     H.pinsLit(lerp(0.16, 1, level));
     H.u.uWall.value = g;
-    if (E.world === w) E.pool.hemi.intensity = w.env.hemi.i * lerp(0.3 + 0.3 * g, 1, level);
+    if (E.world === w) {
+      E.pool.hemi.intensity = w.env.hemi.i * lerp(0.3 + 0.3 * g, 1, level);
+      if (w.key) {
+        const k = smooth(0.75, 0.25, level),
+          i = WALLGLOW * g * k;
+        H.u.uKey.value = k;
+        E.pool.key.intensity = i;
+        E.pool.key.shadow.autoUpdate = i > 0.5;
+      }
+    }
   });
   /** the lamps with the orange shades and the ones over the lanes, together. 1 is an evening like any other, 0 is off; .12 is for a speech */
   w.obj.house = (k: number, secs = 1.5) => {
@@ -193,7 +206,8 @@ export function lanes(v: LanesV = 'league'): World {
   m('ada', PROJ.x - 0.72, 2.72, 0.12);
   m('adawrites', PROJ.x - 0.5, PROJ.z + 0.46, PI - 0.5);
   m('vale', 3.35, ZB + 0.52, PI, Y2);
-  m('plug', -0.62, ZW - 0.55, 0, Y2);
+  /* beside the jukebox with the wall on your left: that is how you kneel to get at the socket */
+  m('plug', -0.17, ZW - 0.42, -PI / 2, Y2);
   m('juke', -1.35, ZW - 1.05, 0, Y2);
   m('dot', -4.2, DESK.z + 0.82, PI, Y2);
   m('shoes', -4.2, DESK.z - 0.62, 0, Y2);
@@ -305,8 +319,8 @@ export const CAM = {
   right: { from: [1.7, 1.35, 1.2], look: [3.8, 1.05, 5.0], fov: 46 },
   /** him, behind the rail */
   vale: { from: [2.55, 1.62, 4.6], look: [3.4, 1.72, 6.7], fov: 34 },
-  /** the plug */
-  plug: { from: [-1.5, 1.05, 9.2], look: [-0.62, 0.78, 10.6], fov: 38 },
+  /** the plug: somebody on one knee at the mark `plug`, her hand, the note that says not to, and the jukebox still glowing */
+  plug: { from: [-0.74, 1.36, 8.55], look: [-0.44, 1.12, 10.4], fov: 37 },
   /** her hand and the glass */
   hand: { from: [0.42, 1.62, 3.5], look: [-0.02, 0.98, 2.96], fov: 36 },
   /** from the counter: six lanes, which is what Dot sees */

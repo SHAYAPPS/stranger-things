@@ -582,6 +582,54 @@ function shoeCounter(w: World, S: Sheet, day: boolean) {
   b.bar(-2.99, Y2 + 0.05, 10.3, -2.99, Y2 + 1.5, 10.52, 0.012, 7);
   b.use(fabric(), '#e8dcc0');
   b.sphere(-2.99, Y2 + 0.05, 10.27, 0.13, 0.06, 0.09, 12, 6);
+  /* on the wall behind her: the telephone, and next to it three minutes of sand on a shelf of its own */
+  N.wallphone(w, [-HW + 0.012, Y2 + 1.42, 9.5, PI / 2], '#d8c49a');
+  w.obj.phone = V(-HW + 0.09, Y2 + 1.38, 9.5);
+  at(b, [-HW + 0.012, Y2 + 1.2, 9.98, PI / 2], () => {
+    b.use(wood(), '#8a5630');
+    b.box(0, 0, 0.05, 0.2, 0.016, 0.1, { r: 0.004 });
+    for (const s of [1, -1]) b.box(s * 0.07, -0.05, 0.03, 0.014, 0.05, 0.06);
+    S.card(b, 'minutes', 0, 0.19, 0.002, 0.17, 0.109, 0.002, paint(), '#f4ecd6');
+    b.push().t(0.02, 0.016, 0.055);
+    b.use(wood(), '#a83a2a');
+    for (const y of [0, 0.128]) b.cyl(0, y, 0, 0.034, 0.034, 0.008, 16);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * TAU) / 3 + 0.4;
+      b.bar(Math.cos(a) * 0.027, 0.004, Math.sin(a) * 0.027, Math.cos(a) * 0.027, 0.132, Math.sin(a) * 0.027, 0.003, 6);
+    }
+    /* it has run out. It usually has */
+    b.use(fabric(), '#e8c890');
+    b.lathe(
+      0,
+      0.009,
+      0,
+      [
+        [0.017, 0],
+        [0.0185, 0.014],
+        [0.012, 0.026],
+        [0.001, 0.031],
+      ],
+      12,
+    );
+    b.use(mat(null, { rough: 0.08, metal: 0.1, transparent: true, opacity: 0.32, env: 1.6, key: 'jar' }), '#c8d0cc');
+    b.lathe(
+      0,
+      0.008,
+      0,
+      [
+        [0.018, 0],
+        [0.0215, 0.02],
+        [0.015, 0.044],
+        [0.0035, 0.06],
+        [0.015, 0.076],
+        [0.0215, 0.1],
+        [0.018, 0.12],
+      ],
+      14,
+    );
+    b.pop();
+  });
+  w.obj.timer = V(-HW + 0.07, Y2 + 1.34, 9.98);
   /* the trophy. It says 1897 */
   at(b, [-3.16, T, z - 0.1, PI + 0.25], () => {
     b.use(wood(), '#4a2f1c');
@@ -1037,7 +1085,8 @@ function jukebox(w: World, S: Sheet) {
   b.solid(p[0], Y2, p[2], 0.96, 1.3, 0.58);
   const g = lit.build(w.scene).children[0] as THREE.Mesh;
   /* the flex, and the socket with its warning */
-  const sock = V(-0.62, Y2 + 0.36, ZW - 0.03);
+  /* at the height of a knee, so that it can be seen who pulls it, and that there is a note */
+  const sock = V(-0.62, Y2 + 0.74, ZW - 0.03);
   at(b, [sock.x, sock.y, sock.z, PI], () => {
     b.use(china(), '#e8dcc0');
     b.box(0, -0.06, 0, 0.075, 0.12, 0.012, { r: 0.004 });
@@ -1065,7 +1114,15 @@ function jukebox(w: World, S: Sheet) {
   };
   const a = [-0.93, Y2 + 0.09, 10.38],
     in_ = wire(
-      [a, [-0.84, Y2 + 0.012, 10.36], [-0.7, Y2 + 0.012, 10.42], [-0.62, Y2 + 0.1, 10.48], [sock.x, sock.y + 0.022, sock.z - 0.05]],
+      [
+        a,
+        [-0.84, Y2 + 0.012, 10.36],
+        [-0.72, Y2 + 0.012, 10.44],
+        [-0.64, Y2 + 0.12, 10.5],
+        [-0.612, Y2 + 0.45, 10.5],
+        [-0.615, Y2 + 0.68, 10.46],
+        [sock.x, sock.y + 0.022, sock.z - 0.05],
+      ],
       [sock.x, sock.y + 0.022, sock.z - 0.01],
     ),
     out = wire([a, [-0.84, Y2 + 0.012, 10.3], [-0.66, Y2 + 0.012, 10.12], [-0.5, Y2 + 0.012, 10.16], [-0.44, Y2 + 0.02, 10.26]], null);

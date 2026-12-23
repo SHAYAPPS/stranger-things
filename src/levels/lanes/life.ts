@@ -1,6 +1,7 @@
 // What there is to do at Marrow Lanes besides sitting down. Dot answers when she is there; Kyle always is, somewhere behind the pins.
 import * as THREE from 'three';
 import type { Dir } from '../../story/director';
+import type { Actor } from '../../actors/actor';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { canvas, clamp, PI, rng, V } from '../../core/util';
@@ -56,6 +57,33 @@ export function jukebox(s: Dir) {
   J.now = () => now;
   return J as Juke;
 }
+/**
+ * Somebody goes down on one knee beside the jukebox and pulls the plug (or puts it back). Resolves when it has happened, with the seconds the
+ * song still takes to die; they stay down there, hand on the socket, until `up()` is called
+ */
+export async function plugBy(s: Dir, a: Actor, out = true) {
+  const J = jukebox(s),
+    m = s.w.at('plug'),
+    T = J.plug.clone().add(V(0.01, 0.03, -0.085));
+  if (Math.hypot(a.pos.x - m.x, a.pos.z - m.z) > 0.3) await s.walk(a, 'plug', 1.3);
+  a.put(m.x, m.y, m.z, s.yawOf('plug'));
+  a.an.mode = 'kneel';
+  a.lookAt(J.plug);
+  await s.wait(0.5);
+  a.an.reach = { L: T };
+  await s.wait(0.45);
+  const secs = out ? J.pull() : (J.plugIn(), 0);
+  if (out) T.add(V(0.06, -0.2, -0.05));
+  return {
+    secs,
+    up: async () => {
+      a.an.reach = {};
+      a.lookAt(null);
+      a.an.mode = 'loco';
+      await s.wait(0.45);
+    },
+  };
+}
 interface Juke {
   p: THREE.Vector3;
   plug: THREE.Vector3;
@@ -110,7 +138,9 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
             const i = await pick(
                 s,
                 three.map(([, a]) =>
-                  a.endsWith('THE') ? 'Shut the Door, You’re Letting the Löyly Out' : a.replace(/\w[\w'’]*/g, (q) => q[0] + q.slice(1).toLowerCase()),
+                  a.startsWith('SHUT')
+                    ? 'Shut the Door, You’re Letting the Löyly Out'
+                    : a.replace(/\w[\w'’]*/g, (q) => q[0] + q.slice(1).toLowerCase()),
                 ),
                 { ask: 'Three for a quarter' },
               ),
@@ -238,6 +268,28 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
     wren: [['wren', 'Mr. Halvorsen has the post office. He puts everything in the wrong hole.']],
     vic: [['vic', "Twenty-four years over a pair of shoes. That's a marriage."]],
     ray: [['ray', "I'd have mailed them."]],
+  });
+  /* the telephone is somebody else's business (`w.obj.phone`). The sand glass next to it is Kyle's */
+  see(O.timer, 'Look at the egg timer', N, 0.55, {
+    june: [
+      ['june', 'Is that for eggs, or for Kyle?'],
+      ['dot', "He's got a girl in Birch Harbor. He's got three minutes."],
+    ],
+    dez: [
+      ['dez', "This runs two minutes forty. I've been counting."],
+      ['dot', "Don't you tell him."],
+    ],
+    toby: [
+      ['toby', 'Is he *done* when it runs out?'],
+      ['dot', 'Soft-boiled, hon.'],
+    ],
+    ada: [
+      ['ada', 'And that works?'],
+      ['dot', "He turns it over when he thinks I'm not looking. I'm always looking."],
+    ],
+    wren: [['wren', "We have one of those! It's for eggs. Da forgets to look."]],
+    vic: [['vic', "Three minutes. That's one record, or one good fight."]],
+    ray: [['ray', 'Linnea hung one by ours. For me, she said. It was never me.']],
   });
   see(O.trophy, 'Read the trophy', PI + 0.25, 0.6, {
     june: [

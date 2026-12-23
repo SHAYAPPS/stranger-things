@@ -1,7 +1,7 @@
 // Behind the front room: the cell, which has been full since the ordinance about lawn furniture, and the small room, which has three chairs.
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
-import { mat } from '../../gfx/materials';
+import { glow, mat } from '../../gfx/materials';
 import * as N from '../../kit/int';
 import { E } from '../../core/engine';
 import { canvasTex } from '../../gfx/textures';
@@ -11,6 +11,7 @@ import { at } from '../whitlock/kitchen';
 import type { Sheet } from '../whitlock/sheet';
 import { Mirror } from '../lanes/reflect';
 import { black, china, chrome, fabric, gloss, paint, steel, tagged, wood } from './front';
+import { boots } from './boots';
 import { rainLight, rainPane } from './rain';
 // ---------------------------------------------------------------- the cell
 const WEB: [string, string][] = [
@@ -484,7 +485,7 @@ const smooth01 = (t: number) => {
 /** the table, where everything is laid. Its middle; Ada sits at the low x, he sits at the high x, the third chair has its back to the mirror */
 export const TABLE = { x: 1.9, z: -4.25, W: 1.36, D: 0.8, H: 0.75 };
 /** how strong the lamp's own shadow light is */
-const KEY = 3.4;
+const KEY = 2.1;
 export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   const b = w.b,
     { x: TX, z: TZ, W, D, H } = TABLE;
@@ -503,7 +504,7 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   N.chair(w, [TX + 0.98, 0, TZ, -PI / 2], '#7a5030');
   N.chair(w, [TX - 0.05, 0, TZ + 0.84, PI + 0.18], '#7a5030');
   // ---- the lamp: green outside, white inside, on a flex that has been knotted to make it shorter
-  const l = N.lamp(w, [TX, 2.88, TZ, 0], 'bare', { i: v === 'fri' ? 8 : 6, r: 6, drop: 1.02, tag: 'small', pri: 1.7, c: '#ffd09a' });
+  const l = N.lamp(w, [TX, 2.88, TZ, 0], 'bare', { i: v === 'fri' ? 4.8 : 5, r: 6.4, drop: 1.02, tag: 'small', pri: 1.7, c: '#ffd09a' });
   /* you are meant to look at what is under it */
   (l.mesh as THREE.Mesh as any).material.color.multiplyScalar(0.3);
   l.halo!.userData.o = 0.22;
@@ -523,7 +524,10 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
     ],
     26,
   );
-  b.use(mat(null, { rough: 0.5, side: THREE.DoubleSide, emissive: '#ffcf96', ei: 1.1, key: 'police shade' }), '#fff6e2');
+  /* its white inside is as bright as it has to look, not as bright as a lamp four centimetres away would make it */
+  const shade = glow('#ffd8a2', 1.05, { side: THREE.DoubleSide }),
+    cream = shade.color.clone();
+  b.use(shade);
   b.lathe(
     0,
     0,
@@ -539,10 +543,9 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   b.pop();
   b.use(black(), '#1c1a17');
   b.sphere(TX, 2.42, TZ, 0.022, 0.026, 0.02, 9, 7);
-  const shade = mat(null, { rough: 0.5, side: THREE.DoubleSide, emissive: '#ffcf96', ei: 1.1, key: 'police shade' }) as THREE.MeshStandardMaterial;
   if (v === 'fri') w.key = { p: V(TX, 1.77, TZ), t: V(TX, 0, TZ), c: '#ffd09a', i: KEY, ang: 1.12, r: 6.5 };
   w.ups.push(() => {
-    shade.emissiveIntensity = 0.62 * l.v;
+    shade.color.copy(cream).multiplyScalar(0.1 + 0.9 * l.v);
     if (E.world === w && w.key) E.pool.key.intensity = KEY * l.v;
   });
   w.obj.smallLamp = l;
@@ -749,7 +752,8 @@ function things(w: World, S: Sheet) {
     TZ = TABLE.z,
     bag = (b: Builder, n: string, W: number, D: number, h: number) => {
       /* a clear bag, folded over once, with a card in it */
-      b.use(mat(null, { rough: 0.18, transparent: true, opacity: 0.2, env: 1.6, side: THREE.DoubleSide, key: 'bag' }), '#e8eef0');
+      /* dark and thin, so that only its shine is seen, and not the lamp in it */
+      b.use(mat(null, { rough: 0.16, transparent: true, opacity: 0.16, env: 2.2, side: THREE.DoubleSide, key: 'bag' }), '#59625f');
       b.surf(10, 6, (u, q) => {
         const e = Math.min(u, 1 - u, q, 1 - q) * 6;
         return [(u - 0.5) * W, 0.002 + h * Math.min(1, e) + 0.003 * Math.sin(u * 23 + q * 17), (0.5 - q) * D];
@@ -849,52 +853,14 @@ function things(w: World, S: Sheet) {
   );
   /* 1985: a pair of boots. They do not fit into a bag */
   put('boots', TX + 0.06, TZ + 0.1, 0.7, (q) => {
-    for (const s of [1, -1]) {
-      q.push()
-        .t(s * 0.062, 0, s * 0.012)
-        .ry(s * -0.05);
-      q.use(black(), '#2a1e16');
-      q.box(0, 0, 0.03, 0.094, 0.022, 0.29, { r: 0.012 });
-      q.box(0, 0, -0.085, 0.086, 0.034, 0.07, { r: 0.008 });
-      q.use(mat(null, { rough: 0.62, key: 'boot leather' }), '#8a5a30');
-      q.surf(
-        16,
-        9,
-        (u, t) => {
-          const a = u * TAU,
-            up = Math.pow(t, 1.15);
-          const L = lerp(0.142, 0.064, Math.min(1, up * 2.2)),
-            W2 = lerp(0.046, 0.048, up),
-            cz = lerp(0.03, -0.055, Math.min(1, up * 2.0));
-          return [Math.sin(a) * W2, 0.02 + up * 0.17, cz + Math.cos(a) * L];
-        },
-        { closed: true },
-      );
-      q.use(fabric(), '#3a3028');
-      q.lathe(
-        0,
-        0.188,
-        -0.055,
-        [
-          [0.05, 0],
-          [0.056, 0.012],
-          [0.05, 0.022],
-          [0.04, 0.012],
-          [0.036, -0.05],
-        ].map(([r2, y]) => [r2, y]),
-        14,
-      );
-      q.use(paint(), '#c8a878');
-      for (let i = 0; i < 5; i++) q.bar(-0.022, 0.095 + i * 0.02, 0.066 - i * 0.012, 0.022, 0.101 + i * 0.02, 0.064 - i * 0.012, 0.0022, 4);
-      q.pop();
-    }
+    boots(q);
     tagged(q, S, 'b boots', 0.09, 0.18, 0.06, 0.3, { s: 0.11, drop: 0.05 });
   });
   /* his book. Nobody else has ever written in it, except once, in pencil */
   put('ledger', TX + 0.42, TZ + 0.1, -PI / 2, (q) => {
     q.use(mat('kraft'), '#3c5148');
     q.box(0, 0, 0, 0.46, 0.012, 0.31, { r: 0.004 });
-    q.use(paint(), '#e6e4d2');
+    q.use(paint(), '#b8b4a0');
     for (const s of [1, -1]) q.box(s * 0.108, 0.012, 0, 0.212, 0.014, 0.288, { r: 0.004 });
     S.lie(q, 'ledger', 0, 0.0268, 0, 0.424, 0.28);
     q.use(gloss(), '#8a2c20');
