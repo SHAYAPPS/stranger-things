@@ -8,4 +8,14 @@ import { SIGNAL } from './signal';
 import { STORY } from './story';
 import { WILD } from './wild';
 export type { Fx, Table } from './make';
-export const FX: Table = { ...DOORS, ...HOUSE, ...SHOP, ...SIGNAL, ...PLAY, ...WILD, ...STORY };
+/** by the page they are on */
+export const TABLES: Record<string, Table> = {
+  'doors, switches, lamps': DOORS,
+  'kitchen, cloth, hands': HOUSE,
+  'shops, paper, tapes, tools': SHOP,
+  'clocks, telephones, school, film': SIGNAL,
+  'games and wheels': PLAY,
+  'animals, weather, harbor': WILD,
+  'bells, people, the Lamplighter, buttons': STORY,
+};
+export const FX: Table = Object.assign({}, ...Object.values(TABLES));

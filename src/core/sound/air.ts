@@ -368,8 +368,8 @@ export const airOf = (p?: Place) => words(p?.air).map(([n, lv, w]) => ({ n, lv: 
 export const nowOf = (p?: Place) => words(p?.now).map(([n, lv, far, lo, hi]) => ({ n, lv: +lv, far: +far, lo: +(lo ?? 1), hi: +(hi ?? lo ?? 1) }));
 /** what a wall leaves of the outside: this much quieter, and nothing above so many hertz */
 const WALL: [number, number] = [-13, 750];
-/** something walks among the lamps that is no lamp: what is alive stops, the wind only steps back */
-const HUSH = { alive: -42, rest: -6 };
+/** something walks among the lamps that is no lamp: what is alive stops, the wind steps back */
+const HUSH = { alive: -42, rest: -11 };
 type Row = { s: AudioBufferSourceNode[]; g: GainNode[]; v: number; wide: boolean; dead?: boolean };
 /** the sounds of one place. `set` moves over to another one: what both have goes on, only louder or softer */
 export class Air {
@@ -493,6 +493,13 @@ export class Air {
       x = l[Math.floor(this.S.r() * l.length)];
     if (!x) return;
     this.last = x.n;
-    this.S.somewhere(x.n, x.lv + WALL[0] * this.wall, x.far, this.S.rand(x.lo, x.hi), ear);
+    this.S.somewhere(
+      x.n,
+      x.lv + WALL[0] * this.wall,
+      x.far,
+      this.S.rand(x.lo, x.hi),
+      ear,
+      this.wall > 0.05 ? 20000 * Math.pow(WALL[1] / 20000, Math.sqrt(this.wall)) : 20000,
+    );
   }
 }

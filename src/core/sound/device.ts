@@ -15,7 +15,7 @@ const KIND: Record<Dev, Kind> = {
     drive: 2.4,
     post: [['lowpass', 2900, 0]],
     hiss: [2300, 0.0032],
-    gain: 0.3,
+    gain: 0.35,
   },
   phone: {
     eq: [
@@ -85,7 +85,7 @@ const KIND: Record<Dev, Kind> = {
       ['lowpass', 4300, 0],
     ],
     hiss: [2600, 0.0028],
-    gain: 0.5,
+    gain: 0.4,
   },
   /* you can hear who it is and that it matters, and not a word */
   wall: {
@@ -117,7 +117,7 @@ const KIND: Record<Dev, Kind> = {
     ],
     drive: 1.2,
     post: [['lowpass', 3300, 0]],
-    gain: 0.3,
+    gain: 0.6,
   },
   drivein: {
     eq: [

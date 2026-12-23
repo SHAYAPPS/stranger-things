@@ -2,6 +2,7 @@
 import { BELLS, hz } from '../syn';
 import { run, throat, type Table } from './make';
 import type { Node_, Syn } from '../syn';
+import { step } from '../steps';
 /** a bell that was cast, not turned: every part of it is double and beats against itself */
 const cast = (S: Syn, d: Node_, t: number, f: number, sec: number, v: number, parts: number[][]) => {
   for (const [m, a, k] of parts) {
@@ -114,6 +115,26 @@ export const STORY: Table = {
       S.nz(d, t, 0.55, 0.24, { k: 'pink', f: 1350 * r, to: 2100 * r, q: 0.9, a: 0.22 });
       S.nz(d, t + 0.62, 0.75, 0.2, { k: 'pink', f: 1100 * r, to: 700 * r, q: 0.8, a: 0.16 });
     },
+  ],
+  /* THE STEPS OF THE TOWN HALL, for June's tape: somebody in good shoes goes up nine of them, and the fourth one is loose. It has been loose since 1931 */
+  hallsteps: [
+    -27,
+    0.5,
+    (S, d, t, r) => {
+      let q = t + 0.05;
+      for (let i = 0; i < 9; i++) {
+        step(S, S.gain(d, 0.5 + 0.02 * i), q, 'stone', 'shoe', 0, 1 / r, i % 2 > 0);
+        if (i === 3) {
+          S.knock(d, q + 0.05, 'stone', 260 * r, 0.7);
+          S.knock(d, q + 0.19, 'stone', 330 * r, 0.42);
+        }
+        q += 0.47 + (i === 3 ? 0.11 : 0) + 0.012 * i;
+      }
+      /* the door at the top, and then nobody */
+      S.knock(d, q + 0.35, 'wood', 150 * r, 0.42);
+    },
+    false,
+    5.6,
   ],
   heart: [
     -26,

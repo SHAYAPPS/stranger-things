@@ -299,6 +299,8 @@ export class Sound extends Syn {
     if (n === 'bikebell' && o.who && OWN_NOTE[o.who]) r = hz(OWN_NOTE[o.who]) / hz(OWN_NOTE.june);
     /* every find plays the next of the five notes */
     if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
+    /* nobody could hear it: nothing is made */
+    if (o.p && !x[3] && x[0] + 20 * Math.log10(Math.max(1e-6, (o.v ?? 1) * this.reach(o.p, o.ref ?? 2.4))) < -64) return;
     /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
     if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
     const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1),
@@ -466,7 +468,7 @@ export class Sound extends Syn {
    * Something happens somewhere around you, nobody knows where: `lv` is how loud it arrives (LUFS), `far` how far away it sounds in metres.
    * `@cough`, `@sneeze`, `@laugh` ... is somebody you do not see
    */
-  somewhere(n: string, lv: number, far: number, r: number, ear: THREE.Vector3) {
+  somewhere(n: string, lv: number, far: number, r: number, ear: THREE.Vector3, hz = 20000) {
     const a = this.rand(0, Math.PI * 2),
       p = new THREE.Vector3(ear.x + Math.sin(a) * far, ear.y + this.rand(-0.3, 0.6) * Math.min(4, far * 0.3), ear.z + Math.cos(a) * far);
     if (n[0] === '@') {
@@ -475,7 +477,7 @@ export class Sound extends Syn {
       return;
     }
     /* the panner is told that this far is where the sound is as loud as it should be */
-    this.sfx(n, { p, ref: far, v: Math.pow(10, (lv + 3 - (FX[n]?.[0] ?? -30)) / 20), r, bus: 'amb', dull: air(far) });
+    this.sfx(n, { p, ref: far, v: Math.pow(10, (lv + 3 - (FX[n]?.[0] ?? -30)) / 20), r, bus: 'amb', dull: Math.min(hz, air(far)) });
   }
   /** the score lives in score.ts, which builds on this class */
   music(_n: string | null, _fade: any = 1.6) {}
