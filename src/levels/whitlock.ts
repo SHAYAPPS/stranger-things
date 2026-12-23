@@ -276,8 +276,6 @@ export function whitlock(v: WhitlockV = 'thu'): World {
       o.extra.show(on);
       curtain.lamp(on);
     },
-    /** a little nearer, for the next time somebody looks */
-    to: o.extra.to,
   };
   // ---- the sun in the room, and what floats in it
   /* what the walls throw back of it, until the lamps take over */
@@ -452,7 +450,7 @@ export const CAM = {
   /** four generations and a back door */
   photos: { from: [-2.35, 1.62, -2.65], look: [-1.0, 1.62, -3.65], fov: 38 },
   /** over the taps, at what is there and what should not be */
-  sink: { from: [-2.85, 1.52, -3.05], look: [-3.6, 1.72, -9], fov: 40 },
+  sink: { from: [-3.5, 1.52, -2.95], look: [-1.55, 1.72, -9], fov: 40 },
   /** the whole kitchen, from the door to the hall */
   wide: { from: [-1.1, 1.72, -2.62], look: [-3.6, 1.05, -1.7], fov: 62 },
   /** through the arch, for coming and going */
@@ -499,7 +497,7 @@ function sinkCurtain(w: World) {
     }),
     /* what the light of a lamp does to cloth from behind. It is only there when there is a lamp */
     spot = halo('#ffb868', 0.95, 0.75);
-  spot.position.set(-3.16, 1.66, -4.0);
+  spot.position.set(-2.96, 1.62, -4.0);
   spot.material.opacity = 0;
   spot.visible = false;
   w.scene.add(spot);

@@ -3,46 +3,42 @@
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
-import { halo, Moths } from '../../gfx/fx';
+import { halo } from '../../gfx/fx';
 import { lake } from '../../gfx/sky';
 import * as X from '../../kit/ext';
+import { glowsOf } from '../../kit/glows';
+import { LAMP_STEPS } from '../../play/finds/lamp';
 import { C, clamp, noise2, PI, rng, smooth, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import { print } from './prints';
 const white = () => mat(null, { rough: 0.55, key: 'ipaint' });
-/** a street lamp whose every part can be shown and hidden together */
-export function lampPost(w: World, x: number, z: number, yaw: number, o: Parameters<typeof X.streetLamp>[4] = {}) {
-  const keep = w.b,
-    b = (w.b = new Builder());
-  const l = X.streetLamp(w, x, z, yaw, o);
-  w.b = keep;
-  const parts = [b.build(w.scene), l.mesh, l.halo, l.cone, l.decal] as THREE.Object3D[],
-    at = l.p.clone();
-  return {
-    l,
-    at,
-    /** put it there, or make it as if it had never been there */
-    show(on: boolean) {
-      for (const p of parts) p.visible = on;
-      l.on = on;
-      l.noPool = !on;
-    },
-    /** move it, for the next time somebody looks */
-    to(nx: number, nz: number) {
-      const dx = nx - x,
-        dz = nz - z;
-      x = nx;
-      z = nz;
-      for (const p of parts) {
-        p.position.x += dx;
-        p.position.z += dz;
-      }
-      l.p.x += dx;
-      l.p.z += dz;
-      at.copy(l.p);
-    },
+/**
+ * The lamp nobody put up. It is made like all the others, only that it can be as if it had never been there: it stands in a small
+ * world of its own, so that its post, its glass and its light go together. It has no moths, and nobody here may give it any
+ */
+function stray(w: World, x: number, z: number, yaw: number, gy: number) {
+  const g = new THREE.Group(),
+    own: World = Object.create(w);
+  Object.assign(own, { b: new Builder(), scene: g, lights: [] });
+  const l = X.streetLamp(own, x, z, yaw, { y: gy, tag: 'extra', moths: false, i: 60 });
+  own.b.build(g);
+  w.lights.push(l);
+  w.scene.add(g);
+  const show = (on: boolean) => {
+    g.visible = l.on = on;
+    l.noPool = !on;
   };
+  show(false);
+  return { l, at: l.p.clone(), show };
 }
+/**
+ * Where the table says: `LAMP_STEPS` is in the plan of the town, where this house stands at (-12, 26). It has to be in the alley,
+ * between our fence and the back wall of the barber's, or nobody could see it from the sink
+ */
+const strayAt = (): [number, number, number] => {
+  const [x, z, yaw] = LAMP_STEPS.find((q) => q.scene === 'forty-lanterns')!.at;
+  return [x + 12, z > 12 ? -19.9 : clamp(z - 26, -19.9, -17), yaw];
+};
 export function outside(w: World, gy: number) {
   const keep = w.b,
     /* none of this throws a shadow into the house, so it costs nothing in the shadow pass */
@@ -240,6 +236,23 @@ export function outside(w: World, gy: number) {
   lk.geometry = pl;
   lk.position.set(0, gy - 1.6, 160);
   w.scene.add(lk);
+  // ---- lamps. Every honest one has moths, and gets them by itself
+  const G = glowsOf(w),
+    lamps: LightDef[] = [
+      [-9, 14.6, 0],
+      [13, 14.6, 0],
+      [-10.6, -17, PI / 2 + 0.5],
+      [4.1, -33, PI],
+    ].map(([x, z, yaw]) => X.streetLamp(w, x, z, yaw, { y: gy, on: false, i: 60 }));
+  /* the bulb over the back door of the Lanes */
+  {
+    const q = V(-6.6, gy + 2.72, -20.35),
+      l = w.light(q.x, q.y - 0.1, q.z + 0.3, '#ffb868', 14, 8, { tag: 'street', moths: true });
+    l.on = false;
+    G.bulbs.set(l, q);
+    G.bulb(l, b, q.x, q.y, q.z, 0.06, '#ffc070', 7).halo(l, q, 1.5, '#ffae5c', 0.8);
+    lamps.push(l);
+  }
   b.build(w.scene);
   lit.build(w.scene);
   w.b = keep;
@@ -250,29 +263,6 @@ export function outside(w: World, gy: number) {
     u.uL.value.set('#d88a5c').lerp(C('#2a2c44'), smooth(0.2, 1, k));
     u.uG.value.set('#ffb080').multiplyScalar(1 - smooth(0.3, 0.7, k));
   });
-  // ---- lamps. Every honest one has moths
-  const lamps: LightDef[] = [];
-  const mk = (x: number, z: number, yaw: number, i = 60) => {
-    const a = lampPost(w, x, z, yaw, { y: gy, on: false, i, tag: 'street' });
-    lamps.push(a.l);
-    return a.at;
-  };
-  const at = [mk(-9, 14.6, 0), mk(13, 14.6, 0), mk(-10.6, -17, PI / 2 + 0.5), mk(2.35, -38, PI)];
-  /* the bulb over the back door of the Lanes */
-  {
-    const q = V(-6.6, gy + 2.72, -20.35),
-      bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), glow('#ffc070', 7)),
-      hl = halo('#ffae5c', 1.5, 0.8);
-    bulb.position.copy(q);
-    hl.position.copy(q);
-    w.scene.add(bulb, hl);
-    const l = w.light(q.x, q.y - 0.1, q.z + 0.3, '#ffb868', 14, 8, { mesh: bulb, halo: hl, tag: 'street', moths: true });
-    l.on = false;
-    lamps.push(l);
-    at.push(q);
-  }
-  const mo = new Moths(at.length * 13, { size: 0.085, glow: 0.7, c: '#ffe2b0' }).centres(at, 13);
-  w.scene.add(mo.mesh);
   /* two red lights on the mast, one breath apart */
   const red = [47, 33].map((y) => {
     const q = halo('#ff4a34', 3.4, 0.9);
@@ -285,12 +275,9 @@ export function outside(w: World, gy: number) {
   dusk.push((k) => {
     const on = k > 0.42;
     for (const l of lamps) l.on = on;
-    mo.m.uniforms.uOn.value = smooth(0.42, 0.7, k);
     level = smooth(0.35, 0.8, k);
   });
-  // ---- and the one that was never there. It has no moths, and it stands a little closer than a street lamp should
-  const extra = lampPost(w, -4.2, -17.2, 0.12, { y: gy, i: 60, tag: 'extra', moths: false, col: '#ffc07a' });
-  extra.show(false);
+  const extra = stray(w, ...strayAt(), gy);
   w.phys.height = h0;
-  return { dusk: (k: number) => dusk.forEach((f) => f(k)), extra, moths: mo };
+  return { dusk: (k: number) => dusk.forEach((f) => f(k)), extra };
 }

@@ -101,97 +101,25 @@ const list: Painter = (g, w, h) => {
   });
   ring(g, w * 0.78, h * 0.9, 23);
 };
-const MON = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+/** the October everybody got from the feed store, cow and all, and what this family has written on it */
 const calendar: Painter = (g, w, h) => {
-  g.fillStyle = '#f4eedc';
-  g.fillRect(0, 0, w, h);
-  /* the picture above: the bank, looking as if it had never been robbed, which is the point */
-  const p = h * 0.4,
-    q = g.createLinearGradient(0, 0, 0, p);
-  q.addColorStop(0, '#7aa0ac');
-  q.addColorStop(0.7, '#e8c8a0');
-  q.addColorStop(1, '#c8784a');
-  g.fillStyle = q;
-  g.fillRect(8, 8, w - 16, p - 8);
-  g.fillStyle = '#3f5a4a';
-  g.beginPath();
-  g.moveTo(8, p * 0.72);
-  for (let i = 0; i <= 12; i++) g.lineTo(8 + ((w - 16) * i) / 12, p * (0.62 - 0.08 * Math.sin(i * 1.3)));
-  g.lineTo(w - 8, p);
-  g.lineTo(8, p);
-  g.fill();
-  g.fillStyle = '#e4dac4';
-  g.fillRect(w * 0.3, p * 0.42, w * 0.4, p * 0.46);
-  g.fillStyle = '#b8a888';
-  for (let i = 0; i < 5; i++) g.fillRect(w * (0.33 + i * 0.078), p * 0.5, w * 0.03, p * 0.38);
-  g.beginPath();
-  g.moveTo(w * 0.27, p * 0.42);
-  g.lineTo(w * 0.5, p * 0.26);
-  g.lineTo(w * 0.73, p * 0.42);
-  g.fill();
-  g.fillStyle = '#5a7a4a';
-  g.fillRect(8, p * 0.86, w - 16, p * 0.14);
-  letters(g, 'SUPERIOR SAVINGS', w / 2, p + 17, 13, { align: 'center', wt: 800, col: '#2c4a48', lean: 0 });
-  letters(g, 'a calendar with every account', w / 2, p + 29, 9, { align: 'center', col: '#6a6252', lean: 0 });
-  g.fillStyle = '#9a3a26';
-  g.font = '400 25px Caprasimo';
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  g.fillText('October 1986', w / 2, p + 55);
-  const x0 = 10,
-    y0 = p + 76,
-    cw = (w - 20) / 7,
-    ch = (h - y0 - 8) / 5;
-  g.font = '800 10px Overpass';
-  MON.forEach((d, i) => g.fillText(d, x0 + cw * (i + 0.5), y0 - 5));
-  g.strokeStyle = 'rgba(60,50,40,.45)';
-  g.lineWidth = 1;
-  for (let d = 1; d <= 31; d++) {
-    const k = d + 2,
-      cx = x0 + (k % 7) * cw,
-      cy = y0 + Math.floor(k / 7) * ch;
-    g.strokeRect(cx, cy, cw, ch);
-    g.fillStyle = k % 7 === 0 ? '#9a3a26' : '#2a241c';
-    g.font = '800 11px Overpass';
-    g.textAlign = 'left';
-    g.fillText(String(d), cx + 3, cy + 12);
-    if (d < 23)
-      pen(
-        g,
-        [
-          [cx + cw - 4, cy + 15],
-          [cx + 5, cy + ch - 4],
-        ],
-        1.3,
-        'rgba(60,70,90,.42)',
-        d,
-      );
-    g.textAlign = 'center';
-  }
-  const at = (d: number) => [x0 + ((d + 2) % 7) * cw, y0 + Math.floor((d + 2) / 7) * ch];
-  const say = (d: number, t: string, f: any = HER, px = 9, dy = 0, o: any = {}) => {
-    const [cx, cy] = at(d);
-    f(g, t, cx + cw / 2, cy + ch * 0.62 + dy, px, { align: 'center', max: cw - 3, ...o });
-  };
-  {
-    const [cx, cy] = at(9);
-    g.strokeStyle = '#c8402c';
-    g.lineWidth = 2.6;
-    g.beginPath();
-    g.ellipse(cx + cw / 2, cy + ch / 2, cw * 0.62, ch * 0.6, -0.1, 0.4, TAU + 0.8);
-    g.stroke();
-    say(9, '40', HER, 17, 3, { col: '#c8402c', wt: 800 });
-  }
-  say(3, 'nights', HIM, 9);
-  say(6, 'nights', HIM, 9);
-  say(14, 'D. dentist', HER, 8);
-  say(18, '22 of 40', HER, 8, 0, { col: '#2f7a5a' });
-  say(21, '37 of 40', HER, 8, 0, { col: '#2f7a5a' });
-  say(23, 'LAST', HER, 10, -4, { col: '#2f7a5a', wt: 800 });
-  say(23, 'ONE', HER, 10, 6, { col: '#2f7a5a', wt: 800 });
-  say(24, 'LANTERNS', HER, 9, 0, { col: '#9a3a26', wt: 800 });
-  say(25, 'sleep', HIM, 9);
-  say(26, 'clocks', HER, 9);
+  october(g, w, h, 'thu', { 9: '', 24: '' });
+  const cw = (w * 0.9) / 7,
+    ch = h * 0.075,
+    say = (d: number, t: string, f: any = HER, px = 10, o: any = {}) => {
+      const k = d + 2;
+      f(g, t, w * 0.05 + cw * ((k % 7) + (o.x ?? 0.5)), h * 0.6 + ch * (Math.floor(k / 7) + (o.y ?? 0.86)), px, { align: 'center', max: cw - 3, ...o });
+    };
+  say(9, '40', HER, 19, { col: '#c0392b', wt: 800, x: 0.66, y: 0.8 });
+  say(3, 'nights', HIM);
+  say(6, 'nights', HIM);
+  say(14, 'D. dentist');
+  say(18, '22 of 40', HER, 10, { col: '#2f7a5a' });
+  say(21, '37 of 40', HER, 10, { col: '#2f7a5a' });
+  say(23, 'LAST ONE', HER, 10, { col: '#2f7a5a', wt: 800 });
+  say(24, 'LANTERNS', HER, 9.5, { col: '#9a3a26', wt: 800 });
+  say(25, 'sleep', HIM);
+  say(26, 'clocks');
 };
 /** the front of the birthday card. Every card at Lund's Drugs has a loon on it */
 export const card: Painter = (g, w, h) => {
@@ -506,31 +434,49 @@ const plan: Painter = (g, w, h) => {
   BOY(g, '(not series, DAD)', 116, 27, 11, { col: I, max: w - 126 });
   BOY(g, 'x 40', w - 52, h - 14, 17, { col: '#b8402c' });
 };
-const paper: Painter = (g, w, h) => {
-  ground(g, w, h, '#e8e0ca', 23, 1.2);
-  g.fillStyle = '#1f1b16';
-  g.font = `400 ${w * 0.115}px Caprasimo`;
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  g.fillText('Marrow Current', w / 2, h * 0.09);
-  g.fillRect(w * 0.05, h * 0.108, w * 0.9, 1.5);
-  letters(g, 'THURSDAY, OCTOBER 23, 1986', w / 2, h * 0.137, w * 0.04, { align: 'center', lean: 0 });
-  g.fillRect(w * 0.05, h * 0.15, w * 0.9, 1.5);
-  letters(g, 'FORTY LANTERNS,', w / 2, h * 0.215, w * 0.1, { align: 'center', wt: 800, max: w * 0.88, lean: 0 });
-  letters(g, 'ONE NEWCOMER', w / 2, h * 0.275, w * 0.1, { align: 'center', wt: 800, max: w * 0.88, lean: 0 });
-  g.fillStyle = '#8a8272';
-  g.fillRect(w * 0.06, h * 0.31, w * 0.42, h * 0.25);
+/** page seven of last Friday's paper, cut out with the good scissors. It is the only time her name has been in it, and it is spelled right */
+const clip: Painter = (g, w, h) => {
+  ground(g, w, h, '#e6ddc4', 23, 1.2);
+  const ink = '#1f1b16',
+    say = (t: string, y: number, px: number, o: any = {}) => letters(g, t, w / 2, h * y, px, { align: 'center', max: w * 0.88, lean: 0, col: ink, ...o });
+  say('MARROW CURRENT · FRIDAY, OCTOBER 17, 1986 · 7', 0.05, w * 0.036);
+  g.fillStyle = ink;
+  g.fillRect(w * 0.05, h * 0.066, w * 0.9, 1.5);
+  say('FORTY LANTERNS,', 0.15, w * 0.11, { wt: 800 });
+  say('ONE NEWCOMER', 0.235, w * 0.11, { wt: 800 });
+  /* her, behind a table full of houses. The photographer asked her to hold one up. She held up two */
+  const x = w * 0.06,
+    y = h * 0.28,
+    W = w * 0.44,
+    H = h * 0.36;
+  g.fillStyle = '#8f8776';
+  g.fillRect(x, y, W, H);
   g.fillStyle = '#4a4438';
+  g.fillRect(x + W * 0.32, y + H * 0.5, W * 0.36, H * 0.3);
   g.beginPath();
-  g.ellipse(w * 0.27, h * 0.4, w * 0.05, h * 0.045, 0, 0, TAU);
+  g.ellipse(x + W * 0.5, y + H * 0.34, W * 0.115, H * 0.15, 0, 0, TAU);
   g.fill();
-  g.fillRect(w * 0.18, h * 0.46, w * 0.18, h * 0.1);
-  g.fillStyle = '#d8d0b8';
-  for (let i = 0; i < 3; i++) g.fillRect(w * (0.09 + i * 0.14), h * 0.34, w * 0.07, h * 0.06);
+  g.fillStyle = '#e4dcc4';
+  for (const [a, b] of [
+    [0.16, 0.42],
+    [0.68, 0.42],
+    [0.06, 0.74],
+    [0.3, 0.76],
+    [0.54, 0.75],
+    [0.78, 0.74],
+  ]) {
+    g.beginPath();
+    g.moveTo(x + W * a, y + H * (b + 0.2));
+    g.lineTo(x + W * a, y + H * (b + 0.07));
+    g.lineTo(x + W * (a + 0.08), y + H * b);
+    g.lineTo(x + W * (a + 0.16), y + H * (b + 0.07));
+    g.lineTo(x + W * (a + 0.16), y + H * (b + 0.2));
+    g.fill();
+  }
   g.fillStyle = 'rgba(40,34,26,.55)';
   const r = rng(5);
-  for (let c = 0; c < 2; c++)
-    for (let i = 0; i < (c ? 40 : 24); i++) g.fillRect(w * (0.06 + c * 0.47), h * ((c ? 0.315 : 0.585) + i * 0.0168), w * (0.42 - r() * 0.05), 1.5);
+  for (let i = 0; i < 38; i++) g.fillRect(w * 0.54, h * (0.285 + i * 0.0185), w * (0.41 - r() * 0.06), 1.4);
+  for (let i = 0; i < 17; i++) g.fillRect(w * 0.06, h * (0.675 + i * 0.0185), w * (0.44 - r() * 0.06), 1.4);
 };
 const strip =
   (t: string, bg = '#e0cc98', f: any = HER, col = '#26303c'): Painter =>
@@ -705,7 +651,7 @@ export const print = () =>
     for (const [n, w, h, f] of PHOTOS) s.add(n, w, h, f);
     for (const [n, t, who, sub] of BOXES) s.add(n, 236, 88, label(t, who, sub));
     s.add('list', 300, 408, list);
-    s.add('cal', 312, 440, calendar);
+    s.add('cal', 330, 440, calendar);
     s.add('card', 150, 204, card);
     s.add('plate', 230, 70, plate);
     s.add('recipe', 196, 122, recipe);
@@ -717,7 +663,8 @@ export const print = () =>
     s.add('patch3', 190, 190, patch('#c8968a', "TOO MUCH LIKE YOUR MOTHER'S BATHROOM. M.", 'him', 'NO. 3'));
     s.add('heights', 74, 420, heights);
     s.add('plan', 220, 150, plan);
-    s.add('paper', 220, 290, paper);
+    s.add('clip', 220, 270, clip);
+    s.add('front', 330, 440, (g, w, h) => current(g, w, h, 'thu'));
     s.add('plant', 150, 110, plantNote);
     s.add('knife', 190, 34, strip('NOT FOR WIRE, DESMOND', '#e8dcb8'));
     s.add('drawer', 170, 34, strip('MARCUS: THIS DRAWER', '#e8dcb8'));

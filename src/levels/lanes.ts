@@ -9,7 +9,8 @@ import { motes } from '../gfx/fx';
 import { clamp, damp, lerp, PI, rng, V } from '../core/util';
 import { parkedCar } from '../kit/cars';
 import { letLightIn } from './whitlock/door';
-import { lampPost } from './whitlock/outside';
+import * as X from '../kit/ext';
+import { glowsOf } from '../kit/glows';
 import { Alley } from './lanes/bowl';
 import { Kyle } from './lanes/kyle';
 import { prints } from './lanes/prints';
@@ -270,22 +271,14 @@ function outside(w: World, hide: THREE.Object3D[], day: boolean) {
       b.pop();
     }
   }
-  const g = b.build(w.scene);
-  w.b = keep;
-  hide.push(g);
+  /* its light falls on the sidewalk, not on the ground under it */
   const h = w.phys.height;
   w.phys.height = () => GY;
-  const lamp = lampPost(w, -0.6, ZW + 2.2, PI, { y: GY, i: 46, tag: 'street', moths: !day }),
-    extra = lampPost(w, 4.6, ZW + 8.8, 0, { y: GY, i: 40, tag: 'extra', moths: false, col: '#ffc88c' });
+  X.streetLamp(w, -0.6, ZW + 2.2, PI, { y: GY, i: 46, on: !day });
   w.phys.height = h;
-  if (day) {
-    lamp.l.on = false;
-    for (const p of [lamp.l.halo, lamp.l.cone, lamp.l.decal]) if (p) p.visible = false;
-  }
-  extra.show(false);
-  w.obj.street = lamp;
-  /** one that nobody put there. Hidden until a scene wants it; it can be seen through the door */
-  w.obj.extra = extra;
+  /* neither the street nor its lamp belongs in the oil on the lanes */
+  hide.push(b.build(w.scene), glowsOf(w).g);
+  w.b = keep;
 }
 /** camera places that work: from, look, fov */
 export const CAM = {

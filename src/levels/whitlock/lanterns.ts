@@ -25,7 +25,7 @@ const h = (n: string, f: 1 | 2, c: number, d: number, g?: boolean, x?: string): 
 /** in the order of the plat map. The ninth is the one she had no picture of */
 export const FORTY: House[] = [
   h('Aho', 2, 3, 1, true, 'chairs'),
-  h('Aalto', 1, 2, 1, false, 'books'),
+  h('Aalto', 1, 3, 1, false, 'books'),
   h('Anttila', 1, 3, 1, false, 'sauna'),
   h('Arsenault', 2, 2, 0, true),
   h('Beaudry', 1, 2, 0, true, 'snowshoes'),
@@ -67,6 +67,16 @@ export const FORTY: House[] = [
 ];
 /** the forty-first, over the kitchen table: nobody flooded that one. It is the house in Detroit */
 const OURS: House = h('Whitlock', 2, 3, 0, true, 'ours');
+/** She drew every window lit. In these, and in lot nine, one stays dark when the lamp goes on. Nobody mentions it, and nobody here should */
+const KEEPS = ['Aalto', 'Koski'];
+/** paper that no light comes through: it looks like the rest until the lamp behind it is on. Read by the shader in `sway` */
+const shut = (g: G, x: number, y: number, w: number, h: number) => {
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = 'rgba(0,0,0,.6)';
+  g.fillRect(x, y, w, h);
+  g.restore();
+};
 const INK = '#40291b',
   TINT = ['#ecd7a6', '#e7cd9a', '#f0dfb8', '#e4caa4'];
 /** where the wall ends and the roof begins, as a share of the height */
@@ -152,9 +162,9 @@ export function facade(g: G, W: number, H: House, no: number) {
   const slots = (n: number) => Array.from({ length: n }, (_, i) => 128 + (i - (n - 1) / 2) * (190 / Math.max(n - 0.15, 1.5))),
     fh = (yF - yE) / H.f,
     ww = H.c > 3 ? 30 : 36,
-    win = (x: number, y: number, w: number, h: number, dark = false) => {
-      fill(dark ? 'rgba(120,80,44,.5)' : '#fff3cf', x - w / 2, y, w, h);
-      if (!dark && r() < 0.55) {
+    win = (x: number, y: number, w: number, h: number) => {
+      fill('#fff3cf', x - w / 2, y, w, h);
+      if (r() < 0.55) {
         g.fillStyle = `rgba(${r.pick(['196,96,52', '70,110,104', '216,160,70'])},.4)`;
         for (const s of [1, -1]) {
           g.beginPath();
@@ -191,13 +201,15 @@ export function facade(g: G, W: number, H: House, no: number) {
     dw = 27,
     dh = Math.min(74, fh * 0.86),
     dx = S[H.d];
+  let keep: number[] | null = null;
   for (let f = 0; f < H.f; f++) {
     const y0 = yE + (H.f - 1 - f) * fh,
       wh = Math.min(48, fh * 0.6);
     S.forEach((x, i) => {
       if (f === 0 && i === H.d) return;
       if (H.x === 'shop' && f === 0) return;
-      win(x, y0 + fh * 0.18, ww, wh, H.x !== 'lit' && H.x !== 'lamp' && r() < 0.13);
+      win(x, y0 + fh * 0.18, ww, wh);
+      if (!i && !f && KEEPS.includes(H.n)) keep = [x - ww / 2, y0 + fh * 0.18, ww, wh];
     });
   }
   if (H.x === 'shop') {
@@ -230,6 +242,7 @@ export function facade(g: G, W: number, H: House, no: number) {
     3,
   );
   letters(g, H.n.toUpperCase(), 128 * q, 246 * q, 31 * q, { align: 'center', col: INK, max: 236 * q, wt: 800, seed: no, lean: 0.03 });
+  if (keep) shut(g, keep[0] * q, keep[1] * q, keep[2] * q, keep[3] * q);
 }
 type Ex = {
   L: (p: number[][], w?: number) => void;
@@ -867,7 +880,7 @@ const sway = (m: THREE.MeshStandardMaterial, n: number, key: string) => {
       s.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
- {vec3 c=diffuseColor.rgb;totalEmissiveRadiance+=c*c*vec3(1.2,.72,.33)*vLit*1.05;}`,
+ {vec3 c=diffuseColor.rgb;totalEmissiveRadiance+=c*c*vec3(1.2,.72,.33)*vLit*1.05*smoothstep(.5,.92,diffuseColor.a);}`,
       );
   };
   m.customProgramCacheKey = () => 'lantern' + key + n;
@@ -1218,6 +1231,19 @@ export class Blank {
     g.fillStyle = '#6a4629';
     g.fillRect(0, H, 1024, 512 - H);
   }
+  /** two windows round the side, in ink: every house has two windows, and that is all anybody would tell her */
+  private windows() {
+    const g = this.c;
+    for (const [i, x] of [214, 748].entries()) {
+      g.fillStyle = '#fff3cf';
+      g.fillRect(x, 170, 62, 84);
+      penBox(g, x, 170, 62, 84, 4, INK, 9 + i);
+      pen(g, [[x + 31, 170], [x + 31, 254]], 2.8, INK, i); // prettier-ignore
+      pen(g, [[x, 210], [x + 62, 210]], 2.8, INK, 3 + i); // prettier-ignore
+      pen(g, [[x - 6, 259], [x + 68, 259]], 5, INK, 5 + i); // prettier-ignore
+      if (!i) shut(g, x, 170, 62, 84);
+    }
+  }
   /** back to clean paper with her pencil on it */
   wipe() {
     this.painted = false;
@@ -1225,6 +1251,7 @@ export class Blank {
     const pc = 'rgba(80,84,96,.5)';
     letters(this.c, 'LOT 9', 512, 392, 25, { align: 'center', col: pc });
     letters(this.c, '?', 512, 268, 96, { align: 'center', col: 'rgba(80,84,96,.3)' });
+    this.windows();
     this.tex.needsUpdate = true;
   }
   /** put a picture on it: a canvas, or the canvas of a texture */
@@ -1240,6 +1267,7 @@ export class Blank {
       const k = Math.min(420 / w, (H * 0.86) / h);
       this.c.drawImage(i, 512 - (w * k) / 2, H / 2 - (h * k) / 2, w * k, h * k);
     }
+    this.windows();
     this.tex.needsUpdate = true;
   }
   /** what Dez paints when nobody paints: a bell and a name. Also what the automatic player leaves behind */
@@ -1300,6 +1328,7 @@ export class Blank {
         );
     g.restore();
     letters(g, name.toUpperCase(), X, 356, 88, { align: 'center', col: I, max: 430, font: '"Permanent Marker"', wt: 400, lean: 0, wide: 1 });
+    this.windows();
     this.tex.needsUpdate = true;
   }
   lit(on: boolean | number, now = false) {

@@ -213,8 +213,7 @@ export function police(v: PoliceV = 'fri'): World {
     N.tube(w, -0.4, H, 1.6, 0, { i: v === 'fri' ? 9 : 4, r: 7, c: '#e4efe0', tag: 'front' }),
   ];
   w.light(-0.65, 1.7, 1.9, v === 'fri' ? '#c4d4de' : '#ffe6c0', v === 'fri' ? 8 : 9, 6, { tag: 'day' });
-  const out = street(w, v);
-  w.obj.extra = out.extra;
+  street(w, v);
   /* the switches: by the street door for the front, by the small door for the back */
   b.use(china(), '#f0e8d4');
   b.box(1.92, 1.2, 2.51, 0.075, 0.115, 0.012, { r: 0.003 });

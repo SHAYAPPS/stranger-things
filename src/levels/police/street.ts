@@ -5,7 +5,7 @@ import { motes } from '../../gfx/fx';
 import { parkedCar } from '../../kit/cars';
 import { PI, rng } from '../../core/util';
 import type { World } from '../../core/world';
-import { lampPost } from '../whitlock/outside';
+import * as X from '../../kit/ext';
 const Y = -0.14;
 export function street(w: World, v: 'fri' | 'sat') {
   const keep = w.b,
@@ -64,19 +64,14 @@ export function street(w: World, v: 'fri' | 'sat') {
   face(2.5, 13, 5.2, '#c08a68', '#4a5a7a', wet);
   parkedCar(b, 'cruiser', '#23405a', -3.4, Y - 0.11, 6.75, PI / 2);
   /* our own street lamp, which is off at noon like every honest lamp */
-  const our = lampPost(w, 3.9, 5.1, PI, { y: Y, i: 30, tag: 'street', moths: true });
-  our.l.on = false;
-  for (const p of [our.l.halo, our.l.cone, our.l.decal]) if (p) p.visible = false;
+  X.streetLamp(w, 3.9, 5.1, PI, { y: Y, i: 30, on: false });
   b.build(w.scene);
   w.b = keep;
-  /** one that was not there on Thursday. Hidden until somebody wants it */
-  const extra = lampPost(w, -6.4, 13.4, PI, { y: Y, i: 40, tag: 'extra', moths: false, col: '#ffc88c' });
-  extra.show(false);
   let rain: ReturnType<typeof motes> | null = null;
   if (wet) {
     rain = motes(420, [16, 6, 8], { c: '#c8d4dc', size: 0.13, vel: [0.35, -8.5, 0.5], swirl: 0.02, kind: 'rain', op: 0.75 });
     rain.follow({ x: 0, y: 2.6, z: 7 } as any);
     w.scene.add(rain);
   }
-  return { extra, rain };
+  return { rain };
 }

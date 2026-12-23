@@ -258,7 +258,9 @@ export function living(w: World) {
   /* his chair. It came out of a truck, it does not match, and it is not up for discussion */
   N.couch(w, [-1.95, 0, 0.5, 0.25], 0.98, '#5a4030');
   N.table(w, [-3.1, 0, 2.05, PI / 2], 1.0, 0.5, 0.38, '#8a5a34');
-  S.lie(b, 'paper', -3.16, 0.384, 2.3, 0.22, 0.29, 0.4 + PI / 2);
+  /* this morning's paper. He read the front page out loud, and laughed */
+  S.lie(b, 'front', -3.12, 0.384, 2.27, 0.29, 0.387, 0.28 + PI / 2);
+  w.obj.paper = V(-3.12, 0.4, 2.27);
   b.use(china(), '#2f6a66');
   b.cyl(-3.02, 0.382, 1.74, 0.04, 0.043, 0.085, 16);
   // ---- her board, at the window, where the light is
