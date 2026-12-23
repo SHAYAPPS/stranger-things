@@ -76,9 +76,10 @@ Each of the five has an end that very few people see, and on it one sentence. Ju
 node tests/arcade.mjs                      # every machine, 20 games each at three levels of skill, no browser, half a minute
 node tests/arcade.mjs loonlake 60 0,0.5,1  # one of them, thoroughly
 node tests/try.mjs arcade 6,14 "id=mothrun&skill=.8"   # pictures. Also &short=1, &sat=1, &late=1, &who=toby, &v=night
+node tests/try.mjs arcade 10,40,70 "id=all&secs=12&skill=.8"   # all eight, twelve seconds each, from one page
 ```
 
-What the test holds against a game: it does not end, a beginner waits more than ten seconds for the first points, or it asks for a sound that nobody has written.
-A quarter should last between one and four minutes, and the first life should go within the first minute or so.
+What the test holds against a game: it does not end, it is usually over in less than a minute or goes on for more than five, a beginner waits more than ten seconds for the first points, or it asks for a sound that nobody has written.
+A quarter should last between one and four minutes, and the first life should go within the first minute or so. Make a game harder at the far end, not at the start: whoever is good should meet something new, not the same page once more.
 
 **Ours from the first pixel.** If a rule, a picture or a sound makes you think of a real machine, change it until it does not. Rural Route in particular has no bicycle, no slanted street, no newspapers, and nothing is ever thrown at a house.

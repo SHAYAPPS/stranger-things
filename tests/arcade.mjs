@@ -1,6 +1,7 @@
 // Plays the machines of the Quarter Moon many times over, without a browser, with the pretend player that every game has built in, and says how long the games last.
 // node tests/arcade.mjs [mothrun,sawmill] [games] [skills]      for example: node tests/arcade.mjs loonlake 40 0,0.5,1
-// It fails if a game does not end, if a beginner waits too long for a first success, if a sound has not been written, or if a beginner never gets on the table.
+// It fails if a game does not end, if it is usually over in less than one minute or goes on for more than five, if a beginner waits too long for a first success,
+// or if a sound has not been written.
 import { execFileSync } from 'child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
@@ -62,6 +63,8 @@ try {
       );
       if (stuck) no(stuck + ' games never ended');
       if (k === 0 && mid(first) > 10) no('a beginner waits too long for the first points');
+      if (mid(T) < 60) no('that was no quarter, that was a glance');
+      if (mid(T) > 300) no('nobody else gets a turn');
     }
     if (quiet.size) no('no such sound: ' + [...quiet].join(', '));
   }
