@@ -1,9 +1,8 @@
 // The second room, round the glass schoolroom: the map, a pew, coats to try on, and the door to the stairs that go down and then down.
 import * as THREE from 'three';
 import { PI, rng, TAU } from '../../core/util';
-import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
-import { at, blk, chr, cloth, coat, pnt, radiator, wd } from '../school/stuff';
+import { at, blk, chr, cloth, coat, radiator, wd } from '../school/stuff';
 import { SelfDoor } from '../school/shell';
 import { CASES } from './cases';
 import { B0, B1, type Ctx, DEEP, H, N0, S0, WIN } from './plan';
@@ -309,7 +308,7 @@ export function west(c: Ctx, lens: THREE.Material, strip: THREE.Material) {
 export const B_LAMP: [number, number] = [-3.05, 1.35];
 /** down, and then down */
 function archive(c: Ctx) {
-  const { w, sh, art } = c,
+  const { w, art } = c,
     x0 = B0 - 0.2,
     n = 11,
     run = 0.255,
@@ -409,7 +408,6 @@ function archive(c: Ctx) {
   w.phys.box(x1 - 0.75, DEEP.z, 1.5, z1 - z0, low - 0.4, low);
   for (const z of [z0 - 0.05, z1 + 0.05]) w.phys.box((x0 + x1 - 1.5) / 2, z, x0 - x1 + 1.5, 0.1, low - 0.2, 2.4);
   w.phys.box(x1 - 1.55, DEEP.z, 0.1, 1.2, low - 0.2, 0.4);
-  void sh;
   // ---- the door
   const door = new SelfDoor(w, B0 - 0.1, 0, DEEP.z, PI / 2, {
     w: DEEP.w - 0.02,

@@ -310,7 +310,7 @@ export function school(v = 'tue') {
   zone('porch', [E0 + 0.1, -3.4, PORCH + 0.9, 0.2], { amb: 'school' });
   zone('corridor', [W0 - 0.5, -8.2, E0 + 0.1, 0.1], { amb: 'school' });
   zone('office', [5, -9.1, 11.9, -3.3], { amb: 'office' });
-  zone('six', [-17.7, 0.1, -8.7, 8.2], { amb: mon ? 'classroom' : 'filmstrip', surf: 'wood' });
+  zone('six', [-17.7, 0.1, -8.7, 8.2], { amb: 'classroom', surf: 'wood' });
   zone('four', [-4.7, 0.1, 4.5, 8.2], { amb: 'classroom' });
   // ---- which part is drawn, and how bright the air in it is
   const AIR: Record<string, [number, string, string]> = {

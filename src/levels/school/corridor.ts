@@ -78,7 +78,7 @@ export const schoolDoor =
   };
 const COATS = ['#8c2f2a', '#2f4f6e', '#c8953a', '#3f5f48', '#6a4a6e', '#a85a34', '#28384a', '#7a7a5a', '#b8504a', '#3a6a70'];
 export function corridor(c: Ctx) {
-  const { w, sh, art, mon } = c;
+  const { w, art, mon } = c;
   // ---- what stands in it all the time
   c.area(
     'corridor',
@@ -326,8 +326,7 @@ export function corridor(c: Ctx) {
   c.doors.six = new SelfDoor(w, -9.8, 0, 0.08, PI, { paint: schoolDoor(c, 'd-six'), w: 0.95, h: 2.09, dir: 1 });
   c.doors.four = new SelfDoor(w, 3.3, 0, 0.08, PI, { paint: schoolDoor(c, 'd-four'), w: 0.95, h: 2.09, dir: 1 });
   c.doors.office = new SelfDoor(w, 6.1, 0, N0 - 0.08, 0, { paint: schoolDoor(c, 'd-office'), w: 0.95, h: 2.09, dir: 1 });
-  void sh;
-  return { ...bits(c) };
+  return bits(c);
 }
 /** what moves: five locker doors, the water, and now and then a quill */
 function bits(c: Ctx) {

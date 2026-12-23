@@ -430,7 +430,7 @@ function gordon(c: Ctx, see: (p: THREE.Vector3) => boolean) {
       return state;
     },
   };
-  w.ups.push((dt, t) => {
+  w.ups.push((dt) => {
     if (!c.areas.four![0].g.visible) return;
     tm += dt;
     const d = pet.position.distanceTo(go);
@@ -446,7 +446,6 @@ function gordon(c: Ctx, see: (p: THREE.Vector3) => boolean) {
     wheel.rotation.z += v * dt;
     if (state === 'run' && tm > 9) o.do('sleep');
     if (state === 'eat' && tm > 14) o.do('look');
-    void t;
   });
   return o;
 }

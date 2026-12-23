@@ -44,7 +44,7 @@ export interface Strip {
 const [X0, Z0, X1, Z1] = SIXTH,
   MID = 4.1;
 export function sixth(c: Ctx) {
-  const { w, art, mon } = c;
+  const { art, mon } = c;
   const see = (p: THREE.Vector3) => {
     const inside = p.x > X0 && p.x < X1 && p.z > 0 && p.z < Z1,
       door = c.doors.six;

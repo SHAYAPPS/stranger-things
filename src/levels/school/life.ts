@@ -48,8 +48,8 @@ export function schoolLife(
     'Have a drink',
     async (n) => {
       turn(PI);
-      A.sfx('switch', { v: 0.5 });
-      A.sfx('bubble', { v: 0.5 });
+      A.sfx('button', { v: 0.6 });
+      const run = s.loop('fountain', { p: q.fountain.at, v: 0.35 });
       q.fountain.run(true, [0, 0, 0.62, 1][n]);
       await s.wait(1.5);
       await say(
@@ -67,6 +67,7 @@ export function schoolLife(
         n,
       );
       q.fountain.run(false);
+      run.stop(0.1);
       await s.wait(0.4);
       if (n > 1) A.sfx('drip');
     },
@@ -88,9 +89,8 @@ export function schoolLife(
   add('locker', [-10.75, 0.95, -2.85], 'Try number 36', async () => {
     turn(PI);
     await s.wait(0.35);
-    A.sfx('switch');
+    A.sfx('locker');
     q.lockers[36].open(1.9);
-    A.sfx('creak', { v: 0.7 });
     await s.wait(1.5);
     await say({
       dez: ['Twenty-five years. And nobody pulled.'],
@@ -109,7 +109,7 @@ export function schoolLife(
       await s.wait(0.6);
       q.percy.quill();
       await s.wait(0.38);
-      A.sfx('switch', { v: 0.35 });
+      A.sfx('click', { v: 0.4 });
       await s.wait(0.9);
       await say(
         {
@@ -129,9 +129,9 @@ export function schoolLife(
     'Look for a pair',
     async (n) => {
       turn(PI);
-      A.sfx('paper', { v: 0.6 });
+      A.sfx('cloth', { v: 0.6 });
       await s.wait(0.5);
-      A.sfx('paper', { v: 0.4 });
+      A.sfx('cloth', { v: 0.4 });
       await s.wait(0.6);
       await say(
         {
@@ -154,7 +154,7 @@ export function schoolLife(
     async (n) => {
       turn(PI);
       q.globe.spin(8 + n * 4);
-      A.sfx('ring', { v: 0.12 });
+      A.sfx('spin', { v: 0.5 });
       await say(
         {
           dez: ["Somebody has drawn Marrow on it. It's bigger than Ohio.", null, null],
@@ -221,7 +221,7 @@ export function schoolLife(
     await s.wait(1.4);
     if (!mon) {
       await child('k-missy', 'You have to write it down. He checks.');
-      A.sfx('type', { v: 0.4 });
+      A.sfx('write', { v: 0.6 });
       q.fed();
       await s.wait(0.8);
     }
@@ -256,9 +256,10 @@ export function schoolLife(
     'Turn the crank',
     async (n) => {
       turn(PI / 2);
-      A.sfx('crank', { v: 0.7 });
+      const drum = s.loop('mimeo', { p: q.office.mimeo.at, v: 0.6 });
       q.office.mimeo.crank();
       await s.wait(1.3);
+      drum.stop(0.15);
       if (n)
         return say(
           {

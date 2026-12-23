@@ -6,6 +6,7 @@ import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { clamp, PI, rng } from '../../core/util';
 import { Crew, member } from './crew';
+import { din } from './own';
 import { type Ctx, FOUR_PLAN, FOUR_SEATS, SIX_PLAN, SIX_SEATS } from './plan';
 import { FOUR, type Pupil, SIX } from './pupils';
 export type Room = 'six' | 'four';
@@ -94,6 +95,8 @@ export class Kids {
   shy = true;
   /** called with 'lesson' or 'break' when the last of them has arrived */
   onSettled: ((n: Kids['now']) => void) | null = null;
+  /** what they sound like when they are let out */
+  private din: ReturnType<typeof din> | null = null;
   private jobs: { room: Room; left: number[]; made: Kid[]; done: (() => void)[] }[] = [];
   private r = rng(77);
   private moving = 0;
@@ -256,12 +259,7 @@ export class Kids {
     if (!o.quiet) A.sfx('schoolbell');
     this.now = to;
     this.since = 0;
-    const w = this.c.w;
-    for (const z of w.zones as any[])
-      if (z.n === 'corridor' || z.n === 'porch') {
-        z.amb = to === 'break' ? 'schoolbreak' : 'school';
-        if (w.here === z) A.amb(z.amb);
-      }
+    if (to === 'break') this.din ??= din(this.c.w, 'crowd', 1.35);
     if (o.snap) {
       for (const k of this.all) {
         to === 'break' ? this.stand(k) : this.sit(k);
@@ -301,6 +299,11 @@ export class Kids {
   }
   private tick(dt: number, t: number) {
     this.since += dt;
+    if (this.din) {
+      const n = this.c.w.here?.n,
+        out = this.now === 'break' ? Math.min(1, this.since / 9) : Math.max(0, 1 - this.since / 12);
+      this.din.vol(out * (n === 'corridor' ? 0.42 : n === 'porch' ? 0.25 : n === 'yard' || n === 'walk' ? 0.06 : 0.14), 0.5);
+    }
     if (this.jobs.length) this.next(this.jobs[0]);
     let left = 0;
     for (const k of this.all) {

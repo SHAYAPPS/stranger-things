@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
 import { lake } from '../../gfx/sky';
-import { clamp, PI, rng, smooth, TAU } from '../../core/util';
+import { PI, rng, smooth, TAU } from '../../core/util';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import { type Ctx, E0, H, N0, OUT, W0 } from './plan';
@@ -154,14 +154,10 @@ export function facade(c: Ctx) {
   /* iron letters on the edge of the porch roof */
   T.at(b, PORCH + 0.98, 2.93, -1.6, PI / 2, () => {
     art.hang(b, 'front', 0, 0.17, 0, 3.8, 0.27);
-    b.push().ry(PI);
-    b.use(T.pnt(), '#3a2a20');
-    b.pop();
     b.use(T.chr(), '#5a5248');
     for (const y of [0.05, 0.27]) b.bar(-1.9, y, -0.012, 1.9, y, -0.012, 0.008, 4);
     for (let i = 0; i < 5; i++) b.bar(-1.8 + i * 0.9, 0, -0.02, -1.8 + i * 0.9, 0.28, -0.02, 0.01, 4);
   });
-  void w;
 }
 export function yard(c: Ctx) {
   const { w, art, mon } = c,
@@ -367,9 +363,7 @@ export function yard(c: Ctx) {
   L.geometry = g;
   L.position.set(0, -2.45, 166);
   w.scene.add(L);
-  const boats = new THREE.Group();
   if (!mon) {
-    const keep = c.w.b;
     c.area('south', back, (b) => {
       b.cast = false;
       const r = rng(4);
@@ -397,14 +391,10 @@ export function yard(c: Ctx) {
           b.bar(0.3, 1.3, 0.7, 1.1, -0.2, 1, 0.025, 5);
         });
     });
-    void keep;
   }
   w.ups.push(() => {
     L.visible = c.areas.south![0].g.visible;
   });
-  void clamp;
-  void TAU;
-  void boats;
 }
 /** nine metres of yellow. Number 3; there are two */
 function bus(c: Ctx, b: Builder) {

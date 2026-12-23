@@ -2,11 +2,15 @@
 //   ?try=school&day=tue&who=dez&at=start      walk about in it (day=mon: the Monday after; at= any mark)
 //   ?try=schoolbell                            the bell, twice, from the middle of the corridor
 //   ?try=schooltoys                            every small thing in the school, one after the other, by itself
+//   ?try=museum&day=thu&who=wren&at=start      the History Room, with Mrs. Kivela at her desk (day=after: a morning in November)
+//   ?try=museumtoys                            every small thing in there, and every card
+//   ?try=museumglass                           Wren among the plaster children, Dr. Vale in front of the glass, Mrs. Kivela dusting
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
 import { schoolLife, schoolStaff } from '../levels/school';
+import { museumCards, museumLife, museumRound, museumStaff } from '../levels/museum';
 const q = new URLSearchParams(location.search);
 async function school(s: Dir) {
   const w = await s.level(() => LEVELS.school(q.get('day') || 'tue'));
@@ -70,4 +74,52 @@ async function schooltoys(s: Dir) {
   await s.fadeIn(0.1);
   await toys(s);
 }
-export const tries = { school, schoolbell, schooltoys };
+async function museum(s: Dir) {
+  const w = await s.level(() => LEVELS.museum(q.get('day') || 'thu'));
+  s.play(s.actor(q.get('who') || 'wren', q.get('at') || 'start'));
+  museumStaff(s);
+  museumLife(s);
+  museumCards(s);
+  /* what the scene does when a door has to open */
+  s.side('case-door', 'Open the glass door', () => w.obj.school.door.open(w.obj.school.door.k < 0.5 ? 1 : 0), { again: true });
+  s.side('archive-door', 'Open the archive', () => w.obj.archive.open(), { again: true });
+  await s.fadeIn(0.4);
+  await s.until(() => false);
+}
+async function museumtoys(s: Dir) {
+  await s.level(() => LEVELS.museum(q.get('day') || 'thu'));
+  s.play(s.actor(q.get('who') || 'wren', 'start'));
+  museumStaff(s);
+  if (!q.has('nocards')) museumCards(s);
+  museumLife(s);
+  await s.fadeIn(0.1);
+  await toys(s);
+}
+/** the picture this room was built for. Pictures at 1, 5, 9, 13, 17 and 30 seconds */
+async function museumglass(s: Dir) {
+  const w = await s.level(() => LEVELS.museum('thu')),
+    kivela = museumStaff(s).kivela;
+  s.play(s.actor('wren', 'girl'));
+  const vale = s.actor('vale', 'map');
+  await s.fadeIn(0.1);
+  await s.cut(async () => {
+    const at = (m: string) => w.at(m).toArray(),
+      g = w.at('girl').setY(1.35);
+    s.shot({ from: at('cam-room'), look: g, fov: 46, dur: 4 });
+    await s.wait(4);
+    s.walk(vale, 'label', 1.1);
+    s.shot({ from: at('cam-glass'), look: g, fov: 40, dur: 4 });
+    await s.wait(4);
+    vale.face(Math.PI);
+    vale.lookAt(g);
+    s.shot({ from: at('cam-label'), look: g, fov: 36, dur: 4 });
+    await s.wait(4);
+    s.shot({ from: at('cam-inside'), look: vale.headPos(), fov: 44, dur: 4 });
+    await s.wait(4);
+    const r = museumRound(s, kivela, { from: 6 });
+    s.shot({ from: at('cam-door'), look: g, fov: 50, dur: 20 });
+    await r.done;
+    await s.wait(2);
+  });
+}
+export const tries = { school, schoolbell, schooltoys, museum, museumtoys, museumglass };
