@@ -593,7 +593,15 @@ function coatK(): Painter {
 }
 
 /** townsfolk: seeded, era-aware. era 50..86 dresses the Stills by the decade that took them. */
+const FOLK = new Map<string, Look>();
+/** a stranger: always the same one for the same number */
 export function folk(seed: number, era = 86, lod = 0.62): Look {
+  const k = `${seed} ${era} ${lod}`;
+  let L = FOLK.get(k);
+  if (!L) FOLK.set(k, (L = stranger(seed, era, lod)));
+  return L;
+}
+function stranger(seed: number, era: number, lod: number): Look {
   const r = rng(seed * 7919 + 13),
     kid = era === 86 && r() < 0.16,
     fem = r() < 0.5,
