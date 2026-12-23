@@ -137,6 +137,15 @@ export interface Ctx {
   /** daylight comes in */
   dayish: boolean;
 }
+export type Room = 'out' | 'living' | 'kitchen' | 'hall' | 'stairs' | 'piano' | 'washroom' | 'sauna' | 'kids' | 'landing' | 'bedroom';
+/** which room you stand in: x, z and the height of your feet */
+export function roomAt(x: number, y: number, z: number): Room {
+  if (Math.abs(x) > 5.05 || Math.abs(z) > 4.25) return 'out';
+  if (x > 1 && x < 1.9 && z > -2.3 && z < 2 && y > 0.1 && y < U - 0.1) return 'stairs';
+  if (y > U * 0.6) return x < -0.95 ? 'kids' : x < 1.95 ? 'landing' : 'bedroom';
+  if (x < -0.9) return z < -0.2 ? 'kitchen' : 'living';
+  return x < 1.9 ? 'hall' : z > 0.4 ? 'piano' : z < -1.7 ? 'washroom' : 'sauna';
+}
 /** a part of the house with meshes of its own, so that it need not be drawn while nobody can see it. Lamps, doors and signs built inside belong to it */
 export function part(w: World, f: () => void) {
   const g = new THREE.Group(),

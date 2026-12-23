@@ -3,13 +3,67 @@
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { glow, mat } from '../gfx/materials';
-import { halo } from '../gfx/fx';
+import { halo, softTex } from '../gfx/fx';
 import { E } from '../core/engine';
 import { damp, PI, TAU, V } from '../core/util';
 import type { World, LightDef } from '../core/world';
 import { paint, F } from './signs';
 import { at, ball, blk, ch, clear, dial, gloss, P, pt, put, shade, small, wood } from './base';
 type B = Builder;
+// ---------- steam
+export interface Steam {
+  p: THREE.Vector3;
+  /** it keeps rising while this is true */
+  on: boolean;
+  /** one breath of it: water on hot stones */
+  puff(k?: number): void;
+}
+/** a little steam over something hot: a kettle, a pie, stones that somebody has thrown water on. Only drawn while there is some */
+export const steam = (
+  w: World,
+  p: [number, number, number],
+  o: { size?: number; up?: number; n?: number; on?: boolean; a?: number; lean?: number } = {},
+): Steam => {
+  const n = o.n ?? 4,
+    size = o.size ?? 0.12,
+    up = o.up ?? 0.34,
+    q: Steam & { k: number; b: number } = {
+      p: w.b.world(...p),
+      on: !!o.on,
+      k: 0,
+      b: 0,
+      puff(k = 1) {
+        q.b = Math.max(q.b, k);
+      },
+    },
+    S = Array.from({ length: n }, (_, i) => {
+      const m = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: softTex(), color: '#dfe2e0', transparent: true, opacity: 0, depthWrite: false, rotation: i * 1.9 }),
+      );
+      m.visible = false;
+      w.scene.add(m);
+      return m;
+    });
+  w.ups.push((dt, t) => {
+    q.k = damp(q.k, q.on ? 1 : 0, 1.1, dt);
+    q.b = Math.max(0, q.b - dt * 0.28);
+    const all = Math.min(1, q.k + q.b);
+    S.forEach((m, i) => {
+      m.visible = all > 0.02;
+      if (!m.visible) return;
+      const h = (t * 0.42 + i / n) % 1,
+        k = size * (0.45 + 1.5 * h) * (1 + q.b);
+      m.position.set(
+        q.p.x + (o.lean ?? 0) * h + 0.16 * size * Math.sin(t * 1.3 + i * 2.1),
+        q.p.y + up * h * (1 + q.b * 0.6),
+        q.p.z + 0.16 * size * Math.cos(t + i * 1.7),
+      );
+      m.scale.set(k, k, 1);
+      (m.material as THREE.SpriteMaterial).opacity = (o.a ?? 0.5) * all * Math.sin(PI * Math.min(1, h * 1.02)) ** 1.4;
+    });
+  });
+  return q;
+};
 // ---------- kitchen
 /** a whistling kettle. Its spout points to +x */
 export const kettle = (b: B, x: number, y: number, z: number, yaw = 0, col = '#3f6a72') =>
@@ -194,7 +248,8 @@ export const pie = (b: B, x: number, y: number, z: number, yaw = 0, fill = '#7a2
     }
   });
 /** a home-canned jar */
-export const jar = (b: B, x: number, y: number, z: number, col = '#8a2f3a', h = 0.15, full = 0.92) => {
+/** preserves. `open`: the lid is off, for once */
+export const jar = (b: B, x: number, y: number, z: number, col = '#8a2f3a', h = 0.15, full = 0.92, open = false) => {
   b.use(gloss(), col);
   b.cyl(x, y, z, 0.036, 0.038, h * full * 0.86, 9);
   b.use(pt(), '#d8cfb4');
@@ -203,7 +258,7 @@ export const jar = (b: B, x: number, y: number, z: number, col = '#8a2f3a', h = 
     b.cyl(x, y + h * full * 0.86, z, 0.038, 0.034, h * (1 - full) * 0.86, 9);
   }
   b.use(ch(), '#b89a5a');
-  b.cyl(x, y + h * 0.86, z, 0.033, 0.033, h * 0.14, 9);
+  if (!open) b.cyl(x, y + h * 0.86, z, 0.033, 0.033, h * 0.14, 9);
 };
 export const mug = (b: B, x: number, y: number, z: number, yaw = 0, col = '#c8642f', full = true) =>
   put(b, x, y, z, yaw, () => {

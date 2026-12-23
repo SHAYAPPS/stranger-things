@@ -4,7 +4,7 @@ import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { C, PI, rng, V } from '../../core/util';
 import * as N from '../../kit/int';
-import { ball, ch, dial, gloss, pt, small, wood } from '../../kit/base';
+import { ball, ch, dial, gloss, lit, pt, small, wood } from '../../kit/base';
 import { tube } from '../../play/tv';
 import { Ctx, frame, H, U } from './plan';
 import { day, DISHES, FAMS } from './papers';
@@ -242,6 +242,20 @@ export function kitchen(c: Ctx) {
   if (d.table === 'morning') {
     N.saltpepper(b, -3.12, TOP, -2.06, 0.3);
     N.papers().lie(b, 'news', -2.78, TOP + 0.001, -1.9, 0.26, 0.3);
+    /* the last of the blueberries, and a spoon that has been in it */
+    N.jar(b, -3.36, TOP, -2.2, '#23203a', 0.155, 0.38, true);
+    b.push()
+      .t(-3.36 + 0.0385, TOP + 0.075, -2.2)
+      .ry(PI / 2 - 0.0);
+    S.pic(b, 'jar3', 0, 0, 0.0006, 0.058, 0.03);
+    b.pop();
+    small(b, () => {
+      b.use(ch(), '#b89a5a');
+      b.cyl(-3.27, TOP, -2.31, 0.034, 0.034, 0.012, 12);
+      b.use(ch(), '#c8c6be');
+      b.bar(-3.49, TOP + 0.006, -2.1, -3.4, TOP + 0.006, -2.04, 0.0042, 5);
+      b.sphere(-3.385, TOP + 0.008, -2.03, 0.02, 0.005, 0.015, 10, 6);
+    });
   }
   if (d.posters) {
     /* up: a stack that has to go into eighty windows. down: a stack that has come out of them again, on the empty bottle crate */
@@ -323,6 +337,29 @@ export function kitchen(c: Ctx) {
   o.stoveClock = N.stove(w, [-4.62, 0, -2.75, PI / 2], { bare: true, clock: d.clock });
   N.kettle(b, -4.49, 0.922, -2.93, 2.5, '#3f6a72');
   N.percolator(b, -4.74, 0.922, -2.57, PI / 2);
+  {
+    /* `w.obj.kettle.set(true)`: the ring under it glows, after a while it steams. The whistle is in life.ts */
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.116, 26).rotateX(-PI / 2), lit('#ff4a1c', 2.6)),
+      st = N.steam(w, [-4.612, 1.05, -3.02], { size: 0.1, up: 0.36, lean: -0.05 }),
+      k = {
+        p: V(-4.49, 1.05, -2.93),
+        on: false,
+        t: 0,
+        steam: st,
+        set(on: boolean) {
+          k.on = m.visible = on;
+          k.t = 0;
+        },
+      };
+    m.position.set(-4.49, 0.9235, -2.93);
+    m.visible = false;
+    w.scene.add(m);
+    w.ups.push((dt) => {
+      if (k.on) k.t += dt;
+      st.on = k.on && k.t > 9;
+    });
+    o.kettle = k;
+  }
   at.kettle = V(-4.45, 1.05, -2.93);
   if (d.table === 'supper' || d.table === 'three') {
     small(b, () => {
@@ -392,11 +429,11 @@ export function kitchen(c: Ctx) {
     .ry(-PI / 2);
   small(b, () => N.towel(b, 0, 0, 0, { c: '#c87a3a', c2: '#f0e4c4', L: 0.78, W: 0.4 }));
   b.pop();
-  // four jars on a board; nobody opens the last one
+  // four jars on a board; nobody opens the last one, until Sunday
   b.use(wood(), '#8a5a34');
   b.box(-1.06, 1.36, -1.08, 0.15, 0.022, 0.86, { r: 0.005 });
   for (const z of [-1.42, -0.74]) b.box(-1.0, 1.22, z, 0.03, 0.14, 0.022);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < (d.mom ? 3 : 4); i++) {
     const z = -0.76 - i * 0.12 - (i === 3 ? 0.2 : 0);
     N.jar(b, -1.06, 1.382, z, ['#c8762c', '#7a2030', '#8a9a4a', '#23203a'][i], 0.155, i === 3 ? 0.95 : 0.9);
     b.push()
@@ -473,7 +510,7 @@ export function hall(c: Ctx) {
     o = w.obj,
     at = o.at as Record<string, THREE.Vector3>,
     on = (t: string) => d.lamps.includes(t);
-  N.rug(w, [0.05, 0, 2.6, 0], 1.0, 1.8, '#3f5a58', '#d8b070', '#8a4a34');
+  N.rug(w, [0.05, 0, 2.6, 0], 1.0, 1.8, '#3f5a58', '#d8b070', '#8a4a34', 'rag');
   // ---- four pegs, four sizes. One coat has not been down from its peg
   const dusty = !d.mom;
   N.pegs(

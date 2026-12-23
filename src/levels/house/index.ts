@@ -15,8 +15,10 @@ import { hall, kitchen, living } from './down';
 import { music, sauna, washroom } from './right';
 import { bedroom, kids, landing } from './up';
 import { showroom } from './showroom';
+import { creak } from './life';
 export type { HouseV } from './plan';
 export { houseLife } from './life';
+export { playPiano } from './waltz';
 const nightSky = {
   top: '#0a1228',
   mid: '#182440',
@@ -191,6 +193,7 @@ export function house(v: HouseV): World {
     family(c);
   }
   marks(w);
+  if (inside) creak(w);
   w.build();
   N.daylight(w);
   return w;

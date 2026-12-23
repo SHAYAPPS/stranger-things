@@ -75,7 +75,7 @@ export function kids(c: Ctx) {
   b.pop();
   // what she catches with it: a rod with a microphone at the end, in her brother's sock
   N.rodmike(b, -1.16, y, 3.86, PI * 0.25, 0.12);
-  N.rug(w, [-3.32, y, 3.0, PI / 2], 1.3, 0.72, '#c8a05a', '#3f6a72', '#8a3a34');
+  N.rug(w, [-3.32, y, 3.0, PI / 2], 1.3, 0.72, '#c8a05a', '#3f6a72', '#8a3a34', 'rag');
   // the cap she takes off when she records, on the bedpost
   small(b, () => {
     b.use(cloth(), '#c87a3a');
@@ -254,7 +254,7 @@ export function kids(c: Ctx) {
   });
   N.bowl(b, -1.2, y + 0.85, -3.12, '#e8b84a', 0.055);
   // ---- light
-  N.lamp(w, [-2.95, y + UH, 0, 0], 'ceil', { on: on('uplamp'), i: 15, r: 7.5, drop: 0.24, tag: 'uplamp' });
+  o.upLamp = N.lamp(w, [-2.95, y + UH, 0, 0], 'ceil', { on: on('uplamp'), i: 15, r: 7.5, drop: 0.24, tag: 'uplamp' });
   switchplate(c, -0.984, y + 1.25, -0.42, -PI / 2);
   if (d.light === 'night') {
     w.light(-1.05, y + 0.35, -1.4, '#ffb060', 5, 5, { tag: 'nl' });
@@ -280,7 +280,8 @@ export function landing(c: Ctx) {
   b.box(0.6, y + 0.855, 4.02, 1.06, 0.022, 0.2, { r: 0.005 });
   N.binoculars(b, 0.74, y + 0.877, 4.0, 2.6);
   N.mug(b, 0.34, y + 0.877, 4.0, 2.2, '#3f5a58', false);
-  S.lie(b, 'log', 0.53, y + 0.8785, 4.0, 0.115, 0.12);
+  S.lie(b, 'log', 0.53, y + 0.8785, 4.0, 0.115, PI + 0.12);
+  at.log = V(0.53, y + 0.8785, 4.0);
   small(b, () => {
     b.use(pt(), '#c8a02a');
     b.bar(0.6, y + 0.882, 3.95, 0.63, y + 0.882, 4.05, 0.0035, 6);
@@ -303,7 +304,7 @@ export function landing(c: Ctx) {
     });
   });
   b.pop();
-  N.rug(w, [0.1, y, 0.7, 0], 0.78, 3.0, '#6a4a3a', '#d8b46a', '#3f5a58');
+  N.rug(w, [0.1, y, 0.7, 0], 0.78, 3.0, '#6a4a3a', '#d8b46a', '#3f5a58', 'rag');
   // the encyclopedia. The store in Marrow sold it by the volume, one a month, and closed at S
   N.shelf(w, [-0.72, y, 1.62, PI / 2], 0.8, 0.62, { n: 2, kind: 'empty' });
   b.push()
@@ -524,8 +525,8 @@ export function bedroom(c: Ctx) {
   at.ironing = V(4.35, y + 0.95, -0.75);
   frame(c, 4.918, y + 1.58, -0.75, -PI / 2, 0.36, 'diploma', '#5a3a22');
   at.diploma = V(4.85, y + 1.55, -0.75);
-  N.rug(w, [3.3, y, -0.75, 0], 1.15, 2.5, '#8a6a7a', '#e8d8b8', '#3f6a72');
-  N.lamp(w, [3.4, y + UH, -0.6, 0], 'ceil', { on: false, i: 14, r: 7.5, drop: 0.2, tag: 'bedroom', shade: '#e8d8c8' });
+  N.rug(w, [3.3, y, -0.75, 0], 1.15, 2.5, '#8a6a7a', '#e8d8b8', '#3f6a72', 'rag');
+  o.bedroomLamp = N.lamp(w, [3.4, y + UH, -0.6, 0], 'ceil', { on: false, i: 14, r: 7.5, drop: 0.2, tag: 'bedroom', shade: '#e8d8c8' });
   switchplate(c, 1.984, y + 1.25, -2.7, PI / 2);
   at.bedSwitch = V(2.02, y + 1.25, -2.7);
 }

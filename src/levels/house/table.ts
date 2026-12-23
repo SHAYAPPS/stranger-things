@@ -188,7 +188,7 @@ export class Plates {
         22,
       );
       b.pop();
-      this.S.lie(b, 'kept', 0.01, 0.0675, 0.0, 0.1, PI + 0.12);
+      this.S.lie(b, 'kept', 0.01, 0.0675, 0.0, 0.1, PI + 0.12); // to be read by whoever comes in from the hall
     }
     b.pop();
   }
@@ -200,29 +200,34 @@ export function tablecloth(b: Builder, x: number, z: number, blue: boolean) {
     b.box(x, 0.75, z, 1.3, 0.004, 0.75);
     return;
   }
-  const W = 1.62,
-    D = 1.04;
   b.use(cloth(), '#3f6f8a');
-  const f = (u: number, v: number) => {
-    const px = (u - 0.5) * W,
-      pz = (v - 0.5) * D,
-      ex = Math.max(0, Math.abs(px) - 0.755),
-      ez = Math.max(0, Math.abs(pz) - 0.465),
-      e = ex + ez;
-    return [
-      x + Math.sign(px) * Math.min(Math.abs(px), 0.755 + 0.012 * Math.min(1, ex * 40)),
-      0.7535 - e * 3.2 + (e > 0 ? 0.008 * Math.sin(px * 24 + pz * 19) : 0),
-      z + Math.sign(pz) * Math.min(Math.abs(pz), 0.465 + 0.012 * Math.min(1, ez * 40)) + (e > 0 ? 0.006 * Math.sin(px * 31) : 0),
-    ];
-  };
-  b.surf(24, 18, f, { flip: false, us: 1.6, vs: 1 });
+  /* the outer three rows of cells hang over the edge, so that the fold runs exactly along it and no corner of the table looks through */
+  const NU = 24,
+    NV = 18,
+    along = (u: number, n: number, half: number, drop: number): [at: number, over: number] => {
+      const e = 3 / n,
+        s = u < 0.5 ? -1 : 1,
+        o = Math.max(0, (e - Math.min(u, 1 - u)) / e);
+      return o > 0 ? [s * (half + 0.01 * Math.min(1, o * 4)), o * drop] : [((u - 0.5) / (0.5 - e)) * half, 0];
+    },
+    f = (u: number, v: number) => {
+      const [px, ex] = along(u, NU, 0.762, 0.2),
+        [pz, ez] = along(v, NV, 0.472, 0.2),
+        e = Math.max(ex, ez) + 0.35 * Math.min(ex, ez);
+      return [
+        x + px + Math.sign(px) * ex * (0.06 + 0.07 * Math.sin(v * 31)),
+        0.7545 - e,
+        z + pz + Math.sign(pz) * ez * (0.06 + 0.07 * Math.sin(u * 43)),
+      ];
+    };
+  b.surf(NU, NV, f, { flip: false, us: 1.6, vs: 1 });
   b.col(shade('#3f6f8a', 1.7));
   /* a woven border */
   for (const [u0, v0, u1, v1] of [
-    [0.09, 0.12, 0.91, 0.135],
-    [0.09, 0.865, 0.91, 0.88],
-    [0.09, 0.135, 0.1, 0.865],
-    [0.9, 0.135, 0.91, 0.865],
+    [0.16, 0.21, 0.84, 0.222],
+    [0.16, 0.778, 0.84, 0.79],
+    [0.16, 0.222, 0.168, 0.778],
+    [0.832, 0.222, 0.84, 0.778],
   ])
     b.surf(8, 1, (u, v) => {
       const p = f(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v);

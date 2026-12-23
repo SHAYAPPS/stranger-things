@@ -304,7 +304,10 @@ export function strike(p: Piano, midi: number, v: number, after = 0) {
   A.felt(g, A.c.currentTime + 0.004 + after, midi, v, midi < 56 ? 2.2 : 3.2);
 }
 /** lift the lid, play, and close it again. Any scene and anybody may call it; it only needs the piano of this house */
-export async function playPiano(s: Dir, o: { on?: (what: 'tune' | 'middle' | 'first') => void } = {}): Promise<Played> {
+export async function playPiano(
+  s: Dir,
+  o: { on?: (what: 'tune' | 'middle' | 'first') => void; /** somebody stands beside the stool and plays the left hand */ left?: boolean } = {},
+): Promise<Played> {
   const w = s.w,
     p = w.obj.piano as Piano,
     d = w.obj.day as Day,
@@ -321,7 +324,7 @@ export async function playPiano(s: Dir, o: { on?: (what: 'tune' | 'middle' | 'fi
       s.shot({ from: [3.72, 1.5, 1.66], to: [3.6, 1.42, 1.5], look: [3.47, 0.56, 0.72], fov: 44, dur: 2.2, hand: 0.2 });
       if (a) a.root.visible = false;
       await s.wait(0.55);
-      r = await s.mini(new Keys(p, { middle: d.whole, left: d.mom, on: o.on }));
+      r = await s.mini(new Keys(p, { middle: d.whole, left: o.left, on: o.on }));
       p.lid(0);
       A.sfx('lid', { p: p.p, v: 0.8, r: 0.8 });
       if (a) a.root.visible = true;
