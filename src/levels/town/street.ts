@@ -645,21 +645,21 @@ export function car(b: Town['b'], kind: CarKind, col: string, x: number, y: numb
   small(b, () => (k = parkedCar(b, kind, col, x, y, z, yaw)));
   const truck = kind === 'pickup' || kind === 'wrecker',
     g = truck ? 0.42 : 0.3,
-    /* the windows: from where to where, along the car */
+    /* where the roof begins and ends, from the bumpers */
     [front, back] = {
-      sedan: [1.6, 1.4],
-      cruiser: [1.7, 1.4],
-      wagon: [1.6, 0.3],
-      hatch: [1.25, 0.5],
-      pickup: [1.5, 2.35],
-      wrecker: [1.5, 2.7],
-      van: [0.65, 0.2],
+      sedan: [2.0, 1.65],
+      cruiser: [2.05, 1.65],
+      wagon: [2.0, 0.25],
+      hatch: [1.65, 0.75],
+      pickup: [1.9, 2.3],
+      wrecker: [1.9, 2.65],
+      van: [0.8, 0.2],
     }[kind],
     L = 2 * k.F - front - back;
   b.push().t(x, y, z).ry(yaw);
   // prettier-ignore
   shade(b, [
-    [0, g, 0, k.W - 0.1, k.bh - g - 0.04, k.L - 0.12], [0, k.bh - 0.06, (back - front) / 2, k.W * 0.84, k.roof - k.bh, L],
+    [0, g, 0, k.W - 0.1, k.bh - g - 0.04, k.L - 0.12], [0, k.bh - 0.06, (back - front) / 2, k.W * 0.8, k.roof - k.bh, L],
     [0, 0, k.F - 0.86, k.W - 0.3, 0.4, 0.5], [0, 0, 0.98 - k.F, k.W - 0.3, 0.4, 0.5],
   ]);
   plate(b, number, k.F, truck);

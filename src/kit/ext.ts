@@ -1004,8 +1004,9 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
           g.fillStyle = '#e2bd62';
           gl.forEach((q, i) => fit(g, q, a / 2, (h * (i + 0.55)) / gl.length, a * 0.94, i ? 34 : 60, i ? F.ov : F.cap, i ? 700 : 400));
         }),
-        gw = Math.min(2.4, ww * 0.62);
-      stick(b, t, wx, 2.16, 0.03, gw, (gw * t.h) / t.w);
+        gw = Math.min(2.4, ww * 0.44);
+      /* on the half next to the door, high up: a bar in the middle of a name reads badly */
+      stick(b, t, wx + (Math.sign(dx) * ww) / 4, 2.66 - (gw * t.h) / t.w / 2, 0.03, gw, (gw * t.h) / t.w);
     }
     door_(b, dx, 0, -0.35, o.bg || '#1f3b38', { glass: true, lit, trim: '#d8cfba', by: [w, l] });
     if (o.card) {

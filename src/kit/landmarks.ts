@@ -291,8 +291,8 @@ export function church(w: World, x: number, z: number, yaw: number, o: { lit?: b
     g.fillRect(0, 0, W, h);
     g.fillStyle = '#f0ead8';
     fit(g, 'First Lutheran and Everybody', W / 2, 22, W * 0.92, 22, F.cap);
-    fit(g, 'Sunday 10.30', 84, 62, 140, 26, F.ov, 700);
-    fit(g, 'Coffee 11.30', 84, 92, 140, 24, F.ov, 700);
+    fit(g, 'Sunday 10:30', 84, 62, 140, 26, F.ov, 700);
+    fit(g, 'Coffee 11:30', 84, 92, 140, 24, F.ov, 700);
     fit(g, 'Bell fund, since 1951', 84, 134, 150, 18, F.ov, 700);
     fit(g, '$ 214.60', 84, 166, 140, 38, F.mk);
     /* the thermometer */

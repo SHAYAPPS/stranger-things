@@ -165,7 +165,7 @@ export function postbox(w: World, x: number, y: number, z: number, yaw: number) 
       g.fillRect(0, 0, a, h);
       g.fillStyle = '#f0ece0';
       fit(g, 'Letters', a / 2, 48, a * 0.8, 54, F.cap);
-      fit(g, 'Mon to Sat  9.15  4.30', a / 2, 96, a * 0.86, 23, F.ov, 700);
+      fit(g, 'Mon to Sat  9:15  4:30', a / 2, 96, a * 0.86, 23, F.ov, 700);
       fit(g, 'Reino will be along', a / 2, 134, a * 0.8, 24, F.mk);
     }),
     0,
@@ -453,10 +453,11 @@ export function price(b: Builder, text: string, x: number, y: number, z: number,
     c = cut('price' + text + bg, w * 420, h * 420, (g, a, e) => {
       g.fillStyle = bg;
       g.fillRect(0, 0, a, e);
-      const n = L.length + 0.6;
+      const n = L.length + 0.75,
+        one = L.length < 2;
       L.forEach((t, i) => {
         g.fillStyle = i ? '#3a3228' : fg;
-        fit(g, t, a / 2, (e * (i ? i + 1.2 : 0.72)) / n, a * 0.9, (e / n) * (i ? 0.84 : 1.06), F.mk);
+        fit(g, t, a / 2, one ? e / 2 : (e * (i ? i + 1.12 : 0.7)) / n, a * 0.9, (e / n) * (i ? 0.84 : 1.06), F.mk);
       });
     });
   stick(b, c, x, y, z, w, h);

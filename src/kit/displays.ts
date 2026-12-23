@@ -62,10 +62,10 @@ export const tag = (s: Stage, text: string, x: number, y: number, z: number, w =
       g.fillRect(0, 0, a, e);
       g.fillStyle = 'rgba(120,80,40,.16)';
       g.fillRect(0, e - 4, a, 4);
-      const n = L.length + 0.7;
+      const n = L.length + 0.8;
       L.forEach((t, i) => {
         g.fillStyle = i ? '#3a3228' : fg;
-        fit(g, t, a / 2, (e * (i ? i + 1.25 : 0.72)) / n, a * 0.9, (e / n) * (i ? 0.82 : 1.12), F.mk);
+        fit(g, t, a / 2, L.length < 2 ? e / 2 : (e * (i ? i + 1.15 : 0.72)) / n, a * 0.9, (e / n) * (i ? 0.82 : 1.12), F.mk);
       });
     });
   flat(s, c, x, y, z, w, h);
@@ -399,8 +399,8 @@ const bank = (s: Stage) => {
     g.fillStyle = '#f2e8cc';
     g.fillRect(w * 0.1, 26, 170, 104);
     g.fillStyle = '#23405a';
-    fit(g, 'Passbook  5.5 %', w * 0.1 + 85, 48, 150, 22, F.ov, 800);
-    fit(g, 'Christmas club  6 %', w * 0.1 + 85, 78, 150, 19, F.ov, 700);
+    fit(g, 'Passbook  5.5%', w * 0.1 + 85, 48, 150, 22, F.ov, 800);
+    fit(g, 'Christmas club  6%', w * 0.1 + 85, 78, 150, 19, F.ov, 700);
     fit(g, 'Mortgages: come in and sit down', w * 0.1 + 85, 108, 154, 15, F.ov, 600);
   });
   const toaster = (x: number, y: number, z: number) => {
@@ -1182,7 +1182,7 @@ const pinestar = (s: Stage) => {
   flat(s, mask('cat', '#2a2a30', '#f0d45a'), -W * 0.3, 1.3, -0.7, 0.3);
   flat(s, mask('pumpkin', '#e0782a', '#2a1408'), 0, 1.36, -0.72, 0.32);
   flat(s, mask('owl', '#8a6a48', '#f4ead0'), W * 0.3, 1.28, -0.7, 0.3);
-  tag(s, 'Masks 79¢|one size fits one', 0, 1.06, -0.6, 0.5, 0.22);
+  tag(s, 'Masks 79¢|one size fits one', -W * 0.15, 1.04, -0.6, 0.5, 0.22);
   /* thread */
   for (let r = 0; r < 4; r++)
     for (let i = 0; i < 5 - r; i++)
@@ -1200,7 +1200,7 @@ const pinestar = (s: Stage) => {
       b.box(W * 0.24 + q, 0, -0.36, 0.15, 0.05, 0.32);
     });
   }
-  tag(s, 'Everything|has a price', W * 0.02, 0, -0.16, 0.42, 0.2, '#ffffff', '#2f5a5a');
+  tag(s, 'Everything|has a price', -0.27, 0, -0.16, 0.42, 0.2, '#ffffff', '#2f5a5a');
 };
 export const SHOWS: Record<string, (s: Stage) => void> = {
   boxes: dry,
