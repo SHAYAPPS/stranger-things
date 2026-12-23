@@ -215,6 +215,8 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   for (const s of [1, -1]) b.box(s * (HW - 0.255), -0.09, mz, 0.51, 0.115, L);
   b.use(black(), '#1a1712');
   b.box(0, -0.4, mz, HW * 2, 0.28, L);
+  /* and the front of the step they start from: seen from the pins, there must not be a slot under the floor */
+  b.box(0, -0.3, FOUL + 0.03, HW * 2, 0.299, 0.05);
   /* the line is the line */
   b.use(black(), '#15110d');
   for (const x of LX) b.box(x, 0.0005, FOUL + 0.02, LANE + 0.46, 0.0012, 0.05);
@@ -225,8 +227,10 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   for (const x of LX) {
     b.surf(14, 2, (u, v) => [x + (u - 0.5) * 1.4, 1.02 - v * 1.05, PIT - 0.72 + 0.03 * Math.sin(u * 26) * v], { flip: true });
   }
+  /* it is a room, a narrow one, with a lid: Kyle has to be able to look out of it, and nobody else may look through it */
   b.use(black(), '#0f0d0b');
-  b.box(0, -0.35, PIT - 1.2, HW * 2, 1.6, 0.06);
+  b.box(0, -0.35, PIT - 1.2, HW * 2, 3.1, 0.06);
+  b.box(0, 2.7, (WALL.z + PIT - 1.33) / 2, HW * 2, 0.05, WALL.z - PIT + 1.17);
   b.use(wood(), '#4a2f1c');
   for (const x of [...PX, -1.8, 1.8, -HW + 0.25, HW - 0.25]) b.box(x, -0.05, PIT - 0.45, x % 3.6 ? 0.2 : 0.32, 1.1, 1.0);
   /* a plank over the pits, for sitting on */
@@ -244,7 +248,12 @@ export function hall(w: World, S: Sheet, M: Mirror, pairs: [number, number, numb
   b.box(0, 1.03, z + 0.012, HW * 2, 0.022, 0.04);
   b.use(wood(), '#5a3822');
   b.box(0, y1 + 0.02, z - 0.02, HW * 2, TOP - y1 - 0.02, 0.1);
-  for (const s of [1, -1]) b.box(s * (HW - 0.14), 1.05, z - 0.02, 0.28, TOP - 1.05, 0.1);
+  /* posts, from the edge of the wall to the side of the house, and boards beside the pits: no daylight gets in back here, and nobody can see out */
+  const post = HW - ww / 2;
+  for (const s of [1, -1]) {
+    b.box(s * (HW - post / 2 + 0.01), 1.05, z - 0.02, post + 0.02, TOP - 1.05, 0.1);
+    b.box(s * (HW + 0.03), -0.4, (z + PIT - 1.25) / 2, 0.1, 3.1, z - PIT + 1.25);
+  }
   LX.forEach((x, i) => S.pic(b, 'n' + (i + 1), x, 0.9, z + 0.027, 0.27, 0.235, bright('#ffffff')));
   /* there was going to be a seventh. The paint has never quite covered it */
   S.pic(b, 'n7', HW - 0.22, 0.9, z + 0.027, 0.22, 0.19, bright('#ffffff'));

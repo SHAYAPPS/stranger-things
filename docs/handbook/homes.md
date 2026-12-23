@@ -109,7 +109,7 @@ Lanes run to −Z, the door is at +Z. Six lanes; lane four is the player's.
 | `line1`...`line6`, `lane1`...`lane6`                                                       | where one stands to roll; on the boards, past the line           |
 | `aisleL aisleR gate kyle pit`                                                              | `kyle`: all of him, behind his gate                              |
 
-**Cameras.** `in wall oil ada adawall people left right vale plug hand dot desk thermos`.
+**Cameras.** `in wall oil ada adawall people left right vale plug hand dot desk thermos pit`. `pit` is what Kyle sees: ten pins from behind, and a long way for a ball to come.
 
 **Sitting and standing up.** The seats are solid. `await rise(s, actor)` and `await sits(s, actor)` (`lanes/league.ts`) do it properly, from whatever seat they are on.
 
@@ -152,7 +152,7 @@ A finished game leaves `flag('lanes.best')`, the score.
 
 ## Shared bits worth stealing (`src/levels/whitlock/`)
 
-- `sheet.ts`: one painted picture for a whole place. `sheet(key, W, H, (s) => s.add(name, w, h, painter))`, then `s.pic(b, name, x, y, z, w, h)` on a wall, `s.lie(...)` on a table, `s.card(...)` with a thickness. Sixty signs, one draw call. Pens: `letters` (printed), `scrawl` and `script` (by hand), `tape`, `ring`.
+- `sheet.ts`: one painted picture for a whole place. `sheet(key, W, H, (s) => s.add(name, w, h, painter))`, then `s.pic(b, name, x, y, z, w, h)` on a wall, `s.lie(...)` on a table, `s.card(...)` with a thickness. Sixty signs, one draw call. Pens: `letters` (printed), `scrawl` and `script` (by hand), `tape`, `ring`. `frontPage(day)` is the paper of the day, small enough for a table and still readable.
 - `look.ts`: `look(s, p, yaw, { d, fov }, async () => {...})` a close look at something and back; `say(s, lines)`; `here(s, id, r)` is that person near; `snd(p, (g, t) => ...)` a home-made sound that is silent when there is no audio yet.
 - `door.ts`: `glassDoor(...)`, a front door one can look through, and `letLightIn(w)` after `w.build()`: panes stop throwing shadows.
 

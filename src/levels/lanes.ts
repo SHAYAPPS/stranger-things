@@ -72,10 +72,11 @@ const PENDANTS: [x: number, y: number, z: number, i: number, r: number][] = [
   [PX[0], 2.62, 4.4, 11, 6.4],
   [PX[1], 2.62, 4.4, 11, 6.4],
   [PX[2], 2.62, 4.4, 11, 6.4],
-  [-4.3, 2.62, 8.75, 12, 6],
-  [-0.9, 2.62, 8.3, 12, 6.4],
-  [1.8, 2.62, 9.2, 10, 6],
-  [4.9, 2.5, 8.2, 11, 6],
+  [-4.3, 2.62, 8.6, 9.5, 6],
+  [-0.9, 2.62, 8.2, 11, 6.4],
+  /* not too near the walls: there are things on them that want reading */
+  [1.8, 2.62, 8.6, 9.5, 6],
+  [4.45, 2.5, 9.25, 10, 6.4],
 ];
 /** a wall full of names, seen from the first row, is worth about one good reading lamp */
 const WALLGLOW = 190;
@@ -154,7 +155,8 @@ export function lanes(v: LanesV = 'league'): World {
   const plate = w.light(PROJ.x - 0.05, PROJ.y + 0.32, PROJ.z - 0.02, '#ffdca4', 0, 2.6, { tag: 'wall', pri: 1.3 });
   let level = 1,
     want = 1,
-    pace = 1.6;
+    pace = 1.6,
+    odd = false;
   w.ups.push((dt) => {
     level = damp(level, want, pace, dt);
     const g = wall.glow;
@@ -172,7 +174,9 @@ export function lanes(v: LanesV = 'league'): World {
           i = WALLGLOW * g * k;
         H.u.uKey.value = k;
         E.pool.key.intensity = i;
-        E.pool.key.shadow.autoUpdate = i > 0.5;
+        /* shadows of thirty people at every second picture: nobody stands up faster than that */
+        E.pool.key.shadow.autoUpdate = false;
+        if (i > 0.5 && (odd = !odd)) E.pool.key.shadow.needsUpdate = true;
       }
     }
   });
@@ -328,6 +332,8 @@ export const CAM = {
   dot: { from: [-4.3, 1.9, 9.4], look: [0.6, 0.7, -4], fov: 58 },
   /** Dot, and all the shoes behind her */
   desk: { from: [-3.3, 1.75, 6.95], look: [-4.4, 1.55, 9.2], fov: 48 },
+  /** what Kyle sees: ten pins from behind, and a very long way for a ball to come */
+  pit: { from: [0.9, 0.62, -14.7], look: [0.9, 0.5, -8], fov: 62 },
   /** the shelf with the thermos */
   thermos: { from: [4.75, 2.0, 7.5], look: [5.7, 1.98, 7.22], fov: 36 },
 } as Record<string, { from: number[]; look: number[]; fov: number }>;
