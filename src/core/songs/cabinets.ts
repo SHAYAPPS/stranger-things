@@ -4,12 +4,25 @@
 import type { Chip, Part, Song } from '../songs';
 export const CABINETS: Record<string, Song> = {};
 const song = (id: string, s: Song) => (CABINETS[id] = s);
-const cabinet = (id: string, title: string, year: number, bpm: number, beats: number, form: string, parts: Record<string, Part>, chip: Chip) =>
-  song(id, { title, by: 'The Quarter Moon', year, bpm, beats, style: 'cabinet', medium: 'cabinet', form, parts, chip });
+/** `gain` makes them equally loud: -21 LUFS, whoever has more notes */
+const cabinet = (id: string, title: string, gain: number, bpm: number, beats: number, form: string, parts: Record<string, Part>, chip: Chip) =>
+  song(id, {
+    title,
+    by: 'Korpela & Daughter',
+    year: id === 'rustbelt' ? 1985 : 1982,
+    gain,
+    bpm,
+    beats,
+    style: 'cabinet',
+    medium: 'cabinet',
+    form,
+    parts,
+    chip,
+  });
 cabinet(
   'mothrun',
   'Moth Run',
-  1983,
+  0.72,
   150,
   4,
   'A B A B2',
@@ -29,7 +42,7 @@ cabinet(
 cabinet(
   'loonlake',
   'Loon Dive',
-  1984,
+  1.27,
   92,
   3,
   'A B',
@@ -42,7 +55,7 @@ cabinet(
 cabinet(
   'nightmail',
   'Rural Route',
-  1982,
+  0.97,
   138,
   4,
   'A A B A',
@@ -58,7 +71,7 @@ cabinet(
 cabinet(
   'sawmill',
   'Saw Mill',
-  1981,
+  1,
   144,
   4,
   'A A B A',
@@ -77,7 +90,7 @@ cabinet(
 cabinet(
   'rustbelt',
   'Rust Belt',
-  1983,
+  0.85,
   126,
   4,
   'A',
@@ -92,7 +105,7 @@ cabinet(
 cabinet(
   'muskiepatrol',
   'Muskie Patrol',
-  1982,
+  0.85,
   120,
   4,
   'A A B A',
@@ -105,7 +118,7 @@ cabinet(
 cabinet(
   'coppercage',
   'Copper Cage',
-  1981,
+  1.25,
   132,
   4,
   'A A B A',
@@ -122,7 +135,7 @@ cabinet(
 cabinet(
   'starpike',
   'Star Pike',
-  1980,
+  1.5,
   84,
   4,
   'A',

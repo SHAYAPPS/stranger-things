@@ -1,8 +1,9 @@
-// Listens to the music the only way a machine can: plays it into an offline recording, much faster than real time, and measures it.
+// Listens to the music the only way a machine can: plays it into a recording, much faster than real time, and measures it.
 // Is every cue there, also on a phone? Does it leave room for speech? Does danger grow? Do the titles hit when the pictures do? Is it silent when the slider is at zero?
-// node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder for a .wav of everything]       PAR=2 pages at once, ONLY=sad,town,koski
+//   node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder for a .wav of everything]       ONLY=sad,town,koski
+// It needs no browser and no turn (tests/nobrowser.mjs). BROWSER=1 listens to the real thing instead, PAR=2 on two pages at once.
 import { writeFileSync } from 'fs';
-import { each, finish, open } from './lib.mjs';
+const { each, finish, open } = await import(process.env.BROWSER ? './lib.mjs' : './nobrowser.mjs');
 const what = (process.argv[2] || 'cues,danger,titles,songs,porches,rules').split(','),
   out = process.argv[3],
   only = process.env.ONLY?.split(','),
@@ -291,7 +292,7 @@ if (what.includes('songs'))
       save('song-' + s.id, r.wav);
       console.log(
         `song ${s.id.padEnd(10)} ${r.all} LUFS, on a phone ${r.small} (${(r.small - r.all).toFixed(1)}), peak ${r.pk}, ${r.lines} lines sung` +
-          flag(r.all > -30 && r.all < -14, 'LEVEL') +
+          flag(Math.abs(r.all + 22) < 3.5, 'LEVEL: about -22') +
           flag(r.small - r.all > -8, 'LOST ON A PHONE') +
           flag(r.pk < 0.95, 'TOO LOUD'),
       );

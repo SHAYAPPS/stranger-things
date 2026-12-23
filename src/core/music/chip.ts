@@ -87,6 +87,7 @@ export class Machine implements Tune {
     this.g = w.g;
     this.pan = w.pan;
     this.g.gain.setTargetAtTime(this.v, H.now(), (o.fade ?? 0.03) / 3);
+    b.out.gain.value *= S.gain ?? 1;
     b.out.connect(this.g);
     const make = (s: OscillatorNode | AudioBufferSourceNode, to: AudioNode = b.in): Channel => {
       const g = c.createGain();
