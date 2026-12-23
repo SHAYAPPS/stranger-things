@@ -135,5 +135,13 @@ export function over(cls: string, label: string, f: (a: Asked) => void, o: { sti
   };
   return me;
 }
+/** this element goes on hearing about the finger, wherever it wanders. A finger that is already gone is no reason to stop */
+export function grab(e: Element, id: number) {
+  try {
+    e.setPointerCapture(id);
+  } catch {
+    /* gone */
+  }
+}
 /** the name of a key, a button, or nothing on a phone */
 export const cap = (a: Act | string) => (thumb() ? '' : ui.keycap(a));

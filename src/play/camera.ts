@@ -15,9 +15,9 @@ import { BN } from '../actors/character';
 import { VOICE } from '../actors/cast';
 import { clamp, damp, rng } from '../core/util';
 import { h, ui } from '../ui/ui';
-import { calm, cap, over, snd, thumb, type Asked, type Over } from '../ui/over';
+import { calm, cap, grab, over, snd, thumb, type Asked, type Over } from '../ui/over';
 import * as D from '../ui/desk';
-import { canSave, HOLD, labDate, marker, Print, PRINT, readyToSave, SAID, tape } from '../ui/print';
+import { canSave, HOLD, labDate, marker, Print, PRINT, readyToSave, SAID } from '../ui/print';
 import { album, dryLab, expose, full, isOwn, own, scene, SIZE } from './album';
 import { whereAmI } from './places';
 
@@ -221,6 +221,7 @@ class Camera {
   private busy = false;
   private moved = 0;
   private size = '';
+  private glass = '';
   private pad = false;
   private spotT = 0;
   private faces: Actor[] = [];
@@ -306,7 +307,7 @@ class Camera {
     this.left();
     this.body.append(this.dialEl, this.five, this.count, this.shutter);
     this.back.replaceChildren(paint, this.body);
-    for (const e of el.querySelectorAll('.shut, .stroll')) e.remove();
+    for (const e of el.querySelectorAll('.shut, .stroll, .keylist')) e.remove();
     el.append(away);
     if (P.mode === 'wide') this.help();
     if (thumb()) (P.mode === 'flat' ? this.finder : this.body).append(this.walk);
@@ -420,7 +421,7 @@ class Camera {
     el.onpointerdown = (e) => {
       id = e.pointerId;
       x = e.clientX;
-      el.setPointerCapture?.(id);
+      grab(el, id);
       e.stopPropagation();
     };
     el.onpointermove = (e) => {
@@ -579,7 +580,7 @@ class Camera {
     el.addEventListener('pointerdown', (e) => {
       if (this.out || (e.target as HTMLElement).closest('.stroll, .camback, .out, button')) return;
       down.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
-      el.setPointerCapture?.(e.pointerId);
+      grab(el, e.pointerId);
       gap = 0;
     });
     el.addEventListener('pointermove', (e) => {
@@ -644,7 +645,7 @@ class Camera {
       cx = r.x + r.width / 2;
       cy = r.y + r.height / 2;
       id = e.pointerId;
-      this.walk.setPointerCapture?.(id);
+      grab(this.walk, id);
       drag(e);
       e.stopPropagation();
     });
@@ -677,7 +678,15 @@ class Camera {
       this.build();
       this.pick(this.dial, true);
     }
-    if (this.out) return this.out.step(hit, dt);
+    /* nothing is drawn while a print is in your hand. But a glass that has been given another size is empty, and wants one more picture */
+    const c = E.r.domElement,
+      glass = c.width + 'x' + c.height;
+    if (this.out) {
+      E.draw = glass !== this.glass;
+      this.glass = glass;
+      return this.out.step(hit, dt);
+    }
+    this.glass = glass;
     if (this.busy) return;
     if (hit.has('pause') || (pad && hit.has('crouch'))) return this.close();
     if (hit.has('use')) return this.press();
@@ -943,7 +952,7 @@ class Out {
     private gone: (note?: string) => void,
   ) {
     const b = (k: Act, t: string, f: () => void, name = cap(k)) =>
-      h('button', { class: 'masking do ' + k, type: 'button', onclick: f, html: `${name}<span>${t}</span>` });
+      h('button', { class: 'masking do k-' + k, type: 'button', onclick: f, html: `${name}<span>${t}</span>` });
     this.p = new Print(c, { w: 100, cap: text, date: labDate({ sc }), seed: 1 + Math.floor(Math.random() * 1e6), edit: () => {}, develop: true });
     this.row.append(
       b('use', full() ? 'Keep it, the oldest goes' : 'Keep', () => this.keep()),
@@ -952,6 +961,8 @@ class Out {
     );
     this.el.append(this.p.el, h('div', { class: 'below' }, this.row, this.note));
     host.append(this.el);
+    /* the camera itself steps back: there is one thing in your hand now, and Esc means one thing only */
+    host.classList.add('printing');
     this.fit();
     /* the picture behind it stands still, so nobody has to draw it again */
     E.draw = false;
@@ -998,7 +1009,7 @@ class Out {
       this.saving = false;
       this.note.textContent = SAID[r];
       if (r === 'saved' || r === 'shared') snd('saved');
-      if (r === 'no') this.row.querySelector('.act')?.remove();
+      if (r === 'no') this.row.querySelector('.k-act')?.remove();
     });
   }
   private again() {
@@ -1009,6 +1020,7 @@ class Out {
   }
   private leave(note?: string) {
     const end = () => this.drop();
+    this.el.parentElement?.classList.remove('printing');
     this.gone(note);
     if (calm() || !this.el.animate) return end();
     this.el.inert = true;
@@ -1077,15 +1089,13 @@ function board(g: D.G, w: number, hh: number, mode: Plan['mode']) {
   else cloth(0, 0, w, 9);
   g.restore();
   if (mode === 'wide') {
-    /* on a narrower camera it is a shorter strip: the dials begin right beside it */
-    const l = w < 1000 ? 146 : 178;
+    /* what others make people say, June does not. Written on the cardboard itself: what is on tape in here can be pressed */
     g.save();
-    g.translate(w < 1000 ? 88 : 116, hh - 30);
-    g.rotate(-0.025);
-    tape(g, l, 30, rng(5));
+    g.translate(w < 1000 ? 84 : 116, hh - 29);
+    g.rotate(-0.05);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    marker(g, 'Say nothing', 0, 1, 18, l - 20, 'rgba(38,30,26,.9)');
+    marker(g, 'Say nothing.', 0, 0, 19, w < 1000 ? 124 : 160, 'rgba(34,24,18,.82)');
     g.restore();
   }
 }

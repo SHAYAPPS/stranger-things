@@ -409,7 +409,8 @@ class Engine {
       last = now;
       if (document.hidden) return;
       this.tick(clamp(raw, 0.001, 0.05) * this.scale);
-      if (!this.test && settings.quality === 'auto') {
+      /* a frame in which nothing was drawn says nothing about the graphics card */
+      if (!this.test && settings.quality === 'auto' && this.draw) {
         this.ft.push(raw);
         if (this.ft.length >= 50) {
           const m = this.ft.sort((a, b) => a - b)[25];

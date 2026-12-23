@@ -14,7 +14,7 @@ import { album, lose, rename, type Picture } from '../play/album';
 import { been, homeOf, MAT, PLACES, shortName, type Place } from '../play/places';
 import { clamp, lerp, rng, TAU } from '../core/util';
 import { h } from './ui';
-import { aloud, calm, cap, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
+import { aloud, calm, cap, grab, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
 import * as D from './desk';
 import { drawMap, foot } from './map';
 import { bust, clearBench, Hand, thumb } from './hold';
@@ -923,7 +923,7 @@ class Shoebox {
     if (arrows) this.row.append(step(-1, 'The one before'));
     for (const d of q.does)
       this.row.append(
-        h('button', { class: 'masking do ' + d.key, type: 'button', onclick: () => d.run(), html: cap(d.key) + `<span>${d.label}</span>` }),
+        h('button', { class: 'masking do k-' + d.key, type: 'button', onclick: () => d.run(), html: cap(d.key) + `<span>${d.label}</span>` }),
       );
     if (arrows) this.row.append(step(1, 'The next one'));
     for (const e of this.o.el.querySelectorAll('.shut')) e.textContent = phone && this.lidOn ? 'Put it back' : phone ? 'Lid on' : 'Put the lid on';
@@ -1255,7 +1255,7 @@ class Shoebox {
       this.again('pic ' + t.p!.id);
     };
     const b = (key: 'use' | 'act', label: string, run: () => void) =>
-      h('button', { class: 'masking do ' + key, type: 'button', onclick: run, html: cap(key) + `<span>${label}</span>` });
+      h('button', { class: 'masking do k-' + key, type: 'button', onclick: run, html: cap(key) + `<span>${label}</span>` });
     this.row.replaceChildren(b('act', 'Take it back', undo), ...(next ? [b('use', 'The next one', () => this.go(next))] : []));
     this.basket = { undo, next };
   }
@@ -1477,7 +1477,7 @@ class Shoebox {
       x = x0 = ev.clientX;
       y = y0 = ev.clientY;
       t0 = performance.now();
-      e.setPointerCapture?.(id);
+      grab(e, id);
     });
     e.addEventListener('pointermove', (ev) => {
       if (ev.pointerId !== id) return;

@@ -338,7 +338,7 @@
   outline: 0;
   box-shadow: inset 0 0 0 3px #c8502f;
 }
-.masking.act {
+.masking.k-act {
   font-size: 16px;
   padding: 2px 15px 0;
 }
@@ -941,8 +941,15 @@
 .flat .board {
   grid-template: 1fr auto auto / 1fr 1fr;
   grid-template-areas: 'dial dial' 'five five' 'count shutter';
-  padding: 62px 12px 10px 20px;
-  row-gap: 8px;
+  padding: 58px 10px 8px 20px;
+  row-gap: 6px;
+}
+.flat .dial.chips {
+  gap: 4px 6px;
+}
+.flat .chip {
+  padding: 3px 10px 0;
+  font-size: 15px;
 }
 .dial {
   grid-area: dial;
@@ -981,11 +988,16 @@
   padding: 2px 2px 0;
   font-size: 17px;
 }
+/* five in a row, whatever the phone: as wide as the words are */
 .flat .five {
   flex-wrap: wrap;
+  gap: 4px;
 }
 .flat .five .masking {
-  flex: 1 1 28%;
+  flex: 1 1 auto;
+  min-width: 44px;
+  padding: 2px 4px 0;
+  font-size: clamp(13px, 1.75vw, 17px);
 }
 /* a paper ruler under a needle */
 .ruler {
@@ -1083,6 +1095,16 @@
 .chip.apart {
   background: #dce6df;
 }
+.tall .chip,
+.flat .chip {
+  min-height: 44px;
+}
+@media (max-width: 380px) {
+  .tall .chip {
+    padding: 3px 9px 0;
+    font-size: 15px;
+  }
+}
 .wide .chip {
   min-height: 42px;
 }
@@ -1118,6 +1140,10 @@
     0 5px 10px rgba(20, 8, 2, 0.6),
     inset 0 -2px 4px rgba(0, 0, 0, 0.45);
   transition: transform 0.08s;
+}
+.flat .shutter {
+  width: 84px;
+  height: 84px;
 }
 .shutter i {
   position: absolute;
@@ -1222,6 +1248,25 @@
   justify-content: center;
   gap: 16px;
   background: rgba(18, 11, 8, 0.6);
+}
+/* meanwhile the camera steps back */
+.camera > .camback,
+.camera > .keylist,
+.camera > .shut,
+.finder > i,
+.finder > .stroll {
+  transition: opacity 0.18s;
+}
+.camera.printing > .camback,
+.camera.printing > .keylist,
+.camera.printing > .shut,
+.camera.printing .finder > i,
+.camera.printing .finder > .stroll {
+  opacity: 0;
+  pointer-events: none;
+}
+.camera.printing .finder {
+  box-shadow: none;
 }
 .out .doing,
 .out .fact {
