@@ -1,6 +1,6 @@
 // Contact sheets of real play, at the pace a person would see it. node tests/sheet.mjs outdir name "ep.sc@t,t,t" "ep.sc@*15" ...
 // sc is a scene id ("1.three-plates@4,9") or its number counted from 0. Times are seconds into the scene; *15 means a picture every 15 seconds until the scene ends (MAX pictures, 24 unless set).
-// W=640 width, Q=low|high, COL=3, ROW=4, PAR=2 pages at once. UI=0 hides the interface.
+// WAIT=60 seconds until the level must stand (more on a busy computer). W=640 width, Q=low|high, COL=3, ROW=4, PAR=2 pages at once. UI=0 hides the interface.
 import { each, finish, open, settle, sheets } from './lib.mjs';
 const [, , out, name, ...jobs] = process.argv,
   W = +(process.env.W || 640),
@@ -16,7 +16,7 @@ await each(jobs, +(process.env.PAR || 2), async (j, ji) => {
   let p;
   try {
     p = await open(`bot=1&watch=1&only=1&q=${process.env.Q || 'low'}&ep=${ep}&sc=${sc}`, { view: { viewport: { width: W, height: H } }, log: es });
-    await p.waitForFunction(() => window.__g?.E.world, null, { timeout: 60000 });
+    await p.waitForFunction(() => window.__g?.E.world, null, { timeout: +(process.env.WAIT || 60) * 1000 });
     if (process.env.UI === '0') await p.addStyleTag({ content: '.ui{visibility:hidden!important}' });
     for (const [i, t] of times.entries()) {
       const t0 = Date.now(),
