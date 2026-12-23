@@ -306,17 +306,27 @@ const wall = (c: Ctx): Talk =>
   scene(c, async (t) => {
     const { s } = c,
       M = movie(s),
-      look = (on: number, d = 5.4) => t.see(M.at.clone().setY(M.at.y - 0.25), 0.1, { d, h: -0.9, fov: 40, on, push: 0.16, dof: 0 });
+      me = E.player.a!,
+      /* from here not one of the festival's lanterns hangs in front of the picture */
+      look = (on: number, d = 3.94) => t.see(M.at, -0.418, { d, h: 0.132 * d, fov: 50, on, push: 0.1, dof: 0 }),
+      all = ['me', 'wally', 'tina', 'june'].map((i) => t.here(i)).filter((x) => x),
+      /* changes only while the camera is somewhere else */
+      turn = (to: THREE.Vector3) => {
+        me.put(me.pos.x, me.pos.y, me.pos.z, Math.atan2(to.x - me.pos.x, to.z - me.pos.z));
+        for (const o of all) o!.lookAt(to === M.at ? to : null);
+      };
     if (!flag('pelto.half') && fav('pelto') < 3) await t.say(['wally', 'I found the rest of it on my back seat. I must have been carrying it.']);
     await t.say(['wally', "Ask her if that's in focus."], ['tina', 'Tell him it never was.', { to: 'me' }]);
     M.t = WAVE - 1.2;
     M.way = 1;
     look(1);
+    turn(M.at);
     await s.wait(2.6);
     await t.say(['me', "Who's he waving at?", { after: 0.2 }]);
     M.t = Math.max(M.t, GIRL - 1.1);
-    look(1, 4.8);
+    look(1, 3.3);
     await t.say(['wally', 'His girl. Watch. Here she comes.', { after: 1.9 }]);
+    turn(c.a.pos);
     await t.hold('wally', 1.7, { push: 0.1 });
     await t.say(
       ['wally', "...You've got the same coat.", { to: 'me' }],
@@ -326,11 +336,16 @@ const wall = (c: Ctx): Talk =>
     await t.say(['tina', 'Run it back.', { to: t.or('wally'), after: 0.5 }], ['tina', 'Go on, Dad. Run it back.', { to: t.or('wally'), after: 0.3 }]);
     M.way = -3;
     A.sfx('whoosh', { v: 0.12 });
+    turn(M.at);
     await t.hold('me', 2.2, { e: 'neutral', d: 1.2 });
     M.t = Math.min(M.t, WAVE - 0.6);
     M.way = 1;
-    look(0, 5);
-    await s.wait(3.4);
+    /* once more, from behind all of them. He waves, and somebody waves back */
+    s.bg(s.shot({ from: V(M.at.x, 1.7, M.at.z + 10.3), to: V(M.at.x, 1.66, M.at.z + 9.7), look: V(M.at.x, 2.5, M.at.z), fov: 33, dur: 9, dof: 0 }));
+    await s.wait(2);
+    me.do('wave');
+    await s.wait(2.6);
+    for (const o of all) o!.lookAt(null);
     setFlag('pelto.wren');
     advance('pelto', 3);
   });

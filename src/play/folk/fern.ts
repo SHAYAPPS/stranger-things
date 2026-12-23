@@ -149,12 +149,13 @@ export async function fourPasties(s: Dir) {
     me.lookAt(p);
     pack?.bag('open');
     pack?.show(0);
+    /* straight down on the paper: the hands and nothing else of her */
     const over = p
       .clone()
-      .addScaledVector(dir, 0.95)
-      .addScaledVector(left, 0.45)
-      .setY(p.y + 0.42);
-    s.bg(s.shot({ from: over, to: over.clone().lerp(p, 0.16), look: p, fov: 36, dur: 7, dof: 1, range: 0.6 }));
+      .addScaledVector(dir, 0.5)
+      .addScaledVector(left, 0.22)
+      .setY(p.y + 0.62);
+    s.bg(s.shot({ from: over, to: over.clone().lerp(p, 0.12), look: p, fov: 40, dur: 7, dof: 1, range: 0.6 }));
     s.bark('fern', 'Same as always, hon.');
     for (let i = 1; i <= 4; i++) {
       await s.wait(i === 1 ? 0.5 : 0.62);
@@ -172,21 +173,20 @@ export async function fourPasties(s: Dir) {
     A.sfx('tap', { v: 0.2 });
     await s.say('fern', "...Sorry, hon. My hands don't know.", { e: 'sad', after: 0.5 });
     if (toby) {
-      s.two(me, toby, { side: 1, dur: 8, fov: 34 });
+      /* from behind the two of them: she is between them, and she hears it */
+      s.two(me, toby, { side: -1, tilt: -0.25, dur: 8, fov: 34, d: 1.7 });
       me.lookAt(toby);
       me.face(toby);
       toby.lookAt(me);
+      toby.face(me);
+      f.lookAt(toby);
       await s.say('toby', 'I could have had two.');
       await s.say(me.id, 'You leave half of one.', { to: toby });
     }
-    /* behind their backs. Nobody says anything */
-    const low = p
-      .clone()
-      .addScaledVector(dir, 0.8)
-      .addScaledVector(left, -0.35)
-      .setY(p.y + 0.3);
-    s.bg(s.shot({ from: low, to: low.clone().lerp(p, 0.12), look: p.clone().setY(p.y + 0.06), fov: 34, dur: 6, dof: 1, range: 0.6 }));
+    /* the same paper from above. Nobody is looking, nobody says anything */
+    s.bg(s.shot({ from: over.clone().lerp(p, 0.08), to: over.clone().lerp(p, 0.2), look: p, fov: 40, dur: 6, dof: 1, range: 0.6 }));
     f.expr('neutral');
+    f.lookAt(p);
     f.do('reach');
     for (let i = 2; i >= 0; i--) {
       await s.wait(0.28);
@@ -210,6 +210,7 @@ export async function fourPasties(s: Dir) {
   me.lookAt(null);
   me.face(null);
   toby?.lookAt(null);
+  toby?.face(null);
   f.lookAt(null);
   if (pack) f.put(old.x, old.y, old.z, old.yaw);
 }
