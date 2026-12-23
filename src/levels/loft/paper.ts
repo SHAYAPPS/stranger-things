@@ -268,17 +268,22 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
         g.fillRect(r() * w, r() * h, r.r(1, 3), r.r(90, 520));
       }
       const Y = (m: number) => h * (1 - (m - 0.3) / 1.32);
-      const put = (n: string, d: string, m: number, who: Hand, col?: string) => {
+      const put = (n: string, d: string, m: number, who: Hand, col?: string, x = 10) => {
         const y = Y(m);
-        line(g, [[5, y], [w - 5, y + 1]], col || (who === 'mom' ? '#2b3f78' : '#2a231a'), 3.4); // prettier-ignore
-        hand(g, who, `${n} ${d}`, 12, y - 15, 25, { w: w - 22, col: col || (who === 'mom' ? '#23356c' : '#1e1a14') });
+        line(g, [[x > 50 ? 92 : 5, y], [x > 50 ? w - 4 : x < 10 ? 100 : w - 5, y + 1]], col || (who === 'mom' ? '#2b3f78' : '#2a231a'), 3.4); // prettier-ignore
+        hand(g, who, `${n} ${d}`, x, y - 13, 22, {
+          w: x > 50 ? w - x - 6 : x < 10 ? 90 : w - 22,
+          col: col || (who === 'mom' ? '#23356c' : '#1e1a14'),
+        });
       };
       hand(g, 'mom', 'If we ever move,', 12, 20, 19, { w: w - 20, col: '#23356c' });
       hand(g, 'mom', 'this comes too.', 12, 41, 19, { w: w - 20, col: '#23356c' });
-      GREW.forEach((q) => put(...q));
-      put('DEZ', 'JUNE 85', 1.47, 'ray', '#4a2a1c');
-      put('DEZ', '86', 1.53, 'ray', '#4a2a1c');
-      hand(g, 'june', '(hair)', 126, Y(1.53) + 13, 15, { col: '#a83226' });
+      /* where two of them have been the same height, one keeps to the left and one to the right */
+      const side: Record<string, number> = { 'Toby 86': 104, 'June 1982': 6, 'June 85': 6, 'June 86': 6 };
+      GREW.forEach(([n, d, m, who]) => put(n, d, m, who, undefined, side[n + ' ' + d]));
+      put('DEZ', 'JUNE 85', 1.47, 'ray', '#4a2a1c', 104);
+      put('DEZ', '86', 1.53, 'ray', '#4a2a1c', 104);
+      hand(g, 'june', '(hair)', 142, Y(1.53) + 11, 15, { col: '#a83226' });
       put('MOOSE', '', 0.36, 'toby', '#3f7a48');
       put('MOOSE', 'BACK LEGS', 0.52, 'toby', '#3f7a48');
       hand(g, 'toby', "I'M STILL GOING", 14, Y(0.84), 20, { w: w - 26, col: '#b8402e' });

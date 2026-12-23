@@ -65,8 +65,11 @@ export interface Things {
   setTime(t: string): void;
   /** the knot-hole over the garage, under a jar lid on one nail */
   spy: { p: THREE.Vector3; open(k?: number): void; k: number };
-  crystal: THREE.Vector3;
+  /** the crystal set: where it is, and where its slider sits on the coil, 0 to 1 */
+  crystal: { p: THREE.Vector3; set(u: number): void };
   binoculars: THREE.Vector3;
+  /** the loft end of the tin-can line */
+  tin: THREE.Vector3;
 }
 export function things(w: World, v: LoftV): Things {
   const b = w.b;
@@ -269,7 +272,19 @@ export function things(w: World, v: LoftV): Things {
   for (const x of [-0.09, 0.0, 0.09]) b.cyl(x, 0.014, 0.052, 0.005, 0.005, 0.012, 8);
   b.use(mat(null, { rough: 0.25, key: 'china' }), '#8a8a94');
   b.sphere(0.07, 0.029, 0.02, 0.008, 0.006, 0.008, 7, 5);
+  const c0 = V().copy(b.world(-0.1, 0.0785, -0.01)),
+    c1 = V().copy(b.world(-0.002, 0.0785, -0.01));
   b.pop();
+  /* the slider: brass, on the coil, and the only thing on it that moves */
+  const sl = new Builder(),
+    slider = new THREE.Group();
+  sl.use(M.chrome(), '#e0b860');
+  sl.box(0, -0.006, 0, 0.011, 0.012, 0.016, { r: 0.002 });
+  sl.sphere(0, 0.011, 0, 0.0075, 0.0085, 0.0075, 10, 7);
+  sl.build(slider).traverse((o: any) => o.isMesh && (o.matrixAutoUpdate = true));
+  slider.rotation.y = -PI / 2 + 0.2;
+  slider.position.lerpVectors(c0, c1, 0.4);
+  w.scene.add(slider);
   /* its aerial goes out of the window, its other wire to the stovepipe, which is what a stovepipe is for */
   b.use(mat(null, { rough: 0.35, metal: 0.8, key: 'copper' }), '#a86838');
   b.tube([[cr.x + 0.03, cr.y + 0.02, cr.z + 0.08], [3.9, F + 0.6, 4.33], [3.0, F + 1.16, 4.37], [0.62, F + 2.18, 4.36], [0.3, F + 2.06, 4.38]], 0.0022, 4, false); // prettier-ignore
@@ -289,6 +304,21 @@ export function things(w: World, v: LoftV): Things {
   b.use(mat(null, { rough: 0.6, key: 'leather' }), '#6a4226');
   b.tube([[0.05, 0.03, 0.0], [0.09, 0.004, 0.02], [0.08, 0.003, -0.07], [-0.05, 0.003, -0.085], [-0.07, 0.02, -0.02]], 0.0035, 5); // prettier-ignore
   b.pop();
+  // ---------- the loft end of the tin-can line, in a broom clip on the rail. Peaches, once
+  const tin = V(0.06, F + 0.9, -2.95);
+  b.push()
+    .t(tin.x, tin.y, tin.z)
+    .ry(0.32)
+    .rz(PI / 2 + 0.2);
+  b.use(M.chrome(), '#c4c0b4');
+  b.lathe(0, -0.05, 0, [[0.001, 0.0], [0.034, 0.0], [0.035, 0.002], [0.035, 0.1], [0.0355, 0.102], [0.0325, 0.1], [0.0325, 0.004], [0.001, 0.004]], 20); // prettier-ignore
+  b.use(M.paint(), '#d98a3a');
+  b.lathe(0, -0.042, 0, [[0.0356, 0], [0.0356, 0.082]], 20); // prettier-ignore
+  b.use(M.card(), '#f0e2c0');
+  b.lathe(0, -0.024, 0, [[0.036, 0], [0.036, 0.044]], 20); // prettier-ignore
+  b.pop();
+  b.use(M.steel(), '#8a8c84');
+  for (const s of [1, -1]) b.box(0.075, F + 0.86, -2.95 + s * 0.036, 0.014, 0.06, 0.004);
   // ---------- the spy hole
   const sp = V(-0.36, F, -2.72);
   b.use(mat(null, { rough: 1, decal: true, key: 'chalk' }), '#0e0b09');
@@ -326,5 +356,12 @@ export function things(w: World, v: LoftV): Things {
     lid.rotation.y = spy.k * 2.3;
   });
   w.disposables.push(tex, red, dim);
-  return { beeps, setTime: draw, spy, crystal: cr, binoculars: bi };
+  return {
+    beeps,
+    setTime: draw,
+    spy,
+    crystal: { p: V(cr.x, cr.y + 0.05, cr.z), set: (u) => void slider.position.lerpVectors(c0, c1, u) },
+    binoculars: bi,
+    tin,
+  };
 }

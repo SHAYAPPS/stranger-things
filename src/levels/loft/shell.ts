@@ -190,7 +190,7 @@ export function shell(w: World, v: LoftV): Shell {
   b.quad([PX1, PD, PZ0], [PX0, PD, PZ0], [PX0, 0, PZ0], [PX1, 0, PZ0]);
   b.quad([PX0, PD, PZ1], [PX1, PD, PZ1], [PX1, 0, PZ1], [PX0, 0, PZ1]);
   b.quad([PX0, PD, PZ1], [PX1, PD, PZ1], [PX1, PD, PZ0], [PX0, PD, PZ0]);
-  b.use(mat(null, { rough: 0.06, metal: 0.3, env: 1.6, key: 'pitwater' }), '#141a18');
+  b.use(mat(null, { rough: 0.12, env: 0.4, key: 'pitwater' }), '#0d1412');
   b.quad([PX0, PD + 0.12, PZ1], [PX1, PD + 0.12, PZ1], [PX1, PD + 0.12, PZ0], [PX0, PD + 0.12, PZ0]);
   b.use(M.steel(), '#c9a03a');
   for (const x of [PX0 - 0.03, PX1 + 0.03]) b.box(x, 0.001, (PZ0 + PZ1) / 2, 0.07, 0.02, PZ1 - PZ0 + 0.14);
@@ -404,24 +404,19 @@ export function shell(w: World, v: LoftV): Shell {
     b.box(s * 1.3, F, RAFTERS[3], 0.13, roofAt(1.3) - 0.12, 0.13, { r: 0.008 });
     w.phys.box(s * 1.3, RAFTERS[3], 0.13, 0.13, F, F + 2.7, 0, { nocam: true });
   }
-  /* nail points and roof battens show as faint lines; daylight comes through where a shingle is gone */
-  if (day) {
-    b.use(M.shine(), lit(sky, 1.6));
-    for (const [px, z, W, L] of [
-      [-1.7, -2.9, 0.012, 0.3],
-      [2.9, 0.9, 0.01, 0.42],
-      [-3.4, 1.9, 0.008, 0.2],
-      [1.1, 3.0, 0.009, 0.16],
-      [-0.7, -0.9, 0.007, 0.24],
-    ]) {
-      const s = Math.sign(px),
-        y = F + roofAt(px) - 0.004;
-      b.push()
-        .t(px, y, z)
-        .rz(-s * Math.atan(SLOPE));
-      b.box(0, 0, 0, W, 0.002, L);
-      b.pop();
+  /* nail holes over the mattress. In the daytime somebody lying there has eleven stars, joined up in chalk. In the night there are none */
+  {
+    const st: [number, number][] = [[0, 0], [0.19, 0.1], [0.34, 0.04], [0.52, 0.16], [0.47, 0.36], [0.7, 0.42], [0.24, 0.32], [0.08, 0.45], [0.33, 0.55], [0.86, 0.3], [0.62, -0.06]], // prettier-ignore
+      on = (x: number, z: number): [number, number, number] => [-(2.62 + z), F + roofAt(2.62 + z) - 0.004, -2.85 + x];
+    b.push();
+    b.use(M.shine(), day ? lit(sky, 2.6) : lit('#6a7898', 0.25));
+    for (const [x, z] of st) {
+      const [px, py, pz] = on(x, z);
+      b.sphere(px, py, pz, 0.0055, 0.0055, 0.0055, 6, 4);
     }
+    b.use(M.paint(), '#cfc6ae');
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [6, 7], [6, 8], [5, 9]]) b.bar(...on(...st[i]), ...on(...st[j]), 0.0016, 3); // prettier-ignore
+    b.pop();
   }
   /* knee walls and gables */
   b.use(M.board(), '#d8bc94');
@@ -533,7 +528,7 @@ export function shell(w: World, v: LoftV): Shell {
   let beam: THREE.Mesh | null = null;
   if (v === 'mon' || v === 'sat' || v === 'night') {
     const len = Math.min(9, ROUND.y / d.y + 0.2);
-    beam = cone(v === 'night' ? '#8fb0e8' : v === 'sat' ? '#ffeecc' : '#ffd89a', ROUND.r * 0.98, len, v === 'night' ? 0.16 : 0.3, ROUND.r * 0.9);
+    beam = cone(v === 'night' ? '#8fb0e8' : v === 'sat' ? '#ffeecc' : '#ffd89a', ROUND.r * 0.98, len, v === 'mon' ? 0.3 : 0.17, ROUND.r * 0.9);
     beam.position.set(wx, wy, Z + 0.02);
     beam.quaternion.setFromUnitVectors(V(0, 1, 0), d);
     w.scene.add(beam);

@@ -47,6 +47,8 @@ export interface Outside {
   lamps: THREE.Vector3[];
   /** one more than there should be. `k` 0 far away, 1 just across the forecourt. It never has moths */
   extra(on: boolean, k?: number): void;
+  /** where that one is, while it is there */
+  one: THREE.Vector3 | null;
   /** the lamps come on or go out, one after the other */
   on(v: boolean, gap?: number): void;
   lit: boolean;
@@ -354,8 +356,10 @@ export function outside(w: World, v: LoftV): Outside {
   const o: Outside = {
     lamps,
     lit: lampOn,
+    one: null,
     extra(on, k = 0) {
       const p = V(lerp(-13, -3.4, k), 4.32, lerp(96, 9.4, k));
+      o.one = on ? p : null;
       ep.visible = on;
       ep.position.set(p.x - 1.05, 0, p.z);
       place(10, on ? p : V(0, -50, 0));

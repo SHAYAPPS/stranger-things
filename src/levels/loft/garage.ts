@@ -517,34 +517,14 @@ export function garage(w: World, v: LoftV): Garage {
   for (let i = 0; i < 7; i++)
     N.paper(b, 3.72 + r.r(-0.01, 0.01), 0.775 + i * 0.009, dk.z + 0.22 + r.r(-0.01, 0.01), r.r(0, 6), 0.08, 0.12, r() < 0.5 ? '#efe8d4' : '#e8d0c0');
   const can = V(2.66, 0.755, dk.z + 0.18);
+  /* it stands on its open end when nobody is talking, so the string comes out on top */
   b.use(M.steel(), '#b8b0a0');
-  b.lathe(
-    can.x,
-    can.y,
-    can.z,
-    [
-      [0.038, 0],
-      [0.038, 0.1],
-      [0.035, 0.1],
-      [0.035, 0.004],
-      [0.001, 0.004],
-    ],
-    16,
-  );
+  b.lathe(can.x, can.y, can.z, [[0.0355, 0], [0.038, 0], [0.038, 0.098], [0.036, 0.1], [0.035, 0.097], [0.001, 0.097]], 18); // prettier-ignore
   b.use(M.paint(), '#a83226');
-  b.lathe(
-    can.x,
-    can.y + 0.02,
-    can.z,
-    [
-      [0.0385, 0],
-      [0.0385, 0.055],
-    ],
-    16,
-  );
-  /* the string goes up through a knot-hole. Pulled tight it works, which still surprises him */
+  b.lathe(can.x, can.y + 0.022, can.z, [[0.0385, 0], [0.0385, 0.055]], 18); // prettier-ignore
+  /* up through the hatch to the rail. Pulled tight it works, which still surprises him */
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#d8c8a0');
-  b.bar(can.x, can.y + 0.004, can.z, -0.22, F - 0.03, -3.42, 0.0022, 4);
+  b.bar(can.x, can.y + 0.097, can.z, 0.115, F + 0.9, -2.95, 0.0022, 4);
   /* calendars, rules for the telephone, prices, one photograph */
   b.push().t(0, 0, -Z + 0.012);
   stick(b, 'oldmonth', 3.12, 1.5, 0.001, 0.3, 0.02);

@@ -47,10 +47,10 @@ export const envOf = (v: LoftV): Env =>
       sky: { top: '#1a2448', mid: '#5a4668', low: '#c07a58', stars: 0.3, cloud: 0.5, cloudCol: '#2c2848', cloudLit: '#a85f58' },
       fog: { c: '#3a3040', d: 0.005, max: 0.85 },
       sun: { c: '#d0785a', i: 0.9, dir: SUN.week },
-      hemi: { s: '#7c7080', g: '#7a5a40', i: 0.8 },
-      env: 0.36,
-      rim: '#5a4038',
-      post: { exposure: 1.14, bloom: 0.55, sat: 1.08, shadow: '#787488', high: '#98866c', vig: 0.46 },
+      hemi: { s: '#9a94b0', g: '#8c7868', i: 1.25 },
+      env: 0.42,
+      rim: '#5a4c50',
+      post: { exposure: 1.1, bloom: 0.5, sat: 1.0, shadow: '#74768c', high: '#96866e', vig: 0.44 },
     }),
     night: base({
       sky: {
@@ -66,9 +66,9 @@ export const envOf = (v: LoftV): Env =>
       },
       fog: { c: '#141c2c', d: 0.004, max: 0.9 },
       sun: { c: '#8fb0e8', i: 3.4, dir: SUN.night },
-      hemi: { s: '#46587e', g: '#30303a', i: 0.6 },
-      env: 0.3,
-      rim: '#34405e',
-      post: { exposure: 1.28, bloom: 0.6, sat: 0.98, shadow: '#6c7a94', high: '#90826c', vig: 0.55 },
+      hemi: { s: '#6a80b0', g: '#4a5470', i: 1.5 },
+      env: 0.36,
+      rim: '#46587c',
+      post: { exposure: 1.32, bloom: 0.6, sat: 0.94, shadow: '#6c7a94', high: '#90826c', vig: 0.5 },
     }),
   })[v];

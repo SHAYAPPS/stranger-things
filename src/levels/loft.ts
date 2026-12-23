@@ -7,6 +7,7 @@ import { Domino } from './loft/domino';
 import { envOf } from './loft/env';
 import { garage } from './loft/garage';
 import { crawl, creaks, Ladder, wayUp } from './loft/ladder';
+import { light } from './loft/light';
 import { outside } from './loft/outside';
 import { F, LoftV, X, Z } from './loft/plan';
 import { shelf } from './loft/shelf';
@@ -45,6 +46,7 @@ export function loft(day: string = 'mon'): World {
   w.obj.window = O;
   w.obj.garage = G;
   w.obj.attic = T;
+  w.obj.below = light(w, v, { head: T.lamps.head, stove: G.p.stove && v !== 'tue' && v !== 'night' ? G.p.stove : null });
   w.zone('garage', [-X, -Z, X, 9], { y0: -3, y1: 2.6, surf: 'tile', amb: 'house' });
   w.zone('loft', [-X, -Z, X, 9], { y0: 2.6, y1: 9, surf: 'wood', amb: 'house' });
   S.hatch.snap(v === 'mon' || v === 'sat' ? 1 : 0);

@@ -6,6 +6,7 @@ import { cone, halo } from '../../gfx/fx';
 import { glow, mat } from '../../gfx/materials';
 import { C, clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
+import { lantern } from '../../kit/signs';
 import { F, HIGH, HOLE, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, X, Z } from './plan';
 import { lit, M } from './mats';
 import { paperMat, stick, uv } from './paper';
@@ -242,8 +243,10 @@ function afghan(b: B, f: (u: number, v: number) => number[], nu: number, nv: num
     }
 }
 export interface Attic {
-  /** the headlight lamp, the bulb on its string, June's little lamp, Dez's desk lamp */
-  lamps: Record<'head' | 'bulb' | 'june' | 'dez', LightDef>;
+  /** the headlight lamp, the bulb on its string, June's little lamp, Dez's desk lamp. `bed` is Toby's flashlight, on `tue` only */
+  lamps: Record<'head' | 'bulb' | 'june' | 'dez', LightDef> & { bed?: LightDef };
+  /** where a paper lantern can hang: the point its string is tied to. On `week` something hangs there already */
+  lanterns: THREE.Vector3[];
   drawer: { open(k?: number): void; k: number; g: THREE.Object3D; p: THREE.Vector3 };
   basket: { p: THREE.Vector3; yaw: number };
   hum: THREE.Vector3;
@@ -943,7 +946,6 @@ export function attic(w: World, v: LoftV): Attic {
         () => {
           b.use(M.card(), ['#c8c8c0', '#d8b8b0', '#b8c4b0'][(i + j * 2) % 3]);
           b.box(0, -0.15, 0, 0.42, 0.3, 0.004);
-          for (let p = 0; p < 6; p++) for (let q = 0; q < 4; q++) b.cyl(-0.175 + p * 0.07, 0, 0, 0, 0, 0, 3, { cap: false });
           for (let p = 0; p < 6; p++)
             for (let q = 0; q < 4; q++) {
               b.push()
@@ -1101,8 +1103,24 @@ export function attic(w: World, v: LoftV): Attic {
       .rx(0.2);
     b.pop();
     b.pop();
-    onSlope(b, -1, 3.72, -3.15, () => stick(b, 'still', 0, 0, 0, 0.33, 0.02));
+    if (week) onSlope(b, -1, 3.72, -3.15, () => stick(b, 'still', 0, 0, 0, 0.33, 0.02));
     b.push().t(0, F, 0);
+  }
+  /* a flashlight standing on its end: whoever sleeps here has slept with the light on */
+  let night: LightDef | null = null;
+  if (tue) {
+    b.use(M.steel(), '#a83226');
+    b.cyl(-2.98, 0.356, -3.72, 0.019, 0.019, 0.13, 14);
+    b.use(M.chrome(), '#c8c4b8');
+    b.lathe(-2.98, 0.486, -3.72, [[0.019, 0], [0.033, 0.03], [0.033, 0.045], [0.029, 0.045]], 16); // prettier-ignore
+    const q = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 6), glow('#ffd9a0', 5)),
+      h = halo('#ffcf90', 0.5, 0.5);
+    q.scale.y = 0.4;
+    q.position.set(-2.98, F + 0.53, -3.72);
+    h.position.copy(q.position);
+    w.scene.add(q, h);
+    night = w.light(0, 0, 0, '#ffc684', 4.2, 4.6, { mesh: q, halo: h, tag: 'bed', pri: 1.3 });
+    night.p.set(-3.0, F + 0.95, -3.6);
   }
   /* cartons in Ray's writing */
   carton(b, -2.62, 0, -4.12, 0.03, 0.56, 0.4, 0.42, 'box0');
@@ -1146,8 +1164,8 @@ export function attic(w: World, v: LoftV): Attic {
   garment(-2.12, 0.42, 0.95, '#5a4a3c', M.cloth());
   garment(-1.98, 0.4, 0.82, '#3f5a4a', M.cloth(), 1.05, -4.12);
   /* white, long, a little lace; it looks at nobody */
-  garment(-1.52, 0.36, 1.34, '#f2eee4', M.cloth(), 1.75);
-  b.use(M.cloth(), '#fbf8f0');
+  garment(-1.52, 0.36, 1.34, '#e8e2d4', M.paint(), 1.75);
+  b.use(M.paint(), '#f4efe4');
   b.surf(16, 2, (u, k) => [-1.52 + Math.sin(u * TAU) * (0.1 + 0.075 * k), 1.72 - 0.16 * k, -4.1 + Math.cos(u * TAU) * (0.05 + 0.02 * k)], {
     closed: true,
     us: 3,
@@ -1327,11 +1345,61 @@ export function attic(w: World, v: LoftV): Attic {
   b.sphere(0.14, F + 1.49, -1.0, 0.014, 0.018, 0.014, 8, 6);
   const jl = N.lamp(w, [4.22, F + 0.418, 3.55, -2.2], 'desk', { i: 5, r: 4, c: '#ffb868', shade: '#a83a2c', on: false, tag: 'loft' }),
     dl = N.lamp(w, [3.86, F + 0.716, -2.5, -PI / 2], 'desk', { i: 6, r: 4.5, c: '#ffd09a', shade: '#2f5a6a', on: v === 'mon' || week, tag: 'loft' });
-  head.on = false;
+  head.on = week;
+  bulb.on = false;
+  /* a bulb that is off is a glass one, not a dark orange one */
+  b.use(M.glass(), '#e8e4d8');
+  b.sphere(0.1, F + 1.93, -1.0, 0.043, 0.05, 0.043, 12, 9);
+  const lights = [bulb, jl, dl, ...(night ? [night] : [])];
+  w.ups.push(() => {
+    for (const l of lights) (l.mesh as THREE.Mesh).visible = l.v > 0.02;
+  });
+  // ---------- lantern night, second try: they have hung theirs up to dry
+  const ties = [RAFTERS[3] + 0.05, RAFTERS[5] + 0.05, RAFTERS[7] + 0.05],
+    hooks = [
+      V(-1.05, F + 2.34, ties[1]),
+      V(0.92, F + 2.34, ties[1]),
+      V(-0.62, F + 2.34, ties[2]),
+      V(1.12, F + 2.34, ties[2]),
+      V(0.1, F + 2.34, ties[0]),
+      V(-0.98, F + 2.34, ties[0]),
+    ];
+  if (week) lanterns(w, hooks);
   void damp;
   void HOLE;
   void X;
-  return { lamps: { head, bulb, june: jl, dez: dl }, drawer: dr, basket: basket(w), hum };
+  return { lamps: { head, bulb, june: jl, dez: dl, ...(night ? { bed: night } : {}) }, lanterns: hooks, drawer: dr, basket: basket(w), hum };
+}
+/** six paper lanterns, each on its own string from the ties, each by somebody else */
+function lanterns(w: World, at: THREE.Vector3[]) {
+  const b = w.b,
+    pic = lantern(),
+    g = new Builder(),
+    tint = ['#ffc080', '#ff9a6a', '#ffe0a0', '#e8b8ff', '#a8e0c8', '#ffb0a0'];
+  at.forEach((p, i) => {
+    const drop = [0.36, 0.5, 0.42, 0.3, 0.34, 0.52][i],
+      R = [0.115, 0.1, 0.13, 0.105, 0.12, 0.1][i],
+      H = [0.24, 0.3, 0.22, 0.27, 0.25, 0.28][i],
+      y = p.y - drop;
+    b.use(mat(null, { rough: 0.95, key: 'twine' }), '#d8c8a0');
+    b.bar(p.x, p.y + 0.1, p.z, p.x, y + 0.05, p.z, 0.002, 4);
+    b.use(M.dark(), '#4a3a28');
+    for (const yy of [y - 0.004, y - H]) b.cyl(p.x, yy, p.z, R + 0.002, R + 0.002, 0.008, 18, { cap: false });
+    for (const s of [1, -1]) b.bar(p.x + s * R, y, p.z, p.x, y + 0.05, p.z, 0.0025, 4);
+    g.use(glow('#ffffff', 1.5, { map: pic, vc: true, side: THREE.DoubleSide }), tint[i]);
+    g.push()
+      .t(p.x, y - H, p.z)
+      .ry(i * 1.1);
+    g.surf(20, 4, (u, k) => [Math.sin(u * TAU) * R * (1 + 0.1 * Math.sin(k * PI)), k * H, Math.cos(u * TAU) * R * (1 + 0.1 * Math.sin(k * PI))], {
+      closed: true,
+      us: 2,
+    });
+    g.pop();
+  });
+  g.cast = false;
+  g.build(w.scene).traverse((m: any) => (m.castShadow = false));
+  w.light(-0.7, F + 1.62, 1.5, '#ffc68a', 9, 7.5, { tag: 'lanterns', pri: 1.5, fl: 'fire' });
+  w.light(0.6, F + 1.68, -0.4, '#ffbe88', 8, 7, { tag: 'lanterns', pri: 1.4, fl: 'fire' });
 }
 /** wicker, with a jacket in it that says Maki on the back */
 function basket(w: World) {
