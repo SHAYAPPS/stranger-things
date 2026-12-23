@@ -228,7 +228,7 @@ export function harbor(T: Town) {
   b.use(mat('stone'), '#9a968c');
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * TAU;
-    b.sphere(18.4 + Math.cos(a) * 0.5, w.phys.height(18.4, 55) + 0.05, 55 + Math.sin(a) * 0.5, 0.15, 0.11, 0.13, 6, 4);
+    b.sphere(18.4 + Math.cos(a) * 0.5, w.phys.height(18.4, 55) + 0.05, 55 + Math.sin(a) * 0.5, 0.15, 0.11, 0.13, 5, 3);
   }
   small(b, () => {
     b.use(mat('bark'), '#1c1a18');
@@ -241,7 +241,7 @@ export function harbor(T: Town) {
       if (Math.abs(x - 12) < 1.8 || (x > 20.4 && x < 38.6)) continue;
       const q = r.r(0.05, 0.24);
       b.col(r.pick(['#a8a49a', '#8a8a84', '#b8a898', '#7a7c7a']));
-      b.sphere(x, w.phys.height(x, z) + q * 0.2, z, q, q * 0.6, q * r.r(0.7, 1), 6, 4);
+      b.sphere(x, w.phys.height(x, z) + q * 0.2, z, q, q * 0.6, q * r.r(0.7, 1), 5, 3);
     }
   });
   /* a log to sit on */

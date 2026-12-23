@@ -367,7 +367,7 @@ export function bandstand(w: World, x: number, y: number, z: number, yaw: number
       for (let k = 0; k < 4; k++) {
         const [X, Z] = oct(R + 0.55, i),
           [X2, Z2] = oct(R + 0.55, i + 1);
-        q.sphere(lerp(X, X2, k / 4), fl + H - 0.08, lerp(Z, Z2, k / 4), 0.045, 0.055, 0.045, 6, 4);
+        q.sphere(lerp(X, X2, k / 4), fl + H - 0.08, lerp(Z, Z2, k / 4), 0.045, 0.055, 0.045, 5, 3);
       }
   }, { off: 0.22 }); // prettier-ignore
   G.halo(l, b.world(0, fl + H + 0.2, 0), 5.5, '#ffb060', 0.35);

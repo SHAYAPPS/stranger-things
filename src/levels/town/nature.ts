@@ -18,7 +18,9 @@ export function far(T: Town, k: 'p' | 'b' | 'm', x: number, z: number, h: number
     r = rng(seed * 97 + 11),
     y = height(x, z),
     b = T.b,
+    cast = b.cast,
     q = lerp(0.75, 1, clamp(fl.dens));
+  b.cast = false;
   if (k === 'p') {
     b.use(mat('bark'), '#7a6454').cyl(x, y - 0.4, z, h * 0.02, 0.03, h, 5, { cap: false });
     const n = Math.round(h * 0.72 * q);
@@ -70,6 +72,7 @@ export function far(T: Town, k: 'p' | 'b' | 'm', x: number, z: number, h: number
     );
   }
   T.w.phys.cyl(x, z, h * 0.022, y - 1, y + 4, { nocam: true });
+  b.cast = cast;
 }
 export function nature(T: Town) {
   const { w, fl, v, day } = T,

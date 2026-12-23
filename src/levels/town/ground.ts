@@ -4,6 +4,7 @@ import type { World } from '../../core/world';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, lay, stick } from '../../kit/signs';
+import { lath, small } from '../../kit/shade';
 import { height, PATH, run, TRACK, type Town } from './plan';
 import { fbm, lerp, noise2, PI, rng, smooth } from '../../core/util';
 const inside = (x: number, z: number, a: number[]) => x > a[0] && x < a[2] && z > a[1] && z < a[3];
@@ -201,12 +202,11 @@ function roads(T: Town) {
   b.cast = cast;
   // kerbs and pavements
   const pave = (x0: number, x1: number, z0: number, z1: number, y = 0.14) => {
-    b.use(con, '#e4ded0');
     const n = Math.ceil((x1 - x0) / 15);
     for (let i = 0; i < n; i++) {
       const a = lerp(x0, x1, i / n),
         c = lerp(x0, x1, (i + 1) / n);
-      b.box((a + c) / 2, -0.2, (z0 + z1) / 2, c - a, y + 0.2, z1 - z0);
+      small(b, () => b.use(con, '#e4ded0').box((a + c) / 2, -0.2, (z0 + z1) / 2, c - a, y + 0.2, z1 - z0));
     }
     w.phys.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, -1, y, 0, { nocam: true });
   };
@@ -245,7 +245,7 @@ function path(T: Town) {
         .t(x, height(x, z) + 0.02, z)
         .ry(yaw + r.r(-0.05, 0.05));
       b.use(wood, r.pick(['#8a7458', '#7c6850', '#94805f']));
-      b.box(0, -0.05, 0, 1.6, 0.13, 0.15, { r: 0.03 });
+      lath(b, 0, -0.05, 0, 1.6, 0.13, 0.15, 'fklrt');
       b.pop();
     }
     /* rope on the downhill side of the steep legs */

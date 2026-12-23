@@ -80,7 +80,7 @@ export function east(T: Town) {
         const a = r() * TAU,
           d = Math.sqrt(r()) * 0.32;
         b.col(r.pick(['#d8a02a', '#b8402c', '#c8782a', '#e8c86a', '#5a6a3a']));
-        b.sphere(x + Math.cos(a) * d, 0.46 + (0.32 - d) * 0.5, -24.2 + Math.sin(a) * d, 0.055, 0.045, 0.055, 6, 4);
+        b.sphere(x + Math.cos(a) * d, 0.46 + (0.32 - d) * 0.5, -24.2 + Math.sin(a) * d, 0.055, 0.045, 0.055, 5, 3);
       }
     });
   }

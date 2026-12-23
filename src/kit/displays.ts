@@ -429,7 +429,7 @@ const bank = (s: Stage) => {
     const x = s.W * 0.26 + i * 0.27,
       k = i === 3 ? 0.7 : 1;
     prop(s, ['#d98a8a', '#d9b0a0', '#c97a80', '#e0a890'][i], (b) => {
-      b.sphere(x, 0.12 * k, -0.4, 0.11 * k, 0.09 * k, 0.085 * k, 10, 7);
+      b.sphere(x, 0.12 * k, -0.4, 0.11 * k, 0.09 * k, 0.085 * k, 8, 5);
       b.cyl(x - 0.1 * k, 0.09 * k, -0.37, 0.03, 0.03, 0.05, 6);
       for (const [a, c] of [
         [-0.05, -0.04],
@@ -654,7 +654,7 @@ const dentist = (s: Stage) => {
     const a = i * 0.7,
       q = 0.05 + 0.04 * (i % 3);
     prop(s, ['#c8342c', '#d9a03a', '#2f9a5a', '#7a4a9a'][i % 4], (b) => {
-      b.sphere(s.W * 0.36 + Math.cos(a) * q * 1.6, 0.36 + (i % 3) * 0.05, -0.36 + Math.sin(a) * q, 0.036, 0.036, 0.036, 7, 5);
+      b.sphere(s.W * 0.36 + Math.cos(a) * q * 1.6, 0.36 + (i % 3) * 0.05, -0.36 + Math.sin(a) * q, 0.036, 0.036, 0.036, 6, 4);
     });
     prop(s, '#f4f4ea', (b) =>
       b.bar(
@@ -902,7 +902,7 @@ const roses = (s: Stage) => {
       const a = i * 2.4,
         d = 0.05 + 0.19 * Math.sqrt(i / (n * 2));
       prop(s, q.pick(cols), (b) =>
-        b.sphere(x + Math.cos(a) * d * k, (0.6 - d * 0.55 + q.r(-0.02, 0.04)) * k, z + Math.sin(a) * d * k, 0.048 * k, 0.036 * k, 0.048 * k, 6, 4),
+        b.sphere(x + Math.cos(a) * d * k, (0.6 - d * 0.55 + q.r(-0.02, 0.04)) * k, z + Math.sin(a) * d * k, 0.048 * k, 0.036 * k, 0.048 * k, 5, 3),
       );
     }
   };
@@ -922,7 +922,7 @@ const roses = (s: Stage) => {
   for (let i = 0; i < 26; i++) {
     const a = i * 0.97,
       d = 0.24 + 0.05 * Math.sin(i * 5);
-    prop(s, i % 3 ? '#e0622a' : '#c8342c', (b) => b.sphere(W * 0.36 + Math.cos(a) * d, 1.3 + Math.sin(a) * d, -0.57, 0.021, 0.021, 0.021, 5, 4));
+    prop(s, i % 3 ? '#e0622a' : '#c8342c', (b) => b.sphere(W * 0.36 + Math.cos(a) * d, 1.3 + Math.sin(a) * d, -0.57, 0.021, 0.021, 0.021, 4, 3));
   }
   tag(s, 'Mums|2 for $5', -W * 0.12, 0, -0.18, 0.34, 0.22);
   tag(s, 'Asters|the last ones', -W * 0.42, 0, -0.14, 0.34, 0.2, '#ffffff', '#5a3a98');

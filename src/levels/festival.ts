@@ -110,18 +110,14 @@ function lanterns(T: Town) {
     geo = new THREE.LatheGeometry(
       [
         [0.05, -0.2],
-        [0.09, -0.19],
-        [0.135, -0.155],
-        [0.17, -0.1],
-        [0.186, -0.05],
+        [0.126, -0.165],
+        [0.178, -0.088],
         [0.19, 0],
-        [0.186, 0.05],
-        [0.17, 0.1],
-        [0.135, 0.155],
-        [0.09, 0.19],
+        [0.178, 0.088],
+        [0.126, 0.165],
         [0.05, 0.2],
       ].map((p) => new THREE.Vector2(p[0], p[1])),
-      14,
+      12,
     ),
     pos: THREE.Vector3[] = [],
     who: number[] = [],
@@ -264,13 +260,13 @@ function stalls(T: Town) {
     board(b, 0, 2.52, 1.1, 2.2, 0.46, nm, { bg: '#efe2c4', fg: '#2a2217', font: F.cap, frame: c1, sub });
     /* a row of bulbs under the edge, and one good lamp inside */
     G.panel(l, b, '#ffd28a', 5, (q) => {
-      for (let i = 0; i < 9; i++) q.sphere(-1.36 + i * 0.34, 2.0 + 0.02 * (i % 2), 1.02, 0.032, 0.04, 0.032, 6, 4);
+      for (let i = 0; i < 9; i++) q.sphere(-1.36 + i * 0.34, 2.0 + 0.02 * (i % 2), 1.02, 0.032, 0.04, 0.032, 5, 3);
       q.sphere(0, 2.34, 0.2, 0.06, 0.08, 0.06, 7, 5);
     }, { off: 0.15 }); // prettier-ignore
     G.halo(l, [0, 2.1, 0.9], 3.6, '#ff9c4a', 0.4).pool(l, [0, 0.06, 1.3], 5.5, '#ffa850', 0.32);
     b.solid(0, 0, 0.62, 2.7, 1.0, 0.62, { nocam: true });
     for (const s of [1, -1]) b.solid(s * 1.35, 0, 0, 0.1, 1.4, 1.5, { nocam: true });
-    goods(T, l);
+    small(b, () => goods(T, l));
     const k = b.world(0, 0, -0.25),
       p = b.world(-0.35, 0, 1.45),
       q = b.world(0.55, 0, 1.55);
@@ -326,7 +322,7 @@ const pasties: Goods = ({ b }) => {
       /* a half moon with a crimped edge, handed over the counter in a napkin */
       const X0 = x - 0.23 + (i % 3) * 0.23,
         Z = 0.49 + Math.floor(i / 3) * 0.14;
-      b.col(['#d9a45c', '#cc9148', '#e0b070'][i % 3]).sphere(X0, Y + 0.035, Z, 0.1, 0.045, 0.058, 9, 6);
+      b.col(['#d9a45c', '#cc9148', '#e0b070'][i % 3]).sphere(X0, Y + 0.035, Z, 0.1, 0.045, 0.058, 8, 5);
       b.col('#c08238').tube([[X0 - 0.09, Y + 0.05, Z], [X0 - 0.04, Y + 0.082, Z], [X0 + 0.04, Y + 0.082, Z], [X0 + 0.09, Y + 0.05, Z]], 0.012, 5); // prettier-ignore
     }
   }
@@ -363,7 +359,7 @@ const rings: Goods = ({ b, w }) => {
 const donuts: Goods = ({ b, w }) => {
   const ring = (x: number, y: number, z: number, c: string, r = 0.052) => {
     b.use(PA(), c);
-    b.tube(Array.from({ length: 11 }, (_, i) => [x + Math.cos((i / 10) * TAU) * r, y, z + Math.sin((i / 10) * TAU) * r]), 0.028, 6, false); // prettier-ignore
+    b.tube(Array.from({ length: 10 }, (_, i) => [x + Math.cos((i / 9) * TAU) * r, y, z + Math.sin((i / 9) * TAU) * r]), 0.028, 5, false); // prettier-ignore
   };
   for (const [x, c] of [
     [-0.85, '#c88a48'],
@@ -745,8 +741,8 @@ function stage(T: Town) {
   for (const s of [1, -1]) b.box(s * 3.4, 4.42, 0, 0.12, 0.12, 4.1);
   board(b, 0, 4.85, 2.12, 6.2, 0.72, '35 Years of Marrow', { bg: '#efe2c4', fg: '#8c2f24', font: F.cap, frame: '#8c2f24' });
   G.panel(l, b, '#ffd28a', 6, (q) => {
-    for (let i = 0; i < 20; i++) q.sphere(-3.35 + i * 0.353, 4.36, 2.14, 0.04, 0.05, 0.04, 6, 4);
-    for (const s of [1, -1]) for (let i = 0; i < 8; i++) q.sphere(s * 3.48, 1.1 + i * 0.42, 2.1, 0.035, 0.045, 0.035, 6, 4);
+    for (let i = 0; i < 20; i++) q.sphere(-3.35 + i * 0.353, 4.36, 2.14, 0.04, 0.05, 0.04, 5, 3);
+    for (const s of [1, -1]) for (let i = 0; i < 8; i++) q.sphere(s * 3.48, 1.1 + i * 0.42, 2.1, 0.035, 0.045, 0.035, 5, 3);
   }, { off: 0.12 }); // prettier-ignore
   G.halo(l, [0, 3.8, 1.6], 8, '#ffb060', 0.3).pool(l, [0, 0.8, 0.2], 6, '#ffb868', 0.3).pool(l, [0, 0.05, 3.6], 7, '#ffa850', 0.3);
   for (let i = 0; i < 5; i++) {

@@ -10,13 +10,13 @@ import { cut, fit, F, age, stick, lay, sheetTex, WHITE, type Cut } from './signs
 import { frontPage } from './displays';
 import type { Day } from './current';
 import { glowsOf } from './glows';
-import { shade, small } from './shade';
+import { lath, shade, small } from './shade';
 import { PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
 const wood = () => mat('plank');
 type G2 = CanvasRenderingContext2D;
-export { shade, small };
+export { lath, shade, small };
 /** something with a mesh of its own, because it moves: a flap, a rocking horse */
 export function part(w: World, x: number, y: number, z: number, yaw: number, f: (b: Builder) => void) {
   const B = w.b.constructor as new () => Builder,
@@ -44,7 +44,7 @@ export function meter(b: Builder, x: number, y: number, z: number, yaw: number, 
   b.cyl(0, 0, 0, 0.09, 0.06, 0.05, 8);
   b.use(paint(), '#7d8886');
   b.box(0, 1.06, 0, 0.17, 0.2, 0.12, { r: 0.03 });
-  b.sphere(0, 1.27, 0, 0.09, 0.1, 0.062, 10, 6);
+  b.sphere(0, 1.27, 0, 0.09, 0.1, 0.062, 8, 5);
   if (o.sock) {
     /* somebody has knitted for it */
     b.col('#b8402e');
@@ -416,7 +416,7 @@ export function crate(b: Builder, x: number, y: number, z: number, yaw: number, 
         Y = 0.24 + 0.035 * Math.sin(X * 6 + 1.5) + r.r(0, 0.02);
       if (k === 'apples') {
         b.col(r.pick(['#b8302a', '#c8442c', '#a82a2c', '#c9a03a', '#b8302a']));
-        b.sphere(X, Y, Z, 0.046, 0.042, 0.046, 6, 4);
+        b.sphere(X, Y, Z, 0.046, 0.042, 0.046, 6, 3);
       } else if (k === 'squash') {
         if (i % 2) continue;
         b.col(r.pick(['#c88a3a', '#4a6a3a', '#d9a85a']));

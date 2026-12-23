@@ -6,7 +6,7 @@ import { board, curtainTex, cut, fit, F, age, neonCut, stick, windowCut } from '
 import { glowsOf, shared } from './glows';
 import type { Day } from './current';
 import { SHOWS, type Stage } from './displays';
-import { shade, small } from './shade';
+import { lath, shade, small } from './shade';
 import { clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../core/util';
 import type { World, LightDef } from '../core/world';
 export const WARM = '#ffb45e',
@@ -357,11 +357,11 @@ export function window_(b: Builder, w: World | null, x: number, y: number, z: nu
   b.cast = false;
   b.use(M.white(), o.trim || '#e8e0cc');
   const f = 0.075;
-  b.box(x, y + H, z, W + 0.24, 0.11, 0.09);
-  b.box(x, y - 0.07, z + 0.03, W + 0.26, 0.07, 0.15);
-  for (const s of [1, -1]) b.box(x + s * (W / 2 + f / 2), y, z, f, H, 0.07);
-  b.box(x, y + H / 2 - 0.025, z - 0.005, W, 0.05, 0.05);
-  b.box(x, y, z - 0.012, 0.028, H, 0.035);
+  lath(b, x, y + H, z, W + 0.24, 0.11, 0.09, 'flrtb');
+  lath(b, x, y - 0.07, z + 0.03, W + 0.26, 0.07, 0.15);
+  for (const s of [1, -1]) lath(b, x + s * (W / 2 + f / 2), y, z, f, H, 0.07, 'flr');
+  lath(b, x, y + H / 2 - 0.025, z - 0.005, W, 0.05, 0.05, 'ftb');
+  lath(b, x, y, z - 0.012, 0.028, H, 0.035, 'flr');
   let l = o.by || null;
   const own = shared(w, b);
   if (!o.lit || own) {
@@ -398,7 +398,7 @@ export function window_(b: Builder, w: World | null, x: number, y: number, z: nu
     for (const s of [1, -1]) {
       const c = x + s * (W / 2 + 0.32),
         p = (H - 0.08) / 7;
-      b.box(c, y - 0.03, z, 0.36, H + 0.08, 0.04);
+      lath(b, c, y - 0.03, z, 0.36, H + 0.08, 0.04);
       /* slats: each one leans out, and has a dark edge under it */
       for (let i = 0; i < 7; i++) {
         const y0 = y + 0.05 + i * p,
@@ -432,8 +432,8 @@ export function door_(
     cast = b.cast;
   b.cast = false;
   b.use(M.white(), o.trim || '#e8e0cc');
-  b.box(x, y + H, z, W + 0.26, 0.13, 0.1);
-  for (const s of [1, -1]) b.box(x + s * (W / 2 + 0.06), y, z, 0.12, H, 0.09);
+  lath(b, x, y + H, z, W + 0.26, 0.13, 0.1, 'flrtb');
+  for (const s of [1, -1]) lath(b, x + s * (W / 2 + 0.06), y, z, 0.12, H, 0.09, 'flr');
   b.use(mat('wood', { rough: 0.55, bump: 0.5 }), col);
   b.box(x, y, z - 0.02, W, H, 0.07);
   b.col(new THREE.Color(col).multiplyScalar(0.72));
@@ -447,7 +447,7 @@ export function door_(
           [0.21, 0.95, 0.3, 0.9],
         ]),
   ])
-    b.box(x + px * W, y + py, z + 0.012, pw * W * 1.1, ph, 0.012);
+    lath(b, x + px * W, y + py, z + 0.012, pw * W * 1.1, ph, 0.012);
   if (o.glass) {
     const by = o.by && shared(o.by[0], b) ? o.by : null;
     if (!o.lit || by) {
@@ -458,7 +458,7 @@ export function door_(
     else if (o.lit) b.use(glow('#ffc878', 1.3)).pic(x, y + 1.42, z + 0.022, W * 0.66, 0.85);
   }
   b.use(M.chrome(), '#c9a85a');
-  b.sphere(x + W * 0.4, y + 1.0, z + 0.06, 0.035, 0.035, 0.035, 8, 6);
+  b.sphere(x + W * 0.4, y + 1.0, z + 0.06, 0.035, 0.035, 0.035, 6, 4);
   b.cast = cast;
 }
 export interface HouseO {
@@ -771,7 +771,7 @@ export function pumpkin(b: Builder, x: number, y: number, z: number, r: number) 
   b.use(mat(null, { rough: 0.45, key: 'pump' }), '#d9691c');
   b.surf(
     20,
-    7,
+    5,
     (u, v) => {
       const a = u * TAU,
         p = (v - 0.5) * PI,
@@ -867,7 +867,7 @@ export function boards(w: World, pts: number[][], h = 1.75, col = '#8a7c68') {
     b.push().t(ax, m, az).ry(yaw);
     shade(b, [[L / 2, -0.1, 0, L, h + 0.09, 0.012]], () => {
       b.use(mat('board'), col);
-      for (let k = 0; k < n; k++) b.box((k + 0.5) * (L / n), 0, 0, 0.148, h + r.r(-0.03, 0.03), 0.022, {});
+      for (let k = 0; k < n; k++) lath(b, (k + 0.5) * (L / n), 0, 0, 0.148, h + r.r(-0.03, 0.03), 0.022, 'fkt');
       for (let k = 0; k <= Math.round(L / 2.4); k++) b.box((k * L) / Math.max(1, Math.round(L / 2.4)), -0.2, -0.06, 0.1, h + 0.1, 0.1);
       b.box(L / 2, 0.3, -0.03, L, 0.08, 0.04);
       b.box(L / 2, h - 0.35, -0.03, L, 0.08, 0.04);
@@ -956,7 +956,7 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   b.box(0, H - 0.18, 0.12, W + 0.1, 0.2, 0.34);
   small(b, () => {
     b.use(mat('concrete'), '#c9c0ac');
-    for (let i = 0; i < W / 0.5; i++) b.box(-W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2);
+    for (let i = 0; i < W / 0.5; i++) lath(b, -W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2, 'flrb');
   });
   /* the door picks its side first: lit windows use up random numbers, and it used to change sides at night */
   const dx = (o.side ?? r.pick([-1, 1])) * (W / 2 - 1.25),
@@ -1456,7 +1456,8 @@ export function dock(w: World, x: number, z: number, yaw: number, L: number, W =
   const n = Math.round(L / 0.2);
   shade(b, [[0, y - 0.036, L / 2, W - 0.02, 0.03, L]], () => {
     b.use(mat('plank'), '#9a9080');
-    for (let i = 0; i < n; i++) b.box(0.01 * Math.sin(i * 3), y - 0.04, (i + 0.5) * (L / n), W, 0.04, L / n - 0.015);
+    for (let i = 0; i < n; i++) lath(b, 0.01 * Math.sin(i * 3), y - 0.04, (i + 0.5) * (L / n), W, 0.04, L / n - 0.015, 'tlr');
+    lath(b, 0, y - 0.04, L / 2, W, 0.04, L, 'bfk');
   });
   b.use(M.wood(), '#6a6052');
   for (let i = 0; i <= L / 2.4; i++)
