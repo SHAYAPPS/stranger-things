@@ -36,8 +36,8 @@ export const RECIPES: Record<string, Recipe> = {
   concrete: {
     tile: 3,
     bump: 1,
-    g: `vec2 q=fract(u*2.);float seam=min(min(q.x,1.-q.x),min(q.y,1.-q.y));float s=ss(.0,.014,seam);float b=fb(u,5.,6),f=fb(u,90.,2);float cr=ss(.012,0.,abs(fb(u,4.,5)-.5))*ss(.5,.6,fb(u+.2,3.,3));
-   vec3 c=mix(vec3(.20,.195,.185),vec3(.36,.35,.33),b)*(.88+.2*f);c*=.45+.55*s;c*=1.-.5*cr;return S(c,s*.8+f*.18-cr*.6,.9,0.);`,
+    g: `vec2 q=fract(u*2.);float seam=min(min(q.x,1.-q.x),min(q.y,1.-q.y));float s=ss(.0,.014,seam);float b=fb(u,5.,6),f=fb(u,90.,2);float cr=ss(.0065,0.,abs(fb(u+.018*fb(u,24.,3),2.,4)-.5))*ss(.50,.60,fb(u+.2,2.,3)),st=ss(.56,.74,fb(u+.33,3.,5));
+   vec3 c=mix(vec3(.20,.195,.185),vec3(.36,.35,.33),b)*(.88+.2*f)*(1.-.22*st);c*=.45+.55*s;c*=1.-.42*cr;return S(c,s*.8+f*.18-cr*.45,.9-.12*st,0.);`,
   },
   formwork: {
     tile: 5,
@@ -89,13 +89,20 @@ export const RECIPES: Record<string, Recipe> = {
   },
   bark: {
     tile: 1.2,
-    bump: 3.2,
-    g: `vec2 q=u+vec2(.02*fb(u,vec2(6.,3.),3),0.);vec3 w=wo(q,vec2(9.,4.));float cr=ss(.02,.28,w.y-w.x);float f=fb(u,vec2(40.,14.),4);vec3 c=mix(vec3(.045,.03,.022),vec3(.20,.135,.10),cr*(.4+.6*f));c=mix(c,vec3(.15,.17,.10),ss(.62,.8,fb(u+.4,3.,4))*.35);return S(c,cr*.9+f*.35,.96,0.);`,
+    bump: 2.2,
+    g: `vec2 q=u+vec2(.050*fb(u,vec2(5.,2.),4)+.014*fb(u+.3,vec2(22.,8.),3),0.);
+   /* furrows that run up the trunk, part and meet again, and short breaks across the plates between them */
+   float a=abs(fb(q,vec2(11.,2.),3)-.5),b=abs(fb(q+.37,vec2(17.,3.),3)-.5),x=abs(fb(q+.61,vec2(4.,15.),4)-.5),cr=min(ss(.0,.085,a),ss(-.012,.060,b)*.6+.4)*(.55+.45*ss(.0,.030,x));
+   float f=fb(q,vec2(70.,11.),4),g=fb(u,vec2(46.,46.),3);vec3 c=mix(vec3(.036,.026,.020),mix(vec3(.150,.110,.082),vec3(.235,.195,.160),f),cr*(.55+.45*f));c=mix(c,vec3(.215,.225,.165)*(.6+.7*g),ss(.60,.74,fb(u+.4,3.,5))*.55*cr);
+   return S(c,cr*.85+f*.22+g*.10,.96,0.);`,
   },
   birch: {
     tile: 1,
-    bump: 0.9,
-    g: `float n=fb(u,vec2(3.,40.),4),d=fb(u,4.,4);float ln=ss(.76,.83,fb(u+.13,vec2(4.,42.),3)),pt=ss(.72,.80,fb(u+.61,vec2(3.,5.),4));vec3 c=mix(vec3(.60,.565,.51),vec3(.80,.78,.735),n)*(.82+.25*d);c=mix(c,vec3(.045,.04,.038),clamp(ln*.9+pt,0.,1.));return S(c,.5+n*.15-ln*.4-pt*.5,.78,0.);`,
+    bump: 0.7,
+    g: `float n=fb(u,vec2(3.,40.),4),d=fb(u,4.,4);float ln=ss(.71,.80,fb(u+.13,vec2(4.,42.),3)),pt=0.;
+   /* where a branch was: a dark eyebrow and the scar under it */
+   for(int i=0;i<3;i++){float k=float(i);vec2 v=fract(u-vec2(h1(vec2(k,3.)),h1(vec2(k,8.)))+.5)-.5;v+=.012*(fb(u+k*.2,30.,2)-.5);float w=.045+.065*h1(vec2(k,13.)),e=abs(v.x)/w;pt=max(pt,max(ss(1.,.55,e)*ss(.013,.007,abs(v.y+.55*abs(v.x)-.02)*(1.+e)),ss(1.,.72,length(vec2(v.x/.020,(v.y+.020)/.013)))));}
+   vec3 c=mix(vec3(.60,.565,.51),vec3(.80,.78,.735),n)*(.80+.28*d);c=mix(c,vec3(.52,.38,.26),ss(.60,.72,fb(u+.71,vec2(5.,24.),4))*.45);c=mix(c,vec3(.045,.04,.038),clamp(ln*.9+pt,0.,1.));return S(c,.5+n*.15-ln*.4-pt*.4,.78,0.);`,
   },
   grass: {
     tile: 5,
@@ -113,10 +120,10 @@ export const RECIPES: Record<string, Recipe> = {
     tile: 3.5,
     bump: 0.62,
     g: `float d=fb(u,36.,4);vec3 c=vec3(.070,.046,.028)*(.6+.8*d);float h=.08*d,ro=.95;
-   for(int i=0;i<11;i++){float k=float(i),n=20.+mod(k*5.,9.);vec2 wp=.045*vec2(fb(u+k*.17,vec2(5.),3),fb(u+.5+k*.29,vec2(5.),3)),q=(u+wp)*n+vec2(k*3.37,k*5.61),ci=mod(floor(q),n),f=fract(q)-.5;float a=h1(ci+k*7.),b=h1(ci+k*7.+3.),e=h1(ci+k*7.+5.),o=h1(ci+k*7.+11.);if(b<.10)continue;
+   for(int i=0;i<11;i++){float k=float(i),n=20.+mod(k*5.,9.);vec2 wp=.045*vec2(fb(u+k*.17,vec2(5.),3),fb(u+.5+k*.29,vec2(5.),3)),q=(u+wp)*n+vec2(k*3.37,k*5.61),ci=mod(floor(q),n),f=fract(q)-.5;float a=h1(ci+k*7.),e=h1(ci+k*7.+5.),o=h1(ci+k*7.+11.),b=.66*h1(ci+k*7.+3.)+.40*vn(ci/n*5.,vec2(5.));if(b<.12)continue;
     f-=(vec2(a,e)-.5)*.24;float t=fract(a*7.3+e)*6.2831,s=.27+.18*e*e;f=mat2(cos(t),-sin(t),sin(t),cos(t))*f/s;f.x*=1.+.5*step(.7,o)*(f.y+.3);float z;
     if(o<.15){vec2 v=vec2(f.x*1.9,f.y)*1.35;z=length(v)/max(.30,.82-.30*v.y*abs(v.y));}else{f.y+=.14;z=leaf(f,e);}if(z>1.5)continue;float m=ss(1.03,.95,z);
-    vec3 l=o<.15?mix(vec3(.40,.27,.080),vec3(.25,.155,.060),b):b<.46?vec3(.165,.094,.050):b<.66?vec3(.27,.125,.050):b<.84?vec3(.36,.165,.052):vec3(.33,.085,.038);
+    vec3 l=o<.15?mix(vec3(.40,.27,.080),vec3(.25,.155,.060),a):b<.44?vec3(.165,.094,.050):b<.60?vec3(.27,.125,.050):b<.74?vec3(.38,.20,.056):b<.86?vec3(.44,.28,.075):vec3(.33,.085,.038);
     float rib=ss(.045,.0,abs(f.x))+.6*ss(.04,.0,abs(abs(f.x)-(f.y+.28)*.80))*step(-.28,f.y);l*=(.70+.46*fb(u+k*.13,64.,2))*(.80+.26*z)*(1.-.18*min(rib,1.))*(.50+.050*k);
     c=mix(c*(1.-.45*ss(1.45,1.,z)),l,m);h=mix(h,.14+.05*k+.16*z*z*(.4+e)-.04*rib,m);ro=mix(ro,.74,m);}
    return S(c,h,ro,0.);`,
@@ -147,7 +154,9 @@ export const RECIPES: Record<string, Recipe> = {
   damp: {
     tile: 4,
     bump: 0.9,
-    g: `float f=fb(u,40.,4),b=fb(u,3.,6),k=ss(.46,.7,b);float cr=ss(.014,0.,abs(fb(u+.5,5.,5)-.5));vec3 c=vec3(.74,.74,.68)*(.85+.2*f);c=mix(c,vec3(.23,.25,.18),k*.75);c*=1.-.5*cr;return S(c,f*.5-k*.25-cr*.5,.9-.35*k,0.);`,
+    g: `float f=fb(u,40.,4),b=fb(u,3.,6),k=ss(.46,.7,b);float p=fb(u+.5,5.,5),pe=ss(.605,.612,p),ed=pe*ss(.640,.612,p);
+   /* water came through and left its tide marks; where the paint let go the old green one shows */
+   vec3 c=vec3(.74,.74,.68)*(.85+.2*f);c=mix(c,vec3(.45,.50,.41)*(.8+.3*f),pe*.8);c=mix(c,vec3(.23,.25,.18),k*.62);c*=1.-.26*ss(.030,.0,abs(b-.475))-.18*ss(.018,.0,abs(b-.56))-.34*ed;return S(c,f*.35-k*.10-pe*.13,.9-.35*k,0.);`,
   },
   floral: {
     tile: 1.2,

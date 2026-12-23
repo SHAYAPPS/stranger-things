@@ -266,8 +266,8 @@ ${ROAD}
   return m;
 }
 const cache = new Map<string, THREE.MeshStandardMaterial>();
-/** a road is laid on much larger stones than the one that was photographed for it */
-const BUMP: Record<string, number> = { asphalt: 0.78 };
+/** every road in the game is laid with `bump: 0.45`, from the days when its stones were too big */
+const BUMP: Record<string, number> = { asphalt: 1.8 };
 /** cloth has a nap: light catches in it where you look along it */
 const CLOTH = /^(fabric|curtain|carpet)$/;
 const GROUNDS: Record<string, 1 | 2> = { asphalt: 1, concrete: 2, dirt: 2, pebbles: 2, sand: 2 };
