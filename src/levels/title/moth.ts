@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
-import { canvas, clamp, PI, rng, smooth, TAU } from '../../core/util';
+import { canvas, clamp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
 
 /** outline of a wing in its own square, 0..1 both ways, root at the left */
 const FORE = [
@@ -383,5 +383,95 @@ export class Hero {
     if (Math.hypot(d.x, d.z) > 1e-4) this.g.rotation.y = Math.atan2(d.x, d.z);
     this.g.rotation.x = -nose;
     this.g.rotation.z = bank;
+  }
+}
+
+/** A few of them round one lamp, seen from so far away that they are as large as the letters beside them want them to be, not as large as moths are */
+export class Few {
+  g = new THREE.Group();
+  private m: THREE.InstancedMesh;
+  private p: number[][] = [];
+  constructor(
+    public n: number,
+    seed = 5,
+  ) {
+    const r = rng(seed),
+      at: number[] = [],
+      col: number[] = [],
+      /* half a moth, from the same outlines: a forewing, a hindwing, half a body. The hem is darker */
+      half = (P: number[][], w: number, h: number, y0: number, dim: number) => {
+        const q = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x * w, (y0 - y) * h)))),
+          a = q.attributes.position,
+          ix = q.index!;
+        for (let i = 0; i < ix.count; i++) {
+          const k = ix.getX(i),
+            x = a.getX(k);
+          at.push(x, a.getY(k), 0);
+          const c = dim * lerp(1.05, 0.62, x / w);
+          col.push(c, c * 0.94, c * 0.82);
+        }
+      };
+    half(HIND, 0.82, 0.86, 0.36, 0.8);
+    half(FORE, 1.12, 1.02, 0.5, 1);
+    for (const [x, y] of [[0, 0.34], [0, -0.42], [0.1, -0.1], [0, 0.34], [0.1, -0.1], [0.09, 0.2]]) { at.push(x, y, 0.02); col.push(0.62, 0.5, 0.36); } // prettier-ignore
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    this.m = new THREE.InstancedMesh(
+      g,
+      new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false, fog: false }),
+      n * 2,
+    );
+    this.m.frustumCulled = false;
+    this.m.renderOrder = 84;
+    this.g.add(this.m);
+    for (let i = 0; i < n; i++)
+      this.p.push([
+        /* how far out, how flat, how fast (some the other way), where it starts */
+        lerp(0.95, 2.5, i / Math.max(1, n - 1)) * r.r(0.9, 1.1),
+        r.r(0.55, 0.95),
+        r.r(0.9, 1.7) * (i % 2 ? 1 : -1),
+        r() * TAU,
+        /* size of a wing, beats, two numbers for the wobble */
+        r.r(0.27, 0.42),
+        r.r(7.5, 10),
+        r() * TAU,
+        r.r(1.7, 2.9),
+      ]);
+  }
+  /** at `t` seconds, round a lamp `d` metres across that shines with `lit`; `k` of them are here. The others are on their way, or have given up */
+  at(t: number, d: number, k: number, lit = 1) {
+    const m = new THREE.Matrix4(),
+      c = new THREE.Color(),
+      A = V(),
+      B = V();
+    this.p.forEach(([R, fl, sp, ph, sz, beat, w, wf], i) => {
+      const here = clamp(k * (this.n + 1) - i),
+        far = 1 + 2.6 * (1 - here) * (1 - here),
+        at = (t: number, o: THREE.Vector3) => {
+          const a = ph + t * sp + 0.5 * Math.sin(t * 0.7 + w),
+            q = d * R * far * (1 + 0.22 * Math.sin(t * wf + w));
+          return o.set(Math.cos(a) * q, Math.sin(a) * q * fl + 0.12 * d * Math.sin(t * 3.1 + w), 0);
+        };
+      at(t, A);
+      at(t + 0.04, B)
+        .sub(A)
+        .normalize();
+      const s = here > 0.02 ? d * sz * (0.6 + 0.4 * here) : 0,
+        f = Math.sin(t * beat * TAU + ph),
+        up = 0.35 + 0.95 * f,
+        /* the nearer to the lamp, the brighter */
+        l = lit * here * Math.min(1.5, 1.35 / Math.max(0.8, A.length() / d));
+      for (const e of [1, -1]) {
+        const cs = Math.cos(up) * s,
+          sn = Math.sin(up) * s;
+        m.set(e * B.y * cs, B.x * s, 0, A.x, -e * B.x * cs, B.y * s, 0, A.y, sn, 0, s, 0.02 * i, 0, 0, 0, 1);
+        this.m.setMatrixAt(i * 2 + (e > 0 ? 0 : 1), m);
+        this.m.setColorAt(i * 2 + (e > 0 ? 0 : 1), c.setRGB(l, l * 0.86, l * 0.62));
+      }
+    });
+    this.m.instanceMatrix.needsUpdate = true;
+    if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true;
+    this.g.visible = k > 0.01;
   }
 }

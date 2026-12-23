@@ -8,8 +8,8 @@ export class Letters {
   private b: HTMLElement;
   private d: HTMLElement;
   private small: HTMLElement;
-  /** where the dot of the i is: from the middle of the screen, in heights of the screen (x to the right, y up), and how tall the bulb has to be there */
-  dot = { x: 0, y: 0, h: 0.03 };
+  /** where the dot of the i is: from the middle of the screen, in heights of the screen (x to the right, y up), how tall the lamp has to be there, and one em */
+  dot = { x: 0, y: 0, h: 0.03, em: 0.19 };
   private on = () => this.place();
   constructor(small = '') {
     const [a, ...r] = LOGO.split(' ');
@@ -34,8 +34,8 @@ export class Letters {
     this.el.classList.toggle('low', low);
     s.setProperty('--em', '100px');
     const w = this.b.offsetWidth / 100;
-    /* two lines leave room for the lamp above "Lie", one line for the whole porch above it */
-    s.setProperty('--em', Math.min((W * (W > H ? (low ? 0.86 : 0.62) : 0.86)) / w, H * (low ? 0.27 : 0.27)).toFixed(1) + 'px');
+    const em = Math.min((W * (W > H && !low ? 0.62 : 0.86)) / w, H * 0.27);
+    s.setProperty('--em', em.toFixed(1) + 'px');
     const d = this.d.getBoundingClientRect(),
       b = this.b.getBoundingClientRect(),
       x = d.left + d.width / 2,
@@ -44,7 +44,8 @@ export class Letters {
     this.b.style.setProperty('--y', (y - b.top).toFixed(1) + 'px');
     this.dot.x = (x - W / 2) / H;
     this.dot.y = (H / 2 - y) / H;
-    this.dot.h = Math.max(d.height, 11) / H;
+    this.dot.h = Math.max(d.height, 9) / H;
+    this.dot.em = em / H;
     return this.dot;
   }
   remove() {

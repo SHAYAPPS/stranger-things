@@ -128,7 +128,7 @@
 .sea-name .bk {
   position: absolute;
   left: clamp(20px, 8.5vw, 170px);
-  top: 53%;
+  top: 57%;
   transform: translateY(-50%);
   width: max-content;
 }
@@ -147,8 +147,8 @@
     #f7cd8d 1.15em,
     #d59f5e 2em,
     #a8743f 3em,
-    #7d5330 4.2em,
-    #5f3f27 6em
+    #855831 4.2em,
+    #6b472b 6.4em
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -179,7 +179,7 @@
 }
 .sea-name.low .bk {
   left: 50%;
-  top: 56%;
+  top: 48%;
   transform: translate(-50%, 0);
 }
 .sea-name.low .ln span {
@@ -934,6 +934,11 @@
 .sea-credits.home .veil {
   opacity: 0;
   transition: opacity 1.2s;
+}
+/* the last picture is for the town alone */
+.sea-credits.done {
+  opacity: 0;
+  transition: opacity 0.8s;
 }
 .sea-credits .bg,
 .sea-credits .pile {

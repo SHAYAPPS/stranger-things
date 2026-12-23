@@ -13,6 +13,7 @@ import { roadEnd, NIGHT, WATER } from './title/road';
 import { drowned, DEEP } from './title/drowned';
 import { vista, RAIN } from './title/vista';
 import { porch, HOME, BULB } from './title/porch';
+import { marrow, LATE } from './title/night';
 
 /** when what happens, in seconds. The music is cut to the same table (`OPENING` in src/core/music/titles.ts) */
 export const HIT = {
@@ -24,9 +25,12 @@ export const HIT = {
   roll: 24.3,
   all: 25.2,
   answers: [27, 28.2, 28.8, 30, 30.6],
+  /* everything stops, and there is only the town, going to bed. "Good-" at `black`, "night" at `fourth`, "Mar-" at `name`, "row" at `row` */
   black: 32.4,
+  off: [32.7, 33, 33.3, 33.6, 33.9, 34.2],
   fourth: 33.6,
   name: 34.2,
+  row: 35.4,
   end: 37.8,
 };
 /** the twelve-second version: a quick look across the water (it stands at `lead` in the film), and from `from` seconds on the end of the long one, this much later */
@@ -34,6 +38,11 @@ export const SHORT = { from: 1.8, plus: 23.4, end: 13.5, lead: -10 };
 
 /** the same places a week after the story, for the credits: when each of them is on, in seconds of `A.music('credits')` (a line of the song is 7.5) */
 export const LATER = { lake: 15, brandt: 22.5, booth: 30, bench: 37.5, vista: 45, boats: 67.5, home: 90, end: 105 };
+/**
+ * The last light, in seconds after LATER.end: somebody comes home, one house after another goes to bed, and with the last of them comes the name.
+ * From `ask` on the lights go out on the notes of `A.hit('ask')`, whose last one stays until somebody presses the switch
+ */
+export const LAST = { off: [4.3, 5.7, 6.9, 8.15, 8.8, 10], ask: 6.9, name: 10, row: 11.2 };
 
 interface Cut {
   n: string;
@@ -41,7 +50,7 @@ interface Cut {
   b: number;
   place: string;
   /** x y z, looks at x y z, opening of the lens in degrees, lean in degrees */
-  cam: Track;
+  cam?: Track;
   /** where the moth is */
   hero?: (t: number, c: THREE.PerspectiveCamera) => THREE.Vector3 | null;
   /** size of a forewing in metres */
@@ -54,6 +63,8 @@ interface Cut {
   focus?: (t: number) => number;
   /** how unsteady the flight of the camera is, in metres */
   shiver?: number;
+  /** a picture that places the camera itself, instead of `cam` */
+  stand?: (t: number) => void;
   /** the light it comes out of, and the one it flies into: a point in the place, or in the picture ([across, up] in halves of it) */
   from?: THREE.Vector3 | number[];
   into?: THREE.Vector3 | number[];
@@ -72,6 +83,14 @@ const inPicture = (k: Track) => {
     return V(o[0] * hw * o[2], o[1] * vh * o[2], -o[2]).applyMatrix4(c.matrixWorld);
   };
 };
+/** a point on the glass, from the middle, in heights of the picture, so many metres away from us. It knows about a shifted lens */
+const onGlass = (c: THREE.PerspectiveCamera, x: number, y: number, d: number) =>
+  V((2 * x) / c.aspect, 2 * y, 0.5)
+    .unproject(c)
+    .sub(c.position)
+    .normalize()
+    .multiplyScalar(d)
+    .add(c.position);
 const inPlace = (k: Track) => {
   const o: number[] = [];
   return (t: number) => {
@@ -87,21 +106,21 @@ export class TitleFilm {
   cut: Cut | null = null;
   t = -1;
   private o: number[] = [];
-  /** where the dot of the i is on the screen: from the middle, in heights of the picture, and how tall the bulb has to be */
-  dot = { x: 0.3, y: 0, h: 0.036 };
+  /** where the dot of the i is on the screen: from the middle, in heights of the picture, how tall it is, and how tall the letters are (one em) */
+  dot = { x: -0.07, y: 0.16, h: 0.03, em: 0.193 };
   /** less motion: the camera stands still from one hit to the next */
   still = false;
   /** the light between two pictures */
   private glare = halo('#ffd596', 1, 1);
   /**
    * 'full': the thirty-six seconds. 'short': only what the twelve seconds need. 'lake': only the lake, for `evening`.
-   * 'later': the pictures of the credits (`LATER`). 'home': only the porch, for the last light
+   * 'later': the pictures of the credits (`LATER`). 'last': only the town at night, for the last light
    */
-  constructor(public kind: 'full' | 'short' | 'lake' | 'later' | 'home' = 'full') {
+  constructor(public kind: 'full' | 'short' | 'lake' | 'later' | 'last' = 'full') {
     const f = this.film,
       full = kind === 'full',
       later = kind === 'later';
-    if (kind !== 'home') f.add('lake', DUSK, (w) => lakeside(w, later));
+    if (kind !== 'last') f.add('lake', DUSK, (w) => lakeside(w, later));
     if (later) {
       f.add('booth', BOOTH, (w) => booth(w, true));
       f.add('bench', BENCH, (w) => bench(w, true));
@@ -113,16 +132,17 @@ export class TitleFilm {
       f.add('road', NIGHT, roadEnd);
       f.add('deep', DEEP, drowned);
     }
-    if (kind !== 'lake' && kind !== 'home') f.add('vista', RAIN, (w) => vista(w, later));
-    if (kind !== 'lake') f.add('home', HOME, porch);
+    if (kind !== 'lake' && kind !== 'last') f.add('vista', RAIN, (w) => vista(w, later));
+    if (later) f.add('home', HOME, porch);
+    if (kind !== 'lake') f.add('night', LATE, (w) => marrow(w, later || kind === 'last'));
     if (later) this.week();
-    else if (kind !== 'home') this.lake();
+    else if (kind !== 'last') this.lake();
     if (full) {
       this.things();
       this.under();
     }
     if (full || kind === 'short') this.street();
-    if (kind !== 'lake') this.last();
+    if (kind !== 'lake') this.night();
     this.hero.g.visible = false;
     const m = this.glare.material;
     m.depthTest = false;
@@ -737,77 +757,107 @@ export class TitleFilm {
       shiver: 0.01,
       still: [L.boats + 2, L.boats + 12],
     });
+    {
+      const q = at('home');
+      this.cuts.push({
+        n: 'home',
+        a: L.home,
+        b: L.end,
+        place: 'home',
+        cam: new Track([
+          [L.home, 3.1, 1.52, 2.0, -0.9, 1.86, 0.55, 40, 0],
+          [L.end, 2.35, 1.62, 1.75, -0.7, 1.9, 0.5, 38, -0.5],
+        ]),
+        each: () => {
+          q.burn(this.power);
+          q.moths.m.uniforms.uOn.value = this.company;
+        },
+        focus: () => 3,
+        shiver: 0.004,
+        still: [L.home + 5],
+      });
+    }
   }
   /** how bright lantern number i is. The credits say so: a name lights it, a year alone lets it glow */
   glow = (i: number, t: number) => smooth(LATER.boats + 0.5 + i * 0.5, LATER.boats + 1.4 + i * 0.5, t);
 
-  /** black, a switch, sixty watts */
-  private last() {
-    const p = this.film.at.get('home')!,
-      o = p.obj;
-    const only = new Set<THREE.Object3D>([o.wireAt, o.glass]);
-    if (this.kind === 'later' || this.kind === 'home') {
-      this.cuts.push({
-        n: 'home',
-        a: this.kind === 'home' ? -1e9 : LATER.home,
-        b: 1e9,
-        place: 'home',
-        cam: new Track([[0, BULB.x + 3, BULB.y, BULB.z, BULB.x, BULB.y, BULB.z, 30, 0]]),
-        each: () => {
-          o.burn(this.power);
-          o.moths.m.uniforms.uOn.value = this.company;
-        },
-        shiver: 0,
-        still: [LATER.home],
-      });
-      return;
-    }
-    this.cuts.push({
-      n: 'home',
-      a: HIT.black,
-      b: 1e9,
-      place: 'home',
-      cam: new Track([
-        [HIT.fourth - 0.1, BULB.x + 0.24, BULB.y - 0.02, BULB.z + 0.12, BULB.x, BULB.y - 0.002, BULB.z, 30, 0],
-        [HIT.name, BULB.x + 0.3, BULB.y - 0.025, BULB.z + 0.15, BULB.x, BULB.y - 0.002, BULB.z, 30, 0],
+  /**
+   * All of Marrow goes to bed, one light after another. The one that stays on is the dot of the i, and its reflection in the lake is where the rest of the i belongs.
+   * The picture is as large as the letters make it: whatever window this is, the lamp and its reflection are as far apart as the dot and the stem.
+   */
+  private night() {
+    const o = this.film.at.get('night')!.obj,
+      B: THREE.Vector3 = o.bulb,
+      last = this.kind === 'later' || this.kind === 'last',
+      /* when it begins, when the lights go out, and when the last one is alone */
+      t0 = this.kind === 'last' ? 0 : last ? LATER.end : HIT.black,
+      off = last ? LAST.off.map((t) => t + t0) : HIT.off,
+      nm = last ? t0 + LAST.name : HIT.name,
+      /* the moth, seen from the lamp: across and up in heights of the picture, and how far from us */
+      way = new Track([
+        [32.4, -0.74, -0.52, 0.95],
+        [32.75, -0.46, -0.24, 1.5],
+        [33.1, -0.19, -0.3, 2.3],
+        [33.45, 0.05, -0.17, 3.8],
+        [33.8, 0.1, -0.02, 7],
+        [34.05, 0.03, 0.045, 12],
+        [34.3, 0.004, 0.012, 24],
       ]),
-      each: (t) => {
-        const dark = t < HIT.name;
-        for (const c of p.g.children) c.visible = !dark || only.has(c);
-        o.burn(t < HIT.fourth ? 0 : dark ? 0.05 + 0.13 * smooth(0, 0.35, t - HIT.fourth) : 0.55 + 0.45 * smooth(0, 0.18, t - HIT.name));
-        E.post.p.exposure = t < HIT.fourth ? 0 : HOME.post.exposure;
+      q: number[] = [],
+      moth = (t: number, c: THREE.PerspectiveCamera) => {
+        way.at(t, q);
+        const k = Math.min(1, c.aspect / 1.7);
+        return onGlass(c, this.dot.x + q[0] * k, this.dot.y + q[1] * lerp(0.7, 1, k), q[2]);
+      };
+    this.cuts.push({
+      n: 'night',
+      a: this.kind === 'last' ? -1e9 : t0,
+      b: 1e9,
+      place: 'night',
+      stand: (t) => {
+        const c = E.cam,
+          d = this.dot,
+          D = c.aspect < 1 ? 235 : 190,
+          /* this many metres of the town fit into the height of the picture */
+          H = (2 * (B.y - LAKE_Y)) / (0.45 * d.em),
+          u = this.still ? 1 : last ? smooth(0, 11, t - t0) : 1 - Math.pow(1 - clamp((t - t0) / (nm + 0.3 - t0)), 3),
+          far = D * lerp(last ? 1.09 : 1.2, 1, u) - (this.still ? 0 : Math.min(9, 0.35 * Math.max(0, t - nm))),
+          s = (this.still ? 0 : settings.shake) * (last ? 5 * Math.sin((t - t0) * 0.07) : lerp(-15, 0, u));
+        c.fov = (Math.atan(H / (2 * D)) * 360) / PI;
+        c.position.set(B.x + s, LAKE_Y + 2.5, B.z + far);
+        c.up.set(0, 1, 0);
+        c.lookAt(c.position.x, c.position.y, c.position.z - 1);
+        c.updateMatrixWorld();
+        const m = (H * far) / D;
+        c.setViewOffset(
+          c.aspect * 1000,
+          1000,
+          ((B.x - c.position.x) / m - d.x) * 1000,
+          (d.y - (B.y - c.position.y) / m) * 1000,
+          c.aspect * 1000,
+          1000,
+        );
+        E.aim.copy(B);
+        /* who is still up */
+        let n = 0;
+        while (n < off.length && t >= off[n]) n++;
+        o.quiet(n);
+        const k = smooth(off[3] - 0.1, nm + 0.1, t);
+        o.last(t, d.h * m, k, this.power, k * this.company);
+        o.water.at(t);
+        /* a little of all that light falls on the moth */
+        o.near.on = !last && t < 34;
+        if (o.near.on) o.near.p.copy(moth(t, c)).add(V(0.25, 0.4, -0.55));
       },
+      hero: last ? undefined : (t, c) => (t < 34.3 ? moth(t, c) : null),
+      size: 0.05,
       shiver: 0,
-      still: [HIT.fourth + 0.4, HIT.name + 1.2],
+      still: [t0],
     });
   }
   /** the last light: how much of it is left, and how many of its moths */
   power = 1;
   company = 1;
-  /**
-   * The last picture is built round the name: wherever the dot of the i is, there hangs the bulb. We always stand in the same place on the porch, and the
-   * lens is shifted until the two meet. A narrow window gets a wider lens: that way we stay under the roof.
-   */
-  private stand(t: number) {
-    const c = E.cam,
-      d = this.dot,
-      f = c.aspect < 1 ? 58 : 30,
-      up = 2 * Math.tan((f * PI) / 360),
-      D = 0.1055 / (d.h * up),
-      /* the porch turns a little round the lamp, and the lamp does not move */
-      s = this.still ? 0 : settings.shake * 0.06 * Math.sin((t - HIT.name) * 0.35 + 0.4),
-      fw = V(-1, 0, 0.02).normalize(),
-      ri = V(-fw.z, 0, fw.x);
-    c.fov = f;
-    c.position.set(BULB.x + D, BULB.y + 0.04, BULB.z + (c.aspect < 1 ? 0.62 : 0.4) + s);
-    c.up.set(0, 1, 0);
-    c.lookAt(c.position.x + fw.x, c.position.y, c.position.z + fw.z);
-    c.updateMatrixWorld();
-    const l = BULB.clone().sub(c.position),
-      z = l.dot(fw) * up;
-    c.setViewOffset(c.aspect * 1000, 1000, (l.dot(ri) / z - d.x) * 1000, (d.y - l.y / z) * 1000, c.aspect * 1000, 1000);
-    E.aim.copy(BULB);
-  }
   /** out of one light into the next: that is how a moth goes through a night, and how one picture follows another in here */
   private shine(t: number, c: Cut) {
     const g = this.glare,
@@ -864,27 +914,28 @@ export class TitleFilm {
       ct = c.still[0];
       for (const x of c.still) if (x <= t) ct = x;
     }
-    const k = c.cam.at(ct, this.o),
-      s = this.still ? 0 : (c.shiver ?? 0.01) * settings.shake;
-    cam.position.set(
-      k[0] + s * (Math.sin(t * 5.1) + 0.6 * Math.sin(t * 11.3 + 1)),
-      k[1] + s * (Math.sin(t * 6.7 + 2) + 0.7 * Math.sin(t * 13.1)),
-      k[2] + s * (Math.sin(t * 4.3 + 4) + 0.6 * Math.sin(t * 9.7)),
-    );
-    E.aim.set(k[3], k[4], k[5]);
-    cam.up.set(0, 1, 0);
-    cam.lookAt(E.aim);
-    cam.rotateZ(((k[7] || 0) * PI) / 180);
-    /* a narrow window opens the lens, so that what matters still fits between the edges */
-    cam.fov = Math.min(100, (Math.atan(Math.tan((k[6] * PI) / 360) * (cam.aspect < 1.5 ? Math.pow(1.5 / cam.aspect, 0.75) : 1)) * 360) / PI);
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    /* words beside the picture: what matters moves over. In a narrow window it moves up */
-    const W = cam.aspect * 1000;
-    if (c.n === 'home' && (t >= HIT.name || this.kind === 'later' || this.kind === 'home')) this.stand(t);
-    else if (this.beside)
-      cam.setViewOffset(W, 1000, cam.aspect > 1.1 ? -W * 0.17 * this.beside : 0, cam.aspect > 1.1 ? 0 : 190 * this.beside, W, 1000);
-    else if (cam.view) cam.clearViewOffset();
+    if (c.stand) c.stand(t);
+    else if (c.cam) {
+      const k = c.cam.at(ct, this.o),
+        s = this.still ? 0 : (c.shiver ?? 0.01) * settings.shake;
+      cam.position.set(
+        k[0] + s * (Math.sin(t * 5.1) + 0.6 * Math.sin(t * 11.3 + 1)),
+        k[1] + s * (Math.sin(t * 6.7 + 2) + 0.7 * Math.sin(t * 13.1)),
+        k[2] + s * (Math.sin(t * 4.3 + 4) + 0.6 * Math.sin(t * 9.7)),
+      );
+      E.aim.set(k[3], k[4], k[5]);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(E.aim);
+      cam.rotateZ(((k[7] || 0) * PI) / 180);
+      /* a narrow window opens the lens, so that what matters still fits between the edges */
+      cam.fov = Math.min(100, (Math.atan(Math.tan((k[6] * PI) / 360) * (cam.aspect < 1.5 ? Math.pow(1.5 / cam.aspect, 0.75) : 1)) * 360) / PI);
+      cam.updateMatrixWorld();
+      /* words beside the picture: what matters moves over. In a narrow window it moves up */
+      const W = cam.aspect * 1000;
+      if (this.beside) cam.setViewOffset(W, 1000, cam.aspect > 1.1 ? -W * 0.17 * this.beside : 0, cam.aspect > 1.1 ? 0 : 190 * this.beside, W, 1000);
+      else if (cam.view) cam.clearViewOffset();
+      else cam.updateProjectionMatrix();
+    }
     const d = c.dof,
       q = E.post.p;
     q.dof = d?.[0] ?? 0;

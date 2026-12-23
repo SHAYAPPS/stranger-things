@@ -259,7 +259,14 @@ export function porch(w: World) {
     7,
     { m: mat('asphalt', { bump: 0.45 }), y: 0.03 },
   );
-  const lk = lake(420, 260, { deep: '#070d1a', sky: '#16203c', low: '#3a3450', glit: '#6a4a50', chop: 0.35, lamps: [[FAR.x, FAR.y, FAR.z, 1.5, 0.8, 0.34]] }) as any;
+  const lk = lake(420, 260, {
+    deep: '#070d1a',
+    sky: '#16203c',
+    low: '#3a3450',
+    glit: '#6a4a50',
+    chop: 0.35,
+    lamps: [[FAR.x, FAR.y, FAR.z, 1.5, 0.8, 0.34]],
+  }) as any;
   lk.position.set(-60, -1.6, 20 + 130);
   w.scene.add(lk);
   X.hills(w, 260, 22, '#0b1226', -2.4, 0.9, -3, 5);
