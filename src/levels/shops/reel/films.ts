@@ -36,7 +36,7 @@ export const FILMS: Film[] = [
       1958,
       91,
       'He only meant to give it back.',
-      'She took his, he took hers, and it rained for eleven days. By the time it stopped, neither of them could say whose was whose.',
+      'She took his, he took hers, and it rained for nine days. By the time it stopped, neither of them could say whose was whose.',
       'The bus scene. THE BUS SCENE.',
     ],
     [
@@ -46,7 +46,7 @@ export const FILMS: Film[] = [
       88,
       'He came about the sink.',
       'Miss Lavinia Crane has two left feet and a leak. He can fix one of them by Thursday.',
-      'Seen it 11 times. Ask me anything.',
+      'Seen it 12 times. Ask me anything.',
     ],
     [
       'skate',
@@ -123,7 +123,7 @@ export const FILMS: Film[] = [
       'We Should Have Ordered the Soup',
       1978,
       111,
-      'A marriage, in eleven courses.',
+      'A marriage, in nine courses.',
       'It ends over lunch, very politely, in French. The waiter knew before they did.',
       'You have to read it. You’ll live.',
     ],
@@ -133,7 +133,7 @@ export const FILMS: Film[] = [
       1964,
       87,
       'She had just enough to leave him.',
-      'Eleven dollars, one suitcase and a driver who does not ask. At every stop somebody gets on with a reason to go home.',
+      'Twelve dollars, one suitcase and a driver who does not ask. At every stop somebody gets on with a reason to go home.',
     ],
   ]),
   ...F('far', [
@@ -157,12 +157,12 @@ export const FILMS: Film[] = [
       'Captain Lund says: accurate.',
     ],
     [
-      'horse',
-      'One Horse Short',
+      'well',
+      'The Well Was Already Dry',
       1963,
       96,
-      'Four men rode in. That was the trouble.',
-      'Four outlaws, three horses and a very long desert. Somebody is always walking, and it is always the one with the plan.',
+      'They rode nine days to say so.',
+      'Four men, one desert, one piece of news. The town has known since Tuesday, and has moved.',
     ],
     [
       'fence',
@@ -170,7 +170,7 @@ export const FILMS: Film[] = [
       1970,
       133,
       'It took him nine years. He was on the outside.',
-      'One man, one hammer, eleven thousand posts. There is a gate in it somewhere, and that is the film.',
+      'One man, one hammer, twelve thousand posts. There is a gate in it somewhere, and that is the film.',
     ],
     [
       'undertaker',
@@ -188,7 +188,7 @@ export const FILMS: Film[] = [
       1979,
       88,
       'It skips the one that creaks.',
-      'The Haldanes bought the house for its staircase. Something had been practicing on it since 1911.',
+      'The Haldanes bought the house for its staircase. Something had been practicing on it since 1908.',
       'NO.',
     ],
     [
@@ -201,11 +201,11 @@ export const FILMS: Film[] = [
     ],
     [
       'coats',
-      'Eleven Guests, Twelve Coats',
+      'Nine Guests, Ten Coats',
       1966,
       95,
       'Nobody leaves without their own.',
-      'It is a very nice party until somebody looks in the cloakroom. The twelfth coat is still warm.',
+      'It is a very nice party until somebody looks in the cloakroom. The tenth coat is still warm.',
     ],
     [
       'cellar',
@@ -230,7 +230,7 @@ export const FILMS: Film[] = [
       1982,
       86,
       'You built one. Count again.',
-      'The Pruitts go to bed with one snowman in the yard and get up with two. The second one is wearing Mr. Pruitt’s hat, and so is Mr. Pruitt.',
+      'The Olsens go to bed with one snowman in the yard and get up with two. The second one is wearing Mr. Olsen’s hat, and so is Mr. Olsen.',
     ],
   ]),
   ...F('space', [
@@ -314,7 +314,7 @@ export const FILMS: Film[] = [
     ],
     [
       'cousins',
-      'Eleven Cousins',
+      'Fourteen Cousins',
       1974,
       91,
       'One bathroom.',
@@ -370,7 +370,7 @@ export const FILMS: Film[] = [
       1979,
       87,
       'Everything must balance.',
-      'Eleven villains, one ledger, no overtime. The voices were added later, by four people, in an afternoon.',
+      'Ten villains, one ledger, no overtime. The voices were added later, by four people, in an afternoon.',
     ],
     [
       'avalanche',
@@ -411,7 +411,7 @@ export const FILMS: Film[] = [
       'Jazz Your Way to a Better Back',
       1984,
       45,
-      'With Connie Dufresne, and her back.',
+      'With Connie Duquette, and her back.',
       'Eight easy steps for busy people, set to the saxophone. Please do not skip step two, as Connie did.',
       'Dr. Aalto recommends it. He’s a dentist.',
     ],
@@ -429,7 +429,7 @@ export const FILMS: Film[] = [
       'The Bridge That Changed Its Mind',
       1959,
       34,
-      'Eleven hundred tons of second thoughts.',
+      'Nine hundred tons of second thoughts.',
       'It was supposed to go to Canada. The engineers speak openly, some of them for the first time.',
     ],
     [
@@ -514,6 +514,15 @@ export const FILMS: Film[] = [
       'The accordion player is sick, so they dance without him. Everybody counts.',
       'The most romantic thing I own.',
     ],
+    [
+      'palaa',
+      'Sauna palaa',
+      1959,
+      82,
+      'Kumpi?',
+      'It means “the sauna is on fire.” It also means “the sauna comes back.” It takes them eighty minutes to agree on which.',
+      'Mr. Koski laughed. Once. I heard it.',
+    ],
     ['kahvi', 'Kahvi jäähtyy', 1958, 85, 'Tulkaa nyt jo.', 'She has set out nine cups. There is a car on the road, and then it goes by.'],
     ['talvi', 'Talvi jatkuu', 1966, 121, 'Helmikuu.', 'It is February, and has been for some time. A man goes out to look at the woodpile.'],
     ['talvi2', 'Talvi jatkuu yhä', 1968, 133, 'Maaliskuu.', 'He comes back in. It is about as he thought.', 'Better than the first one.'],
@@ -521,7 +530,7 @@ export const FILMS: Film[] = [
     [
       'lautturi',
       'Tanssiva lautturi',
-      1951,
+      1957,
       88,
       'Värielokuva!',
       'The only one on this shelf in color, and the only one in which somebody smiles. It is discussed.',
@@ -532,6 +541,7 @@ const EN: Record<string, string> = {
   ovi: 'The Other Door of the Sauna',
   bussi: 'Four Men Wait for a Bus',
   valssi: 'The Quiet Wedding Waltz',
+  palaa: 'The Sauna Is on Fire, or It Comes Back',
   kahvi: 'The Coffee Is Getting Cold',
   talvi: 'Winter Continues',
   talvi2: 'Winter Still Continues',
@@ -539,5 +549,7 @@ const EN: Record<string, string> = {
   lautturi: 'The Dancing Ferryman',
 };
 for (const f of FILMS) if (EN[f.id]) f.en = EN[f.id];
-export const film = (id: string) => FILMS.find((f) => f.id === id)!;
+/** The one nobody has put there: a white box in the corner of the shelf with the true ones. No title, no sticker, a date in pencil on the back */
+export const BLANK: Film = { id: 'blank', shelf: 'true', t: 'No label', l: '', y: 1984, m: 0, b: '26 Oct 84' };
+export const film = (id: string) => (id === 'blank' ? BLANK : FILMS.find((f) => f.id === id)!);
 export const onShelf = (s: ShelfId) => FILMS.filter((f) => f.shelf === s);

@@ -16,7 +16,7 @@ const spines =
     g.fillStyle = '#17120f';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
-      const f = FILMS[r.i(0, FILMS.length - 9)],
+      const f = FILMS[r.i(0, FILMS.length - 10)],
         [bg, fg] = SPINE[f.id] ?? ['#444', '#fff'],
         top = r() < 0.16 ? h * 0.05 : r.r(0, h * 0.02);
       if (r() < 0.05) continue;
@@ -149,7 +149,7 @@ export const paper = () =>
       'rules',
       170,
       120,
-      card(['3 nights  $1.99', 'Late  50¢ a day', 'Never rewound  25¢', 'Loved it  tell me'], {
+      card(['$2.00 a night', 'Three if you tell me how it ends', 'Never rewound  25¢', 'Loved it  tell me'], {
         align: 'left',
         bg: '#f6ecc8',
         fg: '#3a2a1c',
@@ -160,9 +160,16 @@ export const paper = () =>
     ['today', 230, 96, card(['Two for one', 'on Mondays'], { bg: '#ffe27a', fg: '#8c2f24', tape: true })],
     ['door', 230, 96, card(['Videos. Popcorn.', 'A few shoes.'], { bg: '#f4ead0', fg: '#1f3b38' })],
     ['shoes', 120, 60, card(['SHOES $2', 'mostly left'], { bg: '#c9a878', fg: '#2a1c12' })],
+    ['rewind', 200, 68, card(['Please rewind.', 'He has a bad arm.'], { bg: '#fffaf0', fg: '#b3261e', tape: true })],
+    [
+      'lyric',
+      150,
+      74,
+      card(['LYRIC THEATRE', 'Newsreel. One reel.', 'Due back Nov. 3, 1951'], { bg: '#e2d3a4', fg: '#24202a', font: F.cp, wt: 700, k: 0.7 }),
+    ],
     ['returns', 150, 44, card('Returns', { bg: '#c8a24a', fg: '#2a1c0e', font: F.cap })],
     ['pick', 160, 60, card(['Tina’s pick', 'every week'], { bg: '#f6ecc8', fg: '#b3261e' })],
-    ['flag', 90, 40, card('1.99', { bg: '#1a1f1c', fg: '#ffcf6a', font: F.ov, wt: 800 })],
+    ['flag', 90, 40, card('2.00', { bg: '#1a1f1c', fg: '#ffcf6a', font: F.ov, wt: 800 })],
     ['beads', 230, 50, card('Finnish. Please knock.', { bg: '#f4f1e6', fg: '#1f4a8a' })],
     ['out', 60, 28, card('OUT', { bg: '#e8742a', fg: '#fff6e0', font: F.ov, wt: 800 })],
     ['week', 260, 84, card(['Not this week.', 'T. P.'], { bg: '#f4f1e6', fg: '#2a2a3a' })],

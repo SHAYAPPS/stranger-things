@@ -351,7 +351,7 @@ export function fish(L: Lv, P: Sheet, x: number, y: number, z: number) {
   return Q;
 }
 /** the pole outside: a glass cylinder in which the stripes never arrive anywhere */
-export function pole(w: World, to: Lv, x: number, y: number, z: number, lit: boolean) {
+export function pole(w: World, to: Lv, x: number, y: number, z: number, lit: boolean, still = false) {
   const [c, g] = canvas(64, 128);
   g.fillStyle = '#f4efe2';
   g.fillRect(0, 0, 64, 128);
@@ -385,16 +385,24 @@ export function pole(w: World, to: Lv, x: number, y: number, z: number, lit: boo
     }
     b.sphere(0, 0.835, 0, 0.036, 0.036, 0.036, 14, 10);
   });
-  const m = lit ? glow('#ffffff', 1.05, { map: t }) : mat(null, { map: t, rough: 0.25, vc: false, key: 'barberpole' });
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.7, 22, 1, true), m);
+  const paint = mat(null, { map: t, rough: 0.25, vc: false, key: 'barberpole' }) as THREE.MeshStandardMaterial,
+    bright = glow('#ffffff', 1.05, { map: t });
+  paint.map = t;
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.7, 22, 1, true), lit && !still ? bright : paint);
   p.position.y = 0.36;
-  (m as THREE.MeshStandardMaterial).map = t;
   G.add(p);
-  w.ups.push((dt) => (t.offset.y = (t.offset.y - dt * 0.16) % 1));
-  return G;
+  let k = still ? 0 : 1;
+  w.ups.push((dt) => (t.offset.y = (t.offset.y - dt * 0.16 * k) % 1));
+  return {
+    /** it turns, and at night there is a lamp in it */
+    on(v: boolean) {
+      k = v ? 1 : 0;
+      p.material = lit && v ? bright : paint;
+    },
+  };
 }
 /** the wireless on its shelf: walnut, one warm dial, a cloth that has yellowed */
-export function wireless(b: Builder, P: Sheet, x: number, y: number, z: number, yaw: number, lit: boolean) {
+export function wireless(b: Builder, P: Sheet, x: number, y: number, z: number, yaw: number) {
   b.push().t(x, y, z).ry(yaw);
   b.use(M.wood(), '#6a3a1c');
   b.box(0, 0, 0, 0.44, 0.27, 0.2, { r: 0.035 });
@@ -402,7 +410,8 @@ export function wireless(b: Builder, P: Sheet, x: number, y: number, z: number, 
   b.pic(-0.075, 0.145, 0.1006, 0.24, 0.19);
   b.use(M.wood(), '#8a5228');
   for (let i = 0; i < 3; i++) b.box(-0.075, 0.075 + i * 0.05, 0.102, 0.24, 0.008, 0.006);
-  b.use(lit ? glow('#ffdf9a', 0.8, { vc: true, map: P.tex }) : P.m, '#ffffff');
+  const dial = glow('#ffdf9a', 0.8, { vc: true, map: P.tex });
+  b.use(dial, '#ffffff');
   const [u0, v0, u1, v1] = P.uv('dial');
   b.pic(0.125, 0.18, 0.1012, 0.13, 0.07, u0, v0, u1, v1);
   b.use(M.dark(), '#2a1408');
@@ -414,6 +423,7 @@ export function wireless(b: Builder, P: Sheet, x: number, y: number, z: number, 
     b.pop();
   }
   b.pop();
+  return dial;
 }
 /** bottles in a row from x0 on: bay rum, tonic, something blue. Returns how far it got */
 export function bottles(b: Builder, P: Sheet, x0: number, x1: number, y: number, z: number, seed: number) {

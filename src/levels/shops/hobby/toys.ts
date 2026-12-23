@@ -7,6 +7,7 @@ import { E } from '../../../core/engine';
 import { A } from '../../../core/audio';
 import { clamp, damp, noise2, PI, rng, smooth, TAU, V } from '../../../core/util';
 import { M, part, snd, tick, type Sheet } from '../common-b';
+import { flag } from '../../../play/state';
 import type { Shop } from '../shell';
 import type { Train } from './train';
 type Lv = THREE.Object3D;
@@ -277,7 +278,7 @@ export function frog(w: World, S: Shop, L: Lv, x: number, y: number, z: number, 
   };
 }
 // ---- the horse in the window
-/** eleven hands, the ears worn down to the wood. `push()` and it rocks */
+/** the ears are worn down to the wood. `push()` and it rocks */
 export function horse(w: World, to: Lv, P: Sheet, x: number, y: number, z: number, yaw: number) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -534,6 +535,9 @@ export function jars(w: World, S: Shop, b: Builder, P: Sheet, L: Lv, x: number, 
 }
 // ---- gliders
 export type Spot = 'street' | 'horse' | 'counter' | 'train' | 'hill' | 'lamp';
+/** where they have come down so far. It is remembered over the days: he leaves them lying */
+export const FLOWN = 'hobby.gliders';
+export const flown = () => ((flag(FLOWN) as string) || '').split(' ').filter(Boolean) as Spot[];
 /** where a glider can come down, in the shop, and how it lies there */
 export interface Landing {
   p: [number, number, number];
@@ -668,7 +672,7 @@ function kite(b: Builder, pts: [number, number][], skin: string[], tail: [number
     const p = pts[i],
       q = pts[(i + 1) % n];
     b.col(skin[i % skin.length]);
-    b.quad([0, 0, 0.034], [q[0], q[1], 0.004], [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2, 0.004], [p[0], p[1], 0.004]);
+    b.quad([0, 0, 0.034], [p[0], p[1], 0.004], [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2, 0.004], [q[0], q[1], 0.004]);
   }
   b.use(M.wood(), '#c89a5a');
   for (let i = 0; i < n / 2; i++) {

@@ -6,17 +6,19 @@ import type { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
 import * as I from '../../../kit/int';
 import { missing, paint } from '../../../kit/signs';
-import { PI, rng, TAU, V } from '../../../core/util';
-import type { Lot, Shop, When } from '../shell';
-import { glaze, M, part, path, shop, till, view, worn, type Till } from '../common-b';
+import { PI, rng, TAU } from '../../../core/util';
+import { lit as after, type Lot, type Shop, type When } from '../shell';
+import { card, checks, glaze, kind, M, part, path, shop, till, view, woken, type Till } from '../common-b';
 import { KITS } from './kits';
-import { paper, view as fromOutside } from './paper';
+import { DOOR, front as facade, LANTERN, paper, SOUTH, view as fromOutside, walkies } from './paper';
 import { street, type Street } from './street';
-import { flyer, frog, gliders, goose, horse, jars, kites, mask } from './toys';
+import { flown, flyer, frog, gliders, goose, horse, jars, kites, mask } from './toys';
 import { track, train, type Train } from './train';
 export { hobbyLife } from './life';
 /** everything a scene can get hold of, in `w.obj.hobby.obj` */
 export interface HobbyObj {
+  /** how it looks on a day of the week. The street has done this for its own day */
+  dress(day: string): void;
   train: Train;
   street: Street;
   goose: ReturnType<typeof goose>;
@@ -49,7 +51,7 @@ const HW = 4.05,
   BZ = -8.75,
   PINE = '#c8925a',
   GREEN = '#3f6a52';
-export function hobby(w: World, l: Lot, v: When) {
+export function hobby(w: World, l: Lot, v: When, day?: string) {
   const P = paper(),
     lit = v !== 'final',
     X = {} as HobbyObj;
@@ -65,7 +67,7 @@ export function hobby(w: World, l: Lot, v: When) {
       aw: ['#e8b84a', '#8c2f24'],
       seed: 15.6,
       lit,
-      dark: v !== 'day' && v !== 'dusk',
+      dark: after(v),
       open: lit,
       floor: mat('lino'),
       floorCol: '#7a8a68',
@@ -82,28 +84,50 @@ export function hobby(w: World, l: Lot, v: When) {
   glaze(S, '#8c2f24');
   view(w, S, 'hobby', fromOutside);
   outside(w, S, X);
+  X.dress = (d) => {
+    const k = kind(d),
+      shoes = SOUTH.find((q) => q.id === 'reel')!,
+      down = flown();
+    P.again('lantern', card(LANTERN[k], { bg: '#ffe9b0', fg: '#8c2f24', tape: true }));
+    P.again('door', card(DOOR[k], { bg: '#f4f1e6', fg: '#24406a', tape: true }));
+    P.again('walkie', walkies(k));
+    /* it was a shoe store until June. By Saturday he has caught up */
+    P.again('lot reel', facade(k === 'sat' ? { ...shoes, name: 'Second Reel', bg: '#2a2440' } : shoes));
+    X.street.day(d);
+    X.kits(k === 'mon' ? 9 : k === 'wed' ? 2 : 5);
+    X.keep.visible = k === 'wed';
+    X.train.k = k === 'mon' ? 1 : k === 'wed' ? 0.3 : 1.15;
+    X.gliders.lie(k === 'sat' && !down.includes('train') ? [...down, 'train'] : down);
+  };
+  X.dress(day ?? w.obj.day);
+  if (!lit) X.train.set(0, true);
+  X.street.on(lit);
+  /* the last night: the big street has light again, and so has the little one */
+  woken(w, (on) => {
+    X.train.set(on ? 1 : 0, true);
+    X.street.on(on);
+  });
   Object.assign(S.obj, X);
   P.wake(w, S.at(0, 1.5, 0));
   return S;
 }
 function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
-  const P = paper(),
-    lit = S.lit;
+  const P = paper();
   b.cast = false;
-  /* linoleum in squares, worn to the brown along the ways people take */
-  worn(
-    b,
-    S,
-    mat('lino'),
-    '#8a9a74',
-    (x, z) =>
-      1 +
-      0.22 * path(x, z, [2.6, -0.2], [2.4, -5.3], 0.7) +
-      0.2 * path(x, z, [2.4, -5.3], [-2.6, -5.8], 0.6) +
-      0.16 * path(x, z, [-1.9, -1.2], [-2.1, -5.6], 0.6),
-    0.43,
-    (x, z) => ((Math.round((x + 9) / 0.43) + Math.round((z + 19) / 0.43)) % 2 ? '#6f8462' : '#d8d0b0'),
-  );
+  /* linoleum in squares, green and what used to be cream, worn to the brown along the ways people take */
+  const tile = new THREE.Color(),
+    brown = new THREE.Color('#8a6a48'),
+    q = rng(38);
+  checks(b, S, 0.42, (i, j, x, z, edge) => {
+    const foot = Math.max(
+      path(x, z, [2.6, -0.2], [2.4, -5.3], 0.8),
+      path(x, z, [2.4, -5.3], [-2.6, -5.8], 0.7),
+      path(x, z, [-1.9, -1.2], [-2.1, -5.6], 0.7),
+      0.8 * path(x, z, [0.2, -5.3], [0.2, -5.2], 0.7),
+    );
+    tile.set(edge ? '#4a5c46' : (i + j) % 2 ? '#6f8462' : '#d8d0b0');
+    return tile.lerp(brown, foot * 0.3).multiplyScalar(0.9 + 0.12 * q() + foot * 0.08);
+  });
   b.use(mat('panel'), '#b07c4c');
   for (const s of [1, -1]) b.box(s * (HW - 0.008), 0, -4.4, 0.016, 0.96, 8.6);
   b.box(0, 0, BZ + 0.008, HW * 2, 0.96, 0.016);
@@ -113,13 +137,13 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   track(b, P, S.H);
   X.train = train(w, S, P, L, [0.86, 1.0, -6.0, 0.35]);
   kitWall(b, S, X);
-  gameWall(b, S);
+  gameWall(b);
   leftWall(w, b, S, L, X);
   counter(w, b, S, L, X);
-  workbench(w, b, S, L, X);
-  X.street = street(w, S, b, P, L, 0.05, -3.35, [2.02, 0.905, -8.32]);
-  front(w, b, S, L, X);
-  lamps(b, S, lit);
+  workbench(w, b, S, X);
+  X.street = street(S, b, P, L, 0.05, -3.35, [2.02, 0.905, -8.32]);
+  front(b, S, L, X);
+  lamps(b, S);
   flyer(w, S, L, 0.4, 2.36, -5.0);
   X.gliders = gliders(w, S, L, X.train, {
     street: { p: [-0.02, 0.665, -3.3], yaw: 0.12 },
@@ -156,7 +180,7 @@ function kitWall(b: Builder, S: Shop, X: HobbyObj) {
   for (const y of [0.94, 1.3, 1.66]) b.box(0, y - 0.03, D + 0.003, W, 0.034, 0.008);
   /* the lids on the two rows one can see, the stacks below */
   KITS.forEach((k, i) => {
-    const x = -W / 2 + 0.36 + i * 0.638 + (i > 1 ? 0.0 : 0) + r.r(-0.01, 0.01);
+    const x = -W / 2 + 0.36 + i * 0.638 + r.r(-0.01, 0.01);
     b.push().t(x, 1.66, 0.13).rx(-0.12);
     P.carton(b, 'kit ' + k.id, 0, 0, 0, 0.44, 0.07, '#a8322a');
     b.pop();
@@ -224,7 +248,6 @@ function kitWall(b: Builder, S: Shop, X: HobbyObj) {
     b.bar(-0.27, 0.1, 0, -0.27, 0.22, 0, 0.0025, 5);
     b.pop();
   };
-  void deck;
   b.pop();
   b.solid(HW - 0.19, 0, -3.3, 0.36, 2.0, W, { nocam: true });
   X.boxes = S.at(HW - 0.4, 1.45, -3.3);
@@ -252,7 +275,7 @@ function kitWall(b: Builder, S: Shop, X: HobbyObj) {
   b.solid(HW - 0.24, 0, -5.62, 0.42, 1.28, 0.62, { nocam: true });
 }
 // ---- the back wall, left half: what families do in winter
-function gameWall(b: Builder, S: Shop) {
+function gameWall(b: Builder) {
   const P = paper(),
     r = rng(60);
   b.push().t(-1.75, 0, BZ + 0.02);
@@ -303,7 +326,6 @@ function gameWall(b: Builder, S: Shop) {
   P.pic(b, 'tested puzzle', 0.62, 1.2, 0.395, 0.13);
   b.pop();
   b.solid(-1.75, 0, BZ + 0.2, W, 2.0, 0.4, { nocam: true });
-  void S;
 }
 // ---- the left wall: kites above, small things that move below
 function leftWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
@@ -472,7 +494,7 @@ function counter(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   }
   b.use(M.paint(), '#24406a');
   for (let i = 0; i < 9; i++)
-    for (const s of [1, -1]) b.box(s * 0.087 - 0.01 * (i % 3), 0.0275 + (s * 0 + 0.0), -0.1 + i * 0.024, 0.12 - 0.02 * (i % 3), 0.0007, 0.003);
+    for (const s of [1, -1]) b.box(s * 0.087 - 0.01 * (i % 3), 0.0275, -0.1 + i * 0.024, 0.12 - 0.02 * (i % 3), 0.0007, 0.003);
   b.pop();
   X.book = S.at(3.6, Y + 0.12, z + 0.1);
   /* the step by the lever. The paint has come off in the shape of two small feet */
@@ -512,7 +534,7 @@ function counter(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   X.keep.visible = false;
 }
 // ---- behind it: where he is when nobody is in the shop
-function workbench(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
+function workbench(w: World, b: Builder, S: Shop, X: HobbyObj) {
   const P = paper(),
     z = BZ + 0.32,
     Y = 0.88,
@@ -686,18 +708,16 @@ function workbench(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   b.cyl(0, 0, 0, 0.09, 0.05, 0.07, 18, { cap: false });
   b.cyl(0, 0.07, 0, 0.05, 0.03, 0.015, 14);
   b.pop();
-  if (S.lit) {
-    b.use(glow('#ffe2b0', 2.2));
-    b.sphere(2.05, Y + 0.395, z + 0.07, 0.03, 0.03, 0.03, 10, 8);
-    S.light(2.05, Y + 0.34, z + 0.09, '#ffd8a0', 3.4, 2.6, { pri: 0.8 });
-  }
+  const bulb = glow('#ffe2b0', 2.2);
+  b.use(bulb);
+  b.sphere(2.05, Y + 0.395, z + 0.07, 0.03, 0.03, 0.03, 10, 8);
+  S.light(2.05, Y + 0.34, z + 0.09, '#ffd8a0', 3.4, 2.6, { pri: 0.8, mesh: { material: bulb } as any });
   /* the fourth walkie-talkie, on his side */
   walkie(b, 3.1, Y, z + 0.1, -0.5);
   X.other = S.at(3.1, Y + 0.15, z + 0.1);
   I.clock(w, [0.35, 2.42 - 0.62, BZ + 0.03, 0], 3, 41, 0.15, GREEN);
   /* he sits on a stool with a cushion his sister made */
   I.stool(w, [2.95, 0, -7.55, 0], 0.66);
-  void L;
 }
 /** a walkie-talkie standing up */
 function walkie(b: Builder, x: number, y: number, z: number, yaw: number) {
@@ -713,7 +733,7 @@ function walkie(b: Builder, x: number, y: number, z: number, yaw: number) {
   b.pop();
 }
 // ---- by the window
-function front(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
+function front(b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   const P = paper();
   /* faces for Friday, on a rack by the window */
   b.push().t(-2.75, 0, -0.8).ry(-0.05);
@@ -769,8 +789,10 @@ function front(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
   for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * 0.055, 0, q * 0.055, 0.01, 0.2, 0.01);
   b.box(0, 0, 0, 0.125, 0.012, 0.125);
   b.box(0, 0.19, 0, 0.125, 0.012, 0.125);
-  b.use(S.lit ? glow('#ffcf8a', 0.9) : M.matte(), '#ffe0b0');
+  const flame = glow('#ffcf8a', 0.9);
+  b.use(flame);
   b.box(0, 0.014, 0, 0.1, 0.174, 0.1);
+  S.light(1.42, 0.72, -0.62, '#ffcf8a', 1, 1, { noPool: true, mesh: { material: flame } as any });
   b.use(M.chrome(), '#8a8478');
   b.tube(
     [
@@ -830,10 +852,10 @@ function front(w: World, b: Builder, S: Shop, L: THREE.Group, X: HobbyObj) {
     b.pop();
   }
   b.pop();
-  void w;
 }
-function lamps(b: Builder, S: Shop, lit: boolean) {
+function lamps(b: Builder, S: Shop) {
   /* two long tubes that he has to tap in the morning */
+  const bulb = (S.obj.bulb = glow('#fff0d4', 1.5));
   for (const [x, z] of [
     [0.35, -2.6],
     [0.35, -6.9],
@@ -842,7 +864,7 @@ function lamps(b: Builder, S: Shop, lit: boolean) {
     b.box(x, 2.9, z, 1.5, 0.05, 0.2, { r: 0.01 });
     b.use(M.dark(), '#3a3834');
     for (const s of [1, -1]) b.bar(x + s * 0.6, 2.95, z, x + s * 0.6, S.H, z, 0.006, 4);
-    b.use(lit ? (S.obj.bulb ??= glow('#fff0d4', 1.5)) : M.matte(), '#e8e8e0');
+    b.use(bulb);
     for (const s of [1, -1]) {
       b.push()
         .t(x - 0.7, 2.875, z + s * 0.045)
@@ -851,8 +873,7 @@ function lamps(b: Builder, S: Shop, lit: boolean) {
       b.pop();
     }
   }
-  if (!lit) return;
-  S.light(0.35, 2.75, -2.6, '#ffe6bc', 17, 7.4, { fl: 'tube', pri: 1.4 });
+  S.light(0.35, 2.75, -2.6, '#ffe6bc', 17, 7.4, { fl: 'tube', pri: 1.4, mesh: { material: bulb } as any });
   S.light(0.6, 2.75, -6.7, '#ffe2b4', 15, 7, { pri: 1.5 });
   S.light(-3.0, 2.0, -4.2, '#ffd8a4', 6, 4.6, { pri: 0.9 });
 }
@@ -867,12 +888,23 @@ function outside(w: World, S: Shop, X: HobbyObj) {
   b.use(M.wood(), '#b07c4c');
   b.box(-0.93, 0.51, -0.21, 5.86, 0.04, 0.36);
   const r = rng(26);
-  /* a harbor of boxes with a ship on it */
-  [0, 1, 2].forEach((i) => P.carton(b, 'kit ' + KITS[i].id, 0.42 + (i - 1) * 0.46, 0.55, -0.25, 0.43, 0.06, '#a8322a', r.r(-0.06, 0.06)));
-  P.carton(b, 'kit sisters', 0.2, 0.84, -0.25, 0.43, 0.06, '#a8322a', 0.05);
-  P.carton(b, 'kit marjorie', 0.66, 0.84, -0.25, 0.43, 0.06, '#a8322a', -0.04);
-  P.carton(b, 'game plow', 1.5, 0.55, -0.24, 0.4, 0.05, '#24406a', -0.12);
-  P.carton(b, 'puzzle fog', 1.72, 0.55, -0.12, 0.26, 0.05, '#24406a', -0.2);
+  /* a harbor of boxes. Whoever stands inside sees a lid as well */
+  const both = (n: string, back: string, x: number, y: number, z: number, W: number, d: number, side: string, yaw: number) => {
+    P.carton(b, n, x, y, z, W, d, side, yaw);
+    const h = W * P.shape(n);
+    b.push()
+      .t(x, y, z)
+      .ry(yaw + PI);
+    P.pic(b, back, 0, h / 2, d / 2 + 0.0015, W * 0.985, h * 0.99);
+    b.pop();
+  };
+  [0, 1, 2].forEach((i) =>
+    both('kit ' + KITS[i].id, 'kit ' + KITS[5 - i].id, 0.42 + (i - 1) * 0.46, 0.55, -0.25, 0.43, 0.06, '#a8322a', r.r(-0.06, 0.06)),
+  );
+  both('kit sisters', 'kit marjorie', 0.2, 0.84, -0.25, 0.43, 0.06, '#a8322a', 0.05);
+  both('kit marjorie', 'kit sisters', 0.66, 0.84, -0.25, 0.43, 0.06, '#a8322a', -0.04);
+  both('game plow', 'game gas', 1.5, 0.55, -0.24, 0.4, 0.05, '#24406a', -0.12);
+  both('puzzle fog', 'puzzle cow', 1.72, 0.55, -0.12, 0.26, 0.05, '#24406a', -0.2);
   /* three heads on sticks, waiting for somebody to gallop */
   b.push().t(-2.62, 0.55, -0.2);
   b.use(M.chrome(), '#9aa29a');
@@ -898,7 +930,7 @@ function outside(w: World, S: Shop, X: HobbyObj) {
     );
     for (const s of [1, -1]) b.cyl(s * 0.024, 0.795, 0.03, 0.014, 0.002, 0.05, 6);
     b.col(i === 1 ? '#8a5a34' : '#e8d8b0');
-    for (let k = 0; k < 7; k++) b.sphere(0, 0.62 + k * 0.03, -0.03 + k * 0.008 - (k > 4 ? 0.0 : 0.012), 0.02, 0.024, 0.024, 6, 5);
+    for (let k = 0; k < 7; k++) b.sphere(0, 0.62 + k * 0.03, -0.03 + k * 0.008 - (k > 4 ? 0 : 0.012), 0.02, 0.024, 0.024, 6, 5);
     b.use(M.dark(), '#101010');
     for (const s of [1, -1]) b.sphere(s * 0.043, 0.76, 0.075, 0.007, 0.007, 0.007, 6, 5);
     b.pop();
@@ -933,5 +965,4 @@ function outside(w: World, S: Shop, X: HobbyObj) {
   });
   po.visible = false;
   X.poster = po;
-  void V;
 }

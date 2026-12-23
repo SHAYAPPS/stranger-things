@@ -10,7 +10,7 @@ import { programme, tube, type Set_ } from '../../../play/tv';
 import { hoop, M, part, snd, tick, type G, type Sheet } from '../common-b';
 import type { Shop } from '../shell';
 import { cover } from './covers';
-import { film, FILMS } from './films';
+import { film } from './films';
 import { F, fit } from '../../../kit/signs';
 type Lv = THREE.Object3D;
 const spot = (g: THREE.Object3D, x = 0, y = 0, z = 0) => g.localToWorld(V(x, y, z));
@@ -461,7 +461,7 @@ const COMING: [string, string, string][] = [
   ['truck', 'One road.', 'Two trucks.'],
   ['umbrella', 'It was only', 'an umbrella.'],
   ['casserole', 'They crossed the stars', 'for one dish.'],
-  ['back', 'You have a back.', 'So has Connie Dufresne.'],
+  ['back', 'You have a back.', 'So has Connie Duquette.'],
   ['undertaker', 'Somebody in this town', 'will need him.'],
   ['moose', 'This winter', 'he is going south.'],
   ['mink', 'It is a mink.', 'That is all it is.'],
@@ -571,11 +571,81 @@ programme('fish', {
   },
   says: ['...'],
 });
+/** the set is off: the last night, before the lights come back */
+programme('reel.off', {
+  ch: 3,
+  name: 'Nothing',
+  draw(g) {
+    g.fillStyle = '#0b0c0e';
+    g.fillRect(0, 0, 320, 240);
+    g.fillStyle = 'rgba(160,180,200,.05)';
+    g.fillRect(24, 18, 90, 60);
+  },
+});
+/** The tape without a label. Somebody has stood in front of a porch for twenty seconds, holding their breath */
+export const HOME = 20;
+let began = -1;
+programme('reel.blank', {
+  ch: 3,
+  name: 'No label',
+  draw(g, t) {
+    if (began < 0) began = t;
+    const k = t - began;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 320, 240);
+    if (k < 0.5 || k > HOME + 0.5) {
+      if (k > HOME + 0.5) noise(g, t);
+      return;
+    }
+    g.save();
+    /* it is held by hand, and the hand gets tired */
+    const e = 1 + k * 0.05;
+    g.translate(Math.sin(k * 1.3) * 1.8 * e + Math.sin(k * 0.47) * 3, Math.sin(k * 1.9 + 1) * 1.4 * e + k * 0.35);
+    g.fillStyle = '#05070b';
+    g.fillRect(-20, -20, 360, 290);
+    /* boards, a door, a step, as far as the light goes */
+    const q = g.createRadialGradient(196, 74, 4, 190, 96, 150);
+    q.addColorStop(0, '#f2d694');
+    q.addColorStop(0.16, '#a8844a');
+    q.addColorStop(0.5, '#3a2c1c');
+    q.addColorStop(1, 'rgba(6,8,12,0)');
+    g.fillStyle = q;
+    g.fillRect(-20, -20, 360, 290);
+    g.fillStyle = 'rgba(8,6,6,.34)';
+    for (let y = 6; y < 236; y += 13) g.fillRect(-20, y, 360, 1.6);
+    g.fillStyle = 'rgba(20,14,12,.86)';
+    g.fillRect(92, 66, 62, 172);
+    g.fillStyle = 'rgba(210,170,96,.34)';
+    g.fillRect(90, 64, 66, 3);
+    g.fillRect(152, 64, 3, 172);
+    g.fillRect(143, 150, 4, 4);
+    g.fillStyle = 'rgba(120,92,56,.5)';
+    g.fillRect(40, 222, 190, 5);
+    /* the lamp. Look as long as you like: there is nothing round it */
+    const s = g.createRadialGradient(198, 80, 2, 198, 80, 40);
+    s.addColorStop(0, '#fffdf0');
+    s.addColorStop(0.3, 'rgba(255,240,190,.9)');
+    s.addColorStop(1, 'rgba(255,214,130,0)');
+    g.fillStyle = s;
+    g.fillRect(150, 30, 100, 100);
+    g.fillStyle = '#2a2018';
+    g.fillRect(190, 58, 16, 5);
+    g.fillRect(196, 50, 4, 9);
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.86)';
+    g.font = `700 15px ${F.ov}`;
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillText('OCT 26 84', 20, 222);
+    g.textAlign = 'right';
+    g.fillText('3:12 AM', 300, 222);
+    noise(g, t);
+  },
+});
 /** the set at the end of the counter. Facing +z; about 0.6 wide */
 export function telly(
   w: World,
   S: Shop,
-  P: Sheet,
   b: Builder,
   x: number,
   y: number,
@@ -587,6 +657,7 @@ export function telly(
   set.now = 'reel';
   set.show = (id) => {
     set.now = id ?? '';
+    began = -1;
     show(id);
   };
   w.disposables?.push(set.tex);
@@ -630,7 +701,6 @@ export function telly(
   set.p = b.world(-0.04, 0.32, 0.2);
   set.top = b.world(0, 0.545, 0);
   b.pop();
-  void P;
   let far = 0;
   tick(w, S, (dt) => {
     /* ten pictures a second for somebody in the shop, one for the street */
@@ -642,4 +712,3 @@ export function telly(
   });
   return set;
 }
-export const how = FILMS.length;

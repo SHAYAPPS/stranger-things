@@ -5,14 +5,16 @@ import { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
 import { missing } from '../../../kit/signs';
 import { PI, rng, TAU, V } from '../../../core/util';
-import type { Lot, Shop, When } from '../shell';
-import { checks, glaze, hoop, M, part, path, shop, till, view, type Till } from '../common-b';
+import { lit as after, type Lot, type Shop, type When } from '../shell';
+import { card, checks, glaze, hoop, kind, M, part, path, shop, till, view, woken, type Till } from '../common-b';
 import { mirrors, type Mirrors } from './glass';
-import { paper, view as fromOutside } from './paper';
+import { calendar, clock, DOOR, label, note, paper, plank, story, told, view as fromOutside, wireless as wish } from './paper';
 import { bottles, chair, combs, fish, hair, pole, wireless, type Chair } from './parts';
 export { barberLife } from './life';
 /** everything a scene can get hold of, in `w.obj.barber.obj` */
 export interface BarberObj {
+  /** how it looks on a day of the week. The street has done this for its own day */
+  dress(day: string): void;
   chairs: [Chair, Chair];
   fish: ReturnType<typeof fish>;
   mirrors: Mirrors;
@@ -27,7 +29,11 @@ export interface BarberObj {
   move(done: boolean): void;
   team: THREE.Vector3;
   page: THREE.Vector3;
+  /** the calendar, with a ring round the day that Toby is coming */
+  cal: THREE.Vector3;
   comb: THREE.Vector3;
+  /** the pole outside */
+  pole: ReturnType<typeof pole>;
   /** what lies on the floor: 'about', 'heap' or nothing */
   hair(k: 'about' | 'heap' | null): void;
   /** a wire hanger on the third hook, for whoever needs to build an antenna */
@@ -47,7 +53,7 @@ const HW = 3.25,
   C1 = -2.75,
   C2 = -4.95,
   CX = -1.62;
-export function barber(w: World, l: Lot, v: When) {
+export function barber(w: World, l: Lot, v: When, day?: string) {
   const P = paper(),
     lit = v !== 'final',
     X = {} as BarberObj;
@@ -63,7 +69,7 @@ export function barber(w: World, l: Lot, v: When) {
       fg: '#8c2f24',
       seed: 8.4,
       lit,
-      dark: v !== 'day' && v !== 'dusk',
+      dark: after(v),
       open: lit,
       floor: mat('tile'),
       floorCol: '#d8d0b8',
@@ -86,13 +92,30 @@ export function barber(w: World, l: Lot, v: When) {
     { x: HW - 0.05, z0: -2.5, z1: -6.2, y0: 1.08, y1: 2.12, n: -1 },
   );
   outside(w, S, X, v);
+  X.dress = (d) => {
+    const k = kind(d),
+      n = told();
+    P.again('door', card(DOOR[k], { bg: '#f4f1e6', fg: '#24406a', tape: true }));
+    P.again('cal', calendar(d));
+    P.again('clock', clock(k));
+    P.again('note', note(k));
+    P.again('plank', plank(k));
+    P.again('wireless', wish(k));
+    P.again('fish', label(n));
+    P.again('sheet', story(n));
+    X.fish.len(n);
+    X.hair(k === 'wed' ? 'heap' : 'about');
+    X.towels(k === 'wed');
+    X.move(k === 'sat');
+    X.plank(k !== 'sat');
+  };
+  X.dress(day ?? w.obj.day);
+  woken(w, (on) => X.pole.on(on));
   Object.assign(S.obj, X);
   P.wake(w, S.at(0, 1.5, 0));
   return S;
 }
 function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
-  const P = paper(),
-    lit = S.lit;
   b.cast = false;
   /* small tiles, cream and green, walked on in rings round two chairs */
   const ring = (x: number, z: number, cz: number) => {
@@ -116,7 +139,8 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   b.use(M.shiny(), '#2f5a4a');
   for (const s of [1, -1]) b.box(s * (HW - 0.012), 1.02, -4.4, 0.026, 0.035, 8.6);
   b.box(0, 1.02, BZ + 0.012, HW * 2, 0.035, 0.026);
-  backbar(w, b, S, L, X);
+  const bulb = (S.obj.bulb = glow('#fff0d2', 1.25));
+  backbar(b, S, L, X, bulb);
   X.chairs = [chair(w, S, b, L, CX, C1, PI / 2 - 0.2, OX), chair(w, S, b, L, CX, C2, PI / 2 - 0.06, OX)];
   waiting(w, b, S, L, X);
   backWall(w, b, S, L, X);
@@ -126,14 +150,12 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     b.cyl(0.35, 2.78, z, 0.012, 0.012, S.H - 2.78, 8);
     b.cyl(0.35, S.H - 0.03, z, 0.06, 0.09, 0.03, 16);
     b.cyl(0.35, 2.7, z, 0.075, 0.05, 0.08, 16);
-    b.use(lit ? (S.obj.bulb ??= glow('#fff0d2', 1.25)) : M.shiny(), '#f4eede');
+    b.use(bulb);
     b.sphere(0.35, 2.57, z, 0.165, 0.15, 0.165, 20, 14);
   }
-  if (lit) {
-    S.light(0.35, 2.5, -2.9, '#ffe4b8', 15, 7, { pri: 1.5 });
-    S.light(0.35, 2.5, -6.2, '#ffe0b0', 14, 7, { pri: 1.4 });
-    S.light(-2.7, 2.25, -3.9, '#fff0d8', 5, 4.4, { fl: 'tube', pri: 1.1 });
-  }
+  S.light(0.35, 2.5, -2.9, '#ffe4b8', 15, 7, { pri: 1.5, mesh: { material: bulb } as any });
+  S.light(0.35, 2.5, -6.2, '#ffe0b0', 14, 7, { pri: 1.4 });
+  S.light(-2.7, 2.25, -3.9, '#fff0d8', 5, 4.4, { fl: 'tube', pri: 1.1 });
   X.hair = ((): BarberObj['hair'] => {
     const cols = ['#5a3620', '#c8a05a', '#9a9a98'],
       a = hair(
@@ -180,7 +202,7 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   X.cat = { window: S.at(-2.45, 0.6, -0.27), chair: () => X.chairs[1].p.clone() };
 }
 // ---- the left side: glass, basins, everything blue, green and brown that smells
-function backbar(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
+function backbar(b: Builder, S: Shop, L: THREE.Group, X: BarberObj, bulb: THREE.Material) {
   const P = paper(),
     z0 = -1.5,
     z1 = -6.32,
@@ -345,7 +367,7 @@ function backbar(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   /* tubes over it */
   b.use(M.paint(), '#e8e2d0');
   b.box(0, 2.24, 0.05, 2.6, 0.05, 0.08);
-  b.use(S.lit ? (S.obj.bulb ??= glow('#fff0d2', 1.25)) : M.shiny(), '#f4eede');
+  b.use(bulb);
   for (const s of [-1, 1]) {
     b.push()
       .t(s * 0.65 - 0.6, 2.235, 0.07)
@@ -372,7 +394,6 @@ function backbar(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   );
   po.visible = false;
   X.poster = po;
-  void w;
 }
 // ---- the right side: four chairs and the other glass
 function waiting(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
@@ -718,9 +739,13 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   b.pop();
   X.page = S.at(-0.3, 1.5, BZ + 0.2);
   /* the calendar, the right way of looking at things */
-  P.pic(b, 'cal', 1.32, 1.52, z + 0.008, 0.34);
+  P.pic(b, 'cal', 1.32, 1.52, z + 0.008, 0.35);
   b.use(M.chrome(), '#8a8e8c');
-  b.sphere(1.32, 1.78, z + 0.01, 0.008, 0.008, 0.008, 8, 6);
+  b.sphere(1.32, 1.755, z + 0.01, 0.008, 0.008, 0.008, 8, 6);
+  X.cal = S.at(1.32, 1.5, BZ + 0.25);
+  b.use(M.paint(), '#8c2f24');
+  b.box(1.7, 1.29, z + 0.008, 0.146, 0.496, 0.012, { r: 0.006 });
+  P.pic(b, 'thermo', 1.7, 1.538, z + 0.0152, 0.134);
   /* a clock that is only right in the mirror hangs across from the chairs, above the glass */
   b.push()
     .t(HW - 0.03, 2.52, -3.85)
@@ -782,7 +807,7 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     b.prism(
       [
         [0, -0.16],
-        [0.2, -0.0],
+        [0.2, 0],
         [0, 0],
       ],
       -0.01,
@@ -790,7 +815,8 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     );
     b.pop();
   }
-  wireless(b, P, dx + 1.08, 1.21, z + 0.13, 0.08, S.lit);
+  const dial = wireless(b, P, dx + 1.08, 1.21, z + 0.13, 0.08);
+  S.light(dx + 1.12, 1.39, z + 0.26, '#ffdf9a', 1, 1, { noPool: true, mesh: { material: dial } as any });
   X.radio = S.at(dx + 1.08, 1.4, z + 0.3);
   P.pic(b, 'wireless', dx + 1.08, 1.14, z + 0.263, 0.19);
   /* the nine of 1958 */
@@ -875,7 +901,7 @@ function outside(w: World, S: Shop, X: BarberObj, v: When) {
       Array.from({ length: 34 }, (_, i) => {
         const q = i / 33,
           a = q * TAU * 5.5 + (k / 3) * TAU;
-        return [Math.sin(a) * 0.017 * (1 - q * 0.3) + 0.02 * Math.sin(q * 3), 0.34 - q * 0.28 + 0.0, Math.sin(a * 2) * 0.009 * (1 - q * 0.3)];
+        return [Math.sin(a) * 0.017 * (1 - q * 0.3) + 0.02 * Math.sin(q * 3), 0.34 - q * 0.28, Math.sin(a * 2) * 0.009 * (1 - q * 0.3)];
       }),
       (t) => 0.0125 * (1 - t * 0.35),
       7,
@@ -979,7 +1005,7 @@ function outside(w: World, S: Shop, X: BarberObj, v: When) {
   G.position.copy(o);
   G.rotation.y = S.yaw(0);
   G.updateMatrixWorld();
-  pole(w, G, 2.92, 1.42, 0.24, S.lit && v !== 'day' && v !== 'dusk');
+  X.pole = pole(w, G, 2.92, 1.42, 0.24, v !== 'day', !S.lit);
   S.mark('window', -0.6, 1.3, PI);
   /* what the mirrors see of the front, which is not theirs to see: a bright window, a door, and the other side of the street */
   const q = new Builder(null);
@@ -997,8 +1023,9 @@ function outside(w: World, S: Shop, X: BarberObj, v: When) {
   q.box(1.9, 2.1, 0, 1.2, 0.08, 0.05);
   q.col('#efe2c4');
   for (const x of [-3.0, -1.2, 0.6, 1.3, 2.5]) q.box(x, 0.55, 0.0, 0.07, 2.15, 0.06);
-  const lum = v === 'day' ? 1.5 : v === 'dusk' ? 0.75 : v === 'final' ? 0.04 : 0.16;
-  q.use(glow('#ffffff', lum, { vc: true }));
+  const pale = glow('#ffffff', v === 'day' ? 1.5 : v === 'dusk' ? 0.75 : 0.16, { vc: true });
+  S.light(0, 1.6, 1.4, '#ffffff', 1, 1, { noPool: true, mesh: { material: pale } as any });
+  q.use(pale);
   q.surf(8, 10, (u, vv) => [-4.4 + u * 8.8, 0.1 + vv * 3.4, 1.4], {
     shade: (u, vv) => (vv > 0.62 ? 1.1 : vv > 0.2 ? 0.55 + 0.2 * Math.sin(u * 23) : 0.4),
   });

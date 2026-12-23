@@ -1,57 +1,50 @@
 // Main Street on a table, one to fifty-two. He has been at it since 1952. Every lamp has its moth on a wire, and none of them has a bulb.
 // One lamp is on. It isn't one of his.
 import * as THREE from 'three';
-import type { World } from '../../../core/world';
 import type { Builder } from '../../../gfx/builder';
-import { glow, mat } from '../../../gfx/materials';
+import { glow } from '../../../gfx/materials';
 import { noise2, PI, rng, V } from '../../../core/util';
-import { M, part, tick, type Day, type Sheet } from '../common-b';
+import { LAMP_STEPS } from '../../../play/finds/lamp';
+import { kind, M, part, type Sheet } from '../common-b';
 import type { Shop } from '../shell';
 import { NORTH, SOUTH, type Front } from './paper';
 const K = 1 / 52;
-/** where his ten lamps stand in the real street */
-const LAMPS: [number, number][] = [
-  [-49, -18.4],
-  [-29.6, -5.6],
-  [-15.6, -18.4],
-  [-10.7, -5.6],
-  [8, -5.6],
-  [11.6, -18.4],
-  [26.7, -18.4],
-  [36.2, -5.6],
-  [40, -18.4],
-  [51, -5.6],
-];
-/** and where the other one stands, on each day */
-const ODD: Record<Day, [number, number] | null> = { mon: [-22, 11.6], wed: [17.4, -5.6], sat: null };
+/** his ten lamps stand where the real ones do: in one row, on the sidewalk with the lake behind it */
+const LAMPS = Array.from({ length: 10 }, (_, i): [number, number] => [-62 + i * 14.2, -6.98]);
+/** and the other one stands where the other one stands, as long as that is on his table */
+const odd1 = (day: string) => LAMP_STEPS.find((l) => l.day === day && l.at[1] < 12)?.at;
 export interface Street {
-  /** the lamp, the boy in the hockey sweater, and whether the ten have light */
-  day(d: Day): void;
+  /** the lamp, the boy in the hockey sweater, and whether the ten have light. Any day of the week */
+  day(d: string): void;
+  /** is there power on the table at all? */
+  on(v: boolean): void;
   /** put your eye at one end of the street: camera, what it looks at */
   eye: THREE.Vector3;
   far: THREE.Vector3;
-  /** the lamp that is on, or the first of the ten */
+  /** the lamp that is on, or the first of the ten, and two places to look at it from */
   lamp: THREE.Vector3;
+  near: [THREE.Vector3, THREE.Vector3];
   /** over the middle of the table */
   p: THREE.Vector3;
   /** the boy, when he is on the bench */
   boy: THREE.Vector3;
 }
-const poleOf = (b: Builder, x: number, z: number, side: number, bulb: boolean) => {
+/** a pole with its arm over the road, which is on -z. `n`: which of the ten; the other one has neither bulb nor moth */
+const poleOf = (b: Builder, n = -1) => {
   b.use(M.dark(), '#26241f');
-  b.cyl(x, 0, z, 0.0032, 0.0018, 0.112, 6);
-  b.bar(x, 0.11, z, x, 0.116, z + side * 0.022, 0.0014, 4);
-  b.cyl(x, 0.111, z + side * 0.022, 0.0085, 0.003, 0.007, 8);
-  if (bulb) {
+  b.cyl(0, 0, 0, 0.0032, 0.0018, 0.112, 6);
+  b.bar(0, 0.11, 0, 0, 0.116, -0.022, 0.0014, 4);
+  b.cyl(0, 0.111, -0.022, 0.0085, 0.003, 0.007, 8);
+  if (n >= 0) {
     b.use(M.matte(), '#b8b4a4');
-    b.sphere(x, 0.109, z + side * 0.022, 0.0052, 0.005, 0.0052, 8, 6);
+    b.sphere(0, 0.109, -0.022, 0.0052, 0.005, 0.0052, 8, 6);
     /* he even did the moths */
     b.use(M.dark(), '#8a8478');
-    const a = noise2(x * 40, 2) * 9;
-    b.bar(x, 0.112, z + side * 0.022, x + Math.sin(a) * 0.014, 0.117, z + side * 0.022 + Math.cos(a) * 0.014, 0.0003, 3);
+    const a = n * 2.4;
+    b.bar(0, 0.112, -0.022, Math.sin(a) * 0.014, 0.117, -0.022 + Math.cos(a) * 0.014, 0.0003, 3);
     b.use(M.matte(), '#efe6cc');
     b.push()
-      .t(x + Math.sin(a) * 0.014, 0.117, z + side * 0.022 + Math.cos(a) * 0.014)
+      .t(Math.sin(a) * 0.014, 0.117, -0.022 + Math.cos(a) * 0.014)
       .ry(a);
     b.quad([0, 0, 0], [0.0042, 0.0016, -0.001], [0.0036, 0.0016, 0.004], [0, 0, 0.002]);
     b.quad([0, 0, 0.002], [-0.0036, 0.0016, 0.004], [-0.0042, 0.0016, -0.001], [0, 0, 0]);
@@ -73,7 +66,7 @@ const person = (b: Builder, x: number, z: number, h: number, coat: string, legs 
   b.sphere(x, h * 0.92, z - h * 0.015, h * 0.118, h * 0.095, h * 0.115, 8, 6);
 };
 /** the table with the town on it. The middle of the table is at x, z; the street runs along the shop, its west end towards the window */
-export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3D, x: number, z: number, bench: [number, number, number]): Street {
+export function street(S: Shop, b: Builder, P: Sheet, L: THREE.Object3D, x: number, z: number, bench: [number, number, number]): Street {
   const Y = 0.64,
     LEN = 2.5,
     WID = 0.94,
@@ -142,8 +135,7 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
       H = (fl === 1 ? 5.4 : fl === 2 ? 8 : q.id === 'hall' ? 13 : 11) * K,
       D = (north ? 10.5 : 9) * K,
       W2 = q.w * K,
-      [cx, fz] = g(q.x, north ? -20.2 : -3.8),
-      s = north ? -1 : 1;
+      [cx, fz] = g(q.x, north ? -20.2 : -3.8);
     b.push().t(cx, 0.004, fz);
     if (!north) b.ry(PI);
     b.use(M.matte(), q.wall);
@@ -184,15 +176,22 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
         5,
       );
     }
+    if (q.id === 'bank') {
+      /* the first thing anybody sees who comes in from the west. It is turned round, so its west side is on the right */
+      b.push()
+        .t(W2 / 2 + 0.0006, H * 0.52, -D / 2)
+        .ry(PI / 2);
+      P.pic(b, 'ghost', 0, 0, 0, D * 0.98, H * 0.94);
+      b.pop();
+    }
     b.pop();
-    void s;
   };
   for (const q of NORTH) lot(q, true);
   for (const q of SOUTH) lot(q, false);
-  LAMPS.forEach(([X, Z]) => {
+  LAMPS.forEach(([X, Z], i) => {
     const [a, c] = g(X, Z);
     b.push().t(a, 0.005, c);
-    poleOf(b, 0, 0, Z < -12 ? 1 : -1, true);
+    poleOf(b, i);
     b.pop();
   });
   /* cars, trees, a mailbox, and people he likes */
@@ -237,6 +236,14 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
   at(10.6, -5.2, 1.55, '#c8552a', '#3a4a5a');
   at(9.6, -5.6, 1.5, '#3a7a6a', '#5a4a3a');
   b.pop();
+  /* a few bushes at the end of town, where his table was too short for a church */
+  for (let i = 0; i < 7; i++) {
+    const [a, q] = g(-61 + r.r(-0.6, 0.8), i < 4 ? -1.5 + i * 1.7 : -23.5 - (i - 4) * 1.6);
+    b.push().t(x, Y, z).ry(yaw);
+    b.use(M.cloth(), r.pick(['#4a5a34', '#6a6a38', '#8a5a2a']));
+    b.sphere(a, 0.012, q, 0.012 + r() * 0.006, 0.014 + r() * 0.008, 0.012 + r() * 0.006, 7, 5);
+    b.pop();
+  }
   /* what changes: the ten bulbs, the other lamp, the boy */
   const G = new THREE.Group();
   G.position.set(x, Y, z);
@@ -247,13 +254,13 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
       LAMPS.forEach(([X, Z]) => {
         const [a, c] = g(X, Z);
         q.use(warm);
-        q.sphere(a, 0.1135, c + (Z < -12 ? 0.022 : -0.022), 0.0056, 0.0054, 0.0056, 8, 6);
+        q.sphere(a, 0.1135, c - 0.022, 0.0056, 0.0054, 0.0056, 8, 6);
       });
     }),
     halo = glow('#ffcf80', 0.9, { add: true, transparent: true, opacity: 0.55, map: soft() } as any),
     pools = part(G, 0, 0, 0, (q) => {
       LAMPS.forEach(([X, Z]) => {
-        const [a, c] = g(X, Z + (Z < -12 ? 1.1 : -1.1));
+        const [a, c] = g(X, Z - 1.1);
         q.use(halo);
         q.push()
           .t(a, 0.0066, c)
@@ -263,12 +270,12 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
       });
     });
   const odd = part(G, 0, 0, 0, (q) => {
-    poleOf(q, 0, 0, 1, false);
+    poleOf(q);
     q.use(glow('#fff0c8', 3.4));
-    q.sphere(0, 0.1085, 0.022, 0.0058, 0.0056, 0.0058, 8, 6);
+    q.sphere(0, 0.1085, -0.022, 0.0058, 0.0056, 0.0058, 8, 6);
     q.use(halo);
     q.push()
-      .t(0, 0.0016, 0.022)
+      .t(0, 0.0016, -0.022)
       .rx(-PI / 2);
     q.pic(0, 0, 0, 0.17, 0.15);
     q.pop();
@@ -281,7 +288,7 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
       q.box(0, 0.005, 0.0045, 0.003, 0.0032, 0.0034);
       q.bar(0, 0.005, -0.004, 0, 0.009, -0.0055, 0.0005, 3);
     });
-  const Q = { eye: V(), far: V(), lamp: V(), p: S.at(x, Y + 0.12, z), boy: S.at(...bench) } as Street;
+  const Q = { eye: V(), far: V(), lamp: V(), near: [V(), V()], p: S.at(x, Y + 0.12, z), boy: S.at(...bench) } as unknown as Street;
   G.updateMatrixWorld(true);
   const wd = (X: number, y: number, Z: number) => {
     const [a, c] = g(X, Z);
@@ -289,19 +296,32 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
   };
   Q.eye = wd(-66, 0.052, -13.2);
   Q.far = wd(20, 0.045, -11.4);
-  Q.day = (d) => {
-    const o = ODD[d];
+  let power = true,
+    ten = false;
+  const light = () => (bulbs.visible = pools.visible = power && ten);
+  Q.on = (v) => {
+    power = v;
+    light();
+  };
+  Q.day = (day) => {
+    const d = kind(day),
+      o = odd1(day),
+      [X, Z] = o ?? LAMPS[4];
     odd.visible = !!o;
     if (o) {
-      const [a, c] = g(o[0], o[1]);
+      const [a, c] = g(X, Z);
       odd.position.set(a, 0.0062, c);
-      odd.rotation.y = PI;
-      Q.lamp.copy(wd(o[0], 0.06, o[1]));
-    } else Q.lamp.copy(wd(LAMPS[4][0], 0.06, LAMPS[4][1]));
-    bulbs.visible = pools.visible = d === 'sat';
+    }
+    Q.lamp.copy(wd(X, 0.06, Z));
+    /* from over the road, and closer */
+    const k = Z > 0 ? 1 : -1;
+    Q.near[0].copy(wd(X - 9, 0.1, Z + k * 7));
+    Q.near[1].copy(wd(X - 6, 0.082, Z + k * 5));
+    ten = d === 'sat';
+    light();
     boy.visible = d === 'mon';
     coat.visible = d !== 'mon';
-    dog.visible = d === 'sat';
+    dog.visible = ten;
     const [a, c] = g(13.6, -5.4);
     boy.position.set(a, 0.0058, c);
     boy.rotation.y = PI;
@@ -313,13 +333,10 @@ export function street(w: World, S: Shop, b: Builder, P: Sheet, L: THREE.Object3
     const [e, f] = g(14.8, -5.7);
     dog.position.set(e, 0.0056, f);
     dog.rotation.y = -1.9;
-    for (const k of [odd, boy, coat, dog]) k.updateMatrix();
+    for (const q of [odd, boy, coat, dog]) q.updateMatrix();
   };
-  for (const k of [odd, boy, coat, dog]) k.matrixAutoUpdate = true;
+  for (const q of [odd, boy, coat, dog]) q.matrixAutoUpdate = true;
   Q.day('mon');
-  void tick;
-  void w;
-  void mat;
   return Q;
 }
 let dot: THREE.Texture | null = null;

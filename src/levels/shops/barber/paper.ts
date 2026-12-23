@@ -1,6 +1,8 @@
 // Everything printed, painted, carved or written at Toivo's: one sheet.
 import { F, fit } from '../../../kit/signs';
+import { calendar as october, DAYS } from '../../../kit/current';
 import { PI, rng, TAU } from '../../../core/util';
+import { flag } from '../../../play/state';
 import { card, sheet, type Cell, type Day, type G, type Pt } from '../common-b';
 import { wrapText } from '../leaf';
 export const DOOR: Record<Day, string[]> = {
@@ -30,7 +32,10 @@ export const FISH: { size: string; text: string }[] = [
   },
   { size: 'See below', text: 'I let it go. It looked at me, and I let it go. This is its little brother.' },
 ];
-const label =
+/** how often he has put it right so far: 0 to 6 */
+export const TOLD = 'barber.fish';
+export const told = () => Math.min(FISH.length - 1, (flag(TOLD) as number) || 0);
+export const label =
   (n: number): Pt =>
   (g, w, h) => {
     card('', { bg: '#d8c088', seed: 3 })(g, w, h);
@@ -53,7 +58,6 @@ const label =
       }
     });
   };
-export { label };
 /** the page in the frame beside it: typed, crossed out, typed again */
 export const story =
   (n: number): Pt =>
@@ -142,79 +146,64 @@ const prices: Pt = (g, w, h) => {
   fit(g, 'If you don’t like it, it grows back.', w / 2, h * 0.865, w * 0.82, h * 0.052, F.ov, 600);
   fit(g, 'Same price.', w / 2, h * 0.925, w * 0.82, h * 0.046, F.ov, 600);
 };
+/** the feed store's calendar, like everybody's. He has written down who is coming on Wednesday */
 export const calendar =
-  (d: Day): Pt =>
-  (g, w, h) => {
-    g.fillStyle = '#f6efdc';
-    g.fillRect(0, 0, w, h);
-    /* a meadow at six in the morning, and in it, in very good light, a box */
-    const H = h * 0.42,
-      q = g.createLinearGradient(0, 0, 0, H);
-    q.addColorStop(0, '#8fb4c8');
-    q.addColorStop(0.55, '#f4d09a');
-    q.addColorStop(0.56, '#6a8a4a');
-    q.addColorStop(1, '#4a6a34');
-    g.fillStyle = q;
-    g.fillRect(0, 0, w, H);
-    g.fillStyle = '#fff2c8';
+  (d: string): Pt =>
+  (g, w, h) =>
+    october(g, w, h, DAYS.includes(d as any) ? (d as (typeof DAYS)[number]) : 'mon', { 22: 'Toby, 3:30', 24: 'Lantern Night' });
+/** a give-away from the coffin maker, who also paid for the clock: a meadow at six in the morning, in very good light a box, and how cold it is */
+const thermo: Pt = (g, w, h) => {
+  g.fillStyle = '#f6efdc';
+  g.fillRect(0, 0, w, h);
+  const H = h * 0.2,
+    q = g.createLinearGradient(0, 0, 0, H);
+  q.addColorStop(0, '#8fb4c8');
+  q.addColorStop(0.55, '#f4d09a');
+  q.addColorStop(0.56, '#6a8a4a');
+  q.addColorStop(1, '#4a6a34');
+  g.fillStyle = q;
+  g.fillRect(0, 0, w, H);
+  g.fillStyle = '#fff2c8';
+  g.beginPath();
+  g.arc(w * 0.72, H * 0.55, H * 0.13, PI, TAU);
+  g.fill();
+  for (const [c, y] of [
+    ['#a8702e', 0.92],
+    ['#c8924a', 0.7],
+  ] as const) {
+    g.fillStyle = c;
     g.beginPath();
-    g.arc(w * 0.7, H * 0.5, H * 0.1, PI, TAU);
+    g.moveTo(w * 0.16, H * 0.8);
+    g.lineTo(w * 0.28, H * 0.7);
+    g.lineTo(w * 0.64, H * 0.7);
+    g.lineTo(w * 0.76, H * 0.8);
+    g.lineTo(w * 0.64, H * y);
+    g.lineTo(w * 0.28, H * y);
     g.fill();
-    g.fillStyle = '#a8702e';
-    g.beginPath();
-    g.moveTo(w * 0.24, H * 0.76);
-    g.lineTo(w * 0.33, H * 0.66);
-    g.lineTo(w * 0.62, H * 0.66);
-    g.lineTo(w * 0.7, H * 0.76);
-    g.lineTo(w * 0.62, H * 0.88);
-    g.lineTo(w * 0.33, H * 0.88);
-    g.fill();
-    g.fillStyle = '#c8924a';
-    g.beginPath();
-    g.moveTo(w * 0.24, H * 0.76);
-    g.lineTo(w * 0.33, H * 0.66);
-    g.lineTo(w * 0.62, H * 0.66);
-    g.lineTo(w * 0.7, H * 0.76);
-    g.fill();
-    g.strokeStyle = '#e8c86a';
-    g.lineWidth = 1.6;
-    for (const x of [0.36, 0.56]) {
-      g.beginPath();
-      g.arc(w * x, H * 0.81, H * 0.03, 0, PI);
-      g.stroke();
-    }
-    g.fillStyle = '#e8e0d0';
-    for (let i = 0; i < 14; i++) g.fillRect(w * ((i * 0.077 + 0.03) % 1), H * (0.9 + ((i * 7) % 5) * 0.018), 2, 2);
-    g.fillStyle = '#2a2420';
-    fit(g, 'Kangas & Sons', w / 2, h * 0.475, w * 0.8, h * 0.062, F.cap);
-    fit(g, 'Coffins and cabinets. Good wood. No hurry.', w / 2, h * 0.525, w * 0.9, h * 0.033, F.ov, 600);
-    g.fillStyle = '#8c2f24';
-    fit(g, 'October 1986', w / 2, h * 0.58, w * 0.8, h * 0.05, F.ov, 800);
-    /* the first was a Wednesday */
-    const done = d === 'mon' ? 20 : d === 'wed' ? 22 : 25;
-    for (let i = 1; i <= 31; i++) {
-      const k = i + 2,
-        x = w * (0.1 + (k % 7) * 0.133),
-        y = h * (0.655 + ((k / 7) | 0) * 0.064);
-      g.fillStyle = k % 7 ? '#2a2420' : '#8c2f24';
-      fit(g, String(i), x, y, w * 0.1, h * 0.042, F.ov, 600);
-      if (i < done) {
-        g.strokeStyle = 'rgba(36,64,106,.75)';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.moveTo(x - w * 0.035, y + h * 0.018);
-        g.lineTo(x + w * 0.035, y - h * 0.018);
-        g.stroke();
-      }
-      if (i === 24) {
-        g.strokeStyle = '#e8a02a';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(x, y, w * 0.05, 0, TAU);
-        g.stroke();
-      }
-    }
-  };
+  }
+  g.fillStyle = '#2a2420';
+  fit(g, 'Kangas & Sons', w / 2, h * 0.235, w * 0.88, h * 0.045, F.cap);
+  g.fillStyle = '#8c2f24';
+  fit(g, 'Coffins and cabinets', w / 2, h * 0.275, w * 0.9, h * 0.026, F.ov, 700);
+  /* forty below to a hundred. It says forty-one, and it is right */
+  const y = (f: number) => h * (0.86 - ((f + 40) / 140) * 0.53);
+  g.fillStyle = '#2a2420';
+  for (let f = -40; f <= 100; f += 5) g.fillRect(w * 0.56, y(f) - 0.5, w * (f % 20 ? 0.07 : 0.13), 1.2);
+  for (let f = -40; f <= 100; f += 20) fit(g, String(f), w * 0.84, y(f), w * 0.24, h * 0.032, F.ov, 700);
+  g.fillStyle = '#d8d0bc';
+  g.fillRect(w * 0.43, h * 0.32, w * 0.08, h * 0.56);
+  g.fillStyle = '#c8281e';
+  g.fillRect(w * 0.45, y(41), w * 0.04, h * 0.89 - y(41));
+  g.beginPath();
+  g.arc(w * 0.47, h * 0.895, w * 0.075, 0, TAU);
+  g.fill();
+  g.fillStyle = '#24406a';
+  fit(g, 'Good wood.', w * 0.21, h * 0.5, w * 0.36, h * 0.034, F.cap);
+  fit(g, 'No hurry.', w * 0.21, h * 0.55, w * 0.36, h * 0.034, F.cap);
+  g.strokeStyle = '#8c2f24';
+  g.lineWidth = 2.4;
+  g.strokeRect(1.5, 1.5, w - 3, h - 3);
+};
 /** the county final of 1958. Nine men, one ball, one catcher */
 export const team: Pt = (g, w, h) => {
   g.fillStyle = '#efe8d4';
@@ -279,7 +268,7 @@ export const team: Pt = (g, w, h) => {
   fit(g, 'The Old Marrow Smelts, August 3, 1958', w / 2, h * 0.875, w * 0.9, h * 0.066, F.cp, 700);
   fit(g, 'Second in the county.', w / 2, h * 0.945, w * 0.9, h * 0.055, F.cp, 400);
 };
-const TEAMBACK: Pt = (g, w, h) => {
+export const TEAMBACK: Pt = (g, w, h) => {
   card('', { bg: '#cdbf9c', seed: 58 })(g, w, h);
   g.fillStyle = '#24406a';
   const L = [
@@ -291,7 +280,6 @@ const TEAMBACK: Pt = (g, w, h) => {
   ];
   L.forEach((t, i) => fit(g, t, w * 0.07, h * (0.2 + i * 0.13), w * 0.86, h * 0.075, F.mk, 400, 'left'));
 };
-export { TEAMBACK };
 /** the board that goes across the arms for somebody who is too small for the chair. Everybody has carved it */
 export const plank =
   (d: Day): Pt =>
@@ -492,9 +480,9 @@ const dial: Pt = (g, w, h) => {
     g.fillRect(w * (0.08 + i * 0.105), h * 0.46, 1.6, h * (i % 2 ? 0.16 : 0.26));
     if (i % 2 === 0) fit(g, String(55 + i * 13), w * (0.08 + i * 0.105), h * 0.24, w * 0.17, h * 0.24, F.ov, 700);
   }
-  fit(g, 'W M R O', w * 0.5, h * 0.88, w * 0.4, h * 0.18, F.ov, 800);
+  fit(g, 'W M R W', w * 0.5, h * 0.88, w * 0.4, h * 0.18, F.ov, 800);
   g.fillStyle = '#c8281e';
-  g.fillRect(w * 0.615, 0, w * 0.02, h);
+  g.fillRect(w * 0.685, 0, w * 0.02, h);
 };
 export const note = (d: Day): Pt =>
   card(d === 'sat' ? ['T. Rautio to move.', 'Well, well.'] : ['T. Koski to move.', 'He is thinking. Since August 9.'], {
@@ -530,7 +518,8 @@ export const paper = () =>
   sheet('barber', 1024, 2048, () => {
     const L: Cell[] = [
       ['prices', 260, 320, prices],
-      ['cal', 200, 290, calendar('mon')],
+      ['cal', 240, 330, calendar('mon')],
+      ['thermo', 96, 340, thermo],
       ['team', 280, 210, team],
       ['plank', 330, 96, plank('mon')],
       ['clock', 170, 170, clock('mon')],

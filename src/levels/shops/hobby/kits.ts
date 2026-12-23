@@ -73,7 +73,7 @@ export const KITS: Kit[] = [
     what: 'Car ferry',
     years: '1911 to 1934',
     parts: 193,
-    text: 'Lost in fog, at the dock. She carried eleven people, who stepped off, and one automobile, which was new. Its owner had just waved to it.',
+    text: 'Lost in fog, at the dock. She carried twelve people, who stepped off, and one automobile, which was new. Its owner had just waved to it.',
     note: 'Tested. The automobile is part 193. Everybody loses it.',
     sky: ['#b9bcb4', '#dcdcd2'],
     sea: ['#9aa6a2', '#5f716f'],

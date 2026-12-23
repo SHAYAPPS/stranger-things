@@ -25,7 +25,7 @@ export const NORTH: Front[] = [
   { id: 'vista', x: -7, w: 13, name: 'VISTA', bg: '#7a1f2a', wall: '#d8c8a8', fl: 3 },
   { id: 'current', x: 18, w: 9, name: 'Marrow Current', bg: '#1c1f22', wall: '#c8b49c' },
   { id: 'arcade', x: 34, w: 11.6, name: 'Quarter Moon', bg: '#2a2444', wall: '#7a5a6a' },
-  { id: 'pinestar', x: 45.4, w: 9, name: 'Pine Star', bg: '#1f4a34', wall: '#d8b88a', aw: '#c8a24a' },
+  { id: 'pinestar', x: 44.5, w: 9, name: 'Pine Star', bg: '#1f4a34', wall: '#d8b88a', aw: '#c8a24a' },
   { id: 'hall', x: 56, w: 11, name: 'Town Hall', bg: '#4a5a5a', wall: '#d8d0bc', fl: 3 },
 ];
 export const SOUTH: Front[] = [
@@ -569,7 +569,9 @@ export const paper = () =>
       ],
       ['price1', 60, 34, tag('89¢')],
       ['price2', 60, 34, tag('$2.50')],
-      ['price3', 60, 34, tag('$11')],
+      ['price3', 60, 34, tag('$12')],
+      ['mice', 170, 34, card('Mice have the right of way.', { bg: '#2f4a3a', fg: '#f0e6c8', font: F.cap })],
+      ['ghost', 180, 150, ghost],
       ['throttle', 150, 60, card(['0   1   2   3', 'Not 3.'], { bg: '#1c1c1e', fg: '#f0e6c8', font: F.ov, wt: 700 })],
       ['cups', 70, 34, card('COFFEE', { bg: '#f8f2de', fg: '#2a2a2a' })],
       ['cups2', 70, 34, card('NOT COFFEE', { bg: '#f8f2de', fg: '#b3261e' })],
@@ -577,6 +579,25 @@ export const paper = () =>
     );
     return L;
   });
+/** what is left of an advertisement on the side of the bank, which used to be a grocer's */
+const ghost: Pt = (g, w, h) => {
+  const r = rng(1902);
+  g.fillStyle = '#c0bcb0';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#7a8a86';
+  g.fillRect(w * 0.08, h * 0.1, w * 0.84, h * 0.64);
+  g.fillStyle = '#e8e2d0';
+  fit(g, 'PUT', w / 2, h * 0.22, w * 0.6, h * 0.15, F.ov, 800);
+  fit(g, 'SOMETHING BY.', w / 2, h * 0.4, w * 0.74, h * 0.16, F.ov, 800);
+  fit(g, 'Winter comes.', w / 2, h * 0.6, w * 0.7, h * 0.17, F.cap);
+  /* and the rows of brick show through all of it */
+  g.fillStyle = 'rgba(90,84,74,.28)';
+  for (let y = 0; y < h; y += 5) g.fillRect(0, y, w, 0.8);
+  for (let i = 0; i < 240; i++) {
+    g.fillStyle = r() < 0.6 ? 'rgba(192,188,176,.75)' : 'rgba(80,70,60,.25)';
+    g.fillRect(r() * w, r() * h, r.r(1, 9), r.r(1, 3));
+  }
+};
 /** four walkie-talkies in a set, until he has thought about it */
 export const walkies = (d: Day) =>
   card(d === 'sat' ? ['Walkie-talkies', 'Set of three.', 'It always was.'] : ['Walkie-talkies', 'Set of four. One is out.', 'He’s good for it.'], {

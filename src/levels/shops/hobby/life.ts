@@ -5,16 +5,15 @@ import { E } from '../../../core/engine';
 import { A } from '../../../core/audio';
 import { V } from '../../../core/util';
 import { F, fit } from '../../../kit/signs';
-import { flag, setFlag } from '../../../play/state';
-import { card, quick, snd, type Day, type Pt } from '../common-b';
+import { setFlag } from '../../../play/state';
+import { card, kind, Life, quick, snd, type Day, type LifeO, type Pt, type Voice } from '../common-b';
 import { leaf } from '../leaf';
 import type { Shop } from '../shell';
 import { Drawers } from './drawers';
 import { tryFaces } from './faces';
 import type { HobbyObj } from './index';
 import { back, KITS, lid } from './kits';
-import { DOOR, front, LANTERN, paper, SOUTH, walkies } from './paper';
-import type { Spot } from './toys';
+import { FLOWN, flown, type Spot } from './toys';
 /** what he has tried out since June. He writes it down the same evening */
 const BOOK: [string, string][][] = [
   [
@@ -71,60 +70,49 @@ const page =
       fit(g, t, w * 0.26, y, w * 0.7, h * 0.05, F.mk, 400, 'left');
     });
   };
-const who = () => E.player.a?.id ?? '';
-const line = (l: Record<string, string>): string => l[who()] ?? l.any;
-/** where the gliders have come down so far */
-const FLOWN = 'hobby.gliders',
-  NEXT: Spot[] = ['horse', 'counter', 'hill', 'street', 'lamp', 'train'];
+/** where they come down, one after the other */
+const NEXT: Spot[] = ['horse', 'counter', 'hill', 'street', 'lamp', 'train'];
+/** what is said into one of them comes out of the other. After the third time nobody can think of anything */
+const TEST: Voice[] = [
+  { june: 'Testing. One, two.', toby: 'This is Frog Nine! Over!', dez: 'Statistics, checking in.', any: 'Hello?' },
+  {
+    june: 'I can hear me.',
+    toby: 'Frog Nine, do you read Frog Nine?',
+    dez: 'There’s a delay. A fifth of a second.',
+    any: 'Is that what I sound like?',
+  },
+  { june: 'Okay. That’s enough of me.', toby: 'He always answers! Over!', dez: 'Longer, if you walk backwards.', any: 'Huh.' },
+];
 export interface HobbyLife {
   off(): void;
 }
 /** Fill the shop for one afternoon. The poster by the train and the three cards on the mat are the scene's business */
-export function hobbyLife(s: Dir, when: Day): HobbyLife {
-  const w = s.w,
-    S = w.obj.hobby as Shop | undefined;
+export function hobbyLife(s: Dir, day: string, o: LifeO = {}): HobbyLife {
+  const S = s.w.obj.hobby as Shop | undefined;
   if (!S) return { off() {} };
   const X = S.obj as unknown as HobbyObj,
-    P = paper(),
-    offs: (() => void)[] = [];
-  let gone = false;
-  const side = (...a: Parameters<Dir['side']>) => offs.push(s.side(...a));
-  /* ---- what is different today */
-  P.again('lantern', card(LANTERN[when], { bg: '#ffe9b0', fg: '#8c2f24', tape: true }));
-  P.again('door', card(DOOR[when], { bg: '#f4f1e6', fg: '#24406a', tape: true }));
-  P.again('walkie', walkies(when));
-  const reel = SOUTH.find((q) => q.id === 'reel')!;
-  P.again('lot reel', front(when === 'sat' ? { ...reel, name: 'Second Reel', bg: '#2a2440' } : reel));
-  X.street.day(when);
-  X.kits(when === 'mon' ? 9 : when === 'wed' ? 2 : 5);
-  X.keep.visible = when === 'wed';
+    when = kind(day),
+    L = new Life(s, S, o);
+  X.dress(day);
   X.poster.visible = false;
-  X.train.k = when === 'mon' ? 1 : when === 'wed' ? 0.3 : 1.15;
-  X.train.set(1);
+  X.train.set(1, true);
   X.goose.shut();
-  const down = ((flag(FLOWN) as string) || '').split(' ').filter(Boolean) as Spot[];
-  X.gliders.lie(when === 'sat' && !down.includes('train') ? [...down, 'train'] : down);
   /* ---- the lever */
   const LAB = ['Start the train', 'Faster', 'As far as it goes', 'Stop the train'];
-  let lever: () => void = () => {};
-  const arm = () => {
-    if (gone) return;
-    lever = s.side(
-      X.train.at,
-      LAB[X.train.notch],
-      async () => {
-        X.train.set((X.train.notch + 1) % 4);
-        if (X.train.notch === 2) X.train.whistle();
-        if (!quick(s)) await s.wait(0.5);
-        s.bg(s.wait(0.02).then(arm));
-      },
-      { r: 1.35, id: 'hobby lever' },
-    );
-  };
-  arm();
-  offs.push(() => lever());
+  L.turns(
+    'lever',
+    X.train.at,
+    1.35,
+    () => LAB[X.train.notch],
+    async () => {
+      X.train.set((X.train.notch + 1) % 4);
+      if (X.train.notch === 2) X.train.whistle();
+      if (!quick(s)) await s.wait(0.5);
+    },
+  );
   /* ---- the street */
-  side(
+  L.side(
+    'street',
     X.street.p,
     'Look down Main Street',
     async () => {
@@ -137,33 +125,27 @@ export function hobbyLife(s: Dir, when: Day): HobbyLife {
           to: Q.eye.clone().addScaledVector(d, 0.42),
           look: Q.far,
           fov: 40,
-          dur: when === 'sat' ? 7 : 11,
+          dur: when === 'sat' ? 7 : 10,
           ease: 'io',
           dof: 0.55,
           range: 0.5,
         });
         await s.wait(2.4);
-        const say = (l: Record<string, string>, o: object = {}) => s.say(who() || 'june', line(l), o);
         if (when === 'sat') {
-          await say({ june: 'He put the lights on.', toby: 'There’s me! And Moose!', dez: 'Ten lamps. I checked.', any: 'He put the lights on.' });
-          await s.wait(1.6);
-          return;
+          await L.say({ june: 'He put the lights on.', toby: 'There’s me! And Moose!', dez: 'Ten lamps. I checked.', any: 'He put the lights on.' });
+          return s.wait(1.6);
         }
-        await say({ june: 'He even did the moths.', toby: 'He did the *moths*.', dez: 'Each lamp has its own moth.', any: 'He even did the moths.' });
-        await s.wait(0.9);
-        const l = Q.lamp;
-        s.shot({
-          from: V(l.x + (Q.eye.x - l.x) * 0.16 + 0.05, l.y + 0.055, l.z + (Q.eye.z - l.z) * 0.16 + 0.14),
-          to: V(l.x + (Q.eye.x - l.x) * 0.12 + 0.03, l.y + 0.03, l.z + (Q.eye.z - l.z) * 0.12 + 0.1),
-          look: l,
-          fov: 36,
-          dur: 6,
-          dof: 0.7,
-          range: 0.16,
+        await L.say({
+          june: 'He even did the moths.',
+          toby: 'He did the *moths*.',
+          dez: 'Each lamp has its own moth.',
+          any: 'He even did the moths.',
         });
+        await s.wait(0.9);
+        s.shot({ from: Q.near[0], to: Q.near[1], look: Q.lamp, fov: 34, dur: 6, dof: 0.7, range: 0.16 });
         await s.wait(1.5);
-        await say({ june: 'Not that one.', toby: 'Except that one.', dez: 'Ten lamps. No. Eleven.', any: 'Not that one.' }, { after: 0.6 });
-        if (when !== 'wed') return;
+        await L.say({ june: 'Not that one.', toby: 'Ten *and* one. See?', dez: 'Ten lamps. And one.', any: 'Not that one.' }, { after: 0.6 });
+        if (when !== 'wed') return s.wait(1);
         s.shot({
           from: X.other
             .clone()
@@ -178,41 +160,45 @@ export function hobbyLife(s: Dir, when: Day): HobbyLife {
         await s.wait(3.2);
       });
     },
-    { r: 1.75, again: true, id: 'hobby street' },
+    { r: 1.75 },
   );
   /* ---- ships */
-  side(
+  L.side(
+    'ships',
     X.boxes,
     'Look at the ships',
-    async () => {
-      await leaf(
+    () =>
+      leaf(
         s,
         KITS.flatMap((k) => [lid(k), back(k)]),
         660,
         440,
-      );
-    },
-    { r: 1.6, again: true, id: 'hobby ships' },
+      ),
+    { r: 1.6 },
   );
   /* ---- marbles */
   let jar = 0;
-  side(
+  L.side(
+    'marbles',
     X.jars.p,
     'Dig in the marbles',
     async () => {
-      const t = X.jars.dip(jar++ % 8);
+      X.jars.dip(jar++ % 8);
       E.player.a?.do('reach');
-      if (!quick(s)) await s.wait(Math.max(1, +(t as unknown as number) || 1.2));
+      if (!quick(s)) await s.wait(1.2);
     },
-    { r: 1.4, again: true, id: 'hobby marbles' },
+    { r: 1.4 },
   );
   /* ---- a glider. Good for one throw */
-  if (NEXT.some((k) => !down.includes(k)) && !(when === 'sat' && down.length >= NEXT.length - 1))
-    side(
+  const down = flown(),
+    left = () => NEXT.find((q) => !down.includes(q) && !(q === 'train' && when === 'sat'));
+  if (left())
+    L.side(
+      'glider',
       X.gliderBin,
       'Throw a glider',
       async () => {
-        const k = NEXT.find((q) => !down.includes(q) && !(q === 'train' && when === 'sat'))!;
+        const k = left()!;
         down.push(k);
         setFlag(FLOWN, down.join(' '));
         const a = E.player.a;
@@ -228,108 +214,92 @@ export function hobbyLife(s: Dir, when: Day): HobbyLife {
           await s.wait(0.5);
         });
       },
-      { r: 1.25, id: 'hobby glider' },
+      { r: 1.25, again: false },
     );
   /* ---- the goose */
-  let gs: () => void = () => {};
-  const box = () => {
-    if (gone) return;
-    const out = X.goose.out;
-    gs = s.side(
-      X.goose.p,
-      out ? 'Put the goose back' : 'Turn the handle',
-      async () => {
-        if (out) X.goose.shut();
-        else {
-          const t = X.goose.crank();
-          if (!quick(s)) await s.wait(t);
-        }
-        s.bg(s.wait(0.02).then(box));
-      },
-      { r: 1.3, id: 'hobby goose' },
-    );
-  };
-  box();
-  offs.push(() => gs());
-  let was = X.goose.out;
-  offs.push(
-    s.hook(() => {
-      if (X.goose.out === was) return;
-      was = X.goose.out;
-      gs();
-      box();
-    }),
+  const ask = L.turns(
+    'goose',
+    X.goose.p,
+    1.3,
+    () => (X.goose.out ? 'Put the goose back' : 'Turn the handle'),
+    async () => {
+      if (X.goose.out) return X.goose.shut();
+      const t = X.goose.crank();
+      if (!quick(s)) await s.wait(t);
+    },
   );
+  /* it comes out when it wants to */
+  let was = X.goose.out;
+  L.hook(() => {
+    if (X.goose.out === was) return;
+    was = X.goose.out;
+    ask();
+  });
   /* ---- the frog */
-  side(
+  L.side(
+    'frog',
     X.frog.p,
     'Wind up the frog',
     async () => {
       const t = X.frog.go();
       if (!quick(s)) await s.wait(t + 0.3);
     },
-    { r: 1.3, again: true, id: 'hobby frog' },
+    { r: 1.3 },
   );
   /* ---- the book of tests, open at today */
-  side(X.book, 'Read the book of tests', () => leaf(s, [...BOOK, TODAY[when]].map(page), 520, 620, { first: 2 }), {
-    r: 1.35,
-    again: true,
-    id: 'hobby book',
-  });
+  L.side('book', X.book, 'Read the book of tests', () => leaf(s, [...BOOK, TODAY[when]].map(page), 520, 620, { first: 2 }), { r: 1.35 });
   /* ---- twenty drawers */
-  side(
+  L.side(
+    'drawers',
     X.drawers,
     'Pull a drawer',
     async () => {
       const seen = await s.mini(new Drawers(when));
-      if (quick(s) || !who() || !seen.includes('Toby M.')) return;
-      if (when === 'wed') await s.wait(0.8);
-      else if (who() === 'toby') await s.say('toby', when === 'mon' ? 'Forty cents. I counted it myself.' : 'It’s all mine now. The drawer too.');
-      else if (who() === 'june' && when === 'mon') await s.say('june', 'He told me he was broke.');
+      if (quick(s) || !seen.includes('Toby M.')) return;
+      if (when === 'wed') return s.wait(0.8);
+      if (L.me === 'toby') await L.say({ toby: when === 'mon' ? 'Forty cents. I counted it myself.' : 'It’s all mine now. The drawer too.' });
+      else if (L.me === 'june' && when === 'mon') await L.say({ june: 'He told me he was broke.' });
     },
-    { r: 1.3, again: true, id: 'hobby drawers' },
+    { r: 1.3 },
   );
   /* ---- talk to yourself across the shop */
-  side(
+  L.side(
+    'walkie',
     X.walkies,
     'Press the button',
     async () => {
       snd('clip', X.walkies, 0.5);
-      const me = who();
-      if (quick(s) || !me) return s.wait(0.05);
-      const st = s.loop('static', { p: X.other, v: 0 });
-      const hiss = async (t: number, v = 0.5) => {
-        st.vol(v, 0.05);
-        await s.wait(t);
-        st.vol(0, 0.08);
-      };
-      if (when === 'wed') {
-        await s.say(me, line({ june: 'Toby? It’s Needle.', dez: 'Frog Nine. This is Statistics.', any: 'Toby?' }), { after: 0.2 });
-        await hiss(3.4);
-        await s.wait(0.6);
-      } else {
-        const t = line({ june: 'Testing. One, two.', toby: 'This is Frog Nine! Over!', dez: 'Statistics, checking in.', any: 'Hello?' });
-        await s.say(me, t, { after: 0 });
+      if (quick(s)) return s.wait(0.05);
+      const st = s.loop('static', { p: X.other, v: 0 }),
+        hiss = async (t: number, v = 0.5) => {
+          st.vol(v, 0.05);
+          await s.wait(t);
+          st.vol(0, 0.08);
+        };
+      try {
+        if (when === 'wed') {
+          await L.say({ june: 'Toby? It’s Needle.', dez: 'Frog Nine. This is Statistics.', any: 'Toby?' }, { after: 0.2 });
+          await hiss(3.4);
+          return s.wait(0.6);
+        }
+        const l = TEST.find((q) => L.words(q) && !L.said(q));
+        if (l) await L.say(l, { after: 0 });
+        else await s.wait(0.5);
         await hiss(0.35);
-        await s.say(me, t, { radio: true, name: 'The workbench', after: 0 });
+        if (l) await s.say(L.me, L.words(l), { radio: true, name: 'The workbench', after: 0, pri: 1 });
+        else snd('clip', X.other, 0.5);
         await hiss(0.3, 0.3);
+      } finally {
+        st.stop(0.1);
       }
-      st.stop(0.1);
     },
-    { r: 1.35, again: true, id: 'hobby walkie' },
+    { r: 1.35 },
   );
   /* ---- faces for Friday */
-  if (when !== 'sat')
-    side(
-      X.faces,
-      'Try on a face',
-      async () => {
-        await tryFaces(s);
-      },
-      { r: 1.4, again: true, id: 'hobby faces' },
-    );
+  if (when !== 'sat') L.side('faces', X.faces, 'Try on a face', async () => void (await tryFaces(s)), { r: 1.4 });
   /* ---- and the old horse, from inside or out */
-  side(
+  L.side(
+    'horse',
     X.horse.p,
     'Push the horse',
     async () => {
@@ -338,12 +308,7 @@ export function hobbyLife(s: Dir, when: Day): HobbyLife {
       A.sfx('creak', { p: X.horse.p, v: 0.2, r: 1.3 });
       if (!quick(s)) await s.wait(0.9);
     },
-    { r: 1.7, again: true, id: 'hobby horse' },
+    { r: 1.7 },
   );
-  return {
-    off() {
-      gone = true;
-      offs.forEach((f) => f());
-    },
-  };
+  return L;
 }

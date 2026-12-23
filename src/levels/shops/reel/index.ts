@@ -6,16 +6,19 @@ import type { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
 import * as I from '../../../kit/int';
 import { missing } from '../../../kit/signs';
-import { PI, rng, V } from '../../../core/util';
-import type { Lot, Shop, When } from '../shell';
-import { glaze, hoop, M, part, path, shop, till, view, worn, type Till } from '../common-b';
-import { SPINE } from './covers';
+import { PI, rng } from '../../../core/util';
+import { fav } from '../../../play/state';
+import { lit as after, type Lot, type Shop, type When } from '../shell';
+import { card, glaze, hoop, kind, M, part, path, shop, till, view, woken, worn, type Till } from '../common-b';
+import { cover, SPINE } from './covers';
 import { onShelf, type ShelfId } from './films';
-import { paper, view as fromOutside } from './paper';
+import { loanTag, paper, PICK, TODAY, view as fromOutside } from './paper';
 import { beads, popper, snail, telly } from './parts';
 export { reelLife } from './life';
 /** everything a scene can get hold of, in `w.obj.reel.obj` */
 export interface ReelObj {
+  /** how it looks on a day of the week. The street has done this for its own day. `wally`: has her father written on the tag? */
+  dress(day: string, wally?: boolean): void;
   /** the prompts of the ten shelves: where they are and which shelf it is */
   shelves: { id: ShelfId; p: THREE.Vector3 }[];
   snail: ReturnType<typeof snail>;
@@ -47,7 +50,7 @@ const HW = 4.05,
   BZ = -8.75,
   WOOD = '#8a5c38',
   TEAL = '#35706a';
-export function reel(w: World, l: Lot, v: When) {
+export function reel(w: World, l: Lot, v: When, day?: string) {
   const P = paper(),
     lit = v !== 'final',
     X = {} as ReelObj;
@@ -62,7 +65,7 @@ export function reel(w: World, l: Lot, v: When) {
       bg: '#1f3b38',
       brick: '#e8d0b8',
       lit,
-      dark: v !== 'day' && v !== 'dusk',
+      dark: after(v),
       open: lit,
       floor: mat('carpet'),
       floorCol: '#6a4234',
@@ -76,10 +79,25 @@ export function reel(w: World, l: Lot, v: When) {
     },
     (b, s, L) => inside(w, b, s, L, X),
   );
-  Object.assign(S.obj, X);
   glaze(S, '#1f3b38');
   view(w, S, 'reel', fromOutside);
   outside(w, S, X);
+  X.dress = (d, wally = fav('pelto') >= 2) => {
+    const k = kind(d);
+    P.again('today', card(TODAY[k], { bg: k === 'wed' ? '#f4ead0' : '#ffe27a', fg: '#8c2f24', tape: true }));
+    P.again('tina', cover(PICK[k]));
+    P.again('tag', loanTag(k === 'sat' && wally));
+    X.prop(k === 'mon' && lit);
+    X.photo(k === 'mon' ? 'wall' : k === 'wed' ? 'away' : 'up');
+    X.popcorn.on(k !== 'wed' && lit);
+    X.tv.show(!lit ? 'reel.off' : k === 'wed' ? 'fish' : 'reel');
+  };
+  X.dress(day ?? w.obj.day);
+  woken(w, (on) => {
+    X.popcorn.on(on);
+    X.tv.show(on ? 'reel' : 'reel.off');
+  });
+  Object.assign(S.obj, X);
   P.wake(w, S.at(0, 1.5, 0));
   return S;
 }
@@ -135,6 +153,15 @@ function rack(b: Builder, x: number, z: number, yaw: number, id: ShelfId | null,
       P.pic(b, 'spines' + n, s * 0.323, y + 0.098, 0.1815, 0.636, 0.196);
     }
   });
+  if (id === 'true') {
+    /* and one that says nothing at all, pushed in at the end */
+    b.push()
+      .t(W / 2 - 0.04, faces[0], 0.135)
+      .ry(0.1);
+    b.use(M.matte(), '#ebe6d8');
+    b.box(0, 0, 0, 0.032, 0.232, 0.15);
+    b.pop();
+  }
   if (o.shoes !== false) {
     /* what the bottom shelf was made for */
     for (let i = 0; i < 4; i++) {
@@ -196,7 +223,6 @@ function shoe(b: Builder, x: number, y: number, z: number, yaw: number, col: str
 // ---- the room
 function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
   const P = paper(),
-    lit = S.lit,
     r = rng(1986);
   b.cast = false;
   /* carpet: where people have walked for forty-eight years, and dark squares where the shoe racks stood */
@@ -297,7 +323,7 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
     b.pop();
   }
   X.hum = S.at(-HW + 0.2, 2.6, -2.15);
-  lamps(b, S, lit);
+  lamps(b, S);
   S.mark('a', -1.4, -7.55, PI);
   S.mark('b', 2.95, -3.5, PI / 2);
   S.mark('c', -1.35, -4.55, -1.92);
@@ -433,8 +459,8 @@ function counter(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
   b.pop();
   X.till = till(w, S, b, L, x + 0.02, Y, -3.52, -PI / 2, '#5a4a3a', [P, 'flag']);
   X.snail = snail(w, S, P, L, x + 0.04, Y, -4.32, 0.5);
-  X.tv = telly(w, S, P, b, x - 0.02, Y, -5.02, 1.12);
-  if (S.lit) S.light(-2.2, 1.35, -4.75, '#9ab4ff', 2.6, 3.4, { fl: 'tv', pri: 0.7 });
+  X.tv = telly(w, S, b, x - 0.02, Y, -5.02, 1.12);
+  S.light(-2.2, 1.35, -4.75, '#9ab4ff', 2.6, 3.4, { fl: 'tv', pri: 0.7 });
   /* what stands about: the box of cards, three pens, a jar for sinners, a ledger, a cup with a ring under it */
   b.push()
     .t(x + 0.12, Y, -3.02)
@@ -469,6 +495,15 @@ function counter(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
     .t(x + 0.2275, Y + 0.05, -3.92)
     .ry(PI / 2);
   P.pic(b, 'never', 0, 0, 0, 0.075);
+  b.pop();
+  /* what the snail asks for */
+  b.push()
+    .t(x + 0.26, Y, -4.13)
+    .ry(PI / 2 - 0.12)
+    .rx(-0.2);
+  b.use(M.matte(), '#fffaf0');
+  b.box(0, 0, -0.002, 0.18, 0.062, 0.002);
+  P.pic(b, 'rewind', 0, 0.031, 0, 0.176);
   b.pop();
   /* and behind her: everything that has been brought back and not put away */
   b.use(M.wood(), '#6a4430');
@@ -522,6 +557,14 @@ function corner(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
     b.box(0, 0, 0, 0.19, 0.03, 0.105);
     b.pop();
   }
+  /* a case with a strap round it. It is thirty-five years late */
+  b.push().t(0.19, 0.335, 0.03).ry(-0.34).rx(0.12);
+  b.use(M.matte(), '#6a5a44');
+  b.box(0, 0, 0, 0.25, 0.07, 0.25, { r: 0.006 });
+  b.use(M.cloth(), '#3a2a1c');
+  b.box(-0.085, -0.002, 0, 0.022, 0.075, 0.254);
+  P.lay(b, 'lyric', 0.03, 0.0715, 0, 0.165, 0.05);
+  b.pop();
   b.solid(0, 0, 0, 0.72, 0.6, 0.48, { nocam: true });
   b.push().t(0, 0.34, -0.234).ry(PI);
   P.pic(b, 'returns', 0, 0, 0, 0.42);
@@ -633,13 +676,14 @@ function chairs(w: World, b: Builder, S: Shop) {
   b.pop();
 }
 /** lampshades made of popcorn tubs. The bulbs are one piece, so they go out together */
-function lamps(b: Builder, S: Shop, lit: boolean) {
+function lamps(b: Builder, S: Shop) {
   const at: [number, number, number][] = [
     [-2.75, 2.22, -3.75],
     [2.35, 2.42, -2.9],
     [0.0, 2.42, -6.7],
     [2.35, 2.42, -6.1],
   ];
+  const bulb = (S.obj.bulb = glow('#ffdcae', 1.5));
   for (const [x, y, z] of at) {
     b.use(M.dark(), '#1c1816');
     b.bar(x, y + 0.24, z, x, S.H, z, 0.005, 4);
@@ -652,13 +696,10 @@ function lamps(b: Builder, S: Shop, lit: boolean) {
       b.quad(p(a, 0.17, 0), p(c, 0.17, 0), p(c, 0.11, 0.24), p(a, 0.11, 0.24));
       b.quad(p(c, 0.168, 0), p(a, 0.168, 0), p(a, 0.108, 0.24), p(c, 0.108, 0.24));
     }
-    if (lit) {
-      b.use((S.obj.bulb ??= glow('#ffdcae', 1.5)));
-      b.sphere(x, y + 0.07, z, 0.045, 0.05, 0.045, 10, 8);
-    }
+    b.use(bulb);
+    b.sphere(x, y + 0.07, z, 0.045, 0.05, 0.045, 10, 8);
   }
-  if (!lit) return;
-  S.light(-2.5, 2.1, -3.7, '#ffcf98', 13, 6.4, { pri: 1.5 });
+  S.light(-2.5, 2.1, -3.7, '#ffcf98', 13, 6.4, { pri: 1.5, mesh: { material: bulb } as any });
   S.light(2.2, 2.3, -3.0, '#ffd2a0', 15, 7, { pri: 1.4 });
   S.light(0.3, 2.3, -6.6, '#ffc890', 15, 7, { pri: 1.3 });
   S.light(-3.22, 2.3, -7.8, '#ffc27a', 5, 2.6, { pri: 0.7 });
@@ -773,16 +814,18 @@ function outside(w: World, S: Shop, X: ReelObj) {
     if (!propped || S.door.t) return;
     S.door.open(1.3);
   });
-  /* the poster: eleven by fourteen, on top of the set, where everybody looks anyhow */
+  /* the poster: on top of the set, where everybody looks anyhow */
   X.posterAt = X.tv.top.clone();
   X.posterAt.y += 0.2;
-  const po = part(w.scene, X.tv.top.x, X.tv.top.y, X.tv.top.z, (q) => {
+  const live = S.obj.live as THREE.Group,
+    top = live.worldToLocal(X.tv.top.clone());
+  const po = part(live, top.x, top.y, top.z, (q) => {
     q.push().rx(-0.16);
     q.use(mat(null, { map: missing(), rough: 0.9, key: 'missing' }));
     q.pic(0, 0.2, 0, 0.3, 0.4);
     q.pop();
   });
-  po.rotation.y = S.yaw(1.12);
+  po.rotation.y = 1.12;
   po.visible = false;
   X.poster = po;
   /* a ladder and a chair for Saturday */
@@ -828,6 +871,4 @@ function outside(w: World, S: Shop, X: ReelObj) {
   };
   X.chair(false);
   b.cast = cast;
-  Object.assign(S.obj, X);
-  void V;
 }

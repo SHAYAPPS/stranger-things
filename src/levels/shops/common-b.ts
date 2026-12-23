@@ -1,8 +1,9 @@
 // What Second Reel, The Hobby Horse, Toivo's and the Quarter Moon have in common: one painted sheet for all paper in a shop,
-// parts that move and are switched off with the room, a till with a drawer, and small sounds of their own.
+// parts that move and are switched off with the room, a till with a drawer, small sounds of their own, and an afternoon's worth of things to touch.
 import * as THREE from 'three';
-import type { World } from '../../core/world';
+import type { Inter, LightDef, World } from '../../core/world';
 import type { Dir } from '../../story/director';
+import { minds } from '../../play/talk';
 import { shell, type Lot, type ShellO, type Shop } from './shell';
 import { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
@@ -15,6 +16,8 @@ export type G = CanvasRenderingContext2D;
 export type Pt = (g: G, w: number, h: number) => void;
 /** the afternoon a shop is visited on */
 export type Day = 'mon' | 'wed' | 'sat';
+/** the town has eight days and a shop has three: before, while everybody is out looking for Toby, and after */
+export const kind = (d?: string): Day => (!d || d === 'mon' ? 'mon' : d === 'sat' || d === 'sun' || d === 'week' ? 'sat' : 'wed');
 /** [name, width, height, painter] */
 export type Cell = [string, number, number, Pt];
 /**
@@ -600,9 +603,123 @@ export function snd(n: Snd, p?: THREE.Vector3, v = 1, r = 1) {
       break;
   }
 }
-// ---- asking
+// ---- an afternoon in a shop
 /** is the test player at work, or is the scene being skipped? Then nothing here takes any time */
 export const quick = (s: Dir) => s.fast || s.skipping;
+/** a remark, by who is being played. `any` is for everybody who has none of their own */
+export type Voice = Record<string, string>;
+export interface LifeO {
+  /** ids of prompts the scene looks after itself: `['reel.photo']` */
+  skip?: string[];
+}
+/** what has been said in this scene about things in shops. Nobody makes the same remark twice */
+const heard = new WeakMap<Dir, Set<string>>();
+/** everything there is to touch in one shop on one afternoon, so that it can all be taken away again */
+export class Life {
+  gone = false;
+  private offs: (() => void)[] = [];
+  private skip: Set<string>;
+  constructor(
+    readonly s: Dir,
+    readonly S: Shop,
+    o: LifeO = {},
+  ) {
+    this.skip = new Set(o.skip);
+    this.people();
+  }
+  /** whoever is being played */
+  get me() {
+    return E.player.a?.id ?? '';
+  }
+  /** what they would say. Moose has no opinion */
+  words(l: Voice) {
+    return this.me === 'moose' ? '' : (l[this.me] ?? l.any ?? '');
+  }
+  /** a prompt. Its whole id is `<shop>.<id>` */
+  side(id: string, at: Parameters<Dir['side']>[0], label: string, f: () => Promise<void> | void, o: Parameters<Dir['side']>[3] = {}) {
+    id = this.S.id + '.' + id;
+    if (!this.skip.has(id)) this.offs.push(this.s.side(at, label, f, { again: true, ...o, id }));
+  }
+  /** a prompt that asks for something else the next time. The answer asks it again: for when the thing has changed on its own */
+  turns(id: string, at: Parameters<Dir['side']>[0], r: number, label: () => string, f: () => Promise<void> | void) {
+    id = this.S.id + '.' + id;
+    if (this.skip.has(id)) return () => {};
+    let off = () => {},
+      busy = false;
+    const arm = () => {
+      off();
+      if (this.gone) return;
+      off = this.s.side(
+        at,
+        label(),
+        async () => {
+          busy = true;
+          await f();
+          busy = false;
+          /* its place is free one breath later */
+          this.s.bg(this.s.wait(0.02).then(arm));
+        },
+        { r, id },
+      );
+    };
+    arm();
+    this.offs.push(() => off());
+    return () => busy || arm();
+  }
+  hook(f: (dt: number) => void) {
+    const w = this.s.w;
+    this.offs.push(this.s.hook((dt) => this.s.w === w && f(dt)));
+  }
+  onOff(f: () => void) {
+    this.offs.push(f);
+  }
+  /** a remark by whoever is being played, once in a scene. It waits while the story is talking, and is dropped if that takes too long */
+  async say(l: Voice, o: Parameters<Dir['say']>[2] = {}) {
+    const t = this.words(l),
+      s = this.s;
+    if (quick(s) || !t) return;
+    const old = heard.get(s) ?? new Set<string>();
+    heard.set(s, old);
+    if (!old.has(t)) await s.say(this.me, t, { pri: 1, ...o, start: () => old.add(t) });
+  }
+  /** has it been said already? */
+  said(l: Voice) {
+    return !!heard.get(this.s)?.has(this.words(l));
+  }
+  off() {
+    this.gone = true;
+    for (const f of this.offs.splice(0)) f();
+  }
+  /**
+   * People come before things. While somebody in here has something new to tell you and you are looking at them, everything of the shop's waits;
+   * once they have said it, the counter in front of them is a counter again
+   */
+  private people() {
+    const { s, S } = this,
+      off = new Set<Inter>(),
+      to = V();
+    this.hook(() => {
+      const P = E.player,
+        first =
+          s.w.here?.n === S.id &&
+          minds(s).all.some((m) => {
+            if (!m.it.on || !(m.n < (m.says.talks?.length ?? 0) || m.b < [m.says.after ?? []].flat().length)) return false;
+            to.subVectors(m.a.pos, P.pos).setY(0);
+            return to.length() <= m.it.r && to.normalize().dot(V(Math.sin(P.cy), 0, Math.cos(P.cy))) > 0.9;
+          });
+      if (first)
+        for (const n of s.w.inter)
+          if (n.on && n.id.startsWith(S.id + '.')) {
+            n.on = false;
+            off.add(n);
+          }
+      if (first || !off.size) return;
+      for (const n of off) n.on = true;
+      off.clear();
+    });
+    this.onOff(() => off.forEach((n) => (n.on = true)));
+  }
+}
 /** where a point of the shop is, for a prompt */
 export const where = (S: Shop, x: number, y: number, z: number): [number, number, number] => {
   const p = S.at(x, y, z);
@@ -707,7 +824,7 @@ export function glaze(S: Shop, col: string, o: { push?: string; kick?: string } 
   d.h.add(g, h);
   d.h.traverse((c) => (c.matrixAutoUpdate = true));
 }
-/** what is seen through the window from too far away for the real thing: a painter, w x h, `lit` after dark */
+/** what is seen through the window from too far away for the real thing: a painter, w x h, `lit` when there is light inside. Straight after `shop` */
 export function view(w: World, S: Shop, key: string, f: (g: G, w: number, h: number, lit: boolean) => void, z = -0.55) {
   const a = S.room.alt!,
     cs = [...a.children] as THREE.Mesh[];
@@ -735,7 +852,14 @@ export function view(w: World, S: Shop, key: string, f: (g: G, w: number, h: num
     s.c.material = m;
     s.c.position.z = door;
   }
-  void w;
+  if (w.obj.asleep) woken(w, (on) => spans.forEach((s) => (s.c.material = on ? cardMat(key, true, (R - L) / H, f) : m)));
+}
+/** in the last night everything in here is dark until the sign over the door comes on. `f` is told. Only from inside a shop's own builder */
+export function woken(w: World, f: (on: boolean) => void) {
+  if (!w.obj.asleep) return;
+  const sign = w.obj.fronts.at(-1).light as LightDef;
+  let was = false;
+  w.ups.push(() => sign.on !== was && f((was = sign.on)));
 }
 const cards = new Map<string, THREE.Material>();
 const cardMat = (key: string, lit: boolean, r: number, f: (g: G, w: number, h: number, lit: boolean) => void) => {

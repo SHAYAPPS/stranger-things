@@ -6,7 +6,7 @@ import { F, fit } from '../../../kit/signs';
 import { clamp, damp, PI, rng } from '../../../core/util';
 import { snd, type Day, type G } from '../common-b';
 import { Steps, upright, wrapText } from '../leaf';
-import { onShelf, SHELVES, type Film, type ShelfId } from './films';
+import { BLANK, onShelf, SHELVES, type Film, type ShelfId } from './films';
 import { cover, SPINE } from './covers';
 import { small, title } from './draw';
 /** films that are not there today, and what the card in their place says */
@@ -28,6 +28,17 @@ const pic = (w: number, h: number, f: (g: G, w: number, h: number) => void) => {
 export const back = (f: Film, note?: string) => (g: G, w: number, h: number) => {
   const [bg, fg] = SPINE[f.id],
     r = rng(f.y + f.m);
+  if (f.id === 'blank') {
+    cover('blank')(g, w, h);
+    g.save();
+    g.translate(w * 0.5, h * 0.14);
+    g.rotate(-0.03);
+    /* in pencil, by somebody who did not press very hard */
+    g.fillStyle = 'rgba(70,70,84,.72)';
+    fit(g, f.b, 0, 0, w * 0.5, h * 0.05, F.mk);
+    g.restore();
+    return;
+  }
   g.save();
   g.scale(w / 160, h / 240);
   g.fillStyle = bg;
@@ -50,7 +61,7 @@ export const back = (f: Film, note?: string) => (g: G, w: number, h: number) => 
   const facts = [
     String(f.y),
     `${f.m} minutes`,
-    f.shelf === 'rain' ? 'Black and white' : f.shelf === 'suomi' && f.id !== 'lautturi' ? 'Finnish only' : 'In color',
+    f.shelf === 'rain' || f.y < 1948 ? 'Black and white' : f.shelf === 'suomi' && f.id !== 'lautturi' ? 'Finnish only' : 'In color',
   ];
   facts.forEach((t, i) => small(g, t, 87, y + 14 + i * 13, 60, 8.6, '#3a2f26', F.ov, i ? 600 : 800, 'left'));
   g.fillStyle = '#2a211b';
@@ -107,6 +118,7 @@ const edge = (f: Film) => (g: G, w: number, h: number) => {
   g.fillStyle = fg;
   fit(g, f.t, 0, 1, h * 0.8, w * 0.62, F.cap);
   g.restore();
+  if (f.id === 'blank') return;
   g.fillStyle = '#e8dcb8';
   g.fillRect(w * 0.1, h * 0.92, w * 0.8, h * 0.055);
 };
@@ -137,7 +149,8 @@ export class BoxShelf extends Mini<string[]> {
     private day: Day,
   ) {
     super(upright() ? 440 : 1080, upright() ? 680 : 600);
-    this.L = onShelf(shelf);
+    /* one of them has no name. It stands with the true ones */
+    this.L = shelf === 'true' ? [...onShelf(shelf), BLANK] : onShelf(shelf);
     this.gone = OUT[day];
     const n = this.per();
     this.bw = Math.min(this.port ? 122 : 146, (this.W - 90) / n - 14);
@@ -369,7 +382,17 @@ export class BoxShelf extends Mini<string[]> {
       g.fillStyle = '#fff1d4';
       fit(g, f.t, x, y, mw, this.port ? 24 : 30, F.cap, 400, al);
       g.fillStyle = 'rgba(255,241,212,.72)';
-      fit(g, `${f.en ? f.en + '. ' : ''}${f.y}, ${f.m} minutes`, x, y + (this.port ? 24 : 28), mw, this.port ? 13 : 15, F.ov, 600, al);
+      fit(
+        g,
+        f.m ? `${f.en ? f.en + '. ' : ''}${f.y}, ${f.m} minutes` : 'Not one of hers',
+        x,
+        y + (this.port ? 24 : 28),
+        mw,
+        this.port ? 13 : 15,
+        F.ov,
+        600,
+        al,
+      );
       g.textAlign = 'center';
       g.fillStyle = 'rgba(20,10,6,.55)';
       g.beginPath();

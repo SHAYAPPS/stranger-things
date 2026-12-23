@@ -464,22 +464,38 @@ A('skipper', '#1f4a48', '#ffd23a', (g, l) => {
   title(g, ['The Skipper', 'Says Nothing'], { y: 4, px: 28, c: '#ffd23a' });
   small(g, l, 80, 229, 120, 9.6, '#e8f0e0', CP);
 });
-A('horse', '#b8421e', '#ffe2a8', (g, l) => {
+A('well', '#b8421e', '#ffe2a8', (g, l) => {
   wash(g, fade(g, ['#8c2a1a', '#d85a24', '#f4a83c'], 0, 0, 0, 180));
-  disc(g, '#ffe08a', 80, 156, 46);
-  ridge(g, '#7a2c18', 182, 14, 4, false, 190);
-  wash(g, fade(g, ['#c86a2a', '#6a2c14'], 0, 184, 0, 240), 0, 184, 160, 56);
+  disc(g, '#ffe08a', 46, 150, 40);
+  ridge(g, '#7a2c18', 178, 14, 4, false, 190);
+  wash(g, fade(g, ['#c86a2a', '#6a2c14'], 0, 182, 0, 240), 0, 182, 160, 58);
   const c = '#1c0c08';
-  horse(g, 34, 196, 0.36, c);
-  horse(g, 70, 195, 0.36, c);
-  horse(g, 106, 196, 0.36, c);
-  man(g, 142, 197, 33, c, { coat: false });
-  g.globalAlpha = 0.35;
-  for (const x of [34, 70, 106]) disc(g, c, x + 3, 198, 16, 2);
-  disc(g, c, 144, 199, 6, 1.4);
-  g.globalAlpha = 1;
-  title(g, ['One Horse', 'Short'], { y: 4, px: 40, w: 148, c: '#ffe2a8', sh: '#5a1810' });
-  small(g, l, 80, 226, 148, 8.8, '#ffe2a8', CP);
+  /* they have come all that way */
+  for (const [x, y, k] of [
+    [18, 189, 0.2],
+    [36, 191, 0.23],
+    [57, 193, 0.26],
+    [81, 195, 0.3],
+  ]) {
+    horse(g, x, y, k, c);
+    g.globalAlpha = 0.3;
+    disc(g, c, x + 2, y + 1, 40 * k, 1.6);
+    g.globalAlpha = 1;
+  }
+  /* and there it is, with the bucket hung up to dry */
+  at(g, 126, 214, 1, () => {
+    cut(g, '#8a5a38', 'M-22,0 L-20,-22 L20,-22 L22,0 Q0,7 -22,0Z');
+    for (let i = 0; i < 3; i++)
+      for (let k = 0; k < 5; k++) box(g, ['#a8744a', '#7a4c2e', '#96653f'][(i + k * 2) % 3], -20 + k * 8.2 + (i % 2) * 3, -20 + i * 7, 7, 5.6, 1.4);
+    disc(g, '#1c0c08', 0, -22, 20, 4.6);
+    for (const q of [-17, 17]) box(g, c, q - 1.4, -66, 2.8, 46);
+    cut(g, c, 'M-27,-62 L0,-80 L27,-62 L22,-60 L0,-74 L-22,-60Z');
+    box(g, c, -18, -56, 36, 3, 1);
+    ink(g, c, 1, 'M2,-54 V-42 M-3,-36 Q2,-46 7,-36');
+    cut(g, c, 'M-4,-37 L8,-37 L6.4,-25 L-2.4,-25Z');
+  });
+  title(g, ['The Well Was', 'Already Dry'], { y: 4, px: 34, w: 148, c: '#ffe2a8', sh: '#5a1810' });
+  small(g, l, 80, 229, 148, 8.8, '#ffe2a8', CP);
 });
 A('fence', '#d9b06a', '#4a2a18', (g, l) => {
   wash(g, fade(g, ['#e9dcb8', '#e2c184', '#b8803e']));
@@ -588,9 +604,9 @@ A('coats', '#3a1f2a', '#e8d6b0', (g, l) => {
   for (let i = 0; i < 9; i++) box(g, 'rgba(0,0,0,.14)', i * 19, 60, 1, 150);
   box(g, '#1c1210', 0, 92, 160, 6);
   wash(g, '#1a1010', 0, 208, 160, 32);
-  const c = ['#5a5248', '#3f4a4a', '#6a5a44', '#4a4038', '#54504c', '#3a3f48', '#665848', '#484440', '#525a54', '#4a3c3c', '#605648', '#b3261e'];
-  for (let i = 0; i < 12; i++) {
-    const x = 11 + i * 12.6,
+  const c = ['#5a5248', '#3f4a4a', '#6a5a44', '#4a4038', '#54504c', '#3a3f48', '#665848', '#484440', '#525a54', '#b3261e'];
+  for (let i = 0; i < 10; i++) {
+    const x = 13 + i * 15.1,
       L = 78 + ((i * 7) % 5) * 7;
     disc(g, '#b89a5a', x, 95, 1.8);
     cut(g, c[i], `M${x},96 Q${x - 8},100 ${x - 8.4},112 L${x - 9},${96 + L} L${x + 9},${96 + L} L${x + 8.4},112 Q${x + 8},100 ${x},96Z`);
@@ -599,7 +615,7 @@ A('coats', '#3a1f2a', '#e8d6b0', (g, l) => {
   /* shoes under the last one */
   cut(g, '#0c0808', 'M140,212 L146,212 L146,206 L141,206 Q134,209 134,212Z M151,212 L157,212 L157,206 L152,206 Q146,209 146,212Z');
   for (let i = 0; i < 3; i++) ink(g, 'rgba(255,240,230,.5)', 1, `M${144 + i * 5},${90 - i * 2} q-3,-7 0,-12 q3,-6 0,-12`);
-  title(g, ['Eleven Guests,', 'Twelve Coats'], { y: 8, px: 30, w: 144, c: '#e8d6b0' });
+  title(g, ['Nine Guests,', 'Ten Coats'], { y: 8, px: 30, w: 144, c: '#e8d6b0' });
   small(g, l, 80, 226, 144, 9, '#e8d6b0', CP);
 });
 A('cellar', '#0a0a0a', '#a8ff3a', (g, l) => {
@@ -1021,12 +1037,29 @@ A('cousins', '#3a9a7a', '#fff4d0', (g, l) => {
   box(g, '#2f8468', 115, 148, 30, 46, 2);
   disc(g, '#f0c23a', 115, 146, 3);
   shine(g, 130, 200, 26, '#ffe89a', 0.8);
-  const c = ['#c8372d', '#3a6a9a', '#e8a02a', '#7a4a8a', '#5a8a3a', '#d8607a', '#2a5a5a', '#e07a3a', '#4a4a8a', '#b8a03a', '#c8372d'],
+  const c = [
+      '#c8372d',
+      '#3a6a9a',
+      '#e8a02a',
+      '#7a4a8a',
+      '#5a8a3a',
+      '#d8607a',
+      '#2a5a5a',
+      '#e07a3a',
+      '#4a4a8a',
+      '#b8a03a',
+      '#c8372d',
+      '#3a7a8a',
+      '#d8a04a',
+      '#8a3a4a',
+    ],
     hr = ['#3a2218', '#c98a3a', '#7a2f1c', '#1c1a1a', '#d8b46a', '#5a3a22'];
-  for (let i = 0; i < 11; i++) {
-    const x = 98 - (i % 6) * 17.4 - (i > 5 ? 8 : 0),
-      y = i > 5 ? 200 : 214,
-      h = 44 + ((i * 17) % 34) + (i > 5 ? 16 : 0),
+  /* the tall ones at the back, so those come first */
+  for (let k = 0; k < 14; k++) {
+    const i = (k + 7) % 14,
+      x = 99 - (i % 7) * 15 - (i > 6 ? 6 : 0),
+      y = i > 6 ? 200 : 214,
+      h = 42 + ((i * 17) % 32) + (i > 6 ? 20 : 0),
       s = h / 60;
     at(g, x, y, s, () => {
       box(g, c[i], -7, -38, 14, 34, 4);
@@ -1041,7 +1074,7 @@ A('cousins', '#3a9a7a', '#fff4d0', (g, l) => {
       if (i % 3 === 0) box(g, '#fffaf0', -12, -30, 5, 14, 2);
     });
   }
-  title(g, ['Eleven', 'Cousins'], { y: -2, px: 40, w: 146, c: '#c8372d', rim: '#fff8ea', lh: 0.9 });
+  title(g, ['Fourteen', 'Cousins'], { y: -2, px: 40, w: 146, c: '#c8372d', rim: '#fff8ea', lh: 0.9 });
   small(g, l, 80, 228, 130, 13, '#fff4d0', CAP, 400);
 });
 A('library', '#2a6a7a', '#fff2cc', (g, l) => {
@@ -1630,7 +1663,7 @@ A('line', '#2a2a30', '#ffb03a', (g, l) => {
     disc(g, '#0f0f12', 14, -38, 3, 2);
   });
   title(g, ['Nightingale', 'on Line Two'], { y: 0, px: 31, w: 146, c: '#ffb03a', lh: 0.94 });
-  small(g, l, 112, 226, 78, 9, '#f4f0e4', CP);
+  small(g, l, 118, 229, 72, 9, '#ffcf7a', CP);
 });
 A('hand', '#2c2436', '#c8a0f0', (g, l) => {
   wash(g, fade(g, ['#1a181e', '#5a565e', '#2a282e']));
@@ -1734,6 +1767,43 @@ A('valssi', '#6a2a3a', '#f0e4cc', (g, l) => {
   title(g, ['Hiljainen', 'häävalssi'], { x: 12, y: 2, px: 34, w: 138, al: 'left', c: '#6a2a3a', lh: 0.92 });
   small(g, l, 66, 226, 116, 10.4, k, CP, 700);
 });
+/* it is on fire, and it is on its way home. Both at once */
+A('palaa', '#22303a', '#f0c860', (g, l) => {
+  lino(g, '#ecdcb4');
+  const k = '#22303a';
+  wash(g, '#c8d2cc', 0, 62, 160, 70);
+  for (let i = 0; i < 15; i++) cut(g, k, `M${i * 12 - 6},132 l5,${-20 - ((i * 5) % 11)} l5,${20 + ((i * 5) % 11)}Z`);
+  cut(g, '#f8f6ea', 'M0,130 Q70,122 160,132 L160,240 L0,240Z');
+  /* where it has been: over the hill, round the lake, and back */
+  for (const d of [0, 9])
+    ink(
+      g,
+      '#8a9aa0',
+      2.2 + d * 0.08,
+      `M${12 + d * 0.4},131 C${70 + d},${140 + d * 0.3} ${-6 + d},${160 + d * 0.6} ${30 + d},${182 + d} S${70},${200 + d} 92,${201 + d}`,
+    );
+  at(g, 106, 206, 1, () => {
+    for (const [c, x, y, q] of [
+      ['#b8402a', -14, -50, 1.15],
+      ['#e8902a', 6, -56, 1.3],
+      ['#b8402a', 20, -48, 1],
+      ['#f0c860', 4, -50, 0.75],
+      ['#f0c860', -12, -46, 0.6],
+    ] as const)
+      at(g, x, y, q, () => cut(g, c, 'M-9,4 Q-13,-10 -3,-18 Q-4,-28 4,-36 Q3,-24 9,-18 Q13,-8 9,4Z'));
+    for (let i = 0; i < 5; i++) {
+      box(g, k, -30, -38 + i * 7.6, 60, 6.6, 3);
+      ink(g, '#ecdcb4', 0.6, `M${-26 + i * 3},${-35 + i * 7.6} h${14 + ((i * 11) % 18)}`);
+    }
+    cut(g, k, 'M-37,-36 L0,-56 L37,-36 L32,-34 L0,-50 L-32,-34Z');
+    box(g, '#f0c860', -7, -28, 15, 28);
+    box(g, '#b8402a', -4, -25, 9, 25);
+    ink(g, k, 3, 'M-40,2 Q-34,5 38,4 Q46,3 47,-5');
+  });
+  ink(g, k, 2.4, 'M96,128 q-12,-8 -2,-16 q10,-8 -4,-16 q-8,-8 0,-14');
+  title(g, ['Sauna', 'palaa'], { x: 12, y: -2, px: 38, w: 138, al: 'left', c: '#b8402a', lh: 0.86 });
+  small(g, l, 80, 226, 130, 10.4, k, CP, 700);
+});
 A('kahvi', '#5a3a24', '#f4ead0', (g, l) => {
   lino(g, '#e4d2a8');
   const k = '#4a2a18';
@@ -1826,11 +1896,22 @@ A('lautturi', '#2a7ab0', '#ffe04a', (g, l) => {
   title(g, ['Tanssiva', 'lautturi'], { x: 80, y: 2, px: 36, w: 142, c: '#c8372d', rim: '#fff6d8', lh: 0.92 });
   small(g, l, 80, 231, 120, 12, '#ffe04a', MK, 400);
 });
+/* a white box that somebody has carried in a coat pocket */
+SPINE.blank = ['#e9e4d6', '#e9e4d6'];
 /** the front of a film, `w` x `h` pixels (two by three looks best) */
 export const cover = (id: string) => (g: G, w: number, h: number) => {
   const f = film(id);
   g.save();
   g.scale(w / 160, h / 240);
+  if (id === 'blank') {
+    wash(g, fade(g, ['#f1ecdf', '#e6e0d0', '#d8d1be']));
+    const r = rng(26);
+    for (let i = 0; i < 60; i++) box(g, `rgba(110,90,60,${r.r(0.03, 0.1)})`, r() * 160, r() * 240, r.r(2, 22), r.r(0.4, 1.4));
+    ink(g, 'rgba(120,96,60,.4)', 1.2, 'M0,206 Q40,202 62,240 M118,0 Q124,18 160,22');
+    ink(g, 'rgba(120,96,60,.22)', 5, 'M112,196 a22,22 0 1 0 1,0.2');
+    g.restore();
+    return;
+  }
   g.save();
   g.scale(1, 230 / 240);
   ART[id]?.(g, f.l);

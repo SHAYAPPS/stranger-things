@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import type { World } from '../../../core/world';
 import { Builder } from '../../../gfx/builder';
-import { mat } from '../../../gfx/materials';
 import { A } from '../../../core/audio';
 import { clamp, damp, fbm, noise2, PI, rng, TAU, V } from '../../../core/util';
 import { M, part, snd, tick, type Sheet } from '../common-b';
@@ -131,15 +130,41 @@ export function track(b: Builder, P: Sheet, H: number) {
     b.use(M.matte(), r.pick(['#2f4a2c', '#3a5a34', '#28402c']));
     b.cyl(p[0], p[1] - 0.01, p[2], 0.026, 0.0, r.r(0.07, 0.12), 6);
   }
+  /* and a smaller one along the back wall, for no other reason than that he likes to see it come out */
+  const back = AA + Q + BB + Q,
+    x0 = 0.64,
+    x1 = 1.96;
+  b.use(M.wood(), '#c8924e');
+  b.box((x0 + x1) / 2, RAIL - 0.05, Z1 - 0.015, x1 - x0 + 0.1, 0.028, 0.47);
+  b.use(M.cloth(), '#6a7a42');
+  b.surf(
+    26,
+    9,
+    (u, v) => {
+      const e = Math.pow(Math.sin(clamp(0.1 + u * 0.8, 0, 1) * PI), 0.5),
+        a = v * PI,
+        n2 = 1 + 0.3 * (noise2(u * 7 + 3, v * 3) - 0.5);
+      return [x0 + u * (x1 - x0), RAIL - 0.02 + Math.sin(a) * (0.15 + 0.1 * e) * n2, clamp(Z1 + Math.cos(a) * (0.115 + 0.07 * e) * n2, -8.72, 9)];
+    },
+    { shade: (u, v) => 0.66 + 0.4 * Math.sin(v * PI) + 0.35 * (noise2(u * 22, v * 9) - 0.4) },
+  );
+  for (let i = 0; i < 9; i++) {
+    b.use(M.matte(), r.pick(['#2f4a2c', '#3a5a34', '#28402c']));
+    b.cyl(x0 + 0.14 + i * 0.125 + r.r(-0.03, 0.03), RAIL + 0.13 + r.r(-0.01, 0.03), Z1 + r.r(0.0, 0.09), 0.024, 0.0, r.r(0.07, 0.11), 6);
+  }
   /* where it goes in and where it comes out */
-  for (const [s, turn] of [
-    [AA + Q + BB + Q + AA - 0.78, 0],
-    [2 * AA + 3 * Q + BB + 0.74, PI],
+  for (const [s, turn, wall] of [
+    [back + AA - 0.78, 0, 0],
+    [2 * AA + 3 * Q + BB + 0.74, PI, 0],
+    [back + X - R - x1, 0, 1],
+    [back + X - R - x0, PI, 1],
   ]) {
     route(s, o);
     b.push()
       .t(o.x, RAIL, o.z)
       .ry(o.yaw + PI + turn);
+    b.use(M.matte(), '#a09884');
+    if (wall) b.box(0, -0.02, -0.022, 0.27, 0.185, 0.02, { r: 0.004 });
     b.use(M.matte(), '#8a8478');
     for (const d of [-1, 1]) b.box(d * 0.066, 0, 0, 0.026, 0.1, 0.05);
     b.box(0, 0.1, 0, 0.18, 0.03, 0.05);
@@ -152,11 +177,12 @@ export function track(b: Builder, P: Sheet, H: number) {
     .ry(PI / 2);
   P.pic(b, 'grade', 0, 0, 0.012, 0.24);
   b.pop();
+  P.pic(b, 'mice', 0.86, RAIL - 0.038, Z1 + 0.2225, 0.27);
 }
 export interface Train {
   /** the lever: 0 stands still, 3 is too much */
   notch: number;
-  set(n: number): void;
+  set(n: number, hush?: boolean): void;
   /** how well it runs at all: 1 as it should, 0.3 as it did that week */
   k: number;
   /** where the engine is */
@@ -334,8 +360,8 @@ export function train(w: World, S: Shop, P: Sheet, L: THREE.Object3D, lever: [nu
     click = 0,
     held: THREE.Object3D | null = null;
   T.at.copy(L.localToWorld(V(lx, ly + 0.12, lz)));
-  T.set = (n) => {
-    if (n !== T.notch) snd('flip', T.at, 0.25, 1.7);
+  T.set = (n, hush) => {
+    if (n !== T.notch && !hush) snd('flip', T.at, 0.25, 1.7);
     T.notch = clamp(Math.round(n), 0, 3);
   };
   T.whistle = () => snd('choo', T.p, 0.8);
@@ -413,6 +439,5 @@ export function train(w: World, S: Shop, P: Sheet, L: THREE.Object3D, lever: [nu
       }
     }
   });
-  void mat;
   return T;
 }
