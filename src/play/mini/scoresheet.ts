@@ -408,7 +408,7 @@ export class ScoreSheet extends Stage<Scored> {
       if (Math.random() < 0.12) A.osc(d, t, 1300 + 900 * v + Math.random() * 300, 0.03, 0.02, { to: 1700 });
     },
     0.042,
-    { rev: 0.16, v: 2.3 },
+    { rev: 0.16, v: 3.3 },
   );
   private rip = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.22 + 0.36 * v, { f: 1500 + 2200 * v, q: 0.9, a: 0.01 }), 0.05);
   constructor(public o: SheetOpts) {

@@ -308,6 +308,8 @@ export class Ledger extends Stage<Reckoned> {
   private pageK = 0;
   private scr = new Rub((d, t, v) => A.nz(d, t, 0.045, 0.17 + 0.23 * v, { f: lerp(2300, 4200, v), q: 1.4, a: 0.01 }), 0.04);
   private wood = new Rub((d, t, v) => A.nz(d, t, 0.07, 0.12 + 0.36 * v, { f: lerp(420, 900, v), q: 1.1, a: 0.015 }), 0.045);
+  /** fingers on whatever it is, while it is being turned */
+  private skin = new Rub((d, t, v) => A.nz(d, t, 0.1, 0.12 + 0.3 * v, { k: 'pink', f: lerp(420, 1150, v), q: 0.8, a: 0.03 }), 0.07);
   private botT = 0;
   private tagBox = { x: 0, y: 0, w: 0, h: 0 };
   constructor(public o: LedgerOpts = {}) {
@@ -610,6 +612,7 @@ export class Ledger extends Stage<Reckoned> {
       }
     }
     if (this.keys && it.told < 1 && i.hit.has('alt')) this.attempt(it);
+    if (this.on || i.mx || i.my) this.skin.tick(dt, clamp(this.av.length() / 7));
     this.spin(dt);
   }
   private attempt(it: Item) {

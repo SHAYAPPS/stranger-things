@@ -560,6 +560,9 @@ export class Lantern extends Stage<Painted> {
   private flame = halo('#ffc060', 0.09, 0);
   private dish: THREE.Mesh[] = [];
   private jars: { p: THREE.Vector3; id: string }[] = [];
+  /** the matches, and how much they still rattle */
+  private book: THREE.Group | null = null;
+  private rattle = 0;
   private proxy = new THREE.Mesh(shell(28, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   private rig = { e: V(0, 0.07, 0.9), l: V(0, -0.045, 0), s: 0.4 };
   private a = 0.35;
@@ -712,6 +715,7 @@ export class Lantern extends Stage<Painted> {
       g.userData.i = i;
       g.name = 'jar';
       root.add(g);
+      if (id === 'match') this.book = g;
     });
     // ---- brush
     const br = new Builder();
@@ -865,6 +869,15 @@ export class Lantern extends Stage<Painted> {
   }
   private finish() {
     if (this.phase !== 'paint') return;
+    /* nothing on the paper yet: whoever did that by mistake hears the matches rattle, once, and nothing is lost */
+    if (!this.bot && this.p.way < 4 && !this.o.art && !this.once.has('rattle')) {
+      this.first('rattle');
+      this.rattle = 1;
+      snd({ v: 1.7 }, (d, t) => {
+        for (let i = 0; i < 5; i++) A.nz(d, t + i * 0.055 + Math.random() * 0.02, 0.02, 0.24 - i * 0.03, { f: 2700 + Math.random() * 900, q: 1.8 });
+      });
+      return;
+    }
     this.painting = this.spin = false;
     this.p.up();
     this.pt = 0;
@@ -1012,8 +1025,9 @@ export class Lantern extends Stage<Painted> {
         k = smooth(0.6, 0.97, Math.abs(e)) * (this.painting ? 1.15 : 0.7);
       if (k > 0) this.va = damp(this.va, -Math.sign(e) * k, 5, dt);
     }
-    // ---- a drop falls from a full brush, once
-    if (this.wantBlot && h && !this.painting && this.p.load > 0.8) this.drop(h);
+    // ---- a drop falls from the brush, once: when it comes back full from a pot, or on the way from one letter to the next
+    if (!this.blot && !this.spot && this.p.way > 30) this.wantBlot = true;
+    if (this.wantBlot && h && !this.painting && this.p.load > 0.4) this.drop(h);
   }
   private stroke(h: { x: number; y: number }) {
     this.painting = true;
@@ -1058,7 +1072,7 @@ export class Lantern extends Stage<Painted> {
     this.blot = 'left';
     this.p.blot(at.x, at.y, 0.78);
     this.p.run(at.x, at.y + 0.5, 0.42, 2.2);
-    this.p.load = 0.86;
+    this.p.load = Math.min(this.p.load, 0.86);
     this.say('drip');
     this.o.onBlot?.();
   }
@@ -1167,6 +1181,8 @@ export class Lantern extends Stage<Painted> {
     root.updateMatrixWorld(true);
     this.focus = (e.z - 0.12) * s;
     this.range = 0.2;
+    this.rattle = Math.max(0, this.rattle - dt * 2.6);
+    if (this.book) this.book.rotation.y = 0.16 * this.rattle * Math.sin(this.t * 62);
     this.turnG.rotation.y = this.a;
     this.L.g.rotation.z = this.wob * 0.16;
     // ---- brush, or match
@@ -1243,7 +1259,7 @@ export class Lantern extends Stage<Painted> {
     const m = this.jars[this.jars.length - 1],
       [mx, my] = this.onSheet(this.root.localToWorld(V().copy(m.p))),
       ready = smooth(8, 20, this.p.way),
-      hot = this.near === this.jars.length - 1;
+      hot = this.near === this.jars.length - 1 || this.rattle > 0;
     if (ready > 0 || hot)
       slip(g, this.o.label ?? (this.o.light === false ? 'Done' : 'Light it'), clamp(mx, 64, this.W - 64), my - 52, {
         a: Math.max(ready * 0.9, hot ? 1 : 0),
