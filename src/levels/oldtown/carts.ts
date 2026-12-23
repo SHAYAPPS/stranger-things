@@ -67,16 +67,18 @@ export function thing(b: Builder, k: string, x: number, y: number, z: number, ya
     b.push().rx(PI / 2);
     b.cyl(0, -0.95, 0, 0.17, 0.17, 1.9, 12);
     b.pop();
-    b.use(matt(), '#e8d8b0');
-    for (const s of [0.955, -0.955])
-      for (const q of [0.15, 0.1, 0.05]) {
-        b.push()
-          .t(0, 0, s)
-          .rx(PI / 2);
-        b.col(q === 0.1 ? '#e8d8b0' : c);
-        b.cyl(0, -0.004 - (0.16 - q) * 0.02, 0, q, q, 0.008 + (0.16 - q) * 0.04, 12);
-        b.pop();
-      }
+    // the end of a rug: one long edge, going in
+    b.use(matt(), new THREE.Color(c).lerp(new THREE.Color('#8a7a60'), 0.7).getStyle());
+    for (const s of [0.952, -0.952])
+      b.tube(
+        Array.from({ length: 26 }, (_, i) => {
+          const a = i * 0.72 * Math.sign(s),
+            R = 0.152 - 0.0055 * i;
+          return [R * Math.cos(a), R * Math.sin(a), s];
+        }),
+        0.009,
+        3,
+      );
   } else if (k === 'trunk') {
     b.use(W, c);
     b.box(0, 0, 0, 0.92, 0.42, 0.5);

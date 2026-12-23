@@ -1,5 +1,6 @@
 // The church, the bell, the rope, and the clock that says the time it was.
 import * as THREE from 'three';
+import { E } from '../../core/engine';
 import { mat } from '../../gfx/materials';
 import { Builder } from '../../gfx/builder';
 import * as N from '../../kit/int';
@@ -197,6 +198,8 @@ function bell(T: Town, H: number) {
     }
     g.rotation.x = w.obj.bellA;
     rp.position.y = -0.34 * Math.max(0, -w.obj.bellA) * 1.6 + 0.3 * Math.max(0, w.obj.bellA);
+    // it never hangs right in front of the lens (1.1 looks past it down the street)
+    rp.visible = Math.hypot(E.cam.position.x, E.cam.position.z - 31.1) > (E.cine ? 0.62 : 0.25);
   });
 }
 export interface Clock {
