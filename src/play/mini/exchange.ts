@@ -555,17 +555,19 @@ const T: [string, Answer][] = [
       await c.wait(0.8);
       await c.say(['tierney', 'Is there a strip of pictures in it? From a booth?'], ['me', 'She makes a different face in each one.']);
       await c.wait(1.6);
+      await c.say(['tierney', "That's Roz. That's my sister.", { sad: true, after: 0.7 }]);
+      if ((await c.pick(['Roz what?', 'What was she like?'])) === 0) await c.say(['me', 'Roz what?']);
+      else await c.say(['me', 'What was she like?'], ['tierney', "Late. For everything. We'd keep her plate warm.", { after: 0.7 }]);
       await c.say(
-        ['tierney', "That's Roz. That's my sister.", { sad: true, after: 0.7 }],
-        ['me', 'Roz what?'],
         ['tierney', 'Rosalind Tierney. She was twenty. She wanted to see the ocean.'],
         ['me', toby ? 'She got as far as us.' : 'She got as far as Marrow.'],
       );
       await c.wait(0.9);
+      await c.say(['tierney', '...Is it nice there?']);
+      const k = await c.pick(["It's mostly a lake", "There's pie"]);
       await c.say(
-        ['tierney', '...Is it nice there?'],
-        ['me', "It's mostly a lake."],
-        ['tierney', "She'd have stopped for a lake. She stopped for everything.", { after: 0.6 }],
+        ['me', ["It's mostly a lake.", "There's pie."][k]],
+        ['tierney', `She'd have stopped for ${['a lake', 'pie'][k]}. She stopped for everything.`, { after: 0.6 }],
         ['tierney', "Would you hold on to it for me? I'd like to come and get it."],
         ['me', toby ? "Okay. I'm home all the time now." : 'Okay. We will.'],
       );

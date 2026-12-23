@@ -192,7 +192,7 @@ function dye(o: THREE.Object3D | null, col: string): THREE.BufferGeometry[] {
   return own;
 }
 /** the far end. The telephone's own filters come with the next part of the sound system (`cut` is new there); until then the radio's are the nearest */
-const LINE = 'cut' in Devices.prototype ? { dev: 'phone' as const } : { radio: true };
+const WIRE = 'cut' in Devices.prototype ? { dev: 'phone' as const } : { radio: true };
 /** somebody has picked up: the picture goes to whoever holds the receiver */
 async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time: string; kind: PhoneKind; own: string; col: string }) {
   const yaw = m.yaw,
@@ -227,7 +227,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
         else {
           /* there is nobody to see at the other end, so the face that changes is the one that listens */
           if (how?.e) m.expr(how.e);
-          await s.say(voice(who), text, { ...LINE, ...how, e: undefined, g: undefined });
+          await s.say(voice(who), text, { ...WIRE, ...how, e: undefined, g: undefined });
         }
       }
     },
