@@ -17,6 +17,7 @@ import { floorOf, step, type Shoe } from './sound/steps';
 import { STEPTRIM, TRIM } from './sound/trims';
 import { Talk, type SayO } from './sound/talk';
 import type { BodyNoise } from './sound/voice';
+import { keep, player, snap } from './sound/wake';
 import { Walls } from './sound/walls';
 export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
 export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
@@ -30,6 +31,7 @@ type O = {
   rev?: number;
   ref?: number;
   /** nothing above so many hertz */ dull?: number;
+  /** so many seconds from now */ late?: number;
   /** whose it is, for things that have a note for each of them */ who?: string;
 };
 export type { Loop } from './sound/going';
@@ -64,20 +66,26 @@ export class Sound extends Syn {
   readonly beyond = new Air(this);
   readonly dev = new Devices(this);
   readonly talk = new Talk(this);
-  unlock() {
-    if (this.off) return;
-    if (this.c) {
-      if (this.c.state === 'suspended') this.c.resume().catch(() => {});
-      return;
-    }
+  /** what the browser gives us as soon as a finger or a key allows it */ private ctx: AudioContext | null = null;
+  private open() {
+    if (this.ctx || this.off) return this.ctx;
     const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return null;
     try {
-      this.c = new AC({ latencyHint: 'interactive' });
+      this.ctx = new AC({ latencyHint: 'interactive' });
     } catch {
-      return;
+      return null;
     }
-    const c = this.c;
+    keep(this.ctx, () => this.off);
+    return this.ctx;
+  }
+  /** sound may be made from now on. Needs a press of a key or a finger, or the browser keeps quiet */
+  unlock() {
+    if (this.off || !this.open()) return;
+    if (this.ctx!.state !== 'running' && !document.hidden) this.ctx!.resume().catch(() => {});
+    if (this.c) return;
+    this.c = this.ctx;
+    const c = this.c!;
     this.rev = c.createConvolver();
     this.rev.buffer = this.impulse(3.4, 2.6);
     this.revIn = c.createGain();
@@ -100,6 +108,40 @@ export class Sound extends Syn {
       this.want.music = undefined;
       this.music(m);
     }
+  }
+  private woken = false;
+  /**
+   * The first press on the first screen: the snap of a switch, a bulb that takes its time, its hum, the first moth on the glass, the night that opens on the
+   * left and then on the right, and the theme, whose first bell comes together with the name (`name` seconds after the press). True if anything can be heard.
+   * The place outside is whatever `A.amb` has been told before. Another press only makes sure that everything runs
+   */
+  async wake(o: { name?: number; music?: string } = {}): Promise<boolean> {
+    const from = performance.now(),
+      first = !this.woken,
+      c = this.open();
+    if (!c) return false;
+    this.woken = true;
+    player();
+    const runs = Promise.race([c.resume().then(() => true), new Promise<boolean>((r) => setTimeout(() => r(c.state === 'running'), 900))]).catch(
+      () => false,
+    );
+    if (first) snap(c, settings.sfx * ((settings as any).loud ?? 1));
+    /* everything else can wait until the switch has been heard */
+    await runs;
+    const gone = () => (performance.now() - from) / 1000;
+    if (first) this.here.opens(c.currentTime + Math.max(0, 1.6 - gone()));
+    this.unlock();
+    const hears = () => c.state === 'running' && !this.off && ((settings as any).loud ?? 1) > 0.02 && (settings.sfx > 0.02 || settings.voice > 0.02);
+    if (!first || c.state !== 'running') return hears();
+    this.sfx('bulbping', { v: 0.8, rev: 0.05 });
+    const hum = this.loop('hum', { v: 0 });
+    hum.vol(0.1, 0.5);
+    setTimeout(() => hum.vol(0.05, 1.5), 3000);
+    setTimeout(() => hum.stop(1.2), 9000);
+    this.sfx('moth', { late: Math.max(0.3, 1.05 - gone()), v: 1.3 });
+    this.sfx('moth', { late: 3.7, v: 0.7, r: 1.15 });
+    this.music(o.music ?? 'title', { fade: 0.2, at: Math.max(0.05, (o.name ?? 1.4) - gone()) } as any);
+    return hears();
   }
   /** the sliders have moved */
   levels() {
@@ -236,7 +278,7 @@ export class Sound extends Syn {
     /* every find plays the next of the five notes */
     if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
     const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1),
-      t = c.currentTime + 0.005,
+      t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
       d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
     /* bells, scares and crashes: for a moment nothing else matters */
     if (x[3] && v > 0.4) this.banged = c.currentTime + 0.8;
@@ -351,7 +393,7 @@ export class Sound extends Syn {
     this.sfx(n, { p, ref: far, v: Math.pow(10, (lv + 3 - (FX[n]?.[0] ?? -30)) / 20), r, bus: 'amb', dull: air(far) });
   }
   /** the score lives in score.ts, which builds on this class */
-  music(_n: string | null, _fade = 1.6) {}
+  music(_n: string | null, _fade: any = 1.6) {}
   protected seq() {}
   /** everything makes room for a line of `dur` seconds, and the music stays back until nobody has said anything for two and a half: it must not pump between lines */
   protected stepBack(dur: number) {

@@ -378,7 +378,20 @@ export class Air {
   private next = 0;
   private last = '';
   /** how much wall there is between: 0 you are in it, 1 a closed house */ private wall = 0;
+  /** when the left side may be heard at the earliest, and when the right one */ private from = [0, 0];
   constructor(private S: Sound) {}
+  /** the night opens at `t`, first on the left */
+  opens(t: number) {
+    this.from = [t, t + 0.9];
+    this.next = t + 9;
+    /* what has begun already goes back behind the curtain */
+    for (const r of this.rows.values())
+      r.g.forEach((g, i) => {
+        g.gain.cancelScheduledValues(0);
+        g.gain.value = 0;
+        g.gain.setTargetAtTime(r.v, this.from[i], 0.8);
+      });
+  }
   /** quieter and duller, 0 to 1 */
   behind(k: number, sec = 0.35) {
     if (Math.abs(k - this.wall) < 0.01) return;
@@ -392,7 +405,7 @@ export class Air {
     const p = PLACES[name],
       l = airOf(p).filter((b) => b.lv >= least);
     if (name === this.name && l.length === this.rows.size) return;
-    if (name !== this.name) this.next = (this.S.c?.currentTime ?? 0) + this.S.rand(3, 0.6 * (p?.gap ?? HILL)[1]);
+    if (name !== this.name) this.next = Math.max(this.next, (this.S.c?.currentTime ?? 0) + this.S.rand(3, 0.6 * (p?.gap ?? HILL)[1]));
     this.name = name;
     for (const [n, r] of this.rows) if (!l.some((b) => b.n === n)) this.end(n, r, k);
     for (const b of l) {
@@ -432,7 +445,9 @@ export class Air {
         s.loop = true;
         g.gain.value = 0;
         /* a wide thing is the same loop twice, from two places in it: what the left ear hears comes to the right one some seconds later */
-        g.gain.setTargetAtTime(r.v, c.currentTime, k);
+        const t = c.currentTime,
+          late = this.from[i] > t;
+        g.gain.setTargetAtTime(r.v, late ? this.from[i] : t, late ? 0.8 : k);
         s.connect(g);
         g.connect(two ? this.pans[i] : this.lp);
         s.start(c.currentTime, (at + i * 0.41 * b.duration) % b.duration);
