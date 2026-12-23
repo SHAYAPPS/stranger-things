@@ -57,6 +57,11 @@ export class Dir {
   lamp: Lamplighter | null = null;
   stealth = false;
   lineDone: (() => void) | null = null;
+  /** what is being said right now, and how much it matters (see `say`) */
+  line: { id: string; pri: number; text: string; t: number; lim: number; done: () => void } | null = null;
+  private queue = [0, 0, 0];
+  /** until when lines of each rank keep quiet: there is room between two lines of the story, but not for anybody else */
+  private quiet = [0, 0, 0];
   goalText = '';
   talkers = new Set<Actor>();
   private me: (dt: number) => void;
@@ -276,6 +281,39 @@ export class Dir {
     this.w.setLights(tag, on);
   }
   // ---- talk
+  /** does a line of this rank have to wait? */
+  private waits(pri: number) {
+    const L = this.line;
+    return !this.skipping && (L ? L.pri !== pri || !pri : this.t < this.quiet[pri] || (!pri && E.cine));
+  }
+  /** wait for a turn to speak. False: too late, or somebody newer has taken the place in the line */
+  private turn(pri: number): Promise<boolean> {
+    const n = ++this.queue[pri];
+    let t = 0,
+      low: Dir['line'] = null,
+      end = 0;
+    return this.p<boolean>((res) =>
+      this.hook((dt) => {
+        const L = this.line;
+        t += dt;
+        if (this.queue[pri] !== n || this.skipping) return res(this.skipping);
+        if (L && L.pri < pri) {
+          /* something smaller is being said: let them finish the sentence they are in, but not for longer than three seconds */
+          if (L !== low) {
+            low = L;
+            const at = [...L.text.matchAll(/[.!?…]\s/g)].map((m) => (L.lim * (m.index + 1)) / L.text.length).find((q) => q > L.t + 0.2);
+            end = L.lim - L.t < 2.5 ? L.lim : Math.min(at ?? L.lim, L.t + 3);
+          }
+          if (L.t >= end) L.done();
+        } else if (!this.waits(pri)) res(true);
+        else if (t > (L ? 4 : 6)) res(false);
+      }),
+    );
+  }
+  /**
+   * Somebody says a line. `pri` is how much it matters: 2 the story, 1 a conversation the player has started, 0 the street and the radio.
+   * A lower one never cuts off a higher one: it waits its turn, and after four seconds it is not said at all. `start` is called when it really is.
+   */
   async say(
     id: string,
     text: string,
@@ -290,8 +328,12 @@ export class Dir {
       name?: string;
       after?: number;
       sad?: boolean;
+      pri?: number;
+      start?: () => void;
     } = {},
   ): Promise<void> {
+    const pri = o.pri ?? 2;
+    while (this.waits(pri)) if (!(await this.turn(pri))) return;
     const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 };
     const g0 = this.get(id) as any,
       a = (g0?.an ? g0 : undefined) as Actor | undefined;
@@ -300,17 +342,19 @@ export class Dir {
       if (o.g) a.do(o.g);
       if (o.to) a.lookAt(o.to);
     }
+    o.start?.();
     if (this.skipping) return this.wait(0);
     this.lineDone?.();
-    const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
+    const d = o.dur ?? clamp((0.95 + text.length * 0.056) / ((v as any).pace || 1), 1.5, 7.2);
     ui.sub(o.name ?? v.n, v.c, text);
     A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad });
     if (a) {
       a.an.talk = 1;
       this.talkers.add(a);
     }
-    let t = 0;
-    const lim = this.fast ? 0.1 : d;
+    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
+    this.line = me;
+    let last = true;
     try {
       await this.p<void>((res) => {
         let fin = false;
@@ -320,21 +364,27 @@ export class Dir {
             res();
           }
         };
-        this.lineDone = fn;
+        this.lineDone = me.done = fn;
         return this.hook((dt) => {
           if (ui.docOpen || ui.holding) return;
-          t += dt;
-          if (t >= lim || this.skipping || (this.cine > 0 && t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn();
+          me.t += dt;
+          if (me.t >= me.lim || this.skipping || (this.cine > 0 && me.t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn();
         });
       });
     } finally {
-      if (a) {
+      /* another line may have begun in the meantime: then the words on the screen are not ours any more */
+      last = this.line === me;
+      if (last) this.line = null;
+      for (let q = 0; q < Math.max(pri, 1); q++) this.quiet[q] = this.t + (o.after ?? 0.16) + 0.35;
+      if (a && (last || this.line?.id !== id)) {
         a.an.talk = 0;
         this.talkers.delete(a);
       }
     }
-    if (t < d * 0.9) A.hush();
-    ui.subOff();
+    if (last) {
+      if (me.t < d * 0.9) A.hush();
+      ui.subOff();
+    }
     if (!this.skipping) await this.wait(o.after ?? 0.16);
   }
   async lines(...l: [string, string, any?][]) {
@@ -347,6 +397,8 @@ export class Dir {
   async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean } = {}) {
     this.cine++;
     E.cine = true;
+    /* the street falls silent when the story begins to speak */
+    if (this.line?.pri < 2) this.line.done();
     if (o.bars !== false) ui.bars(true);
     ui.quiet(true);
     ui.goal('');
