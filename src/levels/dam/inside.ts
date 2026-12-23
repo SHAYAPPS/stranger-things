@@ -44,7 +44,7 @@ export function inside(): World {
   w.env = inEnv({
     hemi: { s: '#8c9aa0', g: '#544c3e', i: 0.78 },
     fog: { c: '#0b1312', d: 0.011, max: 0.8 },
-    post: { exposure: 1.26, bloom: 0.6, sat: 1.04, shadow: '#6c7c7c', high: '#988a66', vig: 0.5 },
+    post: { stock: 'works', exposure: 1.26, bloom: 0.6, sat: 1.04, shadow: '#6c7c7c', high: '#988a66', vig: 0.5 },
   });
   w.phys.height = () => -8;
   w.phys.bounds = [-20.6, -9, 21.9, 27];

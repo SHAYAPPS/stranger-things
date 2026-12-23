@@ -9,7 +9,7 @@ import { Builder } from '../../gfx/builder';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
-import { chromeM, clothM, darkM, Dials, finish, Leds, metalM, paintM, Paper, part, Plan, tubes, wire, woodM } from '../works/kit';
+import { air, chromeM, clothM, darkM, Dials, finish, Leds, metalM, paintM, Paper, part, Plan, tubes, wire, woodM } from '../works/kit';
 import * as Q from '../works/props';
 import { kept } from './kept';
 import { oldMarrow } from './model';
@@ -27,6 +27,7 @@ export function archive(v: ArchiveV = 'four'): World {
     O = w.obj;
   w.name = 'archive';
   w.env = {
+    ...air({ floors: [0] }),
     interior: true,
     bg: '#07090a',
     fog: { c: '#0e1412', d: 0.02, max: 0.8 },
@@ -35,7 +36,7 @@ export function archive(v: ArchiveV = 'four'): World {
     rim: '#2c3a34',
     amb: 'archive',
     surface: 'concrete',
-    post: { exposure: 1.16, bloom: 0.5, sat: 0.98, shadow: '#6c7c78', high: '#948468', vig: 0.55 },
+    post: { stock: 'works', exposure: 1.16, bloom: 0.5, sat: 0.98, shadow: '#6c7c78', high: '#948468', vig: 0.55 },
   };
   w.phys.height = () => -2;
   w.phys.bounds = [-7.4, -5.4, 7.4, 6.8];

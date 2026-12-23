@@ -21,6 +21,7 @@ export function shaft(): World {
     H = 15;
   w.name = 'shaft';
   w.env = inEnv({
+    cold: 0.6,
     fog: { c: '#0c1a1c', d: 0.016, k: 0.08, y: 0, max: 0.9 },
     hemi: { s: '#8ca4aa', g: '#4c5a54', i: 1.55 },
     face: 0.72,
@@ -28,7 +29,7 @@ export function shaft(): World {
     rim: '#3f7a78',
     amb: 'dam',
     surface: 'metal',
-    post: { exposure: 1.3, bloom: 0.65, sat: 0.98, shadow: '#6c7f82', high: '#988866', vig: 0.55 },
+    post: { stock: 'works', exposure: 1.3, bloom: 0.65, sat: 0.98, shadow: '#6c7f82', high: '#988866', vig: 0.55 },
   });
   w.obj.paper = new Paper('shaft', 1024, shaftSheets());
   w.obj.leds = new Leds();

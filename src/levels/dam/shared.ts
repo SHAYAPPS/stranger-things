@@ -5,7 +5,7 @@ import { PI, rng, TAU } from '../../core/util';
 import { mat, glow, U, FOG_PARS } from '../../gfx/materials';
 import { Builder } from '../../gfx/builder';
 import { paint } from '../../kit/signs';
-import { clothM, metalM } from '../works/kit';
+import { air, clothM, metalM } from '../works/kit';
 import type { Dials, Leds, Paper, Plan } from '../works/kit';
 export type DamV = 'inside' | 'shaft' | 'gate';
 /** what every part of the building needs while it is being put together */
@@ -20,6 +20,7 @@ export interface Ctx {
 }
 /** air, colors and sound indoors */
 export const inEnv = (o: any = {}): Env => ({
+  ...air({ cold: 0.4, floors: [0] }),
   interior: true,
   bg: '#060908',
   fog: { c: '#0e1714', d: 0.016, max: 0.85 },
@@ -29,7 +30,7 @@ export const inEnv = (o: any = {}): Env => ({
   rim: '#2c463e',
   amb: 'dam',
   surface: 'concrete',
-  post: { exposure: 1.24, bloom: 0.55, sat: 1.0, shadow: '#74807c', high: '#948868', vig: 0.52 },
+  post: { stock: 'works', exposure: 1.24, bloom: 0.55, sat: 1.0, shadow: '#74807c', high: '#948868', vig: 0.52 },
   ...o,
 });
 /** yellow and black */

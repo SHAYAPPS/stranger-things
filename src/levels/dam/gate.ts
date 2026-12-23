@@ -11,6 +11,7 @@ import { Builder } from '../../gfx/builder';
 import { Flora } from '../../kit/flora';
 import { PI, rng, lerp } from '../../core/util';
 import { glowsOf } from '../../kit/glows';
+import { air } from '../works/kit';
 import { bulkhead, haz } from './shared';
 /** the road along the top. Water on one side, a long drop on the other, a locked gate at the end */
 export function gate(): World {
@@ -19,6 +20,7 @@ export function gate(): World {
     r = rng(9);
   w.name = 'gate';
   w.env = {
+    ...air({ cold: 1 }),
     sky: {
       top: '#0a1226',
       mid: '#182840',
@@ -38,7 +40,7 @@ export function gate(): World {
     wet: 0.4,
     rim: '#34507a',
     amb: 'shorenight',
-    post: { exposure: 1.25, bloom: 0.65, sat: 1, shadow: '#6a7c94', high: '#928468', vig: 0.55 },
+    post: { stock: 'night', exposure: 1.25, bloom: 0.65, sat: 1, shadow: '#6a7c94', high: '#928468', vig: 0.55 },
   };
   const con = mat('concrete'),
     form = mat('formwork'),

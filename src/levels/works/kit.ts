@@ -23,6 +23,8 @@ export const paintM = () => mat(null, { rough: 0.55, key: 'ipaint' }),
   woodM = () => mat('wood', { rough: 0.6 }),
   clothM = () => mat('fabric', { rough: 1 }),
   paneM = () => mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.2, env: 2.2, key: 'iglass' });
+/** For the picture as `docs/handbook/graphics.md` describes it: how cold a place is (breath), and at which heights its floors lie. Until that is in the game nobody reads it */
+export const air = (o: { cold?: number | ((p: { x: number; z: number }) => number); floors?: number[] }): object => o;
 // ---------------------------------------------------------------- little lamps
 /** Every indicator lamp of a place in one draw call. Lamps sit in groups 0..15 that are switched together: `set(2, 0)`. */
 export class Leds {

@@ -16,6 +16,7 @@ import { tower } from '../town';
 import { E } from '../../core/engine';
 import { C, clamp, damp, noise2, PI, rng, TAU, V, smooth } from '../../core/util';
 import {
+  air,
   aluM,
   chromeM,
   clothLamp,
@@ -57,7 +58,10 @@ const nightSky = {
   moon: [0.5, 0.4, 0.75],
   moonI: 0.9,
 };
+/** cold outside, not in */
+const out = (cold: number) => air({ cold: (p) => (Math.abs(p.x) > 7 || Math.abs(p.z) > 4.6 ? cold : 0), floors: [0] });
 const NIGHT: Env = {
+  ...out(0.8),
   interior: true,
   sky: nightSky,
   fog: { c: '#1a2438', sun: '#2c3a54', d: 0.006, max: 0.93 },
@@ -67,12 +71,13 @@ const NIGHT: Env = {
   wind: 0.7,
   rim: '#3a4060',
   amb: 'station',
-  post: { exposure: 1.2, bloom: 0.55, sat: 1.04, shadow: '#6e7890', high: '#928270', vig: 0.5 },
+  post: { stock: 'works', exposure: 1.2, bloom: 0.55, sat: 1.04, shadow: '#6e7890', high: '#928270', vig: 0.5 },
 };
 const ENV: Record<StationV, Env> = {
   night: NIGHT,
   after: { ...NIGHT, sky: { ...nightSky, stars: 1, cloud: 0.15 }, wind: 0.4 },
   final: {
+    ...out(1),
     interior: true,
     sky: nightSky,
     fog: { c: '#141c2e', sun: '#2c3a54', d: 0.007, max: 0.95 },
@@ -82,9 +87,10 @@ const ENV: Record<StationV, Env> = {
     wind: 1.3,
     rim: '#3a4c70',
     amb: 'station',
-    post: { exposure: 1.25, bloom: 0.55, sat: 1.0, shadow: '#6a7694', high: '#908270', vig: 0.52 },
+    post: { stock: 'works', exposure: 1.25, bloom: 0.55, sat: 1.0, shadow: '#6a7694', high: '#908270', vig: 0.52 },
   },
   day: {
+    ...out(0),
     interior: true,
     sky: { top: '#7a8c9a', mid: '#b4bcbc', low: '#dcd0b8', cloud: 1, cloudCol: '#8c9698', cloudLit: '#e0dccc' },
     fog: { c: '#a8b0ae', d: 0.005, max: 0.9 },
@@ -94,9 +100,10 @@ const ENV: Record<StationV, Env> = {
     wind: 0.9,
     rim: '#3a3830',
     amb: 'station',
-    post: { exposure: 0.95, bloom: 0.42, sat: 1.0, shadow: '#7a8288', high: '#908470', vig: 0.42 },
+    post: { stock: 'works', exposure: 0.95, bloom: 0.42, sat: 1.0, shadow: '#7a8288', high: '#908470', vig: 0.42 },
   },
   sat: {
+    ...out(0),
     interior: true,
     sky: { top: '#5a7c9c', mid: '#b8c0b4', low: '#f2cf98', cloud: 0.55, cloudCol: '#a89c90', cloudLit: '#ffe4b8' },
     fog: { c: '#c0b8a0', sun: '#ffd8a0', d: 0.0045, max: 0.88 },
@@ -106,7 +113,7 @@ const ENV: Record<StationV, Env> = {
     wind: 0.6,
     rim: '#4a3c28',
     amb: 'station',
-    post: { exposure: 0.95, bloom: 0.5, sat: 1.06, shadow: '#77808c', high: '#988262', vig: 0.44 },
+    post: { stock: 'works', exposure: 0.95, bloom: 0.5, sat: 1.06, shadow: '#77808c', high: '#988262', vig: 0.44 },
   },
 };
 /** The booth window looks out (+z) at the car park, its two lamps, and the lake behind them. */
