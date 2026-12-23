@@ -365,6 +365,7 @@ export const barnArt = () =>
     o.spines = [1024, 72, spines];
     o.tag = [180, 210, guitarTag(0)];
     o.win = [300, 372, windowCard('mon')];
+    o.winback = [200, 110, card(['This side’s', 'just cardboard.'], { bg: '#d8ccb0', fg: '#3a2c20' })];
     o.flyer = [230, 330, flyer];
     BLANKS.forEach((_, i) => (o['blank' + i] = [160, 100, blank(i)]));
     BLANKS.forEach(

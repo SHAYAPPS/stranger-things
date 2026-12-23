@@ -530,8 +530,9 @@ export function hardware(w: World, l: Lot, v: When) {
     /* the canoe. It is paid for */
     b.push().t(1.42, 2.64, -5.1).ry(0.05);
     b.use(M.paint(), '#3a5a44');
+    /* closer together towards the ends, where it turns */
     const hull = (o: number) => (u: number, q: number) => {
-      const t = q * 2 - 1,
+      const t = Math.sin((q - 0.5) * PI),
         W = 0.41 * Math.pow(Math.max(0, 1 - t * t), 0.82) - o,
         a = (u - 0.5) * PI,
         up = 0.09 * Math.pow(Math.abs(t), 5) + 0.17 * Math.pow(Math.abs(t), 18) * Math.pow(Math.cos(a), 0.6);
@@ -551,7 +552,23 @@ export function hardware(w: World, l: Lot, v: When) {
       );
     for (const z of [-1.1, 0.1, 1.2]) b.box(0, 0.26, z, 0.7 * (z === 0.1 ? 1.05 : 0.86), 0.018, 0.13);
     b.use(M.dull(), '#8a7a5a');
-    for (const z of [-1.25, 1.25]) for (const s of [1, -1]) b.bar(s * 0.36, 0.3, z, s * 0.34, 0.56, z, 0.006, 4);
+    /* two ropes under it, up to a hook on each side */
+    for (const z of [-1.25, 1.25]) {
+      const t = z / 2.18,
+        W = 0.41 * Math.pow(1 - t * t, 0.82) + 0.008;
+      b.tube(
+        [
+          [-0.2, c.H - 2.64, z],
+          ...Array.from({ length: 9 }, (_, i) => {
+            const a = ((i / 8) * 2 - 1) * (PI / 2);
+            return [Math.sin(a) * W, 0.335 - Math.pow(Math.max(0, Math.cos(a)), 0.6) * 0.33, z] as [number, number, number];
+          }),
+          [0.2, c.H - 2.64, z],
+        ],
+        0.007,
+        4,
+      );
+    }
     b.pop();
     b.push().t(1.42, 2.44, -3.4);
     b.use(M.dull(), '#8a7a5a');

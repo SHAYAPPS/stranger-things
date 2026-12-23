@@ -1187,12 +1187,19 @@ export function soundbarn(w: World, l: Lot, v: When) {
       b.use(M.dull(), '#2a2420');
       b.box(0, 0, -0.005, 0.31, 0.31, 0.006);
       art.pic(b, 'r' + n, 0, 0.155, 0.0, 0.305);
+      /* and another one behind it, for whoever is inside already */
+      b.push().t(0, 0, -0.0102).ry(PI);
+      art.pic(b, 'r' + ((n + 9) % 30), 0, 0.155, 0, 0.305);
+      b.pop();
       b.pop();
     }
     b.push().t(-1.72, 0.587, -0.12).rx(-0.1);
     b.use(M.dull(), '#d8ccb0');
     b.box(0, 0, -0.006, 0.47, 0.58, 0.008);
     art.pic(b, 'win', 0, 0.29, 0, 0.455);
+    b.push().t(0, 0, -0.0122).ry(PI);
+    art.pic(b, 'winback', 0, 0.3, 0, 0.36);
+    b.pop();
     b.pop();
     b.use(M.dull(), '#a8583a');
     b.lathe(
