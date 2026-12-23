@@ -199,7 +199,7 @@ export class RustBelt extends Game {
     this.cars = last ? 6 : Math.min(10, 3 + n * 2);
     this.gaps = Array(30).fill(0);
     this.x = this.cars * CAR + ENGINE + 30;
-    this.clock = Math.round((last ? 80 : n > 3 ? Math.max(16, 30 - (n - 4) * 2) : 34 + n * 1.5) * 60);
+    this.clock = Math.round((last ? 80 : n > 3 ? Math.max(16, 29 - (n - 4) * 2.5) : 34 + n * 1.5) * 60);
     this.hills = [];
     this.things = [];
     this.lamps = 12;
@@ -211,7 +211,7 @@ export class RustBelt extends Game {
       this.ev('last');
       return;
     }
-    const m = 2 + Math.min(3, n >> 1);
+    const m = n > 3 ? 2 : 2 + (n >> 1);
     for (let i = 0; i < m; i++)
       this.hills.push({ x: 820 + (i * (this.len - 1250)) / m + r.i(-50, 90), w: r.i(230, 320), h: r.i(18, 26 + Math.min(18, n * 4)) });
     /* what stands in the way, one new thing a shift */
@@ -826,7 +826,7 @@ export class RustBelt extends Game {
   /** the whole line on one strip of paper */
   private chart() {
     const s = this.scr,
-      y0 = TOP + CH - 7,
+      y0 = TOP + CH - 6,
       k = (W - 12) / (this.len + 60),
       X = (x: number) => 6 + x * k;
     s.rect(0, TOP, W, CH, 1);
@@ -842,13 +842,13 @@ export class RustBelt extends Game {
       const x = X(t.x),
         y = y0 - this.up(t.x) * 0.2;
       if (t.k === 'red') {
-        s.rect(x, y - 7, 1, 7, 13);
-        s.disc(x, y - 8, 2, t.done ? 13 : this.red(t) ? 8 : 9);
+        s.rect(x, y - 5, 1, 5, 13);
+        s.disc(x, y - 6, 2, t.done ? 13 : this.red(t) ? 8 : 9);
         if (!t.done) {
           const c = t.t % (t.red + t.green),
             left = this.red(t) ? 1 - c / t.red : 1 - (c - t.red) / t.green;
-          s.rect(x - 4, y - 13, 9, 2, 2);
-          s.rect(x - 4, y - 13, Math.ceil(9 * left), 2, this.red(t) ? 8 : 9);
+          s.rect(x - 4, y - 10, 9, 2, 2);
+          s.rect(x - 4, y - 10, Math.ceil(9 * left), 2, this.red(t) ? 8 : 9);
         }
       } else if (t.k === 'bridge') {
         for (let u = 0; u < t.w * k; u += 2) s.rect(x + u, y + 1, 1, 4, 14);
