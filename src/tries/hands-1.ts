@@ -5,6 +5,7 @@ import { ui } from '../ui/ui';
 import { Bike } from '../actors/bike';
 import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
+import { PI } from '../core/util';
 import { emptyRoom } from '../levels/empty';
 import { LEVELS } from '../levels/index';
 import { cardSheet, CARDS } from '../play/mini/cards';
@@ -102,11 +103,11 @@ async function filmstrip(s: Dir) {
   const r = await s.mini(new Filmstrip({ from: num('from', 0), tall: q.get('tall') !== '0', pace: num('pace', 1) }));
   await s.say('dez', r.back ? 'I looked again. I *looked* again.' : r.saw ? 'There was somebody in that one.' : 'Nice dam.');
 }
-/** five things in one house, and somebody in the next room. &all=1 to have them all at once */
+/** five things in one house, and somebody in the kitchen. &all=1 to have them all at once */
 async function beeps(s: Dir) {
   await s.level(() => LEVELS.house('day'));
   s.play(s.actor('wren', 'hall'));
-  const gil = s.actor('gil', [3.4, 1.2], -1.6);
+  const gil = s.actor('gil', [-2.3, 0, -2.5], PI);
   await s.fadeIn(0.4);
   const ears = listener(s, {
     who: gil,
@@ -115,8 +116,8 @@ async function beeps(s: Dir) {
   const list = [
     beeper(s, { at: [-3.1, 0.38, 2.05], yaw: 0.6, sound: 'watch', after: false }),
     beeper(s, {
-      at: [-4.62, 0.55, 0.55],
-      yaw: 1.2,
+      at: [-4.45, 0.55, 0.55],
+      yaw: PI / 2,
       sound: 'radio',
       plug: [-4.93, 0.3, 1.02],
       wrong: [{ at: [-4.0, 0.3, -0.13], f: () => s.bark('me', 'That was the lamp.') }],
