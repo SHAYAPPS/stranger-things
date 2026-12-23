@@ -4,7 +4,7 @@ Read this first. It is the same for everybody who works on the game, whatever th
 
 ## 1. What we are making
 
-**Porchlight** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
+**Goodnight, Marrow** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
 `docs/PLAN.md` holds the story, the world rules and the cast. It is the authority: do not contradict it.
 
 The game already plays from start to finish. The job now is to make it something you would send to a friend:
@@ -66,16 +66,16 @@ Then look at it with your own eyes: take pictures, open them, and judge them the
 
 **Looking at things.** Every script serves `dist/index.html` from its own checkout, so build first. Put pictures in your scratch folder, never in the repository.
 
-| | |
-|---|---|
-| `node tests/playthrough.mjs 2,3` | The automated player finishes those episodes. `SC=2` starts at a scene, `CAMS=1` lists blocked camera shots. |
-| `node tests/sheet.mjs OUT name "3.1@*15"` | Contact sheet of real play, one picture every 15 seconds. `"3.1@20,45"` for exact moments. `Q=high` for full quality, `W=960` for bigger. |
-| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several. |
-| `node tests/shots.mjs OUT a "view=cast&who=june,f12&cy=1.3&cd=4"` | People up close. `f12` is townsperson 12. `&beast=1` shows the creatures. |
-| `node tests/perf.mjs "6.0@60"` | Draw calls, triangles, script time. |
-| `node tests/sound.mjs` | Every sound, measured: silent, distorted, too loud? |
-| `node tests/menus.mjs OUT desk` / `phone` | Menus as a person would use them. |
-| `node tests/ending.mjs OUT` | Finale, credits, back to the title. |
+|                                                                        |                                                                                                                                           |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `node tests/playthrough.mjs 2,3`                                       | The automated player finishes those episodes. `SC=2` starts at a scene, `CAMS=1` lists blocked camera shots.                              |
+| `node tests/sheet.mjs OUT name "3.1@*15"`                              | Contact sheet of real play, one picture every 15 seconds. `"3.1@20,45"` for exact moments. `Q=high` for full quality, `W=960` for bigger. |
+| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several.                                          |
+| `node tests/shots.mjs OUT a "view=cast&who=june,f12&cy=1.3&cd=4"`      | People up close. `f12` is townsperson 12. `&beast=1` shows the creatures.                                                                 |
+| `node tests/perf.mjs "6.0@60"`                                         | Draw calls, triangles, script time.                                                                                                       |
+| `node tests/sound.mjs`                                                 | Every sound, measured: silent, distorted, too loud?                                                                                       |
+| `node tests/menus.mjs OUT desk` / `phone`                              | Menus as a person would use them.                                                                                                         |
+| `node tests/ending.mjs OUT`                                            | Finale, credits, back to the title.                                                                                                       |
 
 **Share the machine.** Four cores draw everything in software, for everybody. The scripts queue for one of a few slots by themselves; let them.
 Take the pictures you need, small (`W=640`), a handful at a time. Never start your own browser outside `tests/lib.mjs`, never leave a server
@@ -96,14 +96,14 @@ running, never use `pkill`: stop only what you started. A test that fails only b
 
 ## 5. Budgets
 
-| | |
-|---|---|
-| Frame | 60 a second on a five-year-old laptop at medium, 30 on a mid-range phone at low |
-| Draw calls | under 350 in the busiest view at high, shadows included |
-| Triangles | under 700 thousand at high, under 250 thousand at low |
-| Script | under 4 ms a frame |
-| Level change | under two seconds on an ordinary laptop, behind a fade |
-| File | under 4 MB in total |
+|              |                                                                                 |
+| ------------ | ------------------------------------------------------------------------------- |
+| Frame        | 60 a second on a five-year-old laptop at medium, 30 on a mid-range phone at low |
+| Draw calls   | under 350 in the busiest view at high, shadows included                         |
+| Triangles    | under 700 thousand at high, under 250 thousand at low                           |
+| Script       | under 4 ms a frame                                                              |
+| Level change | under two seconds on an ordinary laptop, behind a fade                          |
+| File         | under 4 MB in total                                                             |
 
 Merge what never moves. Instance what repeats. Give anything indoors its own group so it can be switched off when nobody is near.
 
