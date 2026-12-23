@@ -430,24 +430,27 @@ export class Ledger extends Stage<Reckoned> {
       spots = tall
         ? [
             [-0.135, 0.235],
-            [0.13, 0.235],
+            [0.098, 0.24],
             [-0.125, -0.245],
             [0.12, -0.262],
             [0, -0.27],
             [0, 0.25],
           ]
         : [
-            [-0.35, 0.085],
+            [-0.338, 0.075],
             [-0.33, -0.1],
-            [0.345, 0.1],
+            [0.335, 0.085],
             [0.36, -0.11],
-            [-0.5, 0.0],
-            [0.52, 0.02],
+            [-0.1, -0.262],
+            [0.13, -0.27],
           ],
       free = [...spots.slice(0, Math.max(n, 1))],
       /* the biggest thing gets the place furthest away */
-      by = [...this.items].sort((a, b) => b.m.r - a.m.r);
+      by = [...this.items].sort((a, b) => b.m.r - a.m.r),
+      /* and on a wide screen only the smallest lie behind the book: something tall would be cut off up there */
+      behind = tall ? [] : free.splice(4);
     for (const it of by) {
+      if (!free.length) free.push(...behind.splice(0, 1));
       let k = 0;
       free.forEach((s, i) => {
         if (s[1] < free[k][1]) k = i;
@@ -668,8 +671,9 @@ export class Ledger extends Stage<Reckoned> {
     }
     const f = this.facing(it);
     this.stay = f > 0.8 && this.av.length() < 2.4 ? this.stay + dt : Math.max(0, this.stay - dt);
-    /* it wants to be read: near the right side it turns the last bit by itself, and if nobody finds it it does so sooner or later */
-    const pull = f > 0.62 && !this.on ? 5 : this.pt > 9 && this.idle > 2.5 ? 1.1 : 0;
+    /* it wants to be read: near the right side it turns the last bit by itself. If nobody finds that side it does so sooner or later, for those
+       who stop and think after nine seconds, and for those who go on turning a little more at every rest */
+    const pull = this.on ? 0 : f > 0.62 ? 5 : Math.max(this.pt > 9 && this.idle > 2.5 ? 1.1 : 0, 3.2 * smooth(11, 19, this.pt));
     if (pull) this.rot.slerp(this.want(it), 1 - Math.exp(-pull * dt));
     if (this.stay > 0.34) {
       it.told = 0.001;
@@ -1036,10 +1040,10 @@ export class Ledger extends Stage<Reckoned> {
       this.focus = h;
       this.range = 0.3;
     } else {
-      const d = tall ? this.fit(0.46, 0.62) : this.fit(0.9, 0.46),
+      const d = tall ? this.fit(0.46, 0.62) : this.fit(0.955, 0.47),
         push = this.state === 'push' || this.state === 'end' ? 1 : 0;
       this.eye = W(0, d * 0.74, 0.03 + d * (0.67 + 0.05 * push));
-      this.look = W(0, 0.0, 0.0 - 0.05 * push);
+      this.look = W(0, 0.0, (tall ? 0 : -0.035) - 0.05 * push);
       this.focus = this.it && this.it.k > 0.5 ? -this.hold.z : d;
       this.range = this.it && this.it.k > 0.5 ? 0.09 : 0.5;
     }

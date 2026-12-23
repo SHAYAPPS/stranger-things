@@ -668,8 +668,11 @@ export class RingToss extends Stage<Tossed> {
         [0.101, -0.098, 0.003],
         [0.14, -0.142, 0.012],
         [0.23, -0.24, 0.03],
+        /* long enough that nobody ever sees where it ends */
+        [0.4, -0.43, 0.06],
+        [0.57, -0.62, 0.085],
       ],
-      (t) => 0.021 + 0.015 * t,
+      (t) => 0.021 + 0.05 * t - 0.02 * t * t,
       14,
     );
     /* a cuff that has been let down once, because arms grow */
