@@ -109,7 +109,6 @@ export async function converse(s: Dir, npc: Actor, talk: Talk, o: { bars?: boole
 const NEAR = 5,
   REACH = 2,
   FAR = 3.2;
-/** first names, except for people who are called by a title */
 /** what a prompt calls somebody: Dot, but Mrs. Dunn */
 export const short = (n: string) => (/^(Mr|Mrs|Miss|Ms|Dr|Capt|Captain|Mayor|Father|Sister|Old)\b/.test(n) ? n : n.split(' ')[0]);
 const name = (a: Actor) => VOICE[a.id]?.n || a.look.name || '';

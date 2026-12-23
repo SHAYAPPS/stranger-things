@@ -6,21 +6,23 @@
 //   ?try=called                        the ride home past ten porches (&again=1: everybody is called in, one after the other, while you stand there)
 //   ?try=lantern&hour=2                Lantern Night (&then=turn: they look at the stage and go on; &then=run: the lights go out from the west)
 //   ?try=lastnight&known=some          the porch lights (known: none, some, all)
+//   ?try=census&day=mon                for tests/town.mjs
 // Whoever has no file in src/play/folk/ yet is played by a stand-in with the place and the draft line of the review. Once everybody has one, the list below
 // does nothing and can go.
 import type { Dir } from '../story/director';
 import { E } from '../core/engine';
 import { PI } from '../core/util';
-import { folk } from '../actors/cast';
+import { CAST, folk, LOCALS, VOICE } from '../actors/cast';
 import type { Look } from '../actors/character';
 import { LEVELS } from '../levels/index';
 import { LOTS } from '../levels/shops';
-import { neighbours, populate, TOWN, type Day, type Spot } from '../play/folk';
+import { lights, neighbours, populate, shopAt, TOWN, type Day, type Spot } from '../play/folk';
 import { talker } from '../play/talk';
-import { advance, meet } from '../play/state';
+import * as state from '../play/state';
 import { everyName } from '../play/folk/calls';
 import { lanternNight } from '../play/folk/lantern';
-import { porchLights } from '../play/folk/porch';
+import { callers, leftOn, porchLights } from '../play/folk/porch';
+import { PAIRS, person } from '../play/folk/overheard';
 import { admiral, herring, porcupine } from '../play/folk/pets';
 const q = new URLSearchParams(location.search);
 const town = LEVELS.town as (v?: string, day?: string) => ReturnType<typeof LEVELS.town>;
@@ -649,8 +651,8 @@ async function lantern(s: Dir) {
 async function lastnight(s: Dir) {
   const k = q.get('known') || 'some',
     all = ['koski', 'fern', 'gil', 'pelto', 'dunn', 'whitlock', 'peltier', 'aho', 'tierney', 'brandt'];
-  if (k !== 'none') for (const id of k === 'all' ? all : ['fern', 'pelto', 'aho']) advance(id, 3);
-  if (k !== 'none') for (const id of ['toivo', 'lou', 'dot', 'arvo', 'rose']) meet(id);
+  if (k !== 'none') for (const id of k === 'all' ? all : ['fern', 'pelto', 'aho']) state.advance(id, 3);
+  if (k !== 'none') for (const id of ['toivo', 'lou', 'dot', 'arvo', 'rose']) state.meet(id);
   standIns();
   await s.level(() => town('final', 'sun'));
   standInMarks(s);
@@ -671,4 +673,47 @@ async function animals(s: Dir) {
   if (s.fast) return void (await s.wait(1));
   await s.until(() => false);
 }
-export const tries = { folk: street, smalltalk, animals, called, lantern, lastnight };
+/** for tests/town.mjs: everybody who is out on that day, a way from one end of the street to the other, and all that a test wants to look at */
+async function census(s: Dir) {
+  const day = (q.get('day') || 'mon') as Day,
+    D = DAYS[day],
+    empty = !Object.keys(TOWN).length;
+  if (empty) standIns();
+  /** the whole thing once more, as often as you like: does a visit leave anything behind? */
+  const visit = async () => {
+    await s.level(() => town(q.get('v') || D.v, day));
+    if (empty) standInMarks(s);
+    s.play(s.actor(D.who, [D.at[0], D.at[1]], D.at[2]));
+    const f = populate(s, day);
+    Object.assign(T, { f, w: s.w });
+    await s.fadeIn(0.05);
+    await f.ready();
+  };
+  const T: Record<string, unknown> = {
+    s,
+    day,
+    E,
+    TOWN,
+    PAIRS,
+    LIGHTS: lights(),
+    CAST,
+    LOCALS,
+    VOICE,
+    state,
+    person,
+    shopAt,
+    callers,
+    leftOn,
+    empty,
+    visit,
+    step: 0,
+  };
+  (window as any).__town = T;
+  await visit();
+  T.step = 1;
+  await s.until(() => T.walk);
+  await s.go('To the other end of the street', [D.at[0] > 0 ? -60 : 74, -12], 4);
+  T.step = 2;
+  await s.until(() => T.over);
+}
+export const tries = { folk: street, smalltalk, animals, called, lantern, lastnight, census };
