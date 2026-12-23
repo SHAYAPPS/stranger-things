@@ -261,7 +261,7 @@ export class Dir {
       ada: 'Ada',
       vic: 'Vic',
       ray: 'Ray',
-      adakid: 'Ada, age 11',
+      adakid: 'Ada, age 12',
       moose: 'Moose',
     };
     ui.pov(L[id] || v.n, v.c, line);
