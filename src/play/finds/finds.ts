@@ -1,13 +1,13 @@
 // Things worth stopping for. Define one, drop it in a level, and it ends up in June's shoebox.
 import * as THREE from 'three';
-import type { Dir } from '../story/director';
-import { Builder } from '../gfx/builder';
-import { halo } from '../gfx/fx';
-import { A } from '../core/audio';
-import { E } from '../core/engine';
-import { ui } from '../ui/ui';
-import { clamp, damp, smooth, V } from '../core/util';
-import { has, keep, season } from './state';
+import type { Dir } from '../../story/director';
+import { Builder } from '../../gfx/builder';
+import { halo } from '../../gfx/fx';
+import { A } from '../../core/audio';
+import { E } from '../../core/engine';
+import { ui } from '../../ui/ui';
+import { clamp, damp, smooth, V } from '../../core/util';
+import { has, keep, season } from '../state';
 /** tape: a song you can play back. card: a trading card. keep: somebody's belonging. loon: the travelling loon. lamp: a lamp without moths. note: something to read */
 export type Kind = 'tape' | 'card' | 'keep' | 'loon' | 'lamp' | 'note';
 export interface Find {

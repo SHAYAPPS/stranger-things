@@ -69,6 +69,12 @@ export class Dir {
   onBeat: ((n: string) => void) | null = null;
   caughtBy = '';
   label = '';
+  /** the scene's own id */
+  id = '';
+  /** how many levels this scene has opened so far */
+  levels = 0;
+  /** called whenever a scene has opened a level (src/play/finds/index.ts puts the hidden things in) */
+  static opened: ((s: Dir) => void)[] = [];
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
@@ -177,6 +183,8 @@ export class Dir {
     E.setWorld(w);
     E.player.onStep = (r, p) => A.step(w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
     A.amb(w.env.amb || 'night');
+    this.levels++;
+    for (const f of Dir.opened) f(this);
     await this.wait(0.01);
     return w;
   }

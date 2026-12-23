@@ -4,6 +4,7 @@ import { ui, h, Menu } from './ui/ui';
 import { Cancel, Dir, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import { house } from './levels/house';
+import './play/finds/index';
 import { V, nextFrame, isTouch } from './core/util';
 const q = new URLSearchParams(location.search),
   app = document.getElementById('app')!;
@@ -54,6 +55,7 @@ export async function play(ep: number, sc0: number | string) {
       const d = (dir = new Dir());
       d.fast = BOT && !q.has('watch');
       d.label = `${e}.${i} ${S.name}`;
+      d.id = S.id;
       ui.fade(1, 0.2);
       const t0 = performance.now(),
         g0 = E.t;

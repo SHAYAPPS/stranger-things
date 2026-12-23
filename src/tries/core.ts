@@ -8,9 +8,10 @@ import { channel } from '../play/walkie';
 import { season } from '../play/state';
 import { mat } from '../gfx/materials';
 const q = new URLSearchParams(location.search);
-/** walk about in any level: ?try=roam&level=town:dusk&who=june&at=x,z,yaw */
+/** walk about in any level: ?try=roam&level=town:dusk&who=june&at=x,z,yaw. &as=<scene id> puts in what is hidden in that scene */
 async function roam(s: Dir) {
   const [l, v] = (q.get('level') || 'town:dusk').split(':');
+  s.id = q.get('as') || '';
   await s.level(() => LEVELS[l](v));
   const [x, z, yaw] = (q.get('at') || '0,-12,0').split(',').map(Number);
   s.play(s.actor(q.get('who') || 'june', [x, z], yaw));

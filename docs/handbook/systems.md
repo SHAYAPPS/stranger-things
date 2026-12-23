@@ -43,7 +43,38 @@ await leaveBy(s, 'maki', 'Go home', { goal: 'Go home when you like', ask: 'Call 
 `'me'` in a line is whoever the player is. Cameras are chosen for you; write a function when a talk deserves its own.
 Choices show character. The answers must be things that person would say, and all of them must lead somewhere worth reading.
 
-## Finds: `src/play/finds.ts`
+## Optional things: `s.side`
+
+```ts
+s.side([x, z], 'Read the notice', async () => { await s.doc({ ... }); }, { again: true });
+```
+
+A prompt that nobody has to answer. The hint moth and the automated player leave it alone and the scene goes on without it. Everything the player *must* do goes through `s.go`, `s.use`, `s.all` or `s.mini`.
+
+## The people of Marrow: `src/play/folk.ts`
+
+`neighbours({...})` adds somebody to the town: look, voice, which days they are about and where, what their hands are doing, and what they say. `populate(s, 'wed')` puts everybody who is about that day
+into the level that is open, makes them talkable, and gives you `folk.get('fern')` when a scene wants to use one of them itself. Each person lives in `src/play/folk/<name>.ts`.
+`actor.busy('sweep')` gives anybody a long job for their hands (`sit`, `lean`, `read`, `wipe`, `tinker`, ...); it pauses while they walk or talk. `null` stops it.
+
+## Pictures from the player's own game: `src/play/album.ts`
+
+`s.snap('wren-at-the-door')` quietly keeps a small picture of this very moment. It comes back as "previously", in the credits and in the shoebox. Two to five a scene, at the moments somebody would want to remember, when the frame is
+good: a second into a held shot, never during a fade. The camera in the pause menu uses the same album.
+
+## Telephone, television, tape deck, arcade
+
+- `src/play/phone.ts`: `listed('555-0136', async (s) => {...})` puts somebody behind a number; `await phone(s)` lets the player pick up any telephone and dial.
+- `src/play/tv.ts`: `programme('id', { ch, name, draw, says })` is something to watch; `tube('id')` is a picture tube to put on the glass of a set.
+- `src/play/deck.ts`: `deck(s, ['bark', 'bell'])` lends the player June's tape deck for the rest of the scene, with those recordings on it, to play or to throw as a distraction.
+- `src/play/arcade/`: `cabinet('mothrun', {...})` is a game that can really be played; `await insertCoin(s, 'mothrun')` plays it.
+
+## Songs: `src/core/songs.ts`
+
+Songs that people in the story can hear: Vic's show, the jukebox, June's tapes. `song('id', { title, by, b, beats, f })` writes one, with the instruments from `score.ts`.
+`A.song('id', { p, small: true, again: true })` plays it from a place in the world, through a small speaker, round and round. It returns a loop: `.vol()`, `.stop()`. The score itself is still `A.music('cue')`.
+
+## Finds: `src/play/finds/`
 
 ```ts
 define({ id: 'tape-harbor', kind: 'tape', ep: 2, name: 'Harbor Lights, Side B', text: '...', song: 'harbor', art: (g, w, h) => {...}, ratio: 1.6 });
@@ -52,6 +83,16 @@ drop(s, 'tape-harbor', [x, y, z], { yaw: 0.4 });   // in the scene; nothing happ
 
 Kinds: `tape`, `card`, `keep` (somebody's belonging), `loon`, `lamp`, `note`. Give a `model` (built with a `Builder`, real size, centred) or `art`
 (a drawn front). `text` is in the finder's own voice. A find sits somewhere a curious person would look, never in the way, and is never needed for the story.
+
+How finds work is in `src/play/finds/finds.ts`; what there is and where it lies is in the other files of that folder, by scene:
+
+```ts
+hidden('road-into-the-lake', (s) => {
+  if (s.levels === 1) drop(s, 'loon-1', [9.2, s.w.phys.height(9.2, -30), -30]);
+});
+```
+
+It runs every time that scene opens a level, so finds can be added, moved or taken out without touching the episode. `?try=roam&level=shore:gold&as=road-into-the-lake&at=8,-32,0` walks about in it.
 
 ## Walkie-talkie: `src/play/walkie.ts`
 
@@ -85,8 +126,17 @@ export function heron(w: World, l: Lot, v: When) {
 ```
 
 You get the glass front, the ringing door that opens by itself, walls, floor, ceiling, the zone, the marks `heron.door` (outside) and `heron.in`, and the inside switched off when
-nobody is near. `v` is when: `day`, `dusk`, `night`, `fest`, `late`, `final`. In `final` every light in town is out.
+nobody is near.
+
+**Marks every open shop must offer**, so that people can be put in it by somebody who has never seen it: `<id>.counter` (where whoever works there stands, facing the customer), `<id>.till` (the customer's side of it, facing the counter),
+`<id>.a`, `<id>.b`, `<id>.c` (three places a customer stands about, facing something), `<id>.work` (a second job for whoever works there: the shelf, the bench, the floor to sweep) and, where there are chairs, `<id>.seat1`, `<id>.seat2`, ... (at seat height, facing the table).
+Outside: `<id>.window` (looking into the window) and `<id>.bench` where there is one. `v` is when: `day`, `dusk`, `night`, `fest`, `late`, `final`. In `final` every light in town is out.
 What people can *do* in a shop goes in the same file as `export function heronLife(s: Dir) {...}`, which any scene in town can call.
+
+## Trying again
+
+`s.attempt(async (n) => {...})` runs a dangerous stretch. Being caught fades out and calls it again with `n + 1`. Hooks and loops that a failed try has added are taken away for you, so set them up inside, every time.
+At the start of every scene the player can run and crouch and has no torch. Say otherwise in the scene: `s.torch()`, `E.player.canRun = false`.
 
 ## Mini-games
 
