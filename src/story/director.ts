@@ -1067,7 +1067,8 @@ export class Dir {
   }
 }
 /** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
-export const progress = store.get('progress', { v: 2, at: '', ep: 1, sc: 0, seen: [] as string[], done: false });
+/* saves from the first version have no `v` at all, so anything without one counts as 1 and is translated by `settle` */
+export const progress = store.get('progress', { v: 1, at: '', ep: 1, sc: 0, seen: [] as string[], done: false });
 export const save = () => store.set('progress', progress);
 /** the season had 37 scenes when saves still went by number */
 const FIRST: Record<string, string> = {
