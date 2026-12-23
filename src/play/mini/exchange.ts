@@ -675,7 +675,20 @@ const T: [string, Answer][] = [
   ],
   [
     '0152',
-    async (_s, c) => {
+    async (s, c) => {
+      /* from the pay telephone at the back of her own place */
+      if (s.w?.name === 'town' && s.w.here?.n === 'heron') {
+        if (flag('tel.heron'))
+          return c.say(['fern', "Blue Heron. ...You're doing it again."], ['me', 'Yes.'], ['fern', 'Save your dimes, honey. Come and sit down.']);
+        setFlag('tel.heron');
+        return c.say(
+          ['fern', 'Blue Heron.'],
+          ['me', "It's me."],
+          ['fern', 'I know it is, honey. I can *see* you.', { after: 0.4 }],
+          ['me', '...Hi.'],
+          ['fern', 'That was twenty cents.'],
+        );
+      }
       if (c.day === 'sat' && c.me === 'toby')
         return c.say(
           ['fern', 'Blue Heron.'],

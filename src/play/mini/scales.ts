@@ -564,7 +564,7 @@ export class Scales extends Bench<ScalesOut> {
     });
     this.pan = bake(230 * L.k, 210 * L.k, (g) => {
       g.scale(L.k, L.k);
-      scaleBody(g);
+      scaleBody(g, this.fs(17) / L.k, this.fs(14) / L.k, this.tall ? 'oz.' : 'ounces');
     });
   }
   private letter(g: G, x: number, y: number, a: number, year: number, s: Stuck[], thick = false, k = 1, flat = 0) {
@@ -864,7 +864,7 @@ function stampFace(g: G, w: number, h: number) {
   g.strokeRect(m, m, w - m * 2, h - m * 2);
 }
 /** the brass letter scale, without needle and plate. The middle is at 115, 104 */
-function scaleBody(g: G) {
+function scaleBody(g: G, num: number, word: number, oz: string) {
   const x = 115,
     y = 134;
   g.save();
@@ -898,15 +898,15 @@ function scaleBody(g: G) {
     g.stroke();
     if (m) {
       g.fillStyle = i === 4 ? '#a3261a' : '#2a2018';
-      g.font = `800 17px ${OV}`;
+      g.font = `800 ${num}px ${OV}`;
       g.textAlign = 'center';
-      g.fillText(String(i / 4), x + Math.cos(a) * 62, y + Math.sin(a) * 62 + 6);
+      g.fillText(String(i / 4), x + Math.cos(a) * 60, y + Math.sin(a) * 60 + num * 0.35);
     }
   }
   g.fillStyle = 'rgba(42,32,24,.75)';
-  g.font = `700 14px ${CP}`;
+  g.font = `700 ${word}px ${CP}`;
   g.textAlign = 'center';
-  g.fillText('ounces', x + 34, y - 22);
+  g.fillText(oz, x + 34, y - 22);
   g.fillStyle = grad(g, x - 12, 0, x + 12, 0, [0, '#8a6a24'], [0.4, '#f2d88a'], [1, '#7a5a1c']);
   g.fillRect(x - 9, y + 4, 18, 32);
 }

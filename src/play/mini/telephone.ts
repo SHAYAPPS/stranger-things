@@ -57,8 +57,10 @@ export interface TelOut {
 }
 export interface TelOpts {
   kind?: PhoneKind;
-  /** colour of the one on the wall */
+  /** its colour. The box that takes dimes is always black */
   col?: string;
+  /** the box that takes dimes hangs indoors: wood behind it, and no moths */
+  inside?: boolean;
   who?: string | HandLook;
   /** the number written on it */
   own?: string;
@@ -111,6 +113,8 @@ interface Lay {
   from: P2;
   s: number;
 }
+/** bakelite */
+const BLACK = '#1c1917';
 const WIDE: Lay = {
   W: 1120,
   H: 640,
@@ -366,9 +370,16 @@ export class Telephone extends Bench<TelOut> {
     this.digits += d;
     this.late = 0;
     this.o.onDigit?.(d, this.digits);
-    const n = this.digits,
-      done =
-        n === '911' ? '5550114' : n === '411' ? '0' : n[0] === '5' ? (n.length === 7 ? n : '') : n.length < 4 ? '' : n[0] === '1' ? '1' : '555' + n;
+    /* a one in front is long distance. If what follows is a number of ours, it was only not needed */
+    const all = this.digits,
+      far = all[0] === '1',
+      n = far ? all.slice(1) : all;
+    let done = '';
+    if (all === '911') done = '5550114';
+    else if (all === '411') done = '0';
+    else if (n[0] === '5') done = n.length === 7 ? n : '';
+    else if (far && n[0] !== '0') done = n.length === 3 ? '1' : '';
+    else if (n.length === 4) done = '555' + n;
     if (done) this.dialled(done);
   }
   private dialled(n: string) {
@@ -532,13 +543,16 @@ export class Telephone extends Bench<TelOut> {
   }
   private dialing(dt: number) {
     const L = this.L;
-    this.late += dt;
+    /* the exchange is patient as long as a finger is on its way to the next hole */
+    if (this.mode !== 'rest' || this.queue.length) this.late = 0;
+    else if (this.nx || this.ny || Math.hypot(this.mvx, this.mvy) > 2) this.late = Math.min(this.late, 1.2);
+    else this.late += dt;
     /* two dimes first */
     if (!this.free && this.dimes > 1 && !this.digits) {
       const slot = this.ptr && (this.on(L.slot[0] - 46, L.slot[1] - 46, 92, 92) || (this.boxes.coins && this.on(...this.boxes.coins)));
       if (slot || (this.tap && !this.ptr)) return this.pay();
     }
-    if (this.digits === '0' && this.late > 2.2) return this.dialled('0');
+    if ((this.digits === '0' || this.digits === '1') && this.late > 3) return this.dialled(this.digits);
     if (this.digits && this.late > 9) {
       /* half a number */
       this.refund();
@@ -753,12 +767,17 @@ export class Telephone extends Bench<TelOut> {
     this.pic = bake(W, H, (g) => {
       if (k === 'desk') this.desk(g);
       else {
-        if (k === 'booth') this.street(g);
-        else this.kitchen(g);
+        if (k !== 'booth') this.kitchen(g);
+        else if (this.o.inside) {
+          boards(g, 0, 0, W, H, '#7a4a2c', { n: tall ? 7 : 12, up: true, seed: 31 });
+          g.fillStyle = 'rgba(18,8,2,.42)';
+          g.fillRect(0, 0, W, H);
+        } else this.street(g);
         this.box(g);
       }
       /* light from one side, and the corners in the dark */
-      glowAt(g, k === 'booth' ? W * 0.3 : W * 0.72, -20, W * 0.8, k === 'booth' ? '#dff0e4' : '#ffcf8a', 0.16);
+      const cold = k === 'booth' && !this.o.inside;
+      glowAt(g, cold ? W * 0.3 : W * 0.72, -20, W * 0.8, cold ? '#dff0e4' : '#ffcf8a', 0.16);
       const v = g.createRadialGradient(W * 0.42, H * 0.5, H * 0.36, W * 0.45, H * 0.5, W * (tall ? 1.2 : 0.78));
       v.addColorStop(0, 'rgba(8,8,8,0)');
       v.addColorStop(1, 'rgba(6,6,8,.72)');
@@ -833,9 +852,14 @@ export class Telephone extends Bench<TelOut> {
       this.page(g, L.page[2], L.page[3]);
     });
   }
-  /** the black one */
+  private get shell() {
+    return this.kind === 'booth' ? BLACK : this.o.col || (this.kind === 'wall' ? '#d8c49a' : BLACK);
+  }
+  /** the one with the dial. Black, as a rule */
   private desk(g: G) {
-    const { W, H } = this.L,
+    const c = this.shell,
+      sh = c === BLACK ? ['#4a4440', '#26211e', '#151110', '#0b0908'] : [tone(c, 0.24), tone(c, -0.06), tone(c, -0.4), tone(c, -0.62)],
+      { W, H } = this.L,
       [x, y, r] = this.L.dial,
       s = r / 152,
       p = (a: number, b: number): P2 => [x + a * s, y + b * s];
@@ -860,11 +884,11 @@ export class Telephone extends Bench<TelOut> {
     g.shadowBlur = 40;
     g.shadowOffsetY = 16;
     shape();
-    g.fillStyle = '#141110';
+    g.fillStyle = sh[2];
     g.fill();
     g.restore();
     shape();
-    g.fillStyle = grad(g, x - 200 * s, y - 230 * s, x + 190 * s, y + 210 * s, [0, '#4a4440'], [0.24, '#26211e'], [0.6, '#151110'], [1, '#0b0908']);
+    g.fillStyle = grad(g, x - 200 * s, y - 230 * s, x + 190 * s, y + 210 * s, [0, sh[0]], [0.24, sh[1]], [0.6, sh[2]], [1, sh[3]]);
     g.fill();
     g.save();
     g.clip();
@@ -894,7 +918,7 @@ export class Telephone extends Bench<TelOut> {
       g.quadraticCurveTo(...p(q * 122, -312), ...p(q * 138, -292));
       g.lineTo(...p(q * 146, -222));
       g.closePath();
-      g.fillStyle = grad(g, x, y - 300 * s, x, y - 220 * s, [0, '#4a4440'], [1, '#171310']);
+      g.fillStyle = grad(g, x, y - 300 * s, x, y - 220 * s, [0, sh[0]], [1, sh[2]]);
       g.fill();
       g.stroke();
     }
@@ -1188,7 +1212,7 @@ export class Telephone extends Bench<TelOut> {
   /** the receiver. Drawn lying, ear on the right */
   private handset(g: G, x: number, y: number, len: number, a: number, k: number) {
     const booth = this.kind === 'booth',
-      c = this.kind === 'wall' ? this.o.col || '#d8c49a' : '#1c1917',
+      c = this.shell,
       ink = tone(c, -0.78),
       h = len / 2;
     g.save();
@@ -1251,7 +1275,7 @@ export class Telephone extends Bench<TelOut> {
   /** a coiled cord, or a steel one */
   private cord(g: G, a: P2, b: P2) {
     const steel = this.kind === 'booth',
-      c = this.kind === 'wall' ? this.o.col || '#d8c49a' : steel ? '#a7aeaa' : '#1c1917',
+      c = steel ? '#a7aeaa' : this.shell,
       dx = b[0] - a[0],
       dy = b[1] - a[1],
       d = Math.hypot(dx, dy) || 1,
@@ -1280,7 +1304,7 @@ export class Telephone extends Bench<TelOut> {
     g.lineWidth = steel ? 17 : 7.5;
     line(g, ...p);
     g.stroke();
-    g.strokeStyle = steel ? c : this.kind === 'desk' ? '#3a3430' : tone(c, -0.08);
+    g.strokeStyle = steel ? c : c === BLACK ? '#3a3430' : tone(c, -0.08);
     g.lineWidth = steel ? 12 : 4;
     g.stroke();
     if (steel) {
@@ -1304,7 +1328,7 @@ export class Telephone extends Bench<TelOut> {
     this.boxes = {};
     put(g, this.pic, 0, 0);
     /* a real lamp has real moths */
-    if (this.kind === 'booth')
+    if (this.kind === 'booth' && !this.o.inside)
       for (let i = 0; i < 3; i++) {
         const a = this.t * (1.1 + i * 0.37) + i * 2.1;
         moth(
@@ -1595,7 +1619,7 @@ export class Telephone extends Bench<TelOut> {
     g.fillStyle = '#33405c';
     g.font = `400 ${f}px ${PM}`;
     g.textAlign = alone ? 'center' : 'right';
-    g.fillText(n.length > 4 ? dash(n) : n, alone ? 0 : w / 2 - 14, alone ? h * 0.2 : h / 2 - 16, w - 24);
+    g.fillText(inked(n), alone ? 0 : w / 2 - 14, alone ? h * 0.2 : h / 2 - 16, w - 24);
     g.textAlign = 'right';
     if (this.wrote && !this.o.note) {
       g.fillStyle = 'rgba(90,94,104,.9)';
@@ -1677,6 +1701,9 @@ export class Telephone extends Bench<TelOut> {
 }
 /** the last four digits of a number */
 export const last4 = (n: string) => n.replace(/\D/g, '').slice(-4);
+/** as far as it has been dialled: 1-555-01 */
+const inked = (n: string) =>
+  (n[0] === '1' && n.length > 1 ? '1-' : '') + (n[0] === '1' && n.length > 1 ? n.slice(1) : n).replace(/^(5\d\d)(\d+)$/, '$1-$2');
 /** 5550136 as it is written */
 export const dash = (n: string) => {
   const d = n.replace(/\D/g, '');

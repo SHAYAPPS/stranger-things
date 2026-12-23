@@ -457,7 +457,7 @@ export class StoveClock extends Bench<ClockOut> {
       const big = tall ? 24 : 29;
       g.font = `400 ${big}px ${CAP}`;
       wrap(g, nw[0], -w / 2 + 14, -h / 2 + big + 8, w - 28, big * 1.02);
-      g.font = `400 ${tall ? 16.6 : 18}px ${CP}`;
+      g.font = `400 ${this.fs(tall ? 16.6 : 18)}px ${CP}`;
       wrap(g, nw[1], -w / 2 + 14, h / 2 - (tall ? 30 : 38), w - 26, tall ? 19 : 21);
       g.restore();
       tape(g, nx + 4, ny - h / 2 - 1, 74, 24, 0.05, '', { seed: 2, c: '#e9dcb4' });
@@ -498,7 +498,7 @@ export class StoveClock extends Bench<ClockOut> {
         g.font = `800 ${R * 0.215}px ${OV}`;
         g.fillText(String(i), Math.sin(a) * R * 0.7, -Math.cos(a) * R * 0.7 + R * 0.016);
       }
-      g.font = `600 ${R * 0.082}px ${OV}`;
+      g.font = `600 ${this.fs(R * 0.082)}px ${OV}`;
       g.fillStyle = 'rgba(60,40,20,.6)';
       g.fillText('Electric', 0, R * 0.33);
       g.textBaseline = 'alphabetic';

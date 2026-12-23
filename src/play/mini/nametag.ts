@@ -759,7 +759,7 @@ export class NameTag extends Bench<TagOut> {
         g.stroke();
       }
       g.restore();
-      tape(g, hx + 2, hy - 25 * s, 92 * s, 23 * s, 0.02, 'Whitlock', { size: 16.5 * s, seed: 4 });
+      tape(g, hx + 2, hy - 25 * s, tall ? 104 : 92, tall ? 26 : 23, 0.02, 'Whitlock', { size: this.fs(16.5), seed: 4 });
       /* a thermos */
       if (!tall) {
         const tx = w * 0.5;
@@ -1097,10 +1097,10 @@ export class NameTag extends Bench<TagOut> {
       }
       const s = this.sign;
       g.save();
-      g.translate(tx + 12, ty + (this.tall ? 26 : 22));
+      g.translate(tx + (this.tall ? 14 : 12), ty + (this.tall ? 24 : 22));
       g.rotate(-0.05);
-      const cw = 150 * k,
-        ch = 76 * k;
+      const cw = this.tall ? 172 : 150,
+        ch = this.tall ? 82 : 76;
       line(g, [-cw / 2 + 12, -ch / 2], [cw / 2, -ch / 2], [cw / 2, ch / 2], [-cw / 2 + 12, ch / 2], [-cw / 2 - 4, 0]);
       g.closePath();
       g.shadowColor = 'rgba(0,0,0,.5)';
@@ -1114,7 +1114,7 @@ export class NameTag extends Bench<TagOut> {
       g.stroke();
       g.fillStyle = '#2a2018';
       g.textAlign = 'left';
-      const f = this.fs(19 * k);
+      const f = this.fs(this.tall ? 20.6 : 19);
       g.font = `400 ${f}px ${PM}`;
       g.fillText(gf.to, -cw / 2 + 20, -ch / 2 + f * 1.12);
       g.font = `400 ${f * 0.84}px ${PM}`;
@@ -1140,7 +1140,7 @@ export class NameTag extends Bench<TagOut> {
       g.save();
       g.translate(kx, L.shelf + 58);
       g.rotate(this.swing.x * 0.2);
-      this.badge(g, 0, ky - L.shelf - 58, 1);
+      this.badge(g, 0, ky - L.shelf - 58, this.hung, true);
       g.restore();
       if (this.phase === 'in') glowAt(g, kx, ky, 170, '#ffe6b0', 0.1 + 0.07 * Math.sin(this.t * 2.4));
     }
@@ -1148,8 +1148,12 @@ export class NameTag extends Bench<TagOut> {
     g.fillStyle = `rgba(4,7,7,${0.8 * (1 - smooth(0.1, 0.9, this.open))})`;
     g.fillRect(x0, 0, w, L.H);
   }
+  /** how large the card hangs there */
+  private get hung() {
+    return this.tall ? 1.36 : 1;
+  }
   /** the card that opens every door in the dam */
-  private badge(g: G, x: number, y: number, k: number) {
+  private badge(g: G, x: number, y: number, k: number, strap = false) {
     g.save();
     g.translate(x, y);
     g.scale(k, k);
@@ -1157,10 +1161,10 @@ export class NameTag extends Bench<TagOut> {
     g.lineWidth = 7;
     g.beginPath();
     g.moveTo(-3, -78);
-    g.quadraticCurveTo(-26, -140, -4, -y * (k > 1.2 ? 1.2 : 1));
+    g.quadraticCurveTo(-26, -140, -4, -y / k);
     g.moveTo(3, -78);
-    g.quadraticCurveTo(26, -140, 4, -y * (k > 1.2 ? 1.2 : 1));
-    if (k < 1.2) g.stroke();
+    g.quadraticCurveTo(26, -140, 4, -y / k);
+    if (strap) g.stroke();
     rr(g, -13, -90, 26, 22, 5);
     g.fillStyle = '#a9afa6';
     g.fill();
@@ -1225,7 +1229,7 @@ export class NameTag extends Bench<TagOut> {
     g.save();
     g.translate(lerp(x, L.W / 2, k), lerp(y, L.H * 0.49, k) + 5 * Math.sin(this.t * 2));
     g.rotate(lerp(0, -0.07, k));
-    this.badge(g, 0, 0, lerp(1, this.tall ? 1.85 : 2.1, k));
+    this.badge(g, 0, 0, lerp(this.hung, this.tall ? 1.95 : 2.1, k));
     g.restore();
   }
   /** the side of a fist */

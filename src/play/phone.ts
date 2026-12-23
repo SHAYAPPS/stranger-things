@@ -1,5 +1,6 @@
 // Any telephone in the game that can be dialled by hand: pick up, press seven numbers (or four, in town), and see who answers.
 // The thing itself is mini/telephone.ts, the people are in mini/exchange.ts, and this puts the two together.
+import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { E } from '../core/engine';
@@ -44,8 +45,14 @@ export function dayOf(s: Dir): When {
   if (s.id === 'lantern-night-again') return 'week';
   return (['mon', 'tue', 'wed', 'thu', 'thu', 'fri', 'sat', 'sun'] as const)[+(/^(\d)\./.exec(s.label)?.[1] || 1) - 1] ?? 'mon';
 }
-/** what kind of telephone there is, and its own number */
-const PLACES: Record<string, { kind: PhoneKind; own: string; col?: string; tag?: string }> = {
+interface Place {
+  kind: PhoneKind;
+  own: string;
+  col?: string;
+  tag?: string;
+}
+/** what kind of telephone there is in a level, and its own number */
+const PLACES: Record<string, Place> = {
   town: { kind: 'booth', own: '0190' },
   shore: { kind: 'booth', own: '0191' },
   house: { kind: 'wall', own: '0142', col: '#d8c49a', tag: 'GARAGE 0129' },
@@ -53,10 +60,35 @@ const PLACES: Record<string, { kind: PhoneKind; own: string; col?: string; tag?:
   station: { kind: 'wall', own: '0162', col: '#4a4540', tag: 'ON AIR: WAIT' },
   archive: { kind: 'wall', own: '0110', col: '#4a4540', tag: 'KEEP IT SHORT' },
   school: { kind: 'desk', own: '0108' },
-  police: { kind: 'desk', own: '0114' },
+  police: { kind: 'desk', own: '0114', col: '#2c3a34' },
   dam: { kind: 'desk', own: '0188' },
-  loft: { kind: 'wall', own: '0129', col: '#b0604a', tag: 'HOUSE 0142' },
+  lanes: { kind: 'wall', own: '0140' },
+  loft: { kind: 'wall', own: '0129', col: '#c9b48a', tag: 'HOUSE 0142' },
 };
+/** the red one on Ray's workbench, under the loft */
+const BENCH: Place = { kind: 'desk', own: '0129', col: '#8a2f24' };
+/** and in the shops on Main Street, by the name of the zone */
+const SHOPS: Record<string, Place> = {
+  heron: { kind: 'booth', own: '0192' },
+  peltier: { kind: 'desk', own: '0101' },
+  reel: { kind: 'desk', own: '0119', col: '#c8b88a' },
+  hall: { kind: 'desk', own: '0110' },
+  bakery: { kind: 'wall', own: '0183' },
+  hardware: { kind: 'wall', own: '0125' },
+  lanes: { kind: 'wall', own: '0140' },
+  vista: { kind: 'wall', own: '0121' },
+};
+/** the telephone where the player is standing */
+function placeOf(s: Dir, y: number): Place | undefined {
+  const w = s.w,
+    p = PLACES[w?.name || ''],
+    q = w?.obj.phone;
+  if (w?.name === 'town' && w.here?.interior) return SHOPS[w.here.n] ?? { kind: 'wall', own: '' };
+  if (w?.name === 'loft' && y < 1.5) return BENCH;
+  /* a level that says where its telephone is: at the height of a table it is one with a dial */
+  if (p && p.kind !== 'booth' && q?.isVector3) return { ...p, kind: q.y - y < 1.15 ? 'desk' : 'wall' };
+  return p;
+}
 const TIMES: Record<When, string> = {
   mon: 'ten to four',
   tue: 'twenty past eight',
@@ -72,7 +104,7 @@ export interface PhoneOpts {
   bot?: string;
   /** 'desk' has a dial, 'wall' has buttons, 'booth' has buttons and wants two dimes. Default: whatever hangs in this level */
   kind?: PhoneKind;
-  /** colour of the one on the wall */
+  /** its colour. The box that takes dimes is always black */
   col?: string;
   /** its own number, which is always busy from here */
   own?: string;
@@ -134,8 +166,25 @@ function room(s: Dir, m: Actor) {
   }
   return best;
 }
+/** the receiver in the hand has the colour of the telephone it belongs to. Gives back what is to be thrown away afterwards */
+function dye(o: THREE.Object3D | null, col: string): THREE.BufferGeometry[] {
+  const c = new THREE.Color(col),
+    own: THREE.BufferGeometry[] = [];
+  o?.traverse((m: any) => {
+    const n = m.geometry?.attributes.color?.count;
+    if (!n) return;
+    const g: THREE.BufferGeometry = m.geometry.clone(),
+      a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    g.userData = {};
+    m.geometry = g;
+    own.push(g);
+  });
+  return own;
+}
 /** somebody has picked up: the picture goes to whoever holds the receiver */
-async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time: string; kind: PhoneKind }) {
+async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time: string; kind: PhoneKind; col: string }) {
   const yaw = m.yaw,
     had = m.held.R,
     hung = had?.parent,
@@ -184,7 +233,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
     delete m.held.R;
   }
   m.put(m.pos.x, m.pos.y, m.pos.z, room(s, m));
-  m.hold('phone', 'R', 'phone');
+  const shell = dye(m.hold('phone', 'R', 'phone'), o.col);
   try {
     await s.cut(
       async () => {
@@ -197,6 +246,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
     );
   } finally {
     m.drop('R');
+    shell.forEach((g) => g.dispose());
     m.an.carry = carry;
     if (had && hung) {
       hung.add(had);
@@ -214,10 +264,11 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
 export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
   const P = E.player,
     m = P.a,
-    at = PLACES[s.w?.name || ''],
+    at = placeOf(s, m?.pos.y ?? 0),
     kind = o.kind ?? at?.kind ?? 'wall',
     mine = kind === at?.kind || !o.kind,
     own = o.own ?? (mine && at ? at.own : ''),
+    col = o.col ?? (mine ? at?.col : undefined),
     day = o.day ?? dayOf(s),
     want = o.until ? digits(o.until) : '',
     pad: string[] = [];
@@ -251,7 +302,13 @@ export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
       const book: Record<string, number> = flag('tel.n') || {},
         k = book[n] || 0;
       if (n) setFlag('tel.n', { ...book, [n]: k + 1 });
-      return talk(s, m, f, { n: k, day, time: o.time ?? TIMES[day], kind });
+      return talk(s, m, f, {
+        n: k,
+        day,
+        time: o.time ?? TIMES[day],
+        kind,
+        col: kind === 'booth' ? '#2a2622' : col || (kind === 'wall' ? '#d8c49a' : '#2a2622'),
+      });
     };
   P.frozen = true;
   try {
@@ -262,7 +319,8 @@ export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
         kind,
         who: m.id,
         own,
-        col: o.col ?? (mine ? at?.col : undefined),
+        col,
+        inside: !!(s.w?.here ? s.w.here.interior : s.w?.env?.interior),
         tag: o.tag ?? (mine ? at?.tag : '') ?? '',
         page: o.page ?? PAGE,
         pencil:

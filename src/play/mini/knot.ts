@@ -271,6 +271,7 @@ export class Knot extends Bench<KnotOut> {
           /* and now the end, from down there */
           this.tip = this.P([-50, 470]);
           this.set('lead');
+          this.step_ = 1;
           this.done(0);
         }
       } else {
