@@ -733,6 +733,8 @@ export interface ShopO {
   font?: string;
   open?: boolean;
   wall?: string;
+  /** which side the door is on, seen from the shop: 1 is its left, -1 its right */
+  side?: 1 | -1;
 }
 /** a Main Street storefront facing +z, origin at the middle of its front wall */
 export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
@@ -747,7 +749,8 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   const br = mat(o.wall || 'brick');
   b.use(br, o.brick || '#ffffff');
   if (!o.open) {
-    b.box(0, -0.3, -D / 2 - 1.3, W, H + 0.3, D - 1.3);
+    /* starts exactly where the front wall ends (1.4 m in) and stops where the solid one does */
+    b.box(0, -0.3, -D / 2 - 0.7, W, H + 0.3, D - 1.4);
     b.solid(0, -1, -D / 2, W, H + 1, D);
   }
   /* somewhere you can walk into has slim pillars, so they do not stand in the room */
@@ -761,6 +764,8 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   b.use(mat('concrete'), '#c9c0ac');
   b.box(0, H - 0.18, 0.12, W + 0.1, 0.2, 0.34);
   for (let i = 0; i < W / 0.5; i++) b.box(-W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2);
+  /* the door picks its side first: lit windows use up random numbers, and it used to change sides at night */
+  const dx = (o.side ?? r.pick([-1, 1])) * (W / 2 - 1.25);
   if (fl > 1)
     for (let f = 1; f < fl; f++)
       for (const px of W > 6.5 ? [-W * 0.32, 0, W * 0.32] : [-W * 0.24, W * 0.24]) {
@@ -775,8 +780,7 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
       }
   if (!o.open) {
     // display window and recessed door
-    const dx = r.pick([-1, 1]) * (W / 2 - 1.25),
-      wx = -Math.sign(dx) * 0.7,
+    const wx = -Math.sign(dx) * 0.7,
       ww = W - 2.75;
     b.use(M.white(), o.bg || '#1f3b38');
     b.box(wx, -0.2, 0, ww + 0.1, 0.72, 0.14);

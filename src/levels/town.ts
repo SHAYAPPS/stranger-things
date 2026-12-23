@@ -59,27 +59,28 @@ const ENV: Record<TownV, Env> = {
     amb: 'town',
     post: { exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
   },
+  /* the sun is down behind the ore dock: blue coming in from the hill, one warm band over the lake, warm windows */
   dusk: {
     sky: {
-      top: '#2c3a6a',
-      mid: '#a86a84',
-      low: '#ff9a5c',
+      top: '#22335e',
+      mid: '#7a6f94',
+      low: '#ffb070',
       sun: [-0.96, 0.02, 0.28],
-      sunCol: '#ffa060',
+      sunCol: '#ffb070',
       sunSize: 0.5,
-      cloud: 0.65,
-      cloudCol: '#6a4a74',
-      cloudLit: '#ff9a70',
-      stars: 0.12,
+      cloud: 0.62,
+      cloudCol: '#5c4c74',
+      cloudLit: '#ffa67c',
+      stars: 0.16,
     },
-    fog: { c: '#7a5a78', sun: '#e88a5c', d: 0.0058, k: 0.045, y: 0, max: 0.88 },
-    sun: { c: '#ff9860', i: 1.7, dir: [-0.92, 0.2, 0.34] },
-    hemi: { s: '#7a80b8', g: '#54404a', i: 1.35 },
-    env: 0.8,
+    fog: { c: '#6f7090', sun: '#eea070', d: 0.0056, k: 0.045, y: 0, max: 0.88 },
+    sun: { c: '#ffb880', i: 1.65, dir: [-0.92, 0.2, 0.34] },
+    hemi: { s: '#8098cc', g: '#5e565a', i: 1.7 },
+    env: 0.85,
     wind: 1,
-    rim: '#54406a',
+    rim: '#5a5a80',
     amb: 'town',
-    post: { exposure: 1.02, bloom: 0.58, sat: 1.1, contrast: 1.05, shadow: '#7c7898', high: '#96826e', vig: 0.44 },
+    post: { exposure: 1.05, bloom: 0.55, sat: 0.99, contrast: 1.04, shadow: '#6e7e9c', high: '#96846a', vig: 0.42 },
   },
   night: nightEnv(),
   late: nightEnv({
@@ -362,6 +363,7 @@ export function town(v: TownV): World {
   X.shed(w, -44, 20.4, 0.2, { w: 1.1, d: 1.0, h: 0.75, col: '#a86a44' });
   // ---- Main Street: every lot is a file of its own in src/levels/shops
   mainStreet(w, v);
+  for (const s of [1, -1]) w.phys.box(-7 + s * 7.6, -20.7, 6.8, 1, -1, 10);
   for (let i = 0; i < 9; i++) {
     const x = -52 + i * 13.4;
     b.use(mat('metal'), ['#4a5a52', '#6a5a44', '#54605e'][i % 3]);
@@ -386,7 +388,7 @@ export function town(v: TownV): World {
   w.obj.main = ml;
   for (let i = 0; i < 9; i++) {
     const x = -57 + i * 15.6;
-    ml.push(X.streetLamp(w, x, i % 2 ? -7.6 : -16.4, i % 2 ? PI : 0, { on, tag: 'street', y: 0.1 }));
+    ml.push(X.streetLamp(w, x, i % 2 ? -6.7 : -17.3, i % 2 ? PI : 0, { on, tag: 'street', y: 0.14 }));
   }
   for (const [x, z, y] of [
     [-70.4, 12, PI / 2],
@@ -438,7 +440,7 @@ export function town(v: TownV): World {
   X.hydrant(b, 20, 0.14, -16.9);
   for (const x of [-50, -10, 26, 48]) {
     X.bin(b, x, 0.14, -17.4);
-    X.bench(b, x + 3, 0.14, -18.6, 0);
+    X.bench(b, x + (x === -10 ? -3 : 3), 0.14, -18.6, 0);
   }
   const pls: THREE.Vector3[][] = [];
   for (let x = 132; x > -118; x -= 34) pls.push(X.pole(w, x, 32.8, PI / 2, 8.4));
@@ -565,7 +567,7 @@ export function town(v: TownV): World {
     w.ups.push(() => lf.follow?.(E.cam));
   }
   b.push()
-    .t(126, 0, 31.6)
+    .t(131.5, 0, 34.6)
     .ry(PI / 2 - 0.2);
   for (const s of [1, -1]) {
     b.use(mat('stone'));
