@@ -1059,13 +1059,17 @@ export class Dir {
           this.loops = this.loops.filter((l) => loops.has(l));
         });
         this.begin();
-        if (n) this.later(1, () => this.tooHard());
+        if (n) this.later(1, () => this.tooHard(n + 1));
         this.later(0.35, () => ui.fade(0, 0.6));
       }
     }
   }
-  private tooHard() {
-    if (!settings.story) ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9);
+  /** the way out of it, for whoever is caught again and again: one key, if the glass has one for that */
+  private tooHard(n: number) {
+    const u = ui as any;
+    if (settings.story || this.fast) return;
+    if (u.tooHard) u.tooHard(n);
+    else ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9);
   }
   /**
    * A dangerous place in short steps. `set` puts people, guards and doors where they are when a try begins at the step called `from`; it runs
@@ -1115,7 +1119,7 @@ export class Dir {
               this.later(0.1, () => ui.fade(0, 0.6));
               const l = !offered && word(st, n - 1);
               if (l) this.later(0.7, () => this.bg(this.lines(...l)));
-              if (n > 2) this.later(4, () => this.tooHard());
+              if (n > 2) this.later(4, () => this.tooHard(n));
             } else if (offered) this.later(0.1, () => ui.fade(0, 0.6));
             offered = false;
           }
@@ -1289,6 +1293,8 @@ export class Dir {
     if (!L || L.w !== this.w) {
       L = new Lamplighter(this.w);
       this.w.ups.push((dt) => {
+        /* they may have asked for that a moment ago */
+        if (settings.story) L!.safe = true;
         L!.update(dt);
         /* a glow at the edge while it is still making up its mind */
         if (this.stealth && L!.vis && !E.cine && (L!.state === 'lure' || L!.state === 'search') && L!.seeT > 0.08 && !P.hidden)
