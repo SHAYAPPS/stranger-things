@@ -1,0 +1,214 @@
+// THE RUIZ FAMILY of the Vista: INES, 38, on the sidewalk with a pole and a box of letters; MARISOL, 16, behind the glass of the ticket window with
+// her algebra; TOMÁS, 70, up in the booth since 1952. They will not say that the projector runs by itself some nights. Not until Saturday.
+import { plain, shirt, stripes } from '../../actors/cast';
+import type { Painter } from '../../actors/character';
+import { neighbours, type Ctx } from './who';
+import { oneLine, overheard, said, type Lines } from './telling';
+import { give, hookPole, openBook, pencil } from './carried';
+export const INES: Lines = {
+  mon: ['Seven people last night. One was asleep. I let him sleep.', "~I'm short an E."],
+  wed: ["Put him where the stars go. Nobody's using it.", '~Up there. Where the stars go.'],
+  fri: {
+    wren: [
+      [
+        ['ines', 'You like pictures?'],
+        ['me', "I've seen the one with the horse. Nine times."],
+        ['ines', '...Which one with the horse?'],
+      ],
+      '~The horse. I will think of it.',
+    ],
+    any: ["I closed. Nobody came by to see that I'd closed.", '~Closed.'],
+  },
+  sat: ['The projector ran by itself Thursday. I said thank you. What else do you say?', "~You're welcome, I suppose."],
+  week: ['!Standing room!', "I've never gotten to say that before. ...Standing *room!*", '~Standing room.'],
+};
+export const MARISOL: Lines = {
+  mon: ['If a train leaves Detroit at nine, how come it never gets here?', '~Carry the one. Carry it *where?*'],
+  wed: ['Tape one to the popcorn machine. People read that while they wait.', '~By the butter.'],
+  fri: {
+    wren: [
+      [
+        ['me', 'How much is the popcorn?'],
+        ['marisol', 'Free, tonight. ...Is that real money?'],
+        ['me', 'It was this morning.'],
+      ],
+      '~Take two. Put that away.',
+    ],
+    any: ["I'm off the clock. I'm still handing out popcorn. I don't even *like* popcorn.", '~Take some. Please.'],
+  },
+  sat: ["I passed algebra and you came back. My mother's crying about both.", '~Mostly you.'],
+  week: ['Sold out. I did all the change in my head. Turns out that is algebra.', '~X was popcorn.'],
+};
+export const TOMAS: Lines = {
+  fri: {
+    wren: [
+      [
+        ['tomas', "That's my old machine up there. It came from the other town."],
+        ['me', 'Does it still jump when somebody shuts the door?'],
+        ['tomas', '...Every time. Who told you that?'],
+      ],
+      '~Every time.',
+    ],
+    any: ["He's a hair out of focus. I'm not saying anything.", '~A hair.'],
+  },
+  sat: ["Thirty-four years I've sat with that machine. It never once asked to go first.", '~It was very polite about it.'],
+  week: ["I threaded it. Then I came down here. I've never seen one from the front.", "~So that's what they look like."],
+};
+/** what the Vista had made for eight ushers in 1953. One still fits */
+const usher =
+  (sleeve = false): Painter =>
+  (g, w, h, r) => {
+    plain('#6e2430', 0.16)(g, w, h, r);
+    g.fillStyle = '#d2a552';
+    if (sleeve) return g.fillRect(0, h * 0.86, w, h * 0.025);
+    for (const x of [0.03, 0.97])
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.arc(w * x, h * (0.14 + i * 0.16), 7, 0, 7);
+        g.fill();
+      }
+    g.fillRect(w * 0.12, h * 0.26, w * 0.09, h * 0.014);
+    g.fillRect(w * 0.79, h * 0.26, w * 0.09, h * 0.014);
+  };
+/** a waistcoat over shirt sleeves */
+const vest: Painter = (g, w, h, r) => {
+  shirt('#d9d2c0', '#8a8478', false)(g, w, h, r);
+  g.fillStyle = '#4a3a2c';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(w * 0.42, 0);
+  g.lineTo(w * 0.495, h * 0.42);
+  g.lineTo(w * 0.495, h);
+  g.lineTo(0, h);
+  g.fill();
+  g.beginPath();
+  g.moveTo(w, 0);
+  g.lineTo(w * 0.58, 0);
+  g.lineTo(w * 0.505, h * 0.42);
+  g.lineTo(w * 0.505, h);
+  g.lineTo(w, h);
+  g.fill();
+  g.fillStyle = '#2a2018';
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.arc(w * 0.485, h * (0.5 + i * 0.13), 6, 0, 7);
+    g.fill();
+  }
+};
+const family = { skin: '#b9815a', blush: '#a8604a', brow: '#1c1410', eye: '#33200f' };
+neighbours(
+  {
+    id: 'ines',
+    name: 'Ines Ruiz',
+    job: 'Runs the Vista. Is short an E.',
+    c: '#e0a8a0',
+    p: 1.06,
+    light: 8,
+    look: {
+      name: 'Ines Ruiz',
+      h: 1.62,
+      age: 38,
+      fem: 0.95,
+      build: 1.04,
+      ...family,
+      nose: 1.05,
+      lips: '#a8443f',
+      hair: { s: 'bun', c: '#1c1410' },
+      top: { p: shirt('#ece6d6', '#c9c0ac', true), fit: 0.3, collar: 'shirt', collarC: '#ece6d6' },
+      tie: '#1c1410',
+      jacket: { p: usher(), sp: usher(true), fit: 0.45, open: 0.26, collar: 'stand', collarC: '#6e2430', hem: 0.06, edge: '#d2a552' },
+      pants: { p: plain('#23201f'), fit: 0.4 },
+      shoes: { c: '#1a1614', t: 'shoe' },
+      lod: 0.62,
+      seed: 3808,
+    },
+    days: {
+      mon: { at: 'marquee', or: [-7, -17.2], yaw: Math.PI, do: 'pole' },
+      wed: { at: [-9.6, -17.8], yaw: 0.2, do: 'stand' },
+      fri: { at: [46.8, -14.6], yaw: 0.9, do: 'eat' },
+      sat: { at: [-10.4, -17.6], yaw: 0.3, do: 'stand' },
+      week: { at: 'vista.door', or: [-7.8, -18.2], yaw: 0, do: 'wave' },
+    },
+    dress: ({ a, day }) => {
+      if (day === 'mon') give(a, 'R', hookPole('E'), { up: 1.4, carry: 'lantern', far: 60 });
+    },
+    here: (c) => {
+      if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Papá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
+    },
+    talk: oneLine(INES),
+  },
+  {
+    id: 'marisol',
+    name: 'Marisol',
+    job: 'Sells the popcorn. Has algebra.',
+    c: '#f0b0c8',
+    p: 1.18,
+    light: 8,
+    look: {
+      name: 'Marisol',
+      h: 1.6,
+      age: 16,
+      fem: 0.85,
+      build: 0.94,
+      ...family,
+      nose: 0.96,
+      lips: '#b04a48',
+      hair: { s: 'big', c: '#241a14', c2: '#3a2a20' },
+      top: { p: stripes('#2f7a78', '#e8dfc8', 6, 0.34), sp: stripes('#2f7a78', '#e8dfc8', 7, 0.34), fit: 1.7, collar: 'crew', collarC: '#2f7a78', hem: -0.1, flare: 0.015 }, // prettier-ignore
+      pants: { p: plain('#1f1d24'), fit: 0.05 },
+      shoes: { c: '#e8e0d0', sole: '#c8407a', t: 'sneaker' },
+      lod: 0.62,
+      seed: 1608,
+    },
+    days: {
+      mon: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
+      wed: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
+      fri: { at: [44.2, -15.2], yaw: 0.4, do: 'stand' },
+      sat: { at: [-6.2, -17.4], yaw: 0.1, do: 'stand' },
+      week: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
+    },
+    dress: ({ a, day }) => {
+      if (day === 'fri' || day === 'sat') return;
+      give(a, 'L', openBook('#8c3a3a', 0.13, 0.19), { up: 1.9, at: [-0.05, 0, 0.03], carry: 'loop' });
+      give(a, 'R', pencil('#c8407a'), { up: 1.9 });
+    },
+    talk: oneLine(MARISOL),
+  },
+  {
+    id: 'tomas',
+    name: 'Tomás Ruiz',
+    job: 'Projectionist since 1952.',
+    c: '#c8b090',
+    p: 0.66,
+    pace: 0.9,
+    light: 'vista',
+    look: {
+      name: 'Tomás Ruiz',
+      h: 1.63,
+      age: 70,
+      fem: 0,
+      build: 0.98,
+      belly: 0.025,
+      ...family,
+      brow: '#c9c2b4',
+      browT: 1.4,
+      nose: 1.24,
+      jaw: 1.02,
+      lips: '#8c4f40',
+      hair: { s: 'side', c: '#d8d2c6' },
+      stache: '#d8d2c6',
+      glasses: { c: '#2a2420' },
+      top: { p: vest, sp: shirt('#d9d2c0', '#8a8478', false), fit: 0.6, collar: 'shirt', collarC: '#d9d2c0' },
+      pants: { p: plain('#3a3632'), fit: 0.6 },
+      shoes: { c: '#3a261a', t: 'shoe' },
+      lod: 0.6,
+      seed: 7008,
+    },
+    days: {
+      fri: { at: [48.6, -13.9], yaw: 0.7, do: 'watch' },
+      sat: { at: [-11.6, -17.1], yaw: 0.6, do: 'stand' },
+      week: { at: [-3.0, -16.8], yaw: Math.PI, do: 'watch' },
+    },
+    talk: (c: Ctx) => said(TOMAS, c),
+  },
+);

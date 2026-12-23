@@ -1,0 +1,251 @@
+// The neighbors of writer B by themselves: walk among them, hear a whole story, see their looks, their places and their porch lights.
+// Everything here takes &flags=fav.gil:2,gil.coat:side (what has happened so far), &pick=1 (which answers are given) and &v=dusk (which town).
+import type { Dir } from '../story/director';
+import type { Actor } from '../actors/actor';
+import { LEVELS } from '../levels/index';
+import { E } from '../core/engine';
+import { V } from '../core/util';
+import { ui } from '../ui/ui';
+import { LIGHTS, populate, TOWN, type Day } from '../play/folk';
+import { minds } from '../play/talk';
+import { season } from '../play/state';
+import { asker, bot } from '../play/folk/telling';
+import { CALLS, DESK, nightCall } from '../play/folk/callers';
+const q = new URLSearchParams(location.search);
+const DAYS: Day[] = ['mon', 'tue', 'wed', 'fri', 'sat', 'satdusk', 'week'];
+/** which version of the town a day is played in */
+const TOWNS: Record<Day, string> = { mon: 'day', tue: 'shore', wed: 'dusk', fri: 'fest', sat: 'day', satdusk: 'dusk', week: 'fest' };
+/** who walks about, and who comes along */
+const PARTY: Record<Day, string[]> = {
+  mon: ['june', 'toby'],
+  tue: ['ada'],
+  wed: ['june', 'dez'],
+  fri: ['wren', 'june'],
+  sat: ['toby', 'june'],
+  satdusk: ['ada'],
+  week: ['june', 'toby', 'wren'],
+};
+const DAY = (q.get('day') || 'mon') as Day;
+const list = (k: string, d: string[]) => (q.get(k) ? q.get(k)!.split(',') : d);
+/** the people of these files, each story in one group */
+const GROUPS = [
+  ['brandt'],
+  ['helmi', 'lempi'],
+  ['gil', 'nora'],
+  ['posy', 'dunn'],
+  ['vera'],
+  ['lou'],
+  ['lorraine', 'nettie', 'marcus', 'vera'],
+  ['mayor'],
+  ['aalto'],
+  ['nora', 'arlo'],
+  ['ines', 'marisol', 'tomas'],
+  ['lund'],
+  ['ochoa', 'krug'],
+  ['swede'],
+  ['ostrander'],
+  ['rose'],
+  ['nettie'],
+  ['reino'],
+  ['tess'],
+];
+const MINE = [...new Set(GROUPS.flat())];
+/** begin again without touching what is saved for good */
+function clean(pick = +(q.get('pick') || 0)) {
+  season.met = {};
+  season.fav = {};
+  season.flags = {};
+  season.found = [];
+  for (const x of list('flags', [])) {
+    const [k, v] = x.split(':');
+    if (k.startsWith('fav.')) season.fav[k.slice(4)] = +v;
+    else season.flags[k] = v === undefined ? true : isNaN(+v) ? v : +v;
+  }
+  bot.pick = pick;
+}
+async function street(s: Dir, day: Day, at: number[], ids: string[] | undefined, v = q.get('v') || TOWNS[day], party = list('me', PARTY[day])) {
+  await s.level(() => (v === 'empty' ? LEVELS.empty('') : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(v)));
+  const a = s.actor(party[0], [at[0], at[1]], at[2] ?? 0);
+  s.play(a);
+  party.slice(1).forEach((id, i) => {
+    const b = s.actor(id, [at[0] - 1.1 - i * 0.6, at[1] + 0.4], at[2] ?? 0);
+    b.follow = { a, d: 1.7 + i * 0.6 };
+  });
+  E.player.canLight = true;
+  const f = populate(s, day, { only: ids });
+  for (const id of ids || []) f.get(id);
+  return f;
+}
+/** put the player in front of somebody, looking at them */
+function goTo(s: Dir, a: Actor, d = 1.8) {
+  const x = a.pos.x + Math.sin(a.yaw) * d,
+    z = a.pos.z + Math.cos(a.yaw) * d,
+    m = E.player.a!;
+  m.put(x, s.w.phys.ground(x, z, a.pos.y + 0.5), z, a.yaw + Math.PI);
+  E.player.pos = m.root.position;
+  E.player.yaw = E.player.cy = m.yaw;
+}
+/** everything somebody has to say on this day, one press after another, until there is nothing new */
+async function listen(s: Dir, a: Actor | undefined) {
+  if (!a) return;
+  goTo(s, a);
+  await s.wait(1.4);
+  const M = minds(s),
+    m = M.all.find((x) => x.a === a);
+  for (let i = 0; m && i < 12; i++) {
+    const w = m.next(s.t);
+    if (!w || (m.n >= (m.says.talks?.length || 0) && m.b >= [m.says.after ?? []].flat().length)) break;
+    await M.speak(m);
+    await s.wait(0.5);
+  }
+}
+/** ?try=folk-b&id=vera&day=wed: one person on their day, and everything they say. &walk=1: you do the talking. &me=toby */
+async function one(s: Dir) {
+  clean();
+  const ids = list('id', ['brandt']),
+    f = await street(s, DAY, [0, -12, 0], ids);
+  if (f.get(ids[0])) goTo(s, f.get(ids[0])!, 2.1);
+  await s.fadeIn(0.2);
+  if (q.has('walk')) return s.until(() => false);
+  for (const id of ids) await listen(s, f.get(id));
+}
+/** ?try=folk-b-day&day=mon: everybody who is out on that day, to walk about in. &at=x,z,yaw */
+async function day(s: Dir) {
+  clean();
+  await street(
+    s,
+    DAY,
+    (q.get('at') || (DAY === 'mon' ? '74,-12,-1.57' : DAY === 'tue' ? '4,-13,0' : '0,-12,1.57')).split(',').map(Number),
+    undefined,
+  );
+  await s.fadeIn(0.2);
+  await s.until(() => false);
+}
+/**
+ * ?try=folk-b-story&id=brandt: one story through all its days, in the town. &v=empty: in a bare room, which takes no time.
+ * &id=all&pick=all: everybody, once with every answer. What is said is written to the console.
+ */
+async function story(s: Dir) {
+  const say = s.say.bind(s),
+    ids = list('id', ['brandt']),
+    groups = ids[0] === 'all' ? GROUPS : [ids],
+    v = q.get('v') || (ids[0] === 'all' ? 'empty' : undefined);
+  s.say = (id, text, o = {}) =>
+    say(id, text, {
+      ...o,
+      start: () => {
+        console.log(`LAB ${id}: ${text}`);
+        o.start?.();
+      },
+    });
+  for (const pick of q.get('pick') === 'all' ? [0, 1, 2, 3] : [+(q.get('pick') || 0)])
+    for (const g of groups) {
+      clean(pick);
+      for (const d of list('day', DAYS) as Day[]) {
+        if (!g.some((i) => TOWN[i]?.days[d])) continue;
+        console.log(`LAB == ${g[0]} ${d} ${pick}`);
+        const f = await street(s, d, [0, -12, 0], g, v || (d === 'satdusk' ? 'empty' : undefined));
+        await s.fadeIn(0.1);
+        for (const i of g) await listen(s, f.get(i));
+        await s.wait(0.4);
+      }
+      console.log(`LAB -- ${JSON.stringify({ fav: season.fav, flags: season.flags, found: season.found })}`);
+    }
+}
+/** ?try=folk-b-look&ids=brandt,helmi&day=mon: people side by side in a plain room, dressed for that day, 4 seconds for each six. &back, &face, &yaw=0.8 */
+async function look(s: Dir) {
+  clean();
+  const ids = list('ids', MINE).filter((i) => TOWN[i]),
+    face = q.has('face'),
+    per = face ? 4 : 6,
+    gap = face ? 0.62 : 0.95;
+  await s.level(() => LEVELS.empty(''));
+  await s.fadeIn(0.05);
+  await s.cut(async () => {
+    for (let i = 0; i < ids.length; i += per) {
+      const l = ids.slice(i, i + per).map((id, k, L) => {
+        const sp = TOWN[id].days[DAY] || Object.values(TOWN[id].days)[0],
+          a = s.actor(id, [(k - (L.length - 1) / 2) * gap, 0, -1.4], q.has('back') ? Math.PI : +(q.get('yaw') || 0)),
+          sits = sp?.sits || ['sit', 'doze'].includes(sp?.do || '');
+        a.busy(sp?.do && !sits ? sp.do : 'stand');
+        TOWN[id].dress?.({ s, day: DAY, me: asker({ day: DAY, me: '' }), a });
+        a.an.mode = 'loco';
+        a.ground = true;
+        return a;
+      });
+      ui.note(DAY, l.map((a) => TOWN[a.id].name).join('   '));
+      s.shot(
+        face
+          ? { from: [0, 1.6, 0.75], to: [0, 1.6, 0.7], look: [0, 1.55, -1.4], fov: 34, dur: 30 }
+          : { from: [0, 1.45, 3.4], to: [0, 1.45, 3.35], look: [0, 0.92, -1.4], fov: 38, dur: 30 },
+      );
+      await s.until(() => s.t > 2 + (i / per + 1) * 4);
+      l.forEach((a) => a.remove());
+    }
+  });
+}
+/** ?try=folk-b-places&day=mon&ids=...: everybody where they stand on that day, 3 seconds each from the third second on. &side=0.7 turns the camera round them */
+async function places(s: Dir) {
+  clean();
+  const ids = list('ids', MINE).filter((i) => TOWN[i]?.days[DAY]),
+    f = await street(s, DAY, [0, -12, 0], undefined);
+  await f.ready();
+  console.log(`LAB ${DAY}: ${ids.join(' ')}`);
+  await s.fadeIn(0.05);
+  await s.cut(
+    async () => {
+      for (const [i, id] of ids.entries()) {
+        const a = f.get(id);
+        if (a) {
+          const y = a.yaw + +(q.get('side') || 0.45),
+            d = +(q.get('d') || 3.4),
+            h = a.pos.y + a.look.h * (a.an.mode === 'loco' ? 0.62 : 0.5),
+            p = V(a.pos.x + Math.sin(y) * d, a.pos.y + 1.45, a.pos.z + Math.cos(y) * d);
+          ui.note(`${TOWN[id].name}, ${DAY}`, `${TOWN[id].days[DAY]!.do || 'stand'} at ${a.pos.x.toFixed(1)}, ${a.pos.z.toFixed(1)}`);
+          s.shot({ from: p, look: V(a.pos.x, h, a.pos.z), fov: 34, dur: 9, ease: 'lin' });
+        }
+        await s.until(() => s.t > 3 + (i + 1) * 3);
+      }
+    },
+    { bars: false },
+  );
+}
+/** ?try=folk-b-lights&id=brandt: what each porch light says, never met; &flags=fav.brandt:3 and brought to its end */
+async function lights(s: Dir) {
+  clean();
+  await s.level(() => LEVELS.town('final'));
+  s.play(s.actor('vic', [0, -12], 0));
+  await s.fadeIn(0.2);
+  const l = Object.entries(LIGHTS)
+    .filter(([id]) => !q.get('id') || q.get('id')!.split(',').includes(id))
+    .sort((a, b) => +!a[1].known?.() - +!b[1].known?.() || (a[1].order ?? 50) - (b[1].order ?? 50));
+  for (const [id, x] of l) {
+    ui.note(id, String(x.light));
+    const t = x.line();
+    for (const [who, text, how] of x.call?.() || (t ? [[x.who || id, t] as [string, string]] : [])) await s.say(who, text, { ...how, radio: true });
+    await s.wait(0.4);
+  }
+}
+/** ?try=folk-b-calls: the night callers, all of them, out of one radio */
+async function calls(s: Dir) {
+  clean();
+  await s.level(() => LEVELS.empty(''));
+  s.play(s.actor('ray', [0, 0], 0));
+  await s.fadeIn(0.2);
+  for (const e of Object.keys(CALLS)) {
+    ui.note('episode ' + e);
+    nightCall(s, +e);
+    await s.until(() => !!season.flags['callers.' + e]);
+    await s.wait(s.fast ? 1 : 1.5 + 4.5 * CALLS[+e].length);
+  }
+  for (const [who, text, name] of DESK) await s.say(who, text, { radio: true, name });
+}
+export const tries = {
+  'folk-b': one,
+  'folk-b-day': day,
+  'folk-b-story': story,
+  'folk-b-look': look,
+  'folk-b-places': places,
+  'folk-b-lights': lights,
+  'folk-b-calls': calls,
+};

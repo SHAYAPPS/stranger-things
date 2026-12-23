@@ -1,0 +1,97 @@
+// NETTIE PASCOE, 55, Pine Star Food & Dime. Her gran came from Cornwall and had words that nobody in Marrow has any more. She lets everybody have
+// their change wrong, in their favor, and will not have it mentioned.
+//
+// pie.nettie   true
+import { plain } from '../../actors/cast';
+import type { Painter } from '../../actors/character';
+import { flag, setFlag } from '../state';
+import { neighbours, type Ctx } from './who';
+import { asker, said, steps, type Lines, type Telling } from './telling';
+import { boxedPie, give, tag, wear } from './carried';
+export const NETTIE: Lines = {
+  mon: ["I don't count bottles. Tell me what you're short.", '~Near enough, my lovely.'],
+  wed: ['On the pay phone. Then nobody can say they were on their way to one.', '~Right over the dial.'],
+  fri: {
+    wren: [
+      [
+        ['nettie', 'Mind the cord there, my lovely.'],
+        ['me', "You needn't worry."],
+        ['nettie', "...My gran said 'needn't.' Go on, say it again."],
+      ],
+      "~Just the once. 'Needn't.'",
+    ],
+    any: ['Two hundred extension cords. I sold every one of them on *credit*.', '~On credit.'],
+  },
+  sat: ["There's a coupon on the side.", '~Keep the coupon.'],
+  week: {
+    wren: ["Thread's in the back. One needn't and it's yours.", '~Go on, then.'],
+    any: ["She came in for thread. I got three needn'ts.", '~Three.'],
+  },
+};
+const boxed = async (t: Telling) => {
+  await t.lines(
+    ['nettie', 'The others are homemade.'],
+    ['nettie', "Mine's got a picture on the box.", { g: 'offer' }],
+    ['me', 'I like that you can see what you get.'],
+    ['nettie', "That's what I said. That's what I *said* to them.", { after: 0.4 }],
+  );
+  setFlag('pie.nettie');
+  t.a.drop('R');
+  t.a.an.carry = '';
+};
+const smock: Painter = (g, w, h, r) => {
+  plain('#6f8fb0', 0.14)(g, w, h, r);
+  g.fillStyle = '#e8e2d2';
+  g.fillRect(w * 0.488, 0, w * 0.024, h);
+  g.fillStyle = '#4f6f90';
+  for (const x of [0.24, 0.64]) g.fillRect(w * x, h * 0.62, w * 0.13, h * 0.17);
+  g.fillStyle = '#e8e2d2';
+  for (const x of [0.24, 0.64]) g.fillRect(w * x, h * 0.62, w * 0.13, h * 0.02);
+};
+neighbours({
+  id: 'nettie',
+  name: 'Nettie Pascoe',
+  job: 'Pine Star Food & Dime. Gets the change wrong on purpose.',
+  c: '#b8c8e0',
+  p: 0.94,
+  pace: 1.15,
+  light: 'pinestar',
+  look: {
+    name: 'Nettie Pascoe',
+    h: 1.61,
+    age: 55,
+    fem: 0.9,
+    build: 1.12,
+    hip: 1.08,
+    belly: 0.03,
+    skin: '#efc6b0',
+    blush: '#dc8472',
+    eye: '#6a86a0',
+    brow: '#8a6a4a',
+    nose: 0.96,
+    jaw: 1.04,
+    lips: '#c4504c',
+    hair: { s: 'mop', c: '#a88a62', c2: '#c4a880' },
+    glasses: { c: '#b04a5a' },
+    top: { p: smock, sp: plain('#6f8fb0', 0.14), fit: 0.8, collar: 'shirt', collarC: '#e8e2d2', hem: -0.16, sleeve: 0.72 },
+    pants: { p: plain('#4a5060'), fit: 0.5 },
+    shoes: { c: '#e4ded0', sole: '#b8b0a0', t: 'sneaker' },
+    lod: 0.6,
+    seed: 5514,
+  },
+  days: {
+    mon: { at: 'pinestar.door', or: [44.9, -18.6], yaw: 0.5, do: 'talk' },
+    wed: { at: 'pinestar.door', or: [44.9, -18.6], yaw: 0, do: 'stand' },
+    fri: { at: [19.6, -8.4], yaw: 2.6, do: 'tinker' },
+    sat: { at: [43.2, -17.2], yaw: 0.2, do: 'stand' },
+    week: { at: [19.6, -8.4], yaw: 2.6, do: 'tinker' },
+  },
+  dress: ({ a, day }) => {
+    wear(a, 'chest', 'tag', tag(a.look.h, 'Nettie'));
+    if (day === 'sat' && !flag('pie.nettie')) give(a, 'R', boxedPie(), { up: 2.0, at: [0.14, 0, 0.09], carry: 'loop' });
+  },
+  talk: (c: Ctx) => {
+    const l = said(NETTIE, c);
+    return c.day === 'sat' && asker(c) === 'toby' && !flag('pie.nettie') ? { ...l, talks: steps(c, ['nettie pie', true, boxed]) } : l;
+  },
+});

@@ -1,0 +1,732 @@
+// The things people in this folder carry, wear on a strap or have standing beside them. Everything is drawn with a Builder at its real size.
+// Hands: the origin is where the fingers close. With the arm down, y is up; `up` turns the thing upright for a bent forearm.
+import * as THREE from 'three';
+import type { Actor } from '../../actors/actor';
+import type { BoneName } from '../../actors/character';
+import type { World } from '../../core/world';
+import { Builder } from '../../gfx/builder';
+import { mat } from '../../gfx/materials';
+import { PI, TAU, rng } from '../../core/util';
+import { F, fit, missing, paint } from '../../kit/signs';
+
+type Draw = (b: Builder) => void;
+/** everything here shares one plain material and gets its colour from the vertices, so a bag with a book in it is one draw call */
+const plain = () => mat(null, { rough: 0.82 });
+const flat = (t: THREE.Texture) => mat(null, { map: t, rough: 0.9, key: 'carried' + t.uuid, side: THREE.DoubleSide } as any);
+/** nobody sees a pencil from the other end of the street: small things are not drawn beyond `far` metres */
+const near = (g: THREE.Object3D, far: number) => {
+  const l = new THREE.LOD();
+  l.addLevel(g, 0);
+  l.addLevel(new THREE.Object3D(), far);
+  return l;
+};
+/**
+ * Put something in somebody's hand, in the same place as `a.hold`: what was there is gone, and `a.drop(hand)` takes this away again.
+ * `up`: how far the thing is turned about x, for a forearm that is held out (1.4) or for both hands before the chest (1.9).
+ */
+export function give(
+  a: Actor,
+  hand: 'L' | 'R',
+  draw: Draw,
+  o: { at?: number[]; up?: number; ry?: number; rz?: number; carry?: Actor['an']['carry']; far?: number } = {},
+) {
+  a.drop(hand);
+  const b = new Builder();
+  draw(b);
+  const g = near(b.build(), o.far ?? 24),
+    H = a.look.h,
+    [x, y, z] = o.at || [0, 0, 0];
+  g.position.set(x, -0.052 * H + y, 0.012 * H + z);
+  g.rotation.set(o.up || 0, o.ry || 0, o.rz || 0);
+  a.B.bones[hand === 'R' ? 'haR' : 'haL'].add(g);
+  a.held[hand] = g;
+  if (o.carry !== undefined) a.an.carry = o.carry;
+  return g;
+}
+/** hang something on somebody: drawn in metres from between their feet, as if they stood there with their arms down, and it moves with that bone */
+export function wear(a: Actor, bone: BoneName, key: string, draw: Draw) {
+  const B = a.B.bones[bone];
+  for (const c of [...B.children]) if (c.userData.worn === key) B.remove(c);
+  const b = new Builder();
+  draw(b);
+  const g = near(b.build(), 42);
+  g.userData.worn = key;
+  g.position.copy(a.B.J[bone]).multiplyScalar(-1);
+  B.add(g);
+  return g;
+}
+/** take off what `wear` hung on */
+export function shed(a: Actor, bone: BoneName, key: string) {
+  const B = a.B.bones[bone];
+  for (const c of [...B.children]) if (c.userData.worn === key) B.remove(c);
+}
+/** stand something on the ground, `x` to somebody's left and `z` in front of them; with `y` that much above their feet instead */
+export function beside(w: World, a: Actor, x: number, z: number, draw: Draw, yaw = 0, y?: number) {
+  const b = new Builder();
+  draw(b);
+  const g = b.build(w.scene),
+    c = Math.cos(a.yaw),
+    s = Math.sin(a.yaw),
+    X = a.pos.x + x * c + z * s,
+    Z = a.pos.z - x * s + z * c;
+  g.position.set(X, y === undefined ? w.phys.ground(X, Z, a.pos.y + 0.4) : a.pos.y + y, Z);
+  g.rotation.y = a.yaw + yaw;
+  return g;
+}
+
+// ---------- paper
+/** the poster everybody in town has by Wednesday, held or hung. Facing +z, centre at the origin */
+export const poster =
+  (w = 0.21): Draw =>
+  (b) => {
+    b.use(flat(missing()));
+    b.pic(0, 0, 0, w, (w * 4) / 3);
+  };
+export const posters =
+  (n = 12): Draw =>
+  (b) => {
+    b.use(plain(), '#e9e0c8').box(0, -0.0015 - n * 0.0006, 0, 0.21, n * 0.0012, 0.28);
+    b.push()
+      .rx(-PI / 2)
+      .t(0, 0, 0.001);
+    b.use(flat(missing())).pic(0, 0, 0, 0.21, 0.28);
+    b.pop();
+  };
+/** a grocer's paper bag, rolled shut. Hangs from the hand by the roll */
+export const paperBag =
+  (o: { h?: number; name?: string; stain?: boolean } = {}): Draw =>
+  (b) => {
+    const h = o.h ?? 0.24;
+    b.use(plain(), '#b48e60').box(0, -h, 0, 0.17, h - 0.03, 0.1, { r: 0.012 });
+    b.col('#a27c50').box(0, -0.045, 0, 0.165, 0.045, 0.03, { r: 0.01 });
+    b.col('#94703f').box(0, -0.03, 0.016, 0.166, 0.004, 0.004);
+    if (o.name)
+      b.use(
+        flat(
+          paint('bag' + o.name, 256, 128, (g, w, H) => {
+            g.fillStyle = '#b48e60';
+            g.fillRect(0, 0, w, H);
+            g.fillStyle = '#2a2a3a';
+            fit(g, o.name!, w / 2, H / 2, w * 0.8, 58, F.mk);
+          }),
+        ),
+      ).pic(0, -h * 0.6, 0.051, 0.13, 0.065);
+  };
+/** a folded newspaper under the arm or in the hand */
+export const newspaper =
+  (head = 'MARROW CURRENT'): Draw =>
+  (b) => {
+    b.use(plain(), '#d9d3c4').box(0, -0.15, 0, 0.2, 0.3, 0.012, { r: 0.004 });
+    b.use(flat(front(head))).pic(0, 0, 0.0072, 0.2, 0.3);
+  };
+const front = (head: string) =>
+  paint('front' + head, 300, 450, (g, w, h) => {
+    const r = rng(head.length);
+    g.fillStyle = '#ddd7c8';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2a2622';
+    fit(g, 'MARROW CURRENT', w / 2, 34, w * 0.9, 40, F.cap);
+    g.fillRect(14, 58, w - 28, 2);
+    fit(g, head, w / 2, 92, w * 0.9, 44, F.ov, 800);
+    g.fillStyle = '#8d877a';
+    g.fillRect(24, 124, w * 0.52, 140);
+    g.fillStyle = '#5a554c';
+    g.beginPath();
+    g.ellipse(24 + w * 0.26, 196, 40, 50, 0, 0, 7);
+    g.fill();
+    g.fillStyle = 'rgba(42,38,34,.55)';
+    for (let y = 128; y < h - 20; y += 9)
+      for (const x of y < 268 ? [w * 0.64] : [24, w * 0.36, w * 0.66]) g.fillRect(x, y, w * 0.26 * r.r(0.7, 1), 3);
+  });
+/** page one of Wednesday, spread out */
+export const pageOne = (): Draw => (b) => {
+  b.use(flat(front('HAVE YOU SEEN TOBY?')));
+  b.pic(0, 0, 0, 0.3, 0.45);
+};
+/** loose sheets with writing on them: a speech, spelling tests, a list. Lying flat, top edge at -z */
+export const sheets =
+  (n = 3, key = 'speech', w = 0.21, c = '#efe9da'): Draw =>
+  (b) => {
+    b.use(plain(), c);
+    for (let i = 0; i < n; i++)
+      b.push()
+        .ry(((i * 37) % 7) * 0.012 - 0.03)
+        .box(0, -0.002 * (n - i) - 0.001, 0, w, 0.0018, w * 1.3)
+        .pop();
+    b.push()
+      .rx(-PI / 2)
+      .t(0, 0, 0.0012);
+    b.use(
+      flat(
+        paint('sheet' + key, 210, 273, (g, W, H) => {
+          const r = rng(key.length * 31);
+          g.fillStyle = c;
+          g.fillRect(0, 0, W, H);
+          g.fillStyle = '#3b4668';
+          for (let y = 26; y < H - 16; y += 15) g.fillRect(18, y, (W - 40) * r.r(0.5, 1), 2.4);
+          if (key === 'tests') {
+            g.fillStyle = '#b8392c';
+            fit(g, 'B+', W - 34, 26, 50, 30, F.mk);
+          }
+        }),
+      ),
+    ).pic(0, 0, 0, w, w * 1.3);
+    b.pop();
+  };
+/** an open book held flat: meter book, reporter's notebook, ticket stubs */
+export const openBook =
+  (cover = '#2a2622', w = 0.13, h = 0.19, page = '#e9e2cc'): Draw =>
+  (b) => {
+    for (const q of [-1, 1]) {
+      b.push().rz(q * 0.1);
+      b.use(plain(), cover).box((q * w) / 2, -0.012, 0, w, 0.004, h);
+      b.col(page).box((q * w) / 2, -0.008, 0, w - 0.008, 0.008, h - 0.01);
+      b.col('#8d8f9a');
+      for (let i = 0; i < 8; i++) b.box((q * w) / 2, 0.0001, -h / 2 + 0.024 + i * 0.02, w - 0.03, 0.0006, 0.0014);
+      b.pop();
+    }
+  };
+/** a reporter's pad, bound at the top */
+export const pad = (): Draw => (b) => {
+  b.use(plain(), '#e9e2cc').box(0, -0.01, 0, 0.09, 0.01, 0.15);
+  b.col('#6a5a44').box(0, -0.013, 0, 0.092, 0.003, 0.152);
+  b.col('#4a4f55');
+  for (let i = 0; i < 7; i++) b.box(-0.036 + i * 0.012, -0.004, -0.077, 0.004, 0.012, 0.006);
+  b.col('#8d8f9a');
+  for (let i = 0; i < 7; i++) b.box(0, 0.0001, -0.05 + i * 0.016, 0.066, 0.0006, 0.0014);
+};
+export const pencil =
+  (c = '#d9a032'): Draw =>
+  (b) => {
+    b.push().t(0, 0.01, 0.03).rx(-0.7);
+    b.use(plain(), c).cyl(0, -0.06, 0, 0.0036, 0.0036, 0.15, 6);
+    b.col('#2a2622').cyl(0, -0.075, 0, 0.0006, 0.0036, 0.015, 6);
+    b.col('#c98a86').cyl(0, 0.09, 0, 0.0036, 0.0036, 0.012, 6);
+    b.pop();
+  };
+export const letters =
+  (n = 9): Draw =>
+  (b) => {
+    const r = rng(n);
+    for (let i = 0; i < n; i++)
+      b.use(plain(), r.pick(['#efe9da', '#e2d4b4', '#dfe3e6', '#d9c6a0'])).box(
+        r.r(-0.004, 0.004),
+        -0.05 + r.r(-0.004, 0.004),
+        i * 0.0035,
+        0.19,
+        0.105,
+        0.003,
+      );
+    b.col('#a8764a').box(0, -0.002, n * 0.00175, 0.2, 0.004, n * 0.0036 + 0.002);
+  };
+export const postcard = (): Draw => (b) => {
+  b.use(plain(), '#d9c6a0').box(0, -0.07, 0, 0.14, 0.09, 0.001);
+  b.col('#5e8ba0').box(0, -0.066, 0.0008, 0.128, 0.078, 0.0008);
+};
+
+// ---------- food
+export type Crust = 'leaf' | 'bandage' | 'lattice' | 'holes' | 'dome';
+/** a pie in its tin, standing on y = 0 */
+export const pie =
+  (kind: Crust = 'holes', crust = '#cf9450', fill = '#8a4a24'): Draw =>
+  (b) => {
+    b.use(mat(null, { rough: 0.4, metal: 0.6 }), '#b4b8ba');
+    b.lathe(0, 0, 0, [[0.001, 0], [0.088, 0], [0.12, 0.034], [0.132, 0.036], [0.132, 0.04], [0.12, 0.04], [0.088, 0.006]], 22); // prettier-ignore
+    const top = kind === 'dome' ? 0.03 : 0.016;
+    b.use(plain(), kind === 'lattice' ? fill : crust);
+    b.lathe(0, 0.036, 0, [[0.116, 0], [0.1, top * 0.6], [0.05, top], [0.001, top * 1.05]], 22); // prettier-ignore
+    b.col('#b87a3a');
+    for (let i = 0; i < 22; i++) {
+      const a = (i * TAU) / 22;
+      b.sphere(Math.cos(a) * 0.12, 0.042, Math.sin(a) * 0.12, 0.0135, 0.009, 0.0135, 7, 5);
+    }
+    if (kind === 'lattice') {
+      b.col(crust);
+      for (let i = -2; i <= 2; i++) {
+        const l = Math.sqrt(0.0125 - i * i * 0.0019) * 2;
+        b.box(i * 0.043, 0.05 + 0.004 * (2 - Math.abs(i)), 0, 0.017, 0.004, l);
+        b.box(0, 0.053 + 0.004 * (2 - Math.abs(i)), i * 0.043, l, 0.004, 0.017);
+      }
+    }
+    if (kind === 'holes') {
+      b.col('#7a3c1c');
+      for (let i = 0; i < 5; i++)
+        b.push()
+          .ry((i * TAU) / 5)
+          .box(0, 0.0475, 0.05, 0.006, 0.004, 0.034)
+          .pop();
+    }
+    if (kind === 'leaf') {
+      /* a birch leaf cut from the same dough, with its veins */
+      b.col('#e0b06a');
+      b.push()
+        .t(0, 0.0515, 0.004)
+        .rx(-PI / 2);
+      b.prism([[0, -0.056], [0.03, -0.03], [0.036, 0], [0.022, 0.03], [0, 0.06], [-0.022, 0.03], [-0.036, 0], [-0.03, -0.03]], 0, 0.004); // prettier-ignore
+      b.col('#9c6430').box(0, -0.05, 0.0045, 0.003, 0.104, 0.001);
+      for (const q of [-1, 1])
+        for (const y of [-0.03, -0.008, 0.014])
+          b.push()
+            .t(0, y, 0.0045)
+            .rz(q * 1)
+            .box(0, 0, 0, 0.0026, 0.026, 0.001)
+            .pop();
+      b.pop();
+    }
+    if (kind === 'bandage') {
+      b.col('#7a3c1c').push().t(-0.01, 0.0505, 0).ry(0.6).box(0, 0, 0, 0.005, 0.003, 0.1).pop();
+      b.push().t(0.0, 0.053, 0.0).ry(0.6);
+      b.col('#e6b48c').box(0, 0, 0.0, 0.09, 0.0025, 0.026, { r: 0.001 });
+      b.col('#f0dcc4').box(0, 0.002, 0.0, 0.028, 0.0018, 0.024);
+      b.pop();
+    }
+  };
+/** a bought pie in a box with a window and a picture of itself */
+export const boxedPie = (): Draw => (b) => {
+  const t = paint('piebox', 256, 256, (g, w, h) => {
+    g.fillStyle = '#f0e6cf';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b8412f';
+    g.fillRect(0, 0, w, 58);
+    g.fillStyle = '#f0e6cf';
+    fit(g, 'CHERRY', w / 2, 32, w * 0.8, 44, F.cap);
+    g.fillStyle = '#c98a48';
+    g.beginPath();
+    g.arc(w / 2, 156, 78, 0, 7);
+    g.fill();
+    g.fillStyle = '#9c2a2a';
+    g.beginPath();
+    g.arc(w / 2, 156, 60, 0, 7);
+    g.fill();
+    g.strokeStyle = '#d9a05a';
+    g.lineWidth = 13;
+    for (const q of [-34, 0, 34]) {
+      g.beginPath();
+      g.moveTo(w / 2 + q, 92);
+      g.lineTo(w / 2 + q, 220);
+      g.moveTo(w / 2 - 62, 156 + q);
+      g.lineTo(w / 2 + 62, 156 + q);
+      g.stroke();
+    }
+    g.fillStyle = '#5a4a3a';
+    fit(g, 'picture shown larger than pie', w / 2, 244, w * 0.86, 14, F.ov, 600);
+  });
+  b.use(plain(), '#f0e6cf').box(0, 0, 0, 0.26, 0.062, 0.26, { r: 0.004 });
+  b.push()
+    .t(0, 0.0632, 0)
+    .rx(-PI / 2);
+  b.use(flat(t)).pic(0, 0, 0, 0.255, 0.255);
+  b.pop();
+};
+/** half a sandwich in waxed paper */
+export const sandwich = (): Draw => (b) => {
+  b.push().t(0, -0.02, 0.03);
+  b.use(plain(), '#d9b98a').box(0, 0, 0, 0.1, 0.014, 0.085, { r: 0.005 });
+  b.col('#e8a83a').box(0, 0.014, 0, 0.104, 0.006, 0.088);
+  b.col('#6f8a3a').box(0.02, 0.02, 0.01, 0.05, 0.003, 0.05);
+  b.col('#d9b98a').box(0, 0.022, 0, 0.1, 0.014, 0.085, { r: 0.005 });
+  b.col('#ece6d6').box(-0.028, -0.002, 0, 0.056, 0.041, 0.092, { r: 0.004 });
+  b.pop();
+};
+export const doughnutBox = (): Draw => (b) => {
+  b.use(plain(), '#e7ded0').box(0, 0, 0, 0.24, 0.07, 0.17);
+  b.col('#c46a7a').box(0, 0.045, 0, 0.242, 0.008, 0.172);
+  b.push().t(0, 0.07, -0.085).rx(-1.0);
+  b.col('#e7ded0').box(0, 0, 0.085, 0.24, 0.003, 0.17);
+  b.pop();
+};
+export const toothbrush = (): Draw => (b) => {
+  b.push().t(0, 0.03, 0.02).rx(0.3);
+  b.use(plain(), '#4f9a8c').box(0, -0.06, 0, 0.01, 0.16, 0.005, { r: 0.002 });
+  b.col('#f4f0e6').box(0, 0.076, 0.008, 0.01, 0.024, 0.01);
+  b.pop();
+};
+
+// ---------- tools of a trade
+/** the crossing guard's paddle, held by its handle */
+export const paddle = (): Draw => (b) => {
+  const t = paint('paddle', 256, 256, (g, w, h) => {
+    g.fillStyle = '#c8321f';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f4ede0';
+    fit(g, 'STOP', w / 2, h / 2 + 4, w * 0.8, 104, F.ov, 800);
+  });
+  b.use(plain(), '#c9b088').cyl(0, -0.1, 0, 0.013, 0.013, 0.42, 9);
+  const o: number[][] = [];
+  for (let i = 0; i < 8; i++) o.push([Math.cos((i + 0.5) * (TAU / 8)) * 0.19, Math.sin((i + 0.5) * (TAU / 8)) * 0.19]);
+  b.push().t(0, 0.47, 0);
+  b.col('#f4ede0').prism(o, -0.004, 0.004);
+  b.use(flat(t));
+  for (const q of [1, -1]) {
+    b.push().ry(q > 0 ? 0 : PI);
+    const v = o.map(([x, y]) => [x * 0.93, y * 0.93]);
+    for (let i = 1; i < 7; i += 2)
+      b.quad(
+        [v[0][0], v[0][1], 0.0052],
+        [v[i][0], v[i][1], 0.0052],
+        [v[i + 1][0], v[i + 1][1], 0.0052],
+        [v[(i + 2) % 8][0], v[(i + 2) % 8][1], 0.0052],
+        [v[0], v[i], v[i + 1], v[(i + 2) % 8]].flatMap(([x, y]) => [x / 0.38 + 0.5, y / 0.38 + 0.5]),
+      );
+    b.pop();
+  }
+  b.pop();
+};
+/** a long pole with a hook and a letter on it, for the signboard of the Vista. Standing on the ground beside the hand */
+export const hookPole =
+  (letter = 'R'): Draw =>
+  (b) => {
+    b.use(plain(), '#a98a5c').cyl(0, -0.72, 0, 0.012, 0.012, 2.6, 8);
+    b.col('#8f948f').tube([[0, 1.88, 0], [0, 1.95, 0], [0.03, 1.99, 0], [0.06, 1.96, 0], [0.055, 1.92, 0]], 0.005, 5); // prettier-ignore
+    b.use(
+      flat(
+        paint('marq' + letter, 96, 128, (g, w, h) => {
+          g.fillStyle = '#efe8d6';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#1c1712';
+          fit(g, letter, w / 2, h / 2 + 6, w * 0.8, 112, F.ov, 800);
+        }),
+      ),
+    ).pic(0.05, 1.82, 0.008, 0.15, 0.2);
+  };
+/** a zinc bucket of flowers. Hangs from its handle */
+export const bucket =
+  (c: string[] = ['#c8702c', '#d9a032', '#8c2f3a'], seed = 3, stand = false): Draw =>
+  (b) => {
+    const r = rng(seed);
+    b.push().t(0, stand ? 0 : -0.4, 0);
+    b.use(mat(null, { rough: 0.45, metal: 0.55 }), '#9aa0a0');
+    b.lathe(0, 0, 0, [[0.001, 0.002], [0.09, 0.002], [0.125, 0.22], [0.13, 0.225], [0.118, 0.222]], 18); // prettier-ignore
+    b.tube([[-0.125, 0.21, 0], [-0.1, 0.36, 0], [0, 0.4, 0], [0.1, 0.36, 0], [0.125, 0.21, 0]], 0.003, 5); // prettier-ignore
+    b.use(plain(), '#3f5a34').cyl(0, 0.17, 0, 0.112, 0.12, 0.05, 14);
+    for (let i = 0; i < 20; i++) {
+      const a = r() * TAU,
+        q = Math.sqrt(r()) * 0.13,
+        y = 0.25 + r() * 0.08 + (0.13 - q) * 0.4;
+      b.col('#4f6a3c').bar(Math.cos(a) * q * 0.5, 0.18, Math.sin(a) * q * 0.5, Math.cos(a) * q, y, Math.sin(a) * q, 0.0035, 4);
+      b.col(r.pick(c)).sphere(Math.cos(a) * q, y, Math.sin(a) * q, 0.03, 0.02, 0.03, 8, 5);
+    }
+    b.pop();
+  };
+/** one flower with a pin through it */
+export const buttonhole =
+  (c = '#e8dfc8'): Draw =>
+  (b) => {
+    b.use(plain(), '#4f6a3c').cyl(0, -0.045, 0, 0.003, 0.003, 0.05, 5);
+    b.sphere(0.012, -0.01, 0, 0.014, 0.003, 0.007, 6, 4);
+    b.col(c);
+    for (let i = 0; i < 8; i++)
+      b.sphere(Math.cos((i * TAU) / 8) * 0.013, 0.008 + (i % 2) * 0.004, Math.sin((i * TAU) / 8) * 0.013, 0.0105, 0.006, 0.0105, 6, 4);
+    b.col('#d9a032').sphere(0, 0.013, 0, 0.007, 0.005, 0.007, 6, 4);
+  };
+/** a coil of lamp wire */
+export const wire = (): Draw => (b) => {
+  b.use(plain(), '#8a5a34');
+  for (let i = 0; i < 5; i++) {
+    const p: number[][] = [];
+    for (let k = 0; k <= 20; k++)
+      p.push([Math.cos((k * TAU) / 20) * (0.085 + i * 0.004), -0.1 + Math.sin((k * TAU) / 20) * (0.085 + ((i * 3) % 5) * 0.003), i * 0.007 - 0.014]);
+    b.tube(p, 0.0036, 5, false);
+  }
+  b.col('#e0d6c0').box(0, -0.02, 0, 0.022, 0.03, 0.045);
+};
+/** a paper lantern with nothing alight in it. Hangs from its wire */
+export const deadLantern =
+  (c = '#a5693a'): Draw =>
+  (b) => {
+    b.use(plain(), '#4a4034').tube([[-0.05, -0.1, 0], [0, 0, 0], [0.05, -0.1, 0]], 0.0025, 5); // prettier-ignore
+    b.col(c);
+    b.lathe(0, -0.34, 0, [[0.045, 0], [0.075, 0.03], [0.098, 0.08], [0.105, 0.12], [0.098, 0.16], [0.075, 0.21], [0.045, 0.24]], 18); // prettier-ignore
+    b.col('#5a3a20');
+    for (const [y, r] of [[-0.31, 0.076], [-0.27, 0.095], [-0.22, 0.106], [-0.17, 0.095], [-0.13, 0.076]]) b.lathe(0, y, 0, [[r, -0.002], [r + 0.0025, 0], [r, 0.002]], 18); // prettier-ignore
+    b.col('#3a2a1c').cyl(0, -0.345, 0, 0.046, 0.046, 0.008, 14);
+  };
+
+// ---------- on a strap
+/** a strap over somebody's right shoulder down to the left hip. h = their height */
+const strap = (b: Builder, h: number, c: string, w = 0.016, out = 0.155) => {
+  b.use(plain(), c);
+  const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
+  b.tube([p(-0.062, 0.836, 0.0), p(-0.045, 0.8, out * 0.46), p(0.0, 0.7, out * 0.62), p(0.07, 0.6, out * 0.6), p(0.118, 0.5, 0.045)], w, 6, false);
+  b.tube([p(-0.062, 0.836, 0.0), p(-0.045, 0.8, -out * 0.46), p(0.0, 0.7, -out * 0.64), p(0.07, 0.6, -out * 0.6), p(0.118, 0.5, -0.03)], w, 6, false);
+};
+/** a bag at the left hip. `sign`: hang the missing poster on it */
+export const satchel =
+  (
+    h: number,
+    o: { c?: string; w?: number; hh?: number; d?: number; y?: number; flap?: string; sign?: boolean; words?: string; fill?: string } = {},
+  ): Draw =>
+  (b) => {
+    const c = o.c || '#5a3d24',
+      w = o.w ?? 0.28,
+      hh = o.hh ?? 0.24,
+      d = o.d ?? 0.09,
+      x = 0.128 * h + d / 2,
+      y = (o.y ?? 0.5) * h - hh;
+    strap(b, h, o.flap || c, 0.012);
+    b.push()
+      .t(x, y, 0.01)
+      .ry(PI / 2);
+    b.use(plain(), c).box(0, 0, 0, w, hh, d, { r: 0.02 });
+    b.col(o.flap || '#4a301c').box(0, hh * 0.45, d / 2 + 0.004, w + 0.006, hh * 0.56, 0.008, { r: 0.004 });
+    if (o.fill)
+      for (let i = 0; i < 5; i++)
+        b.col(i % 2 ? o.fill : '#cfc8b8').box(-0.01 + i * 0.004, hh - 0.02, -d * 0.3 + i * d * 0.15, w * 0.84, 0.07 + (i % 3) * 0.015, 0.012);
+    else b.col('#b8924a').box(0, hh * 0.44, d / 2 + 0.01, 0.026, 0.03, 0.006);
+    if (o.words) {
+      const t = paint('sat' + o.words, 256, 160, (g, W, H) => {
+        g.fillStyle = o.flap || c;
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = '#e8dfc8';
+        const l = o.words!.split('/');
+        l.forEach((q, i) => fit(g, q, W / 2, (H * (i + 0.5)) / l.length, W * 0.86, 64, F.cap));
+      });
+      b.use(flat(t)).pic(0, hh * 0.5, d / 2 + 0.0095, w * 0.72, w * 0.45);
+    }
+    if (o.sign) {
+      b.use(flat(missing())).pic(0.004, hh * 0.46, d / 2 + 0.0105, 0.17, 0.227);
+      b.use(plain(), '#c8402c').sphere(0.004, hh * 0.46 + 0.1, d / 2 + 0.014, 0.006, 0.006, 0.004, 6, 4);
+    }
+    b.pop();
+  };
+/** a flashlight on a cord round the neck */
+export const lightOnCord =
+  (h: number): Draw =>
+  (b) => {
+    const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
+    b.use(plain(), '#3a3028').tube([p(-0.045, 0.845, 0.02), p(-0.03, 0.78, 0.076), p(0, 0.7, 0.096), p(0.03, 0.78, 0.076), p(0.045, 0.845, 0.02)], 0.0035, 5, false); // prettier-ignore
+    b.col('#8f948f').cyl(0, 0.7 * h - 0.12, 0.1 * h, 0.014, 0.014, 0.11, 10);
+    b.col('#6a7074').cyl(0, 0.7 * h - 0.155, 0.1 * h, 0.023, 0.015, 0.036, 12);
+  };
+/** a flat band from the right shoulder to the left hip, front and back, lying on whatever they wear. `out`: how thick that is */
+const band = (b: Builder, h: number, w: number, out: number, front: THREE.Material, back = front) => {
+  for (const s of [1, -1]) {
+    const c = new THREE.CatmullRomCurve3(
+      [
+        [-0.07, 0.835, 0],
+        [-0.052, 0.79, 0.54],
+        [-0.006, 0.7, 0.68],
+        [0.062, 0.6, 0.66],
+        [0.124, 0.5, 0.06],
+      ].map(
+        // prettier-ignore
+        ([x, y, z]) => new THREE.Vector3(x * h, y * h, z * out * h * s),
+      ),
+    );
+    b.use(s > 0 ? front : back, '#ffffff');
+    b.surf(
+      20,
+      2,
+      (u, v) => {
+        const p = c.getPoint(u),
+          n = new THREE.Vector3(p.x * 0.6, 0, p.z || 0.001 * s).normalize(),
+          q = c
+            .getTangent(u)
+            .cross(n)
+            .normalize()
+            .multiplyScalar((v - 0.5) * w * s);
+        return [p.x + q.x + n.x * 0.005, p.y + q.y, p.z + q.z + n.z * 0.005];
+      },
+      { us: 1, vs: 1 },
+    );
+  }
+};
+/** the crossing guard's orange, with a strip on it that catches headlights */
+export const sash =
+  (h: number, c = '#e8742c'): Draw =>
+  (b) => {
+    const m = flat(
+      paint('sash' + c, 256, 32, (g, w, H) => {
+        g.fillStyle = c;
+        g.fillRect(0, 0, w, H);
+        g.fillStyle = '#e9e6da';
+        g.fillRect(0, H * 0.36, w, H * 0.28);
+      }),
+    );
+    band(b, h, 0.058, 0.168, m);
+  };
+/** a ribbon with words on it, for somebody who is in charge of something */
+export const ribbon =
+  (h: number, words: string, c = '#8c2f2a', gold = '#e0bd6a'): Draw =>
+  (b) => {
+    const t = (key: string, s: string) =>
+      flat(
+        paint(key + s, 768, 80, (g, w, H) => {
+          g.fillStyle = c;
+          g.fillRect(0, 0, w, H);
+          g.fillStyle = gold;
+          g.fillRect(0, 5, w, 4);
+          g.fillRect(0, H - 9, w, 4);
+          if (s) fit(g, s, w * 0.5, H / 2 + 3, w * 0.62, 46, F.cap);
+        }),
+      );
+    band(b, h, 0.088, 0.15, t('ribbon', words), t('ribbon', ''));
+  };
+/** a card on the left side of the chest: a name tag, or a pass with a photograph on it */
+export const tag =
+  (h: number, name: string, o: { c?: string; photo?: boolean } = {}): Draw =>
+  (b) => {
+    const c = o.c || '#efe9da';
+    b.push()
+      .t(0.058 * h, 0.715 * h, 0.098 * h)
+      .ry(0.32)
+      .rx(-0.08);
+    b.use(plain(), c).box(0, 0, 0, o.photo ? 0.05 : 0.062, o.photo ? 0.068 : 0.024, 0.003);
+    b.use(
+      flat(
+        paint('tag' + name + c, 160, o.photo ? 218 : 62, (g, w, H) => {
+          g.fillStyle = c;
+          g.fillRect(0, 0, w, H);
+          g.fillStyle = '#26314e';
+          if (o.photo) {
+            fit(g, 'MARROW DAM', w / 2, 22, w * 0.86, 22, F.ov, 800);
+            g.fillStyle = '#9fb0b4';
+            g.fillRect(w * 0.2, 44, w * 0.6, 108);
+            g.fillStyle = '#4a3226';
+            g.beginPath();
+            g.arc(w / 2, 88, 24, 0, 7);
+            g.fill();
+            g.fillRect(w * 0.28, 118, w * 0.44, 34);
+            g.fillStyle = '#26314e';
+          }
+          fit(g, name, w / 2, o.photo ? H - 34 : H / 2 + 2, w * 0.84, o.photo ? 24 : 36, o.photo ? F.cp : F.mk, 700);
+        }),
+      ),
+    ).pic(0, o.photo ? 0.034 : 0.012, 0.0022, o.photo ? 0.05 : 0.062, o.photo ? 0.068 : 0.024);
+    b.pop();
+  };
+/** a newspaper camera on its strap, in front of the chest */
+export const camera =
+  (h: number): Draw =>
+  (b) => {
+    const p = (x: number, y: number, z: number) => [x * h, y * h, z * h];
+    b.use(plain(), '#2a1e18').tube([p(-0.045, 0.845, 0.0), p(-0.036, 0.78, 0.07), p(-0.032, 0.665, 0.098), p(-0.03, 0.655, 0.1)], 0.005, 5, false);
+    b.tube([p(0.045, 0.845, 0.0), p(0.036, 0.78, 0.07), p(0.032, 0.665, 0.098), p(0.03, 0.655, 0.1)], 0.005, 5, false);
+    b.push().t(0, 0.6 * h, 0.108 * h);
+    b.use(plain(), '#1d1b19').box(0, 0, 0, 0.135, 0.076, 0.036, { r: 0.006 });
+    b.use(mat(null, { rough: 0.35, metal: 0.7 }), '#b4b0a6').box(0, 0.058, 0, 0.137, 0.02, 0.037, { r: 0.004 });
+    b.box(0, 0.076, 0, 0.05, 0.016, 0.034, { r: 0.004 });
+    b.cyl(-0.045, 0.078, 0, 0.009, 0.009, 0.009, 10);
+    b.push()
+      .t(0, 0.036, 0.018)
+      .rx(PI / 2);
+    b.use(plain(), '#23211f').cyl(0, 0, 0, 0.028, 0.027, 0.036, 16);
+    b.use(mat(null, { rough: 0.08, metal: 0.2 }), '#3a4654').cyl(0, 0.0362, 0, 0.02, 0.02, 0.001, 16);
+    b.pop();
+    b.pop();
+  };
+/** a pencil through a bun, or behind an ear */
+export const hairPencil =
+  (h: number): Draw =>
+  (b) => {
+    b.push()
+      .t(0.0, 0.945 * h, -0.075 * h)
+      .rz(1.1)
+      .rx(0.3);
+    b.use(plain(), '#d9a032').cyl(0, -0.085, 0, 0.0038, 0.0038, 0.16, 6);
+    b.col('#c98a86').cyl(0, 0.075, 0, 0.0038, 0.0038, 0.012, 6);
+    b.pop();
+  };
+/** the cap of somebody who owns four rowboats, on their head */
+export const skipper =
+  (h: number): Draw =>
+  (b) => {
+    const y = 0.957 * h,
+      z = 0.004 * h;
+    b.use(plain(), '#e6e0d0');
+    b.lathe(0, y, z, [[0.102, 0.022], [0.112, 0.038], [0.118, 0.052], [0.1, 0.064], [0.05, 0.068], [0.001, 0.068]], 22); // prettier-ignore
+    b.col('#1c2434').lathe(0, y, z, [[0.0985, -0.012], [0.1015, 0.0], [0.102, 0.022]], 22); // prettier-ignore
+    b.col('#c8a24a').tube([[-0.092, y + 0.006, z + 0.046], [0, y - 0.002, z + 0.104], [0.092, y + 0.006, z + 0.046]], 0.0032, 5); // prettier-ignore
+    b.sphere(0, y + 0.022, z + 0.103, 0.012, 0.014, 0.004, 8, 6);
+    b.push()
+      .t(0, y - 0.006, z + 0.1)
+      .rx(0.5);
+    b.col('#15120f').surf(12, 3, (u, v) => {
+      const a = (u - 0.5) * 2.1;
+      return [Math.sin(a) * (0.098 + v * 0.012), -v * 0.004, (Math.cos(a) - 0.92) * 0.1 + v * 0.052 * Math.cos(a)];
+    });
+    b.pop();
+  };
+
+// ---------- cloth
+/** a uniform coat lying over somebody's knees and chest, or over the arm of a bench */
+export const coat =
+  (c = '#4a4636', w = 0.5, l = 0.62): Draw =>
+  (b) => {
+    b.use(mat('fabric'), c);
+    b.surf(10, 10, (u, v) => {
+      const x = (u - 0.5) * w,
+        z = (v - 0.5) * l;
+      return [
+        x,
+        0.03 +
+          0.016 * Math.sin(u * 9 + v * 3) +
+          0.012 * Math.sin(v * 13) -
+          1.1 * x * x -
+          (Math.abs(z) > l * 0.36 ? (Math.abs(z) - l * 0.36) * 0.8 : 0),
+        z,
+      ];
+    });
+  };
+/** the same coat over somebody who sleeps sitting up: from the collar bones down over the knees. Drawn from between the feet, z forward */
+export const coatOver =
+  (c = '#4a4636'): Draw =>
+  (b) => {
+    const p = [[1.1, 0.17], [0.98, 0.2], [0.84, 0.21], [0.76, 0.28], [0.74, 0.42], [0.7, 0.52], [0.56, 0.56], [0.42, 0.55]]; // prettier-ignore
+    b.use(mat('fabric'), c);
+    b.surf(14, 21, (u, v) => {
+      const f = v * (p.length - 1),
+        i = Math.min(p.length - 2, Math.floor(f)),
+        k = f - i,
+        x = u - 0.5,
+        w = 0.56 + 0.08 * v,
+        drop = Math.pow(Math.abs(x) * 2, 4);
+      return [
+        x * w,
+        p[i][0] + (p[i + 1][0] - p[i][0]) * k - drop * (v > 0.35 ? 0.09 : 0.02) + 0.008 * Math.sin(u * 17 + v * 9),
+        p[i][1] + (p[i + 1][1] - p[i][1]) * k - drop * (v < 0.4 ? 0.1 : 0) + 0.01 * Math.sin(u * 11 - v * 6),
+      ];
+    });
+    b.use(plain(), '#3a3628').box(0, 1.09, 0.165, 0.26, 0.05, 0.035, { r: 0.012 });
+    b.col('#c8a84a').box(0.12, 0.93, 0.215, 0.05, 0.06, 0.006);
+  };
+/** a wooden ladder leaning away from whoever climbs it, foot at the origin, top towards +z */
+export const ladder =
+  (h = 2.6, lean = 0.24): Draw =>
+  (b) => {
+    b.use(mat('wood'), '#c09a62');
+    b.push().rx(lean);
+    for (const q of [-1, 1]) b.box(q * 0.2, 0, 0, 0.034, h, 0.06);
+    for (let y = 0.26; y < h - 0.1; y += 0.28) b.box(0, y, 0, 0.4, 0.03, 0.04);
+    b.pop();
+  };
+/** a hat held at the chest */
+export const cap =
+  (c = '#37506e'): Draw =>
+  (b) => {
+    b.use(plain(), c).sphere(0, 0, 0, 0.095, 0.06, 0.1, 14, 8);
+    b.col('#22303f').box(0, -0.02, 0.105, 0.14, 0.008, 0.08, { r: 0.003 });
+  };
+/** a crate to sit on */
+export const crate =
+  (c = '#a8824e', w = 0.5, h = 0.36, d = 0.36): Draw =>
+  (b) => {
+    b.use(mat('plank'), c);
+    for (let i = 0; i < 3; i++) for (const q of [-1, 1]) b.box(0, 0.02 + (i * h) / 3, (q * d) / 2, w, h / 3 - 0.025, 0.014);
+    for (const q of [-1, 1]) {
+      b.box((q * (w - 0.03)) / 2, 0, 0, 0.03, h, d - 0.02);
+      for (let i = 0; i < 3; i++) b.box((q * w) / 2, 0.02 + (i * h) / 3, 0, 0.012, h / 3 - 0.025, d);
+    }
+    b.box(0, h, 0, w + 0.01, 0.016, d + 0.01);
+  };
+/** a bundle of newspapers tied with string, low enough for a boy */
+export const bundle =
+  (h = 0.34): Draw =>
+  (b) => {
+    const r = rng(11);
+    for (let i = 0; i < 11; i++)
+      b.use(plain(), i % 2 ? '#d9d3c4' : '#c9c2b0').box(r.r(-0.006, 0.006), (i * h) / 11, r.r(-0.006, 0.006), 0.4, h / 11, 0.3);
+    b.col('#7a5a34')
+      .box(0, 0, 0, 0.408, h + 0.004, 0.006)
+      .box(0, 0, 0, 0.006, h + 0.004, 0.308);
+  };
