@@ -4,7 +4,7 @@ import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { SONGS } from '../../core/songs';
 import { hz } from '../../core/sound';
-import { clamp, damp, rng, smooth, wrapA, V, PI, TAU } from '../../core/util';
+import { clamp, damp, lerp, rng, smooth, wrapA, V, PI, TAU } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { halo } from '../../gfx/fx';
 import { mat } from '../../gfx/materials';
@@ -54,8 +54,10 @@ export interface Whispers {
   done: Promise<WhisperOut>;
   /** 0..1, how strong the song is where the player stands */
   readonly level: number;
-  /** the post that is singing now, or -1 */
+    /** the post that is singing now, or -1 */
   readonly real: number;
+  /** the post whose speaker is in his hand, or -1 */
+  readonly holding: number;
   off(): void;
 }
 /** what the loudspeakers of a drive-in remember */
@@ -385,8 +387,12 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     fin = false,
     crack = 0,
     ended: (v: WhisperOut) => void = () => 0;
-  const songId = o.song ?? 'frog',
+  const side = E.player.side,
+    songId = o.song ?? 'frog',
     S = tuneOf(songId);
+  /* radium paint: enough to see a face by */
+  const lit = w.light(0, 0, 0, '#a6ffb8', 0, 2.4);
+  lit.p = lit.p.clone();
   w.scene.add(D.g, beacon);
   D.set(0, 0);
   beacon.visible = false;
@@ -405,7 +411,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     tune.vol(o.v ?? 1.1, 0.5);
   };
   // ---- the speaker in his hand
-  const hand = { i: -1, k: 0, to: 0, g: null as THREE.Object3D | null, t: V(), y: 0, rope: null as { off(): void } | null };
+  const hand = { i: -1, k: 0, to: 0, g: null as THREE.Object3D | null, t: V(), y: 0, f: 0, rope: null as { off(): void } | null };
   const lift = (i: number) => {
     const a = E.player.a!,
       b = new Builder();
@@ -416,23 +422,21 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     hand.i = i;
     hand.k = 0;
     hand.to = 1;
-    /* he holds it up where he, and we over his shoulder, can see the dial */
+    /* he holds it up on the left, where he, and we over his shoulder, can see the dial */
     const f = Math.atan2(P[i].p.x - a.pos.x, P[i].p.z - a.pos.z),
       H = a.look.h;
-    hand.t.set(
-      a.pos.x + Math.sin(f) * 0.36 * (H / 1.8) + Math.cos(f) * 0.05,
-      a.pos.y + H * 0.79,
-      a.pos.z + Math.cos(f) * 0.36 * (H / 1.8) - Math.sin(f) * 0.05,
-    );
-    hand.y = f + PI;
+    hand.t.set(a.pos.x + Math.sin(f) * 0.4 * (H / 1.8) + Math.cos(f) * 0.27, a.pos.y + H * 0.82, a.pos.z + Math.cos(f) * 0.4 * (H / 1.8) - Math.sin(f) * 0.27);
+    hand.f = f;
+    hand.y = f + PI - 0.12;
     E.player.yaw = a.yaw = f;
     field?.set(i, true);
     o.hide?.(i, true);
-    const top = P[i].foot.clone().setY(P[i].foot.y + h + 0.05);
+        const top = P[i].foot.clone().setY(P[i].foot.y + h + 0.05),
+      held = hand.g;
     hand.rope = cable(
       s,
       () => top,
-      () => hand.g!.position.clone().setY(hand.g!.position.y - 0.12),
+      () => held.position.clone().setY(held.position.y - 0.12),
       { r: 0.008, sag: 2.4, c: '#26221e' },
     );
     snd.clunk({ v: 0.55, r: 1.35 });
@@ -445,7 +449,11 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     hand.g.position.lerpVectors(p.p, hand.t, q);
     hand.g.position.y += 0.07 * Math.sin(q * PI);
     hand.g.rotation.set(-0.42 * q, p.yaw + wrapA(hand.y - p.yaw) * q, 0.05 * q * Math.sin(E.t * 1.7), 'YXZ');
-    const a = E.player.a;
+    const Pl = E.player,
+      a = Pl.a;
+    /* the camera steps over to his left shoulder and back again */
+    Pl.side = lerp(side, -1.35, q);
+    if (hand.to) Pl.cp = damp(Pl.cp, 0.08, 4, dt);
     if (a) {
       a.an.reach.L = hand.g.position.clone().add(V(0, -0.11, 0));
       a.lookAt(hand.g.position);
@@ -458,6 +466,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         delete a.an.reach.L;
         a.lookAt(null);
       }
+            Pl.side = side;
       field?.set(hand.i);
       o.hide?.(hand.i, false);
       snd.clunk({ v: 0.5, r: 1.1 });
@@ -481,8 +490,8 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       right = i === now;
     try {
       lift(i);
-      Pl.camLock = hand.t;
-      Pl.zoom = z * 0.62;
+      Pl.camLock = P[i].p.clone().add(V(Math.sin(hand.f) * 9, 0, Math.cos(hand.f) * 9));
+      Pl.zoom = z * 0.66;
       await s.wait(0.55);
       if (right) {
         tune?.vol((o.v ?? 1.1) * 1.5, 0.3);
@@ -576,13 +585,17 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         }
       }
       D.set(v, on);
+      lit.p.copy(D.g.position).add(V(Math.sin(D.g.rotation.y) * 0.16, 0.05, Math.cos(D.g.rotation.y) * 0.16));
+      lit.i = on * (0.5 + 1.1 * v);
       crack -= dt;
       if (crack < 0 && near !== now && !busy && m < 2.1) {
         crack = 1.6 + 3 * Math.random();
         jolt = Math.max(jolt, 0.4);
         A.sfx('zap', { p: q.p, v: 0.12, r: 0.6 + 0.5 * Math.random() });
-      }
-    } else D.set(0, on);
+      }} else {
+      D.set(0, on);
+      lit.i = 0;
+    }
     // ---- nobody is left standing in a field: after a while the dial that is looked for begins to glow
     if (now >= 0 && !busy) {
       lost += dt;
@@ -614,6 +627,8 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       field?.set(hand.i);
       o.hide?.(hand.i, false);
     }
+        E.player.side = side;
+    w.lights = w.lights.filter((l) => l !== lit);
     D.g.removeFromParent();
     beacon.removeFromParent();
   };
@@ -639,8 +654,11 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     get level() {
       return level;
     },
-    get real() {
+        get real() {
       return now;
+    },
+    get holding() {
+      return hand.i;
     },
     off,
   };

@@ -123,8 +123,8 @@ export class Arc {
     this.flash = damp(this.flash, 0, 5, dt);
     const g = this.gap,
       w = this.wild,
-      fl = 1 - w * (0.35 + 0.65 * noise2(this.t * 13, 3)),
-      q = g < 0.02 ? 0.3 : g < 0.8 ? lerp(0.34, 1, smooth(0.02, 0.72, g)) : lerp(1, 0.25, smooth(1.3, 2.4, g));
+      fl = 1 - w * (0.12 + 0.62 * noise2(this.t * 13, 3)),
+      q = g < 0.02 ? 0.3 : g < 0.8 ? lerp(0.34, 1, smooth(0.02, 0.72, g)) : lerp(1, 0.46, smooth(1.3, 2.4, g));
     this.light = damp(this.light, this.lit ? q * lerp(0.42, 1, this.hot) * fl + this.flash * 0.5 : 0, this.lit ? 16 : 7, dt);
   }
   /** 0..1, how restless the flame is: too far apart, or too close */
@@ -225,15 +225,16 @@ export function porthole(g: G, a: Arc, x: number, y: number, R: number, o: { u?:
       j = (n: number) => (noise2(t * (14 + 10 * w), n) - 0.5) * 2,
       up = u * (0.14 + 0.62 * far) * (1 + 0.5 * w * j(1)),
       mx = (lx + rx) / 2 + j(2) * u * 0.14 * w,
-      th = Math.max(R * 0.035, u * lerp(0.3, 0.1, far) * (0.7 + 0.5 * L));
+      th = Math.max(R * 0.03, u * lerp(0.17, 0.07, far) * (0.7 + 0.5 * L)),
+      V = a.lit ? Math.max(L, 0.62) : L;
     g.globalCompositeOperation = 'lighter';
     /* the tail, which is only hot air and always goes up */
     for (let i = 0; i < 3; i++) {
-      const H = R * (0.42 + 0.3 * far + 0.1 * i) * (0.85 + 0.3 * noise2(t * 5, i * 7)) * (0.35 + 0.65 * L),
+      const H = R * (0.42 + 0.3 * far + 0.1 * i) * (0.85 + 0.3 * noise2(t * 5, i * 7)) * (0.35 + 0.65 * V),
         sx = mx + (i - 1) * u * 0.12,
         q = g.createLinearGradient(0, y, 0, y - H);
-      q.addColorStop(0, `rgba(255,214,150,${0.4 * L})`);
-      q.addColorStop(0.5, `rgba(255,140,60,${(0.2 + 0.14 * far) * L})`);
+      q.addColorStop(0, `rgba(255,214,150,${0.32 * V})`);
+      q.addColorStop(0.5, `rgba(255,140,60,${(0.18 + 0.2 * far) * V})`);
       q.addColorStop(1, 'rgba(255,90,30,0)');
       g.fillStyle = q;
       g.beginPath();
@@ -243,8 +244,8 @@ export function porthole(g: G, a: Arc, x: number, y: number, R: number, o: { u?:
       g.fill();
     }
     const glow = g.createRadialGradient(mx, y - up * 0.5, 0, mx, y - up * 0.5, R * (0.35 + 0.65 * L));
-    glow.addColorStop(0, `rgba(${near > 0.4 ? '255,226,170' : '236,238,255'},${0.95 * L})`);
-    glow.addColorStop(0.22, `rgba(${far > 0.4 ? '170,140,255' : '190,190,255'},${0.55 * L})`);
+    glow.addColorStop(0, `rgba(${near > 0.4 ? '255,226,170' : '226,230,255'},${0.62 * L})`);
+    glow.addColorStop(0.2, `rgba(${far > 0.4 ? '170,140,255' : '176,178,255'},${0.36 * L})`);
     glow.addColorStop(0.6, `rgba(110,84,230,${0.2 * L})`);
     glow.addColorStop(1, 'rgba(70,40,190,0)');
     g.fillStyle = glow;
@@ -256,7 +257,7 @@ export function porthole(g: G, a: Arc, x: number, y: number, R: number, o: { u?:
       [0.75, '#ffffff', 1],
     ] as [number, string, number][]) {
       g.strokeStyle = c;
-      g.globalAlpha = al * clamp(L * 1.4 + a.flash);
+      g.globalAlpha = al * clamp(V * 1.4 + a.flash);
       g.lineWidth = th * k;
       g.beginPath();
       g.moveTo(lx, y);
@@ -406,26 +407,26 @@ export class ArcLamp extends Bench<ArcOut> {
     if (o.burn) this.arc.burn = o.burn;
     this.lay = t
       ? {
-          body: [10, 196, 440, 512],
-          hole: [214, 400, 124],
+          body: [10, 192, 440, 516],
+          hole: [214, 412, 122],
           knob: { x: 336, y: 618, r: 62 },
           sw: { x: 104, y: 606, r: 74 },
-          dial: [72, 276, 40],
-          snout: { x: 424, y: 400, r: 60 },
+          dial: [66, 268, 40],
+          snout: { x: 420, y: 412, r: 60 },
           win: [252, 22, 190, 146],
           note: [14, 20, 222, 148],
-          plate: [250, 232],
+          plate: [276, 224],
         }
       : {
           body: [28, 44, 640, 520],
-          hole: [306, 268, 146],
-          knob: { x: 552, y: 446, r: 66 },
-          sw: { x: 112, y: 440, r: 84 },
-          dial: [100, 190, 52],
-          snout: { x: 694, y: 268, r: 74 },
+          hole: [306, 272, 146],
+          knob: { x: 552, y: 440, r: 66 },
+          sw: { x: 104, y: 446, r: 84 },
+          dial: [94, 172, 50],
+          snout: { x: 694, y: 272, r: 74 },
           win: [764, 184, 172, 150],
           note: [706, 22, 236, 140],
-          plate: [318, 78],
+          plate: [552, 142],
         };
     if (o.mode === 'keep' || o.mode === 'out') {
       if (!this.arc.lit) this.arc.warm();
@@ -664,6 +665,7 @@ export class ArcLamp extends Bench<ArcOut> {
       }
     }
     this.flies = this.flies.filter((f) => !f.gone || f.t < 3);
+    this.amps.step(clamp(a.lit ? 0.56 + (1 - a.gap) * 0.3 + a.wild * 0.1 * Math.sin(a.t * 40) + a.flash * 0.6 : a.power ? 0.04 : 0, 0, 1.06), dt);
     // ---- what it sounds like
     const l = a.lit ? 1 : 0,
       far = smooth(1.2, 2.5, a.gap);
@@ -755,15 +757,14 @@ export class ArcLamp extends Bench<ArcOut> {
       /* the wall of the booth, and everybody who ever worked here */
       wood(g, this.W, this.H, { col: '#5b4a3a', dark: 'rgba(24,12,6,.34)', light: 'rgba(255,220,170,.07)', boards: t ? 8 : 7, seed: 21, ink: 2 });
       const nm: [string, number, number, number, number][] = t
-        ? [['Reino N. 1933', 28, 186, 17, -0.02]]
+        ? [['Reino N. 1933', 30, 186, 17, -0.02]]
         : [
-            ['Reino N., 1933 to 1951', 706, 372, 18, -0.02],
-            ['Reino N., 1952 to', 712, 400, 18, 0.015],
-            ['same Reino, new town', 712, 428, 17, -0.01],
-            ['Rosa R. 1964', 722, 462, 18, 0.03],
-            ['it is always HOT in here', 704, 496, 17, -0.02],
-            ['Tino 1986', 836, 462, 18, -0.04],
-            ['ask about the draft', 720, 530, 17, 0.01],
+            ['Reino N. 1933-51', 716, 378, 18, -0.02],
+            ['Reino N. 1952-60', 712, 405, 18, 0.015],
+            ['(new town, same Reino)', 708, 432, 16, -0.01],
+            ['Rosa R. 1964', 722, 466, 18, 0.03],
+            ['ALWAYS hot in here', 712, 498, 17, -0.02],
+            ['Tino R. 1986', 770, 528, 18, -0.04],
           ];
       for (const [s, x, y, px, r] of nm) words(g, s, x, y, { px, rot: r, col: 'rgba(16,10,8,.62)', font: CP, wt: 700 });
       // the lamphouse
@@ -851,23 +852,25 @@ export class ArcLamp extends Bench<ArcOut> {
       for (let i = 0; i < 9; i++) (rv(bx + 16, by + 84 + (i * (bh - 120)) / 8), rv(bx + bw - 16, by + 84 + (i * (bh - 120)) / 8));
       /* the name in brass, and the name of the new house on tape */
       const [px, py] = L.plate,
-        pw = t ? 200 : 236,
-        ph = t ? 58 : 66;
+        pw = t ? 190 : 178,
+        ph = t ? 46 : 66;
       thing(g, box(px - pw / 2, py - ph / 2 + 8, pw, ph), '#b08d4a', {
         w: 2.6,
         soft: false,
         inside: () => {
           brushed(g, px - pw / 2, py - ph / 2 + 8, pw, ph, { col: '#b3904c' });
-          words(g, this.o.plate ?? 'LYRIC', px, py + (t ? 16 : 16), { px: t ? 30 : 34, font: CAP, col: '#3a2a10', align: 'center' });
-          words(g, 'MARROW, MICH.', px, py + (t ? 34 : 36), { px: t ? 13 : 14, font: OV, wt: 800, col: '#3a2a10', align: 'center' });
+          words(g, this.o.plate ?? 'LYRIC', px - (t ? 26 : 0), py + (t ? 18 : 15), { px: t ? 28 : 36, font: CAP, col: '#3a2a10', align: 'center' });
+          if (!t) words(g, 'MARROW, MICH.', px, py + 35, { px: 15, font: OV, wt: 800, col: '#3a2a10', align: 'center' });
         },
       });
       screw(g, px - pw / 2 + 11, py + 8, 5, 0.4);
       screw(g, px + pw / 2 - 11, py + 8, 5, 1.7);
       const pl = this.o.plaster ?? 'VISTA';
       if (pl) {
-        tape(g, px + pw * 0.33, py - (t ? 8 : 10), t ? 92 : 106, t ? 30 : 32, -0.13, 4);
-        words(g, pl, px + pw * 0.33, py - (t ? 0 : 1), { px: t ? 21 : 24, rot: -0.13, align: 'center', col: '#2a2018' });
+        const tx = px + pw * (t ? 0.33 : 0.22),
+          ty = py - (t ? 4 : 28);
+        tape(g, tx, ty, t ? 88 : 104, t ? 29 : 32, -0.13, 4);
+        words(g, pl, tx, ty + 8, { px: t ? 20 : 24, rot: -0.13, align: 'center', col: '#2a2018' });
       }
       /* the ring round the glass */
       shadow(g, hx + 5, hy + 10, R + 34, R + 34, 0.6);
@@ -888,11 +891,10 @@ export class ArcLamp extends Bench<ArcOut> {
       for (let i = 0; i < 8; i++)
         screw(g, hx + Math.cos(i * (TAU / 8) + 0.39) * (R + 13), hy + Math.sin(i * (TAU / 8) + 0.39) * (R + 13), t ? 5 : 6, i * 1.9);
       const nt = this.o.note ?? 'thru the GLASS, Reino';
-      if (nt) {
-        const w = t ? 218 : 236,
-          y = hy + R + (t ? 34 : 38);
-        tape(g, hx - (t ? 4 : 6), y, w, 29, 0.025, 8, 'rgba(236,224,188,.92)');
-        words(g, nt, hx - (t ? 4 : 6), y + 7, { px: t ? 18 : 20, rot: 0.025, align: 'center', col: '#22304c' });
+      if (nt && !t) {
+        const y = hy + R + 62;
+        tape(g, hx + 6, y, 250, 30, 0.03, 8, 'rgba(236,224,188,.92)');
+        words(g, nt, hx + 6, y + 7, { px: 20, rot: 0.03, align: 'center', col: '#22304c' });
       }
       /* the slate with the knife switch */
       const s = L.sw,
@@ -922,21 +924,29 @@ export class ArcLamp extends Bench<ArcOut> {
       ])
         screw(g, s.x + X * (w / 2 - 10), s.y + Y * (h / 2 - 10), 5, X + Y);
       /* the plate round the knob: rods together, rods apart */
-      const k = L.knob;
-      shadow(g, k.x + 6, k.y + 12, k.r * 1.35, k.r * 1.3, 0.55);
-      thing(g, ring(k.x, k.y, k.r * 1.36, k.r * 1.3, 20), '#a9aca6', {
-        w: 2.8,
-        inside: () => brushed(g, k.x - k.r * 1.5, k.y - k.r * 1.5, k.r * 3, k.r * 3, { col: '#a6a99f' }),
-      });
-      const icon = (x: number, y: number, d: number) => {
-        for (const q of [-1, 1]) {
-          g.fillStyle = INK;
-          g.fillRect(x + q * (d > 0 ? 12 : 9) - (q > 0 ? 0 : 9), y - 2.6, 9, 5.2);
-        }
-        if (d < 0) (g.beginPath(), g.arc(x, y, 3.4, 0, TAU), g.fill());
-      };
-      icon(k.x - k.r * 1.02, k.y - k.r * 0.86, -1);
-      icon(k.x + k.r * 1.02, k.y - k.r * 0.86, 1);
+      const k = L.knob,
+        kw = k.r * (t ? 2.62 : 2.9),
+        kt = k.r * 1.62,
+        kh = k.r * 2.82,
+        kp: Pts = [
+          [k.x - kw / 2 + 10, k.y - kt],
+          [k.x + kw / 2 - 10, k.y - kt],
+          [k.x + kw / 2, k.y - kt + 12],
+          [k.x + kw / 2, k.y - kt + kh - 12],
+          [k.x + kw / 2 - 10, k.y - kt + kh],
+          [k.x - kw / 2 + 10, k.y - kt + kh],
+          [k.x - kw / 2, k.y - kt + kh - 12],
+          [k.x - kw / 2, k.y - kt + 12],
+        ];
+      shadow(g, k.x + 6, k.y + 10, k.r * 1.6, k.r * 1.6, 0.5);
+      thing(g, kp, '#a9aca6', { w: 2.8, soft: false, inside: () => brushed(g, k.x - kw / 2, k.y - kt, kw, kh, { col: '#a6a99f' }) });
+      for (const d of [-1, 1]) {
+        const x = k.x + d * kw * 0.29,
+          y = k.y - kt + k.r * 0.24,
+          a = k.r * 0.1,
+          e = k.r * 0.42;
+        for (const q of [-1, 1]) arrow(g, [x + q * (d < 0 ? e : a), y], [x + q * (d < 0 ? a : e), y], { w: 3.6, col: '#2a241c', head: 8, seed: 3 });
+      }
       /* the amps */
       const [dx, dy, dr] = L.dial;
       shadow(g, dx + 3, dy + 6, dr * 1.4, dr * 1.4, 0.5);
@@ -1255,10 +1265,7 @@ export class ArcLamp extends Bench<ArcOut> {
     this.window_(g);
     // ---- the needle
     const [dx, dy, dr] = L.dial,
-      n = this.amps.step(
-        clamp(a.lit ? 0.56 + (1 - a.gap) * 0.3 + a.wild * 0.1 * Math.sin(a.t * 40) + a.flash * 0.6 : a.power ? 0.04 : 0, 0, 1.06),
-        1 / 60,
-      ),
+      n = this.amps.x,
       na = PI * (1.18 + 0.64 * n);
     ink(
       g,

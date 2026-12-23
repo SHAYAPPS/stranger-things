@@ -733,19 +733,21 @@ export class Aerial extends Bench<AerialOut> {
         g,
         [
           [0, -72],
-          [-84, -118],
-          [-86, -137],
-          [86, -137],
-          [84, -118],
+          [-90, -120],
+          [-97, -146],
+          [-98, -173],
+          [98, -173],
+          [97, -146],
+          [90, -120],
         ],
         '#ece3cd',
-        { w: 2, soft: false, inside: () => B.fibres(g, -90, -140, 180, 72, 3, 1.4) },
+        { w: 2.2, soft: false, inside: () => B.fibres(g, -100, -176, 200, 110, 3, 1.4) },
       );
       g.save();
-      g.translate(0, -112);
+      g.translate(0, -130);
       g.rotate(PI);
-      words(g, this.o.hanger ?? 'IDEAL CLEANERS', 0, 0, { px: 15.5, font: CAP, col: '#2c5a5e', align: 'center' });
-      words(g, 'we have seen worse', 0, 17, { px: 13, font: CP, col: '#2c5a5e', align: 'center' });
+      words(g, this.o.hanger ?? 'IDEAL CLEANERS', 0, 0, { px: 18, font: CAP, col: '#2c5a5e', align: 'center' });
+      words(g, 'We have seen worse.', 0, 24, { px: 15.5, font: CP, wt: 700, col: '#2c5a5e', align: 'center' });
       g.restore();
     });
   }
@@ -1170,10 +1172,7 @@ export class Aerial extends Bench<AerialOut> {
         [
           [x - cw, b[1] + 8],
           [x + cw, b[1] + 8],
-          [x + cw, b[1] + h],
-          [x + cw * 0.5, b[1] + h + 11],
-          [x - cw * 0.5, b[1] + h + 11],
-          [x - cw, b[1] + h],
+          ...Array.from({ length: 9 }, (_, i) => [x + Math.cos((i / 8) * PI) * cw, b[1] + h + Math.sin((i / 8) * PI) * 11]),
         ],
         '#a9aca0',
         {
@@ -1315,10 +1314,10 @@ export class Aerial extends Bench<AerialOut> {
     g.stroke();
     g.fillStyle = '#8c2f24';
     g.textAlign = 'center';
-    g.font = `400 17px ${CAP}`;
-    g.fillText('KIVELA', 0, -18);
-    g.font = `700 14px ${CP}`;
-    g.fillText('60 cents', 0, 31);
+    g.font = `400 13.5px ${CAP}`;
+    g.fillText('KIVELA', 0, -15);
+    g.font = `700 13px ${CP}`;
+    g.fillText('60 cts', 0, 27);
     g.fillStyle = '#160d06';
     g.beginPath();
     g.arc(0, 0, 10, 0, TAU);
@@ -1486,10 +1485,10 @@ export class Aerial extends Bench<AerialOut> {
       const [x, y, sw, sh] = this.lay.sheet;
       g.save();
       g.globalAlpha = clamp((this.at - 0.2) * 4);
-      const tx = this.tall ? x + sw - 62 : x + sw - 70,
-        ty = this.tall ? y + 118 : y + 386;
-      words(g, String(this.sing), tx, ty, { px: 40, col: RED, align: 'center', rot: -0.08 });
-      ink(g, B.ring(tx, ty - 14, 36, 27, 12, -0.2), { w: 3.4, col: RED, close: true, wob: 2.4 });
+      const tx = this.tall ? x + 196 : x + sw - 62,
+        ty = this.tall ? y + 192 : y + 306;
+      words(g, String(this.sing), tx, ty, { px: this.tall ? 32 : 40, col: RED, align: 'center', rot: -0.08 });
+      ink(g, B.ring(tx, ty - (this.tall ? 11 : 14), this.tall ? 31 : 36, this.tall ? 21 : 27, 12, -0.2), { w: 3.4, col: RED, close: true, wob: 2.4 });
       void sh;
       g.restore();
     }
