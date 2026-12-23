@@ -69,6 +69,18 @@ const LOON: [THREE.Vector3, number][] = [
   [V(2.62, 0.17, 17.15), -0.16],
 ];
 let bird: THREE.Group | null = null;
+/** porch lights on the far side, left of the house: where they are and what kind of bulb somebody has bought */
+const SHORE: [number, number, string][] = [
+  [-59.4, -1.7, '#ffb45c'],
+  [-42.6, -1.5, '#ffc47c'],
+  [-51.8, -1.8, '#ffa84e'],
+  [-46.2, -1.6, '#ffd08c'],
+  [-56.3, -1.4, '#ffbc68'],
+  [-49.9, -1.6, '#ffb45c'],
+  [-53.6, -1.5, '#ffdca8'],
+  [-44.6, -1.9, '#ffae54'],
+];
+let town: THREE.Group | null = null;
 
 export const WORDS: Record<string, Word> = {
   /* they come to you instead */
@@ -342,6 +354,39 @@ export const WORDS: Record<string, Word> = {
   /* nothing happens. It only gets a little brighter */
   LINNEA(s) {
     s.bright(1.45);
+  },
+  /* the window over the porch: hers */
+  async GOODNIGHT(s) {
+    const desk = (on: boolean) => {
+      A.sfx('click', { v: 0.4 });
+      s.w.setLights('desk', on);
+    };
+    await s.until(0.5);
+    desk(true);
+    await s.until(1.5);
+    s.say('june', 'I’m *asleep*.', 2.2);
+    await s.until(1.7);
+    desk(false);
+    await s.until(1);
+  },
+  /* everybody along the shore, one after the other. They stay on */
+  async MARROW(s) {
+    if (town?.parent === s.w.scene) return;
+    town = new THREE.Group();
+    s.w.scene.add(town);
+    for (const [x, y, c] of SHORE) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), glow(c, 5)),
+        q = halo(c, 2.1, 0.42),
+        /* and once more in the water */
+        r = halo(c, 1, 0.16);
+      p.position.set(x, y, -60);
+      q.position.copy(p.position);
+      r.position.set(x, y - 2.1, -60);
+      r.scale.set(0.5, 2.6, 1);
+      town.add(p, q, r);
+      A.sfx('click', { v: 0.12, r: 0.8 + town.children.length * 0.012 });
+      await s.until(0.3 + ((x * -7) % 3) * 0.12);
+    }
   },
   async WREN(s) {
     A.sfx('hum5', { v: 0.5 });
