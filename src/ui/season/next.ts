@@ -8,10 +8,12 @@ import { VOICE } from '../../actors/cast';
 import type { Actor } from '../../actors/actor';
 import { Cancel, type Dir } from '../../story/director';
 import type { Next, Shot } from '../../story/frame';
-import { calm, grab, hushed, say, settleWorld, upTo } from './common';
+import { calm, grab, hushed, say, settleWorld, soon, upTo } from './common';
 
 /** seconds of one picture; the bells of `A.music('next')` ring on them */
 export const PAGE_LEN = 3;
+/** seconds that somebody is made to wait for a picture, at the very most */
+export const PATIENCE = 12;
 
 /** take one of the pictures: open its level, put everybody in their place, let them live for a second, and press the button. null if it could not be taken */
 export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> {
@@ -63,6 +65,8 @@ export async function pages(
     pics: Promise<HTMLCanvasElement | null>[];
     buttons: string[];
     under?: HTMLElement | null;
+    /** how many seconds a line waits for its picture before it is shown without one */
+    patience?: number;
   },
 ) {
   const pg = o.lines.map((l, i) => {
@@ -111,12 +115,20 @@ export async function pages(
   root.addEventListener('pointerdown', on);
   s.want = { k: 'mini', auto: () => (asked ? (picked = 0) : push()) } as any;
   try {
+    let patience = o.patience ?? PATIENCE;
     for (let i = 0; i < pg.length; i++) {
-      const c = await s.p<HTMLCanvasElement | null>((res) => void o.pics[i].then(res, () => res(null)));
+      const put = (c: HTMLCanvasElement | null) => {
+          if (!c || c.parentNode) return;
+          c.className = 'im';
+          pg[i].prepend(c);
+        },
+        c = await soon(s, o.pics[i], patience);
       hurry = false;
-      if (c) {
-        c.className = 'im';
-        pg[i].prepend(c);
+      if (c) put(c);
+      else {
+        /* the line does not wait any longer. If the picture comes after all, it is there */
+        patience = 1;
+        o.pics[i].then(put, () => 0);
       }
       /* the bells begin with the first picture */
       if (!i) A.music('next', { at: 'now' } as any);

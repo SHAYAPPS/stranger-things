@@ -15,16 +15,14 @@ import { opening } from './season/opening';
 import { previously } from './season/before';
 import { card } from './season/card';
 import { lastLight } from './season/credits';
-import { pages, shoot } from './season/next';
-import { about, calm, here, hoursAway, kept, keepFrame, shown } from './season/common';
+import { pages, PATIENCE, shoot } from './season/next';
+import { about, AWAY, calm, here, hoursAway, kept, keepFrame, shown, soon, type Kept } from './season/common';
 
 export { opening } from './season/opening';
 export { previously } from './season/before';
 export { card, inlayOnly } from './season/card';
 export { credits, lastLight } from './season/credits';
-
-/** somebody who has been away for longer than this many hours is told what happened */
-export const AWAY = 6;
+export { AWAY } from './season/common';
 
 /** the scene of an episode that the titles stand in front of: after the cold open in the first one */
 export const titlesAt = (e: number) => {
@@ -35,11 +33,14 @@ export const titlesAt = (e: number) => {
 /** a piece of the frame is a small scene of its own. It ends when the scene that asked for it ends, and it never takes that one down with it */
 async function piece<T>(d: Dir, name: string, none: T, f: (s: Dir) => Promise<T>): Promise<T> {
   const block = ui.blockPause,
-    dr = E.draw;
+    dr = E.draw,
+    label = d.label;
   return d.p<T>((res) => {
     const c = new Dir();
     c.fast = d.fast;
-    c.label = `${d.label} (${name})`;
+    c.label = d.label = `${label} (${name})`;
+    /* somebody who plays by themselves (src/bot.ts) looks at the scene they know: what a piece is waiting for has to be seen there */
+    Object.defineProperty(c, 'want', { get: () => d.want, set: (v) => (d.want = v) });
     f(c).then(res, (e) => {
       if (e instanceof Cancel) return;
       console.error(`the frame: ${name}`, e);
@@ -48,6 +49,8 @@ async function piece<T>(d: Dir, name: string, none: T, f: (s: Dir) => Promise<T>
     });
     return () => {
       c.end();
+      d.want = null;
+      d.label = label;
       ui.blockPause = block;
       E.draw = dr;
     };
@@ -55,28 +58,30 @@ async function piece<T>(d: Dir, name: string, none: T, f: (s: Dir) => Promise<T>
 }
 
 let first = true,
-  at = { e: 0, i: -1 };
+  /* the scene that came last, and the tape it was on */
+  at = { e: 0, i: -1 },
+  tape: Kept | null = null;
 export const seasonFrame = {
   /** what stands in front of a scene: "previously" for somebody who was away, the titles where they belong. Ends on black */
   async before(d: Dir, e: number, i: number, sat = first): Promise<void> {
     const away = hoursAway(),
-      was = at,
+      mine = kept(),
+      was = mine === tape ? at : { e: 0, i: -1 },
       on = was.e === e && was.i === i - 1;
     first = false;
     at = { e, i };
+    tape = mine;
     here();
-    if (kept.ep !== e || i === 0) {
-      kept.ep = e;
-      kept.fav = { ...season.fav };
-      kept.met = { ...season.met };
-    }
+    if (mine.ep !== e || i === 0) Object.assign(mine, { ep: e, fav: { ...season.fav }, met: { ...season.met } });
     keepFrame();
     if (!on) Object.assign(shown, { card: 0, light: false });
-    /* the titles belong to the way through the story: nobody gets them who starts a scene again, or picks one from the middle */
+    /* the titles belong to the way through the story: nobody gets them who starts a scene again, or picks one from the middle. Only somebody who closed the
+       page while the long ones were on gets them once more */
     const T = titlesAt(e),
-      titles = i === T && (i === 0 ? was.e !== e : on);
+      titles = i === T && (i === 0 ? was.e !== e : on || (sat && !mine.op));
     if (sat && away > AWAY && progress.seen.length > 1) await piece(d, 'previously', undefined, async (s) => void (await previously(s, e, i)));
     if (titles) await piece(d, 'titles', undefined, (s) => opening(s, e > 1));
+    if (titles && e === 1) mine.op = true;
   },
 
   /** the closing card of an episode, "next time", and the choice */
@@ -125,7 +130,7 @@ async function closing(s: Dir, e: number): Promise<number> {
   const c = await card(s, e, { meanwhile: start, label: 'Turn it over' });
   if (s.fast) return 0;
   start();
-  const p = await pics[0];
+  const p = await soon(s, pics[0], PATIENCE);
   /* the card turns, and on its back is the first picture */
   if (p && !calm()) {
     const v = document.createElement('canvas');
@@ -142,5 +147,6 @@ async function closing(s: Dir, e: number): Promise<number> {
     pics,
     buttons: N ? ['Go on', 'Take a break'] : ['Goodnight'],
     under: c.root,
+    patience: p ? PATIENCE : 1,
   });
 }

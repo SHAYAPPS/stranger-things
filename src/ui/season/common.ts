@@ -1,11 +1,12 @@
 // Small things that everything round an episode needs.
-import { E, settings, store } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { A } from '../../core/audio';
 import { ui, h } from '../ui';
 import type { Dir } from '../../story/director';
 import { EPISODES } from '../../story/index';
 import { FRAME, type Said } from '../../story/frame';
 import { album, type Picture } from '../../play/album';
+import { saveSeason, season } from '../../play/state';
 import { progress } from '../../story/director';
 
 /** somebody who wants less motion: a still for every hit instead of a flight, nothing drifts, nothing turns over */
@@ -13,42 +14,54 @@ export const calm = () => (settings as any).sway === 0 || matchMedia('(prefers-r
 export const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
 // ---- what is remembered between two visits
-interface Kept {
-  /** when somebody was last seen playing, in milliseconds */
+/** somebody who has been away for longer than this many hours is told what happened */
+export const AWAY = 6;
+export interface Kept {
+  /** when somebody last touched anything while this tape was in the machine, in milliseconds */
   at: number;
   /** the episode that the two tables below belong to */
   ep: number;
   /** how far every side story was, and how often everybody had been talked to, when that episode began */
   fav: Record<string, number>;
   met: Record<string, number>;
+  /** the long titles have been on */
+  op?: boolean;
 }
-export const kept: Kept = store.get('frame', { at: 0, ep: 0, fav: {}, met: {} });
-export const keepFrame = () => store.set('frame', kept);
-/* a page may stand open on the porch for a whole night: what counts is when somebody last touched anything */
-let last = kept.at,
-  gap = 0,
+/** it lies with everything else that the season remembers, so it goes where the tape goes: each of the three tapes has its own evenings */
+export const kept = (): Kept => (season.flags.frame ??= { at: 0, ep: 0, fav: {}, met: {} });
+export const keepFrame = () => saveSeason();
+let own: Kept | null = null,
+  last = 0,
   beat = 0;
+/**
+ * A sign of life. A page may stand open on the porch for a whole night, so what counts is when somebody last touched anything. After a long silence the clock
+ * stands still until the story goes on: nobody loses "previously" by looking at the menu first
+ */
 const sign = () => {
-  const n = Date.now();
-  if (last) gap = Math.max(gap, n - last);
-  last = n;
+  const k = kept(),
+    n = Date.now();
+  if (k !== own) {
+    own = k;
+    last = k.at;
+  }
+  if (!last || n - last < AWAY * 3.6e6) last = n;
 };
-/** hours nobody was here since the story last went on. 0 on the first visit */
-export const hoursAway = () => (sign(), gap / 3.6e6);
+/** hours nobody was here since the story last went on. 0 on the first visit, and 0 for a short break */
+export const hoursAway = () => (sign(), (Date.now() - last) / 3.6e6);
 /** the story goes on now, and from here on being here is remembered */
 export function here() {
-  sign();
-  gap = 0;
-  kept.at = last;
+  own = kept();
+  own.at = last = Date.now();
   if (beat) return;
   beat = 1;
   for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(e, sign, { capture: true, passive: true });
   let t = 0;
   E.hooks.push((dt) => {
     if (E.input.dev === 'pad' && E.input.hit.size) sign();
-    if ((t += dt) < 30 || last === kept.at) return;
+    if ((t += dt) < 30) return;
     t = 0;
-    kept.at = last;
+    if (own !== kept() || own.at === last) return;
+    own.at = last;
     keepFrame();
   });
 }
@@ -129,6 +142,15 @@ export async function upTo(s: Dir, sec: number, f: () => any) {
     off();
   }
 }
+/** something that is on its way, but nobody waits for it longer than so many seconds of their own time: then it is null */
+export const soon = <T>(s: Dir, p: Promise<T | null>, sec: number) =>
+  s.p<T | null>((res) => {
+    const t0 = performance.now();
+    p.then(res, () => res(null));
+    return s.hook(() => {
+      if (performance.now() - t0 > sec * 1000) res(null);
+    });
+  });
 
 // ---- the glass
 /** a sheet of our own over the picture. It is taken away again when the piece ends, whatever happens */

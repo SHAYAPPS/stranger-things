@@ -245,12 +245,25 @@
   width: calc(var(--W) * var(--u));
   height: calc(var(--H) * var(--u));
   margin: calc(var(--H) * var(--u) / -2) 0 0 calc(var(--W) * var(--u) / -2);
-  transform: rotate(-1.5deg);
+  transform: translate(0, 0) rotate(-1.5deg) rotateY(0deg) scale(1);
   transform-style: preserve-3d;
   transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1);
 }
-.sea-card .in.over {
+/* picked up: nobody has to wonder whether they have pressed */
+.sea-card.up .in {
+  transform: translate(0, calc(-9 * var(--u))) rotate(-0.35deg) rotateY(0deg) scale(1.03);
+  transition: transform 1.1s cubic-bezier(0.16, 0.8, 0.3, 1);
+}
+.sea-card.up .go {
+  opacity: 0.55 !important;
+}
+.sea-card.calm.up .in {
+  transform: translate(0, 0) rotate(-1.5deg) rotateY(0deg) scale(1);
+}
+.sea-card .in.over,
+.sea-card.up .in.over {
   transform: translate(var(--to, 0, 0)) rotate(0deg) rotateY(180deg) scale(var(--k, 1.4));
+  transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1);
 }
 .sea-card.turn .st {
   overflow: hidden;

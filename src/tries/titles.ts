@@ -80,8 +80,7 @@ function pretend(e: number, how: string) {
   season.met = {};
   for (const k of (q.get('flags') || '').split(',')) if (k) season.flags[k] = true;
   progress.seen.push(...EPISODES[e - 1].scenes.map((S) => S.id));
-  kept.fav = {};
-  kept.met = {};
+  Object.assign(kept(), { fav: {}, met: {} });
 }
 async function cardTry(s: Dir) {
   const e = ep();

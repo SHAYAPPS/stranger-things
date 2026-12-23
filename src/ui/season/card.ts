@@ -49,7 +49,7 @@ export function helped(): string {
     uniq = (l: string[]) => [...new Set(l.filter(Boolean))],
     f = uniq(
       Object.keys(season.fav)
-        .filter((k) => season.fav[k] > (kept.fav[k] || 0))
+        .filter((k) => season.fav[k] > (kept().fav[k] || 0))
         .map(who),
     );
   /* as many names as fit on one line */
@@ -63,7 +63,7 @@ export function helped(): string {
   if (f.length) return `You helped ${some(f)}.`;
   const m = uniq(
     Object.keys(season.met)
-      .filter((k) => season.met[k] > (kept.met[k] || 0))
+      .filter((k) => season.met[k] > (kept().met[k] || 0))
       .map((k) => TOWN[k]?.name || ''),
   );
   return m.length ? `You talked to ${some(m)}.` : '';
@@ -255,7 +255,15 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
     full = t;
     root.classList.add('now');
   };
-  const btn = h(
+  /** it is in somebody's hand at once, also when the picture for its back is still on the way */
+  const take = () => {
+    if (turned) return;
+    turned = true;
+    root.classList.add('up');
+    btn.disabled = true;
+    A.sfx('paper', { v: 0.35, r: 1.15 });
+  };
+  const btn: HTMLButtonElement = h(
     'button',
     {
       type: 'button',
@@ -263,7 +271,7 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
       style: `--d:${AT.button}s`,
       'data-first': true,
       /* somebody who is still pressing keys from the last scene sees the whole card first */
-      onclick: () => (full >= 0 && t - full > 0.3 ? (turned = true) : hurry()),
+      onclick: () => (full >= 0 && t - full > 0.3 ? take() : hurry()),
       onpointerenter: () => A.sfx('ui'),
     },
     o.label || 'Turn it over',
@@ -276,7 +284,7 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
   /* it comes out of the black by itself: a menu lies above what `ui.fade` draws */
   ui.open({ el: root }, true);
   const off = anyPress(s, hurry);
-  s.want = { k: 'mini', auto: () => (turned = true) } as any;
+  s.want = { k: 'mini', auto: take } as any;
   const step = s.hook((dt) => {
     t += dt;
     if (full < 0 && t > AT.button) full = AT.button - 0.4;
