@@ -690,7 +690,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       if (crack < 0 && near !== now && !busy && m < 2.1) {
         crack = 1.6 + 3 * Math.random();
         jolt = Math.max(jolt, 0.4);
-        A.sfx('zap', { p: q.p, v: 0.12, r: 0.6 + 0.5 * Math.random() });
+        snd.crackle({ p: q.p, v: 1, r: 0.7 + 0.5 * Math.random() });
       }
     } else {
       D.set(0, on);

@@ -614,6 +614,15 @@ export const on = (o: Sn, f: (d: AudioNode, t: number, v: number, r: number) => 
   const c = A.c;
   if (c && c.state === 'running') f(A.node({ v: 1, rev: o.rev ?? 0.06, p: o.p, ref: o.ref }), c.currentTime + 0.004, o.v ?? 1, o.r ?? 1);
 };
+/**
+ * Words for a noise that has to be known, for people who cannot hear it: `[the bell in her hand]`. Only with `settings.captions`.
+ * For noises take `on` and `snd`: every effect of `A.sfx` brings words of its own, and "glass breaks" is wrong when a wire only glints
+ */
+export const tell = (t: string, p?: Vector3) => {
+  const w = (A as any).words;
+  if (w?.tell) w.tell(t, p, true);
+  else (ui as any).caption?.(t, p);
+};
 /** a small knock in the hand, on phones and pads whose `Input` can do it */
 export const bump = (ms = 12, k = 0.4) => (E.input as any).buzz?.(ms, Math.min(1, k));
 export const snd = {
@@ -667,6 +676,30 @@ export const snd = {
   /** somebody breathes on a piece of glass */
   huff: (o: Sn & { len?: number } = {}) =>
     on(o, (d, t, v, r) => A.nz(d, t, o.len ?? 0.7, 0.2 * v, { k: 'pink', f: 620 * r, to: 420 * r, q: 0.7, a: 0.16 })),
+  /** light on clean metal */
+  glint: (o: Sn = {}) =>
+    on({ rev: 0.4, ...o }, (d, t, v, r) =>
+      [2637, 3520, 5274].forEach((f, i) => A.osc(d, t + i * 0.055, f * r, 0.5 - i * 0.1, (0.055 - i * 0.012) * v, { a: 0.002 })),
+    ),
+  /** a lot of current begins, or ends */
+  thump: (o: Sn = {}) =>
+    on({ rev: 0.25, ...o }, (d, t, v, r) => {
+      A.osc(d, t, 96 * r, 0.4, 0.6 * v, { to: 36 * r });
+      A.nz(d, t, 0.07, 0.35 * v, { k: 'pink', f: 560 * r, q: 0.7 });
+    }),
+  /** a tight wire lets go */
+  spring: (o: Sn = {}) =>
+    on({ rev: 0.4, ...o }, (d, t, v, r) => {
+      A.osc(d, t, 262 * r, 0.9, 0.2 * v, { w: 'sawtooth', to: 175 * r, vib: 12, vf: 19 });
+      A.osc(d, t, 790 * r, 0.5, 0.07 * v, { to: 520 * r });
+      A.nz(d, t, 0.02, 0.2 * v, { f: 2600 * r, q: 1.4 });
+    }),
+  /** an old wire that is not quite dead */
+  crackle: (o: Sn = {}) =>
+    on({ rev: 0, ...o }, (d, t, v, r) => {
+      for (let i = 0; i < 6; i++)
+        A.nz(d, t + i * i * 0.011 + Math.random() * 0.02, 0.006 + 0.012 * Math.random(), 0.2 * v, { f: (1500 + 2200 * Math.random()) * r, q: 1.6 });
+    }),
   /** a pencil makes one stroke */
   pencil: (o: Sn = {}) => on(o, (d, t, v, r) => A.nz(d, t, 0.07, 0.09 * v, { f: 2300 * r, to: 3100 * r, q: 1.1, a: 0.01 })),
 };

@@ -222,4 +222,5 @@ player never calls `paint`, so nothing may happen there. The hand is read alread
 hold a key), `move` (stick or keys), `cx, cy`, `byKeys`.
 `steer(dt, speed)` lets stick and keys push the pointer; if the class `Mini` ever does that by itself, take it out here. `keys(keyboard, touch, pad)`
 sets the line under the picture; `tall` says that it is an upright phone. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
-whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff pencil`. `bump(ms, k)` is a small knock in the hand, on phones and pads.
+whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff glint thump spring crackle pencil`. `bump(ms, k)` is a small knock in the hand, on phones and pads. `tell('the bell in her hand', p)` puts a noise into words for
+people who cannot hear it. An effect of `A.sfx` has words of its own: use it only where they are true ("glass breaks").

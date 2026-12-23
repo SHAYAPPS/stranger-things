@@ -11,7 +11,7 @@ import { oneMoth } from '../../story/kit';
 import { ui } from '../../ui/ui';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
-import { bump, on, snd } from './bench';
+import { bump, on, snd, tell } from './bench';
 type At = THREE.Vector3 | number[] | string;
 export interface HoldStillOpts {
   /** who comes, looks and reads */
@@ -871,6 +871,7 @@ export class HoldStill {
     bump(35, 0.8);
     if (this.o.bell === false) snd.squeak({ v: 1.1, len: 0.2, r: 0.7 });
     else ting(0.55, this.hp);
+    tell(this.o.bell === false ? 'her shoe, on the boards' : 'the bell in her hand', this.hp);
     /* she catches it */
     this.x *= 0.72;
     this.v = -Math.sign(this.x) * 1.5;
@@ -902,6 +903,7 @@ export class HoldStill {
   }
   private achoo(k: number) {
     this.sn = { t: 0, k };
+    tell(k > 0.5 ? 'a sneeze' : 'a very small sneeze', this.hp);
     on({ v: 0.5 + 0.5 * k, p: this.hp, rev: 0.3 }, (d, t, v) => {
       A.nz(d, t, 0.05, 0.5 * v, { ty: 'highpass', f: 2600 });
       A.nz(d, t + 0.045, 0.16 + 0.22 * k, 0.6 * v, { k: 'pink', f: 2900, to: 700, q: 0.8 });

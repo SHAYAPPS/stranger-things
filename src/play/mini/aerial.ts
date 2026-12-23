@@ -17,6 +17,7 @@ import {
   rng,
   sheet,
   snd,
+  tell,
   thing,
   words,
   INK,
@@ -259,7 +260,8 @@ export class Aerial extends Bench<AerialOut> {
       this.w = 0.15;
       this.vin = 0;
       this.slips++;
-      A.sfx('twang', { v: 0.5, r: 1.4 });
+      snd.spring({ v: 1, r: 1.3 });
+      tell('the wire springs off');
       this.o.onSlip?.(this.slips);
     }
     if (this.wound >= this.turns) {
@@ -390,7 +392,7 @@ export class Aerial extends Bench<AerialOut> {
     } else this.lastU = -1;
     if ([0, 1, 2].every((i) => this.clean(i) > 0.93)) {
       this.bare = this.bare.map((l) => l.map(() => 1.2));
-      A.sfx('glass', { v: 0.35, r: 1.3 });
+      snd.glint();
       this.o.onBare?.();
       this.go(this.o.echo === false ? 'clip' : 'echo');
     }
@@ -439,7 +441,10 @@ export class Aerial extends Bench<AerialOut> {
       d = 2.3,
       a = clamp((this.at - dt - t0) / d),
       b = clamp((this.at - t0) / d);
-    if (this.at >= t0 && this.at - dt < t0) this.o.onEcho?.();
+    if (this.at >= t0 && this.at - dt < t0) {
+      tell('the wires play the same notes, from the other end');
+      this.o.onEcho?.();
+    }
     const n = this.turns;
     for (let i = Math.floor(a * n); i < Math.floor(b * n); i++) {
       const j = n - 1 - i;

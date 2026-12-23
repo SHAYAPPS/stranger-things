@@ -18,6 +18,7 @@ import {
   moth,
   Needle,
   noise2,
+  on,
   poolOf,
   ring,
   rng,
@@ -483,7 +484,7 @@ export class ArcLamp extends Bench<ArcOut> {
       o.tries++;
       bump(30, 0.7);
       A.sfx('zap', { v: 0.9 });
-      A.sfx('pop', { v: 0.5, r: 0.6 });
+      snd.thump({ v: 1, r: 1.4 });
       E.shake = Math.max(E.shake, 0.08);
       this.idle = 0;
       this.o.onStrike?.(o.tries);
@@ -501,7 +502,7 @@ export class ArcLamp extends Bench<ArcOut> {
     }
     if (e === 'out') {
       this.smoke = 1;
-      A.sfx('powerdown', { v: 0.3, r: 1.8 });
+      on({ v: 1, rev: 0.4 }, (d, t) => A.osc(d, t, 430, 0.95, 0.1, { w: 'sawtooth', to: 38 }));
       snd.pluck({ v: 0.7, hz: 190, len: 0.5 });
       if (this.st === 'out') {
         this.st = 'dark';
@@ -689,7 +690,7 @@ export class ArcLamp extends Bench<ArcOut> {
     this.st = 'strike';
     this.idle = 1;
     snd.clunk({ v: 1 });
-    A.sfx('boom', { v: 0.12, r: 2 });
+    snd.thump({ v: 0.8 });
     this.o.onSwitch?.();
   }
   private shutter() {
