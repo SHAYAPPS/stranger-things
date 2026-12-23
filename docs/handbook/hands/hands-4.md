@@ -214,7 +214,7 @@ export class Bellows extends Bench<{ secs: number }> {
   `cx cy`, `spin(x, y)` and `twirl()` (how far the pointer or the stick went round), `keys` (no pointer at the moment: show what is chosen), `woke` (this press only brought the keys back, do nothing dangerous).
   Is something held for longer than a moment? `this.long = true` in the constructor, and with "one press instead of holding" a press lasts until the next one. `this.latch = false` lets go for him.
 - **Sound**: `snd((d, t) => A.osc(...))` for one touch, `clink`, `rustle`, `drone([...]).set(volume, pitch)` for what goes on. `buzz(ms)` shakes a phone or a gamepad.
-- **Things**: `sheet` (paper, torn, ruled), `tape`, `brushed`, `boards`, `grain`, `screwHead`, `ropeAlong`, `ropeOver` (a rope that lies over itself), `Cord` (one that swings), `moth`, `Drops`, `Spring`.
+- **Things**: `sheet` (paper, torn, ruled), `tape`, `brushed`, `boards`, `grain`, `screwHead`, `ropeAlong`, `ropeOver` (a rope that lies over itself), `Cord` (one that swings), `notch` (a stroke for a pull; they lean, so that two of them are not a number), `moth`, `Drops`, `Spring`.
 - **Hands**: `grip` (round a rope or a handle), `pinch` (finger and thumb), `poke` (one finger), `fist`.
 - **Words**: `cue(g, x, y, 'use', 'Pick up', size)` draws a prompt with the right key on it, none on a phone. Take letter sizes from `this.fs(16)`, which never gets below 13 real pixels.
   `wrap(g, words, x, y, width, line)` breaks lines and gives back where the last one stands; with `true` at the end it only measures, so that a paper can be as long as its text. `tape(..., { pad: 14 })` leaves room beside the words.

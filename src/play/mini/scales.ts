@@ -548,7 +548,7 @@ export class Scales extends Bench<ScalesOut> {
         g.fill();
         g.restore();
       }
-      /* where a mug has stood for eleven years */
+      /* where a mug has stood for years */
       const mx = tall ? 60 : 250,
         my = tall ? 330 : 590;
       for (let i = 0; i < 3; i++) {
