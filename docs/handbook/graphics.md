@@ -16,7 +16,7 @@ A miniature on a table, lit by somebody who knows how, photographed on film. Mos
 | `src/gfx/glass.ts` | windows with a room behind them, paper lanterns, rain on a pane |
 | `src/gfx/film.ts`, `src/core/post.ts`, `src/gfx/lens.ts` | the film stocks, the last passes, where the lens focuses |
 
-Try it: `?try=film`, `puddles`, `water`, `panes`, `moths`, `feet`, `surfaces` (add `&stay` to walk about).
+Try it: `?try=film`, `puddles`, `water`, `panes`, `moths`, `feet`, `surfaces`, `edges` (add `&stay` to walk about).
 
 **A new level** needs `sky` or `bg`, `fog`, `hemi`, `post.stock`, and `cold` if people can stand outside in it. Rooms: put lamps where lamps hang, give the
 windows a glass material, and leave the rest alone; `hemi` may be brighter than you think, because it is taken down where lamps do the work.
@@ -77,7 +77,8 @@ A surface is two pictures: the color, and one in which relief (red, alpha), roug
 11 MB with `fine: true` (the relief at full size too, for stones and blades), under 3 MB with `half: true` (small tiles, nothing fine). At low a quarter of that.
 All of them together stay under 170 MB, and under 45 MB at low. Use `half` unless you can see the difference.
 
-Rounded edges (`r` in `b.box`) of anything rougher than 0.66 are worn: bare metal, or bare wood under paint. Things that shine are looked after.
+Rounded edges (`r` in `b.box`) of painted metal and boards are worn: bare metal, or bare wood under the paint. Not where the material says `rough` 0.66 or
+less: things that shine are looked after. `mat(kind, { worn: 0.4 })` for a little less of it, `worn: 0` for none.
 
 ## Air
 
@@ -88,7 +89,7 @@ w.ups.push(() => lf.follow(E.cam));
 ```
 
 `kind`: `leaf` (its own colors, and a gust now and then: `U.uGust` 0 to 1 for sound and anything else that should feel it), `rain` (with splashes, rings on
-puddles, `U.uRain`), `silt`, `dot`. Everything in the air is lit by the sky, the sun and the four nearest lamps.
+puddles and on the lake, drops on every `shopglass` and `glassdark` near the camera, `U.uRain`), `silt`, `dot`. Everything in the air is lit by the sky, the sun and the four nearest lamps.
 
 `new Moths(n, { size, glow, c })`, then `.centres(points, howManyEach)`: near they have wings with an eye spot, far off they are sparks that never get
 smaller than the eye can hold. `path: [Vector3, ...]` lets them stream along a line.
@@ -105,9 +106,9 @@ wets the stones. `lake.ring(x, z, size)` for a drop, a stone, an oar. Fish make 
 b.use(roomGlass({ shop: true, i: 1.6 })); // or { curtain: '#a8653a', c: '#ffcf8c' }; `own: 'name'` for a window with a switch
 pane(b, x, y, z, w, h, 7); // room number 7 stands behind it
 const m = paperLantern({ map, cells: [8, 5], sway: 0.1 }); // instances: color, `aCell`, `aOn` 0..1
-b.use(wetPane());
-b.pic(x, y, z + 0.01, w, h); // runs down while it rains
 ```
+
+Rain runs down shop windows and the dark windows of houses by itself. For any other pane: `b.use(wetPane())`, then the same quad again a little in front of it.
 
 For a shader of your own there is `ROOM`: `vec3 roomAt(vec2 at, vec2 size, vec3 look, float n, float shop, vec3 lamp)` (needs `NOISE`).
 

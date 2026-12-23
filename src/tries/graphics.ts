@@ -1,4 +1,4 @@
-// The picture, one thing at a time: ?try=film, puddles, water, panes, moths, feet, surfaces, breath. Add &stay to walk about in it.
+// The picture, one thing at a time: ?try=film, puddles, water, panes, moths, feet, surfaces, edges. Add &stay to walk about in it.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { E } from '../core/engine';
@@ -240,4 +240,27 @@ async function surfaces(s: Dir) {
   await s.fadeIn(0.2);
   await end(s, 2);
 }
-export const tries = { film, puddles, water, panes, moths, feet, surfaces };
+/** paint that has come off where things are touched: a tool chest, a bench, a crate, and a bench that is looked after */
+async function edges(s: Dir) {
+  await s.level(() => {
+    const w = street({}),
+      b = w.b;
+    b.use(mat('metal'), '#8a2a20');
+    b.box(-3.4, 0.06, -3, 0.9, 0.42, 0.45, { r: 0.02, solid: true } as any);
+    b.box(-3.4, 0.49, -3, 0.92, 0.12, 0.47, { r: 0.02 });
+    b.use(mat('metal'), '#3e5a4a');
+    b.box(-2.3, 0.06, -2.8, 0.5, 0.9, 0.5, { r: 0.03, solid: true } as any);
+    b.use(mat('wood'), '#dcd4c0');
+    b.box(-3.2, 0.42, -1.5, 1.6, 0.06, 0.42, { r: 0.018, solid: true } as any);
+    for (const x of [-3.9, -2.5]) b.box(x, 0.05, -1.5, 0.07, 0.38, 0.38, { r: 0.014 });
+    b.use(mat('board'), '#b09a78');
+    b.box(-1.5, 0.06, -1.6, 0.6, 0.5, 0.6, { r: 0.015, solid: true } as any);
+    b.use(mat('wood', { rough: 0.5 }), '#6a3a22');
+    b.box(-1.5, 0.56, -1.6, 0.5, 0.08, 0.5, { r: 0.02 });
+    return built(w);
+  });
+  still([-1.2, 1.35, -5], [-2.7, 0.35, -2], 44);
+  await s.fadeIn(0.2);
+  await end(s, 3);
+}
+export const tries = { film, puddles, water, panes, moths, feet, surfaces, edges };
