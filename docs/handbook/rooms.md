@@ -25,7 +25,7 @@ The way past Dr. Vale: he stands at the counter (`vale`), `office-door` is behin
 - **The fourth grade** (Mr. Ostrander's; Toby's class): `four-1` to `four-20`, `seat-toby`, `four-door` `four-door-out` `four-teacher` `four-front` `four-edge` (he sits on the edge of his desk) `four-desk`, `toby-desk` (somebody stands beside it), `hamster` `drawings` `window` `back-of-four`.
 - **Office**: `office-door` `office-door-out`, `counter` = `slips`, `tray-1` to `tray-5` (in front of each tray), `vale` `vale-by-door`, `secretary` `secretary-desk` `behind-counter` `flap`, `trouble` (the chair) `wait-1` `wait-2`, `mimeograph` `microphone`, `side-door` `side-door-out`.
 - **Corridor**: `start` `janitor` `locker-dez` `locker-36` `fountain` `leaves` `trophies` `stairs` `hook-toby` `hooks` `bench` `bench-2` `gym-door` `porch` `front-door`.
-- **Outside**: `steps` `walk` `bikes` `bike` (Dez's) `flagpole` `along-the-wall` `road`.
+- **Outside**: `steps` `walk` `bikes` `bike` (Dez's) `flagpole` `along-the-wall` `road`. The yard ends at a hedge towards either neighbor, at the road, and at a board fence round the boiler house (a gate in it, never open). Behind the fence nothing is built: keep cameras below two metres there.
 - **For things that can be found**: `trophy` (the empty shelf in the trophy case that says "1987, reserved": a guest with a ribbon), `slip` (the bottom of the wrong tray, MILK MONEY).
 
 All seats: `a.an.mode = 'sit'`, `a.an.seat = 0.475` in the sixth grade, `0.41` in the fourth (the height of the hips; a grown-up's chair is 0.5). `kids.sit(kid)` does it for the children.
