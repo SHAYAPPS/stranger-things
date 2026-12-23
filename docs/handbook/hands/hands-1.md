@@ -1,6 +1,7 @@
 # Hands-on games: hockey cards, dominoes, pins, filmstrip, things that beep, poster
 
-Six games for scenes, in `src/play/mini/`. Try them with `?try=NAME`; `?try=cards` shows all the cards on one sheet.
+Six games for scenes, in `src/play/mini/`. Try them with `?try=NAME`; `?try=cards` shows all the cards on one sheet, `?try=spokes` the one in the
+spokes of a bicycle.
 
 **The call.** Four of them are panels: they run in the scene and give back what the player did.
 
@@ -31,13 +32,13 @@ many minutes he sat in the box. A slab of gum is stuck to the first back. When y
 
 ```ts
 const r = await s.mini(new HockeyCard({ cards: [12, 25, 20], onGum: () => s.bark('toby', '...') }));
-season.set('card', r.n); // on Tuesday it comes out of the lake: cardModel(r.n, { wet: 1 })
+setFlag('card', r.n); // src/play/state.ts. On Tuesday it comes out of the lake: cardModel(flag('card'), { wet: 1 })
 ```
 
 | Option                                                          |                                                                                       |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `cards` `[12, 25, 20]`                                          | two to five of them, by number, 1 to 30                                               |
-| `on` `'counter'`                                                | what is behind the hand: Halvorsen's counter with three dollars on it, or `'dark'`    |
+| `on` `'counter'`                                                | what is behind the hand: a shop counter with three dollars on it, or `'dark'`         |
 | `note` `'BULB'`                                                 | what he wrote on his hand so as not to forget it                                      |
 | `gum` `true`                                                    | `false`: no gum                                                                       |
 | `onLook(n, side, card)` `onGum()` `onPull(n)` `onPick(n, card)` | `side` is `'front'` or `'back'`. `onPull`: he is holding on; a good moment for a line |
@@ -56,6 +57,20 @@ is what Toby says about that card; there is one for each of the thirty.
 | `cardOf(n)`, `clubOf(card)`      | the data. `crest(g, x, y, r, club)` draws a club's badge                                            |
 
 A new card is one more entry in `CARDS`: a mug (head, hair, eyes, brow, nose, mouth, `also`), a background, numbers, one fact, one line for Toby.
+
+**The card in the spokes** (`spokes.ts`). _A clothespin holds it to the frame, and it stands in the way of eighteen spokes: tick, tick, trrrr._
+
+```ts
+const c = spokeCard(s.w, bike, flag('card') ?? 25, { on: false }); // nothing there yet
+await c.clip(); // `three-dollars`: the pin goes on, with a snap. 0.7 s
+const c = spokeCard(s.w, rusted, flag('card') ?? 25, { wet: 1 });
+await c.flap(); // `fourteen-hours`: a hand turns the wheel a little; it creaks, and one spoke lets go of the card. One flap. 1.7 s
+```
+
+It follows the back wheel by itself, whoever turns it, and makes its own noise from where it is, so it goes up the road with Toby. It keeps quiet while the
+player rides that bicycle, because the bicycle makes that noise then. `c.p` is where it is, `c.rate` how many spokes a second (0: the wheel stands),
+`s.shot({ ...c.view(), dur })` looks at it. `side: -1` puts it on the other side; `1` is the one that is up after `bike.lay()`. The plain card that every wheel
+is built with is hidden by it.
 
 ## `Domino` and `dominoRun` (`domino.ts`, `domino-line.ts`)
 
@@ -124,9 +139,9 @@ await dominoRun(s, line);
 
 ## `Pins` (`pins.ts`)
 
-_The county map on the hood of the truck: a coffee ring, a bitten pencil, five pins, string. Ada writes down what each of five people said they
-saw. You put the pin where they said it was, and she runs a string to it from where they stood. After the second pin the wind lifts a corner, and
-there is a frog in crayon on the back, by Ray, aged six. Five lines, and no two of them meet._
+_The county map on the hood of the Chief's car: a coffee ring, a bitten pencil, five pins, string. Ada has written down what each of five people said
+they saw. You put the pin where they said it was, and a string runs to it from where they stood. After the second pin the wind lifts a corner, and
+on the back of the map there is a frog in crayon, signed TOBY. You put the mug on it. Five lines, and they do not meet anywhere._
 
 ```ts
 const r = await s.mini(new Pins({ onPin: (i, w, first) => s.bark('ada', w.then || '...'), onBack: () => s.bark('ray', '...') }));
@@ -134,12 +149,16 @@ const r = await s.mini(new Pins({ onPin: (i, w, first) => s.bark('ada', w.then |
 
 | Option                                                                                                     |                                                                                             |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `people` `FIVE`                                                                                            | other witnesses: `{ who, at, said, then, from, to, r, sketch, hint }`, see `Witness`        |
+| `people` `witnesses()`                                                                                     | who has seen something: `{ who, at, said, then, from, to, r, sketch, hint }`, see `Witness` |
 | `wind` 2                                                                                                   | after how many pins the wind comes. -1: a calm evening                                      |
 | `back` `true`                                                                                              | the frog                                                                                    |
 | `onNote(i, w)` `onPin(i, w, first)` `onWrong(i, near, tries)` `onWind()` `onBack()` `onHeld()` `onLines()` | `near`: what the pin was next to instead ("the sawmill"). `onLines`: all the strings are up |
 
 Gives back `{ right, wrong, held, secs }`. `right`: pins that were right at once. `held`: seconds until something stood on the corner.
+
+`WITNESS` has seven people under the names the townsfolk have: `toivo lempi helmi fern wally otto posy`. They say on the pad what they say on the shore.
+`witnesses()` is the usual five: Toivo, one of the Aho sisters (the one who has told her: `flag('saw.helmi')`), Fern, Wally, and Posy last. Others:
+`people: ['toivo', 'otto', 'posy'].map((k) => WITNESS[k])`.
 
 `from` and `to` are places on the map, 900 by 620. `said` has to name something that can be found on it. `countyMap(g)` draws the map alone, for a wall.
 
@@ -236,13 +255,14 @@ a man who is being shaved. Then you step back and see how crooked it is._
 
 ```ts
 const st = await s.mini(new Poster({ at: 'heron', onThing: () => s.bark('dez', '...') }));
-season.set('poster.heron', st); // plain numbers
+setFlag('hung.heron', st); // plain numbers
 hangPoster(w, [x, 1.5, z], yaw, st, { pane: [1.8, 1.4], day: 0 }); // and in every scene of the next three days, with day 1, 2, 3
+hangPoster(w, [x, 1.5, z], yaw, flag('hung.heron') ?? somePoster(1), { day: 3 }).take(); // `twenty-two-cents`: only tape and torn corners stay
 ```
 
 | Option                                                                                                     |                                                                                                                  |
 | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `at` `'heron'`                                                                                             | whose window: `heron soundbarn hardware peltier reel hobby barber bakery`                                        |
+| `at` `'heron'`                                                                                             | whose window: `heron soundbarn hardware peltier reel hobby barber bakery arcade lanes cleaners`                  |
 | `strips` 4, `torn` 0                                                                                       | how many it takes; how many are torn off already and wait on the friend's hand (for the fourth and fifth window) |
 | `wind` 1                                                                                                   | 0 still air, 2 it wants to be a kite                                                                             |
 | `who` `'june'`, `mate` `'dez'`                                                                             | whose hands; who has the roll                                                                                    |
@@ -254,12 +274,13 @@ hangPoster(w, [x, 1.5, z], yaw, st, { pane: [1.8, 1.4], day: 0 }); // and in eve
 Gives back the poster as it hangs, a `PosterState`: `{ x, y, tilt, strips, loose, wasted, straight, asked, secs }`. `tilt` in degrees, clockwise. `loose`:
 corners that nothing holds. `asked`: it is where the owner wanted it. Plain numbers, so it can be saved.
 
-| Call                                                      |                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `hangPoster(w, at, yaw, st, { pane, day, seed, w, out })` | hangs it up. `at`: the middle of the pane; `yaw`: which way the pane looks. `day` 0 to 3: rain, sun, one strip lets go |
-| `posterMesh(st, { day, seed, w })`                        | the same without a place, looking along +z                                                                             |
-| `somePoster(seed)`                                        | one that somebody else has put up, for the windows the player has not done                                             |
-| `posterArt(g, w, h)`                                      | the sheet alone: for a copying machine, a pile, a bag, a newspaper                                                     |
+| Call                                                            |                                                                                                                                                                                                    |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hangPoster(w, at, yaw, st, { pane, day, seed, w, out, gone })` | hangs it up. `at`: the middle of the pane; `yaw`: which way the pane looks. `day` 0 to 3: rain, sun, one strip lets go. `.take()`: it comes down, the tape stays; `gone: true`: it is down already |
+| `posterMesh(st, { day, seed, w })`                              | the same without a place, looking along +z                                                                                                                                                         |
+| `somePoster(seed)`                                              | one that somebody else has put up, for the windows the player has not done                                                                                                                         |
+| `posterArt(g, w, h)`                                            | the sheet alone: for a copying machine, a pile, a bag                                                                                                                                              |
+| `tobyPhoto(g, w, h)`                                            | his photograph alone, for the front page: `current(g, w, h, 'tue', tobyPhoto)`                                                                                                                     |
 
 A new window is one more entry in `SHOPS`: a sign, a line, whose finger, where, `paint(g)` once, `live(g, mood)` every frame, in a space of 1000 by 700.
 

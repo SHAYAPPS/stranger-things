@@ -13,7 +13,7 @@ export type { PosterState, Strip } from './h1-poster';
 export { SHOPS } from './h1-windows';
 export interface PosterO {
   /**
-   * whose window: heron, soundbarn, hardware, peltier, reel, hobby, barber or bakery. Each has its own things behind the glass, its own finger
+   * whose window: heron, soundbarn, hardware, peltier, reel, hobby, barber, bakery, arcade, lanes or cleaners. Each has its own things behind the glass, its own finger
    * that shows the place, and one small thing that happens in it once
    */
   at?: string;

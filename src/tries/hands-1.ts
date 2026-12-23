@@ -136,7 +136,7 @@ async function beeps(s: Dir) {
   const r = await hush(s, list, { ears, order: q.has('all') ? 'all' : 'worse', onSilence: () => s.bark('me', 'There.') });
   await s.say('me', `${r.cries} noises. ${r.heard > 0.6 ? 'He heard some of them.' : 'He heard nothing.'}`);
 }
-/** &at=heron (soundbarn, hardware, peltier, reel, hobby, barber, bakery), &torn=4, &wind=2. Then it hangs on a wall as you left it, on four days, and once it has been taken down */
+/** &at=heron (soundbarn, hardware, peltier, reel, hobby, barber, bakery, arcade, lanes, cleaners), &torn=4, &wind=2. Then it hangs on a wall as you left it, on four days, and once it has been taken down */
 async function poster(s: Dir) {
   await s.level(() => emptyRoom('poster', ''));
   s.play(s.actor('june', 'start'));
