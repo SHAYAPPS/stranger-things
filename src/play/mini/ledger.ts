@@ -6,7 +6,7 @@ import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import type { Actor } from '../../actors/actor';
 import { canvas, clamp, damp, lerp, rng, smooth, PI, V } from '../../core/util';
-import { Stage, Rub, mid, snd, slip, io, back, paper, upright, CP, OV, type G } from './h3-bench';
+import { Stage, Rub, mid, snd, stick, slip, io, back, paper, upright, CP, OV, type G } from './h3-bench';
 import { ink, write, type Written } from './h3-hand';
 import { THINGS, type Model, type Thing } from './h3-things';
 export { THINGS, type Thing } from './h3-things';
@@ -490,7 +490,7 @@ export class Ledger extends Stage<Reckoned> {
       ? [['use', 'Pick it up']]
       : s === 'hand'
         ? [
-            ['Mouse', 'Turn it'],
+            [stick(), 'Turn it'],
             ['use', 'Try it'],
             ['act', 'Put it back'],
           ]
@@ -1132,6 +1132,7 @@ export class Ledger extends Stage<Reckoned> {
   draw(g: G) {
     const tall = upright(),
       touch = E.input.dev === 'touch';
+    this.foot(g, this.state === 'page' ? 0.85 : 0.5);
     if (this.t < 0.6) return;
     if (this.state === 'table' && !this.bot) {
       const it = this.items[this.near];

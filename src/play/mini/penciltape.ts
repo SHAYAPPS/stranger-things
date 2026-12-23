@@ -6,7 +6,7 @@ import { SONGS } from '../../core/songs';
 import type { Loop } from '../../core/sound';
 import { E } from '../../core/engine';
 import { canvas, clamp, damp, lerp, rng, smooth, wrapA, PI, TAU } from '../../core/util';
-import { Bench, Rub, metal, paper, rr, slip, snd, wood, io, upright, CP, OV, PM, type G } from './h3-bench';
+import { Bench, Rub, metal, paper, rr, slip, snd, stick, wood, io, upright, CP, OV, PM, type G } from './h3-bench';
 import { ink, write } from './h3-hand';
 
 // ---------------------------------------------------------------- what is on the tape
@@ -554,14 +554,11 @@ export class PencilTape extends Bench<Wound> {
       : this.part === 'wind'
         ? touch
           ? [['Circle', 'Wind it in']]
-          : [
-              ['Mouse', 'Wind it in'],
-              ['A D', 'Turn'],
-            ]
+          : [...(E.input.dev === 'pad' ? [] : ([['Mouse', 'Wind it in']] as [string, string][])), [stick('A D'), 'Turn']]
         : touch
           ? []
           : [
-              ['A D', 'Back, forward'],
+              [stick('A D'), 'Back, forward'],
               ['use', 'Play'],
             ];
   }

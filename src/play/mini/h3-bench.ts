@@ -137,9 +137,10 @@ export abstract class Bench<T = void> extends Mini<T> {
     if (this.full) {
       this.W = innerWidth || 1280;
       this.H = innerHeight || 720;
-      const d = clamp(devicePixelRatio || 1, 1, 2);
-      this.cv.width = this.W * d;
-      this.cv.height = this.H * d;
+      /* sharp, but no more than five million points: a drawing as big as a cinema screen has to move too */
+      const d = Math.min(clamp(devicePixelRatio || 1, 1, 2), Math.sqrt(5e6 / (this.W * this.H)));
+      this.cv.width = Math.round(this.W * d);
+      this.cv.height = Math.round(this.H * d);
       this.g.setTransform(d, 0, 0, d, 0, 0);
       this.cx = clamp(this.cx, 0, this.W);
       this.cy = clamp(this.cy, 0, this.H);
@@ -420,6 +421,20 @@ export abstract class Stage<T = void> extends Bench<T> {
     const q = V().copy(p).project(E.cam);
     return [((q.x + 1) / 2) * this.W, ((1 - q.y) / 2) * this.H];
   }
+  /** dusk along the lower edge: the line of keys has to be read over paper and lamplight too */
+  protected foot(g: G, a = 0.62) {
+    this.foot_ += ((this.help.length && !this.ended ? 1 : 0) - this.foot_) * 0.12;
+    const k = a * this.foot_ * smooth(0.3, 1, this.k);
+    if (k < 0.01) return;
+    const h = Math.max(96, this.H * 0.17),
+      q = g.createLinearGradient(0, this.H - h, 0, this.H);
+    q.addColorStop(0, 'rgba(12,7,5,0)');
+    q.addColorStop(0.55, `rgba(12,7,5,${k * 0.72})`);
+    q.addColorStop(1, `rgba(12,7,5,${k})`);
+    g.fillStyle = q;
+    g.fillRect(0, this.H - h, this.W, h);
+  }
+  private foot_ = 0;
   /** how far the lens has to be from something `w` by `h` metres big to see all of it */
   protected fit(w: number, h: number, fov = this.fov) {
     const t = Math.tan((fov * Math.PI) / 360);
@@ -428,6 +443,8 @@ export abstract class Stage<T = void> extends Bench<T> {
 }
 
 // ---------------------------------------------------------------- noises
+/** what one steers with, in the line of keys: the mouse (or these keys), or the stick of a gamepad */
+export const stick = (keys = 'Mouse') => (E.input.dev === 'pad' ? 'Stick' : keys);
 /** build a small sound: `f` gets a place to connect to and the time. Nothing happens while there is no sound (tests, first second) */
 export function snd(o: Parameters<typeof A.node>[0], f: (d: AudioNode, t: number) => void) {
   if (!A.c || A.c.state !== 'running') return;

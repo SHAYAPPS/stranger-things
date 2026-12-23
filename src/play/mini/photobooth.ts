@@ -11,7 +11,7 @@ import type { World } from '../../core/world';
 import type { Actor } from '../../actors/actor';
 import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU, V } from '../../core/util';
 import { album, type Picture } from '../album';
-import { Stage, metal, snd, slip, io, back, paper, upright, CAP, OV, type G } from './h3-bench';
+import { Stage, metal, snd, stick, slip, io, back, paper, upright, CAP, OV, type G } from './h3-bench';
 
 // ---------------------------------------------------------------- faces
 export type FaceId = 'laugh' | 'wow' | 'tough' | 'duck' | 'asleep' | 'straight' | 'away';
@@ -434,7 +434,7 @@ interface Seat {
 }
 const EYE = 1.2,
   SEE = 0.64,
-  KEYS: [string, string][] = [['W A S D', 'Make a face']];
+  KEYS = (): [string, string][] => [[stick('W A S D'), 'Make a face']];
 export class PhotoBooth extends Stage<Snapped> {
   private seats: Seat[] = [];
   private state: 'coin' | 'run' | 'out' | 'strip' = 'coin';
@@ -468,7 +468,7 @@ export class PhotoBooth extends Stage<Snapped> {
   private hum: ReturnType<typeof A.loop> | null = null;
   constructor(public o: BoothOpts) {
     super();
-    this.help = E.input.dev === 'touch' ? [] : o.coin === false ? KEYS : [['use', 'Quarter']];
+    this.help = E.input.dev === 'touch' ? [] : o.coin === false ? KEYS() : [['use', 'Quarter']];
     const T = o.every ?? 4,
       e = o.early === undefined ? 2 : o.early;
     let t = 0;
@@ -966,7 +966,7 @@ export class PhotoBooth extends Stage<Snapped> {
       if (this.coinY > 1.05) {
         this.state = 'run';
         this.pt = this.clock = 0;
-        this.tell(E.input.dev === 'touch' ? [] : KEYS);
+        this.tell(E.input.dev === 'touch' ? [] : KEYS());
         this.o.onCoin?.();
       }
       return;
@@ -984,6 +984,7 @@ export class PhotoBooth extends Stage<Snapped> {
       if (this.pt > (this.quick ? 0.1 : 1.1)) {
         this.state = 'out';
         this.pt = 0;
+        this.tell([]);
       }
       return;
     }
@@ -1080,9 +1081,21 @@ export class PhotoBooth extends Stage<Snapped> {
       shots: this.shots,
       secs: 0,
     };
-    this.tell(E.input.dev === 'touch' ? [] : [['use', 'Keep it']]);
+    this.tell(
+      E.input.dev === 'touch'
+        ? [
+            ['Drag', 'Shake it dry'],
+            ['Tap', 'Keep it'],
+          ]
+        : [
+            [stick(), 'Shake it dry'],
+            ['use', 'Keep it'],
+          ],
+    );
     this.o.onStrip?.(this.res0);
   }
+  private tapT = 9;
+  private tapD = 0;
   /** it is wet. One holds it by the edges and waves it about */
   private shake(dt: number) {
     const i = E.input;
@@ -1106,11 +1119,16 @@ export class PhotoBooth extends Stage<Snapped> {
       this.res0.dry = true;
       this.o.onDry?.();
     }
-    const go =
-      this.quick ||
-      (this.bot
-        ? this.pt > 4.5
-        : (this.hit && this.pt > 1.6 && (this.wet <= 0 || this.pt > 3)) || i.hit.has('act') || (this.wet <= 0 && this.pt > 14));
+    /* whoever shakes it with the button down or with a thumb lets go now and then: only a tap is a yes */
+    if (this.hit) this.tapT = this.tapD = 0;
+    this.tapT += dt;
+    this.tapD += Math.hypot(this.dx, this.dy);
+    const yes = this.keys || i.locked ? this.hit : this.off && this.tapT < 0.35 && this.tapD < 12,
+      go =
+        this.quick ||
+        (this.bot
+          ? this.pt > 4.5
+          : (yes && this.pt > 1.2 && (this.wet <= 0 || this.pt > 2.4)) || i.hit.has('act') || (this.wet <= 0 && this.pt > 14));
     if (go && this.res0 && !this.ended) {
       this.res0.secs = this.secs;
       A.sfx('paper', { v: 0.4 });

@@ -1647,6 +1647,7 @@ export class Tablecloth extends Stage<Planned> {
   draw(g: G) {
     const tall = upright(),
       fs = tall ? 14 : clamp(this.H * 0.022, 14, 19);
+    this.foot(g);
     // ---- take it here, and lift
     if (this.st === 'lift' && !this.bot) {
       const s = this.spots.filter((q) => q.hill)[this.hill];

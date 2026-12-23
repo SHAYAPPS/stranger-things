@@ -1226,6 +1226,7 @@ export class Lantern extends Stage<Painted> {
   private lampL: LightDef | null = null;
   private dim = 1;
   draw(g: G) {
+    this.foot(g, 0.5);
     if (this.dim < 0.995) {
       /* the room steps back when the lantern is lit */
       const [x, y] = this.onSheet(this.root.localToWorld(V(0, -0.02, 0))),

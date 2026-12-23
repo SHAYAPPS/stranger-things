@@ -1267,6 +1267,7 @@ export class RingToss extends Stage<Tossed> {
   }
   draw(g: G) {
     const r = this.inHand;
+    this.foot(g, 0.72);
     if (r && r.t > 0.35 && !this.bot) {
       /* how quiet the hand is: a thin line round the ring that closes, and trembles when it gets tired */
       const [x, y] = this.aimXY(),

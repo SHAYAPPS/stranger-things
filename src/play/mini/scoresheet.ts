@@ -175,8 +175,10 @@ export class ScoreWall {
        void main(){vec2 p=vU;vec3 a=texture2D(tA,fl(vec2(min(p.x*2.,.999),p.y))).rgb,b=texture2D(tB,fl(vec2(max(p.x*2.-1.,.001),p.y))).rgb;
         vec3 c=p.x<.5?a:b;vec2 q=(p-uL.xy)/uL.zw;
         if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)c*=texture2D(tL,fl(q)).rgb;
-        vec2 h=(p-uH.xy)/uH.zw+vec2(.125);
-        if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.)c*=1.-.95*uS*texture2D(tH,fl(h)).a;
+        vec2 h=(p-uH.xy)/uH.zw+vec2(.125);float hh=0.;
+        if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.)hh=texture2D(tH,fl(h)).a;
+        else{vec2 e=h-vec2(.781,.797);float s=dot(e,vec2(.62,.785));if(s>0.)hh=1.-smoothstep(.104+.05*s,.121+.05*s,abs(dot(e,vec2(.785,-.62))));}
+        c*=1.-.95*uS*hh;
         vec2 d=(p-.5)*vec2(1.633,1.);float r=length(d);
         float v=1.12-.5*r*r;v*=1.+.012*sin(r*430.);
         vec2 e=min(p,1.-p);float k=smoothstep(0.,.006,e.x*1.6)*smoothstep(0.,.006,e.y);
@@ -214,7 +216,7 @@ export class ScoreWall {
     const k = Math.min(1, (NW - 18) / w.w),
       pen = {
         tool: o.tool ?? ('grease' as const),
-        w: (o.tool === 'pencil' ? 3 : 6.4) * (1 + 0.75 * (o.blunt ?? 0)),
+        w: (o.tool === 'pencil' ? 3 : 6.4) * (1 + 0.5 * (o.blunt ?? 0)),
         col: o.tool === 'pencil' ? '#8a8078' : '#17100c',
         upto,
         seed: i + 3,
@@ -467,10 +469,11 @@ export class ScoreSheet extends Stage<Scored> {
       return;
     }
     /* near enough to write: the name is as wide as the window allows, with a little room for a thumb below */
-    const d = this.fit((NW + 74) * m, RH * (tall ? 9 : 5.4) * m),
-      dy = tall ? RH * 1.1 : 6;
-    this.look = w.spot(c.x + NW / 2 - 6, c.y + RH / 2 + dy);
-    this.eye = w.spot(c.x + NW / 2 + 14, c.y + RH / 2 + dy + 26, d);
+    const d = this.fit((NW + (tall ? 104 : 74)) * m, RH * (tall ? 9 : 5.4) * m),
+      dy = tall ? RH * 1.1 : 6,
+      left = tall ? 20 : 6;
+    this.look = w.spot(c.x + NW / 2 - left, c.y + RH / 2 + dy);
+    this.eye = w.spot(c.x + NW / 2 - left + 20, c.y + RH / 2 + dy + 26, d);
   }
   // ---- one after the other
   private next() {
@@ -506,6 +509,7 @@ export class ScoreSheet extends Stage<Scored> {
       this.tell(E.input.dev === 'touch' ? [['Drag', 'Pull the string']] : [['use', 'Pull the string']]);
     } else this.st = e.hand ? 'hand' : 'run';
     if (this.st === 'hand') this.tell(E.input.dev === 'touch' ? [['Drag', 'Write']] : [['use', 'Hold, and write']]);
+    else if (this.st === 'run' && this.help.length) this.tell([]);
     this.view();
     this.o.onStart?.(this.i, e);
   }
@@ -534,8 +538,10 @@ export class ScoreSheet extends Stage<Scored> {
     } else this.min = mine ? 0.34 : 0;
     if (!mine && !this.hold) return this.next();
     if (this.hold) {
+      /* now it is the turn of whoever sits in the dark */
       this.st = 'look';
       this.view();
+      if (this.help.length) this.tell([]);
     } else this.st = 'look';
     this.pt = 0;
   }
@@ -660,6 +666,7 @@ export class ScoreSheet extends Stage<Scored> {
     this.wall.hand(this.penX + (1 - s) * 420, this.penY + (1 - s) * 520, smooth(0.02, 0.3, s));
   }
   draw(g: G) {
+    this.foot(g, 0.7);
     if (this.st === 'hand' && this.pt > 0.35 && this.d < 6 && !this.bot && !this.on) {
       /* here it begins */
       const [x, y] = this.onSheet(this.wall.spot(this.penX, this.penY)),
