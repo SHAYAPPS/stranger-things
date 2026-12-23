@@ -70,7 +70,7 @@ Then look at it with your own eyes: take pictures, open them, and judge them the
 |---|---|
 | `node tests/playthrough.mjs 2,3` | The automated player finishes those episodes. `SC=2` starts at a scene, `CAMS=1` lists blocked camera shots. |
 | `node tests/sheet.mjs OUT name "3.1@*15"` | Contact sheet of real play, one picture every 15 seconds. `"3.1@20,45"` for exact moments. `Q=high` for full quality, `W=960` for bigger. |
-| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several. |
+| `node tests/shots.mjs OUT a "lab=town:dusk&at=20,2,-12&look=60,3,-12"` | A still of any level from any spot. `&cast=june,x,z,yaw` adds people. `SHEET=all` joins several. **More pictures of the same level are nearly free: leave out `lab=`** (`b "at=...&look=..."`). Always do it that way. |
 | `node tests/shots.mjs OUT a "view=cast&who=june,f12&cy=1.3&cd=4"` | People up close. `f12` is townsperson 12. `&beast=1` shows the creatures. |
 | `node tests/perf.mjs "6.0@60"` | Draw calls, triangles, script time. |
 | `node tests/sound.mjs` | Every sound, measured: silent, distorted, too loud? |
