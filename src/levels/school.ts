@@ -14,7 +14,7 @@ import { type AreaName, type Ctx, E0, FOUR_SEATS, H, N0, OUT, SIX_SEATS, W0 } fr
 import { CORR, corridor } from './school/corridor';
 import { SIXW, sixth } from './school/six';
 import { FOURW, fourth, WIN4 } from './school/four';
-import { OFFW, office, TRAY_X } from './school/office';
+import { COUNTER, OFFW, office, TRAY_X } from './school/office';
 import { facade, gym, porch, PORCH, yard } from './school/yard';
 import * as T from './school/stuff';
 import { Kids } from './school/kids';
@@ -288,6 +288,7 @@ export function school(v = 'tue') {
     .mark('fountain', -7.75, -2.45, north, 0)
     .mark('leaves', -6.15, -0.75, south, 0)
     .mark('trophies', -4, -2.35, north, 0)
+    .mark('trophy', -2.62, N0 - 0.31, -0.95, 1.772)
     .mark('stairs', 0.3, -2.7, north, 0)
     .mark('hook-toby', -1.21, -0.85, south, 0)
     .mark('hooks', -1.2, -1.3, south, 0)
@@ -303,6 +304,8 @@ export function school(v = 'tue') {
     .mark('flagpole', 18.9, 1.7, west, OUT)
     .mark('along-the-wall', 13.6, -5.4, south, OUT);
   TRAY_X.forEach((x, i) => m('tray-' + (i + 1), x, -4.86, north));
+  /* the bottom of the last one, where nobody looks: a thing that can be found lies here */
+  m('slip', TRAY_X[4], -5.5, 0, COUNTER.h + 0.018);
   // ---- air, steps, sound
   const zone = (n: string, box: [number, number, number, number], o: any = {}) => w.zone(n, box, { surf: 'tile', ...o });
   zone('yard', [E0 + 0.1, -14, 40, 12], { interior: false, amb: 'town', surf: 'grass' });

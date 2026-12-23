@@ -1,4 +1,5 @@
 // Everything in the school that is printed, painted, typed, chalked or drawn by a child, all on one sheet.
+import { calendar } from '../../kit/current';
 import { F, age, fit } from '../../kit/signs';
 import { rng, TAU, PI, type RNG } from '../../core/util';
 import type { World } from '../../core/world';
@@ -256,7 +257,7 @@ const door = (t: string, s = '', o: { bg?: string; fg?: string } = {}): Draw => 
   };
 };
 /** brown photograph of a group of people */
-const group = (g: G, w: number, h: number, seed: number, rows: number, per: number, o: { ball?: string; cap?: string } = {}) => {
+const group = (g: G, w: number, h: number, seed: number, rows: number, per: number, o: { cap?: string; sticks?: boolean } = {}) => {
   const r = rng(seed),
     q = g.createLinearGradient(0, 0, 0, h);
   q.addColorStop(0, '#b8ab92');
@@ -283,50 +284,25 @@ const group = (g: G, w: number, h: number, seed: number, rows: number, per: numb
       g.ellipse(x, y - R * 0.55, R * 0.88, R * 0.62, 0, PI, TAU);
       g.fill();
     }
+  if (o.sticks) {
+    /* the front row leans on them */
+    g.strokeStyle = '#e0cfa4';
+    g.lineWidth = w * 0.011;
+    g.lineCap = 'round';
+    for (let i = 0; i < per; i++) {
+      const x = ((i + 0.62) * w) / per;
+      g.beginPath();
+      g.moveTo(x + w * 0.012, h * 0.5);
+      g.lineTo(x - w * 0.016, h * 0.86);
+      g.lineTo(x - w * 0.058, h * 0.865);
+      g.stroke();
+    }
+  }
   if (o.cap) {
     g.fillStyle = '#efe6d0';
     g.fillRect(0, h * 0.89, w, h * 0.11);
     g.fillStyle = '#3a3024';
     fit(g, o.cap, w / 2, h * 0.947, w * 0.94, h * 0.075, F.cp, 700);
-  }
-};
-/** the month on the wall. Everything before today is crossed off */
-const month = (g: G, w: number, h: number, today: number) => {
-  paper(g, w, h, '#f2ead4', false);
-  g.fillStyle = '#7a3a24';
-  g.fillRect(0, 0, w, h * 0.36);
-  g.fillStyle = '#e8c878';
-  g.beginPath();
-  g.ellipse(w * 0.5, h * 0.24, w * 0.34, h * 0.07, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#4a2416';
-  g.fillRect(w * 0.44, h * 0.09, w * 0.12, h * 0.14);
-  g.fillStyle = '#f4e6c0';
-  fit(g, 'TWO STUMP FEED & SEED', w / 2, h * 0.06, w * 0.9, h * 0.055, F.ov, 800);
-  g.fillStyle = '#2a2018';
-  fit(g, 'OCTOBER 1986', w / 2, h * 0.415, w * 0.8, h * 0.065, F.ov, 800);
-  for (let d = 1; d <= 31; d++) {
-    const c = (d + 2) % 7,
-      l = Math.floor((d + 2) / 7),
-      x = w * (0.09 + c * 0.137),
-      y = h * (0.52 + l * 0.095);
-    g.fillStyle = c === 0 ? '#a83a2a' : '#2a2018';
-    fit(g, String(d), x, y, w * 0.12, h * 0.055, F.ov, 600);
-    if (d < today) {
-      g.strokeStyle = 'rgba(40,60,130,.7)';
-      g.lineWidth = 2.5;
-      g.beginPath();
-      g.moveTo(x - w * 0.045, y - h * 0.03);
-      g.lineTo(x + w * 0.045, y + h * 0.03);
-      g.stroke();
-    }
-    if (d === 24) {
-      g.strokeStyle = '#d8702c';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.ellipse(x, y, w * 0.062, h * 0.042, 0, 0, TAU);
-      g.stroke();
-    }
   }
 };
 /** how many children are in the building. Mrs. Ollila changes the cards herself */
@@ -490,8 +466,8 @@ export function art(w: World, day: Day) {
     g.fillStyle = '#3a2a20';
     fit(g, 'MARROW CONSOLIDATED SCHOOL', a / 2, h * 0.56, a * 0.98, 46, F.ov, 800);
   });
-  s.add('d-six', 220, 96, door('GRADE SIX', 'Mr. Tervo'));
-  s.add('d-four', 220, 96, door('GRADE FOUR', 'Miss Lund'));
+  s.add('d-six', 220, 96, door('SIXTH GRADE', 'Mr. Tervo'));
+  s.add('d-four', 220, 96, door('FOURTH GRADE', 'Mr. Ostrander'));
   s.add('d-music', 220, 96, door('MUSIC', 'Come in. We can hear you anyway.'));
   s.add('d-teach', 220, 96, door('TEACHERS', 'Knock. Then wait. Then knock.'));
   s.add('d-office', 220, 96, door('OFFICE'));
@@ -539,10 +515,10 @@ export function art(w: World, day: Day) {
     fit(g, 'then YOU drink it', a * 0.55, h * 0.8, a * 0.76, 25, F.mk);
   });
   say('percy', 250, 100, '#f2ead6', ['PERCY', "Please don't say he looks moth-eaten.", 'He knows.'], 21, { font: F.cp, wt: 700, y: 24 });
-  say('cup61', 240, 56, '#f2ead6', ['REGIONAL CHAMPIONS 1961', 'in overtime'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
+  say('cup61', 240, 56, '#f2ead6', ['HOCKEY, REGIONAL CHAMPIONS 1961', 'in overtime'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   say('band79', 240, 56, '#f2ead6', ['PEP BAND, SECOND PLACE 1979', 'of two'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   say('cup87', 240, 56, '#f2ead6', ['1987', 'reserved'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
-  s.add('team', 300, 200, (g, a, h) => group(g, a, h, 61, 2, 6, { cap: 'PORCUPINES 1961: B. Hale (capt.), R. Maki, T. Koski' }));
+  s.add('team', 300, 200, (g, a, h) => group(g, a, h, 61, 2, 6, { cap: 'PORCUPINES 1961: B. Hale (capt.), E. Rautio, T. Koski', sticks: true }));
   s.add('first', 340, 210, (g, a, h) => group(g, a, h, 52, 4, 11, { cap: 'FIRST DAY IN THE NEW BUILDING, 1952. NOBODY SMILE.' }));
   s.add('pennant', 300, 120, (g, a, h) => {
     g.clearRect(0, 0, a, h);
@@ -738,7 +714,7 @@ export function art(w: World, day: Day) {
       c: '#2a3a5a',
     });
   });
-  s.add('cal', 200, 280, (g, a, h) => month(g, a, h, mon ? 27 : 21));
+  s.add('cal', 210, 280, (g, a, h) => calendar(g, a, h, mon ? 'sun' : 'tue', { 23: 'cookies', 24: 'Lantern Night' }));
   // ---- the fourth grade
   s.add('street', 420, 290, (g, a, h) => {
     street(g, a, h, 14, 11, 7, 'MY STREET', 'Toby M.');
@@ -783,6 +759,10 @@ export function art(w: World, day: Day) {
   s.add('gordon', 230, 110, (g, a, h) => {
     paper(g, a, h, '#f6efdc');
     lines(g, ['GORDON', 'Class hamster since 1979.', 'Please do not ask.'], a / 2, 30, a * 0.88, 23, { font: F.mk, wt: 400, c: '#4a2a1a' });
+  });
+  s.add('saturn', 200, 84, (g, a, h) => {
+    paper(g, a, h, '#dfe6ec');
+    lines(g, ['Thank you for Saturn.', 'Fourth grade, 1982'], a / 2, 28, a * 0.88, 25, { font: F.mk, wt: 400, c: '#2f4a7a', lh: 1.25 });
   });
   const log = (right: string[]) => (g: CanvasRenderingContext2D, a: number, h: number) => {
     paper(g, a, h, '#f4f0e0', false);

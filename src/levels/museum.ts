@@ -310,7 +310,9 @@ export function museum(v = 'thu') {
     .mark('kivela-door', 8.55, 2.1, -2.2, 0)
     .mark('typewriter', DESK.x + 0.17, 2.28, south, 0)
     .mark('pumpkin', DESK.x - 0.1, 2.2, south, 0)
+    .mark('ribbon', DESK.x - 0.1, S0 - 0.008, north, e.pumpkin.behind.y)
     .mark('window', 2.6, 3.2, south, 0)
+    .mark('lamp', model.lamp.x, model.lamp.z, 0, model.lamp.y)
     .mark('passage', -0.1, 2.05, westw, 0);
   m('map', MAP.x, 2.86, south)
     .mark('label', FRONT.x, -0.26, north, 0)
@@ -465,6 +467,8 @@ export function museum(v = 'thu') {
     type: e.type,
     drip: e.drip,
     duster: e.duster,
+    /** `want = 1` lifts the photograph of the pumpkin off the wall; what hangs behind it hangs at the mark `ribbon` */
+    pumpkin: e.pumpkin,
     /** the middle of the map, and the place on it that says Calloway */
     mapAt: V(MAP.x, MAP.y, S0 - 0.012),
     mapHome: V(MAP.x - 0.17 * MAP.w, MAP.y - 0.095 * (MAP.w / art.ratio('map')), S0 - 0.012),

@@ -21,7 +21,7 @@ export function schoolStaff(s: Dir, o: { not?: string[] } = {}) {
       if (e) a.expr(e);
       return a;
     };
-  put('lund', mon ? 'four-front' : 'four-teacher', mon ? 'happy' : 'worried');
+  put('ostrander', mon ? 'four-front' : 'four-teacher', mon ? 'happy' : 'worried');
   put('tervo', mon ? 'six-teacher' : 'six-back');
   put('ollila', 'secretary')?.busy('write');
   put('uusitalo', 'janitor')?.busy('sweep');
@@ -62,7 +62,7 @@ export function schoolLife(
           ],
           june: ['It tastes like a nickel. It always tastes like a nickel.', null, "...It's leaning.", null],
           toby: ['With a thumb on it you can reach Dale Ekola.', null, "That's not me doing that.", null],
-          wren: ['It comes *up*? By itself?', 'Our pump never offered.', "...It's leaning.", null],
+          wren: ['We had a pump. You had to ask it *twice*.', 'It tastes of the bucket. Where is the bucket?', "...It's leaning.", null],
         },
         n,
       );
@@ -94,7 +94,7 @@ export function schoolLife(
     await s.wait(1.5);
     await say({
       dez: ['Twenty-five years. And nobody pulled.'],
-      june: ['My dad is class of 1961. He told me it was *welded*.'],
+      june: ['Dad had the one next to it. He told me it was *welded*.'],
       toby: ["There's an apple. ...It's a very old apple."],
       wren: ['Somebody waited for somebody. That was kind.'],
     });
@@ -316,12 +316,12 @@ export function schoolLife(
       'bell',
       [6.6, 1.3, -8.85],
       'Press the bell button',
-      async () => {
+      async (n) => {
         turn(PI);
         A.sfx('button');
         await s.wait(0.2);
         kids.bell();
-        if (s.get('ollila')) await say({ dez: ['It is nine fourteen. The bell is at nine *fifteen*.'] });
+        if (!n && s.get('ollila')) await say({ dez: ['It is nine fourteen. The bell is at nine *fifteen*.'] });
         await s.wait(4);
       },
       99,

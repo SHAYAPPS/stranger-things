@@ -169,7 +169,7 @@ const kid = (seed: number, age: number, q: Q): Look => {
 const P = (id: string, roll: string, look: Look | undefined, here?: string): Pupil => ({ id, roll, first: roll.split(', ')[1], look, here });
 const F = (n: number, q: Q) => kid(400 + n * 7, 9, q),
   S = (n: number, q: Q) => kid(600 + n * 11, 12, q);
-/** Miss Lund's fourth grade, in the order of the roll book */
+/** Mr. Ostrander's fourth grade, in the order of the roll book */
 export const FOUR: Pupil[] = [
   P(
     'k-becky',
@@ -250,7 +250,7 @@ export const FOUR: Pupil[] = [
     'k-amy',
     'Pelkola, Amy',
     F(14, { g: 1, h: 1.25, sk: 0, hair: 'braids db', top: plain('#d8a83a'), col: 'roll', cc: '#d8a83a', ribbon: '#3f6a5a', pants: cord('#4a5a48') }),
-    'Here, Miss Lund.',
+    'Here, Mr. Ostrander.',
   ),
   P(
     'k-joey',
@@ -346,33 +346,32 @@ export const SIX: Pupil[] = [
 /** the new girl's line in the book, written in on Monday in different ink */
 export const NEW: Pupil = P('wren', 'Calloway, Wren', undefined);
 /** the grown-ups who work here, for whoever writes them: looks to start from */
-export const STAFF: Record<'lund' | 'tervo' | 'ollila' | 'uusitalo', { name: string; look: Look }> = {
-  /** fourth grade, second year of teaching */
-  lund: {
-    name: 'Miss Lund',
+export const STAFF: Record<'ostrander' | 'tervo' | 'ollila' | 'uusitalo', { name: string; look: Look }> = {
+  /** fourth grade. Six foot one, in a room where everything stops at his knee */
+  ostrander: {
+    name: 'Mr. Ostrander',
     look: {
-      age: 26,
-      seed: 811,
-      h: 1.65,
+      age: 44,
+      seed: 4412,
+      h: 1.86,
       lod: 0.7,
-      skin: '#e8bfa6',
-      eye: '#5d7a5a',
-      fem: 0.8,
-      build: 0.96,
-      lips: '#b0605a',
-      hair: { s: 'wave', c: '#a8743e', c2: '#c8985a' },
-      glasses: { c: '#8a5a3a', round: true },
-      top: {
-        p: knit('#c8a878', '#efe6d0', '#8a3a2a'),
-        sp: knit('#c8a878', '#efe6d0', '#8a3a2a', true),
-        fit: 0.7,
-        collar: 'roll',
-        collarC: '#efe6d0',
-        hem: -0.01,
-      },
-      skirt: { p: cord('#6a4a34'), len: 0.24, flare: 0.05 },
-      pants: { p: plain('#5a3a2c', 0.08), fit: 0 },
-      shoes: { c: '#4a2c1c', t: 'boot' },
+      fem: 0,
+      build: 0.88,
+      sh: 0.95,
+      skin: '#e6bca0',
+      blush: '#cc7c68',
+      eye: '#5c5040',
+      brow: '#5a4028',
+      nose: 1.2,
+      jaw: 0.96,
+      lips: '#ab6656',
+      hair: { s: 'side', c: '#5a4028', c2: '#7a6248' },
+      glasses: { c: '#3a2a1c' },
+      top: { p: shirt('#cfd6c4', '#8f9684', false), fit: 0.3, collar: 'shirt', collarC: '#cfd6c4' },
+      tie: '#6a2f2a',
+      jacket: { p: cord('#7a5836'), sp: cord('#7a5836'), fit: 0.55, open: 0.4, collar: 'flat', collarC: '#6a4a2c', hem: -0.05 },
+      pants: { p: plain('#4a4a44'), fit: 0.45 },
+      shoes: { c: '#5a3a22', t: 'shoe' },
     },
   },
   /** sixth grade, thirty years of it */
@@ -438,7 +437,7 @@ export const STAFF: Record<'lund' | 'tervo' | 'ollila' | 'uusitalo', { name: str
   },
 };
 
-/* their voices, and the looks of the grown-ups, so that any scene can use s.say('k-missy', ...) and s.actor('lund', ...) */
+/* their voices, and the looks of the grown-ups, so that any scene can use s.say('k-missy', ...) and s.actor('tervo', ...) */
 for (const [i, q] of [...FOUR, ...SIX].entries())
   if (q.look)
     VOICE[q.id] = {
@@ -447,10 +446,11 @@ for (const [i, q] of [...FOUR, ...SIX].entries())
       p: (i < FOUR.length ? 1.56 : 1.3) + (((i * 7) % 5) - 2) * 0.05,
     };
 for (const [k, q] of Object.entries(STAFF)) {
-  LOCALS[k] = q.look;
-  VOICE[k] = {
+  /* whoever writes them (src/play/folk) has the last word on how they look and sound */
+  LOCALS[k] ??= q.look;
+  VOICE[k] ??= {
     n: q.name,
-    c: ({ lund: '#e8b0a8', tervo: '#a8bcd0', ollila: '#d8b8d0', uusitalo: '#c0b490' } as any)[k],
-    p: ({ lund: 1.12, tervo: 0.7, ollila: 0.98, uusitalo: 0.6 } as any)[k],
+    c: ({ ostrander: '#c0c8a0', tervo: '#a8bcd0', ollila: '#d8b8d0', uusitalo: '#c0b490' } as any)[k],
+    p: ({ ostrander: 0.76, tervo: 0.7, ollila: 0.98, uusitalo: 0.6 } as any)[k],
   };
 }

@@ -209,7 +209,10 @@ export function museumLife(
         q.lake.turn(false);
         A.sfx('crank', { p: q.lake.at });
         await s.wait(1.1);
-        await say({ wren: ['Up you come.'], june: ['Everybody out.'], dez: ['Dry again. That took thirty-five years.'], toby: ['*Unlake*.'] });
+        await say(
+          { wren: ['Up you come.'], june: ['Everybody out.'], dez: ['Dry again. That took thirty-five years.'], toby: ['*Unlake*.'] },
+          n >> 1,
+        );
         await s.until(() => !q.lake.moving);
         return;
       }

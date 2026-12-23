@@ -114,6 +114,7 @@ export function fourth(c: Ctx) {
       }
       art.hang(b, 'abc', 0, 2.36, 0.008, 4.5, 0.27);
       art.hang(b, 'clock', 2.42, 2.66, 0.028, 0.32);
+      art.hang(b, 'saturn', 2.42, 2.34, 0.006, 0.36);
       b.push().t(2.42, 2.66, 0);
       T.hands(b, 9, 6, 0.16);
       b.pop();
@@ -121,7 +122,7 @@ export function fourth(c: Ctx) {
       T.speaker(b);
       b.pop();
     });
-    /* Miss Lund's desk: she sits on the edge of it more than behind it */
+    /* Mr. Ostrander's desk. He sits on the edge of it: his knees do not go under */
     T.at(b, 3.2, 0, 6.85, -PI / 2, () => {
       T.bigDesk(b, { col: '#b8884e', top: '#c89a5c', W: 1.3 });
       b.push().t(-0.42, 0.735, -0.05);
@@ -144,6 +145,30 @@ export function fourth(c: Ctx) {
       b.box(0.28, 0.735, -0.14, 0.2, 0.05, 0.16);
     });
     T.at(b, 3.92, 0, 6.85, -PI / 2, () => T.woodChair(b, '#9a6a3c'));
+    /* Saturn, by the class of 1982. It hangs exactly as high as his forehead */
+    b.push().t(3.15, 1.98, 5.6).rz(0.42).rx(0.12);
+    b.use(T.pnt(), '#d8a860');
+    b.sphere(0, 0, 0, 0.125, 0.125, 0.125, 14, 10);
+    b.col('#b88444');
+    b.cyl(0, -0.02, 0, 0.1262, 0.1262, 0.022, 16, { cap: false });
+    b.cyl(0, 0.045, 0, 0.1195, 0.1165, 0.016, 16, { cap: false });
+    b.col('#e8dcc0');
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.165, 0.001],
+        [0.25, 0.001],
+        [0.25, -0.001],
+        [0.165, -0.001],
+        [0.165, 0.001],
+      ],
+      26,
+    );
+    b.pop();
+    b.use(T.chr(), '#c8c4b8');
+    b.bar(3.15, 2.09, 5.6, 3.15, H, 5.6, 0.0012, 3);
     // ---- the wall to the corridor: Gordon's shelf, the jobs, a clothes line with streets on it
     T.at(b, 0.95, 0, Z0 + 0.19, 0, () => {
       b.use(T.wd(), '#c08f54');

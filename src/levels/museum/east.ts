@@ -303,6 +303,39 @@ export function east(c: Ctx) {
       return w.light(x, 2.42, z, '#ffdba6', 7.2, 6.4, { tag: 'a', pri: 1.4 });
     }),
     photo = w.light(0.34, PHOTO.y + 0.42, PHOTO.z, '#ffdca8', 1.5, 2.1, { tag: 'a', pri: 1.1 });
+  /* the pumpkin hangs from one nail: you can lift its lower edge and look behind it */
+  const PW = 0.56,
+    PH = PW / art.ratio('pumpkin'),
+    top = 1.78 + PH / 2 + 0.03,
+    pic = part(
+      w,
+      (b) => {
+        b.cast = false;
+        b.use(wd(), '#4a2c18');
+        for (const s of [1, -1]) {
+          b.box(0, -0.03 - PH / 2 + (s * (PH + 0.03)) / 2 - 0.02, 0.014, PW + 0.07, 0.04, 0.028, { r: 0.006 });
+          b.box((s * (PW + 0.03)) / 2, -0.03 - PH, 0.014, 0.04, PH, 0.028, { r: 0.006 });
+        }
+        art.hang(b, 'pumpkin', 0, -0.03 - PH / 2, 0.01, PW);
+      },
+      DESK.x - 0.1,
+      top,
+      S0,
+      PI,
+    ),
+    pumpkin = {
+      /** the middle of the photograph */
+      at: new THREE.Vector3(DESK.x - 0.1, 1.78, S0 - 0.03),
+      /** the wall behind it, where something can hang and nobody would know */
+      behind: new THREE.Vector3(DESK.x - 0.1, 1.72, S0 - 0.008),
+      /** 0 it hangs, 1 somebody holds up its lower edge */
+      lift: (k: number) => void (pic.rotation.x = -0.85 * k),
+      want: 0,
+    };
+  w.ups.push((dt) => {
+    const k = pic.rotation.x / -0.85;
+    if (Math.abs(k - pumpkin.want) > 0.001) pumpkin.lift(damp(k, pumpkin.want, 6, dt));
+  });
   const duster = part(w, X.duster, A1 - 0.012, 1.5, 2.74, -PI / 2),
     rope = bellRope(c),
     till = register(c),
@@ -334,7 +367,7 @@ export function east(c: Ctx) {
       drip.cb?.();
     }
   });
-  return { lens, strip, lamps, photo, duster, rope, till, type, drip };
+  return { lens, strip, lamps, photo, duster, rope, till, type, drip, pumpkin };
 }
 const L_ = LONG;
 /** where the opal lamps hang */
@@ -833,12 +866,6 @@ function desk(c: Ctx, b: Builder) {
     const W = 0.56,
       h = W / art.ratio('pumpkin'),
       y = 1.78;
-    b.use(wd(), '#4a2c18');
-    for (const s of [1, -1]) {
-      b.box(0, y + (s * (h + 0.03)) / 2 - 0.02, 0.014, W + 0.07, 0.04, 0.028, { r: 0.006 });
-      b.box((s * (W + 0.03)) / 2, y - h / 2, 0.014, 0.04, h, 0.028, { r: 0.006 });
-    }
-    art.hang(b, 'pumpkin', 0, y, 0.01, W);
     art.hang(b, 'w:pumpkin', 0, y - h / 2 - 0.12, 0.004, 0.32);
     /* first prize */
     b.push().t(0.34, y - 0.02, 0.03);

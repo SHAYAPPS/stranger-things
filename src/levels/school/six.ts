@@ -12,7 +12,7 @@ import { type Ctx, H, SIX_SEATS, SIXTH } from './plan';
 import type { Skin } from './shell';
 import { wallM } from './corridor';
 import * as T from './stuff';
-import { FRAMES } from './frames';
+import { FRAMES, frameTex } from './frames';
 export const SIXW: Skin = {
   c: '#e6dfc8',
   get m() {
@@ -30,7 +30,7 @@ export interface Strip {
   /** middle of the screen, and the front of the lens */
   at: THREE.Vector3;
   lens: THREE.Vector3;
-  /** 0 to 3: one of the four frames that are always there; or any canvas or texture (4:3) */
+  /** 0 to 13: a frame of the film (as in `STRIP`, src/play/mini/strip.ts); or any canvas or texture, 4:3 */
   frame(f: number | HTMLCanvasElement | THREE.Texture): void;
   /** a moth made with two hands: 'hands', then 'alone' (it stays a little longer than it should), then 'off' */
   moth: ReturnType<typeof shadowMoth>;
@@ -424,11 +424,9 @@ function projector(c: Ctx, see: (p: THREE.Vector3) => boolean): Strip {
     frame(f) {
       let t: THREE.Texture, cv: HTMLCanvasElement | undefined;
       if (typeof f === 'number') {
-        const n = ((f % FRAMES.length) + FRAMES.length) % FRAMES.length;
+        const n = ((f % FRAMES) + FRAMES) % FRAMES;
         if (!cache.has(n)) {
-          const [cc, gg] = canvas(512, 384);
-          FRAMES[n](gg, 512, 384);
-          const q = canvasTex(cc);
+          const q = frameTex(n);
           w.disposables.push(q);
           cache.set(n, q);
         }

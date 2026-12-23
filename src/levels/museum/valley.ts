@@ -8,6 +8,7 @@ import { halo } from '../../gfx/fx';
 import { mat } from '../../gfx/materials';
 import { blk, chr, cloth, pnt, wd } from '../school/stuff';
 import * as X from './things';
+import { LAMP_STEPS } from '../../play/finds/lamp';
 import { type Ctx, H, VALLEY } from './plan';
 const L = VALLEY.w / 2,
   D = VALLEY.d / 2,
@@ -42,6 +43,11 @@ const OLD: [number, number, number, number, number, number, string, string][] = 
 ];
 /** where the house of the bell ringer is not */
 export const MISSING = { x: -0.205, z: -0.1 };
+/**
+ * The lamp without moths, on the Thursday (`LAMP_STEPS[3]`, src/play/finds/lamp.ts): on the main street of the new town, seen from the hills. The model
+ * lies the other way round than the plan of the town, 278 times smaller
+ */
+export const LAMP = { x: 0.4 - (LAMP_STEPS[3].at[0] - 8) * 0.0036, z: 0.403, h: 0.0185 };
 /** walls, a roof, and lights: the windows go into a second builder, because they come on later */
 function tiny(b: Builder, q: Builder, w: number, d: number, h: number, c: string, roof: string, up = 0.6) {
   b.use(pnt(), c);
@@ -284,6 +290,17 @@ export function valley(c: Ctx) {
           b.pop();
         }
       });
+      /* one street lamp, as high as a thumbnail. He never made it any lamps */
+      put(LAMP.x, LAMP.z, 0, () => {
+        b.use(pnt(), '#3a4640');
+        b.cyl(0, 0, 0, 0.0011, 0.0007, LAMP.h, 5);
+        b.bar(0, LAMP.h, 0, 0, LAMP.h + 0.0012, -0.006, 0.0006, 4);
+        b.box(0, LAMP.h + 0.0008, -0.0072, 0.0036, 0.0012, 0.0052);
+        b.cast = false;
+        b.use(lit, '#fff0c0');
+        b.sphere(0, LAMP.h + 0.0002, -0.0072, 0.0014, 0.0009, 0.0022, 6, 4);
+        b.cast = true;
+      });
       // ---- the dam. He was proud of this
       put(0.8, river(0.8), 0, () => {
         b.use(mat('concrete', { key: 'porchfloor' }), '#c8c4b4');
@@ -416,6 +433,11 @@ export function valley(c: Ctx) {
   odd.position.set(mx, my, mz - 0.012);
   odd.visible = false;
   w.scene.add(odd);
+  /* a little light in the street round it, by day as well */
+  const lampAt = new THREE.Vector3(VALLEY.x + LAMP.x, base + hgt(LAMP.x, LAMP.z) + LAMP.h, VALLEY.z + LAMP.z - 0.007),
+    shine = halo('#ffe6a8', 0.034, 0.55);
+  shine.position.copy(lampAt);
+  w.scene.add(shine);
   const under = w.light(VALLEY.x - 0.45, base + 0.24, VALLEY.z + 0.02, '#ffc878', 0.55, 1.5, { tag: 'a', pri: 0.5 });
   under.on = false;
   // ---- the lake itself: a sheet of blue plastic, cut out with a fretsaw
@@ -512,6 +534,8 @@ export function valley(c: Ctx) {
     town: new THREE.Vector3(VALLEY.x - 0.5, base + 0.05, VALLEY.z + 0.03),
     /** the place without a house: a good place for a moth */
     missing: new THREE.Vector3(mx, my + 0.006, mz - 0.012),
+    /** the head of the street lamp that Onni never made */
+    lamp: lampAt,
     /** true: down onto the town. false: up again */
     turn(down = true) {
       want = down ? 1 : 0;

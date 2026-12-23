@@ -456,10 +456,12 @@ function trophies(c: Ctx, b: Builder) {
   b.use(T.cloth(), '#2f5648');
   b.pic((x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0);
   b.use(T.wd(), '#a06a38');
-  b.quad([x0, y0, N0], [x0, y0, z], [x0, y1, z], [x0, y1, N0]);
-  b.quad([x1, y0, z], [x1, y0, N0], [x1, y1, N0], [x1, y1, z]);
-  b.quad([x0, y0, N0], [x1, y0, N0], [x1, y0, z], [x0, y0, z]);
-  b.quad([x0, y1, z], [x1, y1, z], [x1, y1, N0], [x0, y1, N0]);
+  /* a hair inside the hole in the wall, which has sides of its own */
+  const e = 0.004;
+  b.quad([x0 + e, y0, N0], [x0 + e, y0, z], [x0 + e, y1, z], [x0 + e, y1, N0]);
+  b.quad([x1 - e, y0, z], [x1 - e, y0, N0], [x1 - e, y1, N0], [x1 - e, y1, z]);
+  b.quad([x0, y0 + e, N0], [x1, y0 + e, N0], [x1, y0 + e, z], [x0, y0 + e, z]);
+  b.quad([x0, y1 - e, z], [x1, y1 - e, z], [x1, y1 - e, N0], [x0, y1 - e, N0]);
   /* frame and sliding panes */
   b.box((x0 + x1) / 2, y1 - 0.01, N0 + 0.02, x1 - x0 + 0.2, 0.11, 0.07, { r: 0.01 });
   b.box((x0 + x1) / 2, y0 - 0.1, N0 + 0.03, x1 - x0 + 0.2, 0.11, 0.09, { r: 0.01 });
@@ -492,7 +494,7 @@ function trophies(c: Ctx, b: Builder) {
   art.hang(b, 'cup61', -5.33, 1.3, N0 - 0.1, 0.24);
   art.hang(b, 'band79', -2.98, 1.3, N0 - 0.1, 0.24);
   T.at(b, -2.98, 1.252, N0 - 0.3, 0.4, () => T.prize(b, 2, 0.9));
-  /* the empty place */
+  /* the empty place. There is a mark on it, `trophy`: a guest sometimes stands there */
   art.hang(b, 'cup87', -2.63, 1.81, N0 - 0.12, 0.2);
   const pic = (id: string, x: number, y: number, W: number, tilt = 0) => {
     const h = W / art.ratio(id);

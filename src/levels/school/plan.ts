@@ -36,7 +36,7 @@ export interface Ctx {
 /** desks of the sixth grade: x, z. Everybody looks west, at the screen. Front row first, from the window side (their left) to the door side */
 export const SIX_SEATS: [number, number][] = [];
 for (const x of [-15.3, -14.2, -13.1, -12, -10.9]) for (const z of [6.75, 5.45, 2.75, 1.45]) SIX_SEATS.push([x, z]);
-/** chairs of the fourth grade: x, z. Everybody looks east, at Miss Lund. Front row first, from the door side to the window side */
+/** chairs of the fourth grade: x, z. Everybody looks east, at Mr. Ostrander. Front row first, from the door side to the window side */
 export const FOUR_SEATS: [number, number][] = [];
 for (const x of [1.15, 0.05, -1.05, -2.15, -3.25]) for (const z of [2.15, 2.75, 5.35, 5.95]) FOUR_SEATS.push([x, z]);
 /** who sits where, by the place in the roll book (see FOUR and SIX in pupils.ts). -1: nobody */

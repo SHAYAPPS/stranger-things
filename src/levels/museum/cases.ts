@@ -194,7 +194,7 @@ export const WALL: Record<string, string[]> = {
   ],
   tap: ['Please do not tap the glass.', 'They face this way to be polite.'],
   button: ['PRESS FOR SCHOOL.'],
-  pumpkin: ['THE PUMPKIN, 1974. 200 lbs.', 'The paper says 1957.', 'The paper is wrong.'],
+  pumpkin: ['THE PUMPKIN, 1974. 200 lbs.', 'The paper says 1957.', 'The paper is wrong.', 'H. Kivela'],
   rope: ['PLEASE', 'DO NOT'],
   mayors: ['OUR MAYORS.', 'Hale, Hale, Lindgren (3 weeks), Hale.'],
   archive: ['ARCHIVE.', 'Down, and then down.', 'I do not do these stairs twice a day.'],

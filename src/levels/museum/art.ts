@@ -627,7 +627,7 @@ const sheetOf: Record<string, [number, number, number, boolean?]> = {
   class: [500, 156, 23],
   tap: [400, 80, 21],
   button: [170, 36, 16],
-  pumpkin: [330, 112, 22],
+  pumpkin: [330, 124, 22],
   rope: [150, 90, 34],
   mayors: [440, 80, 20],
   archive: [440, 112, 20],
@@ -806,8 +806,9 @@ export function art(w: World, day: Day) {
     g.fillStyle = '#4a5a3a';
     g.fillRect(0, 0, a, h * 0.4);
     g.fillStyle = '#f0dca8';
-    fit(g, 'OCTOBER', a / 2, h * 0.16, a * 0.86, 27, F.ov, 800);
-    fit(g, '1951', a / 2, h * 0.31, a * 0.6, 22, F.ov, 800);
+    fit(g, 'With thanks from Holmquist’s', a / 2, h * 0.055, a * 0.92, 11, F.cp, 700);
+    fit(g, 'OCTOBER', a / 2, h * 0.18, a * 0.86, 26, F.ov, 800);
+    fit(g, '1951', a / 2, h * 0.32, a * 0.6, 22, F.ov, 800);
     /* the first was a Monday */
     for (let d = 1; d <= 31; d++) {
       const x = a * (0.1 + ((d % 7) * 0.8) / 6),
