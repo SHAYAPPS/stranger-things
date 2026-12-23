@@ -56,7 +56,7 @@ export function museum(v = 'thu') {
           sunSize: 0.055,
         },
     fog: after ? { c: '#c4d0d4', sun: '#f4ecd8', d: 0.0035, max: 0.85 } : { c: '#d0a888', sun: '#ffcf94', d: 0.0045, max: 0.9 },
-    sun: { c: after ? '#ffeccc' : '#ffb868', i: after ? 4.4 : 5.4, dir },
+    sun: { c: after ? '#ffeccc' : '#ffcb92', i: after ? 4.4 : 5.2, dir },
     hemi: { s: '#d4c8b0', g: '#8a6c4c', i: 0.7 },
     env: 0.5,
     rim: '#3a3228',
@@ -102,7 +102,7 @@ export function museum(v = 'thu') {
   };
   // ---- floor: wide boards, and a runner from the door to the other door
   const boards = mat('plank', { rough: 0.9, key: 'museum-floor' });
-  sh.floor(B0 - 0.2, N0, A1 + 0.2, S0, boards, '#b08458', 0, false);
+  sh.floor(B0 - 0.2, N0, A1 + 0.2, S0, boards, '#c4ac90', 0, false);
   w.phys.box((B0 + A1) / 2, 0, A1 - B0 + 0.4, S0 - N0 + 0.2, -0.3, 0);
   const run = mat('carpet', { rough: 1, key: 'museum-runner' });
   b.cast = false;
@@ -124,9 +124,9 @@ export function museum(v = 'thu') {
   // ---- walls: panelling from 1964 below, sackcloth from the same week above
   const sack = mat('fabric', { rough: 1, bump: 1.4, key: 'museum-sack' }),
     panel = mat('panel', { rough: 0.75, key: 'museum-panel' }),
-    skin = (col: string): Skin => ({ c: col, m: sack, low: '#a8784c', lm: panel, lh: 1.0, cap: '#54381f', base: '#3a2416' }),
-    A = skin('#d0a04a'),
-    B = skin('#8fa896'),
+    skin = (col: string): Skin => ({ c: col, m: sack, low: '#e0b88c', lm: panel, lh: 1.0, cap: '#54381f', base: '#3a2416' }),
+    A = skin('#d6b880'),
+    B = skin('#a2b4a4'),
     hall: Skin = { c: '#d8ccb0', m: mat('plaster', { bump: 0.4, key: 'school-wall' }), low: '#6a7a5c', lh: 1.1, cap: '#4a3a28', base: '#3a2416' },
     brick: Skin = { c: '#c8a890', m: mat('brick'), base: null },
     win = (x: number, W: number): Hole => ({
@@ -229,7 +229,7 @@ export function museum(v = 'thu') {
   // ---- light you can see
   const D = new THREE.Vector3(-dir[0], -dir[1], -dir[2]).normalize(),
     V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),
-    sunC = after ? '#ffe8c4' : '#ffb060',
+    sunC = after ? '#ffe8c4' : '#ffc284',
     pane = (list: [number, number, number][]) =>
       `float s=0.,u;${list.map(([a, W, top]) => `u=(q.x-${a.toFixed(3)})/${W.toFixed(3)};if(u>0.&&u<1.)s=max(s,bar(u,2.,.016)*smoothstep(0.,.03,u)*smoothstep(1.,.97,u)*step(q.y,${top.toFixed(3)}));`).join('')}return s*bar(p.y,3.,.018);`,
     hW = WIN.y1 - WIN.y0,
@@ -371,8 +371,8 @@ export function museum(v = 'thu') {
   const AIR: Record<string, [number, string, string]> = after
       ? { a: [1.0, '#dcd8cc', '#a88860'], b: [0.92, '#d4d8d0', '#988468'], stairs: [1.0, '#d4dce0', '#9a8c74'], deep: [0.3, '#a8a08c', '#5a4a38'] }
       : {
-          a: [0.78, '#dcc8a4', '#8c6842'],
-          b: [0.66, '#ccc4b0', '#7c6448'],
+          a: [0.95, '#dcd0b8', '#94805f'],
+          b: [0.82, '#ccc8ba', '#84755e'],
           stairs: [0.92, '#c4d0d8', '#8c8070'],
           deep: [0.28, '#a8a08c', '#5a4a38'],
         },
