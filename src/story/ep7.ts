@@ -245,7 +245,7 @@ export const EP7: Episode = {
     },
     {
       id: 'under-the-blanket',
-      who: 'Ada, age 11',
+      who: 'Ada, age 12',
       name: 'Under the blanket',
       run: async (s) => {
         const w = await s.level(() => oldtown('flood'));
