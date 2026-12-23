@@ -1,12 +1,13 @@
 // The frame around every episode: the opening titles, 'next time', 'previously', and the closing card with its five bells.
+// The name of the game is the end of its theme: two bars, 'd5:2 b4 | c5:2 c5'. Good- (two beats) night (one), Mar- (two) row. Nobody sings it.
 import type { Inst } from './bank';
 import type { Bar, Cue } from './cue';
-import { danger, hold, root, sing } from './cues';
+import { chordAt, danger, hold, pluck, root, sing } from './cues';
 import { low, voice } from './theory';
 export interface TitleHit {
   /** seconds from the first bell */
   t: number;
-  what: 'bell' | 'pedal' | 'lamp' | 'theme' | 'second' | 'roll' | 'all' | 'answer' | 'black' | 'fourth' | 'name' | 'end';
+  what: 'bell' | 'pedal' | 'lamp' | 'theme' | 'second' | 'roll' | 'all' | 'answer' | 'black' | 'fourth' | 'name' | 'row' | 'end';
   /** for 'lamp': which of the five; for 'answer': which church bell */
   n?: number;
 }
@@ -27,6 +28,7 @@ export const OPENING: TitleHit[] = [
   { t: at(19), what: 'black' },
   { t: at(19, 2), what: 'fourth' },
   { t: at(20), what: 'name' },
+  { t: at(20, 2), what: 'row' },
   { t: at(22), what: 'end' },
 ];
 /** the version of twelve seconds, for every episode after the first */
@@ -39,6 +41,7 @@ export const OPENING_SHORT: TitleHit[] = [
   { t: at(6), what: 'black' },
   { t: at(6, 2), what: 'fourth' },
   { t: at(7), what: 'name' },
+  { t: at(7, 2), what: 'row' },
   { t: at(8.5), what: 'end' },
 ];
 /** bars 15 to 18 of the opening: everybody */
@@ -52,8 +55,8 @@ const everybody = (b: Bar) => {
   b.hit('low', 0, 1);
   if (!stop) for (const q of [1, 2]) b.hit('tom', q, 0.4, 1.3);
   else for (let q = 0; q < 6; q++) b.hit('snare', q / 2, 0.1 + q * 0.05, 0.8);
-  sing(b, 'strings', 0, 1.5, 1.05);
-  sing(b, 'strings', 12, 0.9, 1.05);
+  sing(b, 'strings', 0, 1.4, 1.05);
+  sing(b, 'strings', 12, 0.65, 1.05);
   sing(b, 'horn', -12, 0.9);
   if (!n) b.hit('crash', 0, 0.6);
 };
@@ -61,17 +64,35 @@ const everybody = (b: Bar) => {
 const church = (b: Bar, first: number) => {
   for (const [i, q] of FIVE.entries()) {
     const x = (b.all - first) * 3;
-    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, 5, 0.55);
+    /* the fourth is damped when the fifth comes: they are neighbors. And the fifth when everything stops */
+    if (q < x || q >= x + 3 || first + Math.floor(q / 3) !== b.all) continue;
+    const m = [69, 76, 74, 71, 72][i];
+    b.play('bell', q - x, m + 12, [5, 4, 5, 1, 3][i], 0.95);
+    /* what cuts through a whole orchestra is the clapper, two octaves up */
+    b.play('celesta', q - x, m + 24, 2, 1.5);
   }
 };
-/** the last two of the five, in the dark. The second one is the porch light, and the name */
-const lastTwo = (b: Bar) => {
-  if (!b.n) b.play('celesta', 2, 83, 5, 1.4);
-  if (b.n === 1) {
-    b.play('celesta', 0, 84, 8, 1.6);
-    b.play('felt', 0, 72, 8, 1);
-    b.play('bell', 0, 45, 9, 0.8);
-  }
+/** 'Good- night, Mar- row': the last two bars of the theme, bells in the dark. The third one is the porch light, and the name. `from`: how much of it has been said already */
+const goodnight = (b: Bar, from = 0) => {
+  const say = (beat: number, f: (t: number) => void) => {
+    const t = beat - from - b.n * 3;
+    if (beat >= from && t >= 0 && t < 3) f(t);
+  };
+  /* the orchestra is still in the walls */
+  say(0, (t) => {
+    b.play('kantele', t, 86, 2, 2);
+    b.play('felt', t, 74, 2, 1.2);
+  });
+  say(2, (t) => b.play('kantele', t, 83, 1, 1.4));
+  say(3, (t) => {
+    b.play('kantele', t, 84, 8, 1.6);
+    b.play('felt', t, 72, 8, 1);
+    b.play('bell', t, 45, 9, 0.8);
+  });
+  say(5, (t) => {
+    b.play('kantele', t, 84, 6, 0.9);
+    b.play('felt', t, 60, 6, 0.8);
+  });
 };
 const SEATS: Cue['seats'] = {
   pad: [0.8],
@@ -80,12 +101,13 @@ const SEATS: Cue['seats'] = {
   bell: [1.5],
   horn: [1.05],
   felt: [1],
+  kantele: [1.35],
   celesta: [1.35],
   bass: [0.66],
   oo: [0.6],
   hits: [0.9, 0],
 };
-const C4 = { ch: 'Am | F | C/G | E', tune: 'a4:2 e5 | d5:2 b4 | c5:3 | a5 e6 d6' };
+const C4 = { ch: 'Am | G/B | C | Am/E', tune: 'a4:2 e5 | d5:2 b4 | c5:2 g5 | a5 e6 d6' };
 export const TITLES: Record<string, Cue> = {
   opening: {
     bpm: 100,
@@ -94,7 +116,7 @@ export const TITLES: Record<string, Cue> = {
     form: 'I Q A B C X',
     once: true,
     v: 1.35,
-    ch: { I: 'Am | Am', Q: 'Am | Am | Am | Am', A: 'Am | G | C | E', B: 'F | C/E | Dm | E7', C: C4.ch, X: 'Am | Am | Am' },
+    ch: { I: 'Am | Am', Q: 'Am | Am | Am | Am', A: 'Am | G | C | E', B: 'F | G7/F | C/E | E7', C: C4.ch, X: 'Am | Am | Am' },
     tune: { Q: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', A: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', B: 'c5:2 g5 | f5:2 d5 | e5:3 | -:3', C: C4.tune },
     seats: SEATS,
     bar: (b) => {
@@ -104,15 +126,15 @@ export const TITLES: Record<string, Cue> = {
           for (const m of [33, 45, 52]) b.play('pad', 1, m, 15, 0.7);
         }
       } else if (b.sec === 'Q') {
-        sing(b, 'celesta', 12, 1.1, 2);
-        sing(b, 'felt', 0, 0.5, 2);
+        pluck(b, 1.1, 1.3);
+        sing(b, 'felt', 0, 0.45, 1.3);
         if (b.n === 2) for (const m of [45, 57]) b.play('pad', 1, m, 5, 0.6);
       } else if (b.sec === 'A' || b.sec === 'B') {
         const B = b.sec === 'B';
         root(b, 'bass', 33, B ? 1 : 0.8);
         voice(b.c, 69, 3).forEach((m, i) => i && b.play('felt', i, m, 1.6, B ? 0.5 : 0.42));
         sing(b, 'strings', 0, B ? 1.15 : 0.95, 1.05);
-        sing(b, 'celesta', 12, 0.7);
+        sing(b, 'kantele', 12, 0.7, 1.2);
         hold(b, 'pad', 55, 3, B ? 0.8 : 0.55);
         b.hit('low', 0, B ? 0.36 : 0.24);
         if (B) {
@@ -121,7 +143,7 @@ export const TITLES: Record<string, Cue> = {
           if (b.n === 3) for (let k = 0; k < 6; k++) b.hit('tom', 1.5 + k / 4, 0.2 + k * 0.09, 1 + k * 0.06);
         }
       } else if (b.sec === 'C') everybody(b);
-      else lastTwo(b);
+      else goodnight(b);
       church(b, 15);
     },
   },
@@ -141,28 +163,12 @@ export const TITLES: Record<string, Cue> = {
         for (const m of [33, 45, 52]) b.play('pad', 1, m, 2.2, 0.8);
         for (let k = 0; k < 6; k++) b.hit('tom', 1.5 + k / 4, 0.2 + k * 0.09, 1 + k * 0.06);
       } else if (b.sec === 'C') everybody(b);
-      else lastTwo(b);
+      else goodnight(b);
       church(b, 2);
     },
   },
-  /** what is left when somebody presses a key during the opening: the last two, at once */
-  skip: {
-    bpm: 100,
-    beats: 3,
-    key: 'Am',
-    form: 'X',
-    once: true,
-    v: 1.35,
-    ch: { X: 'Am | Am | Am' },
-    seats: SEATS,
-    bar: (b) => {
-      if (b.n) return;
-      b.play('celesta', 0, 83, 5, 1.4);
-      b.play('celesta', 1, 84, 8, 1.6);
-      b.play('felt', 1, 72, 8, 1);
-      b.play('bell', 1, 45, 9, 0.8);
-    },
-  },
+  /** what is left when somebody presses a key during the opening: '-night, Marrow', at once */
+  skip: { bpm: 100, beats: 3, key: 'Am', form: 'X', once: true, v: 1.35, ch: { X: 'Am | Am | Am' }, seats: SEATS, bar: (b) => goodnight(b, 2) },
   // ---- 'next time': ten seconds, and the light in it is wrong
   next: {
     bpm: 120,
@@ -172,7 +178,7 @@ export const TITLES: Record<string, Cue> = {
     once: true,
     ch: { A: 'Am | Am | Am | Am | Am' },
     v: 1.3,
-    seats: { pedal: [0.4], bell: [1.8], horn: [1.6, 0], celesta: [1.4], hits: [0.7, 0], strings: [1.4] },
+    seats: { pedal: [0.4], bell: [1.8], horn: [1.6, 0], glass: [1.4], hits: [0.7, 0], strings: [1.4] },
     tremble: { strings: [11, 0.9] },
     bar: (b) => {
       const W = [57, 64, 62, 59, 58],
@@ -184,7 +190,7 @@ export const TITLES: Record<string, Cue> = {
       for (const [i, x] of X.entries())
         if (Math.floor(x / 4) === b.n) {
           b.play('bell', x % 4, W[i] + 12, 8, 1);
-          b.play('celesta', x % 4, W[i] + 24, 6, 0.8);
+          b.play('glass', x % 4, W[i] + 24, 6, 0.8);
           b.play('horn', x % 4, W[i], 3, 0.6);
         }
       if (b.n === 4) b.hit('swell', 0, 0.7, 0.9);
@@ -215,34 +221,48 @@ export const TITLES: Record<string, Cue> = {
   },
 };
 /** a cue remembered: its tune and its chords on the felt piano alone, slower, on an old tape */
-export const remembered = (q: Cue): Cue => ({
-  bpm: q.bpm > 160 ? q.bpm / 2 : Math.min(96, q.bpm * 0.92),
-  beats: q.beats > 4 && q.bpm > 160 ? q.beats / 2 : q.beats,
-  key: q.key,
-  form: q.form.split(' ').find((x) => x[0] !== 'Q' && x[0] !== 'W' && q.tune?.[x[0]]) ?? q.form.split(' ')[0],
-  once: true,
-  ch: q.ch,
-  tune: q.beats > 4 && q.bpm > 160 ? half(q.tune) : q.tune,
-  seats: { felt: [1.1, -0.1, 0.5] as [number, number, number] },
-  wobble: 3,
-  bar: (b) => {
-    const V = voice(b.c, 55, 3);
-    b.play('felt', 0, low(b.c.b, 36), b.beats * 0.95, 0.6);
-    for (let i = 1; i < b.beats; i++) b.play('felt', i, V[i % V.length], 0.95, 0.34);
-    for (const n of b.tune) {
-      let m = n.m;
-      while (m > 81) m -= 12;
-      b.play('felt', n.t, m, n.d * 1.3, 1);
-    }
-  },
-});
+export const remembered = (q: Cue): Cue => {
+  const fast = q.beats > 4 && q.bpm > 160,
+    bpm = q.bpm > 160 ? q.bpm / 2 : Math.min(96, q.bpm * 0.92),
+    beats = fast ? q.beats / 2 : q.beats,
+    tune = fast ? half(q.tune) : q.tune,
+    form = q.form.split(' ').find((x) => x[0] !== 'Q' && x[0] !== 'W' && q.tune?.[x[0]]) ?? q.form.split(' ')[0],
+    T = tune?.[form[0]] ?? '',
+    notes = T.split(/\s+/).filter((x) => x && !'|-'.includes(x[0])).length,
+    bars = T.split('|').length;
+  return {
+    bpm,
+    beats,
+    key: q.key,
+    form,
+    once: true,
+    ch: q.ch,
+    tune,
+    seats: { felt: [0.78, -0.1, 0.5] },
+    /* many notes are louder than few. Somebody reads while this plays: all of them end up at -26 LUFS, half a decibel more or less */
+    v: 1 / Math.sqrt((bpm / 60 / beats) * (notes / bars + (beats - 1) * 0.34 ** 2 + 0.6 ** 2)),
+    wobble: 3,
+    bar: (b) => {
+      b.play('felt', 0, low(b.c.b, 36), b.beats * 0.95, 0.6);
+      for (let i = 1; i < b.beats; i++) {
+        const V = voice(chordAt(b, i), 55, 3);
+        b.play('felt', i, V[i % V.length], 0.95, 0.34);
+      }
+      for (const n of b.tune) {
+        let m = n.m;
+        while (m > 81) m -= 12;
+        b.play('felt', n.t, m, n.d * 1.3, 1);
+      }
+    },
+  };
+};
 const half = (t?: Record<string, string>) =>
   t &&
   Object.fromEntries(
     Object.entries(t).map(([k, s]) => [k, s.replace(/([a-g][#b]?\d|-)(?::([\d.]+))?/g, (_, n: string, d?: string) => `${n}:${(d ? +d : 1) / 2}`)]),
   );
 /** hits: what the score says when something happens. Written for the key of A, moved to the key of the cue that is running */
-export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'home' | 'ask' | 'answer' | 'wrong';
+export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'goodnight' | 'home' | 'ask' | 'answer' | 'wrong';
 type Stroke = [who: Inst, t: number, m: number, d: number, v: number];
 export const HITS: Record<
   HitName,
@@ -287,7 +307,7 @@ export const HITS: Record<
     when: 'beat',
     len: 1.6,
     notes: [
-      ...[69, 76, 81, 88].map((m, i): Stroke => ['celesta', i * 0.11, m, 2.4, 1 + i * 0.12]),
+      ...[69, 76, 81, 88].map((m, i): Stroke => ['kantele', i * 0.11, m, 2.4, 1 + i * 0.12]),
       ...[57, 64, 69].map((m, i): Stroke => ['felt', i * 0.11, m, 2.2, 0.8]),
       ['glock', 0.33, 88, 1.5, 0.7],
     ],
@@ -304,20 +324,37 @@ export const HITS: Record<
       ['celesta', 0.5, 84, 3, 0.8],
     ],
   },
-  /* only in the last episode: the phrase comes home */
+  /* 'Good- night, Mar- row': the end of the theme, as far as it gets before the last episode. For whoever has just said it, or is about to */
+  goodnight: {
+    when: 'beat',
+    len: 5,
+    notes: [74, 71, 72, 72].flatMap((m, i): Stroke[] => {
+      const t = [0, 0.9, 1.35, 2.25][i],
+        d = [1.2, 0.45, 5, 4][i];
+      return [
+        ['kantele', t, m + 12, d, [0.8, 0.9, 1.1, 0.6][i]],
+        ['felt', t, i === 3 ? 60 : m, d, 0.6],
+        ...(i === 2 ? [57, 64].map((q): Stroke => ['felt', t, q, 4, 0.4]) : []),
+      ];
+    }),
+  },
+  /* only in the last episode: the phrase comes home, and so does the name. Its words fall on 1.35, 2.25, 2.7 and 3.6 */
   home: {
     when: 'beat',
     len: 6,
     notes: [
       ...[69, 76, 74, 71, 69].flatMap((m, i): Stroke[] => {
+        /* four bells that stop for the fifth, and the fifth rings as long as it likes */
         const t = [0, 0.9, 1.35, 2.25, 2.7][i],
-          d = i === 4 ? 4 : 1;
+          ring = (d: number) => (i === 4 ? d : Math.min(d, 2.75 - t));
         return [
-          ['bell', t, m, d + 2, 1.1],
-          ['strings', t, m, d, 1.1],
-          ['celesta', t, m + 12, d + 1, 0.8],
+          ['bell', t, m, ring(6), 1.1],
+          ['strings', t, m, i === 4 ? 4 : 1, 1.1],
+          ['kantele', t, m + 12, ring(5), 0.8],
         ];
       }),
+      ['bell', 3.6, 57, 5, 0.6],
+      ['kantele', 3.6, 81, 4, 0.5],
       ...[57, 61, 64, 69].map((m): Stroke => ['pad', 2.7, m, 3.6, 1]),
       ...[45, 57, 61, 64].map((m): Stroke => ['felt', 2.7, m, 4, 0.7]),
       ['bass', 2.7, 45, 3, 1.1],
@@ -334,7 +371,7 @@ export const HITS: Record<
           d = [1.2, 0.6, 1.2, 8][i];
         return [
           ['felt', t, m, d + 1, 1.1],
-          ['celesta', t, m + 12, d + 1, 0.7],
+          ['kantele', t, m + 12, d + 1, 0.7],
           ['strings', t, m, d, i === 3 ? 0.75 : 0.6],
         ];
       }),
@@ -342,14 +379,16 @@ export const HITS: Record<
       ['bass', 3.1, 40, 4, 0.8],
     ],
   },
-  /* and the note that has been missing all season, with everybody under it */
+  /* and the note that has been missing all season, with everybody under it. 'Good- night' was the question, 'Mar- row' is this: the second half of the word is small, and it is dark already */
   answer: {
     when: 'now',
     len: 7,
     notes: [
       ['bell', 0, 69, 6, 1.2],
       ['bell', 0, 57, 7, 0.8],
-      ['celesta', 0, 81, 4, 1.2],
+      ['kantele', 0, 81, 4, 1.2],
+      ['kantele', 1.25, 69, 5, 0.8],
+      ['felt', 1.25, 57, 5, 0.6],
       ...[45, 57, 61, 64, 69].map((m, i): Stroke => ['felt', 0.03 * i, m, 6, 1]),
       ...[57, 64, 69, 73].map((m): Stroke => ['strings', 0, m, 4.5, 0.85]),
       ...[61, 64, 69].map((m): Stroke => ['oo', 0, m, 4.5, 0.9]),
@@ -362,7 +401,7 @@ export const HITS: Record<
     when: 'beat',
     len: 5,
     notes: [69, 76, 74, 71, 70].flatMap((m, i): Stroke[] => [
-      ['celesta', [0, 0.9, 1.35, 2.25, 2.7][i], m + 12, i === 4 ? 4 : 2, i === 4 ? 1.1 : 0.9],
+      ['glass', [0, 0.9, 1.35, 2.25, 2.7][i], m + 12, i === 4 ? 4 : 2, i === 4 ? 1.1 : 0.9],
       ['felt', [0, 0.9, 1.35, 2.25, 2.7][i], m, i === 4 ? 4 : 2, 0.5],
     ]),
   },

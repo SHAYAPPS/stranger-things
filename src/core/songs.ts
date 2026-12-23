@@ -21,7 +21,7 @@ export interface Part {
   /** strings, claps, small bells: whatever this band saves for the good part */
   str?: boolean;
   toms?: boolean;
-  /** guitar picked in sixteenths */
+  /** the guitar has the tune: picked in sixteenths on the beach, trembling in the waltz */
   pick?: boolean;
   /** the band stops for so many bars */
   stop?: number;

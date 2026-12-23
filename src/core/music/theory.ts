@@ -1,6 +1,6 @@
 // How music is written down. Everything here turns strings into numbers; nothing makes a sound.
 //   tune    'a4:2 e5 | d5:2 b4 | c5:3'   note, ':' and its length in beats (1 if left out), '-' is a rest, '|' the bar line
-//   chords  'Am | G | C E7 | F/C'        one or more to a bar, sharing it equally
+//   chords  'Am | G | C E7 | F/C | -'    one or more to a bar, sharing it equally; '-': nobody plays
 export interface Note {
   /** beats from the start of the line, and how many beats long */
   t: number;
@@ -58,12 +58,14 @@ export const chord = (s: string): Chord => {
   memo.set(s, c);
   return c;
 };
+/** nobody plays */
+const NONE: Chord = { r: 0, b: 0, q: [], min: false };
 export const bars = (s: string) =>
   s.split('|').map((b) =>
     b
       .trim()
       .split(/\s+/)
-      .map((x) => chord(x)),
+      .map((x) => (x === '-' ? NONE : chord(x))),
   );
 /** a tune as a list of notes; the length of the line in beats is in `.len` */
 export const line = (s: string): Note[] & { len: number } => {
@@ -81,19 +83,29 @@ export const line = (s: string): Note[] & { len: number } => {
   return o;
 };
 /** the notes of a chord gathered around a middle, so that the parts move as little as they can */
-export const voice = (c: Chord, at: number, n = 4) =>
-  [
-    ...new Set(
-      c.q.map((q) => {
-        let m = c.r + (q % 12);
-        while (m < at - 6) m += 12;
-        while (m > at + 6) m -= 12;
-        return m;
-      }),
-    ),
-  ]
-    .sort((a, b) => a - b)
-    .slice(0, n);
+export const voice = (c: Chord, at: number, n = 4) => {
+  const l = [
+      ...new Set(
+        c.q.map((q) => {
+          let m = c.r + (q % 12);
+          while (m < at - 6) m += 12;
+          while (m > at + 6) m -= 12;
+          return m;
+        }),
+      ),
+    ].sort((a, b) => a - b),
+    i = l.findIndex((m, k) => l[k + 1] - m === 1);
+  if (i >= 0) {
+    /* two neighbors rub (the E and the F of Fmaj7): the lower one goes up an octave. If that is a note too many, the bass has the root anyway */
+    l.push(l.splice(i, 1)[0] + 12);
+    if (l.length > n)
+      l.splice(
+        l.findIndex((m) => (m - c.r) % 12 === 0),
+        1,
+      );
+  }
+  return l.slice(0, n);
+};
 /** the lowest note of this pitch class at or above `from` */
 export const low = (pc: number, from: number) => {
   let m = pc;

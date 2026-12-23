@@ -29,7 +29,7 @@ song('linnea', {
   medium: 'am',
   form: 'I V C V2 C T',
   parts: {
-    I: { ch: 'Am | G | C | E7', lead: 'a5:2 e6 | d6:2 b5 | c6:3 | -:3' },
+    I: { ch: 'Am | G | C | E7', lead: 'a5:2 e6 | d6:2 b5 | c6:3 | -:3', pick: true },
     V: {
       ...V,
       ph: 'Derz @ plEt In Di V v@n D@ dOgz at D@ dOr / and D@ mVd Dat yu left Iz stIl Der On D@ flOr / nW D@ strits gOn tu slip wID Its Suz bY D@ bed / bVt Y nev @r dId lIs @n tu wVt D@ strit sed',

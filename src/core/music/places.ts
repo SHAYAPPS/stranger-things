@@ -39,7 +39,7 @@ export const PLACES: Record<string, Cue> = {
       }
       b.play('pizz', 0, R, 2, 1);
       b.play('pizz', 3, low((b.c.r + 7) % 12, 38), 2, 0.7);
-      [0, 2, 1, 3, 2, 1].forEach((k, i) => b.play('guitar', i, V[k % V.length], 5, i % 3 ? 0.55 : 0.85));
+      [0, 2, 1, 3, 2, 1].forEach((k, i) => b.play('guitar', i, V[k % V.length], Math.min(5, 6.5 - i), i % 3 ? 0.55 : 0.85));
       if (b.sec === 'A' && b.turn === 2) sing(b, 'glock', 12, 1);
       if (b.sec === 'A' && b.turn === 2) sing(b, 'recorder', 0, 0.9, 0.9);
       else sing(b, 'whistle', 12, 1);
@@ -61,7 +61,7 @@ export const PLACES: Record<string, Cue> = {
     ch: { A: 'F | Dm | Bb | C | F | Am | Bb | C', B: 'Dm | Am | Bb | F | Gm | Dm | G7 | C', C: 'F | F | Bb | C', Z: 'Bb C | F | F' },
     tune: {
       A: 'a4:1.5 c5:.5 f5:2 | e5:1.5 d5:.5 a4:2 | bb4:1.5 d5:.5 f5 d5 | c5:3 - | a4:1.5 c5:.5 f5:2 | g5:1.5 e5:.5 c5:2 | d5 c5 bb4 g4 | c5:3 -',
-      B: 'f5:2 e5 d5 | c5:3 - | d5:2 c5 bb4 | a4:3 - | bb4 d5 g5 f5 | a5:2 f5 d5 | b4:1.5 d5:.5 g5:2 | e5:3 -',
+      B: 'd5:.5 f5:.5 a5 - f5 | e5:3 - | d5:.5 f5:.5 bb5 - f5 | c5:3 - | bb4 d5 g5 f5 | a5:2 f5 d5 | b4:1.5 d5:.5 g5:2 | e5:3 -',
       Z: 'd5 c5 bb4 e5 | f5:4 | -:4',
     },
     seats: { tines: [1], bass: [0.42], hits: [0.7, 0.3, 0.2], glock: [1.3], pad: [0.5] },
@@ -151,7 +151,7 @@ export const PLACES: Record<string, Cue> = {
       Z: 'a4 g4 f4 a4 | g4:4 | -:4',
     },
     seats: { guitar: [1.2, -0.25, 0.6], pad: [0.53], bass: [0.41], hits: [1.1, 0.4, 0.3], whistle: [1.05, 0.5, 0.9] },
-    v: 0.7,
+    v: 0.77,
     arc: { A: 0.85, B: 1, A2: 1, C: 1.12, Z: 0.85 },
     tremble: { guitar: [4.6, 0.62] },
     bar: (b) => {
@@ -373,7 +373,7 @@ export const PLACES: Record<string, Cue> = {
     ch: { A: 'Em | C | Am | Em', B: 'G | D | C | B7', Z: 'C | Em | Em' },
     tune: { A: 'e4:3 b4:2 | a4:3 g4:2 | e4:2 a4 g4:2 | f#4:5', B: 'b4:3 d5:2 | a4:3 f#4:2 | g4:2 e4 c4:2 | d#4:5', Z: 'g4:3 a4:2 | b4:5 | -:5' },
     seats: { strings: [0.67, 0], hits: [0.8, 0.4, 0.6], bass: [0.4], horn: [0.85], pedal: [0.3], oo: [0.5] },
-    v: 0.66,
+    v: 0.78,
     arc: { A: 0.9, A2: 1, B: 1.08, Z: 0.85 },
     bar: (b) => {
       if (b.sec !== 'Z' || !b.n) {

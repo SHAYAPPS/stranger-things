@@ -3,6 +3,7 @@
 import type { Part, Song } from '../songs';
 import { Desk } from './desk';
 import { sing, type Sung, type Voice } from './singer';
+import { FINE, LEVEL, NEIGHBORS } from './neighbors';
 import { STYLES } from './styles';
 import { bars, beside, dice, line, type Chord, type Note } from './theory';
 /** seconds of air after the last bar, so that the reverb of one part can die away under the next */
@@ -64,7 +65,7 @@ export class Band extends Desk {
   /** every chord of the part: chord, beat it starts on, its beats, bar number, which one in the bar */
   *each(): Generator<[Chord, number, number, number, number]> {
     for (const [i, cs] of this.bars.entries())
-      for (const [j, ch] of cs.entries()) yield [ch, i * this.beats + (j * this.beats) / cs.length, this.beats / cs.length, i, j];
+      for (const [j, ch] of cs.entries()) if (ch.q.length) yield [ch, i * this.beats + (j * this.beats) / cs.length, this.beats / cs.length, i, j];
   }
   at(beat: number) {
     beat = Math.max(0, beat);
@@ -101,10 +102,13 @@ export class Band extends Desk {
 const pause = () => new Promise((r) => setTimeout(r, 10));
 /** where rendering a recording stands: tests print it */
 export const work = { parts: 0, build: 0, slice: 0, render: 0, audio: 0, log: [] as number[] };
-let rate = 22050;
+/** Hz. A record needs this much; what a neighbor plays on the other side of the street needs less (FINE in neighbors.ts) */
+const RATE = 22050,
+  STREET = 16000;
 /** play one part of a song into a recording. The notes are written a few bars at a time, so that no frame of the game waits for them */
 export interface Pressing {
-  b: AudioBuffer;
+  /** missing if it could not be played: then it is as long as it should be, and silent */
+  b?: AudioBuffer;
   /** seconds of upbeat before bar one, and from bar one to the end of the last bar */
   head: number;
   len: number;
@@ -116,12 +120,13 @@ export async function press(S: Song, name: string, by?: string, solo?: string): 
     len = (n * S.beats * 60) / S.bpm,
     head = ((P.up ?? 0) * 60) / S.bpm,
     make = (sr: number) => new OfflineAudioContext(1, Math.ceil((head + len + TAIL) * sr), sr);
+  const who = by && !STYLES[by] ? (console.warn(`[music] nobody plays "${by}"`), S.style) : (by ?? S.style);
   let c: OfflineAudioContext;
   try {
-    c = make(rate);
+    c = make(who in NEIGHBORS ? (FINE[who] ?? STREET) : RATE);
   } catch {
     /* an old browser that wants full quality only */
-    c = make((rate = 44100));
+    c = make(44100);
   }
   let t = performance.now();
   const tick = () => {
@@ -136,12 +141,11 @@ export async function press(S: Song, name: string, by?: string, solo?: string): 
     await pause();
     t = performance.now();
   };
-  const style = STYLES[by ?? S.style];
-  if (!style) throw new Error(`nobody plays "${by ?? S.style}"`);
   await rest(0.5);
   const B = new Band(c, S, P, name.charCodeAt(0) + n, solo);
+  if (by) B.out.gain.value *= LEVEL[who] ?? 1;
   await rest(0.5);
-  for (const _ of style(B)) await rest(2.5);
+  for (const _ of STYLES[who](B)) await rest(2.5);
   tick();
   t = performance.now();
   const b = await c.startRendering();

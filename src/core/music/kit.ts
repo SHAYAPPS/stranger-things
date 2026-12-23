@@ -88,4 +88,45 @@ export class Kit {
     this.s.set(id, (s = { d, f: this.sr / (L - 0.5) }));
     return s;
   }
+  /** a steel string of a kantele, plucked with the flesh of the finger. It is tied with a knot, so it swings in two ways that do not quite agree: that is the slow beating.
+   * One recording serves three semitones. `keep`: somebody will play it again */
+  steel(m: number, keep = true): { d: Wave; f: number } {
+    const k = Math.round(m / 3) * 3,
+      id = 'steel' + k,
+      have = this.s.get(id);
+    if (have) return have;
+    const f = hz(k),
+      T = 1.5 - Math.min(1, Math.max(0, (k - 36) / 60)),
+      d = new Float32Array(Math.round(this.sr * (0.7 + 2.5 * T))),
+      n = d.length;
+    for (let q = 1; q <= 12; q++) {
+      const p = f * q * (1 + 6e-5 * q * q);
+      if (p > Math.min(9500, this.sr * 0.45)) break;
+      /* a third of the way along; and what the box likes to hear */
+      const box = (h: number, w: number) => 1 / (1 + (w * Math.log2(p / h)) ** 2),
+        v = (Math.abs(Math.sin(Math.PI * q * 0.29)) / q ** 1.3) * (q === 2 ? 1.5 : 1) * (1 + 0.6 * box(310, 2.2) + 0.33 * box(1250, 1.6));
+      for (const [cents, w, e] of [
+        [-1.4, 0.6, 1],
+        [1.4, 0.4, 1.5],
+      ]) {
+        const a = (2 * Math.PI * p * 2 ** (cents / 1200)) / this.sr,
+          g = Math.exp(-(1 + 0.4 * (q - 1)) / (this.sr * T * e)),
+          c = Math.cos(a) * g,
+          z = Math.sin(a) * g;
+        for (let i = 0, x = 0, y = v * w; i < n; i++) {
+          d[i] += x;
+          const X = x * c + y * z;
+          y = y * c - x * z;
+          x = X;
+        }
+      }
+    }
+    let pk = 0;
+    for (const x of d) pk = Math.max(pk, Math.abs(x));
+    const end = Math.round(this.sr * 0.3);
+    for (let i = 0; i < n; i++) d[i] *= (0.8 / (pk || 1)) * Math.min(1, (n - i) / end);
+    const s = { d, f };
+    if (keep) this.s.set(id, s);
+    return s;
+  }
 }

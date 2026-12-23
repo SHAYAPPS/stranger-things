@@ -66,6 +66,8 @@ export interface Cue {
 /** where everybody sits when a cue does not say otherwise */
 const CHAIR: Record<Inst | 'hits', [number, number, number]> = {
   felt: [1, -0.22, 0.24],
+  kantele: [0.62, 0.3, 0.4],
+  glass: [0.6, 0.36, 0.6],
   celesta: [0.62, 0.34, 0.5],
   bell: [0.6, -0.05, 0.7],
   reed: [0.5, -0.4, 0.3],
@@ -96,6 +98,8 @@ interface Ev {
   d: number;
   v: number;
   l: number;
+  /** a hand on the string: seconds until it is quiet, if not the usual ones */
+  rel?: number;
 }
 interface Step {
   sec: string;
@@ -268,8 +272,8 @@ export class Stage {
   }
   // ---- writing
   /** put a note on the clock directly: seconds, not beats */
-  note(who: Inst, t: number, m: number, d: number, v = 1, l = 0) {
-    this.q.push({ t, who, m, d, v, l });
+  note(who: Inst, t: number, m: number, d: number, v = 1, l = 0, rel?: number) {
+    this.q.push({ t, who, m, d, v, l, rel });
   }
   strike(hit: Hit, t: number, v = 1, rate = 1, l = 0) {
     this.q.push({ t, hit, m: rate, d: 9, v, l });
@@ -316,6 +320,7 @@ export class Stage {
     spb *= q.slow?.(b) ?? 1;
     b.spb = spb;
     q.bar(b);
+    if (this.state === 'end' && this.i === this.plan.length - 1) this.chord = t0;
     this.lines.push([t0, spb]);
     if (this.lines.length > 12) this.lines.shift();
     this.at += q.beats * spb;
@@ -344,19 +349,20 @@ export class Stage {
     return z;
   }
   private ending = false;
+  /** the clock time of the last chord, once it has been written */
+  private chord = 0;
   /** play the ending from the next bar line and be gone. Seconds until its last chord is struck */
   finish(now: number) {
-    if (this.state === 'over') return 0;
-    if (this.state === 'rest') {
-      this.state = 'over';
-      return 0;
-    }
+    if (this.state === 'rest') this.state = 'over';
+    if (this.state === 'over') return Math.max(0, this.chord - now);
     this.ending = true;
-    if (this.state === 'end') return Math.max(0, this.at - now);
-    const t = this.line(now);
-    this.cut(t);
-    this.at = t;
-    return this.close() ? t - now + (this.plan.length - 1) * this.cue.beats * (60 / this.cue.bpm) : 0;
+    if (this.state === 'play') {
+      const t = this.line(now);
+      this.cut(t);
+      this.at = t;
+      if (!this.close()) return 0;
+    }
+    return Math.max(0, this.at - now) + (this.plan.length - 1 - this.i) * this.cue.beats * (60 / this.cue.bpm);
   }
   /** the next bar line, or the next beat, at least a twentieth of a second from now */
   line(now: number, what: 'bar' | 'beat' = 'bar', least = 0.05) {
@@ -447,7 +453,8 @@ export class Stage {
       g = c.createGain(),
       t = Math.max(e.t, now + 0.002),
       rate = e.hit ? e.m : 2 ** ((e.m - k.m) / 12),
-      v = e.v * k.k;
+      v = e.v * k.k,
+      rel = e.rel ?? k.rel;
     s.buffer = k.b;
     s.playbackRate.value = rate;
     s.connect(g);
@@ -466,13 +473,13 @@ export class Stage {
       s.loop = true;
       [s.loopStart, s.loopEnd] = k.loop;
       s.start(t, k.t);
-      g.gain.setTargetAtTime(0, t + Math.max(a, e.d), k.rel);
-      s.stop(t + e.d + k.rel * 7);
+      g.gain.setTargetAtTime(0, t + Math.max(a, e.d), rel);
+      s.stop(t + e.d + rel * 7);
     } else {
       s.start(t, k.t, k.len);
       if (e.d < k.len / rate) {
-        g.gain.setTargetAtTime(0, t + Math.max(a, e.d), k.rel);
-        s.stop(t + e.d + k.rel * 7);
+        g.gain.setTargetAtTime(0, t + Math.max(a, e.d), rel);
+        s.stop(t + e.d + rel * 7);
       }
     }
     s.onended = () => g.disconnect();

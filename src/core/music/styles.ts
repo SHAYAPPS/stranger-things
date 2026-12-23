@@ -1,8 +1,9 @@
 // Who plays what: one arrangement for every kind of song. Each is written bar by bar and stops to breathe after every bar (yield).
 // The strings of a part that a style uses: `lead` is its solo instrument, `riff` and `fill` where it has one, `vox` + `ph` are sung.
 import type { Band } from './band';
-import { low, voice, type Note } from './theory';
-type Style = (b: Band) => Generator<void>;
+import { NEIGHBORS } from './neighbors';
+import { low, voice } from './theory';
+export type Style = (b: Band) => Generator<void>;
 const third = (min: boolean) => (min ? 3 : 4);
 /** walk from this root to the next one in four steps */
 const walk = (r: number, min: boolean, next: number, q: number) => [r, r + third(min), r + 7, next > r ? next - 1 : next < r ? next + 1 : r + 9][q];
@@ -40,7 +41,12 @@ export const STYLES: Record<string, Style> = {
       }
       yield;
     }
-    for (const n of b.tune(P.lead)) ce(T(n.t), n.m, b.sec(n) + 0.8);
+    /* bells ring on, but not into a neighbor. `pick`: the guitar has the tune, from the amplifier that trembles */
+    b.tune(P.lead).forEach((n, i, l) => {
+      const d = b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 0.8);
+      if (P.pick) gp(T(n.t), n.m - 12, d, 1.7);
+      else ce(T(n.t), n.m, d);
+    });
     yield;
     const v = b.bus('voice', 1.39, 0.5);
     yield* b.choir(v, 0.42, [{ oct: -1, vib: 15, air: 0.4 }]);
@@ -373,13 +379,16 @@ export const STYLES: Record<string, Style> = {
       ba = b.bass(b.bus('bass', 0.508), 0.36, 1.1),
       d = b.bus('drums', 0.275, 0.2),
       wh = b.whistle(b.bus('whistle', 0.541, 0.6), 0.24);
-    for (const [ch, t, , i] of b.each()) {
+    for (const [ch, t, n, i, j] of b.each()) {
       const V = voice(ch, 61, 5);
       V.forEach((m, k) => ep(T(t) + 0.02 * k + b.hum(), m, 1.9 * spb, 0.9));
-      V.slice(1).forEach((m) => ep(T(t + 2.5) + b.hum(), m, 1.1 * spb, i % 2 ? 0.6 : 0.45));
       ba(T(t), low(ch.r, 28), 1.4 * spb);
       ba(T(t + 1.5), low(ch.r, 28), 0.4 * spb, 0.6);
-      ba(T(t + 2), low((ch.r + 7) % 12, 28), 1.6 * spb, 0.8);
+      if (n > 2) {
+        V.slice(1).forEach((m) => ep(T(t + 2.5) + b.hum(), m, 1.1 * spb, i % 2 ? 0.6 : 0.45));
+        ba(T(t + 2), low((ch.r + 7) % 12, 28), 1.6 * spb, 0.8);
+      }
+      if (j) continue;
       for (let q = 0; q < 4; q++) {
         b.drum(q % 2 ? 'brush' : 'sweep', T(t + q), q % 2 ? 0.7 : 0.5, d);
         b.drum('hat', T(t + q + 0.5), 0.12, d);
@@ -539,114 +548,5 @@ export const STYLES: Record<string, Style> = {
       b.env(g, t, 0.005, 0.32, 1, 1, 0.3, 0.01);
     }
   },
-  // ---- how a tune is played on one porch. `lead` is not used: they all know how `vox` goes, and what the chords are
-  *glock(b) {
-    const g = b.glock(b.bus('glock', 0.511, 0.5), 0.42);
-    for (const n of b.tune(b.P.vox)) g(b.T(n.t) + b.r() * 0.05, n.m + 12, 0.4, n.t % b.beats ? 0.75 : 1);
-    yield;
-  },
-  *accordion(b) {
-    const { spb } = b,
-      a = b.accordion(b.filter('lowpass', 2800, 0.4, b.bus('accordion', 1.27, 0.3)), 0.2, 7);
-    for (const [ch, t, n] of b.each()) {
-      a(b.T(t), low(ch.b, 45), 0.8 * spb, 0.8);
-      for (let q = 1; q < n; q++) voice(ch, 60, 3).forEach((m) => a(b.T(t + q) + b.hum(0.02), m, 0.5 * spb, 0.45));
-      yield;
-    }
-  },
-  *piano(b) {
-    const { spb } = b,
-      p = b.piano(b.bus('piano', 0.665, 0.25), 0.3, 0.6, 9);
-    for (const [ch, t, n] of b.each()) {
-      const V = voice(ch, 62, 3);
-      p(b.T(t), low(ch.b, 33), 2 * spb, 1);
-      p(b.T(t), low(ch.b, 45), 1 * spb, 0.7);
-      for (let q = 0; q < n * 2; q++) p(b.T(t + q / 2) + b.hum(0.01), V[[0, 1, 2, 1, 2, 1][q % 6] % V.length] + (q > 3 ? 12 : 0), 0.8 * spb, 0.5);
-      yield;
-    }
-  },
-  *snare(b) {
-    const d = b.bus('drums', 0.811, 0.35);
-    for (const [, t, , i, j] of b.each()) {
-      if (j) continue;
-      b.drum('snare', b.T(t), 0.5, d);
-      for (const q of [1, 2]) {
-        b.drum('snare', b.T(t + q), 0.28, d);
-        if (i % 2) b.drum('snare', b.T(t + q + 0.5), 0.16, d);
-      }
-      if (i % 4 === 3) for (let q = 0; q < 12; q++) b.drum('snare', b.T(t + 1.5) + q * 0.075, 0.1 + q * 0.025, d);
-      yield;
-    }
-  },
-  *hallelujah(b) {
-    /* Mrs. Nyholm, everything pulled out */
-    const { spb } = b,
-      p = b.pipes(b.bus('organ', 0.58, 0.9), 0.13),
-      ped = b.pipes(b.bus('pedal', 0.376, 0.4), 0.26, 0);
-    for (const [ch, t, n] of b.each()) {
-      ped(b.T(t), low(ch.b, 45), n * spb);
-      voice(ch, 74, 4).forEach((m) => p(b.T(t), m, n * spb));
-      yield;
-    }
-  },
-  *brass(b) {
-    const { spb } = b,
-      q = b.bus('brass', 1.24, 0.6),
-      h = b.brass(q, 0.17),
-      h2 = b.brass(q, 0.15, 13);
-    for (const [ch, t, n, i] of b.each()) {
-      const V = voice(ch, 58, 3);
-      V.forEach((m, k) => (k % 2 ? h2 : h)(b.T(t) + b.hum(0.03), m, n * spb * 0.94, 0.6));
-      if (i % 4 === 3) V.forEach((m) => h(b.T(t + n - 1), m + 12, 0.7 * spb, 0.6));
-      yield;
-    }
-  },
-  *chip(b) {
-    const { spb } = b,
-      q = b.bus('chip', 1.65),
-      tri = b.pulse(q, 0.22, 0.5),
-      hi = b.pulse(q, 0.09, 0.125);
-    for (const [ch, t, n] of b.each()) {
-      tri(b.T(t), low(ch.b, 45), 0.9 * spb);
-      if (n > 2) tri(b.T(t + 2), low((ch.b + 7) % 12, 45), 0.8 * spb);
-      const V = voice(ch, 74, 3);
-      for (let k = 0; k < n * 4; k++) hi(b.T(t) + (k / 4) * spb, V[k % V.length], 0.23 * spb, k % 4 ? 0.7 : 1);
-      yield;
-    }
-  },
-  *guitar(b) {
-    const g = b.pluck(b.bus('guitar', 1.09, 0.35), 0.7, 0.55);
-    for (const [ch, t, n] of b.each()) {
-      g(b.T(t), low(ch.b, 40), 9, 1);
-      const V = voice(ch, 62, 4);
-      for (let q = 1; q < n * 2; q++) g(b.T(t + q / 2) + b.hum(0.012), V[(q * 2) % V.length], 9, q % 2 ? 0.45 : 0.6);
-      yield;
-    }
-  },
-  /* the people who only came out to look: no words, a street of them */
-  *street(b) {
-    const { vox } = b.P,
-      n = b.tune(vox).length;
-    const oo = { ...b.P, ph: Array.from({ length: n }, (_, i) => (i ? 'u' : 'hu')).join(' ') },
-      B = Object.assign(Object.create(b) as Band, { P: oo });
-    yield* B.choir(b.bus('choir', 1.07, 0.7), 0.3, [
-      { oct: -1, size: 0.86, vib: 8, sour: 22, late: 0.09, air: 0.6, seed: 2 },
-      { oct: -1, size: 1.02, vib: 10, sour: 24, late: 0.08, air: 0.7, seed: 6 },
-      { size: 1.06, vib: 12, sour: 20, late: 0.09, air: 0.8, seed: 12, k: 0.6 },
-      { oct: -1, size: 0.94, vib: 8, sour: 26, late: 0.1, part: -1, air: 0.7, seed: 21, k: 0.7 },
-    ]);
-    yield;
-  },
-  /* one person who does not know that anybody listens */
-  *hum(b) {
-    const L = b.tune(b.P.vox),
-      B = Object.assign(Object.create(b) as Band, { P: { ...b.P, ph: L.map((_, i) => (i ? '@m' : 'm@m')).join(' ') } });
-    yield* B.choir(b.filter('lowpass', 1300, 0, b.bus('voice', 1.1, 0.12)), 0.6, [{ oct: -1, size: 1.1, vib: 7, sour: 16, late: 0.05, air: 0.7 }]);
-    yield;
-  },
-  *whistle(b) {
-    const w = b.whistle(b.bus('whistle', 0.541, 0.4), 0.3);
-    for (const n of b.tune(b.P.vox) as Note[]) w(b.T(n.t) + b.hum(0.03), n.m + 12, b.sec(n));
-    yield;
-  },
+  ...NEIGHBORS,
 };

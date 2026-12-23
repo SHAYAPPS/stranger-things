@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { A } from '../core/audio';
-import { OPENING, PORCH } from '../core/score';
+import { OPENING, PORCH, plays } from '../core/score';
 import { SONGS, words, type Medium } from '../core/songs';
 import { E } from '../core/engine';
 import { LEVELS } from '../levels/index';
@@ -52,7 +52,7 @@ async function listen(s: Dir) {
   const cues = row('The score (changes on the bar line)');
   for (const n in A.CUES) if (!['opening', 'short', 'skip'].includes(n)) key(cues, n, () => (live?.stop(0.3), put(null, n), A.music(n)));
   const hits = row('Hits, in the key of whatever is playing');
-  for (const k of ['found', 'safe', 'fright', 'caught', 'wrong', 'home', 'ask', 'answer'] as const) key(hits, k, () => A.hit(k));
+  for (const k of ['found', 'safe', 'fright', 'caught', 'wrong', 'goodnight', 'home', 'ask', 'answer'] as const) key(hits, k, () => A.hit(k));
   const frame = row('Titles and closing card');
   const opening = (short: boolean) => {
     quiet();
@@ -82,13 +82,17 @@ async function listen(s: Dir) {
       );
     });
   const who = row('Linnea’s refrain, as each porch plays it');
-  for (const [n, by] of Object.entries(PORCH)) key(who, n, () => (quiet(), put(A.song('linnea', { by, form: 'C', medium: 'air' }), by)));
+  for (const n of Object.keys(PORCH)) {
+    const [by, medium] = plays(n);
+    key(who, n, () => (quiet(), put(A.song('linnea', { by, form: 'C', medium }), by)));
+  }
   key(who, 'all of them, one by one, then the record', () => {
     quiet();
     const p = A.porches();
     put(p, 'porches');
-    Object.keys(PORCH).forEach((n, i) => setTimeout(() => p.on && p.add(n, V(i - 5, 0, -4)), i * 1900));
-    setTimeout(() => p.on && p.record([V(0, 0, -5), V(12, 0, -60)], V(0, 0, 0)), 23000);
+    const l = Object.keys(PORCH);
+    l.forEach((n, i) => setTimeout(() => p.on && p.add(n, V((i % 11) - 5, 0, -4 - i / 4)), 1000 + i * 1900));
+    setTimeout(() => p.on && p.record([V(0, 0, -5), V(12, 0, -60)], V(0, 0, 0)), 4000 + l.length * 1900);
   });
   const air = row('The radio');
   for (const list of ['day', 'night', 'thursday'])
@@ -133,16 +137,16 @@ async function radio(s: Dir) {
   await s.wait(3);
   await s.until(() => s.fast);
 }
-/** eight porches answer, one after the other, on the beat */
+/** everybody answers, one porch after the other, on the beat, and then the record */
 async function porches(s: Dir) {
   await s.level(() => LEVELS.town('dusk'));
   s.play(s.actor('june', [-8, -12], 1.6));
   await s.fadeIn(0.4);
   const p = A.porches();
   for (const [i, n] of Object.keys(PORCH).entries()) {
-    const wait = p.add(n, s.up(-26 + i * 5, -16, 1.5));
+    const wait = p.add(n, s.up(((i * 37) % 80) - 48, i % 2 ? -16 : 2, 1.5));
     await s.wait(wait);
-    ui.note(n, 'joins in');
+    ui.note(n, plays(n).join(', '));
     await s.wait(1.8);
   }
   p.record([s.up(-8, -16, 1.5), s.up(40, -40, 1.5)], E.player.pos);

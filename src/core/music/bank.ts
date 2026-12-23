@@ -6,6 +6,8 @@ import { noise } from './singer';
 import { hz } from './theory';
 export type Inst =
   | 'felt'
+  | 'kantele'
+  | 'glass'
   | 'celesta'
   | 'bell'
   | 'reed'
@@ -35,6 +37,8 @@ interface Recipe {
   /** how quickly it answers and how quickly it lets go */
   a?: number;
   rel: number;
+  /** the pick is rounded off: nothing gets louder than so many times the body of the note */
+  soft?: number;
   f: (d: Desk, to: AudioNode, t: number, m: number, l: number) => void;
 }
 const VOICES = (vowel: [number, number, number][], air: number) => (d: Desk, to: AudioNode, t: number, m: number, l: number) => {
@@ -99,6 +103,34 @@ const BANK: Record<Inst, Recipe> = {
       n.stop(t + 0.2);
       d.env(g, t, 0.003, 0.5, 0, 0.02, 0.05, 0.02);
       d.drum('thud', t, 0.05, to, 1.3);
+    },
+  },
+  /** the theme's own instrument: steel strings on a box, plucked with the flesh of the finger, and nobody stops them. One hangs in the History Room, off Ada's wall */
+  kantele: { lo: 54, hi: 99, every: 3, len: (m) => lasting(m, 4.4, 1.9), rel: 0.4, f: (d, to, t, m, l) => d.kantele(to, 1, false)(t, m, l) },
+  /** a good glass, and a finger nail. The Lamplighter's head is made of it: what is beautiful down there, and what is wrong with it, are the same sound */
+  glass: {
+    lo: 66,
+    hi: 98,
+    every: 4,
+    len: (m) => lasting(m, 5, 2.8),
+    rel: 0.5,
+    f: (d, to, t, m, l) => {
+      const f = hz(m),
+        k = lasting(m, 1.6, 0.8);
+      for (const [q, v, e] of [
+        [1, 0.5, 1],
+        [1.0026, 0.34, 0.9],
+        [2.32, 0.3, 0.42],
+        [2.327, 0.16, 0.36],
+        [4.25, 0.16, 0.16],
+        [6.63, 0.07, 0.07],
+      ]) {
+        if (f * q > 10000) continue;
+        const g = d.gain(0, to);
+        d.osc('sine', f * q, t, l, g);
+        d.env(g, t, 0.004, v, 0, k * e, l * 0.9, 0.1);
+      }
+      d.drum('tick', t, 0.07, to, 1.7);
     },
   },
   celesta: {
@@ -274,6 +306,7 @@ const BANK: Record<Inst, Recipe> = {
     every: 3,
     len: (m) => lasting(m, 2.8, 1.5),
     rel: 0.12,
+    soft: 7,
     f: (d, to, t, m, l) => d.pluck(d.filter('peaking', 210, 1.4, d.filter('peaking', 2300, 0.8, to, -2), 3), 1, 0.5)(t, m, l),
   },
   /** plucked with the flat of the finger: more wood than string */
@@ -283,6 +316,7 @@ const BANK: Record<Inst, Recipe> = {
     every: 4,
     len: 0.75,
     rel: 0.05,
+    soft: 7,
     f: (d, to, t, m) => {
       const g = d.gain(1, d.filter('peaking', 420, 1.2, to, 5));
       d.pluck(g, 1, 0.3)(t, m, 9);
@@ -568,8 +602,13 @@ async function record(id: string) {
       q++;
     }
     for (let j = 0; j < n; j += 3) pk = Math.max(pk, Math.abs(x[o + j]));
-    const rms = Math.sqrt(e / Math.max(1, q)) || 1,
-      /* the ear wants more of low notes */
+    const rms = Math.sqrt(e / Math.max(1, q)) || 1;
+    if (R?.soft) {
+      const T = R.soft * rms;
+      pk = Math.min(pk, T);
+      for (let j = 0; j < Math.min(n, 0.3 * sr); j++) x[o + j] = T * Math.tanh(x[o + j] / T);
+    }
+    const /* the ear wants more of low notes */
       ear = 10 ** ((Math.max(0, 62 - p.m) * 0.16 - Math.max(0, p.m - 76) * 0.08) / 20),
       k = p.hit ? 0.9 / (pk || 1) : Math.min((0.1 / rms) * ear, 1.6 / (pk || 1)),
       take: Take = { b, t: at[i], len: p.l, m: p.m, k, a: R?.a ?? 0.002, rel: R?.rel ?? 0.05 };

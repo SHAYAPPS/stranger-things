@@ -4,6 +4,8 @@ import type { Loop } from '../sound';
 import { SONGS, seconds, words, type Line, type Medium, type Song } from '../songs';
 import { press, type Pressing } from './band';
 import { box, type Box } from './media';
+import { plays } from './neighbors';
+import { STYLES } from './styles';
 /** what a tune needs from the sound system */
 export interface Host {
   c: AudioContext | null;
@@ -25,7 +27,7 @@ export interface TuneOptions {
   /** play other parts than usual: 'C V C T' */
   form?: string;
   again?: boolean;
-  /** somebody else plays it: an arrangement in music/styles.ts, for example 'accordion', 'piano', 'hum' */
+  /** somebody else plays it: a person ('june'), or an arrangement in music/styles.ts or neighbors.ts ('accordion') */
   by?: string;
   /** how fast the record turns (0.7 is slow and low) */
   rate?: number;
@@ -64,6 +66,8 @@ export interface Tune extends Loop {
   at(p: THREE.Vector3): Tune;
   /** for the player: called every frame */
   tick(now: number): void;
+  /** for the player: the sound has just been switched on, and the clock has jumped by so many seconds. Until then a tune only keeps time */
+  come(jump: number): void;
   /** how loud it is where you stand, 0..1 */
   near(x: number, y: number, z: number): number;
 }
@@ -79,8 +83,9 @@ interface Slot {
 }
 const shelf = new Map<string, Slot>(),
   todo: Slot[] = [];
-/** keep at most so many seconds of music: 300 are about 25 MB */
-const KEEP = 300;
+/** keep at most so many samples: every porch of episode eight at once, or ten minutes of records. 52 MB */
+const KEEP = 13e6,
+  size = (q: Slot) => q.v?.b?.length ?? 0;
 let busy = false;
 async function work() {
   if (busy) return;
@@ -89,17 +94,20 @@ async function work() {
     try {
       q.v = await q.run();
     } catch (e) {
+      /* it goes on in silence, so that nobody waits for its end for ever */
       console.error('[music] a song could not be played', q.key, e);
-      shelf.delete(q.key);
+      q.v = { head: 0, len: q.sec };
     }
     q.done();
     let sum = 0;
     for (const x of [...shelf.values()].sort((a, b) => b.used - a.used))
-      if ((sum += x.sec) > KEEP && x.v && performance.now() - x.used > 4000) shelf.delete(x.key);
+      if ((sum += size(x)) > KEEP && x.v && performance.now() - x.used > 4000) shelf.delete(x.key);
   }
   busy = false;
 }
 function want(id: string, part: string, by = '', soon = false): Slot {
+  /* 'june' plays what June plays */
+  if (by && !STYLES[by]) by = plays(by)[0];
   const key = `${id}/${by}/${part}`,
     S = SONGS[id];
   let q = shelf.get(key);
@@ -121,8 +129,8 @@ function want(id: string, part: string, by = '', soon = false): Slot {
 /** press a song before it is needed: while a level is being built, or a scene ahead */
 export const load = (id: string, by?: string, form?: string) =>
   Promise.all([...new Set((form ?? SONGS[id].form).split(' '))].map((p) => want(id, p, by).p)).then(() => {});
-/** what is on the shelf, in seconds of music */
-export const stock = () => [...shelf.values()].filter((x) => x.v).reduce((a, x) => a + x.sec, 0);
+/** what is on the shelf, in megabytes */
+export const stock = () => ([...shelf.values()].reduce((a, x) => a + size(x), 0) * 4) / 1e6;
 /** a part hangs on the clock this long before it begins: long enough to build a level in the meantime */
 const LOOK = 2.6;
 export class Recorded implements Tune {
@@ -146,12 +154,14 @@ export class Recorded implements Tune {
   private from = 0;
   private first: number;
   private v: number;
+  private o: TuneOptions;
   constructor(
     private H: Host,
     readonly id: string,
-    private o: TuneOptions,
+    how: TuneOptions,
   ) {
-    const S = (this.S = SONGS[id]);
+    const S = (this.S = SONGS[id]),
+      o = (this.o = { ...how });
     let f = (o.form ?? S.form).split(' '),
       a = 0;
     if (typeof o.from === 'string') {
@@ -178,18 +188,36 @@ export class Recorded implements Tune {
     this.v = o.v ?? 0.8;
     this.m.r = o.rate ?? 1;
     this.first = H.now() + 0.03 + (o.late ?? 0);
-    /* the part that is needed first is pressed first */
     this.slots = f.map(() => null as unknown as Slot);
-    if (H.c) {
-      const medium = o.medium ?? (o.small ? 'speaker' : (S.medium ?? 'air')),
-        b = (this.box = box(H.c, medium, !o.p));
-      const w = H.place({ p: o.p, ref: o.ref, rev: o.rev ?? b.rev });
-      this.g = w.g;
-      this.pan = w.pan;
-      this.g.gain.setTargetAtTime(this.v * (S.gain ?? 1), Math.max(H.now(), this.first), (o.fade ?? 0.03) / 3);
-      b.out.connect(this.g);
-      for (let k = 0; k < f.length; k++) this.slots[(this.i + k) % f.length] = want(id, f[(this.i + k) % f.length], o.by, k < 1);
-    } else this.g = null as unknown as GainNode;
+    this.g = null as unknown as GainNode;
+    this.plug();
+  }
+  /** a box, a place in the world, and the parts from the shelf. Without sound there is nothing to fetch: the song keeps time, has its words and its end, and nobody hears it */
+  private plug() {
+    const { H, S, o, form: f } = this;
+    if (!H.c) return;
+    const b = (this.box = box(H.c, o.medium ?? (o.small ? 'speaker' : (S.medium ?? 'air')), !o.p)),
+      w = H.place({ p: o.p, ref: o.ref, rev: o.rev ?? b.rev });
+    this.g = w.g;
+    this.pan = w.pan;
+    this.g.gain.setTargetAtTime(this.v * (S.gain ?? 1), Math.max(H.now(), this.first), (o.fade ?? 0.03) / 3);
+    b.out.connect(this.g);
+    /* the part that is needed first is pressed first */
+    for (let k = 0; k < f.length; k++) this.slots[(this.i + k) % f.length] = want(this.id, f[(this.i + k) % f.length], o.by, k < 1);
+  }
+  come(jump: number) {
+    this.first += jump;
+    this.m.t += jump;
+    if (this.o.sync !== undefined) this.o.sync += jump;
+    if (!this.on) return;
+    if (this.going) {
+      /* it comes in where it has got to */
+      this.i = this.index();
+      this.from = this.pos();
+      this.first = this.H.now();
+      this.going = false;
+    }
+    this.plug();
   }
   private posAt(t: number) {
     return this.going ? this.m.p + (t - this.m.t) * this.m.r : this.from;
@@ -216,11 +244,12 @@ export class Recorded implements Tune {
   }
   until(text: string, note = 0) {
     const p = this.posAt(this.H.now()),
-      q = this.o.again && p > 0 ? p % this.len : p;
+      q = this.o.again && p > 0 ? p % this.len : p,
+      say = plain(text);
     for (const more of this.o.again ? [0, this.len] : [0])
       for (const l of this.lines) {
         const t = l.at.at(note)! + more;
-        if (t > q && l.line.includes(text)) return (t - q) / this.m.r + (this.going ? 0 : Math.max(0, this.first - this.H.now()));
+        if (t > q && plain(l.line).includes(say)) return (t - q) / this.m.r + (this.going ? 0 : Math.max(0, this.first - this.H.now()));
       }
     return 0;
   }
@@ -261,14 +290,19 @@ export class Recorded implements Tune {
           if (now > t) this.m.t += 0.05;
           break;
         }
-        const { b, head } = s.v,
-          q = c.createBufferSource(),
+        const { b, head } = s.v;
+        if (!b) {
+          this.i++;
+          continue;
+        }
+        const q = c.createBufferSource(),
           start = t - head / this.m.r,
-          skip = Math.max(0, now + 0.01 - start) * this.m.r;
+          /* whoever comes in in the middle does so a moment from now, at the place the song will have reached by then */
+          from = Math.max(now + 0.02, start);
         q.buffer = b;
         q.playbackRate.value = this.m.r;
         q.connect(this.box!.in);
-        q.start(Math.max(now, start), Math.min(skip, b.duration - 0.01));
+        q.start(from, Math.min((from - start) * this.m.r, b.duration - 0.01));
         this.src.push({ s: q, t: start, i: this.i });
         q.onended = () => {
           q.disconnect();
@@ -297,13 +331,15 @@ export class Recorded implements Tune {
     this.g.gain.setTargetAtTime(v, t, k);
   }
   vol(v: number, k = 0.25) {
+    if (!Number.isFinite(v)) return this;
     this.v = v;
     if (this.on && this.H.c) this.fade(v * (this.S.gain ?? 1), this.H.now(), k);
     return this;
   }
   rate(r: number) {
     const now = this.H.now();
-    if (!this.on || r <= 0) return this;
+    if (!this.on || !Number.isFinite(r)) return this;
+    r = Math.max(0.05, r);
     if (!this.going) {
       this.m.r = r;
       return this;
@@ -360,6 +396,8 @@ export class Recorded implements Tune {
     return hear(this.o.p, this.o.ref ?? 2.4, x, y, z) * Math.min(1, this.v * 1.25);
   }
 }
+/** the same words, however the apostrophes were typed */
+const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'");
 /** the panner's own arithmetic: how much is left at that distance */
 export const hear = (p: THREE.Vector3 | undefined, ref: number, x: number, y: number, z: number) => {
   if (!p) return 1;

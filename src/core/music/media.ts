@@ -25,6 +25,7 @@ export interface Kind {
   hiss?: [number, number];
   crackle?: number;
   rev?: number;
+  /** so that the same record is as loud in every box: -22 LUFS (below the lake: -24) */
   gain?: number;
 }
 const KIND: Record<Medium, Kind> = {
@@ -42,7 +43,7 @@ const KIND: Record<Medium, Kind> = {
     ],
     hiss: [2600, 0.0035],
     rev: 0.05,
-    gain: 0.86,
+    gain: 0.8,
   },
   /** a cassette in the ears */
   tape: {
@@ -55,7 +56,7 @@ const KIND: Record<Medium, Kind> = {
     ],
     hiss: [6500, 0.0045],
     rev: 0,
-    gain: 0.95,
+    gain: 1.1,
   },
   /** walnut, chrome, fifteen inches of paper cone */
   jukebox: {
@@ -68,7 +69,7 @@ const KIND: Record<Medium, Kind> = {
     post: [['lowpass', 6800, 0]],
     crackle: 0.05,
     rev: 0.16,
-    gain: 0.86,
+    gain: 0.81,
   },
   /** a loudspeaker on a wall: the lanes, a projector, a clock radio */
   speaker: {
@@ -79,7 +80,7 @@ const KIND: Record<Medium, Kind> = {
     drive: 1.9,
     post: [['lowpass', 4600, 1]],
     rev: 0.24,
-    gain: 0.72,
+    gain: 0.745,
   },
   /** the size of a lunch box, hung on a car window since 1954 */
   drivein: {
@@ -95,7 +96,7 @@ const KIND: Record<Medium, Kind> = {
     crackle: 0.03,
     hiss: [1800, 0.004],
     rev: 0.1,
-    gain: 0.6,
+    gain: 0.49,
   },
   hall: {
     eq: [['lowpass', 6500, 0]],
@@ -104,7 +105,7 @@ const KIND: Record<Medium, Kind> = {
       [0.097, 0.22],
     ],
     rev: 0.85,
-    gain: 0.8,
+    gain: 1.16,
   },
   gym: {
     eq: [
@@ -118,7 +119,7 @@ const KIND: Record<Medium, Kind> = {
       [0.19, 0.14],
     ],
     rev: 0.55,
-    gain: 0.68,
+    gain: 0.96,
   },
   /** four inches of speaker behind a coin door */
   cabinet: {
@@ -144,7 +145,7 @@ const KIND: Record<Medium, Kind> = {
     ],
     hiss: [2200, 0.005],
     rev: 0,
-    gain: 0.62,
+    gain: 0.52,
   },
   /** nine fathoms down, through a door */
   drowned: {
@@ -158,7 +159,7 @@ const KIND: Record<Medium, Kind> = {
       [0.43, 0.0016],
     ],
     rev: 1.1,
-    gain: 1.5,
+    gain: 0.87,
   },
 };
 let dust: Float32Array<ArrayBuffer> | null = null;
