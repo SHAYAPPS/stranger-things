@@ -137,7 +137,7 @@ export function house(v: HouseV): World {
     ops: [{ u: 4.4, w: 0.94, k: 'door', y1: 2.08 }, win(7.9, 2.1, undefined as any), { u: 1.6, w: 1.2, k: 'win', y0: 0.86, y1: 2.12 }],
   });
   N.curtains(b, -2.9, 0.86, 4.2 - 0.17, 2.1, 1.26, '#c87a3a', 0.24);
-  N.wall(w, -5, 4.2, -5, -4.2, H, { in_: stripe, ic: '#e0cc9c', out: sid, oc: '#a9b8a8', ops: [win(2.4, 1.2), win(6.6, 1.15, '#d8b85a')] });
+  N.wall(w, -5, 4.2, -5, -4.2, H, { in_: stripe, ic: '#e0cc9c', out: sid, oc: '#a9b8a8', ops: [win(2.4, 1.2), win(5.95, 1.1)] });
   N.wall(w, -5, -4.2, 5, -4.2, H, {
     in_: flor,
     ic: '#efe4c8',
@@ -173,6 +173,7 @@ export function house(v: HouseV): World {
   }
   b.use(pl, '#e8dcc4');
   b.box(0.98, H, -0.25, 0.04, U - H, 4.5);
+  b.box(1.88, H, -0.25, 0.04, U - H, 4.5);
   b.box(1.45, H, 2.0, 0.9, U - H, 0.04);
   b.box(1.45, H, -2.5, 0.9, U - H, 0.04);
   // stairs: up towards the back
@@ -204,6 +205,8 @@ export function house(v: HouseV): World {
     b.quad([1.02, 0, z0], [1.02, 0, z1], [1.02, U * 0.99, z1], [1.02, 0.02, z0]);
     b.quad([1.0, 0.02, z0], [1.0, U * 0.99, z1], [1.0, 0, z1], [1.0, 0, z0]);
     w.phys.box(1.45, -1.7, 0.9, 1.2, 0, 1.8);
+    b.use(pan, '#e8c8a0');
+    b.box(1.45, 0, z1 + 0.02, 0.9, H, 0.04);
   }
   // ---- upstairs
   for (const [a, c, d, e] of [
@@ -238,6 +241,12 @@ export function house(v: HouseV): World {
   for (let i = 1; i < 6; i++) b.cyl(0.98 + i * 0.153, U, 2.0, 0.015, 0.015, 0.92, 6);
   w.phys.box(0.98, -0.15, 0.08, 4.3, U, U + 1, 0, { nocam: true });
   w.phys.box(1.45, 2.0, 0.9, 0.08, U, U + 1, 0, { nocam: true });
+  // a board round the house between the floors: without it you look in under the bedroom
+  b.use(mat(null, { rough: 0.62, key: 'wpaint' }), '#efe8d6');
+  for (const s of [1, -1]) {
+    b.box(0, H - 0.02, s * 4.24, 10.24, U - H + 0.06, 0.08);
+    b.box(s * 5.04, H - 0.02, 0, 0.08, U - H + 0.06, 8.4);
+  }
   // roof mass so the sun can't get in
   b.use(mat('shingle'), '#5a4a42');
   b.push()
@@ -291,10 +300,7 @@ export function house(v: HouseV): World {
     N.glass(b, -3.3, 0.757, -1.7, '#d8e4e0', true);
   }
   N.cabinet(w, [-3.5, 0, -3.86, 0], 2.9, { sink: 0.4, upper: false, col: '#b8c4a0', top: '#d8cba8' });
-  for (const [x, L] of [
-    [-4.62, 0.7],
-    [-2.42, 0.62],
-  ]) {
+  for (const [x, L] of [[-4.62, 0.7]]) {
     b.push().t(x, 0, -3.96);
     b.use(mat(null, { rough: 0.55, key: 'ipaint' }), '#b8c4a0');
     b.box(0, 1.45, 0, L, 0.72, 0.34, { r: 0.008 });
@@ -319,8 +325,8 @@ export function house(v: HouseV): World {
   b.cyl(-3.15, 0.38, 1.75, 0.04, 0.045, 0.09, 14);
   N.table(w, [-4.62, 0, 0.55, 0], 0.5, 0.5, 0.55, '#8a5a34');
   N.lamp(w, [-4.62, 0.55, 0.55, 0], 'table', { on: lampsOn, i: 16, r: 7, shade: '#e8c888', tag: 'lamps' });
-  N.shelf(w, [-3.55, 0, -0.02, 0], 0.95, 1.5, { n: 4, seed: 6 });
-  N.picture(w, [-4.9, 1.62, 2.05, PI / 2], 0.86, 0.62, 'lakep', (g, a, h) => {
+  N.shelf(w, [-4.47, 0, -0.02, 0], 0.95, 1.5, { n: 4, seed: 6 });
+  N.picture(w, [-4.9, 1.62, 3.4, PI / 2], 0.86, 0.62, 'lakep', (g, a, h) => {
     const q = g.createLinearGradient(0, 0, 0, h);
     q.addColorStop(0, '#d8b48a');
     q.addColorStop(0.5, '#e8d4a8');
@@ -424,7 +430,12 @@ export function house(v: HouseV): World {
     { closed: true, flip: true },
   );
   N.rug(w, [0.05, 0, 2.6, 0], 1.0, 1.8, '#3f5a58', '#d8b070', '#8a4a34');
-  N.clock(w, [1.78, 1.75, 2.6, -PI / 2], v === 'night' ? 3 : eve ? 6 : v === 'dawn' ? 6 : 10, v === 'night' ? 12 : eve ? 31 : v === 'dawn' ? 58 : 20);
+  N.clock(
+    w,
+    [1.78, 1.75, 2.28, -PI / 2],
+    v === 'night' ? 3 : eve ? 6 : v === 'dawn' ? 6 : 10,
+    v === 'night' ? 12 : eve ? 31 : v === 'dawn' ? 58 : 20,
+  );
   const hl = N.lamp(w, [0.1, H, 1.2, 0], 'ceil', { on: eve, i: 17, r: 8, drop: 0.22, tag: 'lamps' });
   void hl;
   const kl = N.lamp(w, [-3.15, H, -2.0, 0], 'ceil', { on: eve, i: 10, r: 7.5, drop: 0.72, shade: '#c8502f', tag: 'lamps', pri: 1.6 });
@@ -562,8 +573,9 @@ export function house(v: HouseV): World {
   b.use(mat('board', { bump: 0.35 }), '#c8d4cc');
   b.box(0, 2.46, 5.3, 9.9, 0.02, 2.2);
   b.use(mat('shingle'), '#5a4a42');
-  b.push().t(0, 2.86, 5.4).rx(0.2);
-  b.box(0, -0.05, 0, 10.7, 0.09, 2.8);
+  // its upper edge ends inside the wall, not in June's room
+  b.push().t(0, 2.86, 5.5).rx(0.2);
+  b.box(0, -0.05, 0, 10.7, 0.09, 2.6);
   b.pop();
   b.use(mat('plank'), '#8a8070');
   for (let i = 0; i < 3; i++) b.box(0.6, -0.17 - i * 0.15, 6.65 + i * 0.3, 1.9, 0.055, 0.33);
