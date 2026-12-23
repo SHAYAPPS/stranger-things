@@ -95,10 +95,17 @@ const list = () => {
     store.set('album', { v: 2, p: all.filter((p) => !p.loose) });
   }
 };
-/** several people play on this computer: from now on, the album is this one's. All albums share the 24 places */
-export function openAlbum(who = '') {
-  whose = who;
+/** several people play on this computer: from now on, the album is this one's (0 and '' are the same one). All albums share the 24 places */
+export function openAlbum(who: string | number = '') {
+  whose = who ? String(who) : '';
   sort();
+}
+/** somebody starts again with an empty album: all pictures of theirs go */
+export function emptyAlbum(who: string | number = '') {
+  const w = who ? String(who) : '';
+  for (const p of all.filter((p) => (p.by || '') === w)) forget(p);
+  sort();
+  list();
 }
 function load() {
   let s: any = null;
@@ -109,12 +116,11 @@ function load() {
   }
   const p: any[] = Array.isArray(s?.p) ? s.p : [];
   all = p.filter((x) => x?.id).map((x) => new Pic(x));
-  if (s && s.v !== 2) {
+  if (p.some((x) => x?.src)) {
     /* the first album kept everything in one line. Make the line short first, so that there is room for the pictures */
     for (const x of p) if (x?.id && x.src) mem.set(x.id, x.src);
     list();
-    for (const q of all) if (!write(q.id, mem.get(q.id) || '')) q.loose = true;
-    list();
+    for (const q of all) if (mem.get(q.id) && !write(q.id, mem.get(q.id)!)) q.loose = true;
   }
   try {
     const have = new Set<string>();
@@ -122,8 +128,13 @@ function load() {
       const k = localStorage.key(i)!;
       if (k.startsWith(KEY)) have.add(k.slice(KEY.length));
     }
+    have.delete('~');
     all = all.filter((q) => have.has(q.id) || mem.get(q.id));
-    for (const id of have) if (!all.some((q) => q.id === id)) wipe(id);
+    /* a picture nobody has written down: what its name says is enough to put it back in its place */
+    for (const id of have) if (!all.some((q) => q.id === id)) all.push(new Pic({ id, ep: parseInt(id) || 0, sc: /^\d+\.~(.+)\.\d+$/.exec(id)?.[1] }));
+    const n = all.length;
+    while (all.length > SIZE.room) forget(first());
+    if ((n || p.length) && (s?.v !== 2 || n !== p.length || n !== all.length)) list();
   } catch {
     /* a frame without storage */
   }
