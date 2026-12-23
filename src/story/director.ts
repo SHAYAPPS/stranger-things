@@ -171,6 +171,10 @@ export class Dir {
       }),
     );
   }
+  /** wait for the next bar line of the music, so that a cut, a lamp or a bell lands on it. `max` seconds at most, and no time at all in a scene that is being skipped */
+  beat(max = 2.5): Promise<void> {
+    return this.wait(this.fast ? 0 : A.beat(max));
+  }
   // ---- world
   /** swap in a level. dispose the last one */
   async level(make: () => World): Promise<World> {
