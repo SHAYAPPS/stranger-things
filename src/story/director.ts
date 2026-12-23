@@ -11,6 +11,7 @@ import { take } from '../play/album';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 import type { SayO } from '../core/sound';
+import { Acting } from './act';
 export class Cancel extends Error {}
 export class Fail extends Error {}
 export interface Want {
@@ -66,6 +67,7 @@ export class Dir {
   private quiet = [0, 0, 0];
   goalText = '';
   talkers = new Set<Actor>();
+  /** what everybody does while somebody speaks */ readonly act = new Acting();
   private me: (dt: number) => void;
   fails = 0;
   prefix = '';
@@ -358,6 +360,7 @@ export class Dir {
       a.an.talk = 1;
       this.talkers.add(a);
     }
+    if (!this.fast) this.act.line(id, a, o, this.w.actors);
     const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
     this.line = me;
     let last = true;
@@ -989,6 +992,7 @@ export class Dir {
     this.t += dt;
     for (const h of [...this.hooks]) h(dt);
     if (this.dead || !this.w) return;
+    this.act.step(dt, this.w.actors);
     const P = E.player,
       i = E.input,
       w = this.w;

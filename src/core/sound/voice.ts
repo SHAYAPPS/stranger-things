@@ -201,6 +201,7 @@ interface Syl {
   /** one or two letters of V */ v: string;
   off: string;
   /** how much weight it has, 0 to 1 */ k: number;
+  /** on the first syllable of a word: which word, and whether it is written *like this* */ w?: [string, boolean];
 }
 /** a word cut into syllables: "everybody" is e-ry-bo-dy, "walked" is walkt */
 function cut(word: string): Syl[] {
@@ -319,6 +320,7 @@ export function phrases(text: string): Phrase[] {
         else if (y.length === 1) x.k = 0.6;
         s.push(x);
       }
+      if (y[0]) y[0].w = [w.toLowerCase(), loud || caps];
     } else stop(w === ';' || w === ':' ? ',' : w === '–' || w === '-' ? '—' : w);
   }
   stop('.');
@@ -345,6 +347,8 @@ export interface Plan {
   print: Print;
   mood: Mood;
   /** beginnings of the syllables that carry weight, for anything that wants to move with them */ beats: number[];
+  /** [when, which word, whether it is written *like this*] for every word that is not swallowed */ words: [number, string, boolean][];
+  /** [from, to, how it ends: one of , . ? ! … — or nothing] for every piece between two stops */ clauses: [number, number, string][];
   /** a borrowed voice: nothing in it shakes */ dead?: boolean;
 }
 export interface How {
@@ -434,6 +438,8 @@ export function plan(text: string, dur: number, p: Print, how: How = {}): Plan {
     a: number[] = [],
     mouth: number[] = [],
     beats: number[] = [],
+    words: Plan['words'] = [],
+    clauses: Plan['clauses'] = [],
     tilt = hold(p.tilt + m.tilt!, 0.85, 1.9),
     amp0 = loud(p, tilt) * m.v!,
     breath = B ? 0 : p.breath + m.breath!,
@@ -537,6 +543,7 @@ export function plan(text: string, dur: number, p: Print, how: How = {}): Plan {
       r = R * (cry ? 1.25 : 1) * (q.aside ? 0.6 : 1),
       off = q.aside ? -1.5 : 0,
       av = q.aside ? 0.72 : 1;
+    const t0 = t;
     let nu = -1;
     for (let j = N - 1; j >= 0; j--) if (q.s[j].k > 0.9 && nu < 0) nu = j;
     if (nu < 0) for (let j = N - 1; j >= 0; j--) if (q.s[j].k >= 0.55 && nu < 0) nu = j;
@@ -633,6 +640,7 @@ export function plan(text: string, dur: number, p: Print, how: How = {}): Plan {
       lips(tv + 0.025, open, wide(v1));
       if (v2) lips(tv + (te - tv) * 0.75, open * (v2[0] / v1[0]), wide(v2));
       if (k > 0.55) beats.push(tv);
+      if (x.w) words.push([tv, ...x.w]);
       // ---- how it closes
       const c = x.off[0] ? x.off[x.off.length - 1] : '',
         kind = c ? KIND[c] : undefined,
@@ -675,6 +683,7 @@ export function plan(text: string, dur: number, p: Print, how: How = {}): Plan {
         t += laughs;
       }
     });
+    clauses.push([t0, t, e]);
     if (i < ph.length - 1) {
       const g = (GAP[e] ?? 0.3) * (m.pant ? 1.25 : 1) * (5 / Math.max(3.6, tempo)) * gq;
       if (!B && g > 0.16 && (m.pant || breath > 0.09))
@@ -687,7 +696,7 @@ export function plan(text: string, dur: number, p: Print, how: How = {}): Plan {
   const ix = Array.from({ length: a.length / 4 }, (_, i) => i).sort((x, y) => a[x * 4 + 2] - a[y * 4 + 2] || x - y),
     s: number[] = [];
   for (const i of ix) s.push(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
-  return { a: s, m: mouth, end: t, print: p, mood: m, beats, dead: B };
+  return { a: s, m: mouth, end: t, print: p, mood: m, beats, words, clauses, dead: B };
 }
 /** how long somebody would take for this if nobody hurried them, in seconds */
 export function takes(text: string, p: Print, how: How = {}) {
@@ -891,7 +900,7 @@ export function bodyPlan(what: BodyNoise, p: Print, how: How = {}): Plan {
   const ix = Array.from({ length: a.length / 4 }, (_, i) => i).sort((x, y) => a[x * 4 + 2] - a[y * 4 + 2] || x - y),
     s: number[] = [];
   for (const i of ix) s.push(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
-  return { a: s, m: mouth, end, print: p, mood: m, beats: [] };
+  return { a: s, m: mouth, end, print: p, mood: m, beats: [], words: [], clauses: [] };
 }
 /** how open a mouth is at a moment of a plan, and how wide */
 export function mouthAt(p: Plan, t: number): [open: number, wide: number] {

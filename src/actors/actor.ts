@@ -10,6 +10,7 @@ import { WORK } from './work';
 import { lighter, Street, type Walkon } from './street';
 import { clamp, damp, dampA, wrapA } from '../core/util';
 import { E } from '../core/engine';
+import { A } from '../core/audio';
 import type { World } from '../core/world';
 export { prop } from './props';
 export { Bike } from './bike';
@@ -23,7 +24,8 @@ interface Kept {
 const LOOKS = new Map<Look, Kept>(),
   /** whoever is asked for by name alone has one body, wherever they are */ BODY = new Map<string, Built>(),
   SPARE = 24;
-let clock = 0;
+let clock = 0,
+  /** when anybody last did what they always do: never two at once */ lastHabit = 0;
 function look(L: Look): Shape {
   let k = LOOKS.get(L);
   if (!k) LOOKS.set(L, (k = { S: shapeOf(L), n: 0, t: 0 }));
@@ -332,7 +334,7 @@ export class Actor {
   }
   /** what is round them, for the jobs: a counter in front, a wall or a car to lean on, and how the others near by are standing */
   private feel() {
-    const o = { top: 0, edge: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
+    const o = { top: 0, edge: 0, floor: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
       w = this.w,
       p = this.root.position,
       an = this.an;
@@ -361,6 +363,10 @@ export class Actor {
       o.top = g;
       o.edge = w.phys.ray(at.set(p.x, p.y + g - 0.04, p.z), d, z + 0.1, false);
     }
+    if (an.mode === 'sit' || an.mode === 'doze') {
+      const f = w.phys.ground(p.x + d.x * 0.45, p.z + d.z * 0.45, p.y + 0.1, 0) - p.y;
+      o.floor = f < -0.05 ? Math.max(f, -3) : 0;
+    }
     for (const a of w.actors as Actor[])
       if (a !== this && (a as any).isActor && a.an.body?.way && a.pos.distanceTo(p) < 12) an.taken.push(a.an.body.way);
     return o;
@@ -381,7 +387,7 @@ export class Actor {
     an.eyeOn = null;
     if (me && me !== this && /^(watch|wave)/.test(an.job || '') && me.w === this.w && me.root.visible && me.pos.distanceTo(this.root.position) < 16)
       an.eyeOn = this.root.worldToLocal(me.headPos(new THREE.Vector3()));
-    if (this.lookTgt) near = this.lookTgt instanceof Actor && e.since < 3 ? 1 : 0;
+    if (an.lookW) near = (this.lookTgt || this.soft!.a) instanceof Actor && e.since < 3 ? 1 : 0;
     else if (me && me !== this && !E.cine && P.mode !== 'none' && !P.hidden && E.world === this.w && !this.parentAct && me.w === this.w) {
       const p = this.root.position,
         dx = me.pos.x - p.x,
@@ -396,7 +402,8 @@ export class Actor {
       if (e.t > 0) {
         e.t -= dt;
         near = 1;
-        an.lookW = me.headPos(new THREE.Vector3());
+        an.lookW = me.headPos(this.eyeAt);
+        an.lookK = 0.9;
       }
     }
     an.near = damp(an.near, near, 7, dt);
@@ -459,9 +466,15 @@ export class Actor {
     this.an.expr = e;
     return this;
   }
-  do(g: string) {
-    this.an.play(g);
+  /** a gesture (gestures.ts). `at` is what it is for: what they point at, reach for or hold something out to. Without it they point at whatever they are looking at */
+  do(g: string, at: THREE.Vector3 | Actor | null = null) {
+    this.an.play(g, at instanceof Actor ? at.headPos() : at);
     return this;
+  }
+  /** look at it, point at it, and look back at whoever is being shown it */
+  pointAt(p: THREE.Vector3, who: Actor | null = null) {
+    this.soft = { a: p, k: 1, t: who ? 1.1 : 2.4, then: who };
+    return this.do('point', p);
   }
   /** what they are doing with their hands while nothing else is going on: 'sweep', 'read', 'lean'... It pauses while they walk or talk. null: nothing */
   busy(k: string | null) {
@@ -475,9 +488,62 @@ export class Actor {
   }
   lookAt(t: THREE.Vector3 | Actor | null) {
     this.lookTgt = t;
+    this.lineTgt = null;
     return this;
   }
   lookTgt: THREE.Vector3 | Actor | null = null;
+  /** `lookTgt` came with a line that is over (`to:`): whoever speaks next may have their eyes */ lineTgt: Actor | null = null;
+  /** where they look by themselves: at whoever speaks (src/story/act.ts). What a scene has told them always wins. `t`: seconds until they stop, `then`: who comes next */
+  soft: { a: THREE.Vector3 | Actor; k: number; t?: number; then?: Actor | null } | null = null;
+  private eyeAt = new THREE.Vector3();
+  /** what they look at just now, a place in the world */
+  eyes(): THREE.Vector3 | null {
+    const s = this.soft,
+      own = this.lookTgt,
+      by = s && (!own || own === this.lineTgt),
+      t = by ? s.a : own;
+    this.an.lookK = by ? s.k : 1;
+    if (!t) return null;
+    if (!(t instanceof Actor)) return t;
+    return t.root.parent ? t.headPos(this.eyeAt) : null;
+  }
+  private quiet = 0;
+  private due = 4 + Math.random() * 7;
+  /** everything somebody does by themselves, whoever moves them: the mouth goes with the voice, and now and then they do what they always do */
+  live(dt: number) {
+    const an = this.an,
+      s = this.soft;
+    an.lips = an.talk > 0 ? A.lips(this.id) : null;
+    if (s?.t !== undefined && (s.t -= dt) < 0) this.soft = s.then ? { a: s.then, k: 0.95, t: 2 } : null;
+    this.quiet += dt;
+    if (
+      an.talk > 0 ||
+      an.speed > 0.15 ||
+      an.gesture ||
+      an.busy ||
+      an.crouch > 0.2 ||
+      an.deep ||
+      an.hunch > 0.1 ||
+      an.mode !== 'loco' ||
+      this.parentAct
+    )
+      this.quiet = 0;
+    if (this.quiet < this.due || this.pace > 1) return;
+    /* one at a time, and never in front of somebody who has other worries */
+    if (
+      E.t - lastHabit < 3.5 ||
+      !['neutral', 'happy', 'smirk', 'still', 'proud', 'doubtful', 'relieved', 'polite'].includes(an.expr) ||
+      (an.carry && an.carry !== 'torch')
+    )
+      return;
+    this.quiet = 0;
+    this.due = 8 + Math.random() * 6;
+    const h = an.manner.habit;
+    if (h.length) {
+      lastHabit = E.t;
+      an.play(h[Math.random() < 0.65 ? 0 : Math.floor(Math.random() * h.length)]);
+    }
+  }
   face(t: THREE.Vector3 | Actor | number | null) {
     this.faceT = t instanceof Actor ? t.pos : t;
     return this;
@@ -586,7 +652,8 @@ export class Actor {
       an.yawRate = wrapA(this.yaw - y0) / Math.max(dt, 1e-3);
       this.root.rotation.y = this.yaw;
     }
-    an.lookW = this.lookTgt ? (this.lookTgt instanceof Actor ? this.lookTgt.headPos(new THREE.Vector3()) : this.lookTgt) : null;
+    an.lookW = this.eyes();
+    this.live(dt);
     this.notice(dt);
     this.meet(dt);
     an.deep = this.w?.env?.deep ? 1 : 0;

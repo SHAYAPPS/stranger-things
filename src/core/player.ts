@@ -292,7 +292,9 @@ export class Player {
     a.an.aim += a.an.carry === 'torch' ? clamp(-this.cp * 0.7, -0.2, 0.4) : 0;
     this.noise = a.speed < 0.3 ? 0 : this.crouch ? 0.12 : a.speed > 3.2 ? 1 : 0.42;
     if (this.stamina < 1) this.stamina = Math.min(1, this.stamina + dt * 0.2);
-    if (!a.lookTgt) {
+    const eyes = a.eyes();
+    if (eyes) a.an.lookW = eyes;
+    else {
       if (this.lookTgt) a.an.lookW = this.lookTgt;
       else {
         v.set(Math.sin(this.cy), -Math.sin(this.cp) * 0.6, Math.cos(this.cy)).multiplyScalar(6);
@@ -300,10 +302,8 @@ export class Player {
         a.an.lookK = 0.6;
       }
     }
-    const lt = a.an.lookW;
     a.an.deep = deep ? 1 : 0;
-    if (a.lookTgt) a.an.lookW = a.lookTgt instanceof Actor ? a.lookTgt.headPos(new THREE.Vector3()) : (a.lookTgt as any);
-    else a.an.lookW = lt;
+    a.live(dt);
     a.an.update(dt, a.root);
     const T = E.pool;
     if (this.light && !this.hidden) {

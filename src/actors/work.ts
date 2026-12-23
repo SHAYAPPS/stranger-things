@@ -6,7 +6,7 @@ import type { Anim } from './anim';
 import type { BoneName } from './character';
 import type { Reach, Side } from './limbs';
 import { known } from './props';
-import { clamp, lerp, PI, smooth } from '../core/util';
+import { clamp, damp, lerp, PI, smooth } from '../core/util';
 
 type Things = Record<string, [thing: string, where: Side | BoneName | 'root']>;
 export interface Job {
@@ -15,18 +15,21 @@ export interface Job {
   things?: Things | ((b: Body) => Things);
   /** sits or kneels by itself */ mode?: 'sit' | 'doze' | 'kneel';
   /** goes on while they walk: what is in the hands stays there */ walk?: boolean;
+  /** a way to stand or sit: a gesture takes the arms and leaves the rest as it is */ calm?: boolean;
   /** seconds between two small breaks, and how long one is (0: none) */ rest?: [number, number, number];
   pose(b: Body): void;
 }
 type V3 = [number, number, number];
 const v = new THREE.Vector3(),
   between = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const S: [Side, number][] = [
+/** both sides: [name, 1 for the left and -1 for the right] */
+export const SIDES: [Side, number][] = [
   ['L', 1],
   ['R', -1],
 ];
+const S = SIDES;
 /** up at a, down again at d, with soft edges */
-const bump = (x: number, a: number, b: number, c: number, d: number) => smooth(a, b, x) * (1 - smooth(c, d, x));
+export const bump = (x: number, a: number, b: number, c: number, d: number) => smooth(a, b, x) * (1 - smooth(c, d, x));
 const cyc = (t: number, T: number) => (((t / T) % 1) + 1) % 1;
 
 /** somebody at work: what the jobs see of them, and what they can ask of them */
@@ -44,6 +47,7 @@ export class Body {
   edge = 0;
   /** how far it is to a wall or a car: behind them, on the left, on the right, in front (9: far) */ wall = { back: 9, left: 9, right: 9, front: 9 };
   /** the same wall at the height of the shoulders: a car is low */ high = { back: 9, left: 9, right: 9, front: 9 };
+  /** the floor in front of somebody who sits, seen from their feet: below 0 at the edge of a pier */ floor = 0;
   /** which of the ways of doing it is theirs */ way = '';
   /** what comes after the colon: 'carry:pie' */ kind = '';
   things: Record<string, THREE.Object3D> = {};
@@ -92,7 +96,21 @@ export class Body {
     this.an.add(n, x * this.k, y * this.k, z * this.k);
   }
   hand(s: Side, x: number, y: number, z: number, o: Reach = {}) {
-    this.an.limbs.hand(s, x, y, z, { ...o, w: (o.w ?? 1) * this.k });
+    const an = this.an;
+    if (this.short ? !this.can(s) : an.claim[s] || (this.auto && (an.holds[s] || an.carry || an.reach[s]))) return;
+    an.limbs.hand(s, x, y, z, {
+      ...o,
+      w: (o.w ?? 1) * (this.short ? (an.kept[s] ? 1 : this.k) : this.k * this.arms * (1 - clamp(an.lift[s] * 1.7))),
+    });
+  }
+  /** nobody has told them: this is how they stand when they have nothing to do */ auto = false;
+  /** this is a gesture, not a job (see gestures.ts): it takes the hands away from whatever they are doing */ short = false;
+  /** the hand a gesture with one hand uses */ side: Side = 'R';
+  /** where it goes: the place given with `actor.do('point', at)` */ goal: V3 | null = null;
+  /** hands that have something in them stay out of it */ free: Record<Side, boolean> = { L: true, R: true };
+  /** how much of the arms a job may have: people who talk with their hands take them out of the pockets */ arms = 1;
+  can(s: Side) {
+    return this.free[s];
   }
   foot(s: Side, x: number, y: number, z: number, o: { yaw?: number; pitch?: number; roll?: number; w?: number; knee?: number; k?: number } = {}) {
     this.an.limbs.foot(s, x, y, z, { ...o, w: (o.w ?? 1) * this.k });
@@ -347,7 +365,7 @@ const WAYS: Record<string, (b: Body) => void> = {
   },
 };
 /** arms folded */
-function fold(b: Body, w = 1) {
+export function fold(b: Body, w = 1) {
   const H = b.H,
     y = b.J.chest.y + 0.018 * H,
     z = b.d.front(y);
@@ -380,16 +398,22 @@ export const turnOf = (pair: number, time: number) => {
   return { a: x - Math.floor(x) > 0.5, q: cyc(time / T + pair * 7, 1) };
 };
 
+const GRAVE = new Set<string>(['sad', 'scared', 'worried', 'tears', 'surprised', 'tender', 'asleep']);
+
 export const WORK: Record<string, Job> = {
   stand: {
-    walk: false,
+    calm: true,
     rest: [0, 0, 0],
     pose(b) {
-      (WAYS[b.way] || WAYS.loose)(b);
-      if (b.way !== 'fidget') b.wander();
+      /* nobody cries with the hands in the pockets */
+      const open = b.auto && GRAVE.has(b.an.expr) ? 0 : 1 - b.talk * smooth(0.4, 0.6, b.an.manner.hands);
+      b.arms = b.T < 0.3 ? open : damp(b.arms, open, 4, b.dt);
+      (WAYS[b.auto && open < 0.5 && b.way === 'fidget' ? 'loose' : b.way] || WAYS.loose)(b);
+      if (!b.auto && b.way !== 'fidget') b.wander();
     },
   },
   lean: {
+    calm: true,
     rest: [0, 0, 0],
     pose(b) {
       const H = b.H,
@@ -704,14 +728,29 @@ export const WORK: Record<string, Job> = {
   },
   sit: {
     mode: 'sit',
+    calm: true,
     rest: [0, 0, 0],
     pose(b) {
       const H = b.H,
         K = b.an.knees(),
         beside = b.kind !== '',
         n = Math.floor(b.T / (19 + 9 * b.s) + b.s * 6) % 3,
-        way = b.way || (b.old > 0.4 ? ['knees', 'lap', 'knees'][n] : b.kid ? 'knees' : ['knees', 'fore', 'lap'][n]);
-      if (way === 'fore' && !beside) {
+        way = b.way || (b.old > 0.4 || b.auto ? ['knees', 'lap', 'knees'][n] : b.kid ? 'knees' : ['knees', 'fore', 'lap'][n]);
+      if (K.y > b.an.seat + 0.09 * H && !beside) {
+        /* on the ground, or nearly: the arms round the knees */
+        b.a('hips', 0.1);
+        b.a('spine', 0.18);
+        b.a('chest', 0.1);
+        b.a('neck', -0.16);
+        for (const [s, k] of S)
+          b.hand(s, k * 0.012 * H, K.y - (s === 'L' ? 0.055 : 0.075) * H, K.z + (s === 'L' ? 0.052 : 0.07) * H, {
+            at: 'palm',
+            f: [-k, -0.1, 0.05],
+            n: [0, 0.1, -1],
+            el: [k, -0.6, -0.1],
+            hand: 'clasp',
+          });
+      } else if (way === 'fore' && !beside) {
         /* elbows on the knees, hands together between them */
         b.a('hips', 0.22);
         b.a('spine', 0.26);
@@ -757,6 +796,7 @@ export const WORK: Record<string, Job> = {
             hand: 'clasp',
           });
         }
+      if (b.auto) return;
       b.a('head', 0, 0, 0.04 * Math.sin(b.T * 0.31));
       b.wander(1, 7, 0.2);
     },

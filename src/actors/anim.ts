@@ -1,14 +1,40 @@
 import * as THREE from 'three';
 import { TAU, PI, clamp, damp, lerp, smooth, wrapA } from '../core/util';
 import { known } from './props';
-import type { Built, BoneName } from './character';
+import type { Built, BoneName, Look } from './character';
 import { BN } from './character';
 import { FaceRig, type Expr } from './face';
-import { Limbs, SHAPES, type Side } from './limbs';
-import { Body, WORK, wayOf, type Job } from './work';
+import { GESTURES, habitsOf } from './gestures';
+import { Limbs, SHAPES, type Reach, type Side } from './limbs';
+import { Body, bump, SIDES, WORK, wayOf, type Job } from './work';
 type P = Partial<Record<BoneName, [number, number, number]>> & { x?: number; y?: number; z?: number };
 export type { Expr } from './face';
-const v1 = new THREE.Vector3();
+const v1 = new THREE.Vector3(),
+  v2 = new THREE.Vector3();
+/** small movements on top of whatever somebody is doing, and how long they take */
+const STIR = { nod: 0.42, yes: 0.85, shake: 0.95, tilt: 1.4, lean: 0.9, up: 0.5, handL: 0.75, handR: 0.75, sag: 1.6 };
+export type Stir = keyof typeof STIR;
+/** how somebody is when they talk and when they wait: `manner` in their look. What is left out follows from age and seed */
+export interface Manner {
+  /** how much the hands say, how much the head: 1 is lively */ hands: number;
+  head: number;
+  /** the hand they talk with, or both */ side: Side | 'both';
+  /** what they do when nobody says anything for a while (see gestures.ts) */ habit: string[];
+  /** how they stand when they stand still (the ways of 'stand' in work.ts). '' : like the animation has it */ stance: string;
+}
+const mannerOf = (L: Look): Manner => {
+  const s = L.seed ?? 7,
+    age = L.age ?? 35,
+    v = Math.abs(Math.sin(s * 12.9898) * 43758.5453) % 1;
+  return {
+    hands: age > 60 ? 0.35 + 0.3 * v : 0.35 + 0.65 * v,
+    head: 0.7 + 0.5 * ((v * 7) % 1),
+    side: v < 0.5 ? 'R' : v < 0.75 ? 'L' : 'both',
+    habit: habitsOf(age, s, { glasses: L.glasses, hat: L.hat, scarf: L.scarf }),
+    stance: 'loose',
+    ...L.manner,
+  };
+};
 /** Procedural animation: every pose is a function, blended by damping joint angles. */
 export class Anim {
   cur: Record<string, [number, number, number]> = {};
@@ -28,6 +54,19 @@ export class Anim {
   /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52;
   carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = '';
   gesture = '';
+  /** what the gesture is for: a place in the world */ goal: THREE.Vector3 | null = null;
+  readonly manner: Manner;
+  /** stands the way they stand (`manner.stance`) when they have nothing to do */ calm = true;
+  /** hands a gesture has taken, and hands that something in them keeps where they are */ readonly claim: Record<Side, boolean> = {
+    L: false,
+    R: false,
+  };
+  readonly kept: Record<Side, boolean> = { L: false, R: false };
+  private stirs: { k: Stir; a: number; d: number; t: number }[] = [];
+  private top = { nod: 0, turn: 0, tilt: 0, lean: 0 };
+  /** how far each hand has come up, to say something */ readonly lift = { L: 0, R: 0 };
+  /** the body as the gestures see it */ private gb: Body | null = null;
+  /** half of what somebody else feels, on the face of whoever listens */ echo: [Expr, number] | null = null;
   /** a long job for the hands and the back (see work.ts): 'sweep', 'carry:pie'. It pauses while they walk, talk or make a gesture */
   busy: string | null = null;
   /** the job they are at now; it lags behind `busy`, because one has to be put away before the next begins */ job: string | null = null;
@@ -73,6 +112,37 @@ export class Anim {
     for (const n of BN) this.cur[n] = [0, 0, 0];
     this.limbs = new Limbs(B);
     this.face = new FaceRig(B);
+    this.manner = mannerOf(B.L);
+  }
+  /** a nod, a tilt of the head, a hand that comes up: over in a moment, on top of everything else. `a` how much, `d` how long, `wait` seconds before it begins */
+  stir(k: Stir, a = 1, d = STIR[k], wait = 0) {
+    if (this.stirs.length > 9) this.stirs.shift();
+    this.stirs.push({ k, a, d, t: -wait });
+  }
+  private stirring(dt: number) {
+    const T = this.top,
+      l = this.lift;
+    T.nod = T.turn = T.tilt = T.lean = l.L = l.R = 0;
+    if (!this.stirs.length) return;
+    for (const m of this.stirs) {
+      m.t += dt;
+      if (m.t < 0) continue;
+      const u = m.t / m.d,
+        soft = Math.sin(PI * Math.min(1, u));
+      if (u >= 1) continue;
+      if (m.k === 'nod') T.nod += m.a * 0.13 * Math.sin(PI * Math.pow(u, 0.62));
+      else if (m.k === 'yes') T.nod += m.a * 0.2 * (0.5 - 0.5 * Math.cos(4 * PI * Math.pow(u, 0.85))) * (1.15 - 0.6 * u);
+      else if (m.k === 'shake') T.turn += m.a * 0.27 * Math.sin(5 * PI * u) * (1 - 0.55 * u) * Math.min(1, soft * 2);
+      else if (m.k === 'tilt') T.tilt += m.a * 0.13 * bump(u, 0, 0.24, 0.62, 1);
+      else if (m.k === 'lean') T.lean += m.a * 0.085 * bump(u, 0, 0.3, 0.5, 1);
+      else if (m.k === 'up') T.nod -= m.a * 0.1 * soft;
+      else if (m.k === 'sag') T.lean += m.a * 0.06 * soft;
+      else {
+        const s = m.k === 'handL' ? 'L' : 'R';
+        l[s] = Math.max(l[s], m.a * bump(u, 0, 0.26, 0.48, 1));
+      }
+    }
+    this.stirs = this.stirs.filter((m) => m.t < m.d);
   }
   rnd() {
     return Math.random();
@@ -99,11 +169,23 @@ export class Anim {
   }
   /** where the knees of somebody who sits are: x for the left one */
   knees() {
-    const d = this.B.dim;
-    return { x: this.B.J.thL.x + 0.1 * d.th, y: this.seat - 0.015 * this.B.L.h, z: d.th * 0.985 };
+    const d = this.B.dim,
+      a = this.rise();
+    return { x: this.B.J.thL.x + 0.1 * d.th, y: this.seat - 0.015 * this.B.L.h + d.th * Math.sin(a), z: d.th * 0.985 * Math.cos(a) };
   }
-  play(g: string) {
+  /** how far the knees of somebody who sits are above the hips, as an angle: the lower the seat, the higher the knees. 0 for feet that do not reach the floor */
+  private rise() {
+    const d = this.B.dim;
+    return Math.asin(clamp((d.sh + d.foot - this.seat + this.floor) / d.th, 0, 0.86));
+  }
+  /** the floor in front of a seat, seen from the feet: lower than 0 at the edge of a pier */ floor = 0;
+  /** `at`: what they point at, reach for, hold it out to */
+  play(g: string, at: THREE.Vector3 | null = null) {
+    /* these two are over before anybody notices them: they do not end what the hands are doing */
+    if (g === 'nod') return this.stir('yes');
+    if (g === 'shake') return this.stir('shake');
     this.gesture = g;
+    this.goal = at;
     this.gt = 0;
   }
   private target(dt: number): P {
@@ -207,7 +289,7 @@ export class Anim {
       if (this.mode === 'drive') {
         a('upL', -0.55);
         a('upR', -0.55);
-      }
+      } else this.sitting();
     } else if (this.mode === 'doze') {
       const w = Math.sin(t * 0.9) * 0.012,
         q = this.lean;
@@ -225,6 +307,7 @@ export class Anim {
       a('upR', -0.3, -0.24, -0.02);
       a('loL', -0.95, 0.25);
       a('loR', -0.9, -0.3);
+      this.sitting();
     } else if (this.mode === 'kneel') {
       p.y = -this.B.dim.sh * 0.98;
       a('thL', -1.5);
@@ -338,26 +421,42 @@ export class Anim {
       }
     }
     this.took.L = this.took.R = 0;
-    this.gestures(p, a);
+    this.claim.L = this.claim.R = false;
+    this.gestures(p, a, dt);
     this.holding();
-    if (this.talk > 0 && this.mode !== 'bike') {
-      const q = this.talk;
-      a('head', 0.05 * Math.sin(t * 5.3) * q, 0.06 * Math.sin(t * 2.1) * q, 0.03 * Math.sin(t * 3.3) * q);
-      if (this.mode === 'loco' && sp < 0.4 && !this.hunch) {
-        const w = Math.sin(t * 2.3),
-          w2 = Math.sin(t * 1.7 + 1);
-        if (this.carry !== 'deck' && this.carry !== 'loop') {
-          a('upL', (-0.22 - 0.16 * w) * q, 0.1 * w2 * q, 0.05 * q);
-          a('loL', (-0.62 - 0.3 * w2) * q);
+    if (this.mode !== 'bike' && (this.talk > 0 || this.lift.L + this.lift.R > 0)) {
+      /* the head is never quite still while somebody talks, and the hands come up on the words that matter (`stir`) */
+      const q = this.talk * this.manner.head;
+      a('head', 0.012 * Math.sin(t * 3.1) * q, 0.03 * Math.sin(t * 1.3) * q, 0.022 * Math.sin(t * 1.9) * q);
+      a('spine', 0.02 * Math.sin(t * 0.9) * q, 0.03 * Math.sin(t * 0.7) * q);
+      if ((this.mode === 'loco' && sp < 0.8 && !this.hunch) || this.mode === 'still' || this.mode === 'sit')
+        for (const [k, sg] of SIDES) {
+          if (this.holds[k] || (this.carry && this.kept[k]) || this.reach[k]) continue;
+          const l = this.lift[k],
+            m = this.manner.side,
+            r = this.mode !== 'sit' && (m === 'both' || m === k) ? this.talk * Math.min(1, this.manner.hands * 1.4) : 0;
+          a(`up${k}`, -0.1 * r - 0.5 * l, sg * 0.16 * l, sg * (0.03 * r + 0.13 * l));
+          a(`lo${k}`, -0.34 * r - 1.0 * l, sg * 0.55 * l, 0);
+          if (l > 0.22) this.limbs.hands[k].shape = SHAPES.tray;
         }
-        if (!this.carry) {
-          a('upR', (-0.14 - 0.12 * w2) * q, 0, -0.04 * q);
-          a('loR', (-0.42 - 0.26 * w) * q);
-        }
-      }
     }
     this.work(dt);
     return p;
+  }
+  /** the feet of somebody who sits stand on the floor, if they get that far */
+  private sitting() {
+    const d = this.B.dim,
+      H = this.B.L.h,
+      r = this.rise(),
+      short = this.seat - this.floor - d.sh - d.foot;
+    if (short > 0.06) return;
+    const z = d.th * Math.cos(r) + 0.02 * H;
+    for (const [s, k] of SIDES)
+      this.limbs.foot(s, k * this.B.J.ftL.x * 1.25, this.floor, z + (s === 'L' ? 0.02 : -0.035) * H * (this.seed > 0.5 ? 1 : -1), {
+        yaw: k * 0.16,
+        /* a little too high: they reach the floor with the toes */
+        pitch: clamp(short / 0.09) * 0.45,
+      });
   }
   /** can the hands go on with it? */
   private free(J: Job) {
@@ -365,10 +464,8 @@ export class Anim {
       m = this.mode;
     return (
       (m === 'loco' ? this.crouch < 0.3 && !this.deep : m === 'sit' ? J.mode !== 'kneel' : m === J.mode) &&
-      !this.carry &&
-      !(g && !['nod', 'shake'].includes(g)) &&
-      !this.reach.L &&
-      !this.reach.R &&
+      (J.calm || (!this.carry && !g && !this.reach.L && !this.reach.R)) &&
+      (this.busy || m === (J.mode ?? 'loco')) &&
       this.hunch < 0.2 &&
       (J.walk || m !== 'loco' || this.speed < 0.12)
     );
@@ -376,25 +473,30 @@ export class Anim {
   private work(dt: number) {
     this.age += dt;
     const now = this.job && WORK[this.job.split(':')[0]],
-      quick = this.age < 0.3;
-    if (this.job !== this.busy && (!now || quick || this.bk < 0.03)) {
-      this.job = this.busy && WORK[this.busy.split(':')[0]] ? this.busy : null;
+      quick = this.age < 0.3,
+      /* whoever has nothing to do stands the way they stand */
+      m = this.mode,
+      want = this.busy ?? (!this.calm ? null : m === 'loco' ? this.manner.stance && 'stand:' + this.manner.stance : m === 'sit' ? 'sit' : null);
+    if (this.job !== want && (!now || quick || this.bk < 0.03)) {
+      this.job = want && WORK[want.split(':')[0]] ? want : null;
       this.bk = 0;
       this.body = null;
       if (this.job) {
         const b = (this.body = new Body(this)),
           [k, w] = this.job.split(':');
         Object.assign(b, this.probe?.());
+        this.floor = b.floor;
         b.kind = w || '';
         b.way = k === 'stand' || k === 'talk' ? w || wayOf(b, this.taken) : k === 'sit' && ['knees', 'lap', 'fore'].includes(w) ? w : '';
         if (k === 'sit' && b.way) b.kind = '';
+        b.auto = !this.busy;
       } else this.busy = null;
       this.onJob?.();
     }
     const b = this.body;
     if (!b) return;
     const J = WORK[this.job!.split(':')[0]],
-      on = this.job === this.busy && this.free(J);
+      on = this.job === want && this.free(J);
     this.bk = quick && on ? 1 : clamp(this.bk + clamp((on ? 1 : 0) - this.bk, -dt / 0.4, dt / 0.4));
     b.k = smooth(0, 1, this.bk);
     b.sit = this.mode === 'sit' || this.mode === 'doze';
@@ -402,7 +504,7 @@ export class Anim {
     const was = b.walk;
     b.walk = this.mode === 'loco' ? smooth(0.08, 0.7, this.speed) : 0;
     /* they have come to a stop somewhere else */
-    if (was > 0 && !b.walk) Object.assign(b, this.probe?.());
+    if (was > 0 && !b.walk && !b.auto) Object.assign(b, this.probe?.());
     b.near = this.near;
     b.tick(dt, J, on && this.talk <= 0 && b.walk < 0.2);
     if (b.k > 0) J.pose(b);
@@ -440,12 +542,19 @@ export class Anim {
       J = this.B.J,
       up = this.aim,
       free = (s: Side) => 1 - this.took[s],
+      put = (s: Side, ...o: [number, number, number, Reach]) => {
+        this.kept[s] = true;
+        if (!this.claim[s]) l.hand(s, ...o);
+      },
       /* the arms go on swinging a little while they walk */
       sw = this.mode === 'loco' ? 0.012 * H * Math.sin(this.ph) * smooth(0.3, 2, this.speed) : 0;
-    if (c === 'phone') this.earpiece(this.side, free(this.side));
-    else if (c === 'torch' && known(this.holds.R)) {
+    this.kept.L = this.kept.R = false;
+    if (c === 'phone') {
+      this.kept[this.side] = true;
+      if (!this.claim[this.side]) this.earpiece(this.side, free(this.side));
+    } else if (c === 'torch' && known(this.holds.R)) {
       const fork = this.holds.R === 'fork';
-      l.hand('R', (-0.118 + 0.02 * up) * H, (0.54 + 0.19 * up) * H + sw * 0.4, (0.17 + 0.07 * up) * H + sw, {
+      put('R', (-0.118 + 0.02 * up) * H, (0.54 + 0.19 * up) * H + sw * 0.4, (0.17 + 0.07 * up) * H + sw, {
         on: 'chest',
         h: fork ? [0.1, 1, 0.45] : [0.02, -0.12 + 0.9 * up, 1],
         n: [1, 0, 0],
@@ -455,9 +564,9 @@ export class Anim {
     } else if (c === 'deck' && known(this.holds.L)) {
       const y = 0.515 * H,
         z = Math.max(d.front(y + 0.03 * H), d.front(y + 0.1 * H)) + 0.075;
-      l.hand('L', 0.015 * H, y, z, { on: 'chest', at: 'palm', f: [-1, 0, 0.12], n: [0, 0.94, -0.34], el: [0.5, -1, -0.25], w: free('L') });
+      put('L', 0.015 * H, y, z, { on: 'chest', at: 'palm', f: [-1, 0, 0.12], n: [0, 0.94, -0.34], el: [0.5, -1, -0.25], w: free('L') });
       if (up > 0.02 || this.holds.R)
-        l.hand('R', (-0.1 + 0.05 * up) * H, (0.56 + 0.25 * up) * H, z + (0.03 + 0.2 * up) * H + sw, {
+        put('R', (-0.1 + 0.05 * up) * H, (0.56 + 0.25 * up) * H, z + (0.03 + 0.2 * up) * H + sw, {
           on: 'chest',
           h: [0.05, 0.25 - 0.1 * up, 1],
           n: [1, 0.15, 0],
@@ -465,7 +574,7 @@ export class Anim {
           w: free('R'),
         });
       /* the other hand lies on the keys */ else
-        l.hand('R', -0.03 * H, y + 0.165, z - 0.035, {
+        put('R', -0.03 * H, y + 0.165, z - 0.035, {
           on: 'chest',
           at: 'tips',
           f: [0.75, -0.62, -0.1],
@@ -475,7 +584,7 @@ export class Anim {
           w: free('R') * (1 - smooth(0.4, 2.2, this.speed)),
         });
     } else if (c === 'loop' && known(this.holds.R)) {
-      l.hand('R', -0.03 * H, (0.63 + 0.1 * up) * H, (0.2 + 0.03 * up) * H, {
+      put('R', -0.03 * H, (0.63 + 0.1 * up) * H, (0.2 + 0.03 * up) * H, {
         on: 'chest',
         h: [0.06, 1, 0.3],
         n: [1, 0, -0.1],
@@ -483,7 +592,7 @@ export class Anim {
         w: free('R'),
       });
       if (!this.holds.L)
-        l.hand('L', J.haR.x + 0.0105 * hs + 0.017, J.haR.y - 0.046 * hs, J.haR.z - 0.085, {
+        put('L', J.haR.x + 0.0105 * hs + 0.017, J.haR.y - 0.046 * hs, J.haR.z - 0.085, {
           on: 'haR',
           h: [0, 0, 1],
           n: [-1, 0, 0],
@@ -494,8 +603,8 @@ export class Anim {
     } else if (c === 'bikepush') {
       /* one hand on each end of the bar, the bicycle on the left */
       const y = Math.min(0.56 * H, 0.9);
-      l.hand('L', 0.4, y, 0.36, { h: [-1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('L') });
-      l.hand('R', -0.02, y, 0.38, { h: [1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('R') });
+      put('L', 0.4, y, 0.36, { h: [-1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('L') });
+      put('R', -0.02, y, 0.38, { h: [1, 0, 0.1], f: [0.1, -0.5, 1], r: 0.015, w: free('R') });
     }
   }
   /** a hand holds a receiver to the ear */
@@ -520,152 +629,53 @@ export class Anim {
     p[l] = [...L];
   }
   private gk = 0;
-  private gestures(p: P, a: (n: BoneName, x?: number, y?: number, z?: number) => void) {
+  private gestures(p: P, a: (n: BoneName, x?: number, y?: number, z?: number) => void, dt: number) {
     const g = this.gesture,
-      t = this.gt;
+      t = this.gt,
+      G = GESTURES[g];
     if (!g) return;
-    this.gk = smooth(0, 0.25, t) * smooth(LONG[g] ?? 1e3, (LONG[g] ?? 1e3) - 0.35, t);
-    const w = (d: number) => smooth(0, 0.25, t) * smooth(d, d - 0.35, t),
-      F = FINGERS[g];
-    if (F) {
-      this.limbs.hands.R.shape = SHAPES[F[0]];
-      if (F[1]) this.limbs.hands.L.shape = SHAPES[F[1]];
-    }
-    let d = 1.4,
-      k: number;
-    switch (g) {
-      case 'nod':
-        d = 0.9;
-        a('head', 0.24 * Math.sin(clamp(t / d) * PI * 4) * w(d));
-        break;
-      case 'shake':
-        d = 1.1;
-        a('head', 0, 0.36 * Math.sin(clamp(t / d) * PI * 5) * w(d));
-        break;
-      case 'shrug':
-        d = 1.3;
-        k = w(d);
-        a('clL', 0, 0, 0.3 * k);
-        a('clR', 0, 0, -0.3 * k);
-        a('upL', -0.2 * k, 0, 0.35 * k);
-        a('upR', -0.2 * k, 0, -0.35 * k);
-        a('loL', -1.0 * k, 0.5 * k);
-        a('loR', -1.0 * k, -0.5 * k);
-        a('head', 0, 0, 0.12 * k);
-        break;
-      case 'point':
-        d = 2.2;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-1.42 * k, -0.05, -0.12], [-0.12, 0, 0]);
-        break;
-      case 'wave':
-        d = 2;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-0.4 * k, 0, -2.35 * k], [-0.35 * k, 0, 0.45 * k * Math.sin(t * 11)]);
-        break;
-      case 'reach':
-        d = 1.1;
-        k = w(d);
-        a('spine', 0.18 * k);
-        this.mute(p, 'upR', 'loR', [-1.05 * k, 0.1, -0.05], [-0.45 * k, 0, 0]);
-        break;
-      case 'low':
-        d = 1.4;
-        k = w(d);
-        a('spine', 0.55 * k);
-        a('hips', 0.35 * k);
-        a('thL', -0.75 * k);
-        a('shL', 0.95 * k);
-        a('thR', -0.75 * k);
-        a('shR', 0.95 * k);
-        p.y! -= 0.11 * this.B.L.h * k;
-        this.mute(p, 'upR', 'loR', [-0.95 * k, 0.1, 0], [-0.3 * k, 0, 0]);
-        break;
-      case 'cover':
-        d = 3;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-1.35 * k, 0.35, -0.55 * k], [-2.35 * k, 0, 0]);
-        this.mute(p, 'upL', 'loL', [-1.35 * k, -0.35, 0.55 * k], [-2.35 * k, 0, 0]);
-        a('neck', 0.2 * k);
-        a('spine', 0.2 * k);
-        break;
-      case 'pull':
-        d = 1.6;
-        k = Math.sin(clamp(t / d) * PI);
-        this.mute(p, 'upR', 'loR', [-2.75 + 1.6 * k, 0.1, -0.1], [-0.35 - 1.0 * k, 0, 0]);
-        this.mute(p, 'upL', 'loL', [-2.6 + 1.5 * k, -0.1, 0.1], [-0.4 - 1.0 * k, 0, 0]);
-        a('spine', 0.35 * k);
-        a('hips', 0.2 * k);
-        a('thL', -0.5 * k);
-        a('thR', -0.5 * k);
-        a('shL', 0.8 * k);
-        a('shR', 0.8 * k);
-        p.y! -= 0.07 * this.B.L.h * k;
-        break;
-      case 'hug':
-        d = 99;
-        k = smooth(0, 0.4, t);
-        this.mute(p, 'upL', 'loL', [-1.15 * k, 0.1, 0.32 * k], [-0.75 * k, -0.75 * k, 0]);
-        this.mute(p, 'upR', 'loR', [-1.15 * k, -0.1, -0.32 * k], [-0.75 * k, 0.75 * k, 0]);
-        a('neck', 0.18 * k);
-        a('head', 0.1 * k, 0.25 * k);
-        break;
-      case 'cross':
-        d = 99;
-        k = smooth(0, 0.4, t);
-        this.mute(p, 'upL', 'loL', [-0.55 * k, 0.55 * k, 0.12], [-1.5 * k, 0.6 * k, 0]);
-        this.mute(p, 'upR', 'loR', [-0.62 * k, -0.55 * k, -0.12], [-1.45 * k, -0.6 * k, 0]);
-        break;
-      case 'hips':
-        d = 99;
-        k = smooth(0, 0.4, t);
-        this.mute(p, 'upL', 'loL', [0.25 * k, 0, 0.75 * k], [-1.0 * k, 0, -1.25 * k]);
-        this.mute(p, 'upR', 'loR', [0.25 * k, 0, -0.75 * k], [-1.0 * k, 0, 1.25 * k]);
-        break;
-      case 'chin':
-        d = 3.4;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-0.8 * k, 0.45, -0.15], [-2.2 * k, 0, 0]);
-        a('neck', 0.12 * k);
-        break;
-      case 'hold':
-        d = 99;
-        k = smooth(0, 0.3, t);
-        this.mute(p, 'upR', 'loR', [-0.75 * k, -0.15, -0.1], [-0.55 * k, 0, 0]);
-        break; // hand out to someone
-      case 'flinch':
-        d = 1;
-        k = w(d);
-        a('spine', -0.2 * k);
-        a('chest', -0.12 * k);
-        this.mute(p, 'upR', 'loR', [-1.1 * k, 0.3, -0.5 * k], [-1.7 * k, 0, 0]);
-        this.mute(p, 'upL', 'loL', [-0.7 * k, -0.2, 0.5 * k], [-1.4 * k, 0, 0]);
-        break;
-      case 'yell':
-        d = 1.8;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-1.05 * k, 0.45, -0.45 * k], [-2.05 * k, 0, 0]);
-        this.mute(p, 'upL', 'loL', [-1.05 * k, -0.45, 0.45 * k], [-2.05 * k, 0, 0]);
-        a('chest', -0.14 * k);
-        a('neck', -0.12 * k);
-        break;
-      case 'type':
-        d = 99;
+    if (!G) {
+      /* the two that shake something somebody else has put into the hand */
+      const d = g === 'ring' ? 0.9 : 99;
+      this.gk = smooth(0, 0.25, t) * smooth(d, d - 0.35, t);
+      if (g === 'ring') this.mute(p, 'upR', 'loR', [-1.35, 0, -0.2], [-0.7 + 0.5 * Math.sin(t * 24) * this.gk, 0, 0]);
+      else if (g === 'type') {
+        this.limbs.hands.L.shape = this.limbs.hands.R.shape = SHAPES.claw;
         this.mute(p, 'upL', 'loL', [-0.75, 0.1, 0.08], [-0.85 + 0.06 * Math.sin(this.t * 13), 0, 0]);
         this.mute(p, 'upR', 'loR', [-0.75, -0.1, -0.08], [-0.85 + 0.06 * Math.sin(this.t * 11 + 1), 0, 0]);
-        break;
-      case 'ring':
-        d = 0.9;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-1.35, 0, -0.2], [-0.7 + 0.5 * Math.sin(t * 24) * k, 0, 0]);
-        break;
-      case 'offer':
-        d = 2.6;
-        k = w(d);
-        this.mute(p, 'upR', 'loR', [-0.95 * k, 0, -0.05], [-0.45 * k, 0, 0]);
-        this.mute(p, 'upL', 'loL', [-0.95 * k, 0, 0.05], [-0.45 * k, 0, 0]);
-        break;
+      }
+      if (t > d || (g !== 'ring' && g !== 'type')) this.gesture = '';
+      return;
     }
+    const b = (this.gb ??= new Body(this)),
+      d = G.d ?? 1e9,
+      end = d - (G.out ?? 0.35),
+      H = this.holds,
+      at =
+        this.goal ??
+        (g === 'point' && this.lookW && this.lookW.distanceTo(v2.setFromMatrixPosition(this.B.root.matrixWorld)) > 1.4 ? this.lookW : null);
+    b.short = true;
+    b.goal = null;
+    if (at) {
+      this.B.root.updateWorldMatrix(true, false);
+      const q = this.B.root.worldToLocal(v2.copy(at));
+      b.goal = [q.x, q.y, q.z];
+    }
+    if (t <= dt * 1.5 || b.kind !== g) {
+      b.kind = g;
+      const x = b.goal?.[0] ?? 0,
+        full = G.full && !!H.L !== !!H.R;
+      b.side = full ? (H.L ? 'L' : 'R') : H.R && !H.L ? 'L' : !H.L && !H.R && x > 0.14 && G.hands === 'one' && b.goal![2] < 1.7 * x ? 'L' : 'R';
+    }
+    b.T = b.t = t;
+    b.dt = dt;
+    b.k = this.gk = smooth(0, G.in ?? 0.25, t) * (1 - smooth(end, d, t));
+    b.sit = this.mode === 'sit' || this.mode === 'doze';
+    for (const s of ['L', 'R'] as const) {
+      b.free[s] = G.hands !== 'none' && (G.hands === 'both' || s === b.side) && (!!G.full || !H[s]) && !this.reach[s] && t < end;
+      if (b.free[s]) this.claim[s] = true;
+    }
+    G.pose(b, t);
     if (t > d) this.gesture = '';
   }
   update(dt: number, root: THREE.Object3D) {
@@ -676,6 +686,7 @@ export class Anim {
     L.next();
     this.chew = this.murmur = this.shut = 0;
     this.gz.k = 0;
+    this.stirring(dt);
     const tg = this.target(dt),
       B = this.B.bones,
       k = 1 - Math.exp(-this.k * dt),
@@ -697,6 +708,15 @@ export class Anim {
       B[n].rotation.set(c[0], c[1], c[2]);
     }
     B.hips.position.set(this.x, this.B.J.hips.y + this.y, this.B.J.hips.z + this.z);
+    const T = this.top;
+    B.neck.rotation.x += T.nod * 0.35;
+    B.head.rotation.x += T.nod * 0.65;
+    B.neck.rotation.y += T.turn * 0.4;
+    B.head.rotation.y += T.turn * 0.6;
+    B.head.rotation.z += T.tilt * 0.75;
+    B.neck.rotation.z += T.tilt * 0.35;
+    B.spine.rotation.x += T.lean * 0.6;
+    B.chest.rotation.x += T.lean * 0.4;
     // what they look at, and the face
     let to: THREE.Vector3 | null = null,
       on = 0;
@@ -723,37 +743,6 @@ export class Anim {
     L.solveLegs(dt);
   }
 }
-/** how long the gestures take that end by themselves */
-const LONG: Record<string, number> = {
-  point: 2.2,
-  wave: 2,
-  reach: 1.1,
-  low: 1.4,
-  cover: 3,
-  pull: 1.6,
-  chin: 3.4,
-  flinch: 1,
-  yell: 1.8,
-  ring: 0.9,
-  offer: 2.6,
-};
-/** what the fingers do in a gesture: the right hand, the left hand */
-const FINGERS: Record<string, string[]> = {
-  point: ['point'],
-  wave: ['spread'],
-  reach: ['clasp'],
-  low: ['clasp'],
-  cover: ['flat', 'flat'],
-  hug: ['flat', 'flat'],
-  offer: ['tray', 'tray'],
-  hold: ['tray'],
-  yell: ['clasp', 'clasp'],
-  shrug: ['spread', 'spread'],
-  flinch: ['spread', 'spread'],
-  chin: ['pinch'],
-  type: ['claw', 'claw'],
-  pull: ['fist', 'fist'],
-};
 /** the joints a pose is made of: not the face, not the fingers */
 const BENDS = BN.filter((n) => !/^(eye|lid|ll|ck|jaw|brow|m[UDLR]$|ix|iy|gx|gy|tm)/.test(n)),
   ZERO: [number, number, number] = [0, 0, 0];

@@ -135,6 +135,7 @@ export interface Drive {
   talk: number;
   /** the mouth of whoever speaks at this moment: open 0 to 1, wide -1 to 1 */ lips: [number, number] | null;
   shut: number;
+  /** a feeling caught from somebody else, and how much of it */ echo: [Expr, number] | null;
   blinkT: number;
   mode: string;
   t: number;
@@ -147,6 +148,10 @@ export class FaceRig {
   private row: Row = ROWS.neutral;
   private since = 9;
   /** 0 to 1: how much the feeling flares up at this moment, on a word that matters */ flare = 0;
+  /** the brows go up, whatever the feeling: how far, and for how many seconds */ raise: [number, number] = [0, 0];
+  private lift = 0;
+  private ek = 0;
+  private er: Row = ROWS.neutral;
   private blink = 0;
   private closing = 0;
   private again = 0;
@@ -226,7 +231,7 @@ export class FaceRig {
       hx = wait ? this.hx : (this.hx = clamp(Math.sign(p0) * Math.max(0, Math.abs(p0) - slack * 0.7), -0.55, 0.92) * 0.85 * k),
       quick = d.expr === 'scared' || d.expr === 'surprised' ? 15 : d.expr === 'sad' || d.expr === 'still' ? 7.5 : 10;
     if (born) ((this.yaw.x = hy), (this.pit.x = hx), (this.twist.x = hy * 0.2), (this.yaw.v = this.pit.v = this.twist.v = 0));
-    const c = this.twist.to(Math.sign(hy) * Math.max(0, Math.abs(hy) - 0.3) * 0.26, 4, dt),
+    const c = this.twist.to(Math.sign(hy) * Math.max(0, Math.abs(hy) - 0.3) * lerp(0.26, 0.44, smooth(0.7, 1.2, Math.abs(hy))), 4, dt),
       y = this.yaw.to(hy, quick, dt) - c,
       x = this.pit.to(hx, quick, dt),
       H = this.now.head;
@@ -303,16 +308,25 @@ export class FaceRig {
     }
     this.since += dt;
     this.flare = Math.max(0, this.flare - dt * 4.5);
+    this.raise[1] -= dt;
     const T = this.since,
       stay = this.row.stay ?? 0.85,
       /* it comes a little too strong, then it settles, then it wears off */
       amp = (T < 0.9 ? lerp(1.14, 1, smooth(0.25, 0.9, T)) : lerp(1, stay, smooth(1.4, 4.2, T))) + this.flare * 0.3,
       strong = this.feel === 'neutral' ? 1 : 0.35,
       slow = Math.sin(d.t * 0.61 + d.seed * 40) * Math.sin(d.t * 0.37 + d.seed * 9),
+      /* whoever has a feeling of their own does not catch anybody else's */
+      ek = (this.ek = damp(this.ek, d.echo && this.feel === 'neutral' ? d.echo[1] : 0, 3.5, dt)),
+      er = d.echo ? (this.er = ROWS[d.echo[0]]) : this.er,
+      up = (this.lift = damp(this.lift, this.raise[1] > 0 ? this.raise[0] : 0, 11, dt)),
       go = (key: string, now: number, i: number) => {
         const [late, rate] = WHEN[key],
           row = T < late && !born ? this.was : this.row,
-          want = at((row as any)[key], i) * (row === this.row ? amp : 1) + at((this.rest as any)[key], i) * strong;
+          want =
+            at((row as any)[key], i) * (row === this.row ? amp : 1) +
+            at((this.rest as any)[key], i) * strong +
+            at((er as any)[key], i) * ek +
+            (key === 'bo' ? up : key === 'bi' ? up * 0.8 : key === 'lid' ? -up * 0.25 : 0);
         return born ? want : lerp(now, want, 1 - Math.exp(-rate * dt));
       };
     for (const n of TWOS) for (let i = 0; i < 2; i++) N[n][i] = go(n, N[n][i], i);
@@ -358,7 +372,7 @@ export class FaceRig {
     let o = clamp(N.open) * 0.34,
       w = 0;
     if (d.lips) {
-      o = Math.max(o * 0.4, d.lips[0] * 0.185);
+      o = Math.max(o * 0.4, d.lips[0] * 0.24);
       w = d.lips[1];
     } else if (d.talk > 0 || d.murmur > 0) {
       const q = Math.max(d.talk, d.murmur * 0.7),

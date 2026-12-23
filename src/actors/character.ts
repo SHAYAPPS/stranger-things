@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Manner } from './anim';
 import { Builder } from '../gfx/builder';
 import { patch } from '../gfx/materials';
 import { canvasTex } from '../gfx/textures';
@@ -31,6 +32,7 @@ export interface Look {
   freckles?: boolean;
   /** what makes this face theirs (see head.ts). Whatever is left out follows from age, build and seed */ face?: Partial<Face>;
   /** the face they have when nothing happens (see face.ts) */ rest?: Row;
+  /** how they talk and how they wait (see anim.ts) */ manner?: Partial<Manner>;
   hair: { s: string; c: string; c2?: string; n?: number };
   beard?: string;
   stache?: string;
