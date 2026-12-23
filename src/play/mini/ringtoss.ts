@@ -86,10 +86,23 @@ export function prizeModel(p: Prize): THREE.Group {
     for (const s of [-1, 1]) {
       const wing = (pts: number[][], z: number, c: string, spot: number[]) => {
         const l = pts.map(([x, y]) => [s * x, y]);
-        b.use(felt(), c).push().ry(s * 0.2).t(0, 0, z);
+        b.use(felt(), c)
+          .push()
+          .ry(s * 0.2)
+          .t(0, 0, z);
         b.prism(s > 0 ? l : l.reverse(), -0.008, 0.008);
-        b.col('#6e4a2c').push().t(s * spot[0], spot[1], 0.009).s(1, 1, 0.18).sphere(0, 0, 0, spot[2], spot[2], spot[2], 14, 8).pop();
-        b.col('#e8a23c').push().t(s * spot[0], spot[1], 0.0105).s(1, 1, 0.18).sphere(0, 0, 0, spot[2] * 0.55, spot[2] * 0.55, spot[2] * 0.55, 12, 8).pop();
+        b.col('#6e4a2c')
+          .push()
+          .t(s * spot[0], spot[1], 0.009)
+          .s(1, 1, 0.18)
+          .sphere(0, 0, 0, spot[2], spot[2], spot[2], 14, 8)
+          .pop();
+        b.col('#e8a23c')
+          .push()
+          .t(s * spot[0], spot[1], 0.0105)
+          .s(1, 1, 0.18)
+          .sphere(0, 0, 0, spot[2] * 0.55, spot[2] * 0.55, spot[2] * 0.55, 12, 8)
+          .pop();
         b.pop();
       };
       wing(
@@ -133,7 +146,12 @@ export function prizeModel(p: Prize): THREE.Group {
         7,
       );
       for (let i = 0; i < 4; i++) b.bar(s * (0.034 + i * 0.013), 0.177 + 0.004 * Math.sin(i), 0.013, s * (0.04 + i * 0.014), 0.163, 0.013, 0.0024, 5);
-      b.use(mat(null, { rough: 0.18, key: 'h3button' }), '#1c1513').push().t(s * 0.019, 0.113, 0.046).s(1, 1, 0.5).sphere(0, 0, 0, 0.0125, 0.0125, 0.0125, 14, 10).pop();
+      b.use(mat(null, { rough: 0.18, key: 'h3button' }), '#1c1513')
+        .push()
+        .t(s * 0.019, 0.113, 0.046)
+        .s(1, 1, 0.5)
+        .sphere(0, 0, 0, 0.0125, 0.0125, 0.0125, 14, 10)
+        .pop();
     }
     b.use(felt(), '#8a4a3a').tube(
       Array.from({ length: 9 }, (_, i) => [lerp(-0.013, 0.013, i / 8), 0.093 - 0.005 * Math.sin((i / 8) * PI), 0.048]),
@@ -141,7 +159,7 @@ export function prizeModel(p: Prize): THREE.Group {
       5,
     );
   } else if (p === 'pike') {
-    const W = (t: number) => 0.004 + 0.042 * Math.pow(Math.sin(PI * Math.pow(t, 0.72)), 0.8);
+    const W = (t: number) => 0.004 + 0.042 * Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, 0.72))), 0.8);
     const knit = mat('fabric', { rough: 0.95 });
     b.use(knit, '#5d7d3e');
     const n = 26,
@@ -196,13 +214,23 @@ export function prizeModel(p: Prize): THREE.Group {
     }
     /* a mouth with teeth of white wool. It means well */
     b.col('#efe6d0');
-    for (let i = 0; i < 6; i++) b.push().t(-0.19 + i * 0.013, -0.002 - i * 0.0012, 0.019 + i * 0.0042).rx(0.3).cyl(0, 0, 0, 0.0032, 0.0002, 0.009, 6).pop();
+    for (let i = 0; i < 6; i++)
+      b.push()
+        .t(-0.19 + i * 0.013, -0.002 - i * 0.0012, 0.019 + i * 0.0042)
+        .rx(0.3)
+        .cyl(0, 0, 0, 0.0032, 0.0002, 0.009, 6)
+        .pop();
     b.col('#3a2a1c').tube(
       Array.from({ length: 9 }, (_, i) => [-0.2 + i * 0.0105, -0.003 - i * 0.001, 0.016 + 0.034 * Math.sqrt(i / 9)]),
       0.0016,
       5,
     );
-    b.use(mat(null, { rough: 0.2, key: 'h3button' }), '#efe6d0').push().t(-0.118, 0.02, 0.0415).s(1, 1, 0.4).sphere(0, 0, 0, 0.0135, 0.0135, 0.0135, 14, 8).pop();
+    b.use(mat(null, { rough: 0.2, key: 'h3button' }), '#efe6d0')
+      .push()
+      .t(-0.118, 0.02, 0.0415)
+      .s(1, 1, 0.4)
+      .sphere(0, 0, 0, 0.0135, 0.0135, 0.0135, 14, 8)
+      .pop();
     b.col('#1c1513').push().t(-0.119, 0.02, 0.046).s(1, 1, 0.4).sphere(0, 0, 0, 0.0065, 0.0065, 0.0065, 12, 8).pop();
   } else {
     b.push().rz(-0.5);
@@ -220,7 +248,10 @@ export function prizeModel(p: Prize): THREE.Group {
   /* the bow has the colour of its bottles */
   const c = PRIZES[p].ribbon,
     [x, y, z, k] = p === 'moth' ? [0, 0.062, 0.058, 1] : p === 'pike' ? [0.118, -0.004, 0.034, 0.9] : [-0.03, 0.016, 0.018, 0.7];
-  b.use(mat(null, { rough: 0.5, key: 'h3ribbon', side: THREE.DoubleSide }), c).push().t(x, y, z).s(k);
+  b.use(mat(null, { rough: 0.5, key: 'h3ribbon', side: THREE.DoubleSide }), c)
+    .push()
+    .t(x, y, z)
+    .s(k);
   for (const s of [-1, 1]) {
     b.tube(
       Array.from({ length: 11 }, (_, i) => {
@@ -278,12 +309,12 @@ export class RingStand {
     });
     const sky = this.tex(1024, 640, (q, w, h) => {
         const s = q.createLinearGradient(0, 0, 0, h);
-        s.addColorStop(0, '#152238');
-        s.addColorStop(1, '#2c4a5c');
+        s.addColorStop(0, '#0d1c4a');
+        s.addColorStop(1, '#1f4a86');
         q.fillStyle = s;
         q.fillRect(0, 0, w, h);
         const r = rng(35);
-        q.fillStyle = '#f0c060';
+        q.fillStyle = '#c99a3e';
         for (let i = 0; i < 46; i++) {
           const x = r() * w,
             y = r() * h * 0.8,
@@ -296,18 +327,21 @@ export class RingStand {
           }
           q.fill();
         }
-        q.fillStyle = '#efe2c4';
+        /* on both sides of the great moth, near enough for a narrow window */
+        q.fillStyle = '#d3bd8c';
         q.textAlign = 'center';
-        q.font = `92px ${CAP}`;
-        q.fillText('Ring it', 178, 236);
-        q.fillText('it’s yours', w - 196, 236);
+        q.font = `62px ${CAP}`;
+        q.fillText('Ring', w / 2 - 176, 118);
+        q.fillText('it,', w / 2 - 176, 178);
+        q.fillText('it’s', w / 2 + 176, 118);
+        q.fillText('yours', w / 2 + 176, 178);
         /* brush marks: somebody painted this in a garage */
         for (let i = 0; i < 160; i++) {
           q.fillStyle = `rgba(${r() < 0.5 ? '255,244,214' : '6,10,20'},${r.r(0.02, 0.06)})`;
           q.fillRect(r() * w, r() * h, r.r(40, 220), r.r(2, 7));
         }
       }),
-      bk = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.32, 20, 1), this.face(sky, 0.95)),
+      bk = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.32, 20, 1), this.face(sky, 0.95, 0.34)),
       bp = bk.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < bp.count; i++) bp.setZ(i, 0.016 * Math.sin(bp.getX(i) * 8.3) + 0.01 * Math.sin(bp.getX(i) * 19));
     bk.geometry.computeVertexNormals();
@@ -348,7 +382,16 @@ export class RingStand {
         m.rotation.z = lean;
         g.add(m);
         const up = V(0, 1, 0).applyEuler(m.rotation);
-        this.bottles.push({ g: m, prize: t.p, up, neck: V().copy(m.position).addScaledVector(up, NECK), drop: NECK - SHOULDER, wob: 0, a: lean, rings: 0 });
+        this.bottles.push({
+          g: m,
+          prize: t.p,
+          up,
+          neck: V().copy(m.position).addScaledVector(up, NECK),
+          drop: NECK - SHOULDER,
+          wob: 0,
+          a: lean,
+          rings: 0,
+        });
       }
     });
     // ---- the three prizes, and a goose that is not for sale
@@ -384,7 +427,12 @@ export class RingStand {
       -0.02,
       0.02,
     );
-    q.col('#d98a2e').push().t(-0.084, 0.339, 0).rz(PI / 2).cyl(0, 0, 0, 0.0092, 0.003, 0.03, 10).pop();
+    q.col('#d98a2e')
+      .push()
+      .t(-0.084, 0.339, 0)
+      .rz(PI / 2)
+      .cyl(0, 0, 0, 0.0092, 0.003, 0.03, 10)
+      .pop();
     q.use(mat(null, { rough: 0.2, key: 'h3button' }), '#1a1412');
     for (const s of [-1, 1]) q.sphere(-0.07, 0.349, s * 0.0185, 0.0035, 0.0035, 0.0025, 8, 6);
     q.use(mat(null, { rough: 0.72, key: 'h3dull' }), '#7a6a50').cyl(0, 0, 0, 0.055, 0.05, 0.03, 18);
@@ -405,8 +453,13 @@ export class RingStand {
     this.junk.push(t);
     return t;
   }
-  private face(t: THREE.Texture, rough: number) {
+  /** `own`: how much of its colour is left when the light is as yellow as it is at a fair */
+  private face(t: THREE.Texture, rough: number, own = 0) {
     const m = new THREE.MeshStandardMaterial({ map: t, roughness: rough, side: THREE.DoubleSide });
+    if (own) {
+      m.emissive.set('#5a78ff').multiplyScalar(own);
+      m.emissiveMap = t;
+    }
     patch(m, {});
     this.junk.push(m);
     return m;
@@ -570,7 +623,7 @@ export class RingToss extends Stage<Tossed> {
       a = E.player.a as any,
       skin = o.hand?.skin ?? a?.look?.skin ?? '#d9a883',
       sl = o.hand?.sleeve ?? '#2c4a5c';
-    h.use(sk, skin);
+    h.use(sk, '#' + new THREE.Color(skin).multiplyScalar(0.72).getHexString());
     h.tube(
       [
         [0.066, -0.066, 0.012],
@@ -598,16 +651,34 @@ export class RingToss extends Stage<Tossed> {
       );
       h.sphere(0.0298 + q * 0.6, -0.0112 + q * 0.6 + w * 0.2, -0.0082, 0.0072, 0.0072, 0.0068, 10, 8);
     }
-    h.push().t(0.086, -0.082, 0.002).rz(-0.8).s(1, 1.25, 0.72).sphere(0, 0, 0, 0.025, 0.028, 0.025, 14, 10).pop();
+    h.tube(
+      [
+        [0.056, -0.042, -0.003],
+        [0.074, -0.064, 0],
+        [0.094, -0.09, 0.002],
+        [0.112, -0.11, 0.004],
+      ],
+      (t) => 0.0125 + 0.0095 * Math.sin(PI * Math.min(1, 0.12 + t * 0.62)) - 0.005 * t,
+      14,
+    );
     h.use(mat('fabric', { rough: 0.9 }), sl);
     h.tube(
       [
-        [0.098, -0.096, 0.003],
+        [0.101, -0.098, 0.003],
         [0.14, -0.142, 0.012],
         [0.23, -0.24, 0.03],
       ],
-      (t) => 0.024 + 0.013 * t,
+      (t) => 0.021 + 0.015 * t,
       14,
+    );
+    /* a cuff that has been let down once, because arms grow */
+    h.tube(
+      [
+        [0.099, -0.096, 0.003],
+        [0.112, -0.1105, 0.0055],
+      ],
+      0.0245,
+      16,
     );
     h.build(this.handG);
     this.handG.visible = false;
@@ -818,7 +889,10 @@ export class RingToss extends Stage<Tossed> {
       a = this.aimed();
     this.thrown++;
     this.inHand = null;
-    const at = (z: number) => V().copy(o0).addScaledVector(d, (z - o0.z) / d.z),
+    const at = (z: number) =>
+        V()
+          .copy(o0)
+          .addScaledVector(d, (z - o0.z) / d.z),
       L = V();
     r.to = null;
     r.how = 'miss';
@@ -889,7 +963,10 @@ export class RingToss extends Stage<Tossed> {
       r.p.copy(b.neck).addScaledVector(b.up, -y);
       r.ph += dt * (13 + 34 * (1 - w));
       r.tilt = 0.55 * w;
-      r.n.copy(b.up).add(V(Math.sin(r.ph) * r.tilt, 0, Math.cos(r.ph) * r.tilt)).normalize();
+      r.n
+        .copy(b.up)
+        .add(V(Math.sin(r.ph) * r.tilt, 0, Math.cos(r.ph) * r.tilt))
+        .normalize();
       r.p.x += Math.sin(r.ph) * 0.01 * w;
       r.p.z += Math.cos(r.ph) * 0.01 * w;
       const n = [0, 0.13, 0.225, 0.3, 0.355, 0.4, 0.435, 0.465, 0.49];
@@ -966,7 +1043,17 @@ export class RingToss extends Stage<Tossed> {
         r.how = 'near';
         this.o.onBack?.();
       }
-    } else if (r.st === 'rest' && this.came && r.p.z > 0.4 && r.p.z < 0.7 && r.t > 0.35 && this.phase === 'throw' && r.how === 'near' && !r.to?.rings && this.rolled !== r) {
+    } else if (
+      r.st === 'rest' &&
+      this.came &&
+      r.p.z > 0.4 &&
+      r.p.z < 0.7 &&
+      r.t > 0.35 &&
+      this.phase === 'throw' &&
+      r.how === 'near' &&
+      !r.to?.rings &&
+      this.rolled !== r
+    ) {
       /* and is picked up again */
       this.rolled = r;
       r.slot = this.left().length;
@@ -1103,9 +1190,13 @@ export class RingToss extends Stage<Tossed> {
         D = tall ? 0.72 : 0.62,
         k = io(r.t / 0.35),
         pull = this.on ? 0.05 * smooth(0, 0.5, this.held0) : 0,
-        w = V().copy(ray.origin).addScaledVector(ray.direction, D - pull),
+        w = V()
+          .copy(ray.origin)
+          .addScaledVector(ray.direction, D - pull),
         l = this.root.worldToLocal(w),
-        from = V().copy(this.peg.position).add(V(0, 0.09, 0));
+        from = V()
+          .copy(this.peg.position)
+          .add(V(0, 0.09, 0));
       r.p.lerpVectors(from, l, k);
       r.p.y += Math.sin(k * PI) * 0.03;
       const back0 = this.root.worldToLocal(V().copy(c.position)).sub(r.p).normalize();
@@ -1194,7 +1285,10 @@ export class RingToss extends Stage<Tossed> {
       const p = this.offer[this.pick],
         m = this.stand.prizes[p].getWorldPosition(V()),
         [x, y] = this.onSheet(m);
-      slip(g, PRIZES[p].name, clamp(x, 100, this.W - 100), Math.min(this.H - 70, y + this.H * (upright() ? 0.1 : 0.25)), { size: 19, a: smooth(0.5, 0.8, this.pt) });
+      slip(g, PRIZES[p].name, clamp(x, 100, this.W - 100), Math.min(this.H - 70, y + this.H * (upright() ? 0.1 : 0.25)), {
+        size: 19,
+        a: smooth(0.5, 0.8, this.pt),
+      });
       slip(g, 'Which one?', this.W / 2, upright() ? 96 : 44, { size: 18, rot: -0.03, tape: false, a: smooth(0.5, 0.8, this.pt) });
     }
     if (this.phase === 'take' && this.pt > 0.5) {

@@ -7,7 +7,12 @@ import { V } from '../core/util';
 import { Ledger } from '../play/mini/ledger';
 import { RingToss, ringStand } from '../play/mini/ringtoss';
 import { PhotoBooth, keepStrip, photoBooth, type FaceId } from '../play/mini/photobooth';
-import { sit } from '../story/kit';
+import { PencilTape } from '../play/mini/penciltape';
+import { ScoreSheet, scoreWall, type Named } from '../play/mini/scoresheet';
+import * as N from '../kit/int';
+import { Builder } from '../gfx/builder';
+import { folk } from '../actors/cast';
+import { sit, stand } from '../story/kit';
 import { Lantern, keepLantern, keptLantern, lanternArt, swapLantern } from '../play/mini/lantern';
 const q = new URLSearchParams(location.search);
 /** the last thing a game gave back, for the tests */
@@ -155,4 +160,91 @@ async function photobooth(s: Dir) {
   gave('photobooth', { ...r, strip: r.strip.width + 'x' + r.strip.height, card: r.card.width + 'x' + r.card.height, shots: r.shots.length });
   await s.wait(1);
 }
-export const tries = { lantern, ledger, ringtoss, photobooth };
+/** at the station, in the afternoon. &parts=find plays only the last of the three; &twists=2 */
+async function penciltape(s: Dir) {
+  await s.level(() => LEVELS.station('day'));
+  s.play(s.actor('vic', 'table'));
+  const ray = s.actor('ray', 'tableR');
+  ray.lookAt(E.player.a!);
+  await s.fadeIn(0.3);
+  const said = new Set<string>(),
+    once = (id: string, who: string, t: string) => !said.has(id) && (said.add(id), s.bark(who, t, {}));
+  const r = await s.mini(
+    play(
+      new PencilTape({
+        parts: (q.get('parts')?.split(',') as any) || undefined,
+        twists: +(q.get('twists') ?? 1),
+        onVoice: () => once('voice', 'ray', '...Go slow.'),
+        onCrease: () => once('crease', 'vic', "That's a crease. That's a *forever* crease."),
+        onTwist: () => once('twist', 'vic', 'Twist. Get it flat or she comes out backwards.'),
+        onWound: () => once('in', 'vic', "And you said I don't need pencils."),
+        onFound: () => once('found', 'ray', "That's her."),
+      }),
+    ),
+  );
+  gave('penciltape', r);
+  await s.wait(1);
+}
+/** names on a wall. The list here is only for this sandbox: the true thirty-six belong to the scene. &hand=36: all by hand */
+async function scoresheet(s: Dir) {
+  const list = [
+      'Elias Calloway,Walter Tunstall,Eino Koski,Impi Lindqvist,Carl Lindqvist,Hazel Doyle,Roy Tamminen,Joseph Beaudry,Aune Aalto',
+      'Peter Nowak,Lyle Hatch,Bernadette Roy,Somebody (yellow scarf),Orrin Teague,Saima Lahti,Ted Brandvold,Nils Ostberg,Clara Munn',
+      'Dale Purvis,Ilse Rautio,Dorothy Voss,Henry Cobb,Matti Salo,June Whitcomb,Albert Finch,Rosa Marchetti,Glen Aho,Edna Prewitt',
+      'Teodor Wojcik,Lois Haskell,Arvo Niemi,Pat Donnelly,Vernon Sykes,Linnea Maki,Danny Pruett,Wren Calloway',
+    ]
+      .join()
+      .split(','),
+    mine = [0, 2, 7, 8, 20, 33, 34, 35],
+    all = +(q.get('hand') ?? 8),
+    names: Named[] = list.map((name, i) => ({ name, year: i === 35 ? 1951 : 1951 + i, hand: all > 8 || mine.includes(i) })),
+    w = await s.level(() => {
+      const r = LEVELS.cinema('above'),
+        b = new Builder();
+      r.env.hemi.i = 0.3;
+      for (const l of r.lights) l.i *= 0.12;
+      const was = r.b;
+      r.b = b;
+      for (let z = 0; z < 3; z++) for (let x = 0; x < 5; x++) N.chair(r, [-2 + x * 0.86 + (z % 2) * 0.3, 0, -0.9 + z * 1.05, Math.PI], '#c8602f');
+      r.b = was;
+      b.build(r.scene);
+      return r;
+    }),
+    wall = scoreWall(w, V(0.1, 1.58, -3.93), 0, 3.4);
+  s.play(s.actor('ada', [2.6, -2.5], -2.4));
+  const crowd = Array.from({ length: 15 }, (_, i) => {
+    const x = -2 + (i % 5) * 0.86 + (Math.floor(i / 5) % 2) * 0.3,
+      z = -0.9 + Math.floor(i / 5) * 1.05,
+      id = ['gil', '', 'koski', '', 'dunn', '', 'dez', '', 'june', '', '', 'vic', '', 'ray', ''][i],
+      a = id ? s.actor(id, [x, z], Math.PI) : s.actor('sat' + i, [x, z], Math.PI, folk(i + 3, 86, 0.6));
+    sit(s, a, [x, z], Math.PI);
+    a.lookAt(V(0.1, 1.5, -4));
+    return a;
+  });
+  await s.fadeIn(0.3);
+  let up = 0;
+  const r = await s.mini(
+    play(
+      new ScoreSheet({
+        names,
+        wall,
+        wide: { from: V(2.3, 2.15, 3.3), look: V(-0.15, 1.35, -3.9), fov: 41 },
+        hide: [E.player.a!],
+        onName: (i, _n, hand) => {
+          if (!hand && i % 2) return;
+          const a = crowd[(i * 7 + 2) % crowd.length];
+          if (a.an.mode === 'sit') (stand(a), up++);
+          return hand ? s.wait(1.6) : undefined;
+        },
+      }),
+    ),
+  );
+  gave('scoresheet', { ...r, sheet: r.sheet.width + 'x' + r.sheet.height, up });
+  /* under the last line, and not with a grease pencil */
+  await s.cut(async () => {
+    s.shot({ from: V(-1.2, 1.35, -1.6), look: wall.spot(300, 1180), fov: 36, dur: 5 });
+    await wall.write(36, { name: 'Toby Maki', year: '' }, { tool: 'pencil', secs: 2.4 });
+    await s.wait(2.4);
+  });
+}
+export const tries = { lantern, ledger, ringtoss, photobooth, penciltape, scoresheet };

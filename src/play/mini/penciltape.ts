@@ -24,9 +24,21 @@ export interface Bit {
 }
 /** an evening on the air in October 1984: weather, a dance tune, the swap shop, a caller who does not mind the music, and good night */
 export const TAPE: Bit[] = [
-  { from: 0, to: 64, kind: 'talk', pitch: 1.04, say: ['...low of thirty-one, and the lake is as flat as a plate...', "...so if you've left your washing out, it's stiff by now..."] },
+  {
+    from: 0,
+    to: 64,
+    kind: 'talk',
+    pitch: 1.04,
+    say: ['...low of thirty-one, and the lake is as flat as a plate...', "...so if you've left your washing out, it's stiff by now..."],
+  },
   { from: 64, to: 128, kind: 'song' },
-  { from: 128, to: 190, kind: 'talk', pitch: 1.04, say: ['...one chest freezer, runs good, smells a little...', '...and one canoe. The *owner* says it floats...'] },
+  {
+    from: 128,
+    to: 190,
+    kind: 'talk',
+    pitch: 1.04,
+    say: ['...one chest freezer, runs good, smells a little...', '...and one canoe. The *owner* says it floats...'],
+  },
   {
     from: 190,
     to: 236,
@@ -391,7 +403,9 @@ function band(g: G, p: number[][], w: (t: number) => number, shiny = 2, light = 
       ang = Math.atan2(A0[1], A0[0]),
       sh = Math.pow(0.5 + 0.5 * Math.cos(ang * 2 - 0.9), 3),
       dark = t > shiny;
-    const c = dark ? [lerp(26, 176, sh * 0.8), lerp(18, 156, sh * 0.8), lerp(15, 138, sh * 0.8)] : [lerp(74, 150, sh * 0.55 + light), lerp(45, 104, sh * 0.55 + light), lerp(26, 70, sh * 0.55 + light)];
+    const c = dark
+      ? [lerp(26, 176, sh * 0.8), lerp(18, 156, sh * 0.8), lerp(15, 138, sh * 0.8)]
+      : [lerp(74, 150, sh * 0.55 + light), lerp(45, 104, sh * 0.55 + light), lerp(26, 70, sh * 0.55 + light)];
     g.fillStyle = g.strokeStyle = `rgb(${c.map(Math.round).join()})`;
     g.lineWidth = 0.8;
     g.beginPath();
@@ -430,7 +444,14 @@ function through(p: number[][], n = 64) {
       u = t - k,
       q = [p[Math.max(0, k - 1)], p[k], p[k + 1], p[Math.min(p.length - 1, k + 2)]];
     o.push(
-      [0, 1].map((c) => 0.5 * (2 * q[1][c] + (q[2][c] - q[0][c]) * u + (2 * q[0][c] - 5 * q[1][c] + 4 * q[2][c] - q[3][c]) * u * u + (3 * q[1][c] - q[0][c] - 3 * q[2][c] + q[3][c]) * u * u * u)),
+      [0, 1].map(
+        (c) =>
+          0.5 *
+          (2 * q[1][c] +
+            (q[2][c] - q[0][c]) * u +
+            (2 * q[0][c] - 5 * q[1][c] + 4 * q[2][c] - q[3][c]) * u * u +
+            (3 * q[1][c] - q[0][c] - 3 * q[2][c] + q[3][c]) * u * u * u),
+      ),
     );
   }
   return o;
@@ -466,18 +487,16 @@ export class PencilTape extends Bench<Wound> {
   private creases = 0;
   private kinks: number[] = [];
   private hard = 0;
+  private lost = 1;
   private roll = 0;
   private said = false;
   private done = 0;
   private slur = new Slur();
   private rub = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.05 + 0.14 * v, { f: lerp(900, 2600, v), q: 1.3, a: 0.01 }), 0.05);
-  private creak = new Rub(
-    (d, t, v) => {
-      A.osc(d, t, 90 + 120 * v + Math.random() * 20, 0.05, 0.1 * v, { w: 'sawtooth', to: 80 + 90 * v });
-      A.nz(d, t, 0.03, 0.12 * v, { f: 640 + 900 * v, q: 4 });
-    },
-    0.07,
-  );
+  private creak = new Rub((d, t, v) => {
+    A.osc(d, t, 90 + 120 * v + Math.random() * 20, 0.05, 0.1 * v, { w: 'sawtooth', to: 80 + 90 * v });
+    A.nz(d, t, 0.03, 0.12 * v, { f: 640 + 900 * v, q: 4 });
+  }, 0.07);
   // ---- the pencil
   private o_ = 1;
   private a = 0.5;
@@ -611,7 +630,13 @@ export class PencilTape extends Bench<Wound> {
     const [mx, my] = this.at();
     if (this.bot) this.botEase(dt);
     else if (this.on) {
-      if (!this.has && (this.keys || E.input.locked || Math.hypot(mx - this.P[0], my - this.P[1]) < 90)) {
+      /* whoever keeps pulling after it has slipped away takes hold of it again a moment later */
+      this.lost += dt;
+      if (
+        !this.has &&
+        (this.lost > 0.5 || this.hit) &&
+        (this.keys || E.input.locked || Math.hypot(mx - this.P[0], my - this.P[1]) < (this.hit ? 90 : 260))
+      ) {
         this.has = true;
         if (this.keys || E.input.locked) {
           this.cx = this.ox + (this.P[0] + this.shift('loop')[0]) * this.s;
@@ -619,7 +644,10 @@ export class PencilTape extends Bench<Wound> {
         }
         this.tock(1500, 0.24);
       }
-    } else this.has = false;
+    } else {
+      this.has = false;
+      this.lost = 1;
+    }
     const [x, y] = this.at();
     let tx = this.P[0],
       ty = this.P[1];
@@ -668,6 +696,7 @@ export class PencilTape extends Bench<Wound> {
       this.creases++;
       this.kinks.push(0.3 + 0.4 * ((this.creases * 0.37) % 1));
       this.stuck = false;
+      this.lost = 0;
       this.free += 16;
       this.T = 0;
       this.has = this.bot > 0;
@@ -700,7 +729,13 @@ export class PencilTape extends Bench<Wound> {
       b = VOWEL[(Math.floor(q) + 1) % 6],
       f = q % 1,
       r = 0.35 + 0.55 * v;
-    this.slur.set(on ? 172 * r * (1 + 0.1 * Math.sin(q * 1.7)) : 60, lerp(a[0], b[0], f) * r, lerp(a[1], b[1], f) * r, on ? 0.34 * smooth(0.02, 0.3, v) * (Math.sin(q * 2.2) > -0.75 ? 1 : 0.15) : 0, 0.05);
+    this.slur.set(
+      on ? 172 * r * (1 + 0.1 * Math.sin(q * 1.7)) : 60,
+      lerp(a[0], b[0], f) * r,
+      lerp(a[1], b[1], f) * r,
+      on ? 0.34 * smooth(0.02, 0.3, v) * (Math.sin(q * 2.2) > -0.75 ? 1 : 0.15) : 0,
+      0.05,
+    );
   }
   private botEase(dt: number) {
     this.bt += dt;
@@ -812,7 +847,7 @@ export class PencilTape extends Bench<Wound> {
         }
       }
     }
-    if (this.va > 2.3 && !this.bot) {
+    if (this.va > 3 && !this.bot) {
       /* six edges, six teeth, and both of them have to want it */
       this.va = 0;
       this.hop = 1;
@@ -886,7 +921,8 @@ export class PencilTape extends Bench<Wound> {
       if (want) this.keys = true;
       else if (!this.keys && this.on) {
         const h = this.keysAt.find((q) => this.cx > q.x && this.cx < q.x + q.w && this.cy > q.y && this.cy < q.y + q.h);
-        if (h && (this.hit || this.key === h.k)) want = h.k;
+        /* a finger may also slide from one key to the next */
+        if (h) want = h.k;
         else if (i.locked && !h && this.hit) want = this.key === 'play' ? 'halt' : 'play';
       } else if (this.keys && this.hit) want = this.key === 'play' ? 'halt' : 'play';
       /* PLAY stays down by itself, the other two do not */
@@ -972,7 +1008,14 @@ export class PencilTape extends Bench<Wound> {
       this.music = null;
     }
     if (this.key === 'play' && !this.hiss) this.hiss = A.loop('static', { v: 0.02 });
-    let lvl = this.key === 'play' ? (b.kind === 'hiss' ? 0.07 : b.kind === 'song' ? 0.5 + 0.12 * Math.sin(t * 7) : 0.45 + 0.35 * Math.abs(Math.sin(t * 6.1) * Math.sin(t * 2.3))) : 0;
+    let lvl =
+      this.key === 'play'
+        ? b.kind === 'hiss'
+          ? 0.07
+          : b.kind === 'song'
+            ? 0.5 + 0.12 * Math.sin(t * 7)
+            : 0.45 + 0.35 * Math.abs(Math.sin(t * 6.1) * Math.sin(t * 2.3))
+        : 0;
     if (fast) {
       /* people chatter, songs warble, and nothing hisses */
       const q = Math.floor(t * (b.kind === 'song' ? 17 : 13)),
@@ -1073,7 +1116,9 @@ export class PencilTape extends Bench<Wound> {
       g.shadowColor = 'transparent';
       g.fillStyle = 'rgba(40,32,22,.8)';
       g.font = `21px ${CP}`;
-      ['9:00  Weather', '9:04  Two in a row', '9:12  Swap shop', '9:30  Request line', '10:00 Weather again', '10:04 Whoever is up'].forEach((t, i) => g.fillText(t, -160, -180 + i * 34));
+      ['9:00  Weather', '9:04  Two in a row', '9:12  Swap shop', '9:30  Request line', '10:00 Weather again', '10:04 Whoever is up'].forEach((t, i) =>
+        g.fillText(t, -160, -180 + i * 34),
+      );
       g.strokeStyle = 'rgba(110,66,26,.34)';
       g.lineWidth = 7;
       g.beginPath();
@@ -1328,7 +1373,15 @@ export class PencilTape extends Bench<Wound> {
               [-lx + 10, 40 - 30 * off],
               [-lx, top - 6],
             ]
-          : [at(R * 0.8, R * 0.62), at(d * 0.42, Math.min(60, slack * 0.9)), at(d * 0.84, slack * 0.7 + 5), at(d + 7, 0), at(d * 0.84, -slack * 0.7 - 5), at(d * 0.42, -Math.min(60, slack * 0.9)), at(R * 0.8, -R * 0.62)],
+          : [
+              at(R * 0.8, R * 0.62),
+              at(d * 0.42, Math.min(60, slack * 0.9)),
+              at(d * 0.84, slack * 0.7 + 5),
+              at(d + 7, 0),
+              at(d * 0.84, -slack * 0.7 - 5),
+              at(d * 0.42, -Math.min(60, slack * 0.9)),
+              at(R * 0.8, -R * 0.62),
+            ],
         70,
       );
     band(g, pts, (t) => lerp(6.5, 11, Math.sin(t * PI)), 2, 0.55 * smooth(0.45, 1, this.T));

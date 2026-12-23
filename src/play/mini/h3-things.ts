@@ -79,7 +79,9 @@ class Kit {
   pic(p: THREE.Object3D, m: THREE.Material, at: number[], w: number, h: number, n: number[], up: number[] = [0, 1, 0]) {
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m),
       z = V(n[0], n[1], n[2]).normalize(),
-      x = V().crossVectors(V(up[0], up[1], up[2]), z).normalize(),
+      x = V()
+        .crossVectors(V(up[0], up[1], up[2]), z)
+        .normalize(),
       y = V().crossVectors(z, x);
     q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
     q.position.set(at[0], at[1], at[2]);
@@ -146,7 +148,14 @@ const thud = (v = 0.3, f = 90) =>
   });
 
 // ---------------------------------------------------------------- drawing on them
-const stamp = (g: G, t: string, x: number, y: number, s: number, o: { f?: string; c?: string; hi?: string; rot?: number; al?: CanvasTextAlign } = {}) => {
+const stamp = (
+  g: G,
+  t: string,
+  x: number,
+  y: number,
+  s: number,
+  o: { f?: string; c?: string; hi?: string; rot?: number; al?: CanvasTextAlign } = {},
+) => {
   g.save();
   g.translate(x, y);
   g.rotate(o.rot ?? 0);
@@ -185,7 +194,8 @@ function rule(): Model {
           const x = 10 + (q * (w - 20)) / 80;
           g.fillRect(x, y, 2.4, q % 16 === 0 ? 62 : q % 8 === 0 ? 42 : q % 4 === 0 ? 30 : 18);
         }
-        for (let q = 0; q < 5; q++) stamp(g, String(((i >> 1) * 5 + q + 1) * (i % 2 ? 1 : 1)), 10 + ((q * 16 + 13) * (w - 20)) / 80, y + 74, 40, { f: `700 40px ${OV}` });
+        for (let q = 0; q < 5; q++)
+          stamp(g, String(((i >> 1) * 5 + q + 1) * (i % 2 ? 1 : 1)), 10 + ((q * 16 + 13) * (w - 20)) / 80, y + 74, 40, { f: `700 40px ${OV}` });
       }
       /* the back of the first leaf: burnt in with a hot wire, by somebody whose tools had walked off before */
       ink(g, write('W. TUNSTALL', { size: 46, seed: 4, wild: 0.5, slant: 0, gap: 3 }).strokes, 60, 172, { w: 7, col: '#3a1e0a', tool: 'pen' });
@@ -272,7 +282,16 @@ function snare(): Model {
         );
       };
     void a;
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => P(i)), true), n, 0.00125, 6, true);
+    return new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(
+        Array.from({ length: n }, (_, i) => P(i)),
+        true,
+      ),
+      n,
+      0.00125,
+      6,
+      true,
+    );
   };
   k.g.add(ring);
   k.part(k.g, (b) => {
@@ -323,7 +342,12 @@ function snare(): Model {
       }
       const S = (s: string, x: number, y: number, z: number) => {
         for (const [i, c] of [...s].entries())
-          stamp(g, c, x + (i - (s.length - 1) / 2) * z * 0.74, y + r.r(-3, 3), z, { f: `800 ${z}px ${OV}`, c: '#2c1c08', hi: 'rgba(255,232,170,.6)', rot: r.r(-0.06, 0.06) });
+          stamp(g, c, x + (i - (s.length - 1) / 2) * z * 0.74, y + r.r(-3, 3), z, {
+            f: `800 ${z}px ${OV}`,
+            c: '#2c1c08',
+            hi: 'rgba(255,232,170,.6)',
+            rot: r.r(-0.06, 0.06),
+          });
       };
       S('NO 7', 256, 128, 92);
       S('J.BEAUDRY', 256, 342, 66);
@@ -572,10 +596,17 @@ function boot(k: Kit, p: THREE.Object3D, side: number, c: string, seed: number) 
         const z = lerp(-0.09, 0.18, v),
           a = u * TAU,
           w = half(z),
-          top = lerp(0.088, 0.044, smooth(0.02, 0.13, z)) * Math.pow(Math.sin(PI * clamp(0.5 + 0.5 * smooth(0.18, 0.1, z) * 1)), 0.5) * (z > 0.13 ? Math.sqrt(clamp((0.181 - z) / 0.051)) * 0.42 + 0.58 : 1),
+          top =
+            lerp(0.088, 0.044, smooth(0.02, 0.13, z)) *
+            Math.pow(Math.sin(PI * clamp(0.5 + 0.5 * smooth(0.18, 0.1, z) * 1)), 0.5) *
+            (z > 0.13 ? Math.sqrt(clamp((0.181 - z) / 0.051)) * 0.42 + 0.58 : 1),
           cs = Math.cos(a),
           sn = Math.sin(a);
-        return [bend(z) + Math.sign(sn) * Math.pow(Math.abs(sn), 0.72) * w, 0.016 + (cs * 0.5 + 0.5) * top * (0.96 + 0.05 * Math.sin(z * 90 + r() * 0.2)), z];
+        return [
+          bend(z) + Math.sign(sn) * Math.pow(Math.abs(sn), 0.72) * w,
+          0.016 + (cs * 0.5 + 0.5) * top * (0.96 + 0.05 * Math.sin(z * 90 + r() * 0.2)),
+          z,
+        ];
       },
       { closed: true, us: 2 },
     );
@@ -600,12 +631,7 @@ function boot(k: Kit, p: THREE.Object3D, side: number, c: string, seed: number) 
     );
     /* tongue */
     b.use(hide(), dark);
-    b.surf(
-      6,
-      6,
-      (u, v) => [(u - 0.5) * lerp(0.03, 0.044, v), 0.09 + v * 0.1, 0.012 + 0.005 * Math.cos((u - 0.5) * 3) + 0.004 * v * v],
-      { us: 1 },
-    );
+    b.surf(6, 6, (u, v) => [(u - 0.5) * lerp(0.03, 0.044, v), 0.09 + v * 0.1, 0.012 + 0.005 * Math.cos((u - 0.5) * 3) + 0.004 * v * v], { us: 1 });
     /* sole and heel */
     b.use(dull(), '#231d19');
     const rim: number[][] = [];
@@ -642,7 +668,8 @@ function boot(k: Kit, p: THREE.Object3D, side: number, c: string, seed: number) 
       );
     }
     b.use(brass(), '#b08a4a');
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.sphere(s * (0.0185 + 0.001 * i), 0.094 + i * 0.0165, 0.0195 - 0.002 * i, 0.0024, 0.0024, 0.0024, 7, 5);
+    for (let i = 0; i < 5; i++)
+      for (const s of [-1, 1]) b.sphere(s * (0.0185 + 0.001 * i), 0.094 + i * 0.0165, 0.0195 - 0.002 * i, 0.0024, 0.0024, 0.0024, 7, 5);
     /* a seam round the toe */
     b.use(dull(), new THREE.Color(c).multiplyScalar(1.35).getStyle());
     for (let i = 0; i < 9; i++) {
@@ -666,14 +693,22 @@ function boots(): Model {
     q.tube(
       Array.from({ length: 15 }, (_, i) => {
         const t = i / 14;
-        return [lerp(-0.046, 0.046, t), 0.074 - 0.034 * Math.sin(PI * t) + 0.004 * Math.sin(t * 19), lerp(-0.002, -0.012, t) + 0.018 * Math.sin(PI * t)];
+        return [
+          lerp(-0.046, 0.046, t),
+          0.074 - 0.034 * Math.sin(PI * t) + 0.004 * Math.sin(t * 19),
+          lerp(-0.002, -0.012, t) + 0.018 * Math.sin(PI * t),
+        ];
       }),
       0.0015,
       5,
     );
     for (const s of [-1, 1])
       q.tube(
-        Array.from({ length: 11 }, (_, i) => [s * 0.013 * Math.sin((i / 10) * PI), 0.04 + 0.003 * Math.sin((i / 10) * TAU), 0.006 + 0.022 * Math.sin((i / 10) * PI) * Math.cos((i / 10) * 2)]),
+        Array.from({ length: 11 }, (_, i) => [
+          s * 0.013 * Math.sin((i / 10) * PI),
+          0.04 + 0.003 * Math.sin((i / 10) * TAU),
+          0.006 + 0.022 * Math.sin((i / 10) * PI) * Math.cos((i / 10) * 2),
+        ]),
         0.0014,
         5,
       );
@@ -757,7 +792,11 @@ function pitchPipe(): Model {
   k.part(k.g, (b) => {
     b.use(steel(), '#cfc7b8').cyl(0, -0.0065, 0, 0.033, 0.033, 0.013, 44);
     b.use(dull(), '#14110d');
-    for (let i = 0; i < 13; i++) b.push().ry(-(i / 13) * TAU - 0.1 + PI).box(0, 0, 0.0325, 0.0072, 0.0046, 0.003).pop();
+    for (let i = 0; i < 13; i++)
+      b.push()
+        .ry(-(i / 13) * TAU - 0.1 + PI)
+        .box(0, 0, 0.0325, 0.0072, 0.0046, 0.003)
+        .pop();
     b.use(brass(), '#b89a5a').tube(
       Array.from({ length: 41 }, (_, i) => [Math.sin((i / 40) * TAU) * 0.0332, 0.006, Math.cos((i / 40) * TAU) * 0.0332]),
       0.0009,
@@ -912,7 +951,13 @@ function burner(): Model {
       ],
       36,
     );
-    for (let i = 0; i < 4; i++) b.col('#9c7a3a').tube(Array.from({ length: 25 }, (_, j) => [Math.sin((j / 24) * TAU) * 0.0168, -0.0225 + i * 0.0024, Math.cos((j / 24) * TAU) * 0.0168]), 0.0006, 4, false);
+    for (let i = 0; i < 4; i++)
+      b.col('#9c7a3a').tube(
+        Array.from({ length: 25 }, (_, j) => [Math.sin((j / 24) * TAU) * 0.0168, -0.0225 + i * 0.0024, Math.cos((j / 24) * TAU) * 0.0168]),
+        0.0006,
+        4,
+        false,
+      );
     b.col('#c8a05a');
     for (let i = 0; i < 8; i++)
       b.push()
@@ -926,7 +971,11 @@ function burner(): Model {
   });
   k.part(wick, (b) => b.use(dull(), '#d8ccb0').box(0, 0.012, 0, 0.012, 0.02, 0.0026).col('#241c16').box(0, 0.0205, 0, 0.0122, 0.0034, 0.0028));
   k.part(wheel, (b) => {
-    b.use(brass(), '#c8a05a').push().rz(PI / 2).cyl(0, 0, 0, 0.0085, 0.0085, 0.0022, 20).pop();
+    b.use(brass(), '#c8a05a')
+      .push()
+      .rz(PI / 2)
+      .cyl(0, 0, 0, 0.0085, 0.0085, 0.0022, 20)
+      .pop();
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * TAU;
       b.box(-0.0011, Math.sin(a) * 0.0086, Math.cos(a) * 0.0086, 0.0024, 0.0012, 0.0012);
@@ -979,7 +1028,12 @@ function cup(): Model {
       ],
       36,
     );
-    b.col('#27405c').tube(Array.from({ length: 41 }, (_, i) => [Math.sin((i / 40) * TAU) * 0.0425, 0.0368, Math.cos((i / 40) * TAU) * 0.0425]), 0.0014, 6, false);
+    b.col('#27405c').tube(
+      Array.from({ length: 41 }, (_, i) => [Math.sin((i / 40) * TAU) * 0.0425, 0.0368, Math.cos((i / 40) * TAU) * 0.0425]),
+      0.0014,
+      6,
+      false,
+    );
     b.tube(
       [
         [0.039, 0.024, 0],
@@ -1053,7 +1107,9 @@ function postcard(): Model {
       g.fillStyle = '#1f6f6a';
       g.fillRect(w - 128, 34, 92, 112);
       stamp(g, '4¢', w - 82, 92, 44, { f: `800 44px ${OV}`, c: '#efe2c4' });
-      ['I will write', 'this when', 'I get there.'].forEach((s, i) => ink(g, write(s, { size: 54, seed: 31 + i, slant: 0.1 }).strokes, 40, 138 + i * 92, { tool: 'pencil', w: 6, col: '#33323a' }));
+      ['I will write', 'this when', 'I get there.'].forEach((s, i) =>
+        ink(g, write(s, { size: 54, seed: 31 + i, slant: 0.1 }).strokes, 40, 138 + i * 92, { tool: 'pencil', w: 6, col: '#33323a' }),
+      );
     }),
     n = 14,
     g = new THREE.PlaneGeometry(0.14, 0.09, n, 1),
@@ -1103,7 +1159,12 @@ function chime(): Model {
     b.cyl(0.036, 0.009, -0.004, 0.007, 0.007, 0.006, 12);
     b.sphere(0.036, 0.0385, -0.004, 0.004, 0.003, 0.004, 10, 6);
     b.cyl(-0.042, 0.009, 0.012, 0.0165, 0.0155, 0.003, 28);
-    b.tube(Array.from({ length: 27 }, (_, i) => [-0.042 + Math.sin((i / 26) * TAU) * 0.0125, 0.0125, 0.012 + Math.cos((i / 26) * TAU) * 0.0125]), 0.0014, 5, false);
+    b.tube(
+      Array.from({ length: 27 }, (_, i) => [-0.042 + Math.sin((i / 26) * TAU) * 0.0125, 0.0125, 0.012 + Math.cos((i / 26) * TAU) * 0.0125]),
+      0.0014,
+      5,
+      false,
+    );
     b.use(steel(), '#a9a49a').bar(0.0, 0.0145, -0.022, 0.012, 0.018, -0.012, 0.0014).sphere(0.012, 0.018, -0.012, 0.0032);
     b.use(dull(), '#b0341f').tube(
       [
@@ -1181,12 +1242,23 @@ function badge(): Model {
       g.clearRect(0, 0, 512, 170);
       /* a frog, by somebody who was seven */
       const c = { tool: 'pen' as const, w: 7, col: '#2a6a2e' };
-      ink(g, shape('0,3 1,6 3,7.4 7,7.4 9,6 10,3 8,1 2,1 0,3|2.4,7.6 2.2,9.4 3.6,9.8 4.2,7.8|5.8,7.8 6.4,9.8 7.8,9.4 7.6,7.6|2.4,3.6 5,2.6 7.6,3.6|1.4,1.4 -0.8,0 1,-0.6|8.6,1.4 10.8,0 9,-0.6', 108), 356, 128, c);
+      ink(
+        g,
+        shape(
+          '0,3 1,6 3,7.4 7,7.4 9,6 10,3 8,1 2,1 0,3|2.4,7.6 2.2,9.4 3.6,9.8 4.2,7.8|5.8,7.8 6.4,9.8 7.8,9.4 7.6,7.6|2.4,3.6 5,2.6 7.6,3.6|1.4,1.4 -0.8,0 1,-0.6|8.6,1.4 10.8,0 9,-0.6',
+          108,
+        ),
+        356,
+        128,
+        c,
+      );
       ink(g, write('MOM', { size: 44, seed: 40, wild: 1.4, slant: 0 }).strokes, 214, 112, c);
     });
   k.part(k.g, (b) => {
     b.use(mat(null, { rough: 0.35, key: 'h3plast' }), '#e4e6e0').box(0, 0, 0, 0.074, 0.0036, 0.025, { r: 0.0012 });
-    b.use(steel(), '#a9a49a').box(-0.026, -0.0028, 0, 0.005, 0.0026, 0.006, { r: 0.0005 }).box(0.022, -0.0028, 0, 0.005, 0.0032, 0.007, { r: 0.0005 });
+    b.use(steel(), '#a9a49a')
+      .box(-0.026, -0.0028, 0, 0.005, 0.0026, 0.006, { r: 0.0005 })
+      .box(0.022, -0.0028, 0, 0.005, 0.0032, 0.007, { r: 0.0005 });
   });
   k.part(pin, (b) => b.use(steel(), '#c9c4ba').bar(0, 0, 0, 0.049, 0, 0, 0.0006));
   k.pic(k.g, k.face(f, { rough: 0.35 }), [0, 0.002, 0], 0.071, 0.0232, [0, 1, 0], [0, 0, -1]);
@@ -1240,7 +1312,9 @@ function tin(): Model {
     b.use(dull(), '#7a5230').box(-0.006, 0.0045, 0, 0.094, 0.012, 0.068, { r: 0.004 });
     b.col('#d8c78e').box(-0.006, 0.011, 0.001, 0.09, 0.0024, 0.065, { r: 0.001 });
     b.col('#7a5230').box(-0.006, 0.0155, 0, 0.094, 0.008, 0.068, { r: 0.004 });
-    b.use(mat(null, { rough: 0.5, transparent: true, opacity: 0.6, key: 'h3wax' }), '#efe8d2').box(0.02, 0.014, 0.006, 0.066, 0.014, 0.075, { r: 0.004 });
+    b.use(mat(null, { rough: 0.5, transparent: true, opacity: 0.6, key: 'h3wax' }), '#efe8d2').box(0.02, 0.014, 0.006, 0.066, 0.014, 0.075, {
+      r: 0.004,
+    });
   });
   k.part(lid, (b) => b.use(steel(), '#7f8c84').box(0, 0.005, 0.045, 0.13, 0.011, 0.092, { r: 0.0055 }));
   k.pic(lid, k.face(front, { rough: 0.42, metal: 0.3 }), [0, 0.0107, 0.045], 0.12, 0.082, [0, 1, 0], [0, 0, -1]);
@@ -1270,7 +1344,17 @@ function tin(): Model {
   });
 }
 
-const T = (id: string, name: string, year: number, who: string, tag: string, says: string, n: Thing['n'], up: Thing['up'], build: () => Model): Thing => ({ id, name, year, who, tag, says, n, up, build });
+const T = (
+  id: string,
+  name: string,
+  year: number,
+  who: string,
+  tag: string,
+  says: string,
+  n: Thing['n'],
+  up: Thing['up'],
+  build: () => Model,
+): Thing => ({ id, name, year, who, tag, says, n, up, build });
 /** the twelve. The first four are the ones in `a-small-room` */
 export const THINGS: Record<string, Thing> = Object.fromEntries(
   [

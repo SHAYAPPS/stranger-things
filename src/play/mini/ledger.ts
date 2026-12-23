@@ -53,7 +53,7 @@ const rowY = (i: number) => TOP + (i + 0.5) * ROW;
 function page(lines: Line[], pencil: string | null) {
   const S = 1024 / PW,
     [c, g] = canvas(1024, Math.round(PH * S));
-  g.drawImage(paper('#eadfc0', 512, 768, { seed: 36, old: 0.9 }), 0, 0, c.width, c.height);
+  g.drawImage(paper('#e0d2ae', 512, 768, { seed: 36, old: 0.9 }), 0, 0, c.width, c.height);
   g.scale(S / 1000, S / 1000);
   /* from here on in millimetres */
   g.strokeStyle = 'rgba(70,104,120,.42)';
@@ -81,19 +81,20 @@ function page(lines: Line[], pencil: string | null) {
   g.lineTo(197, TOP * 1000 - 0.4);
   g.stroke();
   g.textBaseline = 'middle';
-  g.fillStyle = '#4a3a22';
-  g.font = `700 6.2px ${OV}`;
+  g.fillStyle = '#2c2011';
+  g.font = `800 6.2px ${OV}`;
   ['Year', 'Entry', 'Weather', 'Name'].forEach((t, i) => g.fillText(t, COL[i] * 1000, 11.5));
   const r = rng(77);
   lines.forEach((l, i) => {
     const y = rowY(i) * 1000 + 0.35;
-    g.font = `7px ${CP}`;
-    g.fillStyle = `rgba(28,24,20,${r.r(0.82, 0.98)})`;
+    /* struck hard: he has never changed the ribbon late */
+    g.font = `700 7px ${CP}`;
+    g.fillStyle = `rgba(14,11,8,${r.r(0.9, 1)})`;
     g.fillText(String(l.year), COL[0] * 1000 + r.r(-0.15, 0.15), y);
     /* a machine whose e sits a little high */
     let x = COL[1] * 1000;
     for (const ch of l.what) {
-      g.fillStyle = `rgba(28,24,20,${r.r(0.72, 0.98)})`;
+      g.fillStyle = `rgba(14,11,8,${r.r(0.84, 1)})`;
       g.fillText(ch, x, y + (ch === 'e' ? -0.22 : 0) + r.r(-0.07, 0.07));
       x += Math.min(4.2, 77.5 / Math.max(1, l.what.length));
     }
@@ -102,14 +103,14 @@ function page(lines: Line[], pencil: string | null) {
     g.save();
     g.translate(COL[2] * 1000, y + 2.2);
     g.scale(k, 1);
-    ink(g, w.strokes, 0, 0, { tool: 'pen', w: 0.52, col: '#23386a', seed: i });
+    ink(g, w.strokes, 0, 0, { tool: 'pen', w: 0.74, col: '#13224e', seed: i });
     g.restore();
   });
   if (pencil) {
     /* under the last line, and somebody has begun to rub it out */
     const w = write(pencil, { size: 5.6, seed: 9, wild: 0.4, slant: 0.2 }),
       y = rowY(lines.length) * 1000 + 2.2;
-    ink(g, w.strokes, COL[3] * 1000 + 1, y, { tool: 'pencil', w: 0.6, col: '#5a565c', alpha: 0.62 });
+    ink(g, w.strokes, COL[3] * 1000 + 1, y, { tool: 'pencil', w: 0.72, col: '#45424a', alpha: 0.7 });
     g.fillStyle = 'rgba(238,226,196,.3)';
     for (let i = 0; i < 16; i++) g.fillRect(COL[3] * 1000 + r.r(-1, 30), y - r.r(0, 6), r.r(3, 12), 0.7);
   }
@@ -274,6 +275,7 @@ export class Ledger extends Stage<Reckoned> {
   private secs = 0;
   private junk: { dispose(): void }[] = [];
   private lampK = 1;
+  private pageK = 0;
   private scr = new Rub((d, t, v) => A.nz(d, t, 0.045, 0.1 + 0.14 * v, { f: lerp(2300, 4200, v), q: 1.4, a: 0.01 }), 0.04);
   private wood = new Rub((d, t, v) => A.nz(d, t, 0.07, 0.07 + 0.2 * v, { f: lerp(420, 900, v), q: 1.1, a: 0.015 }), 0.045);
   private botT = 0;
@@ -346,7 +348,9 @@ export class Ledger extends Stage<Reckoned> {
     this.tagG.visible = false;
     root.add(this.tagG);
     const pe = mid();
-    pe.use(mat(null, { rough: 0.45, key: 'h3penc' }), '#1f5f58').push().rx(PI / 2);
+    pe.use(mat(null, { rough: 0.45, key: 'h3penc' }), '#1f5f58')
+      .push()
+      .rx(PI / 2);
     pe.cyl(0, -0.01, 0, 0.0038, 0.0038, 0.145, 6);
     pe.use(mat('wood', { rough: 0.7 }), '#d8b078').cyl(0, 0.135, 0, 0.0038, 0.001, 0.014, 12);
     pe.use(mat(null, { rough: 0.72, key: 'h3dull' }), '#22201f').cyl(0, 0.149, 0, 0.001, 0.0002, 0.0035, 8);
@@ -362,7 +366,20 @@ export class Ledger extends Stage<Reckoned> {
       const m = t.build();
       m.g.traverse((x: any) => x.isMesh && (x.castShadow = true));
       root.add(m.g);
-      return { t, m, p: V(), yaw: 0, k: 0, told: 0, up: 0, laid: false, wrong: 0, w: write(t.tag, { size: 52, seed: 60 + i, wild: 0.45, slant: 0.12 }), mid: V(), big: m.r };
+      return {
+        t,
+        m,
+        p: V(),
+        yaw: 0,
+        k: 0,
+        told: 0,
+        up: 0,
+        laid: false,
+        wrong: 0,
+        w: write(t.tag, { size: 52, seed: 60 + i, wild: 0.45, slant: 0.12 }),
+        mid: V(),
+        big: m.r,
+      };
     });
     this.place();
     /* light: one lamp over the table, and a little from the side of whoever holds the thing */
@@ -405,7 +422,8 @@ export class Ledger extends Stage<Reckoned> {
       const [x, z] = free.splice(it === by[0] || free.length === 1 ? k : Math.floor(free.length / 2), 1)[0];
       it.p.set(x, it.m.y + 0.0005, z);
       it.yaw = (x < 0 ? 0.25 : -0.25) + 0.13 * Math.sin(x * 40);
-      if (tall && it.t.id === 'map') it.yaw = PI / 2 - 0.1;
+      /* long things lie across, so that nothing leans over the book */
+      if (tall && it.m.r > 0.1) it.yaw = PI / 2 - 0.1;
     }
   }
   protected layout() {
@@ -579,6 +597,8 @@ export class Ledger extends Stage<Reckoned> {
     g.position.set(0, 0, 0);
     g.quaternion.identity();
     g.scale.setScalar(1);
+    /* parts that never move by themselves do not notice otherwise */
+    g.updateMatrixWorld(true);
     BOX.setFromObject(g);
     par?.add(g);
     g.position.copy(p);
@@ -790,7 +810,14 @@ export class Ledger extends Stage<Reckoned> {
       const w = new THREE.Group(),
         q = mid();
       q.use(mat(null, { rough: 0.9, key: 'h3wing', side: THREE.DoubleSide }), '#b9a88c');
-      q.tube([[0, 0, 0], [0, 0, 0.0001]], 0.0001, 3);
+      q.tube(
+        [
+          [0, 0, 0],
+          [0, 0, 0.0001],
+        ],
+        0.0001,
+        3,
+      );
       q.quad([0, 0, 0.0034], [s * 0.0064, 0, 0.0016], [s * 0.0076, 0, -0.0032], [0, 0, -0.0012]);
       q.col('#a39275').quad([0, 0, -0.001], [s * 0.006, 0, -0.0026], [s * 0.0042, 0, -0.0062], [0, 0, -0.0038]);
       w.position.y = 0.0014;
@@ -963,12 +990,12 @@ export class Ledger extends Stage<Reckoned> {
     const page = this.state === 'page';
     if (page) {
       /* so near that every line can be read, and no nearer */
-      const h = tall ? this.fit(0.205, 0.2) : this.fit(0.2, clamp(this.H / 1950, 0.17, 0.315)),
+      const h = tall ? this.fit(0.218, 0.2) : this.fit(0.2, clamp(this.H / 1950, 0.17, 0.315)),
         see = 2 * h * Math.tan((this.fov * PI) / 360),
         z = tall ? 0.004 : clamp(rowY(this.rowK) - PH / 2, -PH / 2 + see * 0.42, PH / 2 - see * 0.36),
         zz = see > PH ? 0.004 : z;
-      this.eye = W(PW / 2 + (tall ? 0 : 0.012), 0.02 + h * 0.985, zz + h * 0.17);
-      this.look = W(PW / 2 + (tall ? 0 : 0.012), 0.015, zz);
+      this.eye = W(PW / 2 + (tall ? 0.007 : 0.012), 0.02 + h * 0.985, zz + h * 0.17);
+      this.look = W(PW / 2 + (tall ? 0.007 : 0.012), 0.015, zz);
       this.focus = h;
       this.range = 0.3;
     } else {
@@ -1007,7 +1034,12 @@ export class Ledger extends Stage<Reckoned> {
         if (held) this.measureIt(it, dt);
         const s = lerp(1, this.rad / it.big, a);
         g.scale.setScalar(s);
-        p.sub(V().copy(it.mid).multiplyScalar(s * a).applyQuaternion(q));
+        p.sub(
+          V()
+            .copy(it.mid)
+            .multiplyScalar(s * a)
+            .applyQuaternion(q),
+        );
       } else g.scale.setScalar(1);
       g.position.copy(p);
       g.quaternion.copy(q);
@@ -1035,7 +1067,9 @@ export class Ledger extends Stage<Reckoned> {
     }
     // ---- light
     const open = smooth(0, 0.5, this.t),
-      K = this.key(W(-0.12, 1.02, -0.2), W(0.02, 0, 0.02), '#ffce8c', 5.2 * this.lampK * open, 0.62, 3.4);
+      /* near a white page the eye closes a little */
+      sun = lerp(5.2, 2.3, (this.pageK = damp(this.pageK, page ? 1 : 0, 6, dt))),
+      K = this.key(W(-0.12, 1.02, -0.2), W(0.02, 0, 0.02), '#ffce8c', sun * this.lampK * open, 0.62, 3.4);
     K.shadow.radius = 3;
     const F = E.pool.face,
       k = E.pool.faceK;
@@ -1138,7 +1172,11 @@ export class Ledger extends Stage<Reckoned> {
       g.drawImage(this.tagC, -w / 2, -w / 4, w, w / 2);
       g.restore();
       if (ready && !this.bot) {
-        slip(g, 'To the ledger', x + w * (tall ? 0.76 : 0.96), y - (tall ? 4 : -8), { size: 16, rot: 0.05, a: smooth(0, 0.4, this.idle + (hot ? 1 : 0.1)) * 0.96 });
+        slip(g, 'To the ledger', x + w * (tall ? 0.76 : 0.96), y - (tall ? 4 : -8), {
+          size: 16,
+          rot: 0.05,
+          a: smooth(0, 0.4, this.idle + (hot ? 1 : 0.1)) * 0.96,
+        });
       }
       if (!touch && !this.keys && this.pt > 0.4) this.finger(g);
     }

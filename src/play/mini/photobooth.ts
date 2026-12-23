@@ -281,7 +281,9 @@ export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0) {
   b.use(mat(null, { rough: 0.6, key: 'h3seat' }), '#6e2a20').cyl(0.42, 0.5, 0, 0.17, 0.165, 0.055, 22);
   /* the slot, the coin plate, and the little door the strip falls behind */
   b.use(chr, '#cfccc4').box(-0.33, 1.02, 0.43, 0.11, 0.15, 0.014, { r: 0.01 }).box(-0.72, 0.86, 0.432, 0.07, 0.24, 0.02, { r: 0.01 });
-  b.use(mat(null, { rough: 0.72, key: 'h3dull' }), '#15100c').box(-0.33, 1.09, 0.4375, 0.006, 0.036, 0.004).box(-0.72, 0.875, 0.443, 0.046, 0.2, 0.004);
+  b.use(mat(null, { rough: 0.72, key: 'h3dull' }), '#15100c')
+    .box(-0.33, 1.09, 0.4375, 0.006, 0.036, 0.004)
+    .box(-0.72, 0.875, 0.443, 0.046, 0.2, 0.004);
   /* half a curtain, on rings. Feet can be seen under it, which is half the fun */
   const cur = (x0: number, x1: number, z: number, y0: number, y1: number, c: string, n: number) => {
     b.use(mat('curtain', { side: THREE.DoubleSide }), c);
@@ -337,7 +339,13 @@ export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0) {
   l.halo = h as any;
   w.phys.box(p.x, p.z, 1.7, 0.86, p.y, p.y + 2.2, yaw);
   w.disposables.push(tex, fr.material as THREE.Material);
-  return { g, light: l, /** in front of the curtain */ front: W(0.45, 0, 1.0), yaw: yaw + PI, /** hand it to PhotoBooth as `at` */ inside: W(0.42, 0, 0) };
+  return {
+    g,
+    light: l,
+    /** in front of the curtain */ front: W(0.45, 0, 1.0),
+    yaw: yaw + PI,
+    /** hand it to PhotoBooth as `at` */ inside: W(0.42, 0, 0),
+  };
 }
 const patch2 = (t: THREE.Texture) => {
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25 });
@@ -813,7 +821,8 @@ export class PhotoBooth extends Stage<Snapped> {
         this.cy = D.y + b;
       }
       const near = l > D.r * 0.3 && l < D.r * 1.25;
-      if (near && (this.on || i.locked || i.dev !== 'touch') && (this.trail.length || this.hit)) d = Math.abs(a) > Math.abs(b) ? (a > 0 ? 'right' : 'left') : b > 0 ? 'down' : 'up';
+      if (near && (this.on || i.locked || i.dev !== 'touch') && (this.trail.length || this.hit))
+        d = Math.abs(a) > Math.abs(b) ? (a > 0 ? 'right' : 'left') : b > 0 ? 'down' : 'up';
       /* or a flick with the thumb, anywhere on the glass */
       if (!d && this.on && l >= D.r * 1.25) {
         this.fx += this.dx;
@@ -879,7 +888,12 @@ export class PhotoBooth extends Stage<Snapped> {
       /* every face is let go of a little after the light: then they look at each other */
       other = this.seats[(this.seats.indexOf(s) + 1) % this.seats.length],
       lens = this.root.localToWorld(V(0, EYE - 0.02, 1.05)),
-      peek = m.eyes === 'out' ? this.root.localToWorld(V(s.side * 0.9, EYE + 0.06, 0.4)) : s.now === 'straight' && this.seats.length > 1 && Math.sin(this.t * 0.9 + s.home.x * 31) > 0.86 && soon > 0.9 ? other.a.headPos(V()) : lens;
+      peek =
+        m.eyes === 'out'
+          ? this.root.localToWorld(V(s.side * 0.9, EYE + 0.06, 0.4))
+          : s.now === 'straight' && this.seats.length > 1 && Math.sin(this.t * 0.9 + s.home.x * 31) > 0.86 && soon > 0.9
+            ? other.a.headPos(V())
+            : lens;
     a.lookTgt = (a.lookTgt instanceof THREE.Vector3 ? a.lookTgt : lens.clone()).lerp(peek, 1 - Math.exp(-9 * dt));
     an.lookK = 1;
     /* the face comes towards what `expr` says at 9 a second: aim past it by as much */
@@ -890,7 +904,7 @@ export class PhotoBooth extends Stage<Snapped> {
     if (m.arms === 'up') {
       an.reach.L = this.root.localToWorld(V(s.home.x + s.p.x + 0.105, EYE - 0.2, s.home.z + 0.14));
       an.reach.R = this.root.localToWorld(V(s.home.x + s.p.x - 0.105, EYE - 0.19, s.home.z + 0.14));
-    } else delete an.reach.L, delete an.reach.R;
+    } else (delete an.reach.L, delete an.reach.R);
     if (a === E.player.a) E.player.yaw = this.root.rotation.y;
   }
   protected pose(_dt: number) {
@@ -912,7 +926,14 @@ export class PhotoBooth extends Stage<Snapped> {
       r.updateMatrixWorld(true);
     }
     const W = (x: number, y: number, z: number) => this.root.localToWorld(V(x, y, z)),
-      K = this.key(W(0.16, EYE + 0.24, 1.12), W(0, EYE - 0.05, 0), this.fl > 0.02 ? '#fff6e6' : '#ffdca8', 1.5 + 17 * this.fl * this.fl * (settings.flash ? 1 : 0.55), 0.62, 4);
+      K = this.key(
+        W(0.16, EYE + 0.24, 1.12),
+        W(0, EYE - 0.05, 0),
+        this.fl > 0.02 ? '#fff6e6' : '#ffdca8',
+        1.5 + 17 * this.fl * this.fl * (settings.flash ? 1 : 0.55),
+        0.62,
+        4,
+      );
     K.shadow.radius = 4;
   }
   private quarter(dt: number) {
@@ -1074,7 +1095,11 @@ export class PhotoBooth extends Stage<Snapped> {
       this.res0.dry = true;
       this.o.onDry?.();
     }
-    const go = this.quick || (this.bot ? this.pt > 4.5 : (this.hit && this.pt > 1.6 && (this.wet <= 0 || this.pt > 3)) || i.hit.has('act') || (this.wet <= 0 && this.pt > 14));
+    const go =
+      this.quick ||
+      (this.bot
+        ? this.pt > 4.5
+        : (this.hit && this.pt > 1.6 && (this.wet <= 0 || this.pt > 3)) || i.hit.has('act') || (this.wet <= 0 && this.pt > 14));
     if (go && this.res0 && !this.ended) {
       this.res0.secs = this.secs;
       A.sfx('paper', { v: 0.4 });
@@ -1286,6 +1311,7 @@ export class PhotoBooth extends Stage<Snapped> {
       gloss(-w / 2, -h / 2, w, h);
     }
     g.restore();
-    if (this.wet <= 0 && this.pt > 1 && !this.bot) slip(g, 'Keep it', tall ? W * 0.8 : W / 2, H * (tall ? 0.9 : 0.915), { size: 19, a: smooth(1, 1.4, this.pt) });
+    if (this.wet <= 0 && this.pt > 1 && !this.bot)
+      slip(g, 'Keep it', tall ? W * 0.8 : W / 2, H * (tall ? 0.9 : 0.915), { size: 19, a: smooth(1, 1.4, this.pt) });
   }
 }
