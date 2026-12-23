@@ -1197,6 +1197,7 @@
   font: 400 clamp(21px, min(2.5vw, 4.5vh), 46px)/1.02 Caprasimo;
   letter-spacing: -0.005em;
   color: var(--cream);
+  text-wrap: balance;
 }
 .sea-credits li span {
   display: block;
@@ -1371,6 +1372,7 @@
   }
   .sea-credits li b {
     font-size: 19px;
+    max-width: 12.5em;
   }
   .sea-credits li span {
     font-size: 13.5px;

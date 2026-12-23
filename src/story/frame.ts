@@ -526,6 +526,7 @@ export const TOWNSPEOPLE: Record<'shore' | 'air' | 'dam' | 'main', { head: strin
       ['lempi', 'Lempi Aho', 'Said it first'],
       ['peltier', 'Armand Peltier', 'Turned back forty clocks', 'Kept the sign'],
       ['luc', 'Luc Peltier', 'Son'],
+      ['children', 'Bea, Carla, Denny, Eino, Ruthie and Sam', 'Allowed out after dark again'],
       ['dunn', 'Mrs. Dunn', 'Nurse. Up at three, off at seven', 'Found the right hands for that bag'],
       ['posy', 'Posy Dunn', 'Waved. Somebody waved back'],
       ['nora', 'Nora Laine', 'Wrote the front page twice'],
