@@ -49,7 +49,7 @@ export const EP3: Episode = {
           await D("On a *cereal box*. It's still true.", { e: 'smirk' });
           s.two(dez, june, { side: 1, dur: 9 });
           await D(
-            "A radio with a normal aerial hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
+            "A radio with a normal antenna hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
             { to: june, g: 'point' },
           );
           s.close(june, { ang: -0.4, dur: 6 });
@@ -83,7 +83,7 @@ export const EP3: Episode = {
               h: 1.5,
               f: () => {
                 chat(s, [
-                  ['dez', 'Aluminium. Perfect. This is a sixty-cent antenna.'],
+                  ['dez', 'Aluminum. Perfect. This is a sixty-cent antenna.'],
                   ['vic', 'That was a forty-dollar *jacket*.'],
                 ]);
               },

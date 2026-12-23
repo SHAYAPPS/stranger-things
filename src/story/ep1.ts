@@ -597,7 +597,7 @@ export const EP1: Episode = {
           ray.lookAt(june);
           s.two(june, ray, { side: 1, d: 2, dur: 7 });
           await s.wait(0.4);
-          await R("Not in the yard. Not at the Halvorsens'.", { e: 'worried' });
+          await R('Not in the yard. Not next door.', { e: 'worried' });
           s.close(ray, { ang: 0.35, d: 1.05, dur: 6 });
           await R('How long, June? *Exactly* how long?');
           s.close(june, { ang: -0.4, d: 0.95, dur: 6 });
@@ -697,7 +697,7 @@ export const EP1: Episode = {
         E.player.canLight = true;
         E.player.toggle(true);
         s.pov('toby', 'Nine. Not lost. Taking the scenic way.');
-        ui.hint([['light', 'Torch']], 6);
+        ui.hint([['light', 'Flashlight']], 6);
         s.goal('See whose light it is');
         A.music('wonder', 3);
         const at = (z: number, ls: [string, string, any?][]) =>
