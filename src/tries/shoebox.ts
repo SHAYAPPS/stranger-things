@@ -17,14 +17,17 @@ import { define, FINDS, ofKind, type Find, type Kind } from '../play/finds';
 import { season } from '../play/state';
 import { TOWN } from '../play/folk';
 import { PLACES } from '../play/places';
-import { album, expose, own } from '../play/album';
+import { album, expose, own, playAlbum } from '../play/album';
 import { openShoebox } from '../ui/shoebox';
 import { openCamera } from '../play/camera';
 import { wing } from '../ui/desk';
 const q = new URLSearchParams(location.search),
   num = (k: string, d: number) => (q.has(k) ? +q.get(k)! : d);
 /** in here nothing is remembered */
-const dry = () => (store.set = () => true);
+const dry = () => {
+  store.set = () => true;
+  playAlbum();
+};
 
 // ---- things that exist only here
 type Make = NonNullable<Find['model']>;
@@ -90,7 +93,7 @@ function invent(kind: Kind, i: number): Find {
 }
 /** how many of each kind for `n` things */
 const SHARE: [Kind, number][] = [['keep', 36], ['card', 24], ['tape', 12], ['loon', 8], ['lamp', 8], ['note', 12]]; // prettier-ignore
-async function fill(s: Dir, n: number) {
+async function fill(s: Dir, n: number, o: { pics?: number; who?: number; fresh?: boolean } = {}) {
   const want: string[] = [];
   /* three of nothing yet: a tape, a card, a cup. From then on in the proportions of the whole game */
   const take: Kind[] =
@@ -104,18 +107,18 @@ async function fill(s: Dir, n: number) {
     for (let i = 0; i < need; i++) want.push(l[Math.min(l.length - 1, Math.floor(i * gap))].id);
   }
   season.found = [...new Set(want)];
-  season.fresh = q.has('fresh') ? [...season.found] : season.found.slice(-Math.min(3, n));
-  const people = Math.min(Object.keys(TOWN).length, num('who', n < 4 ? 0 : n < 50 ? 4 : 99));
+  season.fresh = (o.fresh ?? q.has('fresh')) ? [...season.found] : season.found.slice(-Math.min(3, n));
+  const people = Math.min(Object.keys(TOWN).length, o.who ?? num('who', n < 4 ? 0 : n < 50 ? 4 : 99));
   season.met = Object.fromEntries(Object.keys(TOWN).slice(0, people).map((k) => [k, 1])); // prettier-ignore
   season.been = PLACES.slice(0, n < 1 ? 0 : n < 4 ? 2 : n < 50 ? 14 : 99).map((p) => p.id);
   progress.done = n >= 50;
   progress.seen = n < 4 ? [] : ['beat-the-lamps', 'three-plates', 'toast'];
   progress.ep = Math.max(1, Math.min(8, Math.round(n / 12)));
-  const pics = num('pics', n < 3 ? 0 : n < 50 ? 3 : 24);
+  const pics = o.pics ?? num('pics', n < 3 ? 0 : n < 50 ? 3 : 24);
+  playAlbum();
   if (!pics) return;
   const CAP = ['Harbor Street, Monday', 'The pier, Monday', 'Main Street, Wednesday night'],
     shots = q.has('town') ? await snaps(s) : [0, 1, 2, 3, 4].map(evening);
-  album.length = 0;
   for (let i = 0; i < pics; i++) await own(shots[i % shots.length], i < 3 ? CAP[i] : i % 4 ? `Number ${i + 1}` : '');
 }
 /** the town as it stands, from three places. It takes its time: the whole town is built for it */
@@ -223,13 +226,20 @@ async function shoebox(s: Dir) {
   await fill(s, num('n', 12));
   await s.fadeIn(0.05);
   const shut = openShoebox({ at: q.get('at') || undefined });
+  /* for a test page, and for whoever opens the console: another number of things, in the same room */
+  (window as any).__box = async (n: number, o: { at?: string; pics?: number; who?: number; fresh?: boolean } = {}) => {
+    await fill(s, n, o);
+    void openShoebox({ at: o.at });
+  };
   if (s.fast) {
     await new Promise((r) => setTimeout(r, 1500));
     await run(
       'KeyT KeyE ArrowRight KeyE KeyT ArrowDown KeyT KeyE KeyT KeyT KeyR KeyR KeyT KeyT KeyE ArrowLeft Escape KeyQ Escape Escape Escape Escape',
     );
+    return shut;
   }
   await shut;
+  await s.until(() => false);
 }
 async function camera(s: Dir) {
   dry();

@@ -1185,7 +1185,8 @@ class Shoebox {
       c = D.sheet(w, hh, (g) => paper(g, w, hh, q.t));
     c.className = 'mid leaf';
     q.el.append(c);
-    this.say(f.name, f.text, [f.where ? `Found ${f.where}.` : null, tied(f)]);
+    /* what is written on it need not be said again */
+    this.say(f.name, f.kind === 'note' && !f.art ? '' : f.text, [f.where ? `Found ${f.where}.` : null, tied(f)]);
     if (f.kind === 'lamp' && lampAt(f)) q.does = [{ key: 'use', label: 'Show it on the map', run: () => this.unfold(f) }];
   }
   private picture(q: Held) {
@@ -1585,22 +1586,19 @@ function paper(g: D.G, w: number, hh: number, t: Thing) {
     marker(g, 'no moths', w * 0.94, hh * 0.95, hh * 0.062, w * 0.5, 'rgba(70,62,56,.85)');
     return;
   }
-  g.fillStyle = 'rgba(43,36,32,.86)';
-  const px = Math.max(3, hh * 0.05);
-  g.font = `${px}px 'Courier Prime', monospace`;
+  /* somebody has written it with whatever pen was there */
+  const px = Math.max(3, hh * 0.056),
+    ink = seedOf(f.id) % 2 ? 'rgba(38,57,107,.9)' : 'rgba(43,36,32,.86)',
+    lines: string[] = [''];
+  g.font = `${px}px 'Permanent Marker', cursive`;
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
-  let y = hh * 0.14,
-    l = '';
-  for (const q of (f.text + ' ').split(/(?<=\s)/)) {
-    if (g.measureText(l + q).width > w * 0.82) {
-      g.fillText(l, w * 0.09, y);
-      y += px * 1.45;
-      l = '';
-    }
-    l += q;
+  for (const q of f.text.split(/(?<=\s)/)) {
+    if (g.measureText(lines[lines.length - 1] + q).width > w * 0.82) lines.push('');
+    lines[lines.length - 1] += q;
   }
-  g.fillText(l, w * 0.09, y);
+  g.rotate(-0.012);
+  lines.forEach((l, i) => marker(g, l.trim(), w * (0.09 + ((i * 7) % 3) * 0.006), hh * 0.15 + i * px * 1.6, px, w * 0.86, ink));
 }
 /** a card whose maker has forgotten the back */
 function plainBack(g: D.G, w: number, hh: number) {

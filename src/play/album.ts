@@ -36,7 +36,10 @@ const KEY = 'porchlight.album.',
   /** what a picture may weigh, in bytes */
   HEAVY = 88000;
 const mem = new Map<string, string>();
+/** true in the sandbox: nothing is read, written or wiped */
+let dry = false;
 const read = (id: string) => {
+  if (dry) return '';
   try {
     return localStorage.getItem(KEY + id) || '';
   } catch {
@@ -44,6 +47,7 @@ const read = (id: string) => {
   }
 };
 const write = (id: string, s: string) => {
+  if (dry) return true;
   try {
     localStorage.setItem(KEY + id, s);
     return true;
@@ -52,6 +56,7 @@ const write = (id: string, s: string) => {
   }
 };
 const wipe = (id: string) => {
+  if (dry) return;
   try {
     localStorage.removeItem(KEY + id);
   } catch {
@@ -106,6 +111,13 @@ export function emptyAlbum(who: string | number = '') {
   for (const p of all.filter((p) => (p.by || '') === w)) forget(p);
   sort();
   list();
+}
+/** for the sandbox: an empty album that is forgotten when the page is closed, and leaves the real one alone */
+export function playAlbum() {
+  dry = true;
+  all = [];
+  mem.clear();
+  sort();
 }
 function load() {
   let s: any = null;

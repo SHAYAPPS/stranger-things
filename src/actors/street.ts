@@ -180,6 +180,8 @@ export class Street {
       const m = (this.mesh = new THREE.SkinnedMesh(g, bodyMaterial(this.tex, 0)));
       m.name = 'street';
       m.frustumCulled = false;
+      /* three.js asks for it to sort things by distance, and cannot work it out itself without bones */
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
       m.castShadow = m.receiveShadow = true;
       m.matrixAutoUpdate = false;
       m.onBeforeShadow = () => m.geometry.setDrawRange(this.main, this.shade);
