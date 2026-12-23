@@ -739,7 +739,7 @@ export const EP8: Episode = {
           A.sfx('bark', { v: 0.35 });
           await s.say('ray', 'Who used all the *hot water?*', { radio: true, name: 'The tape', after: 0.3 });
           await s.say('vic', "Midnight to six. You're not the only one up.", { radio: true, name: 'The tape', after: 0.3 });
-          await s.say('wren', 'Thank you for the toast.', { radio: true, name: 'The tape', after: 0.6 });
+          await s.say('wren', 'Thank you for the fourth one.', { radio: true, name: 'The tape', after: 0.6 });
           hs.stop(0.4);
           A.sfx('button', { v: 0.6 });
           await s.wait(1.4);
