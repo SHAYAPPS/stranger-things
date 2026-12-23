@@ -55,6 +55,8 @@ export class Help {
   offered = false;
   private solve = false;
   private fly: (() => void) | null = null;
+  /** the dead channel whose strange voice has been heard already */
+  private odd: Channel | null = null;
   constructor(private s: Dir) {}
   /** hints for the goal that is on the screen now; the next goal starts without any */
   set(h: Hints | null) {
@@ -135,19 +137,23 @@ export class Help {
       if (!a) A.sfx('sniff', { v: 0.4 });
       return;
     }
-    const w = this.words,
+    const other = c && Array.isArray(c.dead) && this.odd !== c ? c.dead : null,
+      w = other ? null : this.words,
       list = w ? (w.slice(1) as string[]) : c && !c.dead ? (typeof c.hints === 'function' ? c.hints() : c.hints) : [];
     let who = w ? w[0] : c && !c.dead ? c.who : 'me',
       say: [string, string, any?][] = [];
     if (list.length && (n < list.length || !c?.banter?.length)) say = [[who, list[Math.min(n, list.length - 1)]]];
-    else if (c?.banter?.length) say = c.banter[this.chat++ % c.banter.length] as any;
+    else if (other) {
+      this.odd = c;
+      say = other as any;
+    } else if (!c?.dead && c?.banter?.length) say = c.banter[this.chat++ % c.banter.length] as any;
     else {
       const t = THINK[a.id];
       who = 'me';
       if (t) say = [['me', t[this.think++ % t.length]]];
     }
     const there = who !== 'me' && (s.get(who) as any),
-      radio = who !== 'me' && !(there?.pos && there.vis && there.pos.distanceTo(a.pos) < 14);
+      radio = !!other || (who !== 'me' && !(there?.pos && there.vis && there.pos.distanceTo(a.pos) < 14));
     let said = false;
     this.busy = true;
     s.bg(

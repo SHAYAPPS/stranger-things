@@ -10,8 +10,8 @@ export interface Channel {
   hints: string[] | (() => string[]);
   /** small talk for when there is nothing left to say about the goal */
   banter?: Line[][];
-  /** nobody answers: what you hear instead */
-  dead?: boolean;
+  /** nobody answers. `true`: only hissing, and then a thought. Lines: what is on the air instead, the first time somebody presses the button */
+  dead?: boolean | Line[];
 }
 /** open a channel for the rest of the scene; give null to switch the set off. What is said when is up to `Help` in src/story/help.ts */
 export function channel(s: Dir, c: Channel | null) {

@@ -270,13 +270,14 @@ async function tryLost(s: Dir) {
   s.play(a);
   (window as any).__help = { s, heard: [] };
   await s.fadeIn(0.2);
-  if (q.has('panel')) return void (await s.mini(new Wires({} as any)));
+  if (q.has('panel'))
+    return void (await s.mini(new Wires({ n: 4, seed: 7, loads: ['Loop', 'Needle'], source: 'Battery', title: 'Direction finder' })));
   if (q.has('radio'))
     channel(s, {
       who: 'dez',
       hints: ['Other side of the wall, probably.', 'It is the bell, behind the wall.', 'Through the door on the right, then left.'],
       banter: [[['dez', 'Still here.']]],
-      dead: q.get('radio') === 'dead',
+      dead: q.get('radio') === 'dead' && [['toby', '...thirty-four, thirty-five, thirty-*four*. No. Hang on.']],
     });
   await s.use([-4, 1, 9], 'Ring the bell', {
     goal: 'Find the bell',
