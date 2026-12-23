@@ -995,7 +995,7 @@ export const HANDS: Record<string, HandLook> = {
   toby: { c: '#c8402c', mitten: true, cuff: '#d9a032', sleeve: '#e9e3d2', size: 0.7 },
   dez: { c: '#7a4a2e', cuff: '#6d602c', sleeve: '#8a7a3a', size: 0.78 },
   vic: { c: '#d99f7c', cuff: '#3b5577', sleeve: '#4e6d93', size: 0.88 },
-  wren: { c: '#e6c2ad', cuff: '#1b2838', sleeve: '#27384f', size: 0.7 },
+  wren: { c: '#e6c2ad', cuff: '#6e2a33', sleeve: '#bda988', size: 0.7 },
   vale: { c: '#dcb399', cuff: '#d9d8cc', sleeve: '#6b6047', size: 0.92 },
   marcus: { c: '#6b4028', cuff: '#46545f', sleeve: '#5a6a78', size: 1 },
   fern: { c: '#dba98c', cuff: '#f0ece0', sleeve: '#8fb0a8', size: 0.86 },
