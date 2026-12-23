@@ -241,6 +241,7 @@ function globe(c: Ctx, see: (p: THREE.Vector3) => boolean) {
   });
   const b = new Builder(),
     u = art.uv('globe');
+  b.cast = false;
   b.use(art.paper);
   b.surf(
     26,

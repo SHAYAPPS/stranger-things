@@ -18,6 +18,7 @@ import { COUNTER, OFFW, office, TRAY_X } from './school/office';
 import { facade, gym, porch, PORCH, yard } from './school/yard';
 import * as T from './school/stuff';
 import { Kids } from './school/kids';
+import { hums } from './school/own';
 export { FOUR, SIX, NEW, STAFF } from './school/pupils';
 export { FOUR_SEATS, SIX_SEATS } from './school/plan';
 export { TRAYS } from './school/art';
@@ -80,14 +81,22 @@ export function school(v = 'tue') {
     doors: {},
     area(n, see, f) {
       const keep = w.b,
-        q = new Builder(w.phys);
+        q = new Builder(w.phys),
+        n0 = w.scene.children.length;
       w.b = q;
       try {
         f(q);
       } finally {
         w.b = keep;
       }
-      const g = q.build(w.scene);
+      const own = w.scene.children.slice(n0),
+        g = q.build(w.scene);
+      /* trees and the like go straight into the scene: they belong to this part, too. The far ones throw no shadow that anybody sees */
+      for (const o of own) {
+        const p = (o as THREE.InstancedMesh).boundingSphere?.center;
+        if (p && (p.x > 30 || Math.abs(p.z) > 20)) o.castShadow = false;
+        g.add(o);
+      }
       (c.areas[n] ??= []).push({ g, see });
     },
   };
@@ -113,10 +122,12 @@ export function school(v = 'tue') {
   w.phys.box((W0 + E0) / 2 - 0.05, -0.5, E0 - W0 + 0.5, 17.5, -0.6, 0);
   // ---- ceilings
   const tiles = mat('ceiling');
+  b.cast = false;
   sh.ceil(W0, N0 - 0.2, E0 + 0.15, 0.16, tiles, '#e8e4d4');
   sh.ceil(-17.7, 0, -8.7, 8.3, tiles, '#e8e4d4');
   sh.ceil(-4.7, 0, 4.5, 8.3, tiles, '#f0e8d4');
   sh.ceil(5, -9.1, 12, N0 - 0.1, tiles, '#e4e4d0');
+  b.cast = true;
   // ---- walls of the corridor
   const door = (at: number): Hole => ({ at, w: 0.95, k: 'door', y1: 2.1 });
   sh.ew(0.08, W0 - 0.16, -17.6, CORR, null)
@@ -371,6 +382,12 @@ export function school(v = 'tue') {
   };
   E.late.push(late);
   w.disposables.push({ dispose: () => void (E.late = E.late.filter((q) => q !== late)) });
+  // ---- what makes a noise by itself, and what June would write on the tape
+  if (six.strip) hums(w, 'projector', six.strip.lens, 'Projector, room six. It wants its beep');
+  hums(w, 'radiator', V(-13, 0.4, 7.85), 'Radiator with mittens on. It knocks. Nobody answers');
+  hums(w, 'radiator', V(WIN4[1], 0.35, 7.85), 'Radiator, fourth grade. Higher');
+  hums(w, 'clock', V(4.98, 2.5, N0), 'The clock by the office. It is right twice a day and proud of it');
+  if (four.hamster) hums(w, 'hamster', four.hamster.at, 'Lloyd. He is not going anywhere. He knows');
   w.build();
   kids = new Kids(c, { six: mon ? V(-16.2, 1.45, 2.6) : (six.strip?.at.clone() ?? V(-17.4, 1.6, 4.1)), four: V(4.1, 1.45, 4.4) });
   if (!v.includes('empty')) {

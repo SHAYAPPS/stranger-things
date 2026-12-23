@@ -14,10 +14,11 @@ export const ROPE = { x: 7.35, z: -0.55 },
   PHOTO = { z: -0.62, y: 1.56, w: 0.96 },
   BUCKET = { x: 8.42, z: -0.62 },
   PASTY = { x: 0.75, z: 0.5 };
-/** small things that move by themselves get their own little group */
+/** small things that move by themselves get their own little group, and no shadow */
 export const part = (w: Ctx['w'], f: (b: Builder) => void, x = 0, y = 0, z = 0, yaw = 0) => {
   const b = new Builder(),
     g = new THREE.Group();
+  b.cast = false;
   f(b);
   g.add(b.build());
   g.traverse((m: any) => (m.matrixAutoUpdate = true));

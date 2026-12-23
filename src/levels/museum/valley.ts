@@ -506,6 +506,7 @@ export function valley(c: Ctx) {
   // ---- the wheel
   const wheel = new THREE.Group(),
     wb = new Builder();
+  wb.cast = false;
   wb.use(blk(), '#3a3632');
   wb.tube(
     Array.from({ length: 25 }, (_, i) => [0, Math.cos((i / 24) * TAU) * 0.135, Math.sin((i / 24) * TAU) * 0.135]),

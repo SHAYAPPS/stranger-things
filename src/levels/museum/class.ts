@@ -268,6 +268,7 @@ export function schoolroom(c: Ctx) {
     const g = (hold = new THREE.Group()),
       q = new Builder(),
       S = shoulder(HOWARD, -1);
+    q.cast = false;
     arm(q, new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.012, -0.135, 0.365), -1, HOWARD.h, HOWARD.top, 0);
     q.build(g);
     g.position.set(DESKS[0][0] + S.x, y + S.y, DESKS[0][1] + S.z);
@@ -319,6 +320,7 @@ export function schoolroom(c: Ctx) {
   const small = (f: (b: Builder) => void, x: number, py: number, pz: number, yaw = 0) => {
     const q = new Builder(),
       g = new THREE.Group();
+    q.cast = false;
     f(q);
     g.add(q.build());
     g.position.set(x, py, pz);

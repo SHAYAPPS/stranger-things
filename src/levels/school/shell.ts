@@ -158,7 +158,11 @@ export class Shell {
     b.pop();
   }
   floor(x0: number, z0: number, x1: number, z1: number, m: THREE.Material, c = '#ffffff', y = 0, solid = true) {
+    const b = this.w.b,
+      k = b.cast;
+    b.cast = false;
     N.floor(this.w, x0, z0, x1, z1, y, m, c, solid);
+    b.cast = k;
     return this;
   }
   /** `cam`: the camera bumps into it */

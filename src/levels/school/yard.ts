@@ -109,6 +109,7 @@ export function porch(c: Ctx) {
       [W / 2, Hh - 0.1, W, 0.1],
     ])
       q.box(x, y, 0, a, e, 0.045);
+    q.cast = false;
     q.use(T.chr(), '#c8c4b4');
     for (const z of [0.05, -0.05]) q.bar(s > 0 ? 0.14 : W - 0.14, 1.02, z, s > 0 ? W - 0.14 : 0.14, 1.02, z, 0.013, 6);
     q.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.18, env: 2, side: THREE.DoubleSide, key: 'wireglass2' }), '#b4c8be');

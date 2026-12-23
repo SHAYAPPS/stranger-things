@@ -6,6 +6,7 @@ import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { motes } from '../gfx/fx';
 import { damp, PI } from '../core/util';
+import { A as sound } from '../core/audio';
 import { E } from '../core/engine';
 import { art as makeArt, book as bookPage, card, photoNamed } from './museum/art';
 import { schoolroom } from './museum/class';
@@ -17,6 +18,7 @@ import { LAND, outside, stairs } from './museum/stairs';
 import { valley } from './museum/valley';
 import { MAP, PEW, west } from './museum/west';
 import { beam } from './school/beam';
+import { hums } from './school/own';
 import { type Hole, Shell, type Skin } from './school/shell';
 import * as T from './school/stuff';
 export { CASES, FACES, WALL } from './museum/cases';
@@ -84,14 +86,18 @@ export function museum(v = 'thu') {
     areas: {},
     area(n, see, f) {
       const keep = w.b,
-        q = new Builder(w.phys);
+        q = new Builder(w.phys),
+        n0 = w.scene.children.length;
       w.b = q;
       try {
         f(q);
       } finally {
         w.b = keep;
       }
-      (c.areas[n] ??= []).push({ g: q.build(w.scene), see });
+      const own = w.scene.children.slice(n0),
+        g = q.build(w.scene);
+      for (const o of own) g.add(o);
+      (c.areas[n] ??= []).push({ g, see });
     },
   };
   // ---- floor: wide boards, and a runner from the door to the other door
@@ -99,6 +105,7 @@ export function museum(v = 'thu') {
   sh.floor(B0 - 0.2, N0, A1 + 0.2, S0, boards, '#b08458', 0, false);
   w.phys.box((B0 + A1) / 2, 0, A1 - B0 + 0.4, S0 - N0 + 0.2, -0.3, 0);
   const run = mat('carpet', { rough: 1, key: 'museum-runner' });
+  b.cast = false;
   for (const [x0, x1, z0, z1] of [
     [B0 + 0.35, A1 - 0.05, 1.86, 2.62],
     [A1 - 1.35, A1 - 0.05, 0.95, 1.86],
@@ -112,6 +119,7 @@ export function museum(v = 'thu') {
     [B0 + 0.35, A1 - 1.35, 1.9],
   ])
     b.quad([x0, 0.0065, z + 0.025], [x1, 0.0065, z + 0.025], [x1, 0.0065, z], [x0, 0.0065, z]);
+  b.cast = true;
   sh.ceil(B0 - 0.1, N0 - 0.1, A1 + 0.1, S0 + 0.1, mat('plaster', { bump: 0.4, key: 'school-wall' }), '#d8ccb0');
   // ---- walls: panelling from 1964 below, sackcloth from the same week above
   const sack = mat('fabric', { rough: 1, bump: 1.4, key: 'museum-sack' }),
@@ -216,6 +224,8 @@ export function museum(v = 'thu') {
     e = east(c),
     q = west(c, e.lens, e.strip),
     cls = schoolroom(c);
+  /* the sun never gets to the back of the first room, and to the valley only in November: what stands there throws no shadow */
+  for (const a of [...c.areas.north!, ...(after ? [] : [c.areas.a![0]])]) a.g.traverse((o) => void (o.castShadow = false));
   // ---- light you can see
   const D = new THREE.Vector3(-dir[0], -dir[1], -dir[2]).normalize(),
     V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),
@@ -410,6 +420,10 @@ export function museum(v = 'thu') {
   };
   E.late.push(late);
   w.disposables.push({ dispose: () => void (E.late = E.late.filter((k) => k !== late)) });
+  // ---- what makes a noise by itself, and what June would write on the tape
+  hums(w, 'radiator', V(WIN.a[0], 0.4, S0 - 0.14), 'Town hall radiator. Older than Mrs. Kivela');
+  hums(w, 'radiator', V(B0 + 0.14, 0.4, WIN.west), 'The other one. They take turns');
+  if (e.drip.on) e.drip.cb = () => sound.sfx('drip', { p: e.drip.at, v: 0.5 });
   w.build();
   glass.skip = [
     ...(c.areas.case || []).slice(1).map((a) => a.g),
