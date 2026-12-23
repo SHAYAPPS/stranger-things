@@ -624,7 +624,7 @@ export interface Piano {
   up: number;
   /** key i of the eight that have a strip of tape, 0 to 7 */ key(i: number): THREE.Vector3;
   /** push one of the eight down, or let it go */ press(i: number, down?: boolean): void;
-  /** what the eight are: G sharp, A, B, C, D, E, F, G in the middle of the keyboard */ midi: number[];
+  /** what the eight are, in the middle of the keyboard: G, G sharp, A, B, C, D, E, and the G above */ midi: number[];
 }
 /**
  * An upright. The lid is down until somebody lifts it, and then eight keys can be played.
@@ -661,8 +661,9 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
     K.M.copy(b.M);
     L.M.identity();
   });
-  /* the keys: only there while the lid is up. White key 0 is the lowest A; the eight are number 28 to 34 and the black one before them */
-  const X0 = -0.62,
+  /* the keys: only there while the lid is up. White key 0 is the lowest A. The eight are seven white ones, and the black one after the first */
+  const EIGHT = [27, 27, 28, 29, 30, 31, 32, 34],
+    X0 = -0.62,
     kw = 1.24 / 52,
     black = (i: number) => [1, 0, 1, 1, 0, 1, 1][i % 7],
     white = (b: Builder, i: number) => {
@@ -677,7 +678,7 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
   K.use(blk(), '#16130f');
   K.box(0, 0.664, 0.165, 1.24, 0.006, 0.15);
   for (let i = 0; i < 52; i++) {
-    if (i < 28 || i > 34) white(K, i);
+    if (!EIGHT.includes(i)) white(K, i);
     if (black(i) && i < 51 && i !== 27) sharp(K, i);
   }
   const lidded = new THREE.Group();
@@ -697,19 +698,21 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
         for (let i = 0; i < 8; i++) g.fillText(String(i + 1), i * 32 + 16, 18);
       }),
     });
-  const keys = Array.from({ length: 8 }, (_, i) => {
+  const keyX = (i: number) => X0 + (EIGHT[i] + (i === 1 ? 1 : 0.5)) * kw;
+  const keys = EIGHT.map((n, i) => {
     const b = new Builder(),
-      g = new THREE.Group();
+      g = new THREE.Group(),
+      dark = i === 1;
     b.cast = false;
     b.M.copy(K.M);
-    if (i) white(b, 27 + i);
-    else sharp(b, 27);
+    if (dark) sharp(b, n);
+    else white(b, n);
     if (tape) {
       b.use(tape);
       b.push()
-        .t(X0 + (i ? 27.5 + i : 28) * kw, i ? 0.6926 : 0.7034, i ? 0.222 : 0.16)
+        .t(keyX(i), dark ? 0.7034 : 0.6926, dark ? 0.16 : 0.222)
         .rx(-PI / 2);
-      b.pic(0, 0, 0, i ? 0.0165 : 0.0105, i ? 0.0165 : 0.0125, i / 8, 0, (i + 1) / 8, 1);
+      b.pic(0, 0, 0, dark ? 0.0105 : 0.0165, dark ? 0.0125 : 0.0165, i / 8, 0, (i + 1) / 8, 1);
       b.pop();
     }
     g.add(b.build());
@@ -754,11 +757,11 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
     lid(q) {
       r.up = q;
     },
-    key: (i) => K.world(X0 + (i ? 27.5 + i : 28) * kw, i ? 0.692 : 0.703, i ? 0.215 : 0.16),
+    key: (i) => K.world(keyX(i), i === 1 ? 0.703 : 0.692, i === 1 ? 0.16 : 0.215),
     press(i, down = true) {
       if (keys[i]) keys[i].to = down ? 1 : 0;
     },
-    midi: [68, 69, 71, 72, 74, 76, 77, 79],
+    midi: [67, 68, 69, 71, 72, 74, 76, 79],
   };
   const set = () => {
     H.rotation.x = -k * 1.75;

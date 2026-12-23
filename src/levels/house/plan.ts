@@ -14,6 +14,7 @@ import { Builder } from '../../gfx/builder';
 import type { World } from '../../core/world';
 import type { Sheet } from '../../kit/paper';
 import { wood } from '../../kit/base';
+import type { Day as Date } from '../../kit/current';
 /** ceiling downstairs, floor upstairs, ceiling upstairs above that floor, the ground outside */
 export const H = 2.62,
   U = 2.86,
@@ -26,6 +27,8 @@ export type Light = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title';
 /** which day it is. The names on the left are what `house()` takes; `evening`, `night`, `day`, `home`, `dawn` are the ones the first scenes used */
 export type HouseV = 'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'title' | 'kit';
 export interface Day {
+  /** whose newspaper lies on the table */
+  date: Date;
   light: Light;
   /** nights counted on the kitchen calendar */
   n: number;
@@ -59,6 +62,7 @@ export interface Day {
   mom?: boolean;
 }
 const EVE: Day = {
+    date: 'mon',
     light: 'evening',
     n: 726,
     clock: [6, 31],
@@ -70,9 +74,22 @@ const EVE: Day = {
     pies: 0,
   },
   NIGHT: Day = { ...EVE, light: 'night', clock: [3, 12], lamps: ['desk'], tv: 'goodnight6', table: 'kept', couch: 'slept' },
-  TUE: Day = { ...EVE, light: 'day', n: 727, clock: [8, 5], lamps: [], table: 'toast', couch: 'folded', brushes: 4, coat: true, guest: true },
+  TUE: Day = {
+    ...EVE,
+    date: 'tue',
+    light: 'day',
+    n: 727,
+    clock: [8, 5],
+    lamps: [],
+    table: 'toast',
+    couch: 'folded',
+    brushes: 4,
+    coat: true,
+    guest: true,
+  },
   WED: Day = {
     ...EVE,
+    date: 'wed',
     light: 'night',
     n: 728,
     clock: [9, 40],
@@ -87,6 +104,7 @@ const EVE: Day = {
   },
   SAT: Day = {
     ...EVE,
+    date: 'sat',
     n: 731,
     clock: [10, 2],
     tv: undefined,
@@ -101,6 +119,7 @@ const EVE: Day = {
     toby: true,
   },
   SUN: Day = {
+    date: 'sun',
     light: 'dawn',
     n: 732,
     clock: [7, 5],

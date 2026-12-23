@@ -7,6 +7,8 @@ import { canvasTex } from '../gfx/textures';
 import { canvas, PI, rng, TAU } from '../core/util';
 import { E } from '../core/engine';
 import { F } from './signs';
+import { ch, pt } from './base';
+import { calendar, current, type Day } from './current';
 export type G = CanvasRenderingContext2D;
 export type Painter = (g: G, w: number, h: number) => void;
 const PAD = 4;
@@ -389,84 +391,48 @@ export const box = (g: G, x: number, y: number, w: number, h: number, col: strin
     g.fillRect(x, y, w, h);
   }
 };
-// ---------- a month
-export interface MonthO {
-  y: number;
-  /** 1 = January */
-  m: number;
-  name?: string;
-  /** what the business that gave it away wants you to remember */
-  foot?: string;
-  /** text for a day, small, below its number */
-  note?: (d: number) => string | undefined;
-  noteCol?: string;
-  ring?: number[];
-  /** the picture on top; gets the height it may use */
-  art?: Painter;
-  col?: string;
-  /** what is counted: up to this day the numbers are struck through */
-  crossed?: number;
+// ---------- what the whole town has
+/** the paper of a day and the one calendar, on a sheet of their own (`kit/current.ts` paints them) */
+const today = (day: Day) =>
+  sheet('current ' + day, 1024, 704, (S) => {
+    S.add('front', 510, 680, (g, w, h) => current(g, w, h, day));
+    S.add('calendar', 492, 656, (g, w, h) => calendar(g, w, h, day, { 24: 'Lantern Night' }));
+  });
+/** the Marrow Current of that day on a table, folded once so that the headline is on top; `flat` lies open at full height. y is the table, W how wide the page is */
+export function newspaper(b: Builder, day: Day, x: number, y: number, z: number, yaw = 0, o: { w?: number; flat?: boolean } = {}) {
+  const S = today(day),
+    W = o.w ?? 0.31,
+    [u0, v0, u1, v1] = S.uv('front'),
+    D = (W / S.ratio('front')) * (o.flat ? 1 : 0.5),
+    t = o.flat ? 0.002 : 0.009,
+    m = o.flat ? v0 : (v0 + v1) / 2,
+    c = b.cast;
+  b.cast = false;
+  b.push().t(x, y, z).ry(yaw);
+  b.use(pt(), '#cfc7b1');
+  b.box(0, 0, 0, W, t, D);
+  b.use(S.m);
+  b.quad(
+    [-W / 2, t + 0.0008, D / 2],
+    [W / 2, t + 0.0008, D / 2],
+    [W / 2, t + 0.0008, -D / 2],
+    [-W / 2, t + 0.0008, -D / 2],
+    [u0, m, u1, m, u1, v1, u0, v1],
+  );
+  b.pop();
+  b.cast = c;
 }
-const MONTHS = 'January February March April May June July August September October November December'.split(' ');
-/** where a day's box is on a calendar painted by `month`, in shares of its width and height: x, y, w, h */
-export function dayBox(o: { y: number; m: number; art?: unknown }, d: number): [number, number, number, number] {
-  const first = new Date(Date.UTC(o.y, o.m - 1, 1)).getUTCDay(),
-    n = first + d - 1,
-    top = o.art ? 0.47 : 0.16,
-    rows = Math.ceil((first + new Date(Date.UTC(o.y, o.m, 0)).getUTCDate()) / 7),
-    H = 0.94 - top;
-  return [0.04 + ((n % 7) * 0.92) / 7, top + (Math.floor(n / 7) * H) / rows, 0.92 / 7, H / rows];
-}
-/** a page of a wall calendar. All of it is right: the first of October 1986 was a Wednesday */
-export function month(g: G, w: number, h: number, o: MonthO) {
-  ground(g, w, h, '#f4eedd', { wear: 0.6 });
-  if (o.art) {
-    g.save();
-    g.beginPath();
-    g.rect(w * 0.04, h * 0.03, w * 0.92, h * 0.325);
-    g.clip();
-    g.translate(w * 0.04, h * 0.03);
-    o.art(g, w * 0.92, h * 0.325);
-    g.restore();
-  }
-  const top = o.art ? 0.36 : 0.02,
-    c = o.col || '#8c2f24';
-  print(g, o.name || `${MONTHS[o.m - 1]} ${o.y}`, w / 2, h * (top + 0.055), h * 0.052, { f: F.cap, wt: 400, col: c, align: 'center', max: w * 0.9 });
-  const days = new Date(Date.UTC(o.y, o.m, 0)).getUTCDate();
-  for (let i = 0; i < 7; i++) {
-    const [x, y, ww] = dayBox(o, 1),
-      q = 0.04 + (i * 0.92) / 7;
-    void x;
-    print(g, 'SMTWTFS'[i], (q + ww / 2) * w, (y - 0.012) * h, h * 0.022, { align: 'center', col: i ? '#5a5248' : c });
-  }
-  for (let d = 1; d <= days; d++) {
-    const [x, y, ww, hh] = dayBox(o, d).map((v, i) => v * (i % 2 ? h : w)),
-      sun = (new Date(Date.UTC(o.y, o.m - 1, d)).getUTCDay() || 7) === 7;
-    box(g, x, y, ww, hh, 'rgba(90,76,56,.5)', 1);
-    print(g, String(d), x + ww * 0.1, y + hh * 0.36, hh * 0.34, { wt: 800, col: sun ? c : '#3a342c' });
-    const t = o.note?.(d);
-    if (t) hand(g, t, x + ww * 0.52, y + hh * 0.86, hh * 0.38, { k: 'pencil', align: 'center', max: ww * 0.92, col: o.noteCol });
-    if (o.crossed && d <= o.crossed)
-      stroke(
-        g,
-        [
-          [x + ww * 0.1, y + hh * 0.9],
-          [x + ww * 0.9, y + hh * 0.1],
-        ],
-        1.4,
-        'rgba(60,60,80,.7)',
-        { seed: d },
-      );
-    if (o.ring?.includes(d)) {
-      g.strokeStyle = '#c8321e';
-      g.lineWidth = Math.max(1.5, w * 0.007);
-      g.beginPath();
-      g.ellipse(x + ww / 2, y + hh / 2, ww * 0.56, hh * 0.52, 0.1, 0.2, TAU + 0.5);
-      g.stroke();
-    }
-  }
-  if (o.foot) print(g, o.foot, w / 2, h * 0.978, h * 0.026, { align: 'center', col: c, max: w * 0.9 });
-  box(g, w * 0.46, h * 0.006, w * 0.08, h * 0.012, 'rgba(60,40,20,.5)');
+/** the calendar from Two Stump Feed & Seed on its nail, with what is over crossed off. (x, y, z) is its middle, on the wall; it looks along `yaw` */
+export function wallcalendar(b: Builder, day: Day, x: number, y: number, z: number, yaw = 0, W = 0.28) {
+  const S = today(day),
+    h = W / S.ratio('calendar');
+  b.push().t(x, y, z).ry(yaw);
+  b.use(pt(), '#d8cfb8');
+  b.box(0, -h / 2, 0.0025, W + 0.002, h, 0.005);
+  b.use(ch(), '#8a8a84');
+  b.sphere(0, h / 2 + 0.012, 0.006, 0.005, 0.005, 0.005, 8, 6);
+  S.pic(b, 'calendar', 0, 0, 0.0056, W);
+  b.pop();
 }
 // ---------- papers that lie about anywhere
 /** small views for calendars, postcards and tins: a lake, hills behind it, a sun or a moon */
@@ -697,30 +663,8 @@ export const papers = () =>
       g.restore();
       print(g, 'Greetings from the Big Bridge', w / 2, h - 14, 13, { f: F.cap, wt: 400, col: '#fff6e0', align: 'center', max: w - 24 });
     });
-    S.add('news', 230, 300, (g, w, h) => {
-      ground(g, w, h, '#ded6c2', { folds: 1, wear: 1.4 });
-      print(g, 'Marrow Current', w / 2, 30, 25, { f: F.cap, wt: 400, align: 'center', max: w - 24 });
-      box(g, 12, 38, w - 24, 1.5, '#2a241c');
-      print(g, 'Monday, October 20, 1986        25 cents', w / 2, 50, 8.5, { wt: 600, align: 'center', max: w - 24 });
-      box(g, 12, 55, w - 24, 1, '#2a241c');
-      print(g, 'Lantern Night: 214 Paper Boats', w / 2, 78, 17, { wt: 800, align: 'center', max: w - 24 });
-      print(g, 'Wax still short, says committee', w / 2, 93, 10.5, { wt: 600, align: 'center', max: w - 24 });
-      const r = rng(8);
-      g.fillStyle = 'rgba(40,34,26,.55)';
-      for (let c = 0; c < 3; c++)
-        for (let i = 0; i < 44; i++) {
-          if (c === 1 && i < 20) continue;
-          g.fillRect(12 + c * 70, 104 + i * 4.3, (i % 9 === 8 ? r.r(20, 50) : 64) - r.r(0, 3), 1.7);
-        }
-      box(g, 82, 103, 64, 82, '#8a8272');
-      g.save();
-      g.beginPath();
-      g.rect(83, 104, 62, 80);
-      g.clip();
-      g.translate(83, 104);
-      view(g, 62, 80, { sky: ['#a8a294', '#c4beae', '#d8d2c2'], water: ['#b0a898', '#7a7466', '#58524a'], sun: [0.6, 0.4, '#eee8da'], what: 'boat' });
-      g.restore();
-    });
+    /* Monday's. For another day take `newspaper()` */
+    S.add('news', 230, 300, (g, w, h) => current(g, w, h, 'mon'));
     S.add('map', 260, 180, (g, w, h) => {
       ground(g, w, h, '#ece2c4', { folds: 1 });
       box(g, 0, h * 0.62, w, h * 0.38, '#a8c4c8');

@@ -1,27 +1,52 @@
 // Everything on paper in the Makis' house: one sheet, one draw call. Who wrote it is in how it is written: Ray prints, Linnea has a nurse's pen,
 // June uses a marker and labels everything, Toby presses so hard that it comes out on the back.
 import { PI, rng, TAU } from '../../core/util';
-import { F, missing } from '../../kit/signs';
-import { box, crayon, dayBox, G, ground, hand, month, pin, print, ring, sheet, Sheet, stroke, tape, typed, view } from '../../kit/paper';
+import { F, fit, missing } from '../../kit/signs';
+import { box, crayon, G, ground, hand, pin, print, ring, sheet, Sheet, stroke, tape, typed, view } from '../../kit/paper';
+import { calendar, dayBox } from '../../kit/current';
 import { mottled } from '../../kit/photo';
 /** the night she did not come home was a Thursday, the 25th of October 1984. That was night one */
 export const night1 = (d: number) => 706 + d;
-const CAL = { y: 1986, m: 10, art: 1 };
-const CW = 330,
+/** the calendar from the feed store, as big as it is on the sheet. Ray does not cross the days off, he writes a number into each */
+const CW = 360,
   CH = 480;
-/** the places on the wall calendar: where a day is, in shares of its width and height */
-export const day = (d: number) => dayBox(CAL, d);
+const counted = (g: G, w: number, h: number, from: number, to: number) => {
+  calendar(g, w, h, 'mon', { 24: '' });
+  const at = (n: number) => dayBox(n).map((v, i) => v * (i % 2 ? h : w));
+  /* what the calendar has crossed off is printed anew: nobody in this house crosses anything off */
+  for (let n = 1; n < 20; n++) {
+    const [x, y, a, b] = at(n);
+    box(g, x, y, a, b, '#f0e8d4');
+    box(g, x, y, a, b, 'rgba(35,29,22,.35)', Math.max(0.6, w * 0.0024));
+    g.fillStyle = (n + 2) % 7 ? '#231d16' : '#a83a2c';
+    g.textBaseline = 'middle';
+    fit(g, String(n), x + a * 0.3, y + b * 0.36, a * 0.5, b * 0.52, F.ov, 700);
+    g.textBaseline = 'alphabetic';
+  }
+  for (let n = from; n <= to; n++) {
+    const [x, y, a, b] = at(n);
+    hand(g, String(night1(n)), x + a * 0.94, y + b * 0.9, b * 0.5, { k: 'pencil', align: 'right', seed: n });
+  }
+  /* two things that are not his number */
+  const [x, y, a, b] = at(24);
+  hand(g, 'lanterns!', x + a * 0.97, y + b * 0.34, b * 0.28, { k: 'marker', align: 'right', col: '#c8502f', max: a * 0.54 });
+  const [x2, y2, a2, b2] = at(26);
+  hand(g, '-1 HR', x2 + a2 * 0.97, y2 + b2 * 0.34, b2 * 0.27, { k: 'caps', align: 'right', max: a2 * 0.5, seed: 4 });
+};
 /** the family's faces come from photo.ts; until they are developed these places show a mount */
 const mount = (g: G, w: number, h: number) => {
   mottled(g, w, h, '#6f8a94');
 };
 const FAMS = [1980, 1981, 1982, 1983, 1984, 1985, 1986];
-/** the eight keys that June learned on, and the tune: 1 to 8, 0 is a beat held. Bars of three */
-export const TUNE = [2, 0, 6, 5, 0, 3, 4, 0, 0, 4, 3, 2, 2, 0, 7, 6, 0, 5, 3, 0, 1, 2, 0, 0];
-/** the middle. Linnea never had it: whoever hummed it to her always fell asleep there. Wren wrote it in on the Thursday */
-export const MIDDLE = [6, 0, 8, 7, 6, 5, 4, 0, 6, 3, 0, 0, 2, 4, 7, 6, 0, 4, 5, 3, 1, 2, 0, 0];
+/**
+ * The eight keys that June learned on, G G# A B C D E G, and the tune: 1 to 8, 0 is a beat held, bars of three. It is the bell ringer's waltz
+ * (`elias` in core/songs/marrow.ts), the first eight bars of it. Nobody in the house has ever known whose it is
+ */
+export const TUNE = [3, 0, 7, 6, 0, 4, 5, 0, 6, 4, 0, 0, 5, 0, 4, 3, 0, 5, 4, 0, 2, 5, 0, 0];
+/** the middle, the right one. Linnea never had it: whoever hummed it to her always fell asleep there. Wren wrote it in on the Thursday */
+export const MIDDLE = [8, 0, 7, 5, 0, 7, 6, 0, 4, 1, 0, 0, 3, 0, 5, 7, 0, 6, 4, 0, 0, 7, 0, 0];
 /** how high each of the eight sits on the staff, in half steps of the lines from the bottom one */
-const STAFF = [2, 3, 4, 5, 6, 7, 8, 9];
+const STAFF = [2, 2, 3, 4, 5, 6, 7, 9];
 function staff(g: G, x: number, y: number, w: number, s: number) {
   g.strokeStyle = 'rgba(60,52,44,.75)';
   g.lineWidth = 1;
@@ -63,6 +88,7 @@ function bars(g: G, t: number[], x: number, y: number, w: number, s: number, col
     g.restore();
     g.strokeStyle = col;
     g.lineWidth = 1.3;
+    if (k === 2) hand(g, '#', px - s * 0.75, py + s * 0.55, s * 1.7, { k: 'pencil', align: 'right', col });
     g.beginPath();
     const up = STAFF[k - 1] < 5;
     g.moveTo(px + (up ? s * 0.55 : -s * 0.55), py);
@@ -87,13 +113,13 @@ function waltz(g: G, w: number, h: number, whole: boolean) {
     /* a round school hand, thirty-five years older than the paper */
     bars(g, MIDDLE.slice(0, 12), 14, 186, w - 28, 6.4, '#28407a', '#28407a');
     bars(g, MIDDLE.slice(12), 14, 250, w - 28, 6.4, '#28407a', '#28407a');
-    hand(g, 'It goes up. My father always', 20, h - 18, 11, { k: 'pen', col: '#28407a' });
+    hand(g, 'It goes up here. Da always', 20, h - 18, 11, { k: 'pen', col: '#28407a' });
     hand(g, 'said people forget that.', 20, h - 5, 11, { k: 'pen', col: '#28407a' });
   } else {
     staff(g, 14, 186, w - 28, 6.4);
-    bars(g, MIDDLE.slice(0, 4), 14, 186, (w - 28) * 0.36, 6.4, '#4c4a46', '#3f7f86');
-    hand(g, 'he always falls', w * 0.45, 199, 12, { k: 'pencil' });
-    hand(g, 'asleep here', w * 0.47, 213, 12, { k: 'pencil' });
+    bars(g, MIDDLE.slice(0, 6), 14, 186, (w - 28) * 0.46, 6.4, '#4c4a46', '#3f7f86');
+    hand(g, 'he always falls', w * 0.54, 199, 12, { k: 'pencil' });
+    hand(g, 'asleep here', w * 0.56, 213, 12, { k: 'pencil' });
     staff(g, 14, 250, w - 28, 6.4);
     hand(g, '?', w * 0.5, 274, 24, { k: 'pencil', align: 'center' });
   }
@@ -392,27 +418,13 @@ export const makiPapers = (): Sheet =>
     2048,
     1280,
     (S) => {
-      S.add('cal', CW, CH, (g, w, h) => {
-        month(g, w, h, {
-          ...CAL,
-          art: (q, a, b) => view(q, a, b, { what: 'light', sky: ['#48688c', '#c8a894', '#e8a87a'], sun: [0.72, 0.46, '#ffe2b0'], seed: 8 }),
-          note: (d) => (d <= 20 ? String(night1(d)) : undefined),
-          foot: "Kivela's Hardware. It's in the back somewhere.",
-        });
-        /* two things that are not his */
-        const [x, y, a, b] = dayBox(CAL, 24);
-        hand(g, 'lanterns!', (x + a / 2) * w, (y + b * 0.86) * h, 10.5, { k: 'marker', align: 'center', col: '#c8502f', max: a * w * 0.94 });
-        const [x2, y2, a2, b2] = dayBox(CAL, 26);
-        print(g, 'CLOCKS BACK', (x2 + a2 / 2) * w, (y2 + b2 * 0.6) * h, 5.6, { align: 'center', col: '#8c2f24', max: a2 * w * 0.86 });
-      });
+      S.add('cal', CW, CH, (g, w, h) => counted(g, w, h, 1, 20));
+      /* one cell each for the mornings after that. They are laid over the calendar as the week goes on */
       for (let d = 21; d <= 26; d++) {
-        const [, , a, b] = dayBox(CAL, d);
-        S.add('n' + night1(d), Math.round(a * CW), Math.round(b * CH), (g, w, h) => {
-          box(g, 0, 0, w, h, '#f1ead8');
-          box(g, 0.5, 0.5, w - 1, h - 1, 'rgba(90,76,56,.5)', 1);
-          print(g, String(d), w * 0.1, h * 0.36, h * 0.34, { wt: 800, col: d === 26 ? '#8c2f24' : '#3a342c' });
-          if (d === 24) hand(g, 'lanterns!', w * 0.97, h * 0.34, 7, { k: 'marker', align: 'right', col: '#c8502f', max: w * 0.5 });
-          hand(g, String(night1(d)), w * 0.52, h * 0.86, h * 0.38, { k: 'pencil', align: 'center' });
+        const [x, y, a, b] = dayBox(d).map((v, i) => v * (i % 2 ? CH : CW));
+        S.add('n' + night1(d), Math.round(a), Math.round(b), (g) => {
+          g.translate(-x, -y);
+          counted(g, CW, CH, d, d);
         });
       }
       for (const y of FAMS) S.add('fam' + y, 176, 140, mount);
@@ -453,7 +465,7 @@ export const makiPapers = (): Sheet =>
         ground(g, w, h, '#f0e8d4');
         crayon(g, 0, h * 0.66, w, h * 0.1, '#5a5a60', { a: 0.02, lw: 4, n: 4 });
         for (let i = 0; i < 10; i++) lampPost(g, 12 + i * 16.8, h * 0.68, 34, String(i + 1));
-        hand(g, 'OUR ROAD has TEN', 8, 14, 12.5, { k: 'child' });
+        hand(g, 'MAIN STREET has TEN', 8, 14, 12.5, { k: 'child', max: w - 16 });
       });
       S.add('biscuit', 130, 112, (g, w, h) => {
         ground(g, w, h, '#f3ecda');
@@ -658,7 +670,7 @@ export const makiPapers = (): Sheet =>
           N: [string, number[]][] = [
             ['L. Maki', [1, 0, 0, 1, 1, 0, 0]],
             ['R. Salo', [0, 1, 0, 0, 0, 1, 1]],
-            ['J. Beaudry', [0, 0, 1, 0, 0, 0, 0]],
+            ['H. Tervo', [0, 0, 1, 0, 0, 0, 0]],
             ['Dr. on call', [1, 1, 1, 1, 1, 1, 1]],
           ],
           X = 78,
@@ -733,7 +745,7 @@ export const makiPapers = (): Sheet =>
       });
       S.add('numbers', 100, 138, (g, w, h) => {
         ground(g, w, h, '#efe2a8', { seed: 13 });
-        ['POLICE  0114', 'HERON  0121', 'DAM GATE  0150', 'DEZ  0136', 'CLINIC  0109'].forEach((t, i) =>
+        ['POLICE  0114', 'HERON  0152', 'CLINIC  0170', 'DEZ  0136', 'KOSKI  0147'].forEach((t, i) =>
           hand(g, t, 8, 20 + i * 17, 10.5, { k: 'caps', max: 86, seed: i }),
         );
         hand(g, 'radio lady 0162', 8, 106, 11, { k: 'child', max: 84 });
@@ -820,7 +832,7 @@ export const makiPapers = (): Sheet =>
           'Dear Makis,',
           'It is 84 degrees and',
           'nobody here has heard',
-          'of a pasty. Is Gerald',
+          'of a pasty. Is Duane',
           'behaving? Please bring',
           'him in if it snows.',
           'The Halvorsens',

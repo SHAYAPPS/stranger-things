@@ -329,8 +329,8 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     after: 'drawings',
     look: { yaw: PI / 2, d: 0.4, h: 0.0, fov: 34, at: [-4.265, 1.36, -0.58] },
     say: {
-      june: [!mon && "Gerald's a loon. He's plastic. He's behaving."],
-      toby: ['I check on Gerald Wednesdays. This week I was *busy*.'],
+      june: [!mon && "Duane's a loon. He's plastic. He's behaving."],
+      toby: ['I check on Duane Wednesdays. This week I was *busy*.'],
       ray: [dawn && "If it snows, I'm supposed to bring in the loon."],
       dez: ['They write to a *plastic bird*. From Florida.'],
     },
@@ -639,7 +639,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
               else if (!n) await say('She stuck the numbers on. I was six.');
             } else if (me === 'toby' && !n) await say('Number six was like that already.');
             else if (me === 'dez' && !n) await say("It's flat. I'm not saying anything. It's flat.");
-            else if (me === 'wren' && !n) await say("I know this. My father plays this. It isn't finished.");
+            else if (me === 'wren' && !n) await say("I know this. Da plays this. It isn't *finished*.");
             return true;
           },
   });

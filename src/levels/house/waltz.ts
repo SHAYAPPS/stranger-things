@@ -12,8 +12,8 @@ import type { Dir } from '../../story/director';
 import { MIDDLE, TUNE } from './papers';
 import type { Day } from './plan';
 type G = CanvasRenderingContext2D;
-/** two years without a tuner: how far each of the eight has slipped, in half steps. The fifth was always the worst */
-const OFF = [0.06, -0.03, 0.02, -0.12, 0.05, -0.2, 0.07, -0.09];
+/** two years without a tuner: how far each of the eight has slipped, in half steps. Number six was always the worst */
+const OFF = [-0.08, 0.06, -0.03, 0.02, -0.1, -0.18, 0.05, 0.07];
 /** what a left hand would do under it, a chord for each bar */
 const LEFT = [
     [45, 60, 64],
@@ -27,13 +27,13 @@ const LEFT = [
   ],
   LEFT2 = [
     [48, 64, 67],
-    [50, 62, 65],
-    [45, 60, 64],
-    [40, 59, 62],
+    [43, 64, 67],
+    [43, 59, 65],
+    [38, 59, 65],
     [41, 60, 65],
-    [45, 60, 64],
+    [48, 60, 64],
+    [40, 59, 62],
     [40, 56, 62],
-    [45, 60, 64],
   ];
 export interface Played {
   /** how many keys were struck */
@@ -196,12 +196,12 @@ export class Keys extends Mini<Played> {
     this.win(this.got, 0.05);
   }
   private box(k: number, h: number): [number, number, number, number] {
-    return [14 + k * 83, h + 12, 80, this.H - h - 16 - (k ? 0 : 34)];
+    return [14 + k * 83, h + 12, 80, this.H - h - 16 - (k === 1 ? 34 : 0)];
   }
   private over(h: number) {
     for (let k = 0; k < 8; k++) {
       const [x, y, w, q] = this.box(k, h);
-      if (this.cx >= x && this.cx < x + w && this.cy >= y - 6 && this.cy < y + q + (k ? 0 : 34)) return k;
+      if (this.cx >= x && this.cx < x + w && this.cy >= y - 6 && this.cy < y + q + (k === 1 ? 34 : 0)) return k;
     }
     return -1;
   }
@@ -257,7 +257,7 @@ export class Keys extends Mini<Played> {
   private key(g: G, k: number, h: number, hot: boolean) {
     const [x, y, w, q] = this.box(k, h),
       d = clamp(this.lit[k] * 1.6) * 5,
-      dark = !k;
+      dark = k === 1;
     g.fillStyle = 'rgba(0,0,0,.5)';
     g.beginPath();
     g.roundRect(x - 1.5, y - 2, w + 3, q + 6, [0, 0, 7, 7]);
@@ -300,8 +300,21 @@ export class Keys extends Mini<Played> {
 /** one hammer, at the piano itself. `after` in seconds */
 export function strike(p: Piano, midi: number, v: number, after = 0) {
   if (!A.c || A.c.state !== 'running') return;
-  const g = A.node({ v: 1, p: p.p, rev: 0.32, ref: 3.4 } as any);
-  A.felt(g, A.c.currentTime + 0.004 + after, midi, v, midi < 56 ? 2.2 : 3.2);
+  const g = A.node({ v: 1, p: p.p, rev: 0.32, ref: 3.4 } as any),
+    t = A.c.currentTime + 0.004 + after,
+    f = 440 * 2 ** ((midi - 69) / 12),
+    d = midi < 56 ? 2.2 : 3.2;
+  /* old felt on two strings that no longer quite agree, and the key landing on its rail */
+  for (const [k, a, e] of [
+    [1, 1, 1],
+    [1.0021, 0.4, 0.9],
+    [2, 0.42, 0.7],
+    [3, 0.16, 0.45],
+    [4, 0.09, 0.3],
+    [5.02, 0.04, 0.2],
+  ])
+    A.osc(g, t, f * k * (1 + 0.0003 * Math.floor(k) ** 2), d * e, v * a * 0.34, { a: 0.012 });
+  A.nz(g, t, 0.05, v * 0.12, { k: 'pink', ty: 'lowpass', f: 700 });
 }
 /** lift the lid, play, and close it again. Any scene and anybody may call it; it only needs the piano of this house */
 export async function playPiano(

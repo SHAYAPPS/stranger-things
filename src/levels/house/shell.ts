@@ -8,7 +8,10 @@ import { halo, motes, Moths } from '../../gfx/fx';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import * as N from '../../kit/int';
-import { ch, pt, small, tin, wood } from '../../kit/base';
+import { ch, gloss, pt, small, tin, wood } from '../../kit/base';
+import { glowsOf } from '../../kit/glows';
+import { lampFor } from '../../play/finds/lamp';
+import type { LightDef, World } from '../../core/world';
 import { Ctx, GY, H, U, UH } from './plan';
 const SIDE = '#a9b8a8',
   TRIM = '#e8dcc0',
@@ -284,19 +287,102 @@ export function porch(c: Ctx) {
   const h = halo('#ffb260', 1.3, 0.6);
   h.position.copy(bulb.position);
   w.scene.add(h);
-  const l = w.light(lx, ly - 0.1, lz + 0.25, '#ffb060', dayish ? 5 : 19, 11, { mesh: bulb, halo: h, tag: 'porch', moths: true, pri: 2 });
+  const l = w.light(lx, ly - 0.1, lz + 0.25, '#ffb060', dayish ? 5 : 19, 11, { mesh: bulb, halo: h, tag: 'porch', moths: !dayish, pri: 2 });
+  glowsOf(w).bulbs.set(l, bulb.position);
   w.obj.porch = l;
   w.obj.bulb = bulb.position.clone();
   w.obj.switchP = V(1.32, 1.25, 4.02);
   b.use(pt(), '#efe6d0');
   b.box(1.32, 1.2, 4.11, 0.075, 0.115, 0.012, { r: 0.003 });
   b.box(1.32, 1.245, 4.1, 0.014, 0.026, 0.02);
-  const mo = new Moths(26, { size: 0.055, glow: 0.8, c: '#ffe2b0' });
-  mo.centres([bulb.position], 26);
+  /* nine moths come by themselves, as to every honest lamp. This one has been lit for two years without a break, and word gets round */
+  const mo = new Moths(16, { size: 0.055, glow: 0.8, c: '#ffe2b0' });
+  mo.centres([bulb.position], 16);
   w.scene.add(mo.mesh);
   w.obj.moths = mo;
   if (dayish && d.light !== 'dawn') mo.mesh.visible = false;
   if (!dayish) w.key = { p: V(lx, ly, lz + 0.12), t: V(0.7, -0.4, 6.6), c: C('#ffb468'), i: 17, ang: 1.25, r: 9 };
+}
+/**
+ * The lamp that nobody put up. Where it stands on which day says `play/finds/lamp.ts`; seen from here that is only ever Saturday, across the road and a little to
+ * the right, and Sunday morning, straight across, bent and dark. In the town this house stands at (-30, 26), and the road is 4.6 m nearer than here
+ */
+function extra({ w, d, dayish }: Ctx) {
+  const v =
+      d.date === 'sat' && !dayish ? 'late' : d.light === 'evening' ? 'dusk' : d.light === 'night' ? 'night' : d.light === 'dawn' ? 'dawn' : 'day',
+    s = lampFor(v, d.date),
+    x = s ? s.at[0] + 30 : 99,
+    z = s ? s.at[1] - 26 + 4.6 : 99;
+  if (!s || Math.abs(x) > 30 || z < 8) return;
+  const yaw = s.at[2],
+    by = (w.obj.streetLamps as LightDef[]).reduce((a, q) => (Math.hypot(q.p.x - x, q.p.z - z) < Math.hypot(a.p.x - x, a.p.z - z) ? q : a)),
+    e: { light: LightDef; p: THREE.Vector3; top: THREE.Vector3; yaw: number; by: LightDef; follow: boolean } = {
+      ...(d.light === 'dawn' ? bent(w, x, z, yaw) : straight(w, x, z, yaw, !dayish)),
+      p: V(x, GY, z),
+      yaw,
+      by,
+      follow: !dayish,
+    };
+  w.obj.extraLamp = e;
+  w.mark('extralamp', x + Math.sin(yaw) * 1.6, z + Math.cos(yaw) * 1.6, yaw + PI, GY);
+  /* it does what the honest one next to it does, a moment later */
+  let t = 0;
+  w.ups.push((dt) => {
+    if (!e.follow || e.light.on === by.on) return void (t = 0);
+    if ((t += dt) > 0.9) e.light.on = by.on;
+  });
+}
+function straight(w: World, x: number, z: number, yaw: number, on: boolean) {
+  const light = X.streetLamp(w, x, z, yaw, { on, tag: 'extra', y: GY, moths: false });
+  return { light, top: light.p.clone() };
+}
+/** the same lamp on the last morning, as in `levels/town/lamps.ts`: bowed, dark, and one moth asleep on the glass */
+function bent(w: World, x: number, z: number, yaw: number) {
+  const b = w.b;
+  b.push().t(x, GY, z).ry(yaw);
+  b.use(mat('metal', { rough: 0.7 }), '#2b3532');
+  b.cyl(0, 0, 0, 0.1, 0.075, 0.5, 8);
+  b.cyl(0, 0.48, 0, 0.085, 0.085, 0.05, 8);
+  const p = [
+    [0.5, 0],
+    [1.5, -0.03],
+    [2.1, -0.02],
+    [2.42, 0.1],
+    [2.47, 0.32],
+    [2.3, 0.66],
+    [2.02, 0.94],
+    [1.86, 1.02],
+  ];
+  b.tube(
+    p.map(([h, f]) => [0, h, f]),
+    0.047,
+    8,
+    false,
+  );
+  b.solid(0, 0, 0, 0.24, 2.4, 0.24, { nocam: true });
+  b.push().t(0, 1.7, 1.03).rx(-0.75);
+  const shade = [
+    [0.235, -0.02],
+    [0.225, 0],
+    [0.15, 0.075],
+    [0.075, 0.125],
+    [0.05, 0.17],
+    [0.001, 0.18],
+  ];
+  b.use(tin(), '#2c3b38').lathe(0, 0, 0, shade, 14);
+  b.use(gloss(), '#a9aca4').sphere(0, -0.045, 0, 0.075, 0.09, 0.075, 12, 8);
+  const top = b.world(0, -0.045, 0);
+  small(b, () => {
+    b.push().t(0.014, -0.1, 0.062).rx(-0.55).rz(0.4);
+    b.use(tin(), '#6e6250').sphere(0, 0, 0.006, 0.0065, 0.017, 0.0065, 6, 5);
+    for (const k of [1, -1]) b.col('#d6cbb0').quad([0, 0.013, 0.013], [k * 0.021, -0.014, 0.005], [k * 0.014, -0.026, 0.006], [0, -0.012, 0.014]);
+    b.pop();
+  });
+  b.pop();
+  b.pop();
+  const light = w.light(top.x, top.y, top.z, '#ffb068', 60, 14, { tag: 'extra', noPool: true });
+  light.on = false;
+  return { light, top };
 }
 export function outside(c: Ctx) {
   const { w, d, dayish } = c,
@@ -334,25 +420,17 @@ export function outside(c: Ctx) {
   X.strip(w, road, 7, { m: mat('asphalt', { bump: 0.45 }), y: 0.03 });
   X.dashes(w, road, {});
   X.mailbox(b, 2.6, GY, 12.3, PI, 'Maki');
-  /* at night both street lamps are out: then the porch is the only warm light on the shore, as Wren says. When they are lit they have moths; real ones always do */
-  const lit = eve || (night && d.light !== 'title' && d.n !== 726),
-    ls = [
-      [-9, 14.6],
-      [13, 14.6],
-    ].map(([x, z]) => X.streetLamp(w, x, z, 0, { on: lit, y: GY }));
-  w.obj.streetLamps = ls;
-  if (lit) {
-    const m = new Moths(20, { size: 0.06, glow: 0.6, c: '#ffe2b0' });
-    m.centres(
-      ls.map((l) => l.p.clone().setY(l.p.y + 0.2)),
-      10,
-    );
-    w.scene.add(m.mesh);
-    w.ups.push(() => (m.mesh.visible = ls.some((l) => l.on)));
-  }
+  /* at night both street lamps are out: then the porch is the only warm light on the shore, as Wren says. When they are lit they have moths (kit/glows.ts) */
+  const lit = eve || (night && d.light !== 'title' && d.date !== 'mon');
+  w.obj.streetLamps = [
+    [-9, 14.6],
+    [13, 14.6],
+  ].map(([x, z]) => X.streetLamp(w, x, z, 0, { on: lit, y: GY }));
+  if (d.light !== 'title') extra(c);
   const f = new Flora(w);
   f.maple(-4.6, 11.2, { h: 8, seed: 3, y: GY });
-  f.maple(7.5, 11.4, { h: 7, seed: 6, y: GY });
+  /* from the door and from every window in front you see past it, across the road */
+  f.maple(d.light === 'title' ? 7.5 : 11, 11.4, { h: 7, seed: 6, y: GY });
   f.maple(-14, 24.5, { h: 8, seed: 7, y: GY });
   f.birch(5, 25, { h: 9, seed: 9, y: GY });
   f.maple(18, 24.6, { h: 8, seed: 11, y: GY });

@@ -7,7 +7,8 @@ import * as N from '../../kit/int';
 import { ball, ch, dial, gloss, lit, pt, small, wood } from '../../kit/base';
 import { tube } from '../../play/tv';
 import { Ctx, frame, H, U } from './plan';
-import { day, DISHES, FAMS } from './papers';
+import { DISHES, FAMS } from './papers';
+import { dayBox } from '../../kit/current';
 import { pasty, Plates, tablecloth, TOP } from './table';
 import './tv';
 /** a fridge magnet, or a drawing pin */
@@ -99,7 +100,7 @@ export function living(c: Ctx) {
   });
   // what is on the low table: a schoolbook, the newspaper, a cup
   N.books(b, -3.0, 0.38, 2.36, 4, 5);
-  N.papers().lie(b, 'news', -3.16, 0.383, 1.98, 0.26, 0.5);
+  N.newspaper(b, d.date, -3.16, 0.381, 1.98, 0.5);
   if (d.table !== 'morning' && d.pies < 6) N.mug(b, -3.0, 0.38, 1.72, 0.4, '#c8642f', false);
   // ---- the couch is his bed: he has not slept upstairs since
   if (d.couch === 'slept') {
@@ -241,7 +242,7 @@ export function kitchen(c: Ctx) {
   }
   if (d.table === 'morning') {
     N.saltpepper(b, -3.12, TOP, -2.06, 0.3);
-    N.papers().lie(b, 'news', -2.78, TOP + 0.001, -1.9, 0.26, 0.3);
+    N.newspaper(b, d.date, -2.78, TOP, -1.88, 0.3, { w: 0.28 });
     /* the last of the blueberries, and a spoon that has been in it */
     N.jar(b, -3.36, TOP, -2.2, '#23203a', 0.155, 0.38, true);
     b.push()
@@ -497,7 +498,7 @@ function layNights({ w, S }: Ctx, n: number, into?: Builder) {
     h = W / S.ratio('cal');
 
   for (let k = 727; k <= Math.min(n, 732); k++) {
-    const cell = day(k - 706);
+    const cell = dayBox(k - 706);
     b.push().t(-2.165 + (cell[0] - 0.5) * W, 1.63 + (0.5 - cell[1]) * h, -4.118 + 0.0062);
     S.pic(b, 'n' + k, (cell[2] * W) / 2, (-cell[3] * h) / 2, 0, cell[2] * W, cell[3] * h);
     b.pop();

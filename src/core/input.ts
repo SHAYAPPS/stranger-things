@@ -83,7 +83,11 @@ export class Input {
     d.addEventListener('pointerlockerror', () => {
       this.locked = false;
     });
+    let touched = -1e4;
+    addEventListener('touchstart', () => (touched = performance.now()), { passive: true, capture: true });
+    addEventListener('touchend', () => (touched = performance.now()), { passive: true, capture: true });
     el.addEventListener('mousedown', (e) => {
+      if (performance.now() - touched < 800) return;
       this.dev = 'kb';
       this.mouse.down = true;
       if (e.button === 2) this.press('act');

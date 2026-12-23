@@ -383,7 +383,10 @@ function list(w: World) {
 export const doorsOf = (w: World): readonly Door[] => doors.get(w) || [];
 /** made of small noises: a latch, hinges, the weight against its frame. Wood is dry, steel rings, glass shivers, a screen door bounces */
 export function doorSound(kind: DoorKind, what: 'open' | 'shut' | 'rattle' | 'thump' | 'burst', p?: THREE.Vector3, v = 1) {
-  const c = A.c;
+  const c = A.c,
+    /* the sound desk is getting doors of its own (docs/handbook/sound.md). As soon as they are there, they are the ones you hear */
+    theirs = (A as unknown as { door?: typeof doorSound }).door;
+  if (theirs) return theirs.call(A, kind, what, p, v);
   if (!c || c.state !== 'running') return;
   const K = {
       wood: { f: 1, latch: 1500, body: 118, creak: 0.05, ring: 0, rattle: 0 },

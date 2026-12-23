@@ -3,7 +3,7 @@
 // `up.ts` (children's room, landing, bedroom) · `table.ts` (plates) · `papers.ts` (everything on paper) · `tv.ts` · `life.ts` (what can be touched) · `waltz.ts`.
 // The page for people who set scenes in it is docs/handbook/house.md.
 import * as THREE from 'three';
-import { World, Env } from '../../core/world';
+import { World, Env, type LightDef } from '../../core/world';
 import { E } from '../../core/engine';
 import * as N from '../../kit/int';
 import { PI, smooth } from '../../core/util';
@@ -187,6 +187,8 @@ export function house(v: HouseV): World {
       show(R.bath, low && (out ? z < 0 || (x > 5 && z < 4) : (x > 1.9 && z < 0.4) || (D.wash.a !== 0 && (x > -0.9 || z < -0.2))));
       show(R.up, up && (x < 1.9 || D.bed.a !== 0));
       show(R.bed, up && (x > 1.9 || D.bed.a !== 0));
+      /* the lamps in the street light the street: in here they would only take the place of one of ours */
+      for (const l of [...(o.streetLamps as LightDef[]), o.extraLamp?.light]) if (l) l.noPool = !out;
       /* fifty thousand triangles of lake, for those who look that way */
       if (f) o.lake.visible = f.z > -0.72 * Math.hypot(f.x, f.z) && !(x > 1.9 && z < 0.4 && low && !out);
     };
