@@ -329,7 +329,7 @@ export interface Eight {
   near(x: number, y: number, z: number): number;
   readonly on: boolean;
 }
-export const EIGHT = ['mothrun', 'muskie', 'deepshaft', 'nightmail', 'loonlake', 'sawmill', 'rustbelt', 'starpike'];
+export const EIGHT = ['mothrun', 'muskiepatrol', 'coppercage', 'nightmail', 'loonlake', 'sawmill', 'rustbelt', 'starpike'];
 const BPM = 150,
   BAR = 240 / BPM;
 export class Chorus implements Eight {

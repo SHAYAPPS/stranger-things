@@ -90,7 +90,7 @@ cabinet(
   { bass: '0 0 7 0 10 0 7 0', beat: 'k.hhs.hhk.hhs.hh', arp: 'chug', duty: 0.25 },
 );
 cabinet(
-  'muskie',
+  'muskiepatrol',
   'Muskie Patrol',
   1982,
   120,
@@ -103,7 +103,7 @@ cabinet(
   { bass: '0 . 7 . 0 . 7 .', beat: 'k.s.s.s.k.s.ssss', arp: 'ping', duty: 0.5 },
 );
 cabinet(
-  'deepshaft',
+  'coppercage',
   'Copper Cage',
   1981,
   132,

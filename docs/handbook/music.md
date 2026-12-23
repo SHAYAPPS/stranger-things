@@ -239,7 +239,7 @@ Each press that answers a line is one `add`. The newest one stands out for four 
 
 ## The arcade
 
-`A.song('mothrun', { p })` plays the machine: `mothrun` Moth Run, `loonlake` Loon Dive, `nightmail` Rural Route, `sawmill` Saw Mill, `rustbelt` Rust Belt, `muskie` Muskie Patrol, `deepshaft` Copper Cage, `starpike` Star Pike. They go round until stopped.
+`A.song('mothrun', { p })` plays the machine: `mothrun` Moth Run, `loonlake` Loon Dive, `nightmail` Rural Route, `sawmill` Saw Mill, `rustbelt` Rust Belt, `muskiepatrol` Muskie Patrol, `coppercage` Copper Cage, `starpike` Star Pike. They go round until stopped.
 `t.speed(1.3)` is a faster game, not a higher one. `t.lose(1.2)`: the tune falls over its own feet and begins again after 1.2 s; `t.lose()` and it stays down. Each is in a key of its own, on purpose:
 
 ```ts
@@ -366,7 +366,7 @@ The Lamplighter has what it came for. No `wrong`, no `dread` in this episode.
 | Scene | Score | World | Nothing |
 | --- | --- | --- | --- |
 | `normal-amount-of-nice` | `supper` again: we know that kitchen by now. Out, `A.music(null, 0.2)`, when they all smile. `loft`, once, after the last domino has fallen |  | "Why's everybody _smiling?_" The dominoes. "And that one's Mom." The porch, the two of them and the bulb |
-| `twenty-two-cents` * | `main`, once, at the first pie. It is the lightest minute of the season | Everything: radios, `pie`, `mothrun` and `muskie` through the door, `loyly` at the bakery | Fern and the five minutes. The telephone. "Dear Ada." |
+| `twenty-two-cents` * | `main`, once, at the first pie. It is the lightest minute of the season | Everything: radios, `pie`, `mothrun` and `muskiepatrol` through the door, `loyly` at the bakery | Fern and the five minutes. The telephone. "Dear Ada." |
 | `the-last-call` * | None | `linnea` on the tape, under her voice, `vol(0.15)` while she talks; `rate()` for the pencil | After she has laughed. "Play it again." |
 | `saturday-league` * | `lanes`, once, before the Chief comes in | `pie` or `harbor` in the jukebox. She pulls the plug: `j.unplug()`, a second and a half | From the plug to the end |
 | `under-the-blanket` | `sad` from the truck; out with the Lindqvists' light. `chase` back to the road |  | The man with the clipboard, "...Yes.", "She's under the _blanket_." Not one note before the truck drives off; then `sad`, once |
