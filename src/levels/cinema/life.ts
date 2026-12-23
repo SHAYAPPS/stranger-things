@@ -340,7 +340,7 @@ const ALGEBRA: By = {
 const COLD: By = {
   june: ['Nope.', 'Still nope.'],
   toby: ['It made a *noise*.', 'It did it again!'],
-  dez: ['It has been out of order for eleven percent of the century.', 'Eleven percent.'],
+  dez: ['It has been out of order for nine percent of the century.', 'Nine percent.'],
   ray: ['Dry since the Ford administration.'],
 };
 const HILL: By = {

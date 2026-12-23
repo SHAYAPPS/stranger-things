@@ -1,5 +1,5 @@
 // Two picture houses that are one. When they moved the town in 1951 they moved the projector with it, so what is thrown on the wall of the Vista
-// falls on the wall of the Lyric as well, eleven fathoms down. Both stand in this level, far apart, and a scene can cut between them in a frame.
+// falls on the wall of the Lyric as well, twelve fathoms down. Both stand in this level, far apart, and a scene can cut between them in a frame.
 import * as THREE from 'three';
 import { E } from '../core/engine';
 import { type Env, World } from '../core/world';

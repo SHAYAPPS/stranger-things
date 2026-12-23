@@ -83,7 +83,7 @@ export const FILMS: Film[] = [
     title: 'Rain by Supper',
     line: 'He forecast the weather. She hung out the wash.',
     y: 1963,
-    say: 'He is wrong eleven times. Then he is right once, at the end, and it pours.',
+    say: 'He is wrong nine times. Then he is right once, at the end, and it pours.',
   },
   { id: 'fourteen', title: 'The Boy Who Came In', line: 'Introducing T. Maki', y: 1986, say: 'The paint is still wet. Everything is still wet.' },
   {
@@ -1919,7 +1919,7 @@ const ART: Record<string, (g: G) => void> = {
       g.fillStyle = '#d8b48a';
       g.fillRect(x - 2, 198 + (x > 60 && x < 260 ? 9 : 2), 4, 14);
     }
-    /* feet do not lie */
+    /* feet know better */
     line(
       g,
       [

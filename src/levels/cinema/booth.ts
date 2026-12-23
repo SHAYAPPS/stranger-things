@@ -18,7 +18,7 @@ const enamel = () => mat(null, { rough: 0.45, key: 'cinpaint2' }),
   brass = () => mat(null, { rough: 0.3, metal: 0.85, key: 'cinbrass' }),
   black = () => mat(null, { rough: 0.6, key: 'cinblk' }),
   tin = () => mat('metal', { rough: 0.85 }),
-  /* sheet iron with eleven coats of paint on it */
+  /* sheet iron with nine coats of paint on it */
   sheet = () => mat('ceiling', { rough: 0.5, bump: 0.25 }),
   wood = () => mat('wood', { rough: 0.55, bump: 0.5 });
 /** a full reel: two discs with holes, and the film between them. Axis along x */

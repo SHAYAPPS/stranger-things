@@ -244,7 +244,7 @@ export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
         title: 'Employee of the Summer',
         body: [
           `${FIRST_SUMMER}. T. Pelto (7). *Napkins.*`,
-          '1966. T. Pelto (11). *Counter. Stood on a crate.*',
+          '1965. T. Pelto (10). *Counter. Stood on a crate.*',
           '1970. T. Pelto (15). *Everything. Under protest.*',
           '1974. The mop. *T. at college.*',
           '1975. The mop.',

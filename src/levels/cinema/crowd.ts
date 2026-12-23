@@ -333,7 +333,7 @@ function atlas() {
         g.fillRect(0, y, W, 32);
       }
     } else if (k === 'paint') {
-      /* eleven years of other people's signs */
+      /* nine years of other people's signs */
       for (let q = 0; q < 70; q++) {
         g.fillStyle = r.pick(['#c8503a', '#3f6a78', '#d8a03c', '#2a2622', '#5a8a5a']);
         g.beginPath();

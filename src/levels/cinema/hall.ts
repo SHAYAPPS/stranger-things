@@ -1,4 +1,4 @@
-// The hall. It is built twice from the same plan: the Vista (dry, closed on Thursdays, one work light) and the Lyric (the same room under eleven
+// The hall. It is built twice from the same plan: the Vista (dry, closed on Thursdays, one work light) and the Lyric (the same room under twelve
 // fathoms, and full). What the years did to one of them and the water to the other is all the difference there is.
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
@@ -20,7 +20,7 @@ const paintM = () => mat(null, { rough: 0.6, key: 'cinpaint' }),
   brass = () => mat(null, { rough: 0.3, metal: 0.85, key: 'cinbrass' }),
   wood = () => mat('wood', { rough: 0.55, bump: 0.5 }),
   plush = () => mat('fabric', { rough: 0.95, bump: 0.7 });
-/** colours of a house: the same tins, thirty-five years or eleven fathoms later */
+/** colours of a house: the same tins, thirty-five years or twelve fathoms later */
 export const TINT = {
   vista: { dado: '#5d3a24', wall: '#8fa391', trim: '#d9c59a', seat: '#7e2f2a', drape: '#b98a34', ceil: '#1c2a44', floor: '#5c4a3c', iron: '#2b2a2c' },
   lyric: { dado: '#54392a', wall: '#8b9d92', trim: '#cdbb98', seat: '#8c3a34', drape: '#a98440', ceil: '#1d2b40', floor: '#5a4c40', iron: '#2c2e30' },

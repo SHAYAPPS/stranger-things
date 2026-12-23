@@ -18,9 +18,9 @@ import { beam, lamp } from './cinema/beam';
 import { Show } from './cinema/film';
 import { bigSign, fences, land, playground, posts, wallysSeat, type Field, type Gate, type Play } from './drivein/field';
 import { houses, inBar, inBooth, type Houses } from './drivein/houses';
-import { BAR, BOOTH, FENCE_Z, GAP, ground, HUT, IN, PADS, polar, POSTS, ROAD_Z, ROWS, SCREEN, TRAIL, WALL_Z, WATER } from './drivein/plan';
+import { BAR, BOOTH, FENCE_Z, GAP, ground, HANG, HUT, IN, PADS, polar, POSTS, ROAD_Z, ROWS, SCREEN, TRAIL, WALL_Z, WATER, WAY } from './drivein/plan'; // prettier-ignore
 import { bigScreen, tower, type Tower } from './drivein/screen';
-export { bigScreen, POSTS, ROWS, SCREEN, TRAIL };
+export { bigScreen, HANG, POSTS, ROWS, SCREEN, TRAIL, WAY };
 export type DriveV = 'wed' | 'sun' | 'day';
 const ENV: Record<DriveV, Env> = {
   /* no moon: it is a thin one, and it is not up before midnight. What light there is comes down from the sky, and the big white board keeps most of it */

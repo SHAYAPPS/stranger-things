@@ -1,5 +1,6 @@
 // The two picture houses, the drive-in and the Vista on Main Street, each to be tried by itself. What they are for: docs/handbook/screens.md.
 // The two scenes in here are sketches without words. They show that everything a scene needs is there, and in what order it is meant to be used.
+import type * as THREE from 'three';
 import { A } from '../core/audio';
 import { E } from '../core/engine';
 import { bigScreen, drivein, type Drive, type DriveV } from '../levels/drivein';
@@ -7,7 +8,7 @@ import { driveinLife } from '../levels/drivein/life';
 import { type Cam, cinema, type Cinema } from '../levels/cinema';
 import type { Does } from '../levels/cinema/crowd';
 import { LAST_REEL, NEATLY, PICTURES, reelOf, type Shot, slide } from '../levels/cinema/film';
-import { cinemaLife, playSong } from '../levels/cinema/life';
+import { cinemaLife } from '../levels/cinema/life';
 import { town } from '../levels/town';
 import { vistaLife } from '../levels/shops/vista';
 import type { World } from '../core/world';
@@ -235,20 +236,29 @@ async function last(s: Dir) {
   });
 }
 // ---------------------------------------------------------------- the drive-in
-/** `row-f`: one of forty speakers is singing, and it is always the next one. The needle, and the wrong ones, belong to whisperers() in src/play/mini/speaker.ts */
+/** Somebody small counts, out of a loudspeaker. `A.counting` comes with the sound; without it the line only crackles */
+const counts = (n: number, p: THREE.Vector3) => {
+  const f = (A as unknown as { counting?: (n: number, o: unknown) => { n: number; stop(t?: number): void } }).counting;
+  if (f) return f.call(A, n, { p, v: 0.5 });
+  const l = A.loop('static', { p, v: 0.12 });
+  return { n: n + 3, stop: (t = 0.2) => l.stop(t) };
+};
+/** `row-f`: one of forty speakers is counting, and it is always the next one. The needle, and the wrong ones, belong to whisperers() in src/play/mini/speaker.ts */
 async function rowf(s: Dir) {
   const D = await field(s, 'wed'),
     ray = s.play(s.actor('ray', 'gate'));
   s.torch(true);
   await s.fadeIn(0.6);
+  let n = 4006;
   for (const id of D.trail) {
     const p = D.field.speaker(id),
-      song = playSong('frog', p, { v: 0.5, medium: 'speaker' });
-    await s.use(p, 'Listen', { goal: 'Something is singing. *Listen*', r: 1.5 });
+      small = counts(n, p);
+    await s.use(p, 'Listen', { goal: 'Somebody is counting. *Listen*', r: 1.5 });
     ray.lookAt(p);
     A.sfx('click', { p, v: 0.4 });
     await s.wait(1.2);
-    song.stop(0.2);
+    n = small.n + 1;
+    small.stop(0.2);
     ray.lookAt(null);
   }
   /* The last one hangs at the fence, and beyond it a light is standing on the water */

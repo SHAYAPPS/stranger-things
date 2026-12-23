@@ -1,6 +1,6 @@
 # The two picture houses and the drive-in
 
-When they moved the town in 1951 they moved the projector. So there are two picture houses that are one: the **Vista** on Main Street (1952, Ines Ruiz and her father Tomás) and the **Lyric** in Old Marrow (1933, Mr. Ormsby, eleven fathoms down). Same seats, same proscenium, same clock, one lamp. Whatever is in the machine up there falls on both screens. The third place is **Pelto's**, the drive-in above the lake: Wally Pelto, thirty-nine speakers on posts, one more at the fence, closed since Labor Day.
+When they moved the town in 1951 they moved the projector. So there are two picture houses that are one: the **Vista** on Main Street (1952, Ines Ruiz and her father Tomás) and the **Lyric** in Old Marrow (1933, Mr. Ormsby, twelve fathoms down). Same seats, same proscenium, same clock, one lamp. Whatever is in the machine up there falls on both screens. The third place is **Pelto's**, the drive-in above the lake: Wally Pelto, thirty-nine speakers on posts, one more at the fence, closed since Labor Day.
 
 | Place                                    | Level                              | Files                                          | Life                  |
 | ---------------------------------------- | ---------------------------------- | ---------------------------------------------- | --------------------- |
@@ -120,10 +120,10 @@ Marks: `vista.entry` in front of the doors that open, `vista.in` behind them, `v
 - `await D.power(true)`: hut, booth, snack bar, sign, the posts row by row, and then the screen (8 s). `D.power(true, true)` at once. The screen lights the field and throws shadows.
 - `D.show` is the picture on it (see above); without one it is only light. `D.tower.want` 0..1 is the screen by itself.
 - `D.water.want = 1` a light stands on the water; `D.water.blink()` puts it out for a moment. It is off until a scene wants it. It is not a street lamp and has no moths, and nobody says so.
-- `D.field.speaker('F6')` where a speaker hangs, `.hide(i, true)` takes it down, `.lamps('F', true)`. `D.trail` is the way of the song: `F6 F3 E5 D3 C4 B2 A5 W`, 15 to 26 m from one to the next, and `W` hangs at the gap in the fence.
+- `D.field.speaker('F6')` where a speaker hangs, `.hide(i, true)` takes it down, `.lamps('F', true)`. `D.trail` is the way the small voice takes: `F6 F3 E5 D3 C4 B2 A5 W`, 15 to 26 m from one to the next, and `W` hangs at the gap in the fence.
 - `D.play.swing(0)`, `.spin()`, `D.gate.set(k)`, `D.houses.booth.open()`, `D.houses.bar.open()` (both open on `sun` and `day`, shut on `wed`), `D.houses.lever.k`, `D.houses.sheet(false)`, `D.houses.turn` (reels), `D.houses.lens`.
 
-**Posts as data**: `POSTS` from `src/levels/drivein`: `{id, row, n, p, yaw}`, rows A 5, B 6, C 6, D 8, E 7 (with a hole), F 8, and `W`, Wally's own. For `whisperers(s, POSTS, ...)` the speaker hangs at `h 1.08`, `out 0.16` (`HANG`).
+**Posts as data**: `POSTS` from `src/levels/drivein`: `{id, row, n, p, yaw}`, rows A 5, B 6, C 6, D 8, E 7 (with a hole), F 8, and `W`, Wally's own. The search from `src/play/mini/speaker.ts` fits on them as it is: `whisperers(s, POSTS, WAY, { ...HANG, hide: D.field.hide })`; `WAY` is the trail as places in `POSTS`. The real one **counts**, it does not sing.
 
 Marks: road and gate `start truck sign gate knot hut hut.bell`; rows `row.A`…`row.F` (also `row.A1`, `row.A2`: their ends); `post.A1`…`post.F8`, `post.W`; `theirs` (between F3 and F4, where Ray and Linnea parked: the picture _and_ the lake), `loon`, `notebook`; booth `booth.door booth .machine .port .stool.seat .bench .nest .lever .phone .heights .stove .chair .chair.seat`; snack bar `bar.door bar .counter .till .behind .wall .wall2 .aprons .lost .speakers .window .chair .chair.seat .case .case.at .bench .bench.seat`; playground `swings swing1 swing2 slide roundabout car car.seat car.back`; screen `screen corner screen.door screen.back ladder`; down to the lake `fence last gap bank water light`; `wally.seat wally.seat.seat`.
 Cameras `D.cams`: `sign gate field rows screen corner play car last water back lake booth nest bench port atPort lever bar counter summers barDoor`.

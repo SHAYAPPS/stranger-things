@@ -487,7 +487,7 @@ export const algebraTex = () =>
     say('4. A train leaves Detroit', 62, 92, 21);
     say('at nine o’clock.', 62, 117, 21);
     say('x = when does it get here', 62, 154, 21);
-    say('x = 11', 62, 190);
+    say('x = 10', 62, 190);
     line(
       g,
       [

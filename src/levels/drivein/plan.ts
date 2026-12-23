@@ -106,4 +106,6 @@ export const POSTS: Post[] = (() => {
 export const post = (id: string) => POSTS.find((p) => p.id === id)!;
 /** from the gate to the fence, each one within hearing of the last. For whoever wants a trail */
 export const TRAIL = ['F6', 'F3', 'E5', 'D3', 'C4', 'B2', 'A5', 'W'];
+/** the same as places in POSTS, the way `whisperers` in src/play/mini/speaker.ts wants them */
+export const WAY = TRAIL.map((id) => POSTS.findIndex((p) => p.id === id));
 export const at = (x: number, z: number, h = 0) => new THREE.Vector3(x, ground(x, z) + h, z);
