@@ -257,6 +257,14 @@ export class Telephone extends Bench<TelOut> {
     addEventListener('keydown', this.type_);
     if (this.o.up) this.fresh();
   }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.finger = [this.L.W * 0.62, this.L.H * 0.86];
+    this.boxes = {};
+    this.reading = false;
+    if (this.mode === 'drag') this.mode = 'auto';
+    this.paint();
+  }
   stop() {
     removeEventListener('keydown', this.type_);
     super.stop();
@@ -568,6 +576,18 @@ export class Telephone extends Bench<TelOut> {
     else this.buttons(dt);
   }
 
+  /** which of n places the pointer is closest to */
+  private nearest(n: number, at: (i: number) => P2) {
+    let best = 0,
+      far = 1e9;
+    for (let i = 0; i < n; i++) {
+      const p = at(i),
+        d = Math.hypot(this.cx - p[0], this.cy - p[1]);
+      if (d < far) ((far = d), (best = i));
+    }
+    return best;
+  }
+
   // ---------- the dial
   /** where the hole of a digit is when the dial is at rest. 1 is the first one above the stop, 10 the last one below it */
   private hole(d: number, turned = 0): P2 {
@@ -604,13 +624,13 @@ export class Telephone extends Bench<TelOut> {
         return;
       }
       if (this.tap && this.ptr) {
-        for (let d = 1; d <= 10; d++) {
-          const q = this.hole(d);
-          if (this.near(q[0], q[1], r * 0.215)) {
-            this.grab(d, 'drag');
-            this.lastA = Math.atan2(this.cy - y, this.cx - x);
-            return;
-          }
+        /* a thumb covers two: it means the nearer one */
+        const d = this.nearest(10, (i) => this.hole(i + 1)) + 1,
+          q = this.hole(d);
+        if (this.near(q[0], q[1], r * 0.215)) {
+          this.grab(d, 'drag');
+          this.lastA = Math.atan2(this.cy - y, this.cx - x);
+          return;
         }
       } else if (this.tap && !this.woke) this.grab(this.sel, 'auto');
       return;
@@ -695,11 +715,11 @@ export class Telephone extends Bench<TelOut> {
       return;
     }
     if (this.tap && this.ptr) {
-      for (let i = 0; i < 12; i++)
-        if (this.on(...this.keyAt(i))) {
-          this.down_(i);
-          return;
-        }
+      const i = this.nearest(12, (n) => {
+        const [a, b, w, h] = this.keyAt(n);
+        return [a + w / 2, b + h / 2];
+      });
+      if (this.on(...this.keyAt(i))) this.down_(i);
     } else if (this.tap && !this.woke) this.down_(this.selK);
   }
   private down_(i: number) {
@@ -1372,16 +1392,18 @@ export class Telephone extends Bench<TelOut> {
     if (!touch && p !== 'down' && p !== 'out_' && !this.reading) this.drawFinger(g);
     /* words */
     const s = f,
+      less = (k: number) => this.fs(L.s * k),
       a1 = smooth(0.2, 0.6, this.pt);
     if (p === 'down') {
       const q = desk ? [L.hsD[0], L.hsD[1]] : [L.hsV[0] + (this.tall ? 40 : 10), L.hsV[1]];
       this.boxes.pick = cue(g, q[0], q[1], 'use', this.o.ringing ? 'Answer' : 'Pick up', s, a1);
-      if (!this.o.stay) this.boxes.leave = cue(g, this.tall ? 66 : 82, H - 34, 'act', this.o.ringing ? 'Let it ring' : 'Leave', s * 0.86, a1 * 0.86);
+      if (!this.o.stay)
+        this.boxes.leave = cue(g, this.tall ? 66 : 82, H - 34, 'act', this.o.ringing ? 'Let it ring' : 'Leave', less(0.86), a1 * 0.86);
       if (this.kind === 'booth' && !this.opened && !this.o.ringing)
-        cue(g, L.ret[0] + L.ret[2] / 2 - (this.tall ? 12 : 0), L.ret[1] + L.ret[3] / 2, 'alt', this.tall ? '' : 'Coin return', s * 0.8, a1 * 0.8);
+        cue(g, L.ret[0] + L.ret[2] / 2 - (this.tall ? 12 : 0), L.ret[1] + L.ret[3] / 2, 'alt', this.tall ? '' : 'Coin return', less(0.8), a1 * 0.8);
     } else if (p !== 'out_') {
       const long = (p === 'busy' && this.pt > 1) || (p === 'ring' && this.rings > 4);
-      this.boxes.hang = cue(g, this.tall ? 78 : 92, H - 34, 'act', 'Hang up', s * (long ? 1 : 0.86), a1 * (long ? 1 : 0.8));
+      this.boxes.hang = cue(g, this.tall ? 78 : 92, H - 34, 'act', 'Hang up', less(long ? 1 : 0.86), a1 * (long ? 1 : 0.8));
       if (((p === 'up' && !this.digits) || p === 'coins') && this.kind === 'booth' && !this.paid)
         this.boxes.coins =
           this.dimes > 1
@@ -1392,7 +1414,7 @@ export class Telephone extends Bench<TelOut> {
                 L.slot[1] + (this.tall ? 70 : 62),
                 '',
                 this.dimes ? 'One dime. It wants two.' : 'No dimes',
-                s * 0.9,
+                less(0.9),
                 a1,
               );
     }
@@ -1432,7 +1454,7 @@ export class Telephone extends Bench<TelOut> {
     const x = this.tall ? 92 : 150,
       y = this.tall ? (this.kind === 'desk' ? 212 : 196) : 47;
     g.save();
-    g.font = `600 ${f * 0.82}px ${OV}`;
+    g.font = `600 ${this.fs(this.L.s * 0.82)}px ${OV}`;
     const w = g.measureText(this.heard).width;
     rr(g, x - 14, y - f * 0.8, w + 28, f * 1.5, 9);
     g.fillStyle = 'rgba(8,16,17,.7)';

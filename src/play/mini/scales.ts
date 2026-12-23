@@ -187,6 +187,25 @@ export class Scales extends Bench<ScalesOut> {
     this.paint();
     this.next(true);
   }
+  protected laid() {
+    const a = this.L,
+      b = (this.L = this.tall ? TALL : WIDE),
+      kx = b.ew / a.ew,
+      ky = b.eh / a.eh,
+      on = (p: P2): P2 => [b.e[0] + (p[0] - a.e[0]) * kx, b.e[1] + (p[1] - a.e[1]) * ky];
+    for (const l of [this.on_, ...this.fly.map((f) => f.s), ...this.stack.map((q) => q.s)]) for (const q of l) ((q.x *= kx), (q.y *= ky));
+    for (const h of this.heap) {
+      h.x = b.heap[0] + ((h.x - a.heap[0]) / a.heapR[0]) * b.heapR[0];
+      h.y = b.heap[1] + ((h.y - a.heap[1]) / a.heapR[1]) * b.heapR[1];
+    }
+    this.spot = on(this.spot);
+    this.aim = on(this.aim);
+    if (this.st !== 'wait') this.env = on(this.env);
+    this.hand = [b.mouth[0], b.mouth[1] - 104 * b.k];
+    this.wetSpot = [];
+    this.hold_ = false;
+    this.paint();
+  }
   private set(s: Step) {
     this.st = s;
     this.pt = 0;

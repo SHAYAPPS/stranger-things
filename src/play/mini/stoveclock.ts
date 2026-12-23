@@ -123,6 +123,10 @@ export class StoveClock extends Bench<ClockOut> {
     );
     this.paint();
   }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.paint();
+  }
   stop() {
     const p = this.cv.parentElement;
     if (p) p.style.background = '';
@@ -462,7 +466,10 @@ export class StoveClock extends Bench<ClockOut> {
       g.restore();
       tape(g, nx + 4, ny - h / 2 - 1, 74, 24, 0.05, '', { seed: 2, c: '#e9dcb4' });
       const [tx, ty] = L.tape;
-      tape(g, tx, ty, tall ? 192 : 236, tall ? 38 : 46, 0.045, this.o.note ?? '5 min fast. On purpose.', { size: tall ? 18 : 20.5, seed: 9 });
+      tape(g, tx, ty, tall ? 192 : 236, tall ? 38 : 46, 0.045, this.o.note ?? '5 min fast. On purpose.', {
+        size: this.fs(tall ? 18 : 20.5),
+        seed: 9,
+      });
       /* a tube light somewhere above it */
       g.fillStyle = grad(g, 0, 0, 0, H * 0.5, [0, 'rgba(255,248,220,.34)'], [1, 'rgba(255,248,220,0)']);
       g.fillRect(0, 0, W, H * 0.5);

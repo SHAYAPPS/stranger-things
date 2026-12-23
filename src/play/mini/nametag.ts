@@ -160,6 +160,12 @@ export class NameTag extends Bench<TagOut> {
   begin() {
     this.paint();
   }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.grabbed = false;
+    this.dust = [];
+    this.paint();
+  }
   /** the number under the mark */
   get n() {
     return ((Math.round(this.p) % 60) + 60) % 60;
@@ -1099,7 +1105,9 @@ export class NameTag extends Bench<TagOut> {
       g.save();
       g.translate(tx + (this.tall ? 14 : 12), ty + (this.tall ? 24 : 22));
       g.rotate(-0.05);
-      const cw = this.tall ? 172 : 150,
+      const f = this.fs(this.tall ? 20.6 : 19),
+        f2 = this.fs(this.tall ? 17.3 : 16),
+        cw = this.tall ? 172 : Math.max(150, f2 * 8.2),
         ch = this.tall ? 82 : 76;
       line(g, [-cw / 2 + 12, -ch / 2], [cw / 2, -ch / 2], [cw / 2, ch / 2], [-cw / 2 + 12, ch / 2], [-cw / 2 - 4, 0]);
       g.closePath();
@@ -1114,10 +1122,9 @@ export class NameTag extends Bench<TagOut> {
       g.stroke();
       g.fillStyle = '#2a2018';
       g.textAlign = 'left';
-      const f = this.fs(this.tall ? 20.6 : 19);
       g.font = `400 ${f}px ${PM}`;
       g.fillText(gf.to, -cw / 2 + 20, -ch / 2 + f * 1.12);
-      g.font = `400 ${f * 0.84}px ${PM}`;
+      g.font = `400 ${f2}px ${PM}`;
       g.fillText(gf.from, -cw / 2 + 20, -ch / 2 + f * 2.15);
       const fx = -cw / 2 + 22 + g.measureText(gf.from).width + 4;
       g.strokeStyle = 'rgba(42,32,24,.5)';

@@ -19,6 +19,8 @@ export const INK = '#1b1410',
   TEAL = '#7fb8ae';
 /** is the screen taller than it is wide? */
 export const upright = () => innerHeight > innerWidth * 1.08;
+/** less than this from top to bottom, in pixels, is a phone on its side */
+const LOW = 520;
 
 // ---------- input and plumbing
 /**
@@ -62,12 +64,57 @@ export abstract class Bench<T = void> extends Mini<T> {
     if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) this.byE = true;
   };
   protected rnd = rng(1986);
-  constructor(wide: P2, tall: P2) {
-    super(upright() ? tall[0] : wide[0], upright() ? tall[1] : wide[1]);
+  constructor(
+    private wide: P2,
+    private high: P2,
+  ) {
+    super(upright() ? high[0] : wide[0], upright() ? high[1] : wide[1]);
     this.tall = upright();
     this.cursor = true;
     this.keys = E.input.dev === 'pad';
+    /* Mini goes by the size it was born with: if the phone has been turned since, tell it where that would have been */
+    const c = this.cv,
+      { W, H } = this,
+      to = (f: any) => (e: PointerEvent) => {
+        const r = c.getBoundingClientRect(),
+          { pointerType, pointerId } = e;
+        f.call(c, {
+          clientX: r.left + ((e.clientX - r.left) * this.W) / W,
+          clientY: r.top + ((e.clientY - r.top) * this.H) / H,
+          pointerType,
+          pointerId,
+        });
+      };
+    c.onpointerdown = to(c.onpointerdown);
+    c.onpointermove = to(c.onpointermove);
+    this.fit();
   }
+  /** a phone lying on its side has no height to give away: there the picture gets all of it */
+  private fit() {
+    const s = this.cv.style,
+      low = innerHeight < LOW;
+    s.width = `min(${this.W}px, 94vw, ${((this.W / this.H) * (low ? 97 : 78)).toFixed(1)}vh)`;
+    s.maxHeight = low ? 'none' : '';
+    s.marginTop = low ? '-5vh' : '';
+  }
+  /** the phone was turned in the middle of it: the same game goes on in the other shape */
+  private flip() {
+    const c = this.cv,
+      d = c.width / this.W;
+    this.tall = !this.tall;
+    [this.W, this.H] = this.tall ? this.high : this.wide;
+    c.width = this.W * d;
+    c.height = this.H * d;
+    this.fit();
+    this.g.scale(d, d);
+    this.ox = this.cx = this.W / 2;
+    this.oy = this.cy = this.H / 2;
+    this.held = this.click = false;
+    this.laid();
+    this.measure();
+  }
+  /** after that: take the other layout, move what has a place in the picture, paint again */
+  protected laid() {}
   /** canvas units for n real pixels on this screen */
   u(n: number) {
     return n / this.scale;
@@ -121,7 +168,8 @@ export abstract class Bench<T = void> extends Mini<T> {
     const s = this.cv.style;
     s.justifySelf = side;
     s.maxWidth = s.maxHeight = 'none';
-    s.width = `min(100vw, ${((this.W / this.H) * vh).toFixed(1)}vh)`;
+    s.marginTop = '';
+    s.width = `min(100vw, ${((this.W / this.H) * (innerHeight < LOW ? Math.max(vh, 74) : vh)).toFixed(1)}vh)`;
     s.marginBottom = 'calc(-1 * max(7vh, 60px))';
     s.filter = 'none';
   }
@@ -144,6 +192,7 @@ export abstract class Bench<T = void> extends Mini<T> {
     if ((this.at -= dt) <= 0) {
       this.at = 0.5;
       this.measure();
+      if (upright() !== this.tall && !this.ended) this.flip();
     }
     const use = i.hit.has('use'),
       e = this.byE,

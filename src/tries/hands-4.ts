@@ -1,6 +1,7 @@
 // Things to do with the hands, numbers 8 to 13: ?try=stoveclock, knot, tug, longwinch, telephone, nametag, scales.
 // &pace=1 lets the test player play at a person's speed (for pictures). longwinch: &quiet=1 leaves out what people say, &secs=60 makes it short.
-// tug: &place=below. telephone: &kind=booth|desk|wall &n=0136 (what the test player dials) &day=sat &who=toby &ring=1 &dimes=3 &flap=1 &note=1.
+// tug: &place=below. telephone: &kind=booth|desk|wall &n=0136 (what the test player dials) &day=sat &who=toby &ring=1 &dimes=3 &flap=1 &note=1;
+// &shop=heron: whatever hangs in that shop on Main Street.
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
@@ -72,10 +73,20 @@ async function tug(s: Dir) {
   await told(s, await s.mini(pace(new Tug())));
 }
 async function telephone(s: Dir) {
-  const kind = (q.get('kind') || 'wall') as PhoneKind,
+  const kind = (q.get('kind') || undefined) as PhoneKind | undefined,
+    shop = q.get('shop'),
     who = q.get('who') || 'june',
     day = (q.get('day') || 'mon') as When;
-  if (kind === 'booth') await stand(s, () => LEVELS.town('night'), who, [60, 44.1], 0, V(57.4, 2, 41.4), V(60.2, 1.4, 45));
+  if (shop) {
+    await s.level(() => LEVELS.town('day'));
+    const a = s.actor(who, shop + '.a'),
+      p = a.pos;
+    s.play(a);
+    s.shot({ from: p.clone().add(V(-1.6, 1.7, 2.2)), look: p.clone().add(V(0, 1.2, 0)), fov: 46, dur: 400, dof: 0 });
+    E.cine = true;
+    await s.fadeIn(0.4);
+    await s.wait(0.3);
+  } else if (kind === 'booth') await stand(s, () => LEVELS.town('night'), who, [60, 44.1], 0, V(57.4, 2, 41.4), V(60.2, 1.4, 45));
   else if (kind === 'desk') await stand(s, () => LEVELS.dam('inside'), who, [6.2, -4.3], 2.2, V(4.2, 1.9, -2.6), V(6.9, 1, -5));
   else await stand(s, () => LEVELS.house('evening'), who, 'phone', undefined, V(1.4, 1.8, 0.6), V(-0.8, 1.3, -1.1));
   E.cine = false;

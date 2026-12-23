@@ -112,7 +112,7 @@ export class Tug extends Bench<TugOut> {
   private gap = 0;
   private want = 0;
   private does = 0;
-  private cord: Cord;
+  private cord!: Cord;
   private back = new Spring(0, 210, 17);
   private haul = new Spring(0, 40, 9);
   private slack = 30;
@@ -131,21 +131,32 @@ export class Tug extends Bench<TugOut> {
   private pulled = 0;
   constructor(public o: TugOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
-    this.bleed(upright() ? 58 : 57);
     const w = o.who ?? 'ada';
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.ada : w;
     this.rounds = o.rounds ?? [{ send: 1 }, { send: 2 }, { send: 3 }, { feel: 1 }, { feel: 3 }, { any: true }];
     this.fish = !!o.fish;
-    const L = this.L;
-    this.cord = new Cord(22, L.b as P2, L.far as P2, 900);
-    this.cord.air = o.place === 'below' ? 0.965 : 0.99;
-    this.cord.grav = o.place === 'below' ? 900 : 2000;
-    for (let i = 0; i < 46; i++) this.motes.push({ x: this.rnd() * L.W, y: this.rnd() * L.H, s: 1 + this.rnd() * 2.6, v: 6 + this.rnd() * 14 });
+    this.rig();
     this.warp = 4;
   }
   begin() {
     this.paint();
     this.next();
+  }
+  /** the rope from hand to hand, and what floats in the water */
+  private rig() {
+    const L = this.L;
+    this.bleed(this.tall ? 58 : 57);
+    this.cord = new Cord(22, L.b as P2, L.far as P2, 900);
+    this.cord.air = this.below ? 0.965 : 0.99;
+    this.cord.grav = this.below ? 900 : 2000;
+    this.motes = [];
+    for (let i = 0; i < 46; i++) this.motes.push({ x: this.rnd() * L.W, y: this.rnd() * L.H, s: 1 + this.rnd() * 2.6, v: 6 + this.rnd() * 14 });
+  }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.marks = [];
+    this.rig();
+    this.paint();
   }
   private get below() {
     return this.o.place === 'below';

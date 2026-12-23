@@ -161,7 +161,7 @@ export class LongWinch extends Bench<WinchOut> {
   private jolts: { t: number; it: boolean; f?: () => void }[] = [];
   private tally: { x: number; y: number; a: number; t: number; it: boolean }[] = [];
   private jerk = 0;
-  private cord: Cord;
+  private cord!: Cord;
   private drops = new Drops();
   private strain!: Drone;
   private whirr!: Drone;
@@ -193,7 +193,6 @@ export class LongWinch extends Bench<WinchOut> {
   private crank!: Pic;
   constructor(public o: WinchOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
-    this.bleed(upright() ? 58 : 60, 'end');
     this.len = o.len ?? 600;
     this.left = this.len + 5;
     this.D = this.len;
@@ -218,9 +217,28 @@ export class LongWinch extends Bench<WinchOut> {
       [f(0.86), () => this.speak()],
       ...(o.at || []),
     ];
-    const S = this.L;
-    this.cord = new Cord(26, this.S, [S.C[0], S.C[1] - 60], 700);
-    this.cord.floor = S.deck - 9;
+    this.rig();
+  }
+  private rig() {
+    const L = this.L;
+    this.bleed(this.tall ? 58 : 60, 'end');
+    this.cord = new Cord(26, this.S, [L.C[0], L.C[1] - 60], 700);
+    this.cord.floor = L.deck - 9;
+  }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.tally = [];
+    this.puff = [];
+    this.drops = new Drops();
+    this.hands.forEach((h, i) => Object.assign(h, this.placeFor(i)));
+    this.rig();
+    this.paint();
+  }
+  /** where the next pair of hands takes hold: how far along the rope, and where the arm comes from */
+  private placeFor(i: number): { k: number; f: P2 } {
+    const L = this.L,
+      k = (this.tall ? [0.41, 0.29, 0.17, 0.05] : [0.55, 0.41, 0.28, 0.15])[i] ?? 0.1;
+    return { k, f: this.tall ? [-110 - i * 24, 540 - i * 46] : [(L.C[0] - L.tip[0]) * k + L.tip[0] + (i % 2 ? -60 : 50), 640] };
   }
   /** where the rope leaves the wheel at the end of the boom */
   private get S(): P2 {
@@ -318,7 +336,7 @@ export class LongWinch extends Bench<WinchOut> {
     if (this.mode === 'free' || this.mode === 'open') return;
     if (!this.asked) {
       /* there is a heap of it on the deck already */
-      if (this.slack > 34 && this.mode !== 'two') {
+      if (this.mode === 'loose' || (this.slack > 34 && this.mode !== 'two')) {
         this.shiver = 0.15;
         clink(0.5, 640);
         return;
@@ -515,14 +533,8 @@ export class LongWinch extends Bench<WinchOut> {
       const l = o.helpers ?? ['gil', 'vic', 'dez', 'toby'];
       if (this.handT <= 0 && this.hands.length < l.length) {
         const i = this.hands.length,
-          h = l[i],
-          k = (this.tall ? [0.41, 0.29, 0.17, 0.05] : [0.55, 0.41, 0.28, 0.15])[i] ?? 0.1;
-        this.hands.push({
-          h: typeof h === 'string' ? HANDS[h] || HANDS.gil : h,
-          k,
-          f: this.tall ? [-110 - i * 24, 540 - i * 46] : [(L.C[0] - L.tip[0]) * k + L.tip[0] + (i % 2 ? -60 : 50), 640],
-          t: 0,
-        });
+          h = l[i];
+        this.hands.push({ h: typeof h === 'string' ? HANDS[h] || HANDS.gil : h, ...this.placeFor(i), t: 0 });
         this.handT = 2.3;
         this.shiver = 0.3;
         buzz(40, 0.4);

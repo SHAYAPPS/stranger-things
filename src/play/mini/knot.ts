@@ -156,6 +156,13 @@ export class Knot extends Bench<KnotOut> {
     this.paint();
     this.tip = this.pos(this.guide, 0);
   }
+  protected laid() {
+    this.L = this.tall ? TALL : WIDE;
+    this.from = [...this.L.from] as P2;
+    this.grab = false;
+    this.tip = this.pos(this.guide, this.prog);
+    this.paint();
+  }
   private set(p: Phase) {
     this.phase = p;
     this.pt = 0;
