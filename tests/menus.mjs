@@ -2,11 +2,11 @@
 //   node tests/menus.mjs outdir [desk|phone|upright|small|keys|pad|thumb|end|words ...]       several at once share one turn
 // desk, phone (844 x 390), upright (390 x 844), small (360 x 640): the first screen, the comfort step, the lines of the pause menu, with pictures.
 // keys, pad, thumb: the same way with nothing but the keyboard, a pad, or one finger. No pictures: it checks where the light is and what happened.
+// (tests/glass.mjs does these three without a browser, and a dozen more.)
 // end: the first screen after the last episode. words: every goal in the story, whether it is short and names the thing (needs no browser).
 import { readFileSync, readdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { finish, open, sheets } from './lib.mjs';
 let out = '.',
   bad = 0,
   /** where the lines go */
@@ -21,12 +21,16 @@ const SIZE = {
   pad: [1024, 576],
   desk: [1280, 720],
 };
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const pause = (ms) => new Promise((r) => setTimeout(r, ms)),
+  /** only pictures need a browser: tests/glass.mjs goes the ways of the hands without one */
+  lib = () => import('./lib.mjs'),
+  /** on a very busy machine: SLOW=8 waits eight times as long for everything */
+  SLOW = +(process.env.SLOW || 1);
 /** one turn of the queue is enough for all of them: the first page stays open, empty, until the last one is done */
 let first = null,
   home = '';
 async function page(query, o) {
-  if (!first) return (first = await open(query, o));
+  if (!first) return (first = await (await lib()).open(query, o));
   const p = await (await first.context().browser().newContext(o.view)).newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push('page error: ' + e.message));
@@ -103,7 +107,7 @@ async function one(kind, get) {
         }),
     );
     const f = `${out}/menu_${kind}_${files.length}_${name}.jpg`;
-    await p.screenshot({ path: f, type: 'jpeg', quality: 86, timeout: 60000 });
+    await p.screenshot({ path: f, type: 'jpeg', quality: 86, timeout: 60000 * SLOW });
     files.push(f);
     /* nothing may stick out of the window, lie under something else, or be too small for a thumb */
     const l = await go((touch) => {
@@ -125,7 +129,7 @@ async function one(kind, get) {
     say('picture ' + name);
   };
   const on = (f, arg, what, sec = 40) =>
-    p.waitForFunction(f, arg, { timeout: sec * 1000, polling: 50 }).then(
+    p.waitForFunction(f, arg, { timeout: sec * SLOW * 1000, polling: 50 }).then(
       () => true,
       () => (wrong('never came: ' + what), false),
     );
@@ -236,7 +240,7 @@ async function one(kind, get) {
         await pause(700);
         await snap('back');
       }
-      say('sheet ' + sheets(files, `${out}/menu_${kind}`, w > h ? 3 : 6, 4).join(' '));
+      say('sheet ' + (await lib()).sheets(files, `${out}/menu_${kind}`, w > h ? 3 : 6, 4).join(' '));
     } else if (kind === 'thumb') {
       await p.tap('.wall');
       await run(2.6);
@@ -343,5 +347,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   for (const k of kinds.length ? kinds : ['desk']) k === 'words' ? words() : await one(k, get);
   console.log(bad ? bad + ' things are wrong' : 'everything went well');
-  await finish(bad ? 1 : 0);
+  await (await lib()).finish(bad ? 1 : 0);
 }

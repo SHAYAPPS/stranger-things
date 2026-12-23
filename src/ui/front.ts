@@ -261,7 +261,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       ? null
       : o.picture
         ? h('figure', { class: 'snap' }, h('img', { src: o.picture.src, alt: '' }), o.picture.cap ? h('figcaption', {}, o.picture.cap) : null)
-        : o.fresh
+        : o.fresh && !step
           ? h('div', { class: 'legend' })
           : null,
     el = h(
@@ -586,6 +586,12 @@ function board(w: World) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.19), new THREE.MeshBasicMaterial({ map: t }));
   m.position.set(BOX.x, 0.22, BOX.z + 0.06);
   w.scene.add(m);
+  /* a frame that takes the light like the railing behind it, or the board is a hole in the picture */
+  const b = new Builder();
+  b.use(mat('wood', { rough: 0.8 }), '#c9c2b0');
+  for (const y of [0.089, -0.111]) b.box(0, y, 0.004, 0.6, 0.022, 0.03);
+  for (const x of [0.289, -0.289]) b.box(x, -0.1, 0.004, 0.022, 0.2, 0.03);
+  b.build(m);
 }
 /** once a year, for an hour: a lamp where none stood. Nothing flies round it. It is never seen moving */
 function wrong(w: World, away: () => boolean) {

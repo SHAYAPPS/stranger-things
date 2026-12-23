@@ -178,7 +178,7 @@
     0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .pno button {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 38px;
   padding: 8px 6px 4px;
   border-radius: 3px 3px 6px 6px;
@@ -206,6 +206,9 @@
 }
 .pno button:focus-visible {
   outline-offset: 2px;
+}
+.aa .pno button {
+  flex-basis: 0;
 }
 .aa .pno button:nth-child(1) {
   font-size: 16px;

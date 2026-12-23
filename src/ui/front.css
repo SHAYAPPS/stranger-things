@@ -254,17 +254,23 @@
 .front:is(.come, .here) .phones {
   opacity: 0;
 }
+/* the keys, on one line along the bottom, where the picture is only road */
 .front .legend {
+  left: 46%;
   right: var(--r);
-  bottom: max(5vh, 22px);
-  font-size: 16px;
+  bottom: max(3.4vh, 16px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 7px;
+  font-size: 15px;
   color: #ddd2ba;
   text-shadow: 0 1px 3px #000;
   opacity: 0;
   transition: opacity 0.6s 0.4s;
 }
-.front .legend kbd {
-  font-size: 14px;
+.front .legend span:not(:last-child) {
+  margin-right: 9px;
 }
 .front.here .legend {
   opacity: 1;
