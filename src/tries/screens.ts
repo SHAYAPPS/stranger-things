@@ -199,6 +199,32 @@ async function projector(s: Dir) {
   });
   const L = s.lamp!;
   L.set('script');
+  /* One lamp, two screens. He climbs into the light, and in the dry house, where nobody stands, his shadow is on the wall */
+  await s.go('Up the steps', 'lyric.stage', 0.8);
+  await s.cut(async () => {
+    machine.slide(null);
+    void aud.obey('sit');
+    toby.put(...at3(s, 'lyric.stage'), Math.PI);
+    void from(s, cams['lyric.shadow'], 12);
+    await s.wait(1.8);
+    toby.do('wave');
+    await s.wait(0.9);
+    void from(s, cams['vista.shadow'], 14);
+    await s.wait(1.2);
+    toby.do('wave');
+    await s.wait(2.2);
+    /* She has only got a hand to answer with. It is as big as a house */
+    void from(s, cams['vista.lens'], 5);
+    june.do('reach');
+    await s.wait(1.4);
+    show.over.hand = 1;
+    void from(s, cams['lyric.shadow'], 14);
+    await s.wait(1.6);
+    show.over.pat = 1;
+    await s.wait(4.2);
+    show.over.hand = show.over.pat = 0;
+    await s.wait(1.2);
+  });
   /* The last one is clear glass and a grease pencil */
   await put(slide('KEEP\nTALKING', '', { hand: true }), null, 'lyric.aisle', 5);
   await s.cut(async () => {

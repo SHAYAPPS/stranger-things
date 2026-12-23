@@ -99,7 +99,8 @@ export function cinema(_v: CinemaWhen = 'both') {
     const q = x > 80 ? x - 160 : x;
     /* the passage behind the way out lies as deep as the door */
     if (q < -HALL.X && q > -HALL.X - 1.8 && Math.abs(z - HALL.exitZ + 0.25) < 0.8) return slope(HALL.exitZ);
-    return Math.abs(q) < HALL.X + 0.3 && z > 0 && z < HALL.stageZ ? slope(z) : 0;
+    /* the ground goes on under the stage: a stage is climbed by its steps */
+    return Math.abs(q) < HALL.X + 0.3 && z > 0 ? slope(z) : 0;
   };
   const L = hall({ w, h: lyric, lit }),
     V = hall({ w, h: vista, lit });
@@ -311,6 +312,8 @@ function places(w: World, h: House, cams: Record<string, Cam>, aud: Crowd) {
   cam('hall', [3.6, 1.9, 1.1], [-0.6, 2.1, 12], 54);
   cam('aisle', [A, 1.25, 1.4], [1.2, 2.3, 12], 52);
   cam('low', [A, -0.3, 8.6], [-0.2, 3, 14], 58);
+  /* the stage and the picture from the middle of the house. In the Lyric somebody stands there; cut to the Vista, and only his shadow does */
+  cam('shadow', [0.5, 1.55, 7.4], [0, 2.35, 14.4], 46);
   cam('faces', [0.5, 1.3, 13.1], [-0.4, 0.4, 5], 46);
   cam('facesClose', [1.9, 0.35, 11.2], [-0.6, 0.35, 8.4], 34);
   cam('fromScreen', [0, 3.1, 14.2], [0, 2.2, 2], 50);

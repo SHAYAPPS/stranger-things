@@ -1583,14 +1583,18 @@ function moth(g: G, x: number, y: number, s: number, open: number, c = '#3a2412'
   }
   g.restore();
 }
-/** somebody's hand in the gate, as big as a house. It has a plaster on the thumb */
-const hand = (g: G, k: number, t: number) => {
-  const x = lerp(760, 430, smooth(0, 1, k)),
-    y = 214 + Math.sin(t * 2.1) * 4,
-    sh = Math.sin(t * 9) * 1.6;
+/**
+ * Somebody's hand in the gate, as big as a house. It has a plaster on the thumb. `pat`: it comes down to where the head of a small boy is, if there is one
+ * standing in the middle of the stage, and goes over his hair
+ */
+const hand = (g: G, k: number, t: number, pat = 0) => {
+  const p = smooth(0, 1, pat),
+    x = lerp(760, 430, smooth(0, 1, k)) + p * Math.sin(t * 1.5) * 20,
+    y = 214 + Math.sin(t * 2.1) * 4 * (1 - p) + p * (30 + Math.cos(t * 3) * 3.5),
+    sh = Math.sin(t * 9) * 1.6 * (1 - 0.6 * p);
   g.save();
   g.translate(x + sh, y);
-  g.rotate(-0.06);
+  g.rotate(-0.06 - 0.05 * p);
   g.lineCap = g.lineJoin = 'round';
   /* fingers point to the left; each a bent line */
   const fingers = [
@@ -2231,8 +2235,8 @@ export class Show {
   on = 1;
   private want = 1;
   /** things that get between the lamp and the lens. 0..1 each, eased */
-  over = { moths: 0, hand: 0, heads: 0, hats: 0 };
-  private cur = { moths: 0, hand: 0, heads: 0, hats: 0 };
+  over = { moths: 0, hand: 0, pat: 0, heads: 0, hats: 0 };
+  private cur = { moths: 0, hand: 0, pat: 0, heads: 0, hats: 0 };
   /** a picture somebody has put in, instead of a drawn one */
   still: HTMLCanvasElement | HTMLImageElement | null = null;
   private slip = 0;
@@ -2328,9 +2332,9 @@ export class Show {
     if (Math.abs(this.want - this.on) < 0.004) this.on = this.want;
     this.slip = Math.max(0, this.slip - dt * 1.5);
     this.put = Math.min(1, this.put + dt * 2.6);
-    for (const k of ['moths', 'hand', 'heads', 'hats'] as const) {
+    for (const k of ['moths', 'hand', 'pat', 'heads', 'hats'] as const) {
       const d = this.over[k] - this.cur[k],
-        v = k === 'hats' ? 0.34 : 1.5;
+        v = k === 'hats' ? 0.34 : k === 'pat' ? 0.8 : 1.5;
       this.cur[k] += clamp(d, -v * dt, v * dt);
     }
     if (this.left <= 0) {
@@ -2439,7 +2443,7 @@ export class Show {
         );
       }
     }
-    if (c.hand > 0.01) hand(g, c.hand, this.n / 14);
+    if (c.hand > 0.01) hand(g, c.hand, this.n / 14, c.pat);
     /* the gate: round corners, and the hair in the lower left that has been there since before anybody */
     g.drawImage(gate(), 0, 0);
     this.tex.needsUpdate = true;

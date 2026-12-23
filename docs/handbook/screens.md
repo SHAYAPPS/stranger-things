@@ -49,7 +49,9 @@ show.over.hand = 1; // the picture jumps; moths, and June's hand, as big as a ho
 ```
 
 Pictures: `dark white feet light car porch leader count home tenant`. `y` is the year of one of the thirty-six; it chooses shoes, ground and lamp. `count` takes `n` and `each`; `car` is the woman who parks very neatly (17 s), `NEATLY` is the car, her feet and the porch; `home` is the kitchen the audience would like to see.
-`show.over` has `moths hand heads hats`, each 0..1 and eased. `show.lum` (0..1) is how bright the picture is, `show.bright` is yes or no, `show.left` the seconds until the present one ends, `show.onShot` is called when a new one begins. **The picture lights the room**, its colour included.
+`show.over` has `moths hand pat heads hats`, each 0..1 and eased; `pat` lowers the big hand until it lies on the head of whoever is standing small in the middle of the stage, and strokes it. `show.lum` (0..1) is how bright the picture is, `show.bright` is yes or no, `show.left` the seconds until the present one ends, `show.onShot` is called when a new one begins. **The picture lights the room**, its colour included.
+
+**One shadow in two houses.** Whoever stands on the stage of the Lyric (`lyric.stage`; up by the steps on the right) stands in the light, and his shadow is on both screens. `lyric.shadow` and `vista.shadow` are the same picture in the two houses: with the first he is there, cut to the second and there is an empty stage with his shadow over it, waving. Then `show.over.hand = 1`, `show.over.pat = 1`. It is in `screens-projector`.
 
 **The rule of the scene:** while feet are walking on the screen the room is dark: go. When they reach the light it is bright: stand still.
 
@@ -99,7 +101,7 @@ Every one exists as `lyric.…` and `vista.…` unless it says otherwise.
 - Foyer: `door` `door2` `foyer` `counter` (behind it) `till` `popcorn` (in front) `ticket` (behind the box office glass) `tickets` (in front) `sofa1` `sofa2` `hall1` `hall2` `programmes` `corridor` `turn` `landing`.
 - Booth: `booth.door` `booth` `booth.machine` `booth.lens` `booth.slides` (the box) `booth.splicer` `booth.window` `booth.window2` `booth.stool` `booth.names` `booth.switches` `booth.record`.
 
-Cameras (`o.cams['lyric.wide']` → `{from, look, fov}`): hall `wide hall aisle low faces facesClose fromScreen beam above`, foyer `foyer counter tickets corridor stairs`, booth `booth machine lens boothWindow atWindow names slides`.
+Cameras (`o.cams['lyric.wide']` → `{from, look, fov}`): hall `wide hall aisle low shadow faces facesClose fromScreen beam above`, foyer `foyer counter tickets corridor stairs`, booth `booth machine lens boothWindow atWindow names slides`.
 Lights by tag: `….aisle` `….house` `vista.stars` `vista.work` (the one lamp that burns on a Thursday) `….foyer` `….tickets` `….popcorn` `….street` `….corridor` `….stairs` `arc` `booth`.
 
 ### What can be touched
