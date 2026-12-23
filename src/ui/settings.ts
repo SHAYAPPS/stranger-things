@@ -175,6 +175,15 @@ const PAGE: Record<Page, () => (HTMLElement | null)[]> = {
       ],
       { note: 'The edge of the picture when it is close.' },
     ),
+    keys(
+      'two',
+      'Players',
+      [
+        [false, 'just me'],
+        [true, 'we are two'],
+      ],
+      { note: 'It waits whenever you become somebody else.' },
+    ),
     keys('unlock', 'Episodes', [
       [false, 'as you go'],
       [true, 'all open'],

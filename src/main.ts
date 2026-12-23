@@ -554,6 +554,7 @@ export async function title(L?: ReturnType<typeof loading>) {
   leave();
   dir?.end();
   dir = null;
+  ui.hand = '';
   ui.close(0.4);
   ui.fade(1, 0.4);
   ui.blockPause = true;
@@ -612,9 +613,8 @@ export async function title(L?: ReturnType<typeof loading>) {
         !fresh && ui.btn('June’s shoebox', openShoebox),
         !fresh && !again && ui.btn('Start over', anew),
         fresh && shelf.list.some((t, i) => t && i !== shelf.cur) && ui.btn('Another tape', () => ui.open(tapes(picker))),
-        ui.btn('How to play', () => ui.open(howto())),
-        ui.btn('Settings', () => ui.open(ui.settingsMenu())),
       ],
+      minutes: P.minutes || 20,
       picture: fresh ? null : album[album.length - 1],
       forgetful: !store.ok,
       start,

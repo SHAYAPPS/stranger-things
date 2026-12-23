@@ -70,6 +70,8 @@ export const settings = store.get('settings', {
   sway: 1,
   /** danger is shown by a pattern as well as by colour */
   pattern: false,
+  /** two people and one computer: every change of the person you play waits until it has changed hands */
+  two: false,
   /** width of view while you play, 45 to 75 degrees */
   fov: 52,
 });

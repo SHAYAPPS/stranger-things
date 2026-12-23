@@ -244,11 +244,42 @@ class UI {
   hintOff() {
     this.lessons.off();
   }
+  /** "We are two": the story waits until the computer has changed hands */
+  private pass(name: string, color: string, line: string) {
+    const on = () => {
+      this.close();
+      E.paused = false;
+      A.mute(false);
+      this.relock();
+    };
+    E.paused = true;
+    A.mute(true);
+    this.open({
+      el: h(
+        'div',
+        { class: 'panel' },
+        h(
+          'div',
+          { class: 'pause' },
+          h('h2', { style: `color:${color}` }, `Now you are ${name}`),
+          h('p', { class: 'aim', html: fmt(line) }),
+          h('p', { class: 'where' }, 'Hand it over.'),
+          h('div', { class: 'list' }, this.btn('I have it', on, { 'data-first': true })),
+        ),
+      ),
+      back: on,
+    });
+  }
   povOff() {
     this.povT = 0;
     this.set('pov', false);
   }
+  /** whoever is being played; '' when somebody has just sat down */
+  hand = '';
   pov(name: string, color: string, line: string, t = 4.6) {
+    const other = this.hand && this.hand !== name;
+    this.hand = name;
+    if (settings.two && other && !this.menu) return this.pass(name, color, line);
     this.q.pov.innerHTML = `<h2>${name}</h2><p>${fmt(line)}</p>`;
     this.q.pov.style.setProperty('--c', color);
     this.set('pov', true);

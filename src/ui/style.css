@@ -633,6 +633,20 @@ kbd {
   color: var(--dim);
   margin: -12px 0 24px;
 }
+/* nothing behind it */
+.panel.black {
+  background: #03070d;
+}
+/* a question */
+.ask1 {
+  width: min(560px, 100%);
+}
+.ask1 h2 {
+  font-size: clamp(32px, 4vw, 50px);
+}
+.ask1 .where {
+  margin-top: -8px;
+}
 /* what you were asked to do */
 .pause .aim {
   font-weight: 600;
@@ -641,8 +655,21 @@ kbd {
   margin: -8px 0 20px;
 }
 /* the two that throw something away stand by themselves */
-.list.apart {
+.apart {
+  display: grid;
   margin-top: 20px;
+}
+/* the things of a stand-in shoebox */
+.things {
+  display: grid;
+  gap: 2px 0;
+  max-height: 52vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.things span {
+  color: var(--dim);
+  margin-bottom: 10px;
 }
 .set {
   width: min(620px, 100%);
@@ -662,8 +689,10 @@ kbd {
   gap: 10px 16px;
   align-items: center;
 }
-.how kbd {
-  justify-self: start;
+.how i {
+  display: flex;
+  gap: 3px;
+  font-style: normal;
 }
 .fine {
   margin-top: 18px;
@@ -959,32 +988,31 @@ kbd {
     grid-column: 1;
     padding-top: 6px;
   }
-  .row {
-    grid-template-columns: 1fr;
-  }
-  .seg {
-    justify-content: flex-start;
-  }
   .panel {
     place-items: start center;
   }
 }
 @media (max-height: 520px) {
-  .title {
-    justify-content: center;
-  }
-  .logo {
-    font-size: clamp(44px, 17vh, 110px);
-  }
-  .title .tag {
-    margin: 6px 0 10px;
-  }
   .list button {
     font-size: 18px;
     padding: 4px 0;
   }
-  .hint {
-    font-size: 14px;
+  /* what goes on from here on the left, everything else on the right */
+  .pause:has(.cols) {
+    width: min(720px, 100%);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 36px;
+    align-items: start;
+  }
+  .apart {
+    margin-top: 8px;
+  }
+  .pause .aim {
+    font-size: 18px;
+    margin: -4px 0 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

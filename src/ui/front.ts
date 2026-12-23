@@ -13,7 +13,7 @@ import { Dog } from '../actors/creatures';
 import { paint, fit, F } from '../kit/signs';
 import { house } from '../levels/house';
 import { h, fmt } from './dom';
-import { bell, four, plate } from './comfort';
+import { bell, four, pair, plate } from './comfort';
 import { ui } from './ui';
 
 // ---- until the porch is there: the one drawn in index.html, almost black, with a moth looking for the lamp
@@ -145,6 +145,8 @@ export interface Host {
   picture?: { src: string; cap?: string } | null;
   /** this browser keeps nothing: they should know before they have played for an hour */
   forgetful: boolean;
+  /** how long an episode takes */
+  minutes: number;
   start: () => void;
   howto: () => void;
   settings: () => void;
@@ -204,28 +206,36 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   };
 
   // ---- the glass
-  const lines = h('div', { class: 'list' }),
-    step = o.fresh && !comforted(),
+  const step = o.fresh && !comforted(),
+    long = `About ${o.minutes} minutes an episode. `,
+    less = h(
+      'div',
+      { class: 'less' },
+      ui.btn('How to play', () => o.howto()),
+      ui.btn('Settings', () => o.settings()),
+      pair(),
+    ),
+    small =
+      o.fresh || o.forgetful
+        ? h(
+            'p',
+            { class: 'long' },
+            o.forgetful
+              ? long + 'This page can’t remember your place: open it in a window of its own, or play an episode in one go.'
+              : long + 'It remembers where you are.',
+          )
+        : null,
     body = step
       ? h(
           'div',
           { class: 'comfort' },
           plate('four', ...four(true)),
           h('button', { type: 'button', class: 'go', 'data-first': true, onclick: () => start() }, 'Start episode one'),
-          h(
-            'div',
-            { class: 'less' },
-            ui.btn('How to play', () => o.howto()),
-            ui.btn('Settings', () => o.settings()),
-          ),
+          small,
+          less,
         )
-      : lines;
-  if (!step) lines.append(...(o.lines().filter(Boolean) as HTMLElement[]));
-  if (o.forgetful)
-    body.append(h('p', { class: 'fine' }, 'This page can’t remember your place. Open it in a window of its own, or play an episode in one go.'));
-  [...(step ? body.querySelectorAll<HTMLElement>('.row, .go, .less') : (lines.children as any))].forEach((e: HTMLElement, i) =>
-    e.style.setProperty('--i', String(i)),
-  );
+      : h('div', {}, h('div', { class: 'list' }, ...o.lines()), small, less);
+  body.querySelectorAll<HTMLElement>('.row, .go, .list button, .long, .less').forEach((e, i) => e.style.setProperty('--i', String(i)));
   const tag = h('p', { class: 'tag', html: fmt(eerie ? `It’s ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}. Again.` : o.greeting) }),
     sw = h(
       'button',

@@ -95,7 +95,7 @@
   color: #cabfa6;
 }
 /* one line after the other */
-.front :is(.list button, .deck, .go, .less) {
+.front :is(.list button, .deck, .go, .long, .less) {
   opacity: 0;
   transform: translateX(-10px);
   transition:
@@ -103,11 +103,11 @@
     transform 0.3s calc(var(--i, 0) * 60ms),
     color 0.15s;
 }
-.front.here :is(.list button, .deck, .go, .less) {
+.front.here :is(.list button, .deck, .go, .long, .less) {
   opacity: 1;
   transform: none;
 }
-.front.quick :is(.logo, .tag, .shade, .list button, .deck, .go, .less) {
+.front.quick :is(.logo, .tag, .shade, .list button, .deck, .go, .long, .less) {
   transition-duration: 0s;
   transition-delay: 0s;
 }
@@ -139,9 +139,17 @@
   outline-offset: 3px;
   border-radius: 12px;
 }
+/* how long it takes, and that it can be left */
+.long {
+  margin: 11px 0 0;
+  font-size: 15px;
+  line-height: 1.25;
+  color: #cabfa6;
+}
 .less {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 0 26px;
   margin-top: 8px;
 }
 .less button {
@@ -451,7 +459,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .front :is(.logo, .list button, .deck, .go, .less) {
+  .front :is(.logo, .list button, .deck, .go, .long, .less) {
     transform: none;
   }
 }

@@ -35,6 +35,13 @@
 .cine .sub {
   bottom: calc(9.5vh + 14px);
 }
+/* who that is, the first two times */
+.sub small {
+  margin: 0 0.55em 0 -0.1em;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #b9c4bd;
+}
 /* a voice out of a loudspeaker */
 .spk {
   width: 1.15em;

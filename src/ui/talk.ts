@@ -26,6 +26,8 @@ interface Said {
 export interface SubO {
   /** seconds it will stand there: a long line is turned over in the middle of them */
   dur?: number;
+  /** who that is, for somebody who has just met them: "from the diner" */
+  who?: string;
   radio?: boolean;
 }
 /** break a long line where somebody would breathe, in parts of about the same length */
@@ -74,7 +76,12 @@ export class Talk {
       all = plain(text).length;
     if (last?.t !== text || last.n !== name) this.log.push({ n: name, c: color, t: text, radio: !!o.radio });
     if (this.log.length > 60) this.log.shift();
-    const head = name ? `<b style="color:${color}">${o.radio ? SPEAKER : ''}${name}</b>` : o.radio ? `<b style="color:${color}">${SPEAKER}</b>` : '';
+    const who = o.who?.replace(/^[,\s]+/, ''),
+      head = name
+        ? `<b style="color:${color}">${o.radio ? SPEAKER : ''}${name}</b>${who ? `<small>${who}</small>` : ''}`
+        : o.radio
+          ? `<b style="color:${color}">${SPEAKER}</b>`
+          : '';
     let done = 0;
     this.pages = l.map((p) => {
       const at = (done / all) * (o.dur || 0);

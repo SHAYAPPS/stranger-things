@@ -19,6 +19,28 @@ interface RowO {
   then?: (v: any) => void;
   cls?: string;
 }
+/** "We are two", a small switch: every change of the person you play waits until the computer has changed hands */
+export const pair = () => {
+  const b: HTMLButtonElement = h(
+    'button',
+    {
+      type: 'button',
+      class: 'two',
+      role: 'switch',
+      'aria-checked': s.two ? 'true' : 'false',
+      title: 'Whenever you become somebody else, it waits until the other one has the keys',
+      onclick: () => {
+        put('two', !s.two);
+        b.setAttribute('aria-checked', s.two ? 'true' : 'false');
+        A.unlock();
+        ui.snd(s.two ? 'uiok' : 'uiback');
+      },
+    },
+    h('i', { 'aria-hidden': 'true' }),
+    'We are two',
+  );
+  return b;
+};
 let n = 0;
 const row = (name: HTMLElement, o: RowO, ctl: HTMLElement) => h('div', { class: 'row ' + (o.cls || '') }, name, ctl);
 const words = (tag: 'label' | 'span', a: any, label: string, note?: string) =>

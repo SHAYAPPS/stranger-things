@@ -1,3 +1,4 @@
+import { saveSeason, season } from '../play/state';
 import * as THREE from 'three';
 import { E, settings, store } from '../core/engine';
 import { World, Inter } from '../core/world';
@@ -32,6 +33,8 @@ export interface Episode {
   title: string;
   date: string;
   blurb: string;
+  /** how long somebody needs who takes it easy (from the pace test) */
+  minutes?: number;
   scenes: Scene[];
   /** "Previously": two to four lines somebody really said, each with the picture kept under that name (see `snap`), if the player has it */
   before?: { who: string; text: string; pic?: string }[];
@@ -352,7 +355,7 @@ export class Dir {
     this.lineDone?.();
     /* whoever reads slowly can have more time for every line (settings, "Words stay") */
     const d = (o.dur ?? clamp((0.95 + text.length * 0.056) / ((v as any).pace || 1), 1.5, 7.2)) * settings.stay;
-    ui.sub(o.name ?? v.n, v.c, text, { dur: d, radio: o.radio });
+    ui.sub(o.name ?? v.n, v.c, text, { dur: d, radio: o.radio, who: o.name ? '' : this.intro(id, v.who) });
     A.say(v.p, text, d, { ...o, who: id, pace: (v as any).pace, pos: a && !E.cine ? () => a.headPos() : undefined });
     if (a) {
       a.an.talk = 1;
@@ -392,6 +395,22 @@ export class Dir {
       ui.subOff();
     }
     if (!this.skipping) await this.wait(o.after ?? 0.16);
+  }
+  /** ", from the diner": who somebody is, on their first two lines in the first two scenes they speak in. Nobody can keep forty names apart at once */
+  private intros = new Map<string, number>();
+  private intro(id: string, who?: string) {
+    if (!who) return '';
+    let left = this.intros.get(id);
+    if (left === undefined) {
+      const n = (season.heard ??= {})[id] || 0;
+      left = n < 2 ? 2 : 0;
+      if (n < 2) {
+        season.heard[id] = n + 1;
+        saveSeason();
+      }
+    }
+    this.intros.set(id, Math.max(0, left - 1));
+    return left > 0 ? ', ' + who : '';
   }
   async lines(...l: [string, string, any?][]) {
     for (const [i, t, o] of l) await this.say(i, t, o || {});
