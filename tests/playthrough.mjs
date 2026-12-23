@@ -1,5 +1,6 @@
 // Plays the season with the built-in automated player; every scene must finish without an error.
 // node tests/playthrough.mjs [episodes] [seconds]     e.g. node tests/playthrough.mjs 2,3
+// Episode 2 is played with the sound on (its page is clicked once, as a person would); SOUND=1 does that for all of them, SOUND=0 for none.
 // SC=three-plates starts at that scene (its id, or its number counted from 0). CAMS=1 also lists shots where somebody stood in the way of the camera. PAR=how many episodes at once.
 import { each, finish, open, sleep } from './lib.mjs';
 const eps = (process.argv[2] || '1,2,3,4,5,6,7,8').split(',').map(Number),
@@ -11,6 +12,7 @@ await each(eps, +(process.env.PAR || 3), async (ep) => {
       init: process.env.CAMS ? () => (window.__cams = []) : undefined,
     }),
     t0 = Date.now();
+  if (process.env.SOUND ? +process.env.SOUND : ep === 2) await p.mouse.click(5, 5);
   let log = [],
     done = false,
     what = '',

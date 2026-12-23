@@ -122,9 +122,11 @@ function install() {
         }
     }
   };
+  /** a compressor in a browser needs this long after it was made before it lets anything through as it should */
+  const PRE = 0.7;
   /** plays `body` on a fresh sound system and listens to it for `sec` seconds */
   window.__hear = async (sec, body, o = {}) => {
-    const c = new OfflineAudioContext(2, Math.round(SR * sec), SR),
+    const c = new OfflineAudioContext(2, Math.round(SR * (sec + PRE)), SR),
       made = {};
     Object.defineProperty(c, 'state', { value: 'running', configurable: true });
     c.resume2 = c.resume.bind(c);
@@ -156,22 +158,24 @@ function install() {
       return c;
     };
     const X = new G.A.constructor();
+    /* what has been worked out once is kept for the next listening */
+    X.oven.m = window.__cakes ??= X.oven.m;
     c.resume = async () => {};
+    const as = { ...G.settings };
     if (o.set) Object.assign(G.settings, o.set);
     X.unlock();
     window.AudioContext = Real;
     const base = { ...made },
-      cam = { position: new G.THREE.Vector3(0, 1.6, 0), matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } },
+      cam = { position: G.V(0, 1.6, 0), matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } },
       todo = [],
-      V = (x = 0, y = 0, z = 0) => new G.THREE.Vector3(x, y, z),
-      at = (t, f) => todo.push([t, f]);
+      V = G.V,
+      at = (t, f) => todo.push([t + PRE, f]);
     let err = null,
       work = 0,
       worst = 0;
     const say = [];
-    const run = new Function('X', 'at', 'V', 'cam', 'G', 'say', o.async ? `return (async () => {${body}})()` : body);
-    if (o.async) await run(X, at, V, cam, G, say);
-    else run(X, at, V, cam, G, say);
+    const run = new Function('X', 'at', 'V', 'cam', 'G', 'say', `return (async () => {${body}})()`);
+    if (o.load) await Promise.all(o.load.map((x) => X.load(x)));
     await X.ready?.();
     const step = (t, dt) => {
       try {
@@ -186,20 +190,26 @@ function install() {
       }
     };
     const dt = 1 / (o.fps || 30),
-      n = Math.floor(sec / dt);
+      n = Math.floor((sec + PRE) / dt),
+      first = Math.ceil(PRE / dt);
     step(0, dt);
     for (let i = 1; i < n; i++)
-      c.suspend(i * dt).then(() => {
+      c.suspend(i * dt).then(async () => {
+        if (i === first) await run(X, at, V, cam, G, say).catch((e) => (err ??= String(e.stack || e)));
         step(i * dt, dt);
+        /* a loop that has to be worked out first is there at once on this clock */
+        await X.ready?.();
         c.resume2();
       });
     const t0 = performance.now(),
       buf = await c.startRendering(),
       cpu = performance.now() - t0,
-      L = buf.getChannelData(0),
-      R = buf.getChannelData(1),
+      cut = Math.floor(PRE * SR),
+      L = buf.getChannelData(0).subarray(cut),
+      R = buf.getChannelData(1).subarray(cut),
       from = Math.floor((o.from || 0) * SR),
       to = Math.min(L.length, Math.floor((o.to || sec) * SR));
+    Object.assign(G.settings, as);
     if (err) throw new Error(err);
     let pk = 0,
       hot = 0,

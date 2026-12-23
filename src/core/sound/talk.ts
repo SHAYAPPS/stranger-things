@@ -11,6 +11,7 @@ export interface SayO extends How {
   /** where the mouth is; a function if it walks about */ pos?: Where;
   /** what it comes out of */ dev?: Dev;
   /** the same as dev: 'radio' */ radio?: boolean;
+  /** a walkie-talkie: how far away the other one is, 0 to 1. From about 0.5 words are lost */ far?: number;
   /** a voice of your own making, see voiceOf */ print?: Print;
   v?: number;
 }
@@ -63,7 +64,7 @@ export class Talk {
       dev: Dev | undefined = o.dev || (o.radio ? 'radio' : undefined);
     l.out = S.voiceOut(w, o.v ?? 1, !dev);
     let to: Node_ = l.out.g;
-    if (dev) to = S.dev.into(dev, to, l.p.end - l.t + 0.6);
+    if (dev) to = S.dev.into(dev, to, l.p.end - l.t + 0.6, o.far);
     l.m = new Murmur(S, to, l.p, c.currentTime + 0.012, 1, l.t);
   }
   frame(dt: number) {
@@ -88,6 +89,8 @@ export class Talk {
     }
   }
   private drop(l: Line) {
+    const d = l.o.dev || (l.o.radio ? 'radio' : undefined);
+    if (d && l.out) this.S.dev.cut(d);
     l.out?.end();
     if (this.l.get(l.who) === l) this.l.delete(l.who);
   }
@@ -119,6 +122,11 @@ export class Talk {
   /** what somebody is saying at this moment, and how many seconds of it are over */
   now(who: string): { p: Plan; t: number } | undefined {
     return this.l.get(who);
+  }
+  /** somebody is talking for whom the rest should be quieter: everybody but a voice from a radio on a shelf */
+  get loud() {
+    for (const l of this.l.values()) if ((l.o.who || !l.o.pos) && l.t < l.p.end) return true;
+    return false;
   }
   /** somebody (or this one) is saying something at this moment, with sound or without */
   talking(who?: string) {

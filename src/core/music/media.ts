@@ -12,7 +12,7 @@ export interface Box {
   stop(t: number): void;
 }
 type Eq = [BiquadFilterType, number, number, number?];
-interface Kind {
+export interface Kind {
   eq: Eq[];
   /** how hard the little amplifier works, and what comes after it */
   drive?: number;
@@ -163,8 +163,8 @@ const KIND: Record<Medium, Kind> = {
 };
 let dust: Float32Array<ArrayBuffer> | null = null;
 /** build a box. `wide`: it is worn on the head, so it may use both ears */
-export function box(c: BaseAudioContext, m: Medium, wide = false): Box {
-  const k = KIND[m],
+export function box(c: BaseAudioContext, m: Medium | Kind, wide = false): Box {
+  const k = typeof m === 'string' ? KIND[m] : m,
     run: AudioScheduledSourceNode[] = [],
     G = (v: number, to?: AudioNode | AudioParam) => {
       const g = c.createGain();

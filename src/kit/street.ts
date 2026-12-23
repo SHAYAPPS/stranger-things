@@ -138,6 +138,7 @@ export function soda(w: World, x: number, y: number, z: number, yaw: number, on 
   b.box(0.36, 0.89, 0.37, 0.012, 0.045, 0.012);
   b.box(-0.08, 0.1, 0.362, 0.5, 0.17, 0.02);
   w.obj.soda = b.world(0, 1.1, 0.3);
+  w.sound('soda', w.obj.soda, 'The soda machine', { loop: 'soda', on: () => l.on });
   b.pop();
   return l;
 }
@@ -896,6 +897,11 @@ export class Cloths {
       f = at.clone().add(d);
     e.y -= L * 0.28;
     f.y -= L * 0.28;
+    this.w.sound('flagrope', at.clone().setY(at.y - 3), 'The rope on the flagpole', {
+      every: [4, 15],
+      v: L > 1.3 ? 0.9 : 0.5,
+      pitch: 1.5 / Math.sqrt(1 + L),
+    });
     return this.add([lo, e, f, at.clone()], cu, { nu: 12, nv: 4, free: (u) => 0.16 * u * L });
   }
   build() {
@@ -1056,6 +1062,7 @@ export function postClock(w: World, x: number, y: number, z: number, hm: number,
   }
   const p = b.world(0, 3.2, 0);
   b.pop();
+  w.sound('postclock', p, 'The clock on the corner', { loop: 'clock', v: 1.6, pitch: 0.62 });
   if (on) G.halo(l, p, 2.2, '#ffd890', 0.4);
   return l;
 }

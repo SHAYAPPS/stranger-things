@@ -21,8 +21,8 @@ export interface Print {
 export const PRINTS: Record<string, Print> = {
   june: { f: 224, range: 5.5, tract: 1.06, tempo: 5.4, breath: 0.12, rough: 0.05, drawl: 0.05, nasal: 0.18, tilt: 1.2 },
   toby: { f: 292, range: 9, tract: 1.2, tempo: 6.2, breath: 0.1, rough: 0.02, drawl: 0, nasal: 0.32, tilt: 1.1 },
-  /* the stressed syllables of whatever she says step through her five bells */
-  wren: { f: 256, range: 6, tract: 1.12, tempo: 4.4, breath: 0.26, rough: 0, drawl: 0.15, nasal: 0.08, tilt: 1.5, habit: 'bells' },
+  /* curious and quick, and the stressed syllables of whatever she says step through her five bells */
+  wren: { f: 256, range: 7, tract: 1.12, tempo: 5.1, breath: 0.13, rough: 0, drawl: 0.1, nasal: 0.1, tilt: 1.3, habit: 'bells' },
   dez: { f: 204, range: 4.5, tract: 1.02, tempo: 6, breath: 0.08, rough: 0.04, drawl: 0, nasal: 0.34, tilt: 1.15 },
   vic: { f: 178, range: 5.5, tract: 1, tempo: 4.7, breath: 0.22, rough: 0.18, drawl: 0.3, nasal: 0.08, tilt: 1.35, habit: 'breath' },
   ada: { f: 158, range: 4.5, tract: 0.97, tempo: 4.5, breath: 0.1, rough: 0.25, drawl: 0.1, nasal: 0.15, tilt: 1.12 },

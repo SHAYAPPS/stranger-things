@@ -3,7 +3,8 @@ import { Phys } from './phys';
 import { Builder } from '../gfx/builder';
 import { U } from '../gfx/materials';
 import type { SkyDef } from '../gfx/sky';
-import { rng } from './util';
+import type { Noise, NoiseO } from './sound/emit';
+import { clamp, damp, rng } from './util';
 export interface LightDef {
   p: THREE.Vector3;
   c: THREE.Color;
@@ -107,7 +108,7 @@ export class World {
   disposables: { dispose(): void }[] = [];
   hides: { p: THREE.Vector3; r: number; yaw: number; low?: boolean; in?: THREE.Vector3 }[] = [];
   surf: (x: number, z: number) => string = () => this.env?.surface || 'road';
-  sounds: { id: string; p: THREE.Vector3; label: string; r: number }[] = [];
+  sounds: Noise[] = [];
   key: { p: THREE.Vector3; t: THREE.Vector3; c: THREE.ColorRepresentation; i: number; ang: number; r: number } | null = null;
   camDist = 1;
   name = '';
@@ -177,6 +178,12 @@ export class World {
   build() {
     this.b.build(this.scene);
     return this;
+  }
+  /** something that makes its own noise for as long as the level is open: see docs/handbook/sound.md. `label` is what June writes on the tape */
+  sound(id: string, p: THREE.Vector3, label = '', o: NoiseO = {}): Noise {
+    const n = { r: 0, ...o, id, p, label };
+    this.sounds.push(n);
+    return n;
   }
   setLights(tag: string, on: boolean) {
     for (const l of this.lights) if (l.tag === tag) l.on = on;

@@ -1,149 +1,117 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp } from './util';
-import { settings } from './engine';
+import { clamp, damp } from './util';
+import { E, settings } from './engine';
+import type { World } from './world';
+import { Air, PLACES, SAME } from './sound/air';
+import { Counting, type CountO } from './sound/count';
 import { Devices } from './sound/device';
-import { BELLS, hz, Syn, type Node_ } from './sound/syn';
+import { door, Phone, type DoorKind, type DoorWhat } from './sound/doors';
+import { Ears, Playback, type Take } from './sound/ears';
+import { air, behind, Near } from './sound/emit';
+import { Going, type Loop, type LoopO } from './sound/going';
+import { Oven } from './sound/loom';
+import { LOOPS } from './sound/loops';
+import { FX } from './sound/fx';
+import { Desk, type Bus } from './sound/mix';
+import { outside } from './sound/places';
+import { Rooms } from './sound/rooms';
+import { Glass, type GlassO } from './sound/glass';
+import { LampSound } from './sound/lamp';
+import { asked } from './sound/asked';
+import { furnish } from './sound/things';
+import { BELLS, hz, OWN_NOTE, roomFor, Syn, warm, type Node_ } from './sound/syn';
+import { floorOf, step, type Shoe } from './sound/steps';
+import { STEPTRIM, TRIM } from './sound/trims';
 import { Talk, type SayO } from './sound/talk';
 import type { BodyNoise } from './sound/voice';
+import { keep, player, snap } from './sound/wake';
+import { Walls } from './sound/walls';
+import { WheelSound } from './sound/wheels';
+import { Words } from './sound/words';
 export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
 export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
 export type { SayO } from './sound/talk';
+export { spell, utter, type Counting, type CountO } from './sound/count';
+export type { Take, Playback } from './sound/ears';
+export type { Glass, GlassO } from './sound/glass';
+export type { DoorKind, DoorWhat, Phone } from './sound/doors';
 /* Everything you hear is synthesised. This file is the sound system; what it plays is in src/core/sound/, the music in score.ts. */
-type O = { p?: THREE.Vector3; v?: number; r?: number; bus?: 'sfx' | 'amb' | 'music' | 'voice'; rev?: number; ref?: number };
-export interface Loop {
-  vol(v: number, t?: number): Loop;
-  rate(r: number): Loop;
-  at(p: THREE.Vector3): Loop;
-  stop(t?: number): void;
-  g: GainNode;
-  f?: BiquadFilterNode;
-}
-const NOOP: Loop = {
-  vol() {
-    return NOOP;
-  },
-  rate() {
-    return NOOP;
-  },
-  at() {
-    return NOOP;
-  },
-  stop() {},
-  g: null as any,
+type O = {
+  p?: THREE.Vector3;
+  v?: number;
+  r?: number;
+  bus?: Bus;
+  rev?: number;
+  ref?: number;
+  /** nothing above so many hertz */ dull?: number;
+  /** so many seconds from now */ late?: number;
+  /** whose it is, for things that have a note for each of them */ who?: string;
+  /** it comes off a cassette: a roof, a rumble less, a little dirt */ tape?: boolean;
 };
-/** Levels found by measuring every sound (tests/sound.mjs): speech on top, music under it, surroundings under that. */
-const VOICE_UP = 2.5;
-const TRIM: Record<string, number> = {
-  switch: 3.4,
-  click: 2.2,
-  type: 2.6,
-  winch: 3,
-  moth: 3.2,
-  pickup: 2.4,
-  dial: 2.6,
-  button: 1.6,
-  creak: 1.5,
-  drip: 1.4,
-  breath: 2,
-  sniff: 1.6,
-  paper: 1.4,
-  door: 1.7,
-  bleep: 1.3,
-  tone: 0.5,
-  bell: 0.8,
-  boom: 0.9,
-  sting: 0.8,
-  crash: 0.85,
-  deepbell: 0.8,
-};
-const BED: Record<string, number> = {
-  shore: 0.3,
-  shorenight: 0.3,
-  deep: 0.24,
-  dam: 0.42,
-  town: 0.62,
-  night: 0.56,
-  old: 0.56,
-  fest: 0.75,
-  archive: 0.7,
-};
+export type { Loop } from './sound/going';
+export type { Noise, NoiseO } from './sound/emit';
+/** these belong to the menus and are heard while the game stands still */
+const UI = new Set(['ui', 'uiok', 'uiback', 'uino', 'slide', 'tab', 'pause', 'unpause', 'saved']);
 export class Sound extends Syn {
   declare c: AudioContext | null;
+  /** the mixing desk, see sound/mix.ts */ mix!: Desk;
   out!: GainNode;
   bus: Record<string, GainNode> = {};
-  lp!: BiquadFilterNode;
-  rev!: ConvolverNode;
+  /** the big room of the bells and the score */ rev!: ConvolverNode;
   revIn!: GainNode;
   deep = 0;
   protected dv = 0;
   muted = false;
-  bed: { n: string; l: Loop[]; tick?: (t: number) => void; at: number } | null = null;
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
-  protected dip: GainNode[] = [];
-  /** what steps back in the music while somebody talks: [what it goes to, what it comes back to] */
-  protected duck: [AudioParam, number, number][] = [];
+  /** not used any more: who steps back stands in sound/mix.ts */ protected dip: GainNode[] = [];
+  private said = -9;
+  private banged = -9;
   protected steps = 0;
   want: { amb?: string; music?: string } = {};
   off = false;
   sysVoice = false;
+  /** the echo of the place you are in, see sound/rooms.ts */ room: Rooms | null = null;
+  /** where a sound goes that a room answers to */
+  get roomIn(): GainNode {
+    return this.bus.room;
+  }
+  /** the sound of the place you are in, and of what is outside while you are in a house: sound/air.ts */ readonly here = new Air(this);
+  readonly beyond = new Air(this);
   readonly dev = new Devices(this);
   readonly talk = new Talk(this);
-  unlock() {
-    if (this.off) return;
-    if (this.c) {
-      if (this.c.state === 'suspended') this.c.resume().catch(() => {});
-      return;
-    }
+  /** what the browser gives us as soon as a finger or a key allows it */ private ctx: AudioContext | null = null;
+  private open() {
+    if (this.ctx || this.off) return this.ctx;
     const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return null;
     try {
-      this.c = new AC({ latencyHint: 'interactive' });
+      this.ctx = new AC({ latencyHint: 'interactive' });
     } catch {
-      return;
+      return null;
     }
-    const c = this.c;
-    const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -14;
-    lim.ratio.value = 5;
-    lim.attack.value = 0.004;
-    lim.release.value = 0.22;
-    this.out = c.createGain();
-    this.out.gain.value = 0.9;
-    const sub = c.createBiquadFilter();
-    sub.type = 'highpass';
-    sub.frequency.value = 30;
-    sub.Q.value = 0.6;
-    this.out.connect(sub);
-    sub.connect(lim);
-    lim.connect(c.destination);
-    this.lp = c.createBiquadFilter();
-    this.lp.type = 'lowpass';
-    this.lp.frequency.value = 20000;
-    this.lp.connect(this.out);
+    keep(this.ctx, () => this.off);
+    return this.ctx;
+  }
+  /** sound may be made from now on. Needs a press of a key or a finger, or the browser keeps quiet */
+  unlock() {
+    if (this.off || !this.open()) return;
+    if (this.ctx!.state !== 'running' && !document.hidden) this.ctx!.resume().catch(() => {});
+    if (this.c) return;
+    this.c = this.ctx;
+    const c = this.c!;
     this.rev = c.createConvolver();
-    this.rev.buffer = this.impulse(3.4, 2.6);
+    this.rev.buffer = roomFor(c);
     this.revIn = c.createGain();
     this.revIn.connect(this.rev);
-    for (const k of ['sfx', 'amb', 'voice']) {
-      const g = c.createGain(),
-        to = k === 'voice' ? this.out : this.lp;
-      this.bus[k] = g;
-      if (k === 'amb') {
-        const d = c.createGain();
-        g.connect(d);
-        d.connect(to);
-        this.dip.push(d);
-      } else g.connect(to);
-    }
-    this.bus.music = this.musicBus(this.out);
-    this.bus.musicRev = this.musicBus(this.revIn);
-    const rg = c.createGain();
-    rg.gain.value = 0.55;
-    this.rev.connect(rg);
-    rg.connect(this.out);
+    this.mix = new Desk(c, this.revIn);
+    this.out = this.mix.out;
+    this.bus = this.mix.bus;
+    this.rev.connect(this.gain(this.out, 0.55));
+    this.room = new Rooms(c, this.bus.room, this.mix.roomBack);
     this.noises();
     this.levels();
+    for (const l of this.going) l.begin();
     if (this.want.amb) {
       const a = this.want.amb;
       this.want.amb = undefined;
@@ -155,52 +123,57 @@ export class Sound extends Syn {
       this.music(m);
     }
   }
-  /** Music leaves twice, dry and through the reverb. Both ways sit behind the slider (zero is silence) and both step back for speech. */
-  private musicBus(to: Node_) {
-    const c = this.c!,
-      g = c.createGain(),
-      eq = c.createBiquadFilter(),
-      d = c.createGain();
-    /* most of the dip is taken out of the middle, where voices live */
-    eq.type = 'peaking';
-    eq.frequency.value = 950;
-    eq.Q.value = 0.45;
-    eq.gain.value = 0;
-    g.connect(eq);
-    eq.connect(d);
-    d.connect(to);
-    this.duck.push([eq.gain, -5, 0], [d.gain, 0.82, 1]);
-    return g;
+  private woken = false;
+  /**
+   * The first press on the first screen: the snap of a switch, a bulb that takes its time, its hum, the first moth on the glass, the night that opens on the
+   * left and then on the right, and the theme, whose first bell comes together with the name (`name` seconds after the press). True if anything can be heard.
+   * The place outside is whatever `A.amb` has been told before. Another press only makes sure that everything runs
+   */
+  async wake(o: { name?: number; music?: string } = {}): Promise<boolean> {
+    const from = performance.now(),
+      first = !this.woken,
+      c = this.open();
+    if (!c) return false;
+    this.woken = true;
+    player();
+    const runs = Promise.race([c.resume().then(() => true), new Promise<boolean>((r) => setTimeout(() => r(c.state === 'running'), 900))]).catch(
+      () => false,
+    );
+    if (first) snap(c, 0.75 * settings.sfx * ((settings as any).loud ?? 1));
+    /* everything else can wait until the switch has been heard */
+    await runs;
+    const gone = () => (performance.now() - from) / 1000;
+    if (first) this.here.opens(c.currentTime + Math.max(0, 1.6 - gone()));
+    this.unlock();
+    const hears = () => c.state === 'running' && !this.off && ((settings as any).loud ?? 1) > 0.02 && (settings.sfx > 0.02 || settings.voice > 0.02);
+    if (!first || c.state !== 'running') return hears();
+    this.sfx('bulbping', { v: 0.8, rev: 0.05 });
+    const hum = this.loop('hum', { v: 0 });
+    hum.vol(0.1, 0.5);
+    setTimeout(() => hum.vol(0.05, 1.5), 3000);
+    setTimeout(() => hum.stop(1.2), 9000);
+    this.sfx('moth', { late: Math.max(0.3, 1.05 - gone()), v: 1.3 });
+    this.sfx('moth', { late: 3.7, v: 0.7, r: 1.15 });
+    this.music(o.music ?? 'title', { fade: 0.2, at: Math.max(0.05, (o.name ?? 1.4) - gone()) } as any);
+    return hears();
   }
+  /** the sliders have moved */
   levels() {
-    if (!this.c) return;
-    this.bus.music.gain.value = this.bus.musicRev.gain.value = settings.music * 0.8;
-    this.bus.sfx.gain.value = settings.sfx;
-    this.bus.amb.gain.value = settings.sfx * 0.85;
-    this.bus.voice.gain.value = settings.voice * VOICE_UP;
+    if (this.c) this.mix.levels(this.muted);
   }
-  protected impulse(s: number, k: number) {
-    const c = this.c!,
-      n = c.sampleRate * s,
-      b = c.createBuffer(2, n, c.sampleRate);
-    for (let q = 0; q < 2; q++) {
-      const d = b.getChannelData(q);
-      let l = 0;
-      for (let i = 0; i < n; i++) {
-        const t = i / n;
-        l = lerp(l, Math.random() * 2 - 1, lerp(0.7, 0.12, t));
-        d[i] = l * Math.pow(1 - t, k) * (i < 900 ? i / 900 : 1);
-      }
-    }
-    return b;
-  }
+  /** noises, materials, the big room: worked out before anybody needs them */ private stocked = false;
   frame(dt: number, cam: THREE.Camera, deep: boolean) {
     const c = this.c;
+    if (!this.stocked) this.stocked = warm(c ? 1.5 : 3);
     this.talk.frame(dt);
+    for (const x of this.live) (x as any).dead || (x as any).on === false ? this.live.delete(x) : x.step(dt);
+    this.words.frame(dt);
     if (!c) return;
+    this.dev.tidy(c.currentTime);
     const L = c.listener,
-      p = cam.position,
+      p = this.head.copy(cam.position),
       m = cam.matrixWorld.elements;
+    this.stands = E.world;
     if (L.positionX) {
       L.positionX.value = p.x;
       L.positionY.value = p.y;
@@ -213,16 +186,61 @@ export class Sound extends Syn {
       L.upZ.value = m[6];
     } else (L as any).setPosition?.(p.x, p.y, p.z);
     this.dv = damp(this.dv, deep ? 1 : 0, 3, dt);
-    this.lp.frequency.value = lerp(20000, 1150, Math.sqrt(this.dv));
+    this.mix.water(Math.max(this.dv, 0.8 * this.lamp.inside));
+    if (this.talk.loud) this.said = c.currentTime;
+    this.mix.makeRoom(this.said, this.banged);
     this.seq();
-    this.bed?.tick?.(c.currentTime);
+    this.room?.tick();
+    this.lamp.frame(dt, p);
+    this.ears.frame(dt, cam);
+    this.wheels.frame(dt);
+    this.around(dt, p);
+    this.near.frame(dt, p);
+  }
+  private look = 0;
+  /** what goes on in this place, and in front of its door */
+  private around(dt: number, ear: THREE.Vector3) {
+    const t = this.c!.currentTime,
+      quiet = this.muted || t < this.said + 1 || t < this.banged || this.lamp.hush > 0.3;
+    this.here.hush(this.lamp.hush);
+    this.beyond.hush(this.lamp.hush);
+    this.here.tick(t, ear, quiet);
+    this.beyond.tick(t, ear, quiet);
+    if ((this.look -= dt) > 0) return;
+    this.look = 0.25;
+    if (this.here.name) this.here.set(this.here.name, 0.9, -99, this.near.own);
+    if (this.beyond.name && E.world) this.beyond.behind(this.walls.look(E.world as World, ear));
+  }
+  /** where the listener is */ readonly head = new THREE.Vector3();
+  /** and in which level: in the first moment of a new one nobody knows yet how far away anything is */ private stands: unknown;
+  readonly walls = new Walls();
+  /** what is left of a sound at `p`, 0 to 1: the same sum that the panner does */
+  reach(p: THREE.Vector3, ref = 2.4) {
+    return ref / (ref + 1.15 * (Math.max(ref, this.head.distanceTo(p)) - ref));
   }
   // ---- building blocks
   node(o: O): Node_ {
     const c = this.c!,
       g = c.createGain();
-    g.gain.value = o.v ?? 1;
-    let last: Node_ = g;
+    let dull = o.dull,
+      v = o.v ?? 1;
+    /* it is over there: the air takes some of the treble, a wall takes most of everything */
+    if (o.p && dull === undefined) {
+      const k = this.walls.between(E.world as World, this.head, o.p);
+      dull = Math.min(air(this.head.distanceTo(o.p)), behind(k));
+      v *= 1 - 0.62 * k;
+      if (dull > 9000) dull = undefined;
+    }
+    g.gain.value = v;
+    let last: Node_ = o.tape ? this.tape(g) : g;
+    if (dull && dull < 17000) {
+      const f = this.c!.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = dull;
+      f.Q.value = 0.5;
+      last.connect(f);
+      last = f;
+    }
     if (o.p) {
       const p = c.createPanner();
       p.panningModel = 'equalpower';
@@ -232,781 +250,260 @@ export class Sound extends Syn {
       p.positionX.value = o.p.x;
       p.positionY.value = o.p.y;
       p.positionZ.value = o.p.z;
-      g.connect(p);
+      last.connect(p);
       last = p;
     }
     last.connect(this.bus[o.bus || 'sfx']);
     if (o.rev) {
-      const s = c.createGain();
-      s.gain.value = o.rev;
-      last.connect(s);
-      s.connect(o.bus === 'music' ? this.bus.musicRev : this.revIn);
+      /* what belongs into a big space (bells, loons, scares) gets the hall. Everything gets an answer from the room it is in, and the further away it is the more */
+      if (o.bus === 'music') last.connect(this.gain(this.bus.musicRev, o.rev));
+      else {
+        if (o.rev > 0.55) last.connect(this.gain(this.bus.hall, o.rev));
+        const back = o.rev > 0.55 ? 0.55 : 0.25 + 1.5 * o.rev;
+        (o.p ? g : last).connect(this.gain(this.bus.room, Math.min(1, back) * (o.p ? Math.sqrt(this.reach(o.p, o.ref ?? 2.4)) : 1)));
+      }
     }
     return g;
   }
-  // ---- one-shots
-  sfx(n: string, o: O = {}) {
-    const c = this.c;
-    if (!c || c.state !== 'running') return;
-    o = { ...o, v: (o.v ?? 1) * (TRIM[n] ?? 1) };
-    const t = c.currentTime + 0.005,
-      r = o.r ?? 1,
-      R = this.r;
-    const D = (rev = 0.12) => this.node({ rev, ...o });
-    switch (n) {
-      case 'click': {
-        const d = D(0);
-        this.nz(d, t, 0.02, 0.5, { f: 3200 * r, q: 2 });
-        this.osc(d, t, 900 * r, 0.02, 0.15, { w: 'square' });
-        break;
-      }
-      case 'ui': {
-        const d = D(0);
-        this.osc(d, t, 660 * r, 0.09, 0.12, { w: 'triangle' });
-        break;
-      }
-      case 'uiok': {
-        const d = D(0.2);
-        this.osc(d, t, hz(69), 0.5, 0.12, { w: 'triangle' });
-        this.osc(d, t + 0.07, hz(76), 0.7, 0.12, { w: 'triangle' });
-        break;
-      }
-      case 'button': {
-        const d = D(0.02);
-        this.nz(d, t, 0.03, 0.6, { f: 1700, q: 1.4 });
-        this.osc(d, t, 190, 0.05, 0.4, { to: 90 });
-        this.nz(d, t + 0.07, 0.02, 0.25, { f: 2600, q: 2 });
-        break;
-      }
-      case 'switch': {
-        const d = D(0.05);
-        this.nz(d, t, 0.018, 0.9, { f: 2400, q: 1.2 });
-        this.osc(d, t, 320, 0.03, 0.4, { to: 140, w: 'triangle' });
-        break;
-      }
-      case 'pickup': {
-        const d = D(0.1);
-        this.nz(d, t, 0.09, 0.2, { f: 1200, to: 2600, q: 0.8 });
-        this.osc(d, t + 0.02, 520, 0.12, 0.08, { w: 'triangle', to: 780 });
-        break;
-      }
-      case 'paper': {
-        const d = D(0.03);
-        for (let i = 0; i < 5; i++)
-          this.nz(d, t + i * 0.05 + R() * 0.03, 0.06 + R() * 0.07, 0.16 + R() * 0.12, { f: 3000 + R() * 3500, q: 0.6, a: 0.01 });
-        break;
-      }
-      case 'type': {
-        const d = D(0.05);
-        this.nz(d, t, 0.025, 0.55, { f: 2300 + R() * 900, q: 1.5 });
-        this.osc(d, t, 240, 0.03, 0.2);
-        break;
-      }
-      case 'door': {
-        const d = D(0.2);
-        this.nz(d, t, 0.03, 0.4, { f: 1500, q: 2 });
-        let q = 230 + R() * 60;
-        for (let i = 0; i < 7; i++) {
-          this.osc(d, t + 0.09 + i * 0.075, q, 0.08, 0.05 + R() * 0.05, { w: 'sawtooth', to: q * (1.04 + R() * 0.1) });
-          q *= 1.03;
-        }
-        break;
-      }
-      case 'shut': {
-        const d = D(0.25);
-        this.osc(d, t, 120, 0.22, 0.9, { to: 48 });
-        this.nz(d, t, 0.09, 0.6, { f: 500, q: 0.6 });
-        this.nz(d, t + 0.03, 0.03, 0.4, { f: 2100, q: 2 });
-        break;
-      }
-      case 'slam': {
-        const d = D(0.7);
-        this.osc(d, t, 95, 0.5, 1.1, { to: 32 });
-        this.nz(d, t, 0.2, 0.9, { f: 380, q: 0.5 });
-        for (const f of [213, 341, 587, 911]) this.osc(d, t, f, 0.9, 0.09);
-        break;
-      }
-      case 'gate': {
-        const d = D(0.35);
-        for (let i = 0; i < 9; i++) this.osc(d, t + i * 0.07, 700 + i * 22 + R() * 60, 0.12, 0.05, { w: 'sawtooth' });
-        this.osc(d, t + 0.66, 310, 0.5, 0.2);
-        break;
-      }
-      case 'knock': {
-        const d = D(0.2);
-        for (let i = 0; i < 3; i++) {
-          this.osc(d, t + i * 0.24, 170, 0.09, 0.8, { to: 90 });
-          this.nz(d, t + i * 0.24, 0.04, 0.4, { f: 900, q: 1 });
-        }
-        break;
-      }
-      case 'creak': {
-        const d = D(0.4);
-        let q = 150 + R() * 90;
-        for (let i = 0; i < 12; i++) {
-          this.osc(d, t + i * 0.06, q, 0.07, 0.03 + R() * 0.05, { w: 'sawtooth', to: q * 1.06 });
-          q *= 0.97 + R() * 0.07;
-        }
-        break;
-      }
-      case 'ring': {
-        const d = D(0.2);
-        for (let k = 0; k < 2; k++)
-          for (let i = 0; i < 14; i++) {
-            this.osc(d, t + k * 0 + i * 0.058, i % 2 ? 1340 : 1080, 0.09, 0.16);
-            this.osc(d, t + i * 0.058, (i % 2 ? 1340 : 1080) * 2.76, 0.05, 0.05);
-          }
-        break;
-      }
-      case 'crank': {
-        const d = D(0.2);
-        for (let i = 0; i < 6; i++) {
-          this.osc(d, t + i * 0.09, 1250 + (i % 2) * 210, 0.14, 0.09);
-          this.nz(d, t + i * 0.09, 0.03, 0.2, { f: 1800, q: 1 });
-        }
-        break;
-      }
-      case 'dial': {
-        const d = D(0.04);
-        for (let i = 0; i < 9; i++) this.nz(d, t + i * 0.055, 0.014, 0.3, { f: 2100, q: 2 });
-        break;
-      }
-      case 'glass': {
-        const d = D(0.45);
-        this.nz(d, t, 0.12, 0.8, { ty: 'highpass', f: 3500 });
-        for (let i = 0; i < 16; i++) this.osc(d, t + R() * R() * 0.7, 2200 + R() * 5200, 0.12 + R() * 0.3, 0.06 + R() * 0.07);
-        break;
-      }
-      case 'pop': {
-        const d = D(0.4);
-        this.nz(d, t, 0.06, 1, { ty: 'highpass', f: 1800 });
-        this.osc(d, t, 420, 0.1, 0.5, { to: 60 });
-        for (let i = 0; i < 8; i++) this.osc(d, t + 0.02 + R() * 0.25, 3000 + R() * 4500, 0.15, 0.05);
-        break;
-      }
-      case 'splash': {
-        const d = D(0.4);
-        this.nz(d, t, 0.7, 0.8, { k: 'pink', f: 900, to: 2600, q: 0.5, a: 0.02 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + 0.1 + R() * 0.6, 400 + R() * 700, 0.07, 0.09, { to: 900 + R() * 900 });
-        break;
-      }
-      case 'drip': {
-        const d = D(0.6);
-        const f = 600 + R() * 900;
-        this.osc(d, t, f, 0.06, 0.2, { to: f * 2.1 });
-        break;
-      }
-      case 'bubble': {
-        const d = D(0.3);
-        for (let i = 0; i < 6; i++) this.osc(d, t + i * 0.05 + R() * 0.06, 180 + R() * 240, 0.09, 0.1, { to: 420 + R() * 500 });
-        break;
-      }
-      case 'whoosh': {
-        const d = D(0.3);
-        this.nz(d, t, 0.7, 0.6, { k: 'pink', f: 260, to: 1500, q: 0.9, a: 0.3 });
-        break;
-      }
-      case 'rumble': {
-        const d = D(0.5);
-        this.nz(d, t, 3.4, 1.3, { k: 'brown', ty: 'lowpass', f: 130, a: 0.6 });
-        this.osc(d, t, 36, 3.2, 0.7, { a: 0.5, to: 27 });
-        break;
-      }
-      case 'boom': {
-        const d = D(0.8);
-        this.osc(d, t, 82, 1.7, 1.2, { to: 24 });
-        this.nz(d, t, 0.5, 0.9, { k: 'brown', ty: 'lowpass', f: 420 });
-        break;
-      }
-      case 'thud': {
-        const d = D(0.2);
-        this.osc(d, t, 110, 0.2, 0.8, { to: 45 });
-        this.nz(d, t, 0.06, 0.3, { f: 400, q: 0.6 });
-        break;
-      }
-      case 'bell': {
-        const d = D(0.9);
-        /* A, the home note of the score; at r 0.5, the church bell, an A an octave above the deep one */
-        this.bellAt(d, t, 220 * r, 0.75, 7.5);
-        break;
-      }
-      case 'deepbell': {
-        const d = D(1);
-        /* the same A, two octaves down. Most of what you hear of it are its upper partials: a small speaker has nothing below 150 Hz */
-        for (const [m, a, k] of [
-          [1, 0.7, 1],
-          [2, 0.62, 0.72],
-          [2.38, 0.24, 0.5],
-          [3, 0.22, 0.42],
-          [4, 0.66, 0.42],
-          [5.02, 0.24, 0.26],
-          [6.04, 0.3, 0.22],
-          [8.1, 0.2, 0.15],
-          [10.9, 0.09, 0.08],
-        ])
-          for (const [q, b] of [
-            [1, 0.3],
-            [1.0016, 0.2],
-          ])
-            this.osc(d, t, 55 * r * m * q, 11 * k, a * b, { a: m < 3 ? 0.012 : 0.004 });
-        this.nz(d, t, 0.09, 0.3, { f: 420 * r, q: 0.8 });
-        break;
-      }
-      case 'handbell': {
-        const d = D(0.45);
-        this.bellAt(d, t, 1180 * r, 0.42, 2.6, false);
-        this.bellAt(d, t + 0.13, 1180 * r, 0.3, 2.2, false);
-        break;
-      }
-      case 'chime': {
-        const d = D(0.6);
-        this.bellAt(d, t, hz(81) * r, 0.24, 2.4, false);
-        break;
-      }
-      case 'hum5': {
-        BELLS.forEach((m, i) => {
-          const d = D(0.35);
-          this.osc(d, t + [0, 0.72, 1.08, 1.8, 2.16][i], hz(m), [0.75, 0.4, 0.75, 0.4, 1.5][i], 0.14, {
-            w: 'triangle',
-            a: 0.07,
-            hold: true,
-            vib: 14,
-            vf: 5.2,
-          });
-        });
-        break;
-      }
-      case 'tone': {
-        const d = D(0.25);
-        this.osc(d, t, 1000, 1.6, 0.3, { hold: true, a: 0.01 });
-        break;
-      }
-      case 'moth': {
-        const d = D(0.02);
-        for (let i = 0; i < 11; i++) this.nz(d, t + i * 0.034, 0.024, 0.1 * R(), { f: 900 + R() * 500, q: 1.2 });
-        break;
-      }
-      case 'heart': {
-        const d = D(0);
-        this.osc(d, t, 62, 0.16, 0.8, { to: 38 });
-        this.osc(d, t + 0.17, 54, 0.18, 0.55, { to: 34 });
-        break;
-      }
-      case 'breath': {
-        const d = D(0.05);
-        this.nz(d, t, 0.5, 0.12, { k: 'pink', f: 1500 * r, q: 0.7, a: 0.2 });
-        this.nz(d, t + 0.55, 0.6, 0.09, { k: 'pink', f: 1000 * r, q: 0.7, a: 0.2 });
-        break;
-      }
-      case 'lampstep': {
-        const d = D(0.45);
-        this.osc(d, t, 84, 0.22, 0.75, { to: 40 });
-        this.nz(d, t, 0.05, 0.3, { f: 620, q: 1.5 });
-        this.osc(d, t + 0.02, 430 + R() * 80, 0.12, 0.07, { w: 'sawtooth', to: 250 });
-        this.nz(d, t + 0.04, 0.16, 0.1, { f: 2600, q: 0.6 });
-        break;
-      }
-      case 'lampwake': {
-        const d = D(0.9);
-        for (const f of [110, 116.5, 165, 174.6, 233]) this.osc(d, t, f, 3, 0.12, { w: 'sawtooth', a: 0.9, to: f * 1.06, vib: 30, vf: 6 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + i * 0.13 + R() * 0.06, 300 + R() * 700, 0.2, 0.09, { w: 'sawtooth', to: 200 + R() * 300 });
-        break;
-      }
-      case 'lamphunt': {
-        const d = D(0.9);
-        for (const f of [440, 466, 622, 659, 880, 932]) this.osc(d, t, f, 1.9, 0.09, { w: 'sawtooth', a: 0.02, to: f * 1.5, vib: 60, vf: 9 });
-        this.osc(d, t, 58, 1.6, 1, { to: 34 });
-        this.nz(d, t, 1.4, 0.4, { f: 2400, to: 700, q: 2 });
-        break;
-      }
-      case 'lampstun': {
-        const d = D(0.8);
-        for (let i = 0; i < 14; i++) this.osc(d, t + i * 0.05, 900 + R() * 1900, 0.13, 0.08, { w: 'square', to: 200 + R() * 400 });
-        this.osc(d, t, 240, 1.4, 0.35, { w: 'sawtooth', to: 60 });
-        break;
-      }
-      case 'sting': {
-        const d = D(0.9);
-        for (const f of [73.4, 77.8, 110, 155.6, 164.8]) this.osc(d, t, f, 2.6, 0.2, { w: 'sawtooth', a: 0.01 });
-        this.osc(d, t, 48, 2, 1, { to: 28 });
-        this.nz(d, t, 0.4, 0.5, { f: 1600, q: 0.5 });
-        break;
-      }
-      case 'reveal': {
-        const d = D(0.9);
-        BELLS.forEach((m, i) => this.bellAt(d, t + i * 0.21, hz(m + 12), 0.12, 3, false));
-        break;
-      }
-      case 'winch': {
-        const d = D(0.1);
-        this.nz(d, t, 0.02, 0.5, { f: 1600, q: 2 });
-        this.osc(d, t, 420, 0.03, 0.2, { w: 'square' });
-        break;
-      }
-      case 'twang': {
-        const d = D(0.7);
-        this.osc(d, t, 196, 1.4, 0.4, { w: 'sawtooth', to: 131 });
-        this.osc(d, t, 590, 0.8, 0.12, { to: 390 });
-        break;
-      }
-      case 'horn': {
-        const d = D(0.4);
-        this.osc(d, t, 349, 0.9, 0.16, { w: 'sawtooth', hold: true, a: 0.02 });
-        this.osc(d, t, 440, 0.9, 0.16, { w: 'sawtooth', hold: true, a: 0.02 });
-        break;
-      }
-      case 'start': {
-        const d = D(0.15);
-        for (let i = 0; i < 6; i++) this.nz(d, t + i * 0.13, 0.11, 0.5, { k: 'pink', f: 320, q: 1.2 });
-        this.osc(d, t + 0.8, 40, 0.7, 0.7, { w: 'sawtooth', to: 66 });
-        break;
-      }
-      case 'crash': {
-        const d = D(0.7);
-        this.nz(d, t, 0.8, 1.4, { k: 'pink', f: 700, q: 0.4 });
-        this.osc(d, t, 90, 0.7, 1.2, { to: 28 });
-        for (let i = 0; i < 18; i++) this.osc(d, t + R() * 0.6, 260 + R() * 2400, 0.3, 0.07, { w: 'square' });
-        break;
-      }
-      case 'bark': {
-        const d = D(0.25);
-        for (const k of [0, 0.2]) {
-          this.osc(d, t + k, 620 * r, 0.11, 0.34, { w: 'sawtooth', to: 320 * r });
-          this.nz(d, t + k, 0.1, 0.4, { f: 1300, q: 1.2 });
-        }
-        break;
-      }
-      case 'whine': {
-        const d = D(0.2);
-        this.osc(d, t, 950, 0.5, 0.08, { to: 1350, a: 0.08 });
-        this.osc(d, t + 0.5, 1250, 0.45, 0.06, { to: 820, a: 0.05 });
-        break;
-      }
-      case 'sniff': {
-        const d = D(0.02);
-        for (let i = 0; i < 3; i++) this.nz(d, t + i * 0.16, 0.09, 0.2, { f: 2600, q: 0.9, a: 0.03 });
-        break;
-      }
-      case 'coin': {
-        const d = D(0.2);
-        this.osc(d, t, 988, 0.08, 0.16, { w: 'square' });
-        this.osc(d, t + 0.08, 1319, 0.4, 0.14, { w: 'square' });
-        break;
-      }
-      case 'bleep': {
-        const d = D(0.15);
-        const s = [0, 4, 7, 12, 7, 16][Math.floor(R() * 6)];
-        for (let i = 0; i < 4; i++) this.osc(d, t + i * 0.07, hz(72 + s + [0, 4, 7, 12][i]) * r, 0.08, 0.09, { w: 'square' });
-        break;
-      }
-      case 'powerdown': {
-        const d = D(0.6);
-        this.osc(d, t, 240, 1.7, 0.4, { w: 'sawtooth', to: 22 });
-        this.nz(d, t, 0.05, 0.8, { f: 1200, q: 1 });
-        break;
-      }
-      case 'powerup': {
-        const d = D(0.5);
-        this.nz(d, t, 0.05, 0.8, { f: 900, q: 1 });
-        this.osc(d, t, 40, 1.7, 0.3, { w: 'sawtooth', to: 236, a: 0.3 });
-        this.osc(d, t + 0.4, 120, 1.9, 0.14, { a: 0.4, hold: true });
-        break;
-      }
-      case 'zap': {
-        const d = D(0.3);
-        for (let i = 0; i < 9; i++) this.nz(d, t + i * 0.028 + R() * 0.02, 0.03, 0.7 * R(), { f: 3200, q: 0.7 });
-        this.osc(d, t, 100, 0.3, 0.2, { w: 'square' });
-        break;
-      }
-      case 'static': {
-        const d = D(0.05);
-        this.nz(d, t, 0.5, 0.22, { f: 2600, q: 0.4, hold: true });
-        break;
-      }
-      case 'cheer': {
-        const d = D(0.5);
-        this.nz(d, t, 2.6, 0.32, { k: 'pink', f: 1100, q: 0.7, a: 0.5 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + R() * 0.7, 380 + R() * 420, 1, 0.025, { w: 'sawtooth', a: 0.2, to: 460 + R() * 300 });
-        break;
-      }
-      case 'clap': {
-        const d = D(0.3);
-        for (let i = 0; i < 26; i++) this.nz(d, t + R() * 2, 0.03, 0.18, { f: 1300 + R() * 900, q: 1 });
-        break;
-      }
-      case 'check': {
-        const d = D(0.5);
-        this.osc(d, t, hz(76), 0.9, 0.05, { w: 'triangle' });
-        this.osc(d, t + 0.12, hz(81), 1.2, 0.05, { w: 'triangle' });
-        break;
-      }
-      case 'find': {
-        /* something small and good, for the shoebox */
-        const d = D(0.45);
-        [76, 83, 88].forEach((m, i) => this.osc(d, t + i * 0.11, hz(m), 1.1 - i * 0.15, 0.075, { w: 'triangle' }));
-        this.nz(d, t, 0.12, 0.08, { f: 5200, q: 0.8, a: 0.02 });
-        break;
-      }
-      case 'radio': {
-        /* pressing the button on a walkie-talkie: click, a breath of static, a chirp */
-        const d = D(0.02);
-        this.nz(d, t, 0.02, 0.5, { f: 2600, q: 1.6 });
-        this.nz(d, t + 0.03, 0.16, 0.16, { f: 2100, q: 0.7, a: 0.01 });
-        this.osc(d, t + 0.05, 1240 * r, 0.07, 0.05, { w: 'square' });
-        break;
-      }
-      case 'shopbell': {
-        /* the brass bell over a shop door: struck, then rocking on its spring */
-        const d = D(0.25);
-        [0, 0.13, 0.24, 0.42].forEach((q, i) => this.bellAt(d, t + q, 2350 * (i % 2 ? 1.004 : 1), 0.34 / (1 + i * 0.7), 0.9, false));
-        break;
-      }
-      case 'loon': {
-        const d = D(0.9);
-        this.osc(d, t, 520, 0.5, 0.12, { to: 760, a: 0.12, hold: true });
-        this.osc(d, t + 0.45, 760, 0.9, 0.12, { to: 830, a: 0.08, hold: true });
-        this.osc(d, t + 1.3, 800, 0.8, 0.1, { to: 540, a: 0.08 });
-        break;
-      }
-      case 'swing': {
-        const d = D(0.4);
-        this.osc(d, t, 96, 0.5, 0.18, { w: 'sawtooth', to: 72, a: 0.12 });
-        this.nz(d, t, 0.5, 0.12, { k: 'pink', f: 420, q: 1, a: 0.2 });
-        break;
-      }
-      case 'fail': {
-        const d = D(0.8);
-        for (const f of [98, 103.8, 146.8]) this.osc(d, t, f, 2.4, 0.2, { w: 'sawtooth', to: f * 0.5, a: 0.01 });
-        this.nz(d, t, 1.2, 0.5, { k: 'brown', ty: 'lowpass', f: 300 });
-        break;
-      }
-      default: {
-        const d = D();
-        this.nz(d, t, 0.05, 0.3, { f: 1500 });
-      }
-    }
+  /** moves a fader without a click, in about `k` seconds */
+  glide(p: AudioParam, v: number, k = 0.3) {
+    const t = this.c?.currentTime ?? 0;
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+    else p.cancelScheduledValues(t);
+    p.setTargetAtTime(v, t, Math.max(0.004, k * 0.5));
   }
-  step(surface: string, run: number, p?: THREE.Vector3, w = 1) {
+  // ---- one-shots
+  /**
+   * Plays one of the effects in sound/fx/. p is where, v how loud (1 is as loud as that thing should be), r its pitch or size: 2 is an octave higher.
+   * An unknown name makes a small tick and is reported once
+   */
+  sfx(n: string, o: O = {}) {
+    const c = this.c,
+      x = FX[n];
+    if (x) this.words.heard(n, x[0], o.v, o.p);
+    if (!c || c.state !== 'running') return;
+    if (!x) {
+      this.unknown('effect', n);
+      if (n !== 'click') this.sfx('click', o);
+      return;
+    }
+    let r = Number.isFinite(o.r) ? Math.min(12, Math.max(0.05, o.r!)) : 1;
+    if (n === 'bikebell' && o.who && OWN_NOTE[o.who]) r = hz(OWN_NOTE[o.who]) / hz(OWN_NOTE.june);
+    /* every find plays the next of the five notes */
+    if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
+    /* nobody could hear it: nothing is made */
+    if (o.p && !x[3] && this.stands === E.world && x[0] + 20 * Math.log10(Math.max(1e-6, (o.v ?? 1) * this.reach(o.p, o.ref ?? 2.4))) < -64) return;
+    /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
+    if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
+    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1);
+    /* the creature cries by itself when it begins to run, and many a scene asks for it in the same moment: that is one cry */
+    if (n === 'lamphunt') {
+      const near = v * (o.p ? this.reach(o.p, o.ref ?? 2.4) : 1);
+      if (c.currentTime < this.cried.t + 0.4 && near < this.cried.v * 1.5) return;
+      this.cried = { t: c.currentTime, v: near };
+    }
+    const t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
+      d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
+    if (n === 'ring') this.held = d;
+    /* bells, scares and crashes: for a moment nothing else matters */
+    if (x[3] && v > 0.4) this.banged = c.currentTime + 0.8;
+    /* what has very many parts is worked out once, and is one source from then on */
+    if (x[4]) {
+      const b = this.oven.get('fx ' + n, { L: x[4], lv: 0, once: true, f: (S) => x[2](S, S.out, 0.004, 1, S.r) });
+      if (b) {
+        const s = c.createBufferSource();
+        s.buffer = b;
+        s.playbackRate.value = r * this.rand(0.994, 1.006);
+        s.connect(d);
+        s.start(t);
+        s.onended = () => d.disconnect();
+        return;
+      }
+    }
+    x[2](this, d, t, r, this.r);
+  }
+  private cried = { t: -9, v: 0 };
+  private held?: Node_;
+  /** somebody has picked it up: the bell of the telephone stops at once */
+  cut(_n = 'ring') {
+    const g = (this.held as GainNode | undefined)?.gain;
+    if (g) this.glide(g, 0, 0.03);
+  }
+  /** what a cassette does to it. Gives back where it comes out */
+  tape(from: Node_): Node_ {
+    const c = this.c!,
+      f = (type: BiquadFilterType, hz: number, q: number, db = 0) => {
+        const x = c.createBiquadFilter();
+        x.type = type;
+        x.frequency.value = hz;
+        x.Q.value = q;
+        x.gain.value = db;
+        return x;
+      },
+      a = f('highpass', 170, 0.7),
+      b = f('peaking', 1300, 0.8, 4),
+      d = f('lowpass', 4600, 0.6);
+    from.connect(a);
+    a.connect(b);
+    b.connect(d);
+    return d;
+  }
+  /**
+   * A door does something: `A.door('screen', 'shut', p)`. Kinds: wood heavy metal glass screen sauna shop car truck cupboard locker fridge gate hatch garage;
+   * what: open shut rattle (locked) thump (somebody is behind it) burst
+   */
+  door(kind: DoorKind | string, what: DoorWhat = 'open', p?: THREE.Vector3, v = 1, r = 1) {
+    door(this, kind, what, p, v, r);
+  }
+  /** a telephone rings, two seconds on and four off, until somebody `pick()`s it up or whoever calls gives up (`stop()`). `times`: after so many rings; `each(n)`: at every ring */
+  phone(p?: THREE.Vector3, o: { v?: number; r?: number; ref?: number; times?: number; each?: (n: number) => void } = {}): Phone {
+    const x = new Phone(this, { p, ...o });
+    this.live.add(x);
+    return x;
+  }
+  /** a drinking glass that hears its own note: `const g = A.glass({ p }); g.sing(0.9, 0)` while somebody holds it. `g.k` is how far it swings, `g.crack()` */
+  glass(o: GlassO = {}): Glass {
+    const x = new Glass(this, o);
+    this.live.add(x);
+    return x;
+  }
+  /** what the headphones hear: aim, label, focus, needle, take(sec). See sound/ears.ts */ readonly ears = new Ears(this);
+  /** June puts them on, or takes them off: the world steps back, and what she points at comes near */
+  headphones(on: boolean): Ears {
+    this.ears.set(on);
+    return this.ears;
+  }
+  /** a take is played back, out of a cassette recorder at `p` */
+  playback(t: Take, o: { p?: THREE.Vector3; v?: number; ref?: number; again?: boolean } = {}): Playback {
+    const x = new Playback(this, t, o);
+    this.live.add(x);
+    return x;
+  }
+  /** the bicycle you sit on: sound/wheels.ts */ readonly wheels = new WheelSound(this);
+  /** words for sounds: sound/words.ts */ readonly words = new Words(this);
+  /** who puts them on the glass. The interface sets this */ captions: (text: string, p?: THREE.Vector3) => void = () => {};
+  /** the next find rings with the next of the five notes. An episode begins with the first */ finds = 0;
+  /** everything there is, by name: for tests and for the sandbox. fx: how loud each is meant to be, and whether everything else steps back for it */
+  get names() {
+    return {
+      loops: Object.fromEntries(Object.entries(LOOPS).map(([k, x]) => [k, [x.lv, x.near ?? 1] as [number, number]])),
+      fx: Object.fromEntries(Object.entries(FX).map(([k, x]) => [k, [x[0], !!x[3]] as [number, boolean]])),
+      places: Object.keys(PLACES),
+      same: Object.keys(SAME),
+      floors: Object.keys(STEPTRIM),
+      asked: asked(),
+    };
+  }
+  private told = new Set<string>();
+  private unknown(k: string, n: string) {
+    if (this.told.has(k + n)) return;
+    this.told.add(k + n);
+    console.warn(`[sound] no ${k} called "${n}" (docs/handbook/sound.md has the names)`);
+  }
+  /** what somebody has on their feet instead of what the cast says, until it is taken off again: `A.shoes.toby = 'socks'` */ readonly shoes: Record<
+    string,
+    Shoe | undefined
+  > = {};
+  /**
+   * One footstep on a floor (sound/steps.ts). `run` 0 is a walk, 1 as fast as they can; `p` where, nothing for the one who is played; `w` how loud.
+   * `o.who` and `o.shoe` say what is on the foot
+   */
+  step(surface: string, run: number, p?: THREE.Vector3, w = 1, o: { who?: string; shoe?: Shoe; size?: number } = {}) {
     const c = this.c;
     if (!c || c.state !== 'running') return;
-    const t = c.currentTime + 0.003,
-      R = this.r,
-      v = (0.3 + run * 0.4) * w * (surface === 'carpet' ? 2.4 : surface === 'wood' || surface === 'metal' ? 1.2 : 1.6),
-      d = this.node({ p, v, rev: surface === 'concrete' || surface === 'metal' ? 0.3 : 0.05, ref: 3 });
-    this.steps++;
-    switch (surface) {
-      case 'wood':
-        this.osc(d, t, 135 + R() * 40, 0.09, 0.7, { to: 70 });
-        this.nz(d, t, 0.045, 0.3, { f: 700 + R() * 200, q: 1.4 });
-        if (R() < 0.05) this.osc(d, t + 0.05, 260, 0.16, 0.05, { w: 'sawtooth', to: 300 });
-        break;
-      case 'grass':
-      case 'leaves':
-        for (let i = 0; i < 4; i++) this.nz(d, t + R() * 0.09, 0.05 + R() * 0.05, 0.28, { ty: 'highpass', f: 2400 + R() * 2200, q: 0.4, a: 0.008 });
-        this.osc(d, t, 85, 0.06, 0.3, { to: 50 });
-        break;
-      case 'gravel':
-        for (let i = 0; i < 7; i++) this.nz(d, t + R() * 0.1, 0.02 + R() * 0.02, 0.42, { f: 1900 + R() * 2600, q: 1.6 });
-        this.osc(d, t, 90, 0.06, 0.3, { to: 50 });
-        break;
-      case 'carpet':
-        this.nz(d, t, 0.08, 0.3, { k: 'pink', ty: 'lowpass', f: 480 });
-        break;
-      case 'metal':
-        for (const f of [412, 977, 1630]) this.osc(d, t, f * (0.98 + R() * 0.04), 0.3, 0.12);
-        this.nz(d, t, 0.03, 0.4, { f: 1800, q: 1 });
-        break;
-      case 'water':
-        this.nz(d, t, 0.26, 0.6, { k: 'pink', f: 700 + R() * 300, to: 1900, q: 0.6, a: 0.02 });
-        break;
-      case 'silt':
-        this.osc(d, t, 66, 0.2, 0.6, { to: 38 });
-        this.nz(d, t, 0.3, 0.45, { k: 'pink', ty: 'lowpass', f: 700, a: 0.03 });
-        break;
-      case 'tile':
-        this.nz(d, t, 0.03, 0.4, { f: 1500 + R() * 500, q: 1.2 });
-        this.osc(d, t, 170, 0.05, 0.3, { to: 100 });
-        break;
-      default:
-        this.nz(d, t, 0.045, 0.45, { f: 950 + R() * 500, q: 0.8 });
-        this.osc(d, t, 100, 0.06, 0.45, { to: 60 });
-    }
+    run = clamp(run);
+    const f = floorOf(surface),
+      shoe = this.shoes[o.who ?? ''] ?? o.shoe ?? 'sneaker',
+      v = (0.3 + run * 0.17) * w * (STEPTRIM[f] ?? 1) * 2.4;
+    if (p && v * this.reach(p, 3) < 0.012) return;
+    step(this, this.node({ p, v, rev: 0.14, ref: 3 }), c.currentTime + 0.003, f, shoe, run, o.size ?? 1, this.steps++ % 2 > 0);
   }
   // ---- loops
-  loop(n: string, o: O = {}): Loop {
-    const c = this.c;
-    if (!c) return NOOP;
-    const d = this.node({ ...o, v: 0 }) as GainNode,
-      src: (OscillatorNode | AudioBufferSourceNode)[] = [],
-      t = c.currentTime;
-    const N = (k: string, ty: BiquadFilterType, f: number, q: number, v: number, lfo?: [number, number]) => {
-      const s = c.createBufferSource(),
-        fl = c.createBiquadFilter(),
-        g = c.createGain();
-      s.buffer = this.nb[k];
-      s.loop = true;
-      fl.type = ty;
-      fl.frequency.value = f;
-      fl.Q.value = q;
-      g.gain.value = v;
-      if (lfo) {
-        const l = c.createOscillator(),
-          lg = c.createGain();
-        l.frequency.value = lfo[0];
-        lg.gain.value = v * lfo[1];
-        l.connect(lg);
-        lg.connect(g.gain);
-        l.start(t);
-        src.push(l);
-      }
-      s.connect(fl);
-      fl.connect(g);
-      g.connect(d);
-      s.start(t, Math.random() * 2);
-      src.push(s);
-      return fl;
-    };
-    const S = (w: OscillatorType, f: number, v: number, lfo?: [number, number]) => {
-      const s = c.createOscillator(),
-        g = c.createGain();
-      s.type = w;
-      s.frequency.value = f;
-      g.gain.value = v;
-      if (lfo) {
-        const l = c.createOscillator(),
-          lg = c.createGain();
-        l.frequency.value = lfo[0];
-        lg.gain.value = v * lfo[1];
-        l.connect(lg);
-        lg.connect(g.gain);
-        l.start(t);
-        src.push(l);
-      }
-      s.connect(g);
-      g.connect(d);
-      s.start(t);
-      src.push(s);
-    };
-    let F: BiquadFilterNode | undefined;
-    switch (n) {
-      case 'wind':
-        N('pink', 'bandpass', 420, 0.8, 0.5, [0.09, 0.6]);
-        N('pink', 'bandpass', 900, 2.5, 0.13, [0.13, 0.9]);
-        break;
-      case 'waves':
-        N('pink', 'lowpass', 520, 0.3, 0.55, [0.13, 0.85]);
-        N('white', 'bandpass', 2600, 0.5, 0.035, [0.13, 0.95]);
-        break;
-      case 'crickets':
-        for (const f of [4100, 4480, 4730]) S('sine', f, 0.012, [f / 260, 1]);
-        N('white', 'bandpass', 5200, 9, 0.02, [7.2, 1]);
-        break;
-      case 'leaves':
-        N('white', 'highpass', 3200, 0.3, 0.03, [0.17, 0.9]);
-        break;
-      case 'fridge':
-        S('sine', 60, 0.1);
-        S('sine', 120, 0.05, [0.4, 0.3]);
-        S('triangle', 181, 0.01);
-        break;
-      case 'tube':
-        S('sawtooth', 120, 0.012);
-        S('sine', 240, 0.02);
-        N('white', 'bandpass', 6000, 3, 0.006);
-        break;
-      case 'static':
-        F = N('white', 'bandpass', 2300, 0.35, 0.28);
-        N('white', 'highpass', 5000, 0.3, 0.05, [3.1, 0.9]);
-        break;
-      case 'carrier':
-        S('sine', 1000, 0.12);
-        break;
-      case 'deep':
-        S('sine', 41, 0.5, [0.07, 0.5]);
-        S('sine', 61.7, 0.24, [0.11, 0.6]);
-        N('brown', 'lowpass', 190, 0.6, 0.9, [0.06, 0.4]);
-        N('pink', 'bandpass', 640, 4, 0.05, [0.09, 1]);
-        break;
-      case 'turbine':
-        S('sawtooth', 58, 0.07);
-        S('sawtooth', 58.6, 0.07);
-        S('sine', 116, 0.14);
-        N('brown', 'lowpass', 340, 0.5, 0.9);
-        N('pink', 'bandpass', 1500, 1.2, 0.05);
-        break;
-      case 'engine':
-        F = N('brown', 'lowpass', 300, 0.8, 1.1, [22, 0.5]);
-        S('sawtooth', 44, 0.16, [11, 0.4]);
-        S('square', 88, 0.05, [22, 0.5]);
-        break;
-      case 'crowd':
-        N('pink', 'bandpass', 520, 1, 0.5, [0.31, 0.4]);
-        N('pink', 'bandpass', 1150, 1.6, 0.26, [0.53, 0.6]);
-        N('pink', 'bandpass', 780, 3, 0.25, [1.9, 0.9]);
-        break;
-      case 'siren':
-        S('sawtooth', 466, 0.06, [0.9, 1]);
-        S('sawtooth', 233, 0.06, [0.9, 1]);
-        break;
-      case 'freewheel':
-        F = N('white', 'bandpass', 2700, 3, 0.06, [18, 1]);
-        N('pink', 'bandpass', 700, 0.8, 0.12);
-        break;
-      case 'fire':
-        N('pink', 'bandpass', 700, 0.5, 0.2, [9, 0.6]);
-        break;
-      case 'hum':
-        S('sine', 60, 0.16);
-        S('sine', 180, 0.05, [0.7, 0.3]);
-        break;
-      case 'lamp':
-        S('sawtooth', 120, 0.022, [13, 0.3]);
-        S('sine', 241, 0.05, [5, 0.4]);
-        S('sine', 361.5, 0.024, [0.4, 0.7]);
-        break;
-      case 'whir':
-        S('sawtooth', 210, 0.03);
-        N('white', 'bandpass', 3100, 2, 0.05, [24, 0.6]);
-        break;
-      case 'arcade':
-        S('square', 110, 0.012, [3.7, 1]);
-        S('square', 164.8, 0.01, [4.9, 1]);
-        S('triangle', 660, 0.008, [6.3, 1]);
-        break;
-      default:
-        N('pink', 'lowpass', 400, 0.5, 0.3);
+  /** everything that is going on */ readonly going = new Set<Going>();
+  readonly oven = new Oven(this);
+  /** something that goes on until it is stopped: see sound/loops.ts for the names */
+  loop(n: string, o: LoopO = {}): Loop {
+    if (n === 'counting') return this.counting(o.from ?? 1, o as CountO);
+    if (!LOOPS[n]) {
+      this.unknown('loop', n);
+      n = 'hum';
+      o = { ...o, v: (o.v ?? 1) * 0.1 };
     }
-    d.gain.setTargetAtTime(o.v ?? 1, t, 0.4);
-    const pn = o.p ? (d as any) : null;
-    let dead = false;
-    const L: Loop = {
-      g: d,
-      f: F,
-      vol: (v, k = 0.25) => {
-        if (!dead && Number.isFinite(v)) d.gain.setTargetAtTime(v, c.currentTime, k);
-        return L;
-      },
-      rate: (r) => {
-        r = Math.max(0.05, r); // a value of zero or less would throw below and stop the picture
-        if (!dead && Number.isFinite(r))
-          for (const s of src) {
-            if (s instanceof AudioBufferSourceNode) s.playbackRate.setTargetAtTime(r, c.currentTime, 0.1);
-            else if (s.frequency.value > 20) s.detune.setTargetAtTime(1200 * Math.log2(r), c.currentTime, 0.1);
-          }
-        return L;
-      },
-      at: () => L,
-      stop: (k = 0.4) => {
-        if (dead) return;
-        dead = true;
-        d.gain.setTargetAtTime(0, c.currentTime, k);
-        for (const s of src) s.stop(c.currentTime + k * 6);
-        setTimeout(() => d.disconnect(), k * 7000);
-      },
-    };
-    void pn;
-    return L;
+    const l = new Going(this, n, o);
+    this.going.add(l);
+    l.begin();
+    return l;
   }
+  /** things in the level that make their own noise */ readonly near = new Near(this);
+  /** when nothing has to be worked out any more */
+  ready() {
+    return this.oven.ready();
+  }
+  /**
+   * Where you are: a name from sound/air.ts. A house keeps a little of what is in front of its door; the time of day and the rain are read from the light of
+   * the level, so that `town` at dusk sounds like dusk
+   */
   amb(n: string) {
     if (!this.c) {
       this.want.amb = n;
       return;
     }
-    if (this.bed?.n === n) return;
-    this.bed?.l.forEach((l) => l.stop(0.9));
-    const B: any = { n, l: [], at: 0 };
-    const L = (k: string, v: number) => B.l.push(this.loop(k, { v: v * (BED[n] ?? 1), bus: 'amb' }));
-    const R = this.r;
-    const every = (a: number, b: number, f: () => void) => {
-      let nx = this.c!.currentTime + R.r(a, b);
-      return (t: number) => {
-        if (t > nx) {
-          nx = t + R.r(a, b);
-          f();
-        }
-      };
-    };
-    const T: ((t: number) => void)[] = [];
-    switch (n) {
-      case 'shore':
-        L('waves', 0.5);
-        L('wind', 0.22);
-        L('leaves', 0.7);
-        T.push(every(16, 34, () => this.sfx('loon', { v: 0.16, bus: 'amb' })));
-        break;
-      case 'shorenight':
-        L('waves', 0.5);
-        L('wind', 0.2);
-        L('crickets', 0.5);
-        T.push(every(14, 30, () => this.sfx('loon', { v: 0.18, bus: 'amb' })));
-        break;
-      case 'town':
-        L('wind', 0.13);
-        L('leaves', 1);
-        L('crickets', 0.12);
-        T.push(every(12, 30, () => this.sfx('bark', { v: 0.03, r: 0.7, bus: 'amb', rev: 0.8 })));
-        break;
-      case 'night':
-        L('wind', 0.14);
-        L('crickets', 0.75);
-        L('leaves', 0.6);
-        break;
-      case 'house':
-        L('fridge', 0.22);
-        L('wind', 0.05);
-        T.push(every(1, 1, () => this.sfx('click', { v: 0.028, r: 0.8, bus: 'amb' })));
-        T.push(every(14, 40, () => this.sfx('creak', { v: 0.05, bus: 'amb' })));
-        break;
-      case 'station':
-        L('hum', 0.12);
-        L('tube', 0.5);
-        break;
-      case 'deep':
-        L('deep', 0.65);
-        T.push(every(7, 17, () => this.sfx('creak', { v: 0.14, r: 0.5, bus: 'amb', rev: 1 })));
-        T.push(every(5, 13, () => this.sfx('bubble', { v: 0.12, bus: 'amb' })));
-        T.push(every(24, 46, () => this.sfx('deepbell', { v: 0.1, bus: 'amb' })));
-        break;
-      case 'dam':
-        L('turbine', 0.32);
-        L('tube', 0.6);
-        T.push(every(2, 7, () => this.sfx('drip', { v: 0.12, bus: 'amb' })));
-        break;
-      case 'archive':
-        L('tube', 1.2);
-        L('fridge', 0.12);
-        T.push(every(10, 25, () => this.sfx('creak', { v: 0.05, bus: 'amb' })));
-        break;
-      case 'fest':
-        L('crowd', 0.26);
-        L('wind', 0.08);
-        break;
-      case 'dead':
-        L('wind', 0.16);
-        L('hum', 0.04);
-        break;
-      case 'old':
-        L('wind', 0.16);
-        L('leaves', 0.8);
-        L('waves', 0.12);
-        break;
+    const w = E.world as World | undefined;
+    if (w) furnish(w);
+    n = outside(SAME[n] ?? n, w);
+    if (!PLACES[n]) {
+      this.unknown('place', n);
+      n = 'silence';
     }
-    B.tick = (t: number) => T.forEach((f) => f(t));
-    this.bed = B;
+    const p = PLACES[n],
+      out = p.out || !w || p.room === 'none' ? '' : outside('', w);
+    if (n === this.here.name && out === this.beyond.name) return;
+    this.here.set(n, 0.9, -99, this.near.own);
+    /* through a wall only the loudest of it is left */
+    this.beyond.set(out, 0.9, -43);
+    this.room?.set(p.room);
+  }
+  /** the name of the place that is heard */
+  get spot() {
+    return this.here.name;
+  }
+  /** the thing that stands like a street lamp and is none: sound/lamp.ts */ readonly lamp = new LampSound(this);
+  /**
+   * Something happens somewhere around you, nobody knows where: `lv` is how loud it arrives (LUFS), `far` how far away it sounds in metres.
+   * `@cough`, `@sneeze`, `@laugh` ... is somebody you do not see
+   */
+  somewhere(n: string, lv: number, far: number, r: number, ear: THREE.Vector3, hz = 20000) {
+    const a = this.rand(0, Math.PI * 2),
+      p = new THREE.Vector3(ear.x + Math.sin(a) * far, ear.y + this.rand(-0.3, 0.6) * Math.min(4, far * 0.3), ear.z + Math.cos(a) * far);
+    if (n[0] === '@') {
+      if (this.speaks)
+        this.talk.body(n.slice(1) as BodyNoise, r, { pos: p, v: Math.pow(10, (lv + 18) / 20) * Math.pow(Math.max(1, (4 + 0.7 * (far - 4)) / 4), 1) });
+      return;
+    }
+    /* the panner is told that this far is where the sound is as loud as it should be */
+    this.sfx(n, { p, ref: far, v: Math.pow(10, (lv + 3 - (FX[n]?.[0] ?? -30)) / 20), r, bus: 'amb', dull: Math.min(hz, air(far)) });
   }
   /** the score lives in score.ts, which builds on this class */
-  music(_n: string | null, _fade = 1.6) {}
+  music(_n: string | null, _fade: any = 1.6) {}
   protected seq() {}
-  /** the music makes room for a line of `dur` seconds, and stays back until nobody has said anything for two and a half seconds: it must not pump between lines */
+  /** everything makes room for a line of `dur` seconds, and the music stays back until nobody has said anything for two and a half: it must not pump between lines */
   protected stepBack(dur: number) {
     if (!this.c) return;
-    const q = this.c.currentTime;
-    for (const [p, lo, up] of this.duck) {
-      p.cancelScheduledValues(q);
-      p.setTargetAtTime(lo, q, 0.12);
-      p.setTargetAtTime(up, q + dur + 2.5, 0.5);
-    }
+    this.said = Math.max(this.said, this.c.currentTime + dur);
+    this.mix.makeRoom(this.said, this.banged);
   }
+  /**
+   * Somebody small counts, out of a loudspeaker: `const c = A.counting(4006, { p, v: 0.4 })`. `c.n`, `c.text` ("Four thousand and six."), `c.amp` for a needle
+   * (all of them without any sound as well), `c.breakOff()` stops in the middle of the next number, `c.stop()` at once. `loses: true` gets it wrong on purpose
+   */
+  counting(from: number, o: CountO = {}): Counting {
+    const c = new Counting(this, from, o);
+    this.live.add(c);
+    return c;
+  }
+  /** what has a clock of its own and goes on without any sound: whoever counts, a telephone, a glass, a tape */ private live = new Set<{
+    step(dt: number): void;
+  }>();
   // ---- voices, see sound/voice.ts
   get speaks() {
     return !!this.c && this.c.state === 'running' && settings.voice >= 0.02 && !this.muted;
@@ -1029,7 +526,7 @@ export class Sound extends Syn {
       p.connect(this.bus.voice);
       last = p;
     }
-    const s = room ? this.gain(this.revIn, 0.07) : null;
+    const s = room ? this.gain(this.bus.room, 0.45) : null;
     if (s) last.connect(s);
     g.gain.value = v;
     return {
@@ -1062,7 +559,8 @@ export class Sound extends Syn {
       }
     }
     const end = this.talk.say(p, text, dur, o);
-    if (this.speaks) this.stepBack(end);
+    /* from then on frame() asks who is talking: a line that is cut short gives the room back at once */
+    if (this.speaks && this.talk.loud) this.stepBack(0.1);
     return end;
   }
   /** a noise somebody makes without talking: a sigh, a gasp, a laugh ... in their own voice */
@@ -1086,17 +584,11 @@ export class Sound extends Syn {
   said(who: string) {
     return this.talk.now(who);
   }
-  /** quieten the world while paused */
+  /** the game stands still: the world goes quiet, sentences stop where they are, the score is only in the next room. The buttons can still be heard */
   mute(on: boolean) {
     this.muted = on;
     this.talk.pause(on);
-    if (!this.c) return;
-    const t = this.c.currentTime;
-    for (const k of ['sfx', 'amb', 'voice'] as const) {
-      const g = this.bus[k].gain;
-      g.cancelScheduledValues(t);
-      g.setTargetAtTime(on ? 0 : k === 'sfx' ? settings.sfx : k === 'amb' ? settings.sfx * 0.85 : settings.voice * VOICE_UP, t, 0.08);
-    }
+    if (this.c) this.mix.levels(on, 0.08);
   }
   close() {
     this.off = true;
