@@ -5,3 +5,6 @@ export * from './finds';
 export const HIDDEN: Record<string, ((s: Dir) => void)[]> = {};
 export const hidden = (scene: string, f: (s: Dir) => void) => (HIDDEN[scene] ??= []).push(f);
 Dir.opened.push((s) => HIDDEN[s.id]?.forEach((f) => f(s)));
+// ---------- what there is
+import './keeps';
+export { thirtySix, lost, called, foundOf, pop, type Lost, type Shoe } from './thirtysix';
