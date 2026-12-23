@@ -11,6 +11,8 @@ houseLife(s); // the small things that can be touched. Optional
 ```
 
 Look at it: `?try=house&v=tue&who=june&at=hall&with=wren` walks about in it, `?try=kitroom` is every piece of the kit in one room, `lab=house:sat&at=…&look=…` is a still.
+`?try=piano&v=sat`, `?try=plates`, `?try=hideout` (something with a lamp comes for you, and for every hiding place in turn). For tests there is `?try=touch`: all days in one page,
+`await __touch.open('sat', 'ray', 'june,toby')`, `.ids`, `.stand(id)`, `.go(id)`, `.view([x, y, z], [x, y, z], fov)`, `.play()`.
 
 ---
 
@@ -70,9 +72,10 @@ Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); ba
 | `night`               | Mon 3:12 am            | only June's desk lamp. Pillow and blanket on the couch. A plate kept warm for Toby with a note. The TV wishes good night                                                                                                         |
 | `day` `tue`           | Tue 8:05 am, 727       | toast for two, Wren's wet coat in the sink, her bed on June's floor, a fourth toothbrush, the blanket folded                                                                                                                     |
 | `wed`                 | Wed 9:40 pm, 728       | lamps on, three places laid, the posters are up next to the tape gun, four casseroles from the neighbors                                                                                                                         |
-| `home`                | Sat 11:20 am, 731      | everybody at the table, the posters are back in a stack by the back door, the bottles are gone, Toby's new drawing                                                                                                               |
+| `home`                | Sat 10:40 am, 731      | everybody at the table, the posters are back in a stack by the back door, the bottles are gone, Toby's new drawing                                                                                                               |
+| `sundown`             | Sat 6:47 pm, 731       | supper for three again, and this time they are all there; eight pies, nine dishes; the sauna is hot                                                                                                                              |
 | `sat`                 | Sat 10:02 pm, 731      | the blue tablecloth is the lake, pasties and salt shakers are people; nine pies; the sauna is hot                                                                                                                                |
-| `midnight`            | Sat 12:30 am           | the same table when everybody has gone; desk lamp and hall lamp                                                                                                                                                                  |
+| `midnight`            | Sat night, 12:30 am    | the same table when everybody has gone; desk lamp and hall lamp                                                                                                                                                                  |
 | `dawn` `sun`          | Sun 7:05 am, 732       | mugs in front of the couch, the recorder shows the right time, four towels, the blueberries are open, her coat and boots have no dust on them, her shoes are gone from under the wardrobe, the lamp at her side of the bed is on |
 | `title`               | the title screen       | only the outside                                                                                                                                                                                                                 |
 | `kit`                 |                        | the showroom                                                                                                                                                                                                                     |
@@ -85,7 +88,7 @@ Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); ba
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `plates`                                          | `lay(i, kind?)`, `lay(i, null)` takes it away, `clear()`, `left`, `at(i)`. Seats 0–3 are chairs A–D, 4 the end by the stove, 5 the end by the back door. Kinds: `plate supper half toast kept`. When the four plates are gone `lay` puts down the lid of the pasty tin, a pie tin, a saucer, the frying pan |
 | `chairB`                                          | `pull(k)`: 0 at the table, 1 pulled out for somebody. Its box goes away as soon as it moves                                                                                                                                                                                                                 |
-| `stoveClock`, `hallClock`                         | `set(h, m)`: Ray turns the one on the stove back                                                                                                                                                                                                                                                            |
+| `stoveClock`, `hallClock`, `time(h, m)`           | `set(h, m)`: Ray turns the one on the stove back. `w.obj.time(6, 47)` sets both                                                                                                                                                                                                                             |
 | `vcr`                                             | `set('7:05')`, or `set('')` and it flashes 12:00                                                                                                                                                                                                                                                            |
 | `night(n)`                                        | Ray writes the number: fills the calendar up to night n                                                                                                                                                                                                                                                     |
 | `tv`                                              | `show(id)` another programme, `show(null)` snow. On and off is `s.lights('tv', on)`                                                                                                                                                                                                                         |
@@ -96,10 +99,15 @@ Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); ba
 | `wardrobe`                                        | `open(k)`: the doors in the bedroom                                                                                                                                                                                                                                                                         |
 | `front back`, `doors`                             | `doors.front back piano wash sauna bed`. All of them are `use` doors                                                                                                                                                                                                                                        |
 | `at`                                              | points on things, for prompts and close looks: `at.calendar at.rota at.pegs at.bulbs at.map at.jar …` (`Object.keys(w.obj.at)`)                                                                                                                                                                             |
+| `extraLamp`                                       | the street lamp without moths, on Saturday and Sunday only: `light p top yaw by follow`, see below                                                                                                                                                                                                          |
 | `table family phone bulb switchP dresser moths U` | as before                                                                                                                                                                                                                                                                                                   |
 
 **Light tags** for `s.lights(tag, on)`: `lamps` (kitchen, living room, hall), `uplamp`, `desk`, `nl` (night light), `wash`, `piano`, `sauna`, `bedlamp`, `bedlamp2`,
-`bedroom`, `tv`, `porch`, `porchspill` (what the porch light throws into the hall), `street`. Shades go dark with their lamp.
+`bedroom`, `tv`, `porch`, `porchspill` (what the porch light throws into the hall), `street`, `extra`. Shades go dark with their lamp.
+
+**The lamp without moths** stands where `play/finds/lamp.ts` says. From this house that is only ever Saturday, across the road and a little to the right (lit after dark, dark by day), and
+Sunday morning, straight across, bent, dark, with one moth asleep on the glass. You see it from the porch, the front door and every window in front. Mark `extralamp`. Whatever `street` does, it
+does nine tenths of a second later; `w.obj.extraLamp.follow = false` stops that. All the other lamps get their moths from `kit/glows.ts`. The porch has sixteen more, `w.obj.moths`: word got round.
 
 ## 3. Marks
 
@@ -141,20 +149,26 @@ One more thing happens by itself: whoever crosses the tape owes the other one a 
 To add one, put an `add('id', { at, label, look, say: { june: [first time, second time] }, f })` into `life.ts`. A person without a line does not get the prompt. Lines: at most 90
 characters, only that person could say it, and it never explains the plot.
 
-**The piano** `const r = await playPiano(s, { left, on })`: eight keys (1–8, click, tap, or stick and button), Linnea's pencilled numbers above them. `r.tune`, `r.middle`, `r.notes`. On
-`whole` days there is a second row in Wren's ink. `left: true` when somebody stands next to the stool and plays the left hand. The notes: `TUNE` and `MIDDLE` in `papers.ts`.
+On Monday June names the three places her brother hides in: behind the couch, behind the sauna stove, under a bed. When she has looked at all of them she says what that means.
 
-**The cassettes** play in order: loons, doors, the dam, quiet, rain, and Toby being quiet for eleven seconds.
+**The piano** `const r = await playPiano(s, { left, on })`: eight keys (1–8, click, tap, or stick and button), Linnea's pencilled numbers above them. `r.tune`, `r.middle`, `r.notes`. On
+`whole` days there is a second row in Wren's ink. `left: true` when somebody stands next to the stool and plays the left hand. It is the bell ringer's waltz (`elias` in `core/songs/marrow.ts`): the
+keys are G, G sharp, A, B, C, D, E, G, the first row is the first eight bars, and Linnea's sheet stops where whoever hummed it to her always fell asleep. Wren's ink is the first eight bars of the
+middle, the right one. Key six is flat. The notes: `TUNE` and `MIDDLE` in `papers.ts`.
+
+**The cassettes** play in order: loons, doors, the dam, quiet, rain, and Toby being quiet for nine seconds.
 
 ## 5. Papers in this house
 
 Everything on paper is one texture, `makiPapers()` in `papers.ts` (2048 × 1280). To add something: `S.add('name', w, h, (g, w, h) => {…})`, then `S.pic(b, 'name', x, y, z, width)` on a
 wall or `S.lie(b, 'name', x, y, z, width, yaw)` on a table (its lower edge points to +Z at yaw 0). There is room left for about a dozen small ones; if it overflows, the console says so.
-The photographs are taken of the real actors when the house has opened: `family()` in `index.ts`.
+The photographs are taken of the real actors when the house has opened: `family()` in `index.ts`. The newspaper is not on this sheet: `Day.date` says whose lies there, and `N.newspaper` brings it.
+The calendar is the one everybody has (`kit/current.ts`), except that Ray crosses nothing off: he writes the number of the night into every square.
 
 Facts that other places should agree with: the count is 1 on Thu, Oct 25, 1984, so Mon, Oct 20, 1986 is 726 and Sun, Oct 26 is 732 · Ray writes it in the morning · phone numbers on the
-list: police 0114, Heron 0121, Dez 0136, dam gate 0150, request line 0162, clinic 0109 · nine burnt-out bulbs · channel 14, June is _Needle_, Dez _Statistics_, Toby _Frog Nine_ · the waltz was
-hummed by the man in room 9 · the encyclopedia ends at S · the gum in her coat: three sticks.
+list (from `play/mini/exchange.ts`): police 0114, Heron 0152, clinic 0170, Dez 0136, Koski 0147, the radio lady 0162 · nine burnt-out bulbs · channel 14, June is _Needle_, Dez _Statistics_, Toby
+_Frog Nine_ · the waltz was hummed by the man in room 9 · the encyclopedia ends at S · the gum in her coat: three sticks · Toby's list of street lamps on the wall over his bed: ten on every day
+from Tuesday to Saturday, and on Sunday "10+1", underlined twice · the neighbors' plastic loon is called Duane.
 
 ## 6. What it costs
 
@@ -187,7 +201,7 @@ old door that only a scene moves.
 | `dir`        | which way it swings. Left out on a `use` door, it swings away from whoever opens it      |
 
 `d.hand(from)` is a hand on it, `d.rattle()`, `d.held` how long it has been holding. `d.onSnd = (open) => …` replaces its sound, `N.doorSound(kind, 'open' | 'shut' | 'rattle' | 'thump' | 'burst', p)` makes one
-without a door. A door in the way of the Lamplighter costs it `hold` seconds and you hear every one of them. That is long enough to get into a wardrobe.
+without a door, and hands over to `A.door` as soon as the sound desk has it. A door in the way of the Lamplighter costs it `hold` seconds and you hear every one of them. That is long enough to get into a wardrobe.
 
 ## Hiding places
 
@@ -209,8 +223,12 @@ Shades follow their lamp.
 ## Paper and photographs
 
 `const S = N.sheet('barber', 1024, 512, (S) => { S.add('prices', 200, 140, (g, w, h) => {…}) })`: many papers, one texture, one draw call. `S.pic S.lie S.card S.ratio S.redraw`. To write on them:
-`ground` (paper with folds and lines), `hand` (kinds `pen pencil marker caps child`), `typed`, `print`, `stroke`, `crayon`, `tape`, `pin`, `ring` (from a cup), `box`, `month` (a calendar page, the
-weekdays are right), `view` (lake, hills, sun or moon). Ready-made, for any table: `N.papers()` with `letter note envelope bill form list recipe card bulletin receipt postcard news map crayon1–3 seed coupon`.
+`ground` (paper with folds and lines), `hand` (kinds `pen pencil marker caps child`), `typed`, `print`, `stroke`, `crayon`, `tape`, `pin`, `ring` (from a cup), `box`, `view` (lake, hills, sun or moon).
+Ready-made, for any table: `N.papers()` with `letter note envelope bill form list recipe card bulletin receipt postcard news map crayon1–3 seed coupon` (`news` is Monday's front page).
+
+**The newspaper and the calendar** of the day, from `kit/current.ts`: `N.newspaper(b, 'wed', x, y, z, yaw, { w, flat })` lies on a table, folded once with the headline on top, or `flat`;
+`N.wallcalendar(b, 'wed', x, y, z, yaw, width)` hangs on a wall on its nail, with everything that is over crossed off. One texture for each day. To write into its squares: `dayBox(n)` in `current.ts` gives
+`[x, y, w, h]` of a day in shares of the page.
 
 `N.photo(w, S, 'name', [{ id: 'june', x: 0.2, k: 0.8 }], { year: 1984 })` takes a picture of the actors themselves and develops it onto the sheet; `N.developed(S, 'name')` gives it back to show it large.
 
@@ -231,4 +249,4 @@ weekdays are right), `view` (lake, hills, sun or moon). Ready-made, for any tabl
 
 ## Sounds that are asked for by name
 
-`lid` (the piano, wood on felt). Everything else is made on the spot or was there before.
+`lid` (the piano, wood on felt). Everything else is made on the spot or was there before. Points for things that hum by themselves are in `w.obj.at`: `freezer kettle radio tv`; the sauna stove is at `[4.5, 0.6, 0.06]`.

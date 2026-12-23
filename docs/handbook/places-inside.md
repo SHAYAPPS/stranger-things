@@ -1,5 +1,7 @@
 # Places inside: rooms, doors, lights, hiding places
 
+The Makis' house, doors that everybody may use, hiding places, paper, photographs and about sixty new things for rooms have a page of their own, and it is newer than this one: `house.md`.
+
 The interior kit is `src/kit/int.ts`, imported everywhere as `N`. It is used by `src/levels/house.ts`, `station.ts`, `archive.ts`, `dam.ts`, `oldtown.ts` and by the arcade in `town.ts`. A level is a function that returns a `World` (`house('night')`); scenes open one with `await s.level(() => house('night'))`.
 
 Look at a room without playing to it. `at` and `look` are `x,y,z`; a player's eyes are 1.45 above the floor:
