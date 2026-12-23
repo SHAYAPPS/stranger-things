@@ -15,6 +15,7 @@ import { F, LINE, LoftV, X, Z } from './loft/plan';
 import { shelf } from './loft/shelf';
 import { shell } from './loft/shell';
 import { things } from './loft/things';
+import { ways } from './loft/ways';
 export { fall } from './loft/fall';
 export { climb } from './loft/ladder';
 export { loftLife } from './loft/life';
@@ -61,6 +62,7 @@ export function loft(day: string = 'mon'): World {
   w.zone('loft', [-X, -Z, X, 9], { y0: 2.6, y1: 9, surf: 'wood', amb: 'house' });
   S.hatch.snap(v === 'mon' || v === 'sat' ? 1 : 0);
   marks(w);
+  ways(w);
   w.build();
   casters(w);
   return w;
@@ -105,7 +107,7 @@ function marks(w: World) {
   m('beep.watch', 2.8, -2.0, PI / 2);
   m('beep.phone', 1.75, -1.5, -PI / 2);
   m('beep.radio', 3.3, 3.72, PI / 2);
-  m('beep.toy', -1.62, 3.12, -PI / 2);
+  m('beep.toy', -1.6, 3.36, -1.95);
   m('beep.smoke', -2.2, 0.35, -PI / 2);
   /* where a talk can happen without anybody standing in front of anybody */
   m('talk1', -0.55, 1.5, PI / 2);

@@ -31,7 +31,7 @@ Down: `garage` (inside the middle door), `street` (outside it), `foot` (of the l
 `walk1` to `walk8` is somebody looking behind things, about a minute in this order. `walk2` and `walk3` only without the truck.
 
 - Two numbers `[x, z]` always mean the loft. For a place in the garage write three, `[x, 0, z]`, or a mark.
-- `s.walk(a, mark)` ends up to 0.7 m short, because the path finder leaves out the goal itself. When it matters, take the last step straight: `await s.walk(a, 'jars'); await s.walk(a, 'jars', 1, false);`
+- `s.walk(a, mark)` goes round the dominoes and ends on the mark. (Elsewhere the path finder steps over anything thin and stops up to 0.7 m short; `ways.ts` mends that for this level.) Sent to a seat, they stop in front of it; `sit(s, a, 'sofa1')` does the rest.
 - To film: `s.shot({ ...w.obj.cams.room, dur: 8 })`. Up: `room eye back window top line first sofa last ladder`. Down: `below` (the ladder) `garage desk`. `top` is the whole line from above.
 
 ## On `w.obj`
@@ -46,7 +46,7 @@ Down: `garage` (inside the middle door), `street` (outside it), `foot` (of the l
 | `daylight`     | `set(k, seconds)`: 0 takes away the sun, the patch on the floor and the light in the air. On Monday the nine minutes can end when the scene wants                                    |
 | `shelf`        | where found things go, see below                                                                                                                                                     |
 | `door` `hatch` | `door.open(1.5)` is the middle door of the garage; `hatch.open(k)`, `.shut()`, `.snap(k)` with k from 0 to 1                                                                         |
-| `attic`        | `lamps {head bulb june dez bed}` (`.on`; `bed` only on `tue`), `lanterns` (six hooks), `drawer.open(k)`, `basket.p`, `hum` (the jar)                                                 |
+| `attic`        | `lamps {head bulb june dez bed}` (`.on`; `bed` only on `tue`), `lanterns` (six hooks), `drawer.open(k)`, `basket {p nap}` (see Moose), `hum` (the jar)                               |
 | `garage`       | `lamps {bench desk pit}`, `p` (places of `phone radio can stove keys frog calendar bench cooler photo prices jobs`), `frog.hop()`, `basin.run(on)` (the tap), `den`, `truck` or null |
 | `window`       | the town outside: `lamps` (ten), `on(v, gap)` lights them one after the other, `extra(true, k)` shows the eleventh, which goes out when it is stared at                              |
 | `things`       | `spy.open(k)`, `crystal.set(u)`, `setTime('4:05')` for everything with red numbers                                                                                                   |
@@ -99,6 +99,10 @@ There are real gaps between the boards, so the light comes through. `below.up` (
 
 `w.obj.shelf.putFinds(ids)` fills it, without a list from `season.found`; the level does that when it opens, a scene does it again after `keep(...)`. Until something is found its place holds the junk that was there before.
 Places: 36 belongings on three boards on each side of the window, in the order of `FINDS`; 12 tapes in the rack on June's table; 24 cards pegged to the string beside Dez; one loon on the sill, and a chalk line for each; a little flashlight bulb pressed into Dez's map for each wrong lamp; notes on the slope below the dogs. `.at(id)` is where a thing stands, `.n` how many of each kind.
+
+## Moose
+
+Put him on the mark `basket`, sitting (`moose.sitT = 1`), and after five seconds he lies down and is asleep, all by himself: he breathes, and now and then his paws run somewhere. A path, `follow`, a bark or `sitT = 0` wakes him. `w.obj.attic.basket.nap`: `now()` is asleep at once (for a scene that opens on him), `wake()`, and `on = false` for a dog who has to sit up and listen.
 
 ## What can be touched
 
