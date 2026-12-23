@@ -414,8 +414,8 @@ export class NameTag extends Bench<TagOut> {
     const last = this.hits > 1;
     snd(
       (d, t) => {
-        A.osc(d, t, 98, 0.4, 1, { to: 42 });
-        A.nz(d, t, 0.16, 0.8, { k: 'pink', f: 620, q: 0.9 });
+        A.osc(d, t, 98, 0.4, 0.8, { to: 42 });
+        A.nz(d, t, 0.16, 0.66, { k: 'pink', f: 620, q: 0.9 });
         for (let i = 0; i < 6; i++) A.nz(d, t + 0.05 + i * 0.055, 0.03, 0.3 / (1 + i * 0.5), { f: 2300 + 300 * (i % 2), q: 4 });
         /* and in the locker next door something falls over, and rolls */
         if (!last) {

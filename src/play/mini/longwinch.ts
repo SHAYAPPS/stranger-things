@@ -321,12 +321,14 @@ export class LongWinch extends Bench<WinchOut> {
       { rev: 0.18 },
     );
   }
+  /** one tooth of the ratchet. Alone it is a clack; twenty in a second are a purr that people can talk over */
   private tooth() {
-    const T = this.T;
+    const T = this.T,
+      v = lerp(0.95, 0.27, clamp(this.w / 7));
     snd((d, t) => {
-      A.nz(d, t, 0.02, 0.34, { f: 2500 - 700 * T, q: 2.4 });
-      A.osc(d, t, 640 - 220 * T, 0.035, 0.16, { w: 'square', to: 380 });
-      A.osc(d, t, 150, 0.05, 0.22, { to: 90 });
+      A.nz(d, t, 0.02, 0.34 * v, { f: 2500 - 700 * T, q: 2.4 });
+      A.osc(d, t, 640 - 220 * T, 0.035, 0.16 * v, { w: 'square', to: 380 });
+      A.osc(d, t, 150, 0.05, 0.22 * v, { to: 90 });
     });
     if (T > 0.5) buzz(12, 0.3);
   }
@@ -618,9 +620,9 @@ export class LongWinch extends Bench<WinchOut> {
     this.still = damp(this.still, this.mode === 'open' ? 1 : 0, 1, dt);
     this.shiver = Math.max(0, this.shiver - dt * 1.6);
     if (!E.draw) return;
-    this.strain.set(this.ended ? 0 : 0.5 * smooth(0.36, 0.95, T) + 0.35 * this.shiver, 0.8 + 0.62 * T);
+    this.strain.set(this.ended ? 0 : 0.38 * smooth(0.36, 0.95, T) + 0.35 * this.shiver, 0.8 + 0.62 * T);
     this.whirr.set(free ? 0.75 * clamp(-this.w / 40) : 0, 0.6 + clamp(-this.w / 58) * 0.9, 0.04);
-    this.cold.set(quiet && this.asked ? 0.5 : 0, 1, 0.8);
+    this.cold.set(quiet && this.asked ? 0.32 : 0, 1, 0.8);
     this.hum.set(wind ? 0.3 : 0.05, 0.85 + 0.4 * clamp(this.w / 9), 0.1);
     if (T > 0.6 && (this.creak -= dt) < 0) {
       this.creak = this.rnd.r(0.12, 0.6);

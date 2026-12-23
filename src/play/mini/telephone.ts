@@ -662,14 +662,14 @@ export class Telephone extends Bench<TelOut> {
       if (k < Math.ceil(was / STEP - 0.4) && this.pulse > 0) {
         this.pulse--;
         snd((d, t) => {
-          A.nz(d, t, 0.012, 0.36, { f: 2300, q: 2 });
-          A.osc(d, t, 420, 0.015, 0.12);
+          A.nz(d, t, 0.012, 0.52, { f: 2300, q: 2 });
+          A.osc(d, t, 420, 0.015, 0.18);
         });
       }
       if (this.turn <= 0) {
         this.mode = 'rest';
         this.gap = 0.05;
-        snd((d, t) => A.nz(d, t, 0.02, 0.3, { f: 1500, q: 1.5 }));
+        snd((d, t) => A.nz(d, t, 0.02, 0.42, { f: 1500, q: 1.5 }));
         if (this.gd > 0) this.digit(String(this.gd % 10));
       }
     }
@@ -682,12 +682,12 @@ export class Telephone extends Bench<TelOut> {
     snd((q, t) => A.nz(q, t, 0.015, 0.25, { f: 1900, q: 2 }));
   }
   private wind(was: number, full: number) {
-    if (Math.floor(this.turn / 0.19) !== Math.floor(was / 0.19)) snd((d, t) => A.nz(d, t, 0.008, 0.16, { f: 3300, q: 3 }));
+    if (Math.floor(this.turn / 0.19) !== Math.floor(was / 0.19)) snd((d, t) => A.nz(d, t, 0.008, 0.24, { f: 3300, q: 3 }));
     if (this.turn >= full && was < full) {
       /* the stop */
       snd((d, t) => {
-        A.osc(d, t, 900, 0.03, 0.2, { w: 'triangle' });
-        A.nz(d, t, 0.02, 0.45, { f: 2600, q: 2 });
+        A.osc(d, t, 900, 0.03, 0.26, { w: 'triangle' });
+        A.nz(d, t, 0.02, 0.58, { f: 2600, q: 2 });
       });
       buzz(10, 0.4);
     }
@@ -749,7 +749,7 @@ export class Telephone extends Bench<TelOut> {
     this.sRing.set(ring ? 0.055 : 0, 1, 0.015);
     this.sBusy.set(busy ? 0.055 : 0, 1, 0.01);
     this.sLine.set(p === 'down' ? 0 : 0.012);
-    this.sSpin.set(this.mode === 'back' ? 0.06 : 0, 1, 0.03);
+    this.sSpin.set(this.mode === 'back' ? 0.1 : 0, 1, 0.03);
     this.heard = tone_
       ? 'dial tone'
       : p === 'ring'
@@ -769,7 +769,11 @@ export class Telephone extends Bench<TelOut> {
       if (this.tick_ < was || (was === 0 && this.tick_ > 0)) {
         snd(
           (d, t) => {
-            for (let i = 0; i < 22; i++) A.osc(d, t + i * 0.052, i % 2 ? 1560 : 1320, 0.09, 0.09, { w: 'triangle' });
+            for (let i = 0; i < 22; i++) {
+              const f = i % 2 ? 1560 : 1320;
+              A.osc(d, t + i * 0.052, f, 0.12, 0.15, { w: 'triangle' });
+              A.osc(d, t + i * 0.052, f * 2.74, 0.05, 0.05);
+            }
           },
           { rev: 0.2 },
         );
