@@ -13,6 +13,7 @@ import { house } from '../levels/house';
 import { station } from '../levels/station';
 import { board } from '../kit/signs';
 import { car, chat, glide, lampAt, near, sit, stand, tag, thing, when } from './kit';
+import { tripCable } from '../play/chase';
 import { Bearing, Chart, Hum, Winch, Wires } from './mini';
 import { Moths } from '../gfx/fx';
 import { mat } from '../gfx/materials';
@@ -470,7 +471,6 @@ export const EP3: Episode = {
                 },
               ],
             ],
-            rate: 0.05,
           }),
         );
         s.bg(
@@ -571,26 +571,66 @@ export const EP3: Episode = {
           },
           { skip: false },
         );
-        await s.attempt(async (n) => {
-          if (n) {
-            ray.put(DX.x, s.pt('dock').y, 6.6, PI);
-            s.play(ray);
-          }
-          const H2 = s.hunter({ at: [DX.x + 0.5, 17], yaw: PI, state: 'hunt', run: 3.7 });
+        /* his own act: the cable that is still caught on the sign. Let it run, and pull it tight as the thing steps across */
+        const g0 = g(-7.8, -4.4);
+        await s.steps(() => {
+          const H2 = s.hunter({ at: [DX.x + 0.5, 17], yaw: PI, state: 'hunt' });
           H2.pos.y = 0.2;
           E.player.canRun = true;
           E.player.slow = 1;
           E.player.cy = PI;
+          cab.visible = false;
           A.music('chase', 0.4);
-          ui.hint([['run', 'Run']], 5);
-          const horn = V(-8.3, g(-8.3, -7.6) + 1.25, -7.6);
-          await s.use(horn, 'Lean on the horn', { goal: 'Get to the truck', r: 2.1 });
-          A.sfx('horn', { v: 1 });
-          A.sfx('tone', { v: 0.5 });
-          E.shake = 0.5;
-          H2.ring(H2.pos.clone(), 99, 9);
-          s.stealth = false;
-        });
+        }, [
+          {
+            id: 'winch',
+            tip: [['ray', "The cable's still on the sign. Get to the *lever*.", { whisper: true }]],
+            at: [DX.x, DX.y, 6.6],
+            yaw: PI,
+            run: async (n) => {
+              if (!n) ui.hint([['run', 'Run']], 5);
+              await tripCable(s, {
+                L: s.lamp!,
+                a: () => V(hook.x, hook.y + 0.15, hook.z),
+                b: end,
+                lever: [-7.8, g0, -4.4],
+                round: [
+                  [-7.6, g0, -4.6],
+                  [-7.5, g(-7.5, -10.4), -10.4],
+                  [-11.4, g(-11.4, -10.4), -10.4],
+                  [-11.4, g(-11.4, -2.6), -2.6],
+                ],
+                say: {
+                  out: [
+                    ['ray', 'Come on, then.', { whisper: true, e: 'scared' }],
+                    ['ray', 'One more time.', { whisper: true, e: 'scared' }],
+                  ],
+                  early: [
+                    ['ray', 'Too soon. It *saw* it.', { e: 'scared' }],
+                    ['ray', 'Wait for the *foot*, Ray.', { e: 'scared' }],
+                  ],
+                  late: [['ray', "It's *across*.", { e: 'scared' }]],
+                },
+              });
+              const horn = V(-8.3, g(-8.3, -7.6) + 1.25, -7.6);
+              s.bark('ray', 'Stay down. *Stay* down.', { e: 'scared' });
+              await s.use(horn, 'Lean on the horn', { goal: 'Get to the horn', r: 2.1 });
+              A.sfx('horn', { v: 1 });
+              E.shake = 0.5;
+              s.lamp!.trip(2.2);
+              s.stealth = false;
+            },
+            end: () => {
+              s.hunter({ at: [-9.4, -6.8], yaw: PI, state: 'hunt' }).trip(2.2);
+              s.stealth = false;
+              A.sfx('horn', { v: 1 });
+            },
+            say: [
+              ['ray', 'It takes *steps*. So give it something to step on.', { whisper: true }],
+              ['ray', 'Let it run. Wait. *Then* pull.', { whisper: true }],
+            ],
+          },
+        ]);
         await s.cut(async () => {
           const H3 = s.lamp!;
           A.music(null, 1);

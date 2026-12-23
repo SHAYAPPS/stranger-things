@@ -4,55 +4,59 @@ import { A } from '../core/audio';
 import { ui } from '../ui/ui';
 import { V, PI, lerp, clamp, rng } from '../core/util';
 import type { Episode } from './director';
-import { Bike, prop } from '../actors/actor';
+import { Actor, Bike, prop } from '../actors/actor';
+import { denim, LOCALS, plaid, plain, shirt, VOICE } from '../actors/cast';
 import { Truck } from '../actors/truck';
-import { folk, plaid, plain } from '../actors/cast';
-import type { Look } from '../actors/character';
 import { shore } from '../levels/shore';
 import { town } from '../levels/town';
+import { boards } from '../kit/ext';
 import { house } from '../levels/house';
 import { station } from '../levels/station';
 import { car, chat, decal, glide, inspect, near, sit, stand, tag, when } from './kit';
 import { Hold, Tuner } from './mini';
-import { patrol, Watcher } from './stealth';
+import { patrol, sayWhen, tuck, Watcher, type WatcherO } from './stealth';
+import { deck } from '../play/deck';
 import { mat } from '../gfx/materials';
-/** somebody from down the road in a hunting coat and a cap, out with a flashlight */
-const NEIGHBOR = (seed: number, c: string): Look => ({
-  ...folk(seed),
-  age: 48,
-  h: 1.8,
+/* Arvo Kivela from the hardware shop and Mr. Ostrander, Toby's teacher, dressed for the woods in October so that nobody gets shot. The townsfolk
+   (src/play/folk) bring their own looks and voices; until they do, these stand in */
+LOCALS.arvo ??= {
+  name: 'Arvo',
+  age: 52,
+  h: 1.77,
+  build: 1.16,
+  belly: 0.05,
+  skin: '#dcaa8a',
+  eye: '#5d7a8a',
+  seed: 521,
   lod: 0.7,
-  seed,
-  fem: 0,
-  build: 1.1,
-  belly: 0.03,
-  lips: '#b5695c',
-  skirt: undefined,
-  scarf: undefined,
-  hair: { s: 'short', c: '#6b5a48' },
-  hat: { s: 'cap', c, c2: '#3a3028' },
-  jacket: {
-    p: plaid(c, '#1c1817', '#1c1817', 9, 6),
-    sp: plaid(c, '#1c1817', '#1c1817', 5, 5),
-    fit: 0.7,
-    open: 0.3,
-    collar: 'flat',
-    collarC: '#2a2420',
-    hem: 0,
-  },
+  nose: 1.12,
+  hair: { s: 'short', c: '#a8a49a' },
+  stache: '#b8b4aa',
+  hat: { s: 'cap', c: '#d8581c', c2: '#d8581c' },
+  top: { p: plaid('#5a2a24', '#1c1817', '#c8b890', 8, 6), fit: 0.5, collar: 'shirt', collarC: '#5a2a24', hem: 0.05 },
+  jacket: { p: plain('#d8581c'), sp: plaid('#5a2a24', '#1c1817', '#c8b890', 8, 6), fit: 0.7, open: 0.34, collar: 'none', hem: -0.04 },
+  pants: { p: denim('#3c5478'), fit: 0.45 },
+  shoes: { c: '#4a2c1c', t: 'boot' },
+};
+LOCALS.ostrander ??= {
+  name: 'Mr. Ostrander',
+  age: 44,
+  h: 1.86,
+  build: 0.94,
+  skin: '#e6c2ad',
+  eye: '#5a4632',
+  seed: 443,
+  lod: 0.7,
+  hair: { s: 'side', c: '#5a4430' },
+  glasses: { c: '#3a3028', round: false },
+  tie: '#7a3a2c',
+  top: { p: shirt('#cfd6cc', '#fff'), fit: 0.35, collar: 'shirt', collarC: '#dfe4da', hem: 0.05 },
+  jacket: { p: plain('#dc5f1e'), sp: shirt('#cfd6cc', '#fff'), fit: 0.6, open: 0.36, collar: 'none', hem: -0.02 },
   pants: { p: plain('#4c4438'), fit: 0.4 },
-  shoes: { c: '#2a1c14', t: 'boot' },
-});
-/** what they call to each other while they look. They have been at it since yesterday evening */
-const CALLS: [string, string][] = [
-  ['near2', 'Toby? You in there, bud?'],
-  ['near2', 'Check the shed.'],
-  ['near1', 'I *checked* the shed.'],
-  ['near2', 'Check it again, then.'],
-  ['near1', "He's asleep somewhere. Kids sleep anywhere."],
-  ['near2', '...Yeah.'],
-  ['near1', '*Toby!*'],
-];
+  shoes: { c: '#2a1c14', t: 'shoe' },
+};
+VOICE.arvo ??= { n: 'Arvo', c: '#c8a878', p: 0.66 };
+VOICE.ostrander ??= { n: 'Mr. Ostrander', c: '#a8bcc0', p: 0.76 };
 export const EP2: Episode = {
   n: 2,
   title: 'The Bicycle',
@@ -415,125 +419,321 @@ export const EP2: Episode = {
       who: 'June',
       name: 'Three backyards and an alley',
       run: async (s) => {
-        await s.attempt(async (n) => {
-          const w = await s.level(() => town('night'));
-          const june = s.actor('june', 'makiback'),
-            wren = s.actor('wren', [-29.2, 21.2], PI);
-          june.empty();
-          // two neighbors with flashlights. They are kind, they are calling her brother, and nobody may answer
-          const g1 = s.actor('near1', 'yardB', 0, NEIGHBOR(61, '#c8641e')),
-            g2 = s.actor('near2', 'alleyW', PI / 2, NEIGHBOR(48, '#a8322a'));
-          for (const g of [g1, g2]) g.hold('torch', 'R', 'torch');
-          A.music('dread', 2);
-          const L = s.hunter({ at: [-70.5, 6.1], yaw: PI / 2, state: 'post' });
-          L.target = null;
-          L.sight = 0;
-          s.stealth = true;
-          if (!n)
-            await s.cut(async () => {
-              s.shot({ from: [-25.5, 1.3, 23.4], to: [-26.6, 1.25, 22.6], look: [-33, 1.2, 17], fov: 38, dur: 8 });
-              await s.fadeIn(1.2);
-              await s.say('june', "Dez rides ahead and makes sure Vic's awake. We go the back way. Three backyards and the alley.", {
-                to: wren,
-                whisper: true,
-              });
-              wren.face(june);
-              s.close(wren, { ang: 0.4, d: 1 });
-              await s.say('wren', 'We used to play this. Only it was my *father* with the flashlight.', { to: june, whisper: true, e: 'happy' });
-              june.face(wren);
-              june.lookAt(wren);
-              s.close(june, { ang: -0.35, d: 1, dur: 4 });
-              await s.say('june', 'Did you win?', { to: wren, whisper: true });
-              s.close(wren, { ang: 0.3, d: 0.95, dur: 4 });
-              await s.say('wren', 'I was *excellent*.', { whisper: true, e: 'smirk' });
+        const w = await s.level(() => town('night'));
+        /* one board fence without a hole at the end: the only way out of the Dunns' yard is the gate */
+        boards(w, [[-57.6, 10], [-56, 10]], 1.75); // prettier-ignore
+        const june = s.actor('june', 'makiback');
+        A.music('dread', 2);
+        const L = s.hunter({ at: [-70.5, 6.1], yaw: PI / 2, state: 'post' });
+        L.target = null;
+        L.sight = 0;
+        let wren!: Actor, arvo!: Watcher, teach!: Watcher, round: THREE.Vector3[];
+        const makis = () => [s.pt([-34.5, 15.6]), s.pt([-25.5, 15.6])];
+        /* nobody here is an enemy. Two neighbors are going through the yards and calling her brother's name */
+        const search = (id: string, at: number[], yaw: number, o: WatcherO) => {
+          const a = s.actor(id, at, yaw);
+          a.hold('torch', 'R', 'torch');
+          /* Wren is excellent at this: by the time anybody looks, she is not there */
+          return new Watcher(s, a, {
+            light: true,
+            kind: true,
+            onFound: () => s.bg(wren.walk(wren.pos.clone().sub(a.pos).setY(0).setLength(4).add(wren.pos), 3)),
+            ...o,
+          });
+        };
+        await s.steps(
+          async (from, n, p) => {
+            const alley = from === 'alley';
+            june.empty();
+            wren = s.actor('wren', [p.x + 0.8, p.z + 0.8], PI);
+            tag(wren, june, 0.9, 0.3);
+            /* Arvo from the hardware shop: the Dunns' yard first, then across to the Makis' */
+            arvo = search('arvo', alley ? [-30, 15.6] : n % 2 ? [-42.4, 15.8] : [-49, 15.6], n % 2 ? PI / 2 : -PI / 2, {
+              range: 9,
+              lines: {
+                calm: ['*Toby!*', "Toby! It's Arvo, from the store!", "There's cocoa, Toby!", 'Toby?'],
+                curious: ['Toby?', 'Hey. Toby?'],
+                look: ['Hey, buddy. Hold still.', "It's only me."],
+                heard: ['Who let *you* out?', 'Moose?'],
+                come: ['Toby! *Wait!*'],
+                back: ['...No. Just leaves.', 'Thought I had him.'],
+                found: [
+                  "Juney? Go on home, honey. We've got this street.",
+                  'You walk just like him, Juney. Go on. Inside.',
+                  "Honey. Bed. We'll be out here all night.",
+                ],
+              },
             });
-          else await s.fadeIn(0.8);
-          s.play(june);
-          june.lookAt(null);
-          wren.lookAt(null);
-          tag(wren, june, 1.1, 0.4);
-          E.player.crouch = true;
-          ui.hint(
-            [
-              ['crouch', 'Keep low'],
-              ['use', 'Hide'],
-              ['run', 'Run (they will hear)'],
-            ],
-            9,
-          );
-          const o = { range: 9, ang: 0.52, light: true };
-          new Watcher(s, g1, o);
-          new Watcher(s, g2, { ...o, range: 11 });
-          patrol(s, g1, [s.pt([-47.6, 19.8]), s.pt([-47.6, 12.2])], { v: 0.95, wait: 2.6 });
-          patrol(s, g2, [s.pt([-56, 8]), s.pt([-46, 8]), s.pt([-62, 8])], { v: 1.05, wait: 2.2 });
-          s.hook(() => {
-            wren.an.crouch = june.an.crouch;
-          });
-          if (!n)
-            chat(
-              s,
-              [
-                ['near1', '*Toby!* ...Toby!', { name: 'A neighbor' }],
-                ['wren', 'They sound kind.', { whisper: true }],
-                ['june', "They *are* kind. That's the *problem*.", { whisper: true, sad: true }],
+            /* up and down between the hedge and the shed. He looks behind the shed for a good while, and that is the moment */
+            round = alley ? makis() : [s.pt([-42.4, 15.8]), s.pt([-51, 15.6])];
+            if (n % 2) round.reverse();
+            patrol(s, arvo.a as Actor, round, { v: 0.95, wait: n % 2 ? [6.5, 3.4] : [3.4, 6.5] });
+            /* Mr. Ostrander, who has Toby in homeroom, stands where the alley ends and does not go away by himself */
+            teach = search('ostrander', [n % 2 ? -57.4 : -56.6, n % 2 ? 7.6 : 6.9], PI / 2, {
+              range: 10.5,
+              stay: 5,
+              /* everybody knows where the dog lives */
+              thinks: () => s.pt([-45.3, 18.2]),
+              every: 9,
+              lines: {
+                calm: ["Toby! It's Mr. Ostrander! You're not in trouble!", "Nobody's mad at you, Toby!", 'Toby Maki!', 'Toby?'],
+                curious: ['Toby? That you?', 'Hello?'],
+                look: ['Stay right there, buddy.', "I'm coming over. It's okay."],
+                heard: ["That's that *dog* again.", 'All right, all right. Here I come.'],
+                there: ['Shh. Good boy. Go to sleep.', 'What is it? Did you see him?'],
+                come: ['Toby! *Wait!*'],
+                back: ['...Nobody.', 'Must have gone home.'],
+                found: [
+                  'June? Go on home. We are going to be out here all night.',
+                  "June Maki. Home. That's from your brother's teacher.",
+                  'Not you, June. Not tonight. Go on home.',
+                ],
+              },
+            });
+            /* four times found in one place: they have earned a cup of coffee, and she has earned the way through */
+            if (n > 3) for (const W of [arvo, teach]) W.asleep = true;
+            tuck(s, wren, [arvo, teach]);
+            if (s.easy) sayWhen(s, 'wren', alley ? [teach] : [arvo]);
+            if (n) {
+              s.play(june);
+              E.player.crouch = true;
+              s.stealth = true;
+              A.music('dread', 2);
+            }
+          },
+          [
+            {
+              id: 'hedge',
+              tip: [
+                ['wren', 'Down low, and wait. *Then* through, when his light goes.', { whisper: true }],
+                ['wren', "He only sees what's in his light.", { whisper: true }],
               ],
-              1.2,
-            );
-          s.bg(
-            (async () => {
-              await s.wait(17);
-              for (const [who, t] of CALLS) {
-                if (!s.stealth) return;
-                s.bark(who, t, { name: 'A neighbor' });
-                await s.wait(11);
-              }
-            })(),
-          );
-          await s.go('Cross the backyard', 'yardA', 2.4);
-          await s.go('Get past the man with the flashlight', 'yardB', 2.6);
-          await s.go('Through the gate', 'gateW', 1.4);
-          w.obj.gateW?.open?.();
-          await s.go('Down the alley', [-61.5, 7], 2.2);
-          await s.cut(async () => {
-            A.music(null, 1.5);
-            s.stealth = false;
-            june.put(-61.6, 0, 7.2, -PI / 2);
-            wren.follow = null;
-            wren.put(-60.3, 0, 7.7, -PI / 2);
-            for (const g of [g1, g2]) g.put(-20, 0, 60, 0);
-            s.shot({ from: [-57.6, 1.5, 8.6], to: [-58.2, 1.5, 8.2], look: [-70.5, 2.4, 6.6], fov: 38, dur: 8, dof: 0.3 });
-            await s.wait(1.2);
-            await s.say('june', 'Under the street lamp, then left. Come on.', { whisper: true });
-            wren.do('pull');
-            await s.say('wren', '*June.*', { to: june, whisper: true, e: 'scared' });
-            s.close(wren, { ang: -0.4, d: 0.95, dur: 6, push: 0.2 });
-            wren.lookAt(V(-70.5, 3, 6.1));
-            await s.say('wren', "It hasn't any moths.", { whisper: true, after: 1 });
-            s.close(june, { ang: 0.35, d: 0.95, dur: 6 });
-            june.expr('worried');
-            june.lookAt(V(-70.5, 3, 6.1));
-            await s.say('june', "It's October. It's cold.", { whisper: true });
-            await s.say('wren', 'There are moths on all the *others*.', { whisper: true, after: 0.9 });
-            const h = L.head.getWorldPosition(V());
-            s.shot({ from: [-63.4, 1.2, 7.4], to: [-64.6, 1.3, 7.2], look: V(h.x, h.y - 0.9, h.z), lookTo: h, fov: 34, fovTo: 24, dur: 6, dof: 0.2 });
-            await s.wait(2.6);
-            L.look.set(-61.6, 1.4, 7.2);
-            L.set('lure');
-            A.sfx('creak', { v: 0.9, r: 0.45, rev: 0.6 });
-            A.sfx('lampwake', { v: 0.5 });
-            await s.wait(1.8);
-            s.close(june, { ang: -0.3, d: 0.9, dur: 4 });
-            june.expr('scared');
-            await s.say('june', 'Go right. Go *right*.', { whisper: true, after: 0.2 });
-            L.show(false);
-            s.shot({ from: [-60.2, 1.4, 4.0], to: [-60.2, 1.45, 3.4], look: [-64, 1.3, 9], fov: 46, dur: 5 });
-            s.bg(s.walk(june, [-64.6, 13.6], 4, false));
-            s.bg(s.walk(wren, [-63.9, 14.2], 4, false));
-            await s.wait(1.8);
-          });
-          A.tension = 0;
-          await s.fadeOut(0.8);
+              at: 'makiback',
+              run: async (n) => {
+                if (!n) {
+                  await s.cut(async () => {
+                    s.shot({ from: [-25.5, 1.3, 23.4], to: [-26.6, 1.25, 22.6], look: [-33, 1.2, 17], fov: 38, dur: 8 });
+                    await s.fadeIn(1.2);
+                    await s.say('june', "Dez rides ahead and makes sure Vic's awake. We go the back way. Three backyards and the alley.", {
+                      to: wren,
+                      whisper: true,
+                    });
+                    await s.say('arvo', '*Toby!*', { name: 'Over the hedge', after: 0.5 });
+                    june.expr('sad');
+                    wren.face(june);
+                    s.close(wren, { ang: 0.4, d: 1 });
+                    await s.say('wren', 'We used to play this. Only it was my *father* with the flashlight.', {
+                      to: june,
+                      whisper: true,
+                      e: 'happy',
+                    });
+                    june.face(wren);
+                    june.lookAt(wren);
+                    s.close(june, { ang: -0.35, d: 1, dur: 4 });
+                    await s.say('june', 'Did you win?', { to: wren, whisper: true });
+                    s.close(wren, { ang: 0.3, d: 0.95, dur: 4 });
+                    await s.say('wren', 'I was *excellent*.', { whisper: true, e: 'smirk' });
+                  });
+                  s.play(june);
+                  june.lookAt(null);
+                  wren.lookAt(null);
+                  E.player.crouch = true;
+                  s.stealth = true;
+                  ui.hint(
+                    [
+                      ['crouch', 'Keep low'],
+                      ['run', 'Run (they will hear)'],
+                    ],
+                    9,
+                  );
+                  chat(
+                    s,
+                    [
+                      ['wren', 'They sound kind.', { whisper: true }],
+                      ['june', "They are. That's the trouble.", { whisper: true }],
+                    ],
+                    2.5,
+                  );
+                }
+                await s.go('Cross your own yard', 'yardA', 2.6);
+                if (!n) s.bark('june', "That's Arvo. Wait till his light goes.", { whisper: true });
+                await s.go('Through the hedge, when the light goes', [-41.2, 16.2], 1.3);
+              },
+            },
+            {
+              id: 'washing',
+              tip: [
+                ['wren', 'From one dark bit to the next. Low.', { whisper: true }],
+                ['wren', "Hide, let him go by, and then we're behind *him*.", { whisper: true }],
+              ],
+              at: [-37.5, 17.9],
+              yaw: -2.2,
+              run: async (n) => {
+                if (!n) {
+                  /* the second rule, once, while nothing can go wrong: a place to hide, and let him go by */
+                  s.bark('wren', 'Behind the washing. *Before* he turns.', { whisper: true, pri: 2 });
+                  when(
+                    s,
+                    () => near(s.pt([-44.6, 18.9]), 3)() && arvo.mood === 'calm',
+                    () =>
+                      chat(
+                        s,
+                        [
+                          ['ostrander', 'Try the doghouse!', { name: 'Over the fence' }],
+                          ['arvo', "There's a dog in it."],
+                        ],
+                        0.6,
+                      ),
+                  );
+                  const P = E.player,
+                    gate = near(s.pt('gateW'), 2.5),
+                    spot = w.hides.find((h) => Math.hypot(h.p.x + 45.4, h.p.z - 18.9) < 0.5)!;
+                  s.goal('Hide behind the washing');
+                  await s.until(() => !!P.hidden || gate(), {
+                    k: 'reach',
+                    p: () => spot.p,
+                    r: 0.6,
+                    auto: () => spot.p.distanceTo(P.pos) < 1.4 && P.hide(spot),
+                  } as any);
+                  if (P.hidden) {
+                    const him = arvo.a.pos;
+                    s.goal('Let him go by');
+                    /* east of the washing and looking at the hedge: now */
+                    await s.until(() => gate() || s.fast || (him.x > P.pos.x && Math.sin(arvo.a.yaw) > 0.6));
+                    if (P.hidden) s.bark('wren', '*Now*.', { whisper: true, pri: 2 });
+                  }
+                }
+                await s.go('Get to the back gate', [-49.5, 11.5], 1.2);
+              },
+            },
+            {
+              id: 'alley',
+              tip: [['wren', 'Put your machine on the ground and walk away from it.', { whisper: true }]],
+              at: [-49.2, 11.6],
+              yaw: PI,
+              run: async (n) => {
+                if (!n) {
+                  /* Arvo goes back to do the Makis' yard once more, so the only one left is the one who does not move */
+                  round.splice(0, round.length, ...makis());
+                  chat(
+                    s,
+                    [
+                      ['arvo', "I'll do the Makis' once more!"],
+                      ['ostrander', "I'll be right here!"],
+                    ],
+                    0.3,
+                  );
+                }
+                const d = deck(s, ['bark'], { reach: 14, hint: false });
+                let t = 0,
+                  told = 0;
+                s.hook((dt) => {
+                  if (E.cine || s.failT) return;
+                  t = teach.mood === 'calm' && d.state === 'bag' ? t + dt : 0;
+                  /* it is said once, shown twice, and after that a real dog does it for you */
+                  if (told < 1 && t > (n ? 12 : 5)) {
+                    told = 1;
+                    if (n) ui.hint([['act', 'Hold: put the deck down and walk away']], 9);
+                    else
+                      chat(
+                        s,
+                        [
+                          ['june', "Mr. Ostrander. He isn't going anywhere.", { whisper: true }],
+                          ['wren', 'Then give him somewhere to go.', { whisper: true }],
+                          ['june', "...I've got *Moose* on tape.", { whisper: true, e: 'smirk' }],
+                        ],
+                        0.2,
+                      );
+                    s.bg(
+                      s.wait(n ? 0 : 6.5).then(() =>
+                        ui.hint(
+                          [
+                            ['act', 'Hold: put the deck down and walk away'],
+                            ['use', 'Hide'],
+                          ],
+                          14,
+                        ),
+                      ),
+                    );
+                  }
+                  if (told === 1 && t > 45) {
+                    told = 2;
+                    const k = s.pt([-44, 20]);
+                    A.sfx('bark', { p: k, v: 1 });
+                    teach.hear(k, true);
+                    s.bark('wren', "That's a real one. *Go*.", { whisper: true });
+                  }
+                });
+                await s.go('Get past Mr. Ostrander', [-62.6, 7], 1.8);
+              },
+              end: () => {},
+            },
+          ],
+          {
+            say: [
+              [
+                ['june', 'Where did *you* go?', { whisper: true }],
+                ['wren', 'I told you. I was excellent.', { whisper: true }],
+              ],
+              [
+                ['wren', 'He was nice about it.', { whisper: true }],
+                ['june', "They're all nice about it.", { whisper: true }],
+              ],
+              ['june', "Okay. He's going the other way round now.", { whisper: true }],
+              ['wren', 'Again. I like this one.', { whisper: true }],
+            ],
+            friend: {
+              who: 'wren',
+              ask: "Shall I say when? I'm good at when.",
+              yes: 'Say when',
+              no: "I've nearly got it",
+              then: ['wren', 'Do as I say, then. Da always did.', { whisper: true }],
+            },
+            past: ['wren', "Shut your eyes. I'll tell you when we're through.", { whisper: true }],
+          },
+        );
+        await s.cut(async () => {
+          A.music(null, 1.5);
+          s.stealth = false;
+          june.put(-61.6, 0, 7.2, -PI / 2);
+          wren.follow = null;
+          wren.put(-60.3, 0, 7.7, -PI / 2);
+          for (const W of [arvo, teach]) {
+            W.off();
+            (W.a as Actor).put(-20, 0, 60, 0);
+          }
+          s.shot({ from: [-57.6, 1.5, 8.6], to: [-58.2, 1.5, 8.2], look: [-70.5, 2.4, 6.6], fov: 38, dur: 8, dof: 0.3 });
+          await s.wait(1.2);
+          await s.say('june', 'Under the street lamp, then left. Come on.', { whisper: true });
+          wren.do('pull');
+          await s.say('wren', '*June.*', { to: june, whisper: true, e: 'scared' });
+          s.close(wren, { ang: -0.4, d: 0.95, dur: 6, push: 0.2 });
+          wren.lookAt(V(-70.5, 3, 6.1));
+          await s.say('wren', "It hasn't any moths.", { whisper: true, after: 1 });
+          s.close(june, { ang: 0.35, d: 0.95, dur: 6 });
+          june.expr('worried');
+          june.lookAt(V(-70.5, 3, 6.1));
+          await s.say('june', "It's October. It's cold.", { whisper: true });
+          await s.say('wren', 'There are moths on all the *others*.', { whisper: true, after: 0.9 });
+          const h = L.head.getWorldPosition(V());
+          s.shot({ from: [-63.4, 1.2, 7.4], to: [-64.6, 1.3, 7.2], look: V(h.x, h.y - 0.9, h.z), lookTo: h, fov: 34, fovTo: 24, dur: 6, dof: 0.2 });
+          await s.wait(2.6);
+          L.look.set(-61.6, 1.4, 7.2);
+          L.set('lure');
+          A.sfx('creak', { v: 0.9, r: 0.45, rev: 0.6 });
+          A.sfx('lampwake', { v: 0.5 });
+          await s.wait(1.8);
+          s.close(june, { ang: -0.3, d: 0.9, dur: 4 });
+          june.expr('scared');
+          await s.say('june', 'Go right. Go *right*.', { whisper: true, after: 0.2 });
+          L.show(false);
+          s.shot({ from: [-60.2, 1.4, 4.0], to: [-60.2, 1.45, 3.4], look: [-64, 1.3, 9], fov: 46, dur: 5 });
+          s.bg(s.walk(june, [-64.6, 13.6], 4, false));
+          s.bg(s.walk(wren, [-63.9, 14.2], 4, false));
+          await s.wait(1.8);
         });
+        A.tension = 0;
+        await s.fadeOut(0.8);
       },
     },
     {

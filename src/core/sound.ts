@@ -65,7 +65,7 @@ export class Sound extends Syn {
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
   /** not used any more: who steps back stands in sound/mix.ts */ protected dip: GainNode[] = [];
-  private said = -9;
+  private spoke = -9;
   private banged = -9;
   protected steps = 0;
   want: { amb?: string; music?: string } = {};
@@ -187,8 +187,8 @@ export class Sound extends Syn {
     } else (L as any).setPosition?.(p.x, p.y, p.z);
     this.dv = damp(this.dv, deep ? 1 : 0, 3, dt);
     this.mix.water(Math.max(this.dv, 0.8 * this.lamp.inside));
-    if (this.talk.loud) this.said = c.currentTime;
-    this.mix.makeRoom(this.said, this.banged);
+    if (this.talk.loud) this.spoke = c.currentTime;
+    this.mix.makeRoom(this.spoke, this.banged);
     this.seq();
     this.room?.tick();
     this.lamp.frame(dt, p);
@@ -201,7 +201,7 @@ export class Sound extends Syn {
   /** what goes on in this place, and in front of its door */
   private around(dt: number, ear: THREE.Vector3) {
     const t = this.c!.currentTime,
-      quiet = this.muted || t < this.said + 1 || t < this.banged || this.lamp.hush > 0.3;
+      quiet = this.muted || t < this.spoke + 1 || t < this.banged || this.lamp.hush > 0.3;
     this.here.hush(this.lamp.hush);
     this.beyond.hush(this.lamp.hush);
     this.here.tick(t, ear, quiet);
@@ -494,8 +494,8 @@ export class Sound extends Syn {
   /** everything makes room for a line of `dur` seconds, and the music stays back until nobody has said anything for two and a half: it must not pump between lines */
   protected stepBack(dur: number) {
     if (!this.c) return;
-    this.said = Math.max(this.said, this.c.currentTime + dur);
-    this.mix.makeRoom(this.said, this.banged);
+    this.spoke = Math.max(this.spoke, this.c.currentTime + dur);
+    this.mix.makeRoom(this.spoke, this.banged);
   }
   /**
    * Somebody small counts, out of a loudspeaker: `const c = A.counting(4006, { p, v: 0.4 })`. `c.n`, `c.text` ("Four thousand and six."), `c.amp` for a needle

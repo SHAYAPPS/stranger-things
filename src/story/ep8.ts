@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { E } from '../core/engine';
+import { E, settings } from '../core/engine';
 import { A } from '../core/audio';
 import { ui } from '../ui/ui';
 import { V, PI, clamp, lerp, rng } from '../core/util';
-import type { Dir, Episode } from './director';
+import type { Dir, Episode, Said } from './director';
 import { Truck } from '../actors/truck';
 import { folk } from '../actors/cast';
 import { glow, mat } from '../gfx/materials';
@@ -15,6 +15,14 @@ import { house } from '../levels/house';
 import { ELIAS } from './ep7';
 import { cable, chat, glide, lampAt, letGo, mothsAt, near, oneMoth, sit, stand, tag, thing, turners, wave, when } from './kit';
 import { Hold, Toll, Wires } from './mini';
+import { runs } from './stealth';
+import { realLamp, stepForStep, type Post } from '../play/chase';
+const CLOSE = {
+  near: [
+    ['wren', "It's *close*.", { whisper: true, e: 'scared' }],
+    ['ada', 'June. Stop. *Stop*, and look.', { e: 'worried' }],
+  ] as Said[],
+};
 const N = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** a lamp-post that could be anybody's. moths are the only way to know */
 function post(s: Dir, x: number, z: number, real: boolean, o: { on?: boolean } = {}) {
@@ -48,7 +56,9 @@ function post(s: Dir, x: number, z: number, real: boolean, o: { on?: boolean } =
     );
   });
   const p = V(x + side * 0.42, y + 2.76, z),
-    l = lampAt(w, p, '#ffb866', o.on === false ? 0 : 30, 11, 1.5, 2.4),
+    /* Dez has given the real one everything he has */
+    I = real && s.easy ? 64 : 30,
+    l = lampAt(w, p, '#ffb866', o.on === false ? 0 : I, 11, real && s.easy ? 2.3 : 1.5, 2.4),
     m = real ? mothsAt(w, [p], 34, 0.09) : null;
   if (m) m.mesh.visible = o.on !== false;
   if (o.on === false) {
@@ -61,9 +71,12 @@ function post(s: Dir, x: number, z: number, real: boolean, o: { on?: boolean } =
     l,
     m,
     real,
+    get on() {
+      return l.on;
+    },
     set(on: boolean) {
       l.on = on;
-      l.i = on ? 30 : 0;
+      l.i = on ? I : 0;
       (l.h.material as any).opacity = on ? 0.9 : 0;
       if (m) m.mesh.visible = on;
     },
@@ -1043,142 +1056,264 @@ export const EP8: Episode = {
       who: 'June',
       name: 'The real ones have moths',
       run: async (s) => {
-        let step = 0;
-        await s.attempt(async (n) => {
-          const w = await s.level(() => oldtown('hour'));
-          w.obj.pop('—');
-          s.lights('old', false);
-          s.lights('lind', false);
-          const G = (x: number, z: number) => w.phys.ground(x, z, 40);
-          const at = step === 0 ? [0.3, 24.5] : step === 1 ? [2.9, 6.4] : [-2.9, -12.6];
-          const june = s.actor('june', at, PI),
-            ada = s.actor('ada', [at[0] - 0.7, at[1] + 1.4], PI),
-            wren = s.actor('wren', [at[0] + 0.1, at[1] + 1.6], PI);
-          tag(ada, june, 1.5, 0.5);
-          tag(wren, ada, 0.75, 0.62);
-          wren.an.reach = {};
-          let bell = true,
-            bt = 0,
-            br = 3.1;
-          s.hook((dt) => {
-            bt -= dt;
-            if (bell && bt <= 0) {
-              bt = br;
-              A.sfx('bell', { v: 0.75, r: 0.5, rev: 1, p: V(0, 9, 31) });
-              w.obj.bellV = 2.4;
+        let w = await s.level(() => oldtown('hour'));
+        w.obj.pop('—');
+        s.lights('old', false);
+        s.lights('lind', false);
+        const june = s.actor('june', [0.3, 24.5], PI),
+          ada = s.actor('ada', [-0.4, 25.9], PI),
+          wren = s.actor('wren', [0.4, 26.1], PI),
+          /* whoever goes in at the gate */
+          porch: Post = {
+            p: V(-7.2, 0, -26),
+            real: false,
+            r: 1.6,
+            get on() {
+              return w.obj.lind.on;
+            },
+          },
+          /* where a try begins, and where the thing stands then */
+          AT = [
+            [0.3, 24.5],
+            [2.9, 6.4],
+            [-2.9, -12.6],
+            [-2.7, -36.4],
+          ],
+          BEHIND = [
+            [-3.7, 9.6],
+            [-2.6, 15.4],
+            [-0.4, -2.8],
+            [0.4, -27.4],
+          ];
+        let S: ReturnType<typeof post>[][] = [],
+          walk: ReturnType<typeof stepForStep> | null = null,
+          bell = true;
+        /** one real lamp for as long as Dez can hold it. The others go, and in the light of this one there is time to breathe */
+        const reach = async (k: number, at: number[], more: Post[] = []) => {
+          const L = s.lamp!;
+          await realLamp(s, L, [...S[k], ...more], { goal: 'Go to the light with the moths', at, end: 1.7 });
+          for (const q of S[k])
+            if (!q.real) {
+              A.sfx('lamphunt', { p: q.top, v: 0.35 });
+              q.set(false);
             }
-          });
-          A.music('chase', 2);
-          E.player.canCrouch = false;
-          const S0 = [post(s, 3.7, 7.0, true), post(s, -3.7, 9.6, false)],
-            S1 = [post(s, -3.8, -12.2, true, { on: false }), post(s, 3.8, -9.4, false, { on: false }), post(s, 3.9, -18.5, false, { on: false })],
-            S2 = [post(s, -3.8, -37.6, true, { on: false }), post(s, 3.8, -31.6, false, { on: false })],
-            porch = w.obj.lind,
-            fakes = () => [...S0, ...S1, ...S2].filter((q) => !q.real && q.l.on);
-          const pp = V(-6.4, 0, -26);
-          s.hook(() => {
-            const P = E.player.pos;
-            for (const q of fakes()) if (Math.hypot(P.x - q.p.x, P.z - q.p.z) < 2.3) s.fail('light');
-            if (porch.on && Math.hypot(P.x - pp.x, P.z - pp.z) < 2.2) s.fail('light');
-          });
-          const out = (a: any[]) => {
-            for (const q of a)
-              if (!q.real) {
-                A.sfx('lamphunt', { p: q.top, v: 0.35 });
-                q.set(false);
+        };
+        /** it goes back into the dark before the next one is lit */
+        const breathe = async () => {
+          let t = 0;
+          await s.until(() => (t += 1 / 60) > 5 || !walk || walk.d > 8.5);
+        };
+        await s.steps(
+          (from, n) => {
+            const k = ['two', 'three', 'porch', 'up'].indexOf(from),
+              [x, z] = AT[k];
+            walk = null;
+            bell = k < 3;
+            june.put(x, w.phys.ground(x, z, 40), z, PI);
+            ada.put(x - 0.7, w.phys.ground(x - 0.7, z + 1.4, 40), z + 1.4, PI);
+            wren.put(x + 0.1, w.phys.ground(x + 0.1, z + 1.6, 40), z + 1.6, PI);
+            tag(ada, june, 1.5, 0.5);
+            tag(wren, ada, 0.75, 0.62);
+            wren.an.reach = {};
+            s.play(june);
+            june.expr('worried');
+            E.player.canCrouch = false;
+            E.player.canRun = true;
+            s.lights('lind', k === 2);
+            /* the bell, all the while: as long as it rings, the thing can only walk while you do */
+            let bt = 0;
+            s.hook((dt) => {
+              bt -= dt;
+              if (bell && bt <= 0) {
+                bt = 3.1;
+                A.sfx('bell', { v: 0.75, r: 0.5, rev: 1, p: V(0, 9, 31) });
+                w.obj.bellV = 2.4;
               }
-          };
-          await s.fadeIn(0.8);
-          s.play(june);
-          june.expr('worried');
-          if (!n) {
-            s.pov('june', 'Twelve. Looking for moths.');
-            chat(
-              s,
-              [
-                ['dez', "June, it's pulling everything I've got. I can hold *one* lamp at a time. Just one!", { radio: true }],
-                ['wren', "There's two.", { e: 'worried' }],
-                ['june', "Then one's *lying*."],
-              ],
-              0.2,
-            );
-          } else s.bark('june', 'Moths. Look for the *moths*.', { e: 'scared' });
-          ui.hint([['alt', 'Lost? Send a moth']], 7);
-          if (step < 1) {
-            await s.go('Go to the light with the moths', [2.6, 6.6], 1.7);
-            step = 1;
-            out(S0);
-            s.hush();
-            s.bark('wren', "That one's *real*.", { e: 'happy' });
-          } else for (const q of S0) q.set(q.real);
-          if (step < 2) {
-            await s.wait(0.9);
-            S0[0].set(false);
-            for (const q of S1) q.set(true);
-            A.sfx('lampwake', { v: 0.6 });
-            if (n < 2)
-              chat(
-                s,
-                [
-                  ['wren', 'Three this time!'],
-                  ['ada', "I've got you. I've *got* you. Keep up.", { e: 'worried' }],
-                  ['wren', "That's what *I* say."],
-                ],
-                0.15,
-              );
-            await s.go('Go to the light with the moths', [-2.7, -11.8], 1.7);
-            step = 2;
-            out(S1);
-            s.hush();
-            s.bark('june', 'Good. Good. Again.');
-          } else {
-            S0[0].set(false);
-            S1[0].set(true);
-          }
-          await s.wait(0.9);
-          S1[0].set(false);
-          for (const q of S2) q.set(true);
-          s.lights('lind', true);
-          A.sfx('switch', { v: 0.6, rev: 0.6 });
-          chat(
-            s,
-            [
-              ['wren', "That's the Lindqvists'.", { sad: true }],
-              ['ada', 'I see it.', { e: 'worried' }],
-              ['wren', "It's a very *good* one, isn't it?"],
-              ['ada', "Don't look at it. Look at *me*.", { sad: true }],
+            });
+            S = [
+              [post(s, 3.7, 7.0, true, { on: k === 0 })],
+              [post(s, -3.8, -12.2, true, { on: k === 1 }), post(s, 3.8, -9.4, false, { on: k === 1 }), post(s, 3.9, -18.5, false, { on: k === 1 })],
+              [post(s, -3.8, -37.6, true, { on: k === 2 }), post(s, 3.8, -31.6, false, { on: k === 2 })],
+            ];
+            const L = s.hunter({ at: BEHIND[k], yaw: k ? PI : 0.6, state: k === 3 ? 'hunt' : 'post' });
+            if (k === 1 || k === 2) walk = stepForStep(s, { L, ratio: 1.22, gap: 9, say: CLOSE });
+            A.music('chase', n ? 0.6 : 2);
+          },
+          [
+            {
+              id: 'two',
+              at: AT[0],
+              yaw: PI,
+              run: async (n) => {
+                const L = s.lamp!;
+                if (!n) {
+                  await s.fadeIn(0.8);
+                  s.pov('june', 'Twelve. Looking for moths.');
+                  chat(
+                    s,
+                    [
+                      ['dez', "June, it's pulling everything I've got. I can hold *one* lamp at a time. Just one!", { radio: true }],
+                      ['wren', "There's two.", { e: 'worried' }],
+                      ['june', "Then one's *lying*."],
+                    ],
+                    0.2,
+                  );
+                  ui.hint([['alt', 'Lost? Send a moth']], 7);
+                }
+                /* the other one is not a lamp at all. It has stood there the whole time */
+                await realLamp(s, null, [...S[0], { p: L.pos, real: false, on: true }], {
+                  goal: 'Go to the light with the moths',
+                  at: [2.6, 6.6],
+                  end: 1.7,
+                });
+                s.bark('wren', "That one's *real*.", { e: 'happy' });
+                await s.wait(1.4);
+              },
+            },
+            {
+              id: 'three',
+              tip: [['wren', 'We can stand as long as we like. Look for the *moths*.', { e: 'worried' }]],
+              at: AT[1],
+              yaw: PI,
+              run: async (n) => {
+                const L = s.lamp!;
+                if (!n) {
+                  /* the rule of this chase, seen once from inside the light: its head goes out, and it takes a step when you do */
+                  A.sfx('lampwake', { v: 0.6, p: L.pos });
+                  walk = stepForStep(s, { L, ratio: 1.22, gap: 9, say: CLOSE });
+                  L.moths = [{ p: S[0][0].p, r: 3, on: true }];
+                  s.bark('wren', 'June. The other one. It *walked*.', { e: 'scared' });
+                  await breathe();
+                  L.moths = [];
+                }
+                S[0][0].set(false);
+                for (const q of S[1]) q.set(true);
+                A.sfx('lampwake', { v: 0.6 });
+                if (!n) {
+                  chat(s, [['wren', 'Three this time!']]);
+                  const d0 = walk!.walked;
+                  let went = false,
+                    stood = 0;
+                  const off = s.hook((dt) => {
+                    if (!went && walk!.walked > d0 + 4) {
+                      went = true;
+                      s.bark('wren', 'It walks when *we* walk.', { e: 'scared' });
+                    }
+                    stood = went && (june.speed || 0) < 0.3 ? stood + dt : 0;
+                    if (stood > 0.7) {
+                      off();
+                      chat(
+                        s,
+                        [
+                          ['ada', 'And it stops when we stop.', { e: 'worried' }],
+                          ['june', "Then there's time to *look*."],
+                        ],
+                        0.1,
+                      );
+                    }
+                  });
+                }
+                await reach(1, [-2.7, -11.8]);
+                s.bark('june', 'Good. Good. Again.');
+              },
+            },
+            {
+              id: 'porch',
+              tip: [['june', 'Moths. Only ever the *moths*.', { e: 'worried' }]],
+              at: AT[2],
+              yaw: PI,
+              run: async (n) => {
+                if (!n) {
+                  await chat(
+                    s,
+                    [
+                      ['ada', "I've got you. I've *got* you. Keep up.", { e: 'worried' }],
+                      ['wren', "That's what *I* say."],
+                    ],
+                    0.15,
+                  );
+                  await breathe();
+                }
+                S[1][0].set(false);
+                for (const q of S[2]) q.set(true);
+                s.lights('lind', true);
+                A.sfx('switch', { v: 0.6, rev: 0.6 });
+                if (!n)
+                  chat(
+                    s,
+                    [
+                      ['wren', "That's the Lindqvists'.", { sad: true }],
+                      ['ada', 'I see it.', { e: 'worried' }],
+                      ['wren', "It's a very *good* one, isn't it?"],
+                      ['ada', "Don't look at it. Look at *me*.", { sad: true }],
+                    ],
+                    0.3,
+                  );
+                await reach(2, [-2.7, -36.4], [porch]);
+                s.lights('lind', false);
+              },
+            },
+            {
+              id: 'up',
+              at: AT[3],
+              yaw: PI,
+              run: async (n) => {
+                const L = s.lamp!;
+                if (!n) {
+                  /* the bell has held it back. Now it stops, and with it the only rule there was */
+                  bell = false;
+                  A.music('dread', 0.6);
+                  A.hush?.();
+                  await s.wait(1.1);
+                  s.bark('june', 'The bell stopped.', { whisper: true, e: 'scared' });
+                  await s.wait(1.4);
+                  walk?.off();
+                  walk = null;
+                  L.moths = [];
+                  L.path = [];
+                  L.state = 'search';
+                  if (L.pos.distanceTo(june.pos) < 8.5) L.put(lerp(june.pos.x, L.pos.x, 0.5), june.pos.z + 9, PI);
+                }
+                S[2][0].set(false);
+                L.set('hunt');
+                L.pace = () => runs() * (s.easy ? 0.85 : 1);
+                L.keen = true;
+                L.safe = s.fast || settings.story;
+                L.target = june.root;
+                s.stealth = true;
+                A.sfx('lamphunt', { v: 1 });
+                A.music('chase', 0.3);
+                s.bark('ada', 'RUN!', { g: 'yell', e: 'scared' });
+                await s.go("Up the hill. Don't look back", 'north', 3);
+                L.target = null;
+                L.set('post');
+                L.show(false);
+                s.stealth = false;
+              },
+              end: () => {
+                s.lamp?.show(false);
+                s.stealth = false;
+              },
+            },
+          ],
+          {
+            say: [
+              ['june', 'Moths. Look for the *moths*.', { e: 'scared' }],
+              ['wren', 'Stand still and *look*. It has to stand still too.', { e: 'worried' }],
+              ['ada', 'Nobody walks until June says so.', { e: 'worried' }],
             ],
-            0.3,
-          );
-          await s.go('Go to the light with the moths', [-2.7, -36.4], 1.8);
-          out(S2);
-          s.hush();
-          s.lights('lind', false);
-          bell = false;
-          A.music('dread', 0.6);
-          A.hush?.();
-          await s.wait(1.1);
-          s.bark('june', 'The bell stopped.', { whisper: true, e: 'scared' });
-          await s.wait(1.9);
-          const L = s.hunter({ at: [0.4, -14], yaw: PI, state: 'hunt', run: 3.0 });
-          L.safe = s.fast;
-          L.runV = 3.0;
-          L.target = june.root;
-          s.stealth = true;
-          A.sfx('lamphunt', { v: 1 });
-          A.music('chase', 0.3);
-          S2[0].set(false);
-          s.bark('ada', 'RUN!', { g: 'yell', e: 'scared' });
-          await s.go("Up the hill. Don't look back", 'north', 3);
-          L.target = null;
-          L.set('post');
-          L.show(false);
-          s.stealth = false;
-        });
-        let w = s.w;
-        const june = s.get('june'),
-          ada = s.get('ada'),
-          wren = s.get('wren');
+            friend: {
+              who: 'dez',
+              radio: true,
+              ask: 'June? I can make the real one brighter. Want me to?',
+              yes: 'Brighter',
+              no: 'Save the power',
+              then: ['dez', "Okay. That's the toaster gone.", { radio: true }],
+            },
+            past: ['wren', "Hold on to my coat and shut your eyes. I've done this street in the dark.", { e: 'worried' }],
+          },
+        );
+        s.lamp?.show(false);
         A.tension = 0;
         await s.cut(async () => {
           const G = (x: number, z: number) => w.phys.ground(x, z, 40),

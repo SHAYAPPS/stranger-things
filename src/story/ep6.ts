@@ -14,6 +14,7 @@ import { board, F } from '../kit/signs';
 import { town } from '../levels/town';
 import { shore } from '../levels/shore';
 import { blackout, chat, crowd, glide, lampAt, mothsAt, near, scent, sit, stand, tag, thing, wave, when } from './kit';
+import { doorways, onTheBack, type Door, type DoorsO } from '../play/chase';
 /** the station's folding table, its mixer, and a horn on a stick */
 function remote(s: Dir) {
   const w = s.w;
@@ -399,87 +400,231 @@ export const EP6: Episode = {
       who: 'Vic',
       name: 'Quarter Moon',
       run: async (s) => {
-        await s.attempt(async (n) => {
-          const w = await s.level(() => town('fest'));
-          remote(s);
-          const vic = s.actor('vic', [-49.4, -12], PI / 2),
-            posy = s.actor('posy', [-49.8, -12.9], PI / 2),
-            dez = s.actor('dez', [32.6, -17.6], -0.8),
-            june = s.actor('june', [35.6, -17.9], -0.6);
-          vic.expr('scared');
-          w.setLights('cab', false);
-          tag(posy, vic, 0.9, 0.5);
-          const L = s.hunter({ at: [-60.4, -12.2], yaw: PI / 2, state: 'hunt', run: 3.95, sight: 60 });
-          L.open = 1;
-          A.music('chase', 0.3);
-          blackout(s, (p) => p.x < L.pos.x + 7 && p.z < 12, ['cab', 'tower']);
-          const run = [
-            [-34, -11, 60],
-            [-20, -13, 61],
-            [-8, -11.5, 63],
-            [6, -12.6, 64],
-          ].map(([x, z, i]) => {
-            const a = s.actor('rn' + i, [x, z], PI / 2, folk(i, 86, 0.5));
-            a.expr('scared');
-            s.bg(
-              (async () => {
-                await s.until(() => L.pos.x > a.pos.x - 26);
-                await a.walk(V(70, 0.03, z), 4.0 + (i % 3) * 0.3);
-                a.remove();
-              })(),
-            );
-            return a;
-          });
-          void run;
-          await s.fadeIn(0.25);
-          s.play(vic);
-          E.player.cy = PI / 2;
-          if (!n) {
-            ui.hint([['run', 'Run']], 4);
-            chat(
-              s,
-              [
-                ['posy', 'Is it a *horse?*'],
-                ['vic', "It's not a horse!"],
-                ['posy', 'Is it mad?'],
-                ['vic', "It's *very* mad!"],
-                ['dez', 'Vic! In here! *In here!*', { e: 'scared' }],
-              ],
-              1.2,
-            );
-          }
-          await s.go('Get Posy into the arcade', 'arcdoor', 2.6);
-          s.stealth = false;
-          blackout(s, (p) => p.z < 12, ['cab', 'tower']);
-          const arc = w.obj.arc,
-            cabs = arc.cabs as { l: any; p: THREE.Vector3; n: string }[];
-          await s.cut(
-            async () => {
-              L.state = 'script';
-              L.put(34, -9.5, PI, 0.03);
-              vic.put(34.0, 0.14, -23.4, PI);
-              posy.follow = null;
+        const w = await s.level(() => town('fest'));
+        remote(s);
+        const vic = s.actor('vic', [-49.4, -12], PI / 2),
+          posy = s.actor('posy', [-49.8, -12.9], PI / 2),
+          dez = s.actor('dez', [32.6, -17.6], -0.8),
+          june = s.actor('june', [35.6, -17.9], -0.6),
+          arc = w.obj.arc,
+          cabs = arc.cabs as { l: any; p: THREE.Vector3; n: string }[],
+          left = new Set<number>();
+        /* on Lantern Night there is a paper lantern over every open door. Those are candles: it cannot pull them out of the wall like everything else */
+        const DOORS: Door[] = [
+          { at: [-41.8, 0.1, -6.2], lamp: [-41.8, 2.75, -4.5] },
+          { at: [-30.2, 0.1, -17.8], lamp: [-30.2, 2.75, -19.5] },
+          { at: [-20.3, 0.1, -6.2], lamp: [-20.3, 2.75, -4.5] },
+          { at: [-7.7, 0.1, -6.2], lamp: [-7.7, 2.75, -4.5] },
+          { at: [6, 0.1, -6.4], lamp: [6, 2.75, -4.5] },
+          { at: [15.6, 0.1, -6.2], lamp: [15.6, 2.75, -4.5] },
+          { at: [21.3, 0.1, -17.8], lamp: [21.3, 2.75, -19.5] },
+          { at: [34, 0.1, -18], lamp: [34, 2.75, -19.5], r: 2.6 },
+        ];
+        const HALF = 3,
+          /* she is six, she looks backwards, and she tells you what she sees */
+          SAY: DoorsO['say'] = {
+            near: [
+              ['posy', "It's *right* behind us.", { e: 'scared' }],
+              ['posy', 'Vic. *Vic.*', { e: 'scared' }],
+            ],
+            looks: [
+              ['posy', "It's looking at the lantern.", { whisper: true }],
+              ['posy', "It's *counting*.", { whisper: true }],
+              ['posy', "It doesn't like the moths.", { whisper: true }],
+            ],
+            turns: [
+              ['posy', 'It turned round.', { whisper: true }],
+              ['posy', "It's going the wrong way.", { whisper: true }],
+              ['posy', 'Now. Now it went.', { whisper: true }],
+            ],
+            fails: [
+              ['posy', 'The candle is going funny.'],
+              ['vic', "This one's going. Hold on tight.", { e: 'scared' }],
+            ],
+            puff: [
+              ['vic', 'One second. One... second.', { breathless: true }],
+              ['posy', "You're breathing a *lot*."],
+              ['vic', 'How are you this *heavy?*', { breathless: true }],
+            ],
+          };
+        let lights: { off: () => void } | null = null,
+          setDown: (() => void) | null = null,
+          dark = -64;
+        const down = () => {
+          setDown?.();
+          setDown = null;
+        };
+        const road = (from: number, to: number) =>
+          doorways(s, { L: s.lamp!, list: DOORS.slice(from, to + 1), from: 1, goal: 'Lantern to lantern, to the arcade', say: SAY }).then(
+            (l) => (lights = l),
+          );
+        await s.steps(
+          (from, n) => {
+            const at = ['street', 'doors', 'machines'].indexOf(from);
+            down();
+            lights = null;
+            s.play(vic);
+            vic.expr('scared');
+            E.player.canCrouch = at < 2;
+            E.player.canRun = true;
+            for (const i of cabs.keys()) left.add(i);
+            w.setLights('cab', false);
+            /* the dark runs down the street faster than anybody */
+            if (n || at) dark = 99;
+            s.hook((dt) => (dark = Math.min(99, dark + dt * 34)));
+            blackout(s, (p) => p.x < dark && p.z < 12, ['cab', 'tower']);
+            if (at < 2) {
+              const L = s.hunter({ at: at ? [-19, -10.5] : [-60.4, -12.2], yaw: PI / 2, state: 'hunt', sight: 60 });
+              L.open = 1;
+              setDown = onTheBack(s, vic, posy);
+              A.music('chase', 0.3);
+            } else {
+              s.hunter({ at: [34, 0.03, -9.5], yaw: PI, state: 'script' }).open = 1;
               posy.put(33.4, 0.14, -31.4, 0);
               posy.an.mode = 'curl';
               june.put(35.2, 0.14, -24.6, 0);
               dez.put(37.2, 0.14, -31.6, PI);
-              A.sfx('powerdown', { v: 0.8 });
-              s.shot({ from: [34.6, 1.65, -27.2], to: [34.5, 1.6, -26.6], look: [34, 1.7, -14], fov: 48, dur: 5, dof: 0.2, range: 6 });
-              await s.wait(1);
-              await s.say('dez', 'It pulled the whole *block*. But this place has its own breaker, because of the change machine.');
-              s.close(dez, { ang: 0.4, d: 1.05, dur: 9 });
-              dez.do('reach');
-              A.sfx('switch', { v: 0.8 });
-              await s.say('dez', 'I can give you power. Somebody has to turn them *on*.', { to: vic });
-              s.close(june, { ang: -0.3, d: 1, dur: 4 });
-              await s.say('june', 'It hates a clean note. This place is *eight* of them.', { to: vic, e: 'worried' });
-              L.set('hunt');
-              L.state = 'script';
-              L.hotT = 1;
-              A.sfx('lamphunt', { v: 0.9 });
+            }
+          },
+          [
+            {
+              id: 'street',
+              tip: [['posy', 'We have to go to the *next* one.', { whisper: true }]],
+              at: [-49.4, 0.03, -12],
+              yaw: PI / 2,
+              run: async (n) => {
+                const L = s.lamp!;
+                [
+                  [-34, -11, 60],
+                  [-20, -13, 61],
+                  [-8, -11.5, 63],
+                  [6, -12.6, 64],
+                ].forEach(([x, z, i]) => {
+                  const a = s.actor('rn' + i, [x, z], PI / 2, folk(i, 86, 0.5));
+                  a.expr('scared');
+                  s.bg(
+                    (async () => {
+                      await s.until(() => L.pos.x > a.pos.x - 26);
+                      await a.walk(V(70, 0.03, z), 4.0 + (i % 3) * 0.3);
+                      a.remove();
+                    })(),
+                  );
+                });
+                if (!n) {
+                  await s.fadeIn(0.25);
+                  E.player.cy = PI / 2;
+                  ui.hint([['run', 'Run']], 4);
+                  let told = false;
+                  const first = chat(
+                    s,
+                    [
+                      ['posy', 'Is it a *horse?*'],
+                      ['vic', "It's not a horse!"],
+                      ['dez', 'Vic! The lanterns! Over the doors! Those are *candles!*', { e: 'scared' }],
+                    ],
+                    0.3,
+                  );
+                  s.bg(Promise.resolve(first).then(() => void (told = true)));
+                  /* the rule, met once, in the first light where there is time to talk */
+                  when(
+                    s,
+                    () => told && L.beat === 'count' && L.beatT > 0.5,
+                    () =>
+                      chat(
+                        s,
+                        [
+                          ['vic', "Why can't it *see* us?", { whisper: true, e: 'scared' }],
+                          ['posy', "There's moths.", { whisper: true }],
+                        ],
+                        0.2,
+                      ),
+                  );
+                }
+                await road(0, HALF);
+              },
+              say: [
+                ['posy', 'It waits till you come *out*.', { whisper: true }],
+                ['posy', "I'll look backwards. You look forwards."],
+              ],
             },
-            { skip: true },
-          );
+            {
+              id: 'doors',
+              tip: [['posy', 'We have to go to the *next* one.', { whisper: true }]],
+              at: DOORS[HALF].at,
+              yaw: PI / 2,
+              run: async () => {
+                lights?.off();
+                await road(HALF, DOORS.length - 1);
+              },
+              say: [
+                ['posy', "I'll say when it turns round."],
+                ['vic', 'Breathe in the light. Run in the dark. Okay.', { e: 'worried' }],
+              ],
+            },
+            {
+              id: 'machines',
+              tip: [['dez', 'Switch them on, Vic! *All* of them!', { e: 'scared' }]],
+              at: [34, 0.14, -23.4],
+              yaw: 0,
+              run: async (n) => {
+                const L = s.lamp!;
+                s.stealth = false;
+                if (!n)
+                  await s.cut(
+                    async () => {
+                      lights?.off();
+                      down();
+                      L.state = 'script';
+                      L.beat = '';
+                      L.path = [];
+                      L.put(34, -9.5, PI, 0.03);
+                      vic.put(34.0, 0.14, -23.4, PI);
+                      posy.follow = null;
+                      posy.put(33.4, 0.14, -31.4, 0);
+                      posy.an.mode = 'curl';
+                      june.put(35.2, 0.14, -24.6, 0);
+                      dez.put(37.2, 0.14, -31.6, PI);
+                      A.sfx('powerdown', { v: 0.8 });
+                      s.shot({ from: [34.6, 1.65, -27.2], to: [34.5, 1.6, -26.6], look: [34, 1.7, -14], fov: 48, dur: 5, dof: 0.2, range: 6 });
+                      await s.wait(1);
+                      await s.say('dez', 'It pulled the whole *block*. But this place has its own breaker, because of the change machine.');
+                      s.close(dez, { ang: 0.4, d: 1.05, dur: 9 });
+                      dez.do('reach');
+                      A.sfx('switch', { v: 0.8 });
+                      await s.say('dez', 'I can give you power. Somebody has to turn them *on*.', { to: vic });
+                      s.close(june, { ang: -0.3, d: 1, dur: 4 });
+                      await s.say('june', 'It hates a clean note. This place is *eight* of them.', { to: vic, e: 'worried' });
+                      L.hotT = 1;
+                      A.sfx('lamphunt', { v: 0.9 });
+                    },
+                    { skip: true },
+                  );
+                await machines(L);
+              },
+              say: [
+                ['dez', 'Any machine! Any of them!', { e: 'scared' }],
+                ['june', 'The *nearest*, Vic. Then the next one.', { e: 'worried' }],
+              ],
+              end: () => {
+                for (const c of cabs) c.l.on = true;
+                s.hunter({ at: [34, 0.03, -17.5], yaw: PI, state: 'script' }).open = 1;
+                s.stealth = false;
+              },
+            },
+          ],
+          {
+            friend: {
+              who: 'dez',
+              ask: 'Vic! Want me to yell when it turns round?',
+              yes: 'Yell',
+              no: "I've nearly got it",
+              then: ['dez', 'I have been waiting my whole *life* for somebody to ask me that.'],
+            },
+            past: ['posy', 'I shut my eyes. You can shut yours, too.', { whisper: true }],
+          },
+        );
+        down();
+        async function machines(L: ReturnType<Dir['hunter']>) {
           vic.expr('scared');
           s.play(vic);
           E.player.cy = 0;
@@ -488,11 +633,11 @@ export const EP6: Episode = {
             z = -14.2,
             st = 0;
           const hum = s.loop('arcade', { v: 0 });
+          L.state = 'script';
           L.target = vic.root;
           L.openT = 1;
           s.stealth = false;
           L.look.copy(vic.pos);
-          const left = new Set(cabs.map((_, i) => i));
           E.player.canCrouch = false;
           ui.hint([['use', 'Switch on a machine. Each one drives it back']], 6);
           const creep = s.hook((dt) => {
@@ -500,7 +645,7 @@ export const EP6: Episode = {
             st = Math.max(0, st - dt);
             L.state = st > 0 ? 'stun' : 'script';
             L.stun = 5;
-            if (st <= 0) z = Math.max(-31.5, z - dt * (0.86 + 0.05 * k));
+            if (st <= 0) z = Math.max(-31.5, z - dt * (0.86 + 0.05 * k) * (s.easy ? 0.75 : 1));
             L.pos.set(34 + 0.9 * Math.sin(E.t * 0.5), lerp(0.03, 0.14, clamp((-19 - z) / 2)), z);
             L.yaw = PI + 0.25 * Math.sin(E.t * 0.9);
             L.root.rotation.y = L.yaw;
@@ -545,13 +690,8 @@ export const EP6: Episode = {
           A.tension = 0;
           s.goal('');
           w.setLights('cab', true);
-        });
-        const w = s.w,
-          L = s.lamp!,
-          vic = s.get('vic')!,
-          posy = s.get('posy')!,
-          june = s.get('june')!,
-          dez = s.get('dez')!;
+        }
+        const L = s.lamp!;
         E.player.canCrouch = true;
         await s.cut(async () => {
           A.music(null, 0.4);

@@ -13,6 +13,9 @@ import { take } from '../play/album';
 import { Prompts } from './prompts';
 import { Help, type Hints } from './help';
 import { wheels } from '../play/bike';
+import { pick } from '../play/talk';
+import { lookout, runs, threat } from './stealth';
+import '../play/danger.css';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 import type { SayO } from '../core/sound';
@@ -57,7 +60,48 @@ export interface Talk extends PromiseLike<void> {
 /** how long a line stays: long enough to read it */
 export const lineTime = (text: string, o: { dur?: number; pace?: number } = {}) =>
   o.dur ?? clamp((0.95 + text.length * 0.056) / (o.pace || 1), 1.5, 7.2) * settings.stay;
-type P3 = THREE.Vector3 | number[] | string;
+export type P3 = THREE.Vector3 | number[] | string;
+/** who, what, how */
+export type Said = [who: string, text: string, how?: any];
+/** one stretch of a dangerous place, about half a minute long: somewhere to start again, and what happens from there */
+export interface Step {
+  id: string;
+  /** where somebody who was caught starts again: a mark, [x, z], [x, y, z], or a function that says so */
+  at: P3 | (() => P3);
+  /** which way they look there. A mark brings its own */
+  yaw?: number;
+  /** n counts the tries at this step, from 0. Keep long talk and papers for n === 0 */
+  run: (n: number) => Promise<void>;
+  /** what somebody says when a try starts again here, in turn (or two people, a line each). Wins over the list for the whole place */
+  say?: (Said | Said[])[];
+  /** what to do here, in plain words, for whoever has not got any nearer for forty seconds. In turn; without it they hear `say` */
+  tip?: (Said | Said[])[];
+  /** only the last step needs it: puts everybody where they are when it has been done, for whoever was let through */
+  end?: () => void;
+}
+export interface StepsO {
+  /** one short thing said after every failed try, in turn: a line, or a line and an answer */
+  say?: (Said | Said[])[];
+  /** what a friend offers after two failures at the same step. `then` is said when the offer is taken */
+  friend?: { who: string; ask: string; yes?: string; no?: string; then?: Said; radio?: boolean };
+  /** what they say after five, when they offer to go on with the story */
+  past?: Said;
+}
+/** what the act of a chase asks for right now, so that a test player can answer it as well as it is able to (tests/danger.mjs) */
+export interface Cue {
+  /** 'cares' does it right, 'person' a little early or late, 'runs' holds everything down at once */
+  play(how: string, R: () => number, dt: number): void;
+  /** stand still for the moment */
+  busy: boolean;
+  /** do not run for the moment */
+  slow?: boolean;
+  /** go there first, instead of to the goal */
+  to?: THREE.Vector3 | null;
+}
+/** ?fail=1: the test player is caught once in every step and every attempt. ?step=<id>: begin there */
+const Q = new URLSearchParams(location.search),
+  CLUMSY = Q.has('fail'),
+  FROM = Q.get('step');
 type ShotO = Parameters<typeof E.move>[0];
 /** what a shot is about: a thing, or somebody (then it is their face) */
 export type See = THREE.Object3D | Actor;
@@ -94,19 +138,19 @@ export class Dir {
   /** everything the scene is waiting for, the newest last: a game or a talk that somebody has begun on the way does not make them forget where they were going */
   private asked: Want[] = [];
   /** what has been done already: nobody can put it back */
-  private past = new WeakSet<Want>();
+  private over = new WeakSet<Want>();
   /** what the scene waits for right now. The moth and the automated player go there. `null` says that the newest one is done */
   get want(): Want | null {
     return this.asked[this.asked.length - 1] || null;
   }
   set want(w: Want | null) {
-    if (!w || this.past.has(w)) this.asked.pop();
+    if (!w || this.over.has(w)) this.asked.pop();
     else if (this.asked.includes(w)) this.asked.length = this.asked.indexOf(w) + 1;
     else this.asked.push(w);
   }
   /** this one is done, whatever has been asked for since */
   had(w: Want) {
-    this.past.add(w);
+    this.over.add(w);
     this.asked = this.asked.filter((x) => x !== w);
   }
   fast = false;
@@ -132,6 +176,12 @@ export class Dir {
   beats = 0;
   onBeat: ((n: string) => void) | null = null;
   caughtBy = '';
+  /** the easier way: guards look less closely, everybody who is after you is slower. Set by `steps` when a friend's offer is taken */
+  easy = false;
+  /** set by the helpers in play/chase.ts and play/traps.ts while their act is going on */
+  cue: Cue | null = null;
+  /** the step that is running, for the tests */
+  stepAt = '';
   label = '';
   /** the scene's own id */
   id = '';
@@ -162,6 +212,7 @@ export class Dir {
     E.player.canRun = E.player.canCrouch = true;
     E.player.canLight = false;
     wheels(this);
+    E.player.blockU = null;
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -232,7 +283,7 @@ export class Dir {
   }
   async until(f: () => any, want?: Want): Promise<void> {
     if (want) {
-      this.past.delete(want);
+      this.over.delete(want);
       this.want = want;
     }
     try {
@@ -275,7 +326,9 @@ export class Dir {
     this.lamp = null;
     this.stealth = false;
     this.tidy();
+    this.cue = null;
     E.player.release();
+    E.player.blockU = null;
     const w = make();
     this.w = w;
     this.floorY = undefined;
@@ -1235,48 +1288,324 @@ export class Dir {
     }
   }
   // ---- danger
-  /** run a dangerous stretch; being caught fades out and starts it again */
+  /** do something a little later, in the game's own time: a test runs thirty times as fast as a person plays */
+  private later(sec: number, f: () => void) {
+    let t = 0;
+    const off = this.hook((dt) => {
+      if ((t += dt) >= sec) {
+        off();
+        f();
+      }
+    });
+  }
+  /** black for a second, and the glass as clean as before the try. `clean` runs once it is dark */
+  private async again(clean?: () => void) {
+    const P = E.player;
+    this.fails++;
+    this.stealth = false;
+    this.want = null;
+    this.cue = null;
+    this.modal = 0;
+    ui.goal('');
+    ui.hintOff();
+    ui.mini(null);
+    ui.subOff();
+    if (this.caughtBy !== 'kind') A.sfx('fail', { v: 0.7 });
+    ui.fade(1, 0.25);
+    await this.wait(0.27);
+    this.cine = 0;
+    E.cine = false;
+    E.shot = null;
+    E.pool.face.i = 0;
+    E.fovAdd = 0;
+    ui.bars(false);
+    ui.quiet(false);
+    A.tension = 0;
+    clean?.();
+    if (P.hidden) P.hide(null);
+    P.crouch = false;
+    P.lookTgt = null;
+    P.camLock = null;
+    P.vel.set(0, 0, 0);
+    /* whatever was there before the try is still there. It keeps still for as long as it is dark: a friend may have something to say first */
+    if (this.lamp) this.lamp.still = true;
+    await this.wait(0.75);
+  }
+  /** the next try: nothing could catch them in the dark, from now on it can */
+  private begin() {
+    this.failT = 0;
+    E.player.frozen = false;
+    if (this.lamp) this.lamp.still = false;
+  }
+  /**
+   * Takes note of everything in the level. What it gives back takes away whatever has been added since (people, lights, prompts, loops,
+   * things in the scene) and puts the player's own switches back
+   */
+  private since() {
+    const w = this.w,
+      P = E.player,
+      hooks = new Set(this.hooks),
+      loops = new Set(this.loops),
+      lamp = this.lamp,
+      keep = <T>(a: T[]) => {
+        const had = new Set(a);
+        return (b: T[]) => b.filter((x) => had.has(x));
+      },
+      kids = new Set(w?.scene.children),
+      ups = keep(w?.ups || []),
+      upd = keep(w?.update || []),
+      lights = keep(w?.lights || []),
+      inter = keep(w?.inter || []),
+      actors = keep(w?.actors || []),
+      hides = keep(w?.hides || []),
+      zones = keep(w?.zones || []),
+      dyn = keep(w?.phys.dyn || []),
+      cols = w?.phys.cols.length || 0,
+      sw = { canRun: P.canRun, canCrouch: P.canCrouch, canLight: P.canLight, slow: P.slow, maxV: P.maxV, autoV: P.autoV },
+      at = { lead: P.lead, pathLock: P.pathLock, camLock: P.camLock, blockU: P.blockU },
+      folk = ((w?.actors || []) as Actor[])
+        .filter((a) => a.an)
+        .map((a) => ({ a, p: a.pos.clone(), yaw: a.yaw, follow: a.follow, look: a.lookTgt, par: a.parentAct, mode: a.an.mode, expr: a.an.expr }));
+    return () => {
+      this.hooks = this.hooks.filter((h) => hooks.has(h));
+      for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
+      this.loops = this.loops.filter((l) => loops.has(l));
+      this.talkers.clear();
+      Object.assign(P, sw, at);
+      /* a set-up that opens the level again has nothing to clean */
+      if (!w || this.w !== w) return;
+      for (const c of [...w.scene.children])
+        if (!kids.has(c)) {
+          c.removeFromParent();
+          c.traverse((o: any) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose());
+        }
+      w.ups = ups(w.ups);
+      w.update = upd(w.update);
+      w.lights = lights(w.lights);
+      w.inter = inter(w.inter);
+      w.actors = actors(w.actors);
+      w.hides = hides(w.hides);
+      w.zones = zones(w.zones);
+      w.phys.dyn = dyn(w.phys.dyn);
+      for (const c of w.phys.cols.slice(cols)) c.off = true;
+      /* people who were there before stand where they stood */
+      for (const f of folk) {
+        const a = f.a;
+        a.path = [];
+        a.faceT = null;
+        a.parentAct = f.par;
+        a.an.reach = {};
+        a.an.crouch = 0;
+        a.an.mode = f.mode;
+        a.expr(f.expr as Expr);
+        a.lookAt(f.look as any);
+        a.put(f.p.x, f.p.y, f.p.z, f.yaw);
+        a.follow = f.follow;
+      }
+      this.lamp = lamp;
+    };
+  }
+  /** ?fail=1: be caught once, a moment after the player has the controls. Gives back a function that calls it off */
+  private clumsy() {
+    if (!CLUMSY) return () => {};
+    let t = 0;
+    const off = this.hook((dt) => {
+      if (!E.cine && !this.modal && E.player.mode !== 'none' && (t += dt) > 0.5) {
+        off();
+        this.abort(new Fail());
+      }
+    });
+    return off;
+  }
+  /** run a dangerous stretch; being caught fades out and starts it again. For anything longer than half a minute use `steps` */
   async attempt(f: (n: number) => Promise<void>) {
     /* what was running before a try stays; whatever a failed try has added goes, or it would still be there next time round */
     const hooks = new Set(this.hooks),
       loops = new Set(this.loops);
     for (let n = 0; ; n++) {
+      const off = n ? () => {} : this.clumsy();
       try {
         await f(n);
+        off();
         this.stealth = false;
         return;
       } catch (e) {
         if (!(e instanceof Fail) || this.dead) throw e;
-        this.fails++;
-        this.hooks = this.hooks.filter((h) => hooks.has(h));
-        for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
-        this.loops = this.loops.filter((l) => loops.has(l));
-        this.stealth = false;
-        this.want = null;
-        this.modal = 0;
-        ui.goal('');
-        ui.mini(null);
-        this.cine = 0;
-        E.cine = false;
-        E.shot = null;
-        ui.bars(false);
-        ui.quiet(false);
-        A.sfx('fail');
-        ui.fade(1, 0.35);
-        await this.wait(1.5);
-        E.player.frozen = false;
-        this.failT = 0;
-        if (n === 1 && !settings.story && !this.fast) ui.note('', '');
-        setTimeout(() => !this.dead && ui.fade(0, 0.7), 500);
+        await this.again(() => {
+          this.hooks = this.hooks.filter((h) => hooks.has(h));
+          for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
+          this.loops = this.loops.filter((l) => loops.has(l));
+        });
+        this.begin();
+        if (n) this.later(1, () => this.tooHard());
+        this.later(0.35, () => ui.fade(0, 0.6));
       }
     }
   }
-  fail(why = '') {
+  private tooHard() {
+    if (!settings.story) ui.hint([['pause', 'Too hard? Settings, Difficulty: Story. Nothing catches you there']], 9);
+  }
+  /**
+   * A dangerous place in short steps. `set` puts people, guards and doors where they are when a try begins at the step called `from`; it runs
+   * before the first try and after every failed one, and everything it (or a step) has added to the level is taken away again before that.
+   * Finished steps stay finished: somebody who is caught is back at the `at` of the step they were in, about two seconds later.
+   * `p` is that place. Let something be different from the second try on (n > 0): the guard at the other end, somebody gone for coffee.
+   * The level has to be open already
+   */
+  async steps(set: (from: string, n: number, p: THREE.Vector3) => Promise<void> | void, list: Step[], o: StepsO = {}) {
+    const clean = this.since(),
+      tries = list.map(() => 0),
+      P = E.player;
+    let k = Math.max(0, FROM ? list.findIndex((l) => l.id === FROM) : 0),
+      fresh = true,
+      said = 0,
+      offered = false,
+      jumped = k > 0;
+    /** the next short thing somebody has to say about this step */
+    const word = (st: Step, n: number, own = st.say) => {
+      const l = own ? own[n % own.length] : o.say?.[said++ % o.say.length];
+      return l && ((Array.isArray(l[0]) ? l : [l]) as Said[]);
+    };
+    let tips = 0;
+    try {
+      while (k < list.length) {
+        const st = list[k],
+          n = tries[k];
+        this.stepAt = st.id;
+        let off = () => {},
+          idle = () => {};
+        try {
+          if (fresh) {
+            this.begin();
+            const at = typeof st.at === 'function' ? st.at() : st.at,
+              p = this.pt(at).clone();
+            await set(st.id, n, p);
+            const a = P.a;
+            if (a && P.mode === 'foot' && (n || jumped)) {
+              const yaw = st.yaw ?? (typeof at === 'string' ? this.yawOf(at) : a.yaw);
+              a.put(p.x, p.y, p.z, yaw);
+              P.yaw = P.cy = yaw;
+              P.cp = 0.1;
+              P.vel.set(0, 0, 0);
+            }
+            fresh = jumped = false;
+            if (n) {
+              this.later(0.1, () => ui.fade(0, 0.6));
+              const l = !offered && word(st, n - 1);
+              if (l) this.later(0.7, () => this.bg(this.lines(...l)));
+              if (n > 2) this.later(4, () => this.tooHard());
+            } else if (offered) this.later(0.1, () => ui.fade(0, 0.6));
+            offered = false;
+          }
+          if (!n) off = this.clumsy();
+          idle = this.standing(() => word(st, tips++, st.tip || st.say));
+          await st.run(n);
+          off();
+          idle();
+          tips = 0;
+          k++;
+        } catch (e) {
+          idle();
+          if (!(e instanceof Fail) || this.dead) throw e;
+          fresh = true;
+          tries[k]++;
+          await this.again(clean);
+          /* twice in the same place: somebody offers to make it easier, in the dark, where nothing can happen meanwhile */
+          if (tries[k] === 2 && !this.easy) offered = await this.offer(o.friend);
+          /* five times: nobody has to do this. The story goes on where the next step begins */
+          if (tries[k] > 4 && (tries[k] - 5) % 3 === 0 && (k + 1 < list.length || st.end) && (await this.past(o.past))) {
+            offered = jumped = true;
+            if (++k === list.length) {
+              this.begin();
+              st.end!();
+              ui.fade(0, 0.6);
+            }
+          }
+        }
+      }
+    } finally {
+      this.stealth = false;
+      this.easy = false;
+      this.stepAt = '';
+    }
+  }
+  /** nobody has got any nearer for forty seconds: somebody says the next thing they know about this place, and after a while the one after that */
+  private standing(word: () => Said[] | null | undefined | false) {
+    let best = 1e9,
+      goal = '',
+      to: THREE.Vector3 | null = null,
+      t = 0;
+    return this.hook((dt) => {
+      const w = this.want,
+        p = (w?.p ? (typeof w.p === 'function' ? w.p() : w.p) : null) as THREE.Vector3 | null,
+        q = E.player.pos,
+        d = p ? Math.hypot(p.x - q.x, p.z - q.z) : 0;
+      if (E.cine || this.modal || this.failT || this.fast || ui.docOpen) return;
+      if (goal !== this.goalText || d < best - 2 || (p && (!to || to.distanceTo(p) > 3))) {
+        goal = this.goalText;
+        to = p?.clone() || null;
+        best = d;
+        t = 0;
+      }
+      if ((t += dt) < 40 || this.line) return;
+      t = -5;
+      const l = word();
+      if (l) this.bg(this.lines(...l.map(([a, b, h]) => [a, b, { ...h, pri: 1 }] as Said)));
+    });
+  }
+  /** nobody is made to do the same half minute for ever: go on with the story, or once more. Whoever says nothing goes on */
+  private async past(l?: Said) {
+    if (this.fast) return false;
+    ui.root.classList.add('indark');
+    try {
+      if (l) await this.say(...l);
+      let t = 0;
+      const off = this.hook((dt) => {
+        if ((t += dt) > 14) ui.chosen?.(0);
+      });
+      const i = await pick(this, ['Go on with the story', 'Once more']);
+      off();
+      return i === 0;
+    } finally {
+      ui.root.classList.remove('indark');
+    }
+  }
+  /** a friend asks whether they should make it easier. Without a friend it just gets easier. True if somebody has said something */
+  private async offer(f: StepsO['friend']) {
+    if (!f || this.fast) {
+      this.easy = true;
+      return false;
+    }
+    ui.root.classList.add('indark');
+    try {
+      await this.say(f.who, f.ask, { radio: f.radio, after: 0.1 });
+      /* nobody has to know what a choice is: after a while the kind answer is taken for you */
+      let t = 0;
+      const off = this.hook((dt) => {
+        if ((t += dt) > 14) ui.chosen?.(0);
+      });
+      const i = await pick(this, [f.yes || 'Yes, please', f.no || "I've nearly got it"]);
+      off();
+      this.easy = i === 0;
+      if (this.easy && f.then) await this.say(...f.then);
+    } finally {
+      ui.root.classList.remove('indark');
+    }
+    return true;
+  }
+  /**
+   * Somebody has been caught: a moment to see it, black for a second, and on from the last place to start again.
+   * With `show` that moment is yours: a neighbor who walks somebody home is not a fright.
+   */
+  fail(why = '', show?: () => Promise<void>) {
     if (this.failT || this.dead || settings.story || this.fast) return;
     this.caughtBy = why;
     this.failT = 1;
     E.player.frozen = true;
-    if (why === 'lamp' && this.lamp) {
+    const over = () => this.abort(new Fail());
+    if (show) {
+      this.bg(show().then(over, over));
+    } else if (why === 'lamp' && this.lamp) {
       const L = this.lamp;
       L.reachK = 1;
       A.sfx('lamphunt', { v: 0.9 });
@@ -1303,52 +1632,100 @@ export class Dir {
           dof: 0,
         }),
       );
-      setTimeout(() => {
-        if (!this.dead) {
-          ui.fade(1, 0.12, '#fff1d6');
-          setTimeout(() => this.abort(new Fail()), 220);
-        }
-      }, 700);
+      this.later(0.7, () => {
+        ui.fade(1, 0.12, '#fff1d6');
+        this.later(0.22, over);
+      });
     } else {
       A.sfx('sting', { v: 0.7 });
       E.shake = 0.6;
-      setTimeout(() => this.abort(new Fail()), 420);
+      this.later(0.42, over);
     }
   }
-  hunter(o: { at?: P3; yaw?: number; state?: Lamplighter['state']; run?: number; walk?: number; sight?: number; patrol?: P3[] } = {}) {
+  /**
+   * The Lamplighter, with the rules it always keeps (docs/handbook/danger.md). `state: 'hunt'` starts a chase: it has seen you, however far
+   * away it is. Leave `run` out and its speed follows the distance: close behind somebody who runs well, on top of somebody who stops
+   */
+  hunter(
+    o: {
+      at?: P3;
+      yaw?: number;
+      state?: Lamplighter['state'];
+      /** a speed of its own instead of the one that follows yours */
+      run?: number;
+      walk?: number;
+      sight?: number;
+      patrol?: P3[];
+      /** how many seconds it stands as a lamp at each point of its round */
+      rest?: number;
+      /** never loses you: for a chase that ends at a door */
+      keen?: boolean;
+    } = {},
+  ) {
+    const P = E.player;
     let L = this.lamp;
     if (!L || L.w !== this.w) {
       L = new Lamplighter(this.w);
-      this.w.ups.push((dt) => L!.update(dt));
+      this.w.ups.push((dt) => {
+        L!.update(dt);
+        /* a glow at the edge while it is still making up its mind */
+        if (this.stealth && L!.vis && !E.cine && (L!.state === 'lure' || L!.state === 'search') && L!.seeT > 0.08 && !P.hidden)
+          threat(clamp(L!.seeT / 0.8) * 0.55, 0.3, V(L!.pos.x, L!.pos.y + 2.4, L!.pos.z));
+      });
       this.lamp = L;
+      this.roomFor(L);
       L.onStep = (p) => {
         A.sfx('lampstep', { p, v: 1.1, ref: 5 });
-        const d = p.distanceTo(E.player.pos);
+        const d = p.distanceTo(P.pos);
         if (d < 9) E.shake = Math.max(E.shake, 0.22 * (1 - d / 9));
       };
+      const head = () => V(L!.pos.x, L!.pos.y + 2.5, L!.pos.z);
       L.onState = (s) => {
-        const p = L!.pos.clone().setY(L!.pos.y + 2.5);
         if (s === 'hunt') {
-          A.sfx('lamphunt', { p, v: 1.1, ref: 9 });
+          A.sfx('lamphunt', { p: head(), v: 1.1, ref: 9 });
           A.tension = 1;
         } else if (s === 'search') {
-          A.sfx('lampwake', { p, v: 0.8, ref: 7 });
-          A.tension = 0.5;
-        } else if (s === 'stun') A.sfx('lampstun', { p, v: 1, ref: 8 });
+          /* unfolding to walk on is a smaller sound than being called */
+          A.sfx('lampwake', { p: head(), v: L!.heard ? 0.8 : 0.45, ref: 7 });
+          A.tension = L!.heard ? 0.5 : 0.25;
+        } else if (s === 'stun') A.sfx('lampstun', { p: head(), v: 1, ref: 8 });
         else A.tension = 0;
       };
+      /* the sounds a player learns: a flicker when it has noticed something, three taps while it counts, and the fold: it has lost you */
+      L.onBeat = (b, n) => {
+        const p = head();
+        if (b === 'notice') A.sfx('bulbping', { p, v: 0.7, ref: 7 });
+        else if (b === 'count' && n) A.sfx('lamptap', { p, v: 1, ref: 8, r: 0.94 + 0.06 * n });
+        else if (b === 'heed' && n) /* somebody counts, and it taps along, under its breath */ A.sfx('lamptap', { p, v: 0.4, ref: 6, r: 0.8 });
+        else if (b === 'peer') A.sfx('strain', { p, v: 0.8, ref: 5 });
+        else if (b === 'fold') A.sfx('lamplose', { p, v: 1, ref: 10 });
+        else if (b === 'trip') {
+          A.sfx(n ? 'thud' : 'trip', { p, v: 1.1, ref: 10 });
+          if (n) E.shake = 1.1;
+        }
+      };
       L.onCatch = () => this.fail('lamp');
-      L.hidden = () => !!E.player.hidden;
+      L.hidden = () => !!P.hidden;
+      L.quiet = () => (P.a && P.a.speed < 0.15 ? 0.1 : P.crouch ? 0.5 : 1);
+      L.lit = () => P.light;
     }
+    lookout(this);
     L.show(true);
-    L.target = E.player.a?.root || null;
+    L.target = P.a?.root || null;
     L.safe = settings.story || this.fast;
     L.runV = o.run ?? 3.9;
+    L.pace = o.run === undefined ? () => runs() : null;
+    L.ease = this.easy ? 0.85 : 1;
+    L.keen = !!o.keen;
+    L.rest = o.rest ?? 0;
     L.walkV = o.walk ?? 1.5;
-    L.sight = o.sight ?? 13;
+    L.sight = o.sight ?? (o.state === 'hunt' ? 60 : 13);
     L.patrol = (o.patrol || []).map((p) => this.pt(p));
     L.pi = 0;
-    L.seeT = 0;
+    L.seeT = o.state === 'hunt' ? 1.5 : 0;
+    L.grace = o.state === 'hunt' ? 5 : 0;
+    L.still = false;
+    L.saw = 99;
     L.heard = null;
     L.reachK = 0;
     L.stun = 0;
@@ -1356,10 +1733,43 @@ export class Dir {
       const p = this.pt(o.at);
       L.put(p.x, p.z, o.yaw ?? this.yawOf(o.at), p.y);
     }
+    L.last.copy(P.pos);
     L.state = 'script';
     L.set(o.state || 'post');
     this.stealth = true;
     return L;
+  }
+  /**
+   * Somebody who runs is seen from behind, and that is where the thing is. It never stands between them and the glass: the picture comes
+   * closer until the coat is behind it
+   */
+  private roomFor(L: Lamplighter) {
+    const P = E.player,
+      c = E.cam,
+      v = V(),
+      R = 0.95;
+    let k = 0;
+    const f = (dt: number) => {
+      if (this.dead || E.world !== L.w) return void (E.late = E.late.filter((x) => x !== f));
+      if (E.cine || !L.vis || P.mode !== 'foot' || P.hidden) return void (k = 0);
+      c.getWorldDirection(v);
+      const h = Math.hypot(v.x, v.z) || 1,
+        x = v.x / h,
+        z = v.z / h,
+        /* where it is, seen from the glass: `d` ahead, `o` to the side; and how far ahead the one who runs is */
+        d = (L.pos.x - c.position.x) * x + (L.pos.z - c.position.z) * z,
+        o = (L.pos.x - c.position.x) * z - (L.pos.z - c.position.z) * x,
+        me = (P.pos.x - c.position.x) * x + (P.pos.z - c.position.z) * z,
+        /* its legs are longer than its coat is wide: more room the faster it comes */
+        end = Math.abs(o) < R ? d + Math.sqrt(R * R - o * o) + 0.6 * smooth(1, 3, L.speed) : 0,
+        need = d < me && end > 0 ? Math.max(0, Math.min(end, me - 0.45)) : 0;
+      k = damp(k, need, need > k ? 16 : 2.6, dt);
+      if (k < 0.01) return;
+      c.position.addScaledVector(v, k / h);
+      if (me - k > 0.6 || !P.a) return;
+      P.a.root.visible = false;
+    };
+    E.late.push(f);
   }
   // ---- every frame
   private step(dt: number) {

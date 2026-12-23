@@ -5,6 +5,7 @@ import { Actor, Bike } from '../actors/actor';
 import { boxOf, lineTime, type Dir, type See, type Talk } from './director';
 import type { Hints } from './help';
 import { pick } from '../play/talk';
+import { ui } from '../ui/ui';
 import { rideWith } from '../play/bike';
 import { clamp, damp, dampA, PI, wrapA, V } from '../core/util';
 import { halo } from '../gfx/fx';
@@ -417,8 +418,8 @@ export function thing(w: World, p: THREE.Vector3 | number[], f: (b: Builder) => 
   return g;
 }
 import { A } from '../core/audio';
-import { ui } from '../ui/ui';
 import type { Lamplighter } from '../actors/creatures';
+import { handbell } from '../play/noise';
 /** a visible ring of sound running out along the ground */
 export function wave(w: World, p: THREE.Vector3, col = '#ffd890', R = 11, d = 1.5, y = 0.12) {
   for (let i = 0; i < 2; i++) {
@@ -453,29 +454,7 @@ export function wave(w: World, p: THREE.Vector3, col = '#ffd890', R = 11, d = 1.
 }
 /** a hand bell: staggers the Lamplighter if it is close, calls it if it is not */
 export function bellTool(s: Dir, a: Actor, o: { R?: number; hint?: boolean } = {}) {
-  a.hold('bell', 'R', 'bell');
-  ui.hasBell = true;
-  let cd = 0;
-  if (o.hint !== false)
-    ui.hint(
-      [
-        ['act', 'Ring the bell'],
-        ['crouch', 'Keep low'],
-        ['use', 'Hide'],
-      ],
-      11,
-    );
-  return s.hook((dt) => {
-    cd = Math.max(0, cd - dt);
-    if (E.cine || E.player.frozen || cd > 0 || E.player.hidden || !E.input.hit.has('act')) return;
-    cd = 4.6;
-    a.do('ring');
-    A.sfx('handbell', { p: a.headPos(), v: 1, rev: 0.6 });
-    wave(s.w, a.pos, '#ffd890', o.R ?? 10);
-    E.shake = Math.max(E.shake, 0.15);
-    const L = s.lamp;
-    if (L && L.w === s.w && !L.ring(a.pos, o.R ?? 10, 3.9)) L.hear(a.pos, 1.8);
-  });
+  return handbell(s, a, { reach: o.R ? [o.R * 0.6, o.R * 0.9, o.R * 1.3] : undefined, hint: o.hint }).off;
 }
 /** the Stills only move when nobody is watching */
 export function turners(s: Dir, gs: THREE.Object3D[], k = 0.9) {

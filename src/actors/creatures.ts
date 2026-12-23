@@ -52,7 +52,54 @@ export class Lamplighter {
   sight = 13;
   hidden: () => boolean = () => false;
   private done: (() => void) | null = null;
+  /** nobody is ever caught: it comes close, has a look, and loses interest */
   safe = false;
+  // ---- what it senses and wants (docs/handbook/danger.md)
+  /**
+   * What it is in the middle of, for whoever moves and sounds it: it has noticed something, has lost you and walks to where it last saw you,
+   * stands and counts to three, bends down to a hiding place it saw you climb into, folds up into a lamp again, lies on its hands because
+   * something has caught its foot, waits for the end of a sum because somebody is counting out loud
+   */
+  beat: '' | 'notice' | 'lost' | 'count' | 'peer' | 'fold' | 'trip' | 'heed' = '';
+  /** seconds since that began */
+  beatT = 0;
+  onBeat: ((b: Lamplighter['beat'], n?: number) => void) | null = null;
+  /** how easily it notices whoever it is after, from more than 6 m away: 1 walking, 0.5 crouching, 0.1 standing still */
+  quiet: () => number = () => 1;
+  /** do they carry a light? */
+  lit: () => boolean = () => false;
+  /** how fast they run when they run well. With this its speed in a chase follows the distance; without it `runV` is what it is */
+  pace: (() => number) | null = null;
+  /** all its speeds times this: below 1 for somebody who has asked for the easier way */
+  ease = 1;
+  /** never loses them: for a chase that ends at a door */
+  keen = false;
+  /** a chase begins when they do: for so many seconds it only walks, until whoever it is after has moved */
+  grace = 0;
+  /** stands where it is and knows nothing: between two tries, in the dark */
+  still = false;
+  /** real lamps, with moths round them: it does not step into their light and sees nobody who stands in it */
+  moths: { p: THREE.Vector3; r: number; on: boolean }[] = [];
+  /** it goes in your footprints instead of the shortest way: whatever you have run round, it runs round, and what you stepped over, it steps over */
+  tracks = false;
+  private trail: THREE.Vector3[] = [];
+  /** seconds since it last saw them, and where that was */
+  saw = 99;
+  last = new V3();
+  /** how long it stands as a lamp at each point of its round before it walks on. 0: it does not stop */
+  rest = 0;
+  private stand = Infinity;
+  private was = false;
+  private knows: THREE.Vector3 | null = null;
+  private bored = 0;
+  private blind = 0;
+  private stuck = 0;
+  private heedT = 0;
+  private heedP = new V3();
+  /** it counts along: its light gives a little with every number */
+  private nod = 0;
+  /** how far it has fallen on its hands, 0 to 1 */
+  private tip = 0;
   scale = 1;
   constructor(w: World) {
     this.w = w;
@@ -255,8 +302,21 @@ export class Lamplighter {
     if (s !== 'hunt' && s !== 'search') {
       this.path = [];
     }
+    /* a lamp stands for ever, one with a round to walk only for a while */
+    this.stand = s === 'lure' && this.rest && this.patrol.length ? this.rest : Infinity;
+    if (s === 'hunt' || s === 'stun' || s === 'post') this.feel('');
+    if (s === 'hunt') {
+      this.saw = 0;
+      this.leaving = false;
+    }
     this.onState?.(s);
     return this;
+  }
+  private feel(b: Lamplighter['beat']) {
+    this.beatT = 0;
+    if (this.beat === b) return;
+    this.beat = b;
+    if (b) this.onBeat?.(b);
   }
   show(v: boolean) {
     this.vis = v;
@@ -264,14 +324,104 @@ export class Lamplighter {
     this.light.on = v;
     return this;
   }
+  /** it comes to a voice. 1 carries 16 m */
   hear(p: THREE.Vector3, loud = 1) {
     if (this.state === 'script' || this.state === 'stun' || !this.vis) return;
-    if (this.pos.distanceTo(p) < 16 * loud) {
-      this.heard = p.clone();
-      this.heardT = 6;
-      if (this.state === 'lure' || this.state === 'post') this.set('search');
-      this.repath = 0;
+    if (this.pos.distanceTo(p) > 16 * loud) return;
+    if (this.state === 'hunt') {
+      /* steps round the corner only tell it where to run; a voice from somewhere else takes it away, unless it is looking at you */
+      const t = this.target?.position;
+      if (t && t.distanceTo(p) < 2) {
+        if (this.saw > 0.5) this.last.copy(p);
+        return;
+      }
+      if (this.saw < 0.4 || this.keen) return;
     }
+    this.goSee(p);
+    if (this.state !== 'search') this.set('search');
+    this.feel('notice');
+  }
+  /** it has seen enough here: it turns round and walks there */
+  leave(p: THREE.Vector3) {
+    this.goSee(p);
+    this.leaving = true;
+  }
+  leaving = false;
+  /** walk there, stand, count to three */
+  private goSee(p: THREE.Vector3) {
+    this.leaving = false;
+    this.heard = p.clone();
+    this.heardT = 9 + this.pos.distanceTo(p) / Math.max(0.5, this.walkV);
+    this.repath = 0;
+    this.stuck = 0;
+    if (this.beat === 'count' || this.beat === 'fold') this.feel('');
+  }
+  /** it has lost them */
+  lose() {
+    this.seeT = 0;
+    this.set('search');
+    this.goSee(this.last);
+    this.feel('lost');
+  }
+  /** what is left of your footprints from where it stands */
+  prints() {
+    const p = this.pos,
+      t = this.trail,
+      far = (q: THREE.Vector3) => Math.hypot(q.x - p.x, q.z - p.z);
+    let b = 0;
+    for (let i = 1; i < Math.min(14, t.length); i++) if (far(t[i]) < far(t[b])) b = i;
+    t.splice(0, far(t[b]) < 1 ? b + 1 : b);
+    /* a long way from them: the usual way to where they begin */
+    if (t.length && far(t[0]) > 3) return [...(this.w.phys.path(p, t[0], 0.34, 9000)?.slice(1) || []), ...t.slice(1, 8)];
+    return t.slice(0, 8).map((q) => q.clone());
+  }
+  /** begin with these footprints (none: right behind them) */
+  follow(t: THREE.Vector3[] = []) {
+    this.tracks = true;
+    this.trail = t;
+  }
+  /**
+   * Somebody counts out loud. It stops where it is and waits for the end of the sum: `sec` seconds more with every number. When no more
+   * numbers come it knows where to go
+   */
+  heed(p: THREE.Vector3, sec = 2.2) {
+    if (this.state === 'script' || this.state === 'stun' || !this.vis || !this.target) return false;
+    if (this.state === 'post') this.set('lure');
+    if (this.beat !== 'heed') this.feel('heed');
+    this.heedT = sec;
+    this.heedP.copy(p);
+    this.nod = 1;
+    this.path = [];
+    this.onBeat?.('heed', 1);
+    return true;
+  }
+  private heeds(dt: number) {
+    if (this.heedT <= 0) return false;
+    this.heedT -= dt;
+    this.path = [];
+    this.saw = Math.min(this.saw, 1);
+    const q = this.heedP;
+    if (this.open > 0.3) this.yaw = dampA(this.yaw, Math.atan2(q.x - this.pos.x, q.z - this.pos.z), 1.6, dt);
+    this.look.copy(q).setY(q.y + 1);
+    if (this.heedT <= 0) {
+      this.repath = 0;
+      this.feel('');
+      if (this.state === 'hunt') this.saw = 0;
+      else {
+        this.goSee(q);
+        this.set('search');
+        this.feel('notice');
+      }
+    }
+    return true;
+  }
+  /** seen enough: a lamp again, right here. With a round to walk it goes on after a while */
+  fold() {
+    this.heard = null;
+    this.knows = null;
+    this.feel('fold');
+    this.set('lure');
+    this.stand = this.patrol.length ? Math.max(2.4, this.rest) : Infinity;
   }
   ring(p: THREE.Vector3, R = 9, t = 3.6) {
     if (this.vis && this.pos.distanceTo(p) < R) {
@@ -280,6 +430,17 @@ export class Lamplighter {
       return true;
     }
     return false;
+  }
+  /** something has caught its foot: down on its hands for t seconds. Then it gets up and goes to look where it last saw you */
+  trip(t = 4) {
+    this.root.rotation.order = 'YXZ';
+    this.stun = t;
+    this.set('stun');
+    this.feel('trip');
+  }
+  /** the light of a real lamp that this spot is in, if any */
+  inMoths(q: THREE.Vector3, more = 0) {
+    return this.moths.find((m) => m.on && Math.hypot(q.x - m.p.x, q.z - m.p.z) < m.r + more);
   }
   go(to: THREE.Vector3, v = 1.5): Promise<void> {
     this.done?.();
@@ -290,61 +451,26 @@ export class Lamplighter {
   }
   update(dt: number) {
     this.t += dt;
+    if (this.still) {
+      this.speed = 0;
+      return this.pose(dt);
+    }
     const p = this.pos;
     let want = 0;
     const T = this.target?.position;
-    const hid = this.hidden();
+    this.beatT += dt;
     if (this.state === 'stun') {
       this.stun -= dt;
-      if (this.stun <= 0) this.set(T && !this.safe ? 'search' : 'post');
+      if (this.stun <= 0) {
+        this.seeT = 0;
+        if (T && !this.safe) {
+          this.goSee(this.saw < 30 ? this.last : p);
+          this.set('search');
+        } else this.set('post');
+      }
     } else if (this.state === 'script') {
       if (this.path.length) want = this.walkV;
-    } else if (T && this.vis && this.state !== 'post') {
-      const d = p.distanceTo(T);
-      const see = !hid && d < this.sight && (d < 3.2 || this.w.phys.sees(new V3(p.x, p.y + 1.9, p.z), new V3(T.x, T.y + 0.9, T.z)));
-      if (see) {
-        const to = Math.abs(wrapA(Math.atan2(T.x - p.x, T.z - p.z) - this.yaw));
-        this.seeT += dt * (to < 1.1 || d < 4 ? 1 : 0.25) * (d < 6 ? 2 : 1);
-      } else this.seeT = Math.max(0, this.seeT - dt * 0.4);
-      if (this.seeT > 0.8 && this.state !== 'hunt') this.set('hunt');
-      if (this.state === 'hunt' && this.seeT <= 0.01) {
-        this.set('search');
-        this.heard = T.clone();
-        this.heardT = 7;
-      }
-      this.repath -= dt;
-      if (this.repath <= 0) {
-        this.repath = this.state === 'hunt' ? 0.35 : 1.2;
-        const goal =
-          this.state === 'hunt'
-            ? T
-            : this.heard && this.heardT > 0
-              ? this.heard
-              : this.patrol.length
-                ? this.patrol[this.pi % this.patrol.length]
-                : null;
-        if (goal) {
-          if (this.state === 'hunt' && d < 5 && this.w.phys.sees(new V3(p.x, p.y + 0.6, p.z), new V3(T.x, T.y + 0.6, T.z))) this.path = [T.clone()];
-          else {
-            const q = this.w.phys.path(p, goal, 0.34, 9000);
-            this.path = q ? q.slice(1) : [];
-          }
-        }
-      }
-      this.heardT -= dt;
-      if (this.state === 'search' && this.patrol.length && (!this.heard || this.heardT <= 0)) {
-        const g = this.patrol[this.pi % this.patrol.length];
-        if (Math.hypot(g.x - p.x, g.z - p.z) < 1.4) {
-          this.pi++;
-          this.repath = 0;
-        }
-      }
-      if (this.heard && Math.hypot(this.heard.x - p.x, this.heard.z - p.z) < 1.2 && this.heardT > 1.6) this.heardT = 1.6;
-      if (this.heardT <= 0) this.heard = null;
-      want = this.state === 'hunt' ? this.runV : this.state === 'search' ? this.walkV : 0;
-      if (this.open < 0.6) want = 0;
-      if (this.state === 'hunt' && d < 1.15 && !hid && !this.safe) this.onCatch?.();
-    }
+    } else if (T && this.vis && this.state !== 'post') want = this.heeds(dt) ? 0 : this.think(dt, T);
     if (this.path.length && want) {
       const q = this.path[0],
         dx = q.x - p.x,
@@ -364,10 +490,153 @@ export class Lamplighter {
     this.speed = damp(this.speed, want, 5, dt);
     p.x += Math.sin(this.yaw) * this.speed * dt;
     p.z += Math.cos(this.yaw) * this.speed * dt;
+    const m = this.state !== 'script' && this.inMoths(p, 0.4);
+    if (m) {
+      const a = Math.atan2(p.x - m.p.x, p.z - m.p.z);
+      p.x = m.p.x + Math.sin(a) * (m.r + 0.4);
+      p.z = m.p.z + Math.cos(a) * (m.r + 0.4);
+    }
+    /* forwards on its hands, quicker and quicker, and slowly up again */
+    const lies = this.state === 'stun' && this.beat === 'trip' && this.stun > 1;
+    if (lies && this.tip < 1) {
+      this.tip = Math.min(1, this.tip + dt / 0.5);
+      if (this.tip === 1) this.onBeat?.('trip', 1);
+    } else if (!lies) this.tip = Math.max(0, this.tip - dt / 0.9);
+    this.root.rotation.x = 1.06 * (lies ? this.tip * this.tip : smooth(0, 1, this.tip));
     if (this.state !== 'post') p.y = damp(p.y, this.w.phys.ground(p.x, p.z, p.y + 0.3), 12, dt);
     this.root.rotation.y = this.yaw;
     if (T && this.state === 'hunt') this.look.copy(T).setY(T.y + 1);
     this.pose(dt);
+  }
+  /**
+   * The rules. It sees what moves. It comes to a voice. It loses you after three seconds, walks to where it last saw you, counts to three
+   * and folds up. It looks into a hiding place only if it saw you climb in. Gives back how fast it wants to go
+   */
+  private think(dt: number, T: THREE.Vector3) {
+    const p = this.pos,
+      hid = this.hidden(),
+      d = Math.hypot(T.x - p.x, T.z - p.z),
+      hunts = this.state === 'hunt',
+      sees = (y: number, h: number) => this.w.phys.sees(new V3(p.x, p.y + y, p.z), new V3(T.x, T.y + h, T.z));
+    this.blind = Math.max(0, this.blind - dt);
+    const moth = !!this.inMoths(T),
+      see = !hid && !moth && !this.blind && d < this.sight && (d < 3.2 || sees(1.9, 0.9));
+    if (hid && !this.was) this.knows = this.saw < 0.7 && this.seeT > 0.35 ? T.clone() : null;
+    if (!hid) this.knows = null;
+    this.was = hid;
+    if (see) {
+      const to = Math.abs(wrapA(Math.atan2(T.x - p.x, T.z - p.z) - this.yaw)),
+        far = d > 6,
+        k = (to < 1.1 || d < 4 || this.keen ? 1 : 0.25) * (far ? this.quiet() : 2) * (this.lit() ? 2 : 1);
+      this.seeT = Math.min(2, this.seeT + dt * k);
+      this.saw = 0;
+      this.last.copy(T);
+    } else {
+      /* somebody who steps into the light of a real lamp is gone almost at once */
+      this.saw += dt * (moth ? 3 : 1);
+      this.seeT = Math.max(0, this.seeT - dt * (hunts ? 0.66 : 0.4));
+    }
+    if (!hunts && this.seeT > 0.8) this.set('hunt');
+    else if (!hunts && this.seeT > 0.25 && see && (!this.beat || this.beat === 'fold')) this.feel('notice');
+    else if (this.beat === 'notice' && this.seeT <= 0 && !this.heard) this.feel('');
+    this.repath -= dt;
+    if (this.tracks && Math.hypot(T.x - (this.trail.at(-1)?.x ?? 1e9), T.z - (this.trail.at(-1)?.z ?? 1e9)) > 0.5) this.trail.push(T.clone());
+    if (this.state === 'hunt') {
+      if (this.saw > 3 && !this.keen) {
+        this.lose();
+        return 0;
+      }
+      if (this.safe && !this.keen && d < 5 && (this.bored += dt) > 3.5) {
+        this.bored = 0;
+        this.blind = 9;
+        this.lose();
+        return 0;
+      }
+      if (this.repath <= 0) {
+        this.repath = 0.35;
+        const to = this.saw < 0.5 || this.keen ? T : this.last;
+        if (d < 5 && this.saw < 0.5 && sees(0.6, 0.6)) this.path = [T.clone()];
+        else if (this.tracks && this.trail.length > 2) this.path = this.prints();
+        else this.path = this.w.phys.path(p, to, 0.34, 9000)?.slice(1) || [];
+      }
+      const kn = this.knows;
+      if (kn && hid && Math.hypot(kn.x - p.x, kn.z - p.z) < 2.1) {
+        this.path = [];
+        this.set('search');
+        this.feel('peer');
+        return 0;
+      }
+      if (this.open < 0.6) return 0;
+      if (d < 1.15 && !hid && !moth && !this.safe) this.onCatch?.();
+      let v = (this.pace ? this.pace() * clamp(0.8 + 0.03 * d, 0.86, 1.12) : this.runV) * this.ease;
+      if (this.grace > 0) {
+        this.grace = this.quiet() > 0.2 ? Math.min(this.grace, 0.3) - dt : this.grace - dt;
+        v = Math.min(v, 1.1);
+      }
+      return this.safe ? (d < 2.6 ? 0 : Math.min(v, d < 4.5 ? 2.2 : 99)) : v;
+    }
+    if (this.state === 'lure') {
+      if ((this.stand -= dt) > 0) return 0;
+      this.feel('');
+      this.set('search');
+    }
+    // searching: on the way somewhere, standing and counting, or on its round
+    if (this.beat === 'count') {
+      const n = Math.floor((this.beatT - 0.5) / 0.9),
+        was = Math.floor((this.beatT - dt - 0.5) / 0.9);
+      if (n > was && n < 3 && n >= 0) this.onBeat?.('count', n + 1);
+      this.yaw += Math.cos(this.beatT * 2.1) * 1.3 * dt;
+      if (this.beatT > 3.2) this.fold();
+      return 0;
+    }
+    if (this.beat === 'peer') {
+      const k = this.knows;
+      if (!k || !hid) this.goSee(this.last);
+      else {
+        this.yaw = dampA(this.yaw, Math.atan2(k.x - p.x, k.z - p.z), 5, dt);
+        this.look.copy(k).setY(k.y + 0.7);
+        if (this.beatT > 1.5) {
+          if (this.safe) this.fold();
+          else this.onCatch?.();
+        }
+      }
+      return 0;
+    }
+    const goal = this.heard || (this.patrol.length ? this.patrol[this.pi % this.patrol.length] : null);
+    if (!goal) {
+      this.feel('count');
+      return 0;
+    }
+    this.heardT -= dt;
+    const far = Math.hypot(goal.x - p.x, goal.z - p.z);
+    this.stuck = this.speed < 0.15 && this.open > 0.7 ? this.stuck + dt : 0;
+    if (this.heard) {
+      const k = this.knows;
+      if (k && hid && Math.hypot(k.x - p.x, k.z - p.z) < 2.1) {
+        this.path = [];
+        this.feel('peer');
+        return 0;
+      }
+      if (far < 1.3 || this.heardT <= 0 || this.stuck > 1.6) {
+        this.path = [];
+        this.heard = null;
+        this.feel('count');
+        return 0;
+      }
+    } else if (far < 1.4 || this.stuck > 2.5) {
+      this.pi++;
+      this.repath = 0;
+      this.stuck = 0;
+      if (this.rest) {
+        this.fold();
+        return 0;
+      }
+    }
+    if (this.repath <= 0) {
+      this.repath = 1.2;
+      this.path = this.w.phys.path(p, goal, 0.34, 9000)?.slice(1) || [];
+    }
+    return this.open < 0.6 ? 0 : this.walkV * this.ease * (this.beat === 'lost' ? 1.5 : 1);
   }
   private pose(dt: number) {
     this.open = damp(this.open, this.openT, this.openT > this.open ? 3.2 : 2, dt);
@@ -454,9 +723,10 @@ export class Lamplighter {
     this.head.rotation.set(
       lerp(0, -0.55 - 0.3 * run + 0.12 * Math.sin(t * 1.9), o) + jit * Math.sin(t * 60),
       0.35 * o * Math.sin(t * 0.8) * (1 - run),
-      lerp(0, 0.2 * Math.sin(t * 0.63), o),
+      lerp(0, 0.2 * Math.sin(t * 0.63), o) + (this.beat === 'heed' ? 0.32 * smooth(0, 0.6, this.beatT) : 0),
     );
-    const fl = st ? (Math.sin(t * 60) > 0 ? 0.25 : 1.1) : 0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 7),
+    this.nod = damp(this.nod, 0, 5, dt);
+    const fl = (st ? (Math.sin(t * 60) > 0 ? 0.25 : 1.1) : 0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 7)) * (1 + 0.45 * this.nod),
       am = new THREE.Color('#ffae5a').lerp(new THREE.Color('#dfeeff'), this.hot);
     (this.core.material as any).color.copy(am).multiplyScalar(9 * fl * this.bright);
     this.hal.material.color.copy(am);
