@@ -13,9 +13,9 @@ async function arcade(s: Dir) {
     who = q.get('who') || 'june',
     k = q.get('skill');
   if (!CABINETS[id]) throw new Error('machines: ' + Object.keys(CABINETS).join(', '));
-  const w = await s.level(() => LEVELS.town(q.get('v') || 'day')),
-    m = w.marks.arcmid ? w.at('arcmid') : w.at('arcin');
-  s.play(s.actor(who, [m.x, m.z], 0));
+  const w = await s.level(() => LEVELS.town(q.get('v') || 'day'));
+  /* by the name of the mark: with only x and z you stand on the roof */
+  s.play(s.actor(who, w.marks.arcmid ? 'arcmid' : 'arcin', 0));
   await s.fadeIn(0.3);
   const n = await insertCoin(s, id, {
     short: q.has('short'),

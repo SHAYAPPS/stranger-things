@@ -51,7 +51,7 @@ export const CHAMPIONS: Record<string, Line[]> = {
     ['RAY', 17920, '1/85'],
     ['JUN', 6480, '7/86'],
     ['BOT', 2240, '9/86'],
-    ['TOB', 1115, '9/86'],
+    ['TOB', 1215, '9/86'],
   ],
   rustbelt: [
     ['ONN', 47310, '2/86'],

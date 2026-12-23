@@ -681,7 +681,7 @@ export class SawMill extends Game {
     if (this.spark > 0)
       for (let i = 0; i < 7; i++) s.dot(CX + Math.sin(this.t * 9 + i * 2) * 22, y - Math.abs(Math.cos(this.t * 7 + i)) * 14, i & 1 ? 10 : 7);
   }
-  /** she is the big one, on the left. The other one is eleven. They have done this before */
+  /** she is the big one, on the left. The other one is ten. They have done this before */
   private person(k: number, hx: number, hy: number) {
     const s = this.scr,
       d = k ? 1 : -1,
