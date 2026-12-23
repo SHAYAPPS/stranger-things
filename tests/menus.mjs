@@ -5,29 +5,52 @@
 // end: the first screen after the last episode. words: every goal in the story, whether it is short and names the thing (needs no browser).
 import { readFileSync, readdirSync } from 'fs';
 import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { finish, open, sheets } from './lib.mjs';
-const [, , out = '.', ...kinds] = process.argv,
-  SIZE = {
-    phone: [844, 390],
-    upright: [390, 844],
-    small: [360, 640],
-    thumb: [844, 390],
-    end: [1024, 576],
-    keys: [1024, 576],
-    pad: [1024, 576],
-    desk: [1280, 720],
-  };
+let out = '.',
+  bad = 0,
+  /** where the lines go */
+  tell = console.log;
+const SIZE = {
+  phone: [844, 390],
+  upright: [390, 844],
+  small: [360, 640],
+  thumb: [844, 390],
+  end: [1024, 576],
+  keys: [1024, 576],
+  pad: [1024, 576],
+  desk: [1280, 720],
+};
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-let bad = 0;
-async function one(kind) {
+/** one turn of the queue is enough for all of them: the first page stays open, empty, until the last one is done */
+let first = null,
+  home = '';
+async function page(query, o) {
+  if (!first) return (first = await open(query, o));
+  const p = await (await first.context().browser().newContext(o.view)).newPage();
+  p.errs = [];
+  p.on('pageerror', (e) => p.errs.push('page error: ' + e.message));
+  p.on('console', (m) => m.type() === 'error' && p.errs.push(m.text().slice(0, 700)));
+  await p.addInitScript(o.init, o.arg);
+  await p.goto(home + '?' + query);
+  return p;
+}
+/** goes one way through everything. `open(query, { view, init, arg })` gives it a page, whatever it opens is closed by whoever opened it */
+export async function visit(kind, dir, get, log) {
+  out = dir;
+  tell = log || tell;
+  const was = bad;
+  await one(kind, get);
+  return bad - was;
+}
+async function one(kind, get) {
   const [w, h] = SIZE[kind],
     touch = ['phone', 'upright', 'small', 'thumb'].includes(kind),
     T0 = Date.now(),
-    say = (m) => console.log(`${kind} ${((Date.now() - T0) / 1000).toFixed(1)}s ${m}`),
+    say = (m) => tell(`${kind} ${((Date.now() - T0) / 1000).toFixed(1)}s ${m}`),
     wrong = (m) => (bad++, say('WRONG: ' + m)),
     files = [];
-  const p = await open(`q=${process.env.Q || 'low'}`, {
+  const p = await get(`q=${process.env.Q || 'low'}`, {
     view: { viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 },
     arg: kind,
     init: (kind) => {
@@ -238,7 +261,7 @@ async function one(kind) {
       await run(0.2);
       await T('touchEnd');
       if (Math.abs((await go(() => window.__g.E.player.cy)) - yaw) < 0.1) wrong('the other thumb does not turn the view');
-      await p.tap('.touch .ps').catch(() => wrong('no button for the pause'));
+      await p.tap('.touch [aria-label=Pause]').catch(() => wrong('no button for the pause'));
       await run(0.1);
       if (!(await go(() => window.__g.E.paused))) wrong('the pause button does not pause');
       await tap('Keep going');
@@ -284,7 +307,6 @@ async function one(kind) {
   }
   if (p.errs.length) wrong('errors: ' + p.errs.join(' | ').slice(0, 900));
   say('done');
-  await p.close();
 }
 /** every goal in the story: six words at most, and it names the thing. Needs no browser */
 function words() {
@@ -302,12 +324,23 @@ function words() {
             : /^(now|go!?|look again|again|wait|(go to|call|find|follow|help|get|talk to) (her|him|it|them))[.!]?$/i.test(t)
               ? 'does not name the thing'
               : '';
-        if (why) console.log(`words ${f}:${i + 1} "${t}": ${why}`);
+        if (why) tell(`words ${f}:${i + 1} "${t}": ${why}`);
       }
     });
   }
-  console.log(`words ${n} goals looked at`);
+  tell(`words ${n} goals looked at`);
 }
-for (const k of kinds.length ? kinds : ['desk']) k === 'words' ? words() : await one(k);
-console.log(bad ? bad + ' things are wrong' : 'everything went well');
-await finish(bad ? 1 : 0);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [, , dir = '.', ...kinds] = process.argv;
+  out = dir;
+  let last = null;
+  const get = async (query, o) => {
+    /* the one before is not needed any more. The first keeps the turn, on an empty page */
+    if (last && last !== first) await last.context().close();
+    else if (last) ((home = first.url().split('?')[0]), await first.goto('about:blank'));
+    return (last = await page(query, o));
+  };
+  for (const k of kinds.length ? kinds : ['desk']) k === 'words' ? words() : await one(k, get);
+  console.log(bad ? bad + ' things are wrong' : 'everything went well');
+  await finish(bad ? 1 : 0);
+}
