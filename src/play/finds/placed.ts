@@ -1,0 +1,175 @@
+// Where the belongings of the thirty-six lie. One line for each: a mark of the level, or a place reckoned from what stands there. `thirtysix.ts` says it in
+// words (`where`), and the handbook has the table. A level that has none of these marks (an old one, or one that somebody is still building) hides nothing.
+import type { Dir } from '../../story/director';
+import { V } from '../../core/util';
+import { drop, FINDS } from './finds';
+import { hidden, place, type Place } from './hide';
+type How = NonNullable<Parameters<typeof drop>[3]>;
+type Where = string | ((s: Dir) => Place | null | undefined);
+/** every place, for whoever wants to walk from one to the next (src/tries/secrets.ts) */
+export const LIES: { id: string; scene: string; at: Where; how: How }[] = [];
+const lies = (id: string, at: Where, how: How = {}, scene = FINDS_SCENE[id]) => LIES.push({ id, scene, at, how });
+import { thirtySix } from './thirtysix';
+const FINDS_SCENE: Record<string, string> = Object.fromEntries(thirtySix.map((l) => [l.id, l.scene]));
+/** on the ground */
+const low = (s: Dir, x: number, z: number, up = 0): Place => [x, s.w.phys.height(x, z) + up, z];
+/** only where the level is the new one: it has this mark */
+const if_ = (mark: string, f: (s: Dir) => Place | null | undefined) => (s: Dir) => (s.w.marks[mark] ? f(s) : null);
+/** in front of a house of the drowned street (`w.obj.homes`): x along its front from the door, up from its floor, and out from the wall */
+const home = (i: number, x: number, up: number, out: number) => (s: Dir) => {
+  const h = s.w.obj.homes?.[i];
+  if (!h?.door || !h?.step) return null;
+  const f = V(h.step.x - h.door.x, 0, h.step.z - h.door.z).normalize(),
+    y = h.base + (h.y ?? 0);
+  return [h.door.x + f.x * (out - 0.7) + f.z * x, y + up, h.door.z + f.z * (out - 0.7) - f.x * x, Math.atan2(f.x, f.z)] as Place;
+};
+
+// ---------------------------------------------------------------- Monday
+/* the book hangs on its chain with the pages down, and something sticks out at the T's */
+lies('keep-1967', (s) => (s.w.obj.phonebook ? [s.w.obj.phonebook.x + 0.03, s.w.obj.phonebook.y - 0.165, s.w.obj.phonebook.z + 0.004] : null), {
+  tilt: 0.05,
+  label: 'Pull it out',
+});
+/* on the spike with the receipts, down in the garage */
+lies(
+  'keep-1972',
+  if_('window', (s) => (s.w.marks.ladder ? [3.72, 0.846, spike(s), 0.5] : null)),
+  { tilt: -1.5, label: 'Look through the receipts' },
+);
+const spike = (s: Dir) => (s.w.obj.spike?.z as number | undefined) ?? -2.38;
+lies(
+  'keep-1955',
+  if_('ramp', (s) => low(s, 7.05, -19.62)),
+  { yaw: 0.6 },
+);
+lies(
+  'keep-1956',
+  if_('oldsign', (s) => place(s, 'keep3')),
+  { yaw: 1.2 },
+);
+lies(
+  'keep-1976',
+  if_('oldsign', (s) => place(s, 'keep2')),
+  { yaw: 0.9, tilt: -1.35 },
+);
+lies(
+  'keep-1983',
+  if_('oldsign', (s) => low(s, 2.6, 8.4)),
+  { yaw: 2.4 },
+);
+// ---------------------------------------------------------------- Tuesday
+lies(
+  'keep-1958',
+  if_('volunteers', (s) => low(s, 3.9, -2.4)),
+  { yaw: 0.4 },
+);
+lies(
+  'keep-1957',
+  if_('tray-4', (s) => [s.w.marks['tray-4'][0] + 0.02, 1.04, -5.47, 0.2]),
+  { tilt: -1.5, label: 'Look in the wrong tray' },
+);
+lies(
+  'keep-1969',
+  if_('tv', () => [-1.17, 0.36, 3.9, -2.262 + Math.PI]),
+  { tilt: 0.02, label: 'Look behind the television' },
+);
+// ---------------------------------------------------------------- Wednesday
+lies('keep-1982', (s) => place(s, 'spot1'), { yaw: 0.6 });
+lies('keep-1974', (s) => place(s, ['wagon.ditch'], if_('spot32', (q) => low(q, 21.4, 33.1))(s)), { yaw: 0.7 });
+lies('keep-1971', (s) => place(s, 'bar.case'), {});
+lies(
+  'keep-1959',
+  if_('dock', (s) => place(s, 'keep8')),
+  { yaw: -0.5 },
+);
+// ---------------------------------------------------------------- Thursday, below
+lies(
+  'keep-1954',
+  if_('keep4', () => [-17.02, 1.26, -23.86, 1.9]),
+  { tilt: -1.5 },
+);
+lies(
+  'keep-1963',
+  if_('keep8', (s) => place(s, 'keep8')),
+  { yaw: 0.3, tilt: -1.5 },
+);
+lies(
+  'keep-wren',
+  if_('keep28', () => [11.89, 1.52, 1.8, Math.PI]),
+  { r: 1.6 },
+);
+lies(
+  'keep-1953',
+  if_('keep28', (s) => (s.w.obj.koski ? [s.w.obj.koski.x, s.w.obj.koski.y, s.w.obj.koski.z] : null)),
+  { r: 1.9 },
+);
+lies(
+  'keep-1965',
+  if_('keep28', (s) => place(s, 'churchwall', place(s, 'keep33'))),
+  { yaw: 0.5, tilt: -1.45 },
+);
+lies(
+  'keep-1977',
+  if_('keep28', (s) => place(s, 'keep23')),
+  { tilt: -0.12 },
+);
+lies(
+  'keep-1978',
+  if_('keep28', (s) => place(s, 'keep20')),
+  { yaw: 1.2, tilt: -1.45 },
+);
+lies(
+  'keep-1985',
+  if_('keep28', (s) => place(s, 'keep28')),
+  { yaw: -1.3 },
+);
+/* 14 and 15, counted from the left of the front row: the two of them had one pie and two forks */
+const seat = (n: number, x: number, up: number, z: number) => (s: Dir) => {
+  const p = s.w.obj.aud?.of?.(n)?.p;
+  return p ? ([p.x + x, p.y + up, p.z + z] as Place) : null;
+};
+lies('keep-1962', seat(1962, 0.02, 0.5, 0.34), { yaw: 0.2, tilt: -1.2, r: 1.8 });
+lies('keep-1964', seat(1964, -0.02, 0.5, 0.36), { yaw: 0.7, r: 1.8 });
+lies('keep-1966', (s) => place(s, 'lyric.screen'), { yaw: 0.4, tilt: -1.5 });
+lies('keep-1968', (s) => place(s, 'ribbon'), { label: 'Look behind the pumpkin' });
+// ---------------------------------------------------------------- Friday
+lies('keep-1952', (s) => (s.w.marks.gildesk && s.w.obj.table ? [s.w.obj.table.x + 0.16, s.w.obj.table.y, s.w.obj.table.z + 0.24, 0.4] : null), {});
+lies(
+  'keep-1979',
+  if_('ramp', (s) => low(s, 9.6, -3.4)),
+  { yaw: 0.8, label: 'Dig' },
+);
+// ---------------------------------------------------------------- Saturday
+lies(
+  'keep-1970',
+  if_('spot5', (s) => place(s, 'path.post', low(s, 23.86, -21.7))),
+  { yaw: 0.2, r: 1.7 },
+);
+// ---------------------------------------------------------------- the last hour
+lies('keep-1960', (s) => place(s, 'keep18'), {});
+lies(
+  'keep-1961',
+  if_('keep18', (s) => (s.w.obj.toldYou ? low(s, s.w.obj.toldYou.x, s.w.obj.toldYou.z) : place(s, 'keep36'))),
+  { yaw: 1.1 },
+);
+lies('keep-1973', if_('keep18', home(3, 0, 1.02, 0.09)), { tilt: -1.4, label: 'Pull it out' });
+lies('keep-1975', (s) => place(s, 'keep21'), {});
+lies('keep-1980', (s) => place(s, 'keep19'), { tilt: -1.5 });
+lies(
+  'keep-1981',
+  if_('keep12', (s) => (s.w.obj.signP ? [s.w.obj.signP.x - 0.95, 1.3, s.w.obj.signP.z - 0.09, Math.PI - 0.25] : null)),
+  { tilt: 0 },
+);
+lies(
+  'keep-1951',
+  if_('rope', (s) => place(s, 'ringers', [1.74, 0.36, 30.2])),
+  { yaw: 0.8 },
+);
+
+for (const l of LIES)
+  hidden(l.scene, (s) => {
+    if (!FINDS.has(l.id)) return;
+    const p = place(s, typeof l.at === 'string' ? l.at : [], typeof l.at === 'string' ? null : l.at(s));
+    if (p)
+      drop(s, l.id, [p[0], p[1], p[2]], { yaw: p[3] ?? 0, ...l.how, ...(l.how.yaw !== undefined && p[3] !== undefined ? { yaw: l.how.yaw } : 0) });
+  });
