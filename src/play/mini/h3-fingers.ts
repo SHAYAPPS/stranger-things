@@ -26,110 +26,267 @@ export function sleeveTexture(L: Look | null | undefined, col = '#2c4a5c') {
 /** near a lamp skin is brighter than it is on a street */
 export const skinOf = (L: Look | null | undefined, k = 0.8) => '#' + new THREE.Color(L?.skin ?? '#d9a883').multiplyScalar(k).getHexString();
 
-/** The same hand for the drawn games: thumb and finger meet at (0, 0), and the arm goes to +x. `k` 0 to 1: how firmly they hold */
-export function pinch(g: CanvasRenderingContext2D, skin: string, sleeve: HTMLCanvasElement, k = 1) {
-  const C = new THREE.Color(skin),
-    at = (m: number, w = 0) => '#' + C.clone().multiplyScalar(m).lerp(new THREE.Color('#ffe9d0'), w).getHexString(),
-    limb = (p: number[], w0: number, w1: number, tone = 1) => {
-      /* a tube along a bent line: an edge, the skin, and the light on one side of it */
-      const q: number[][] = [];
-      for (let i = 0; i + 5 < p.length + 2; i += 2) {
-        const n = p.length / 2,
-          a = i / 2,
-          P = (j: number) => {
-            const m = clamp(j, 0, n - 1);
-            return [p[m * 2], p[m * 2 + 1]];
-          },
-          [x0, y0] = P(a - 1),
-          [x1, y1] = P(a),
-          [x2, y2] = P(a + 1),
-          [x3, y3] = P(a + 2);
-        for (let u = 0; u < 12; u++) {
-          const t = u / 12,
-            h = (a0: number, a1: number, a2: number, a3: number) =>
-              0.5 * (2 * a1 + (a2 - a0) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t * t + (3 * a1 - a0 - 3 * a2 + a3) * t * t * t);
-          q.push([h(x0, x1, x2, x3), h(y0, y1, y2, y3)]);
+type G = CanvasRenderingContext2D;
+type P3 = [number, number, number];
+/** more points between the points: x, y and half the width */
+function curve(p: P3[], n = 16) {
+  const q: P3[] = [];
+  for (let i = 0; i < p.length - 1; i++)
+    for (let u = 0; u < n; u++) {
+      const t = u / n,
+        [a, b, c, d] = [-1, 0, 1, 2].map((k) => p[clamp(i + k, 0, p.length - 1)]);
+      q.push(
+        [0, 1, 2].map(
+          (k) =>
+            0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t),
+        ) as P3,
+      );
+    }
+  return [...q, p[p.length - 1]];
+}
+/** The same hand for the drawn games, seen from above: thumb and finger meet at (0, 0) and the arm goes to +x. What they hold passes between `under` and `over` */
+export class PinchArt {
+  under: HTMLCanvasElement;
+  over: HTMLCanvasElement;
+  constructor(skin: string, sleeve: HTMLCanvasElement) {
+    const K = 1.5,
+      C = new THREE.Color(skin),
+      tone = (m: number, w = 0) => '#' + C.clone().multiplyScalar(m).lerp(new THREE.Color('#ffe6c4'), w).getHexString(),
+      line = tone(0.34),
+      base = tone(0.7),
+      [u, g] = canvas(700 * K, 330 * K),
+      [o, h] = canvas(700 * K, 330 * K);
+    this.under = u;
+    this.over = o;
+    for (const c of [g, h]) {
+      c.scale(K, K);
+      c.translate(30, 170);
+      c.lineCap = 'round';
+    }
+    const path = (q: P3[], k = 1, grow = 0, dx = 0, dy = 0) => {
+        const p = new Path2D();
+        for (const [x, y, w] of q) {
+          const r = Math.max(0.5, w * k + grow);
+          p.moveTo(x + dx * w + r, y + dy * w);
+          p.arc(x + dx * w, y + dy * w, r, 0, 7);
         }
-      }
-      const run = (d: number, r: number, c: string) => {
-        g.fillStyle = c;
-        g.beginPath();
-        q.forEach(([x, y], i) => {
-          const w = (lerp(w0, w1, i / (q.length - 1)) / 2) * r;
-          g.moveTo(x + w, y + d * w);
-          g.arc(x, y + d * w, w, 0, 7);
-        });
-        g.fill();
+        return p;
+      },
+      /* light falls from the upper left and rolls over what is round */
+      round = (c: G, q: P3[], v = 1) => {
+        for (let i = 0; i < 11; i++) {
+          const t = i / 10;
+          c.fillStyle = tone(1.02, 0.03 + 0.2 * t * t);
+          c.globalAlpha = 0.15 * v;
+          c.fill(path(q, 0.94 - 0.72 * t, 0, -0.1 - 0.24 * t, -0.14 - 0.3 * t));
+        }
+        c.globalAlpha = 1;
+      },
+      /* and what lies on top darkens what is below */
+      dark = (c: G, on: Path2D, q: P3[], v = 0.05) => {
+        c.save();
+        c.clip(on);
+        c.fillStyle = tone(0.26);
+        for (let i = 0; i < 7; i++) {
+          c.globalAlpha = v;
+          c.fill(path(q, 1, 2 + i * 2.4, 0.06, 0.16));
+        }
+        c.restore();
+      },
+      finger = (c: G, q: P3[], v = 1) => {
+        c.fillStyle = line;
+        c.fill(path(q, 1, 1.7));
+        c.fillStyle = base;
+        c.fill(path(q));
+        round(c, q, v);
+      },
+      stroke = (c: G, x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, w: number, a: number, col = line) => {
+        c.globalAlpha = a;
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.quadraticCurveTo(x1, y1, x2, y2);
+        c.stroke();
+        c.globalAlpha = 1;
+      },
+      nail = (c: G, x: number, y: number, r: number, l: number, w: number) => {
+        c.save();
+        c.translate(x, y);
+        c.rotate(r);
+        c.fillStyle = tone(0.98, 0.42);
+        c.strokeStyle = tone(0.5);
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(l, -w * 0.72);
+        c.quadraticCurveTo(l * 1.22, 0, l, w * 0.72);
+        c.quadraticCurveTo(0, w * 1.16, -l * 0.9, w * 0.72);
+        c.quadraticCurveTo(-l * 1.35, 0, -l * 0.9, -w * 0.72);
+        c.quadraticCurveTo(0, -w * 1.16, l, -w * 0.72);
+        c.fill();
+        c.stroke();
+        c.globalAlpha = 0.75;
+        c.fillStyle = tone(1, 0.75);
+        c.beginPath();
+        c.ellipse(-l * 0.1, -w * 0.42, l * 0.66, w * 0.17, 0, 0, 7);
+        c.fill();
+        c.restore();
       };
-      run(0, 1.13, at(0.5 * tone));
-      run(0, 1, at(0.86 * tone));
-      run(-0.16, 0.76, at(1 * tone));
-      run(-0.42, 0.34, at(1.05 * tone, 0.24));
-    };
-  g.save();
-  /* the ones that have nothing to do */
-  limb([62, -92, 92, -100, 128, -86, 158, -58], 20, 27, 0.86);
-  limb([40, -72, 74, -86, 120, -76, 158, -44], 22, 29, 0.92);
-  limb([24, -46, 60, -66, 112, -60, 158, -30], 23, 30, 0.96);
-  /* wrist and back of the hand */
-  limb([150, -26, 200, -16, 262, -6], 104, 74);
-  limb([132, -34, 168, -22], 74, 98, 1);
-  /* thumb and first finger */
-  const o = lerp(9, 0, k);
-  limb([1, 11 + o, 38, 28 + o, 84, 36, 140, 20], 24, 38);
-  limb([-3, -9 - o, 32, -28 - o, 82, -40, 144, -34], 23, 34);
-  for (const [x, y, a] of [
-    [3, -13 - o, -0.5],
-    [6, 14 + o, 0.42],
-  ]) {
+    const little = curve([
+        [196, -58, 15],
+        [170, -100, 12],
+        [136, -110, 11],
+        [108, -96, 9.5],
+      ]),
+      ring = curve([
+        [180, -62, 17],
+        [146, -101, 14.5],
+        [106, -104, 13],
+        [74, -84, 11],
+      ]),
+      middle = curve([
+        [164, -56, 18],
+        [126, -89, 15.5],
+        [84, -88, 14],
+        [50, -62, 11.5],
+      ]),
+      back = curve([
+        [300, 10, 39],
+        [256, 6, 40],
+        [214, -2, 47],
+        [176, -14, 49],
+        [150, -24, 40],
+      ]),
+      thumb = curve([
+        [214, 22, 27],
+        [160, 40, 21],
+        [104, 47, 16.5],
+        [58, 36, 15.8],
+        [26, 20, 13.2],
+        [10, 10, 10.5],
+      ]),
+      index = curve([
+        [172, -34, 20],
+        [122, -57, 16.5],
+        [76, -58, 14.8],
+        [36, -35, 13],
+        [8, -9, 10.2],
+      ]);
+    for (const [q, v] of [
+      [little, 0.72],
+      [ring, 0.82],
+      [middle, 0.92],
+    ] as [P3[], number][]) {
+      finger(g, q, v);
+    }
+    const hand = new Path2D();
+    for (const q of [back, thumb]) hand.addPath(path(q));
+    for (const q of [little, ring, middle]) dark(g, path(q), back, 0.045);
+    for (const q of [back, thumb]) {
+      g.fillStyle = line;
+      g.fill(path(q, 1, 1.7));
+    }
+    g.fillStyle = base;
+    g.fill(hand);
+    round(g, back, 0.62);
+    round(g, thumb, 0.95);
+    /* the web between thumb and finger, tendons, and skin where it bends */
+    stroke(g, 116, 26, 142, 12, 152, -16, 7, 0.12);
+    stroke(g, 114, 27, 140, 13, 150, -14, 2, 0.4);
+    stroke(g, 176, -44, 214, -30, 246, -20, 5, 0.07);
+    stroke(g, 172, -20, 210, -12, 240, -6, 5, 0.06);
+    stroke(g, 58, 21, 66, 30, 62, 41, 1.3, 0.38);
+    stroke(g, 64, 21, 73, 31, 69, 43, 1.3, 0.3);
+    nail(g, 25, 15.5, 0.62, 9, 7.6);
+    dark(g, hand, index, 0.05);
+    const f = path(index);
+    h.fillStyle = line;
+    h.fill(path(index, 1, 1.7));
+    h.fillStyle = base;
+    h.fill(f);
+    round(h, index, 1);
+    stroke(h, 74, -71, 81, -60, 77, -48, 1.3, 0.36);
+    stroke(h, 81, -72, 89, -60, 84, -47, 1.3, 0.3);
+    stroke(h, 67, -69, 73, -60, 70, -50, 1.2, 0.22);
+    stroke(h, 34, -45, 41, -36, 41, -25, 1.2, 0.3);
+    nail(h, 14, -18, -0.78, 8.2, 6.2);
+    /* where the finger grows out of the hand there is no edge */
+    h.globalCompositeOperation = 'destination-out';
+    const fade = h.createLinearGradient(134, -40, 172, -24);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(1, 'rgba(0,0,0,1)');
+    h.fillStyle = fade;
+    h.fillRect(120, -120, 200, 200);
+    h.globalCompositeOperation = 'source-over';
+    // ---- cloth
+    const arm = new Path2D();
+    arm.moveTo(246, -54);
+    arm.quadraticCurveTo(234, -2, 248, 60);
+    arm.bezierCurveTo(330, 60, 380, 78, 460, 78);
+    arm.bezierCurveTo(540, 78, 600, 92, 670, 92);
+    arm.lineTo(670, -94);
+    arm.bezierCurveTo(590, -92, 520, -78, 450, -78);
+    arm.bezierCurveTo(370, -78, 330, -56, 246, -54);
+    arm.closePath();
     g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.fillStyle = at(1.02, 0.55);
-    g.strokeStyle = at(0.62);
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.roundRect(-8, -5.5, 15, 11, 5);
-    g.fill();
-    g.stroke();
+    g.clip(hand);
+    g.fillStyle = tone(0.2);
+    for (let i = 0; i < 6; i++) {
+      g.globalAlpha = 0.12;
+      g.fillRect(238 - i * 3, -80, 60, 160);
+    }
     g.restore();
+    g.fillStyle = '#120d0a';
+    g.fill(arm);
+    g.save();
+    g.clip(arm);
+    g.save();
+    g.scale(0.62, 0.62);
+    g.fillStyle = g.createPattern(sleeve, 'repeat')!;
+    g.fillRect(350, -180, 760, 360);
+    g.restore();
+    const s = g.createLinearGradient(0, -86, 0, 86);
+    s.addColorStop(0, 'rgba(10,6,4,.5)');
+    s.addColorStop(0.2, 'rgba(10,6,4,.05)');
+    s.addColorStop(0.34, 'rgba(255,238,208,.2)');
+    s.addColorStop(0.55, 'rgba(10,6,4,.12)');
+    s.addColorStop(1, 'rgba(10,6,4,.74)');
+    g.fillStyle = s;
+    g.fillRect(200, -110, 520, 220);
+    /* folds, and the hem with its row of stitches */
+    for (const [x, y, a, q, w] of [
+      [330, -60, 26, 66, 9],
+      [352, -20, 30, 72, 7],
+      [420, -76, 40, 90, 10],
+      [470, 10, 36, 60, 9],
+      [540, -84, 44, 100, 11],
+      [580, 20, 40, 60, 10],
+    ]) {
+      for (let i = 0; i < 4; i++) stroke(g, x, y, x + a * 0.2, y + q * 0.5, x + a, y + q, w - i * 2, 0.07, '#0a0604');
+      stroke(g, x - 7, y, x + a * 0.2 - 7, y + q * 0.5, x + a - 7, y + q, 3, 0.1, '#ffe9c8');
+    }
+    stroke(g, 262, -60, 250, -2, 264, 66, 5, 0.2, '#0a0604');
+    stroke(g, 262, -60, 250, -2, 264, 66, 1.4, 0.5, '#0a0604');
+    g.setLineDash([5, 4]);
+    stroke(g, 257, -60, 245, -2, 259, 66, 1.2, 0.35, '#ffe9c8');
+    g.setLineDash([]);
+    g.restore();
+    g.globalAlpha = 0.8;
+    g.strokeStyle = '#120d0a';
+    g.lineWidth = 1.7;
+    g.stroke(arm);
+    g.globalAlpha = 1;
   }
-  /* cloth */
-  const arm = () => {
-    g.beginPath();
-    g.moveTo(232, -56);
-    g.quadraticCurveTo(222, -8, 234, 42);
-    g.lineTo(640, 74);
-    g.lineTo(640, -92);
-    g.closePath();
-  };
-  g.save();
-  g.shadowColor = 'rgba(0,0,0,.5)';
-  g.shadowBlur = 12;
-  g.shadowOffsetX = -5;
-  arm();
-  g.fillStyle = '#1a1512';
-  g.fill();
-  g.restore();
-  g.save();
-  arm();
-  g.clip();
-  g.fillStyle = g.createPattern(sleeve, 'repeat')!;
-  g.fillRect(200, -100, 460, 200);
-  const s = g.createLinearGradient(0, -86, 0, 72);
-  s.addColorStop(0, 'rgba(0,0,0,.42)');
-  s.addColorStop(0.3, 'rgba(255,236,206,.12)');
-  s.addColorStop(1, 'rgba(0,0,0,.6)');
-  g.fillStyle = s;
-  g.fillRect(200, -100, 460, 200);
-  g.strokeStyle = 'rgba(0,0,0,.45)';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(256, -60);
-  g.quadraticCurveTo(246, -8, 258, 46);
-  g.stroke();
-  g.restore();
-  g.restore();
+  private put(g: G, c: HTMLCanvasElement) {
+    g.drawImage(c, -30, -170, 700, 330);
+  }
+  /** first this, then what it holds, then `top` */
+  below(g: G) {
+    this.put(g, this.under);
+  }
+  top(g: G) {
+    this.put(g, this.over);
+  }
 }
 
 export class Fingers {

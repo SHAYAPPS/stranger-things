@@ -824,6 +824,7 @@ export class Tablecloth extends Stage<Planned> {
     this.cursor = false;
     this.glide = 6;
     this.soft = 0.55;
+    this.deep = 4.5;
     this.help = this.keys_();
   }
   private keys_(): [string, string][] {

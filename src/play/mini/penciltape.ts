@@ -1,6 +1,6 @@
 // A cassette that the machine has eaten. Ease the loop off the roller, wind it back in with a pencil, and then look for the place on it:
 // by eye (a counter, a needle, a list in somebody's handwriting) and by ear, because at sixty times the speed people chatter and songs warble.
-import { pinch, skinOf, sleeveArt } from './h3-fingers';
+import { PinchArt, skinOf, sleeveArt } from './h3-fingers';
 import { A } from '../../core/audio';
 import { SONGS } from '../../core/songs';
 import type { Loop } from '../../core/sound';
@@ -565,8 +565,20 @@ export class PencilTape extends Bench<Wound> {
               ['use', 'Play'],
             ];
   }
-  protected sweep() {}
+  /** the drawing covers the whole window: what is behind it need not be drawn, neither the room nor its shadows */
+  private blind = 0;
+  private shutter(on: boolean) {
+    const l = E.cam.layers;
+    if (on && !this.blind && l.mask) {
+      this.blind = l.mask;
+      l.mask = 0;
+    } else if (!on && this.blind) {
+      l.mask = this.blind;
+      this.blind = 0;
+    }
+  }
   stop() {
+    this.shutter(false);
     super.stop();
     this.slur.stop();
     this.music?.stop(0.5);
@@ -614,6 +626,7 @@ export class PencilTape extends Bench<Wound> {
     this.secs += dt;
     this.pt += dt;
     this.slide = Math.min(1, this.slide + dt / 0.6);
+    this.shutter(this.t > 0.8 && !this.ended);
     if (this.ended) return;
     if (this.quick) dt = Math.min(0.1, dt * 3);
     if (this.part === 'loop') this.ease(dt);
@@ -1388,6 +1401,18 @@ export class PencilTape extends Bench<Wound> {
             ],
         70,
       );
+    /* the player's own hand: the thumb goes under the loop and the finger on top of it */
+    const hand = (part: 'below' | 'top') => {
+      if (!this.has) return;
+      this.art ??= new PinchArt(skinOf(E.player.a?.look, 1.02), sleeveArt(E.player.a?.look));
+      g.save();
+      g.translate(this.P[0] + ux * 4, this.P[1] + uy * 4);
+      /* the arm comes from below, whichever way it pulls */
+      g.rotate(lerp(ang, 0.9, 0.35));
+      this.art[part](g);
+      g.restore();
+    };
+    hand('below');
     band(g, pts, (t) => lerp(6.5, 11, Math.sin(t * PI)), 2, 0.55 * smooth(0.45, 1, this.T));
     for (const k of this.kinks) kink(g, pts, k);
     /* take it here */
@@ -1399,18 +1424,9 @@ export class PencilTape extends Bench<Wound> {
       g.arc(this.P[0], this.P[1], 25 + 5 * q, 0, 7);
       g.stroke();
     }
-    if (this.has) {
-      g.save();
-      g.translate(this.P[0] + ux * 6, this.P[1] + uy * 6);
-      /* the arm comes from below, whichever way it pulls */
-      g.rotate(lerp(ang, 0.9, 0.35));
-      g.scale(0.94, 0.94);
-      pinch(g, (this.skin ??= skinOf(E.player.a?.look, 1.02)), (this.cloth ??= sleeveArt(E.player.a?.look)), 1);
-      g.restore();
-    }
+    hand('top');
   }
-  private skin?: string;
-  private cloth?: HTMLCanvasElement;
+  private art?: PinchArt;
   // ---- the desk
   private drawWind(g: G) {
     const o = Math.max(0, this.o_),

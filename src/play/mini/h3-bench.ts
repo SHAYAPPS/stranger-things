@@ -247,6 +247,9 @@ export abstract class Stage<T = void> extends Bench<T> {
   k = 0;
   /** seconds for that */
   travel = 0.6;
+  /** metres: whatever is farther away than this cannot be seen from the table, so it need not be drawn either (0: everything) */
+  deep = 0;
+  private far_ = 0;
   /** people who stand or sit where the lens is. They are back when the game is over */
   gone: Actor[] = [];
   private cur_: { e: THREE.Vector3; l: THREE.Vector3; f: number } | null = null;
@@ -275,6 +278,9 @@ export abstract class Stage<T = void> extends Bench<T> {
   stop() {
     super.stop();
     E.late = E.late.filter((h) => h !== this.fnLate);
+    if (this.far_) E.cam.far = this.far_;
+    this.far_ = 0;
+    E.cam.updateProjectionMatrix();
     this.root.removeFromParent();
     this.root.traverse((o: any) => {
       if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
@@ -332,6 +338,10 @@ export abstract class Stage<T = void> extends Bench<T> {
       c.position.lerp(u.e, a);
       c.quaternion.slerp(Q1, a);
       c.fov = lerp(c.fov, u.f, a);
+      if (this.deep && this.k >= 1) {
+        this.far_ ||= c.far;
+        c.far = this.deep;
+      }
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
       this.last_ = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov };

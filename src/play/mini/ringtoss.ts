@@ -594,6 +594,7 @@ export class RingToss extends Stage<Tossed> {
       : [['use', 'Hold, wait for a quiet hand, let go']];
     this.cv.style.cursor = 'none';
     this.soft = 0.75;
+    this.deep = 14;
     this.glide = 9;
   }
   protected build() {
@@ -747,7 +748,7 @@ export class RingToss extends Stage<Tossed> {
   }
   protected layout() {
     const tall = upright(),
-      d = tall ? this.fit(1.02, 0.9) : Math.max(this.fit(1.5, 0.93), 1.85);
+      d = tall ? this.fit(1.18, 0.9) : Math.max(this.fit(1.5, 0.93), 1.85);
     this.eye = V(0, tall ? 1.52 : 1.47, -0.2 + d);
     this.look = V(0, tall ? 1.33 : 1.3, -0.3);
     this.focus = d * 0.94;
@@ -1111,12 +1112,14 @@ export class RingToss extends Stage<Tossed> {
     this.pt = 0;
     this.phase = this.offer.length > 1 ? 'pick' : 'take';
     A.sfx('shopbell', { v: 0.3 });
+    this.tell(this.phase === 'take' ? [] : E.input.dev === 'touch' ? [['Tap', 'Take it']] : [['use', 'Take it']]);
     if (this.phase === 'take') this.choose(0);
   }
   private choose(i: number) {
     this.pick = i;
     this.phase = 'take';
     this.pt = 0;
+    this.tell([]);
     const won = this.got.some((q) => q !== 'goose');
     this.o.onPrize?.(this.offer[i], won);
     snd({}, (d, t) => {

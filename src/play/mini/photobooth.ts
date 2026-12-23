@@ -476,6 +476,7 @@ export class PhotoBooth extends Stage<Snapped> {
     if (o.coin === false) this.state = 'run';
     this.soft = 0.7;
     this.travel = 0.45;
+    this.deep = 3.4;
     this.cursor = false;
   }
   private mug(d: 'up' | 'left' | 'right' | 'down'): FaceId {
@@ -492,7 +493,7 @@ export class PhotoBooth extends Stage<Snapped> {
     const b = new Builder(),
       cl = mat('curtain', { side: THREE.DoubleSide });
     /* the curtain behind them hangs in deep folds */
-    b.use(cl, '#c08a38').surf(120, 6, (u, v) => {
+    b.use(cl, '#5c4068').surf(120, 6, (u, v) => {
       const x = lerp(-0.7, 0.7, u),
         k = 0.7 + 0.3 * v;
       return [x + 0.012 * Math.sin(u * 13 * TAU + 1) * k, lerp(2.1, 0.2, v), -0.46 + (0.034 * Math.sin(u * 13 * TAU) + 0.012 * Math.sin(u * 31)) * k];
@@ -508,9 +509,9 @@ export class PhotoBooth extends Stage<Snapped> {
     this.o.who.forEach((w, i) => {
       const s: Sitter = 'a' in w && (w as Sitter).a ? (w as Sitter) : { a: w as Actor },
         a = s.a,
-        x = n === 1 ? 0 : n === 2 ? (i ? 0.105 : -0.105) : [0, -0.158, 0.158][i],
-        /* the one in the middle of three sits a little further back */
-        home = V(x, EYE + (n === 3 && !i ? 0.028 : 0) - 0.012 * i, n === 3 && !i ? -0.1 : 0.03 * (i % 2)),
+        x = n === 1 ? 0 : n === 2 ? (i ? 0.105 : -0.105) : [0, -0.152, 0.152][i],
+        /* three on one stool: the player sits in front, on two pairs of knees, and the others look over her shoulders */
+        home = n === 3 ? V(x, EYE + [-0.125, 0.07, 0.086][i], i ? -0.07 : 0.1) : V(x, EYE - 0.012 * i, 0.03 * (i % 2)),
         an = a.an;
       this.seats.push({
         a,
@@ -556,8 +557,8 @@ export class PhotoBooth extends Stage<Snapped> {
     });
     this.pyaw = E.player.yaw;
     /* two frosted panels beside the glass */
-    this.light(root.localToWorld(V(-0.5, 1.45, 0.9)), '#ffd9a0', 0.62, 3, 8);
-    this.light(root.localToWorld(V(0.52, 1.3, 0.92)), '#ffcf90', 0.42, 3, 8);
+    this.light(root.localToWorld(V(-0.5, 1.45, 0.9)), '#ffdfb4', 0.5, 3, 8);
+    this.light(root.localToWorld(V(0.52, 1.3, 0.92)), '#ffd9a8', 0.34, 3, 8);
     this.hum = A.loop('hum', { v: 0 });
   }
   protected sweep() {
@@ -599,7 +600,8 @@ export class PhotoBooth extends Stage<Snapped> {
     this.mouth = tall ? { x: W * 0.155 - 26, y: H - r - 70, w: 52, h: 92 } : { x: W * 0.93 - 30, y: H * 0.56, w: 60, h: 116 };
     this.plate = null;
     this.fov = 40;
-    const see = (SEE * H) / h;
+    /* three need more room than two */
+    const see = ((this.o.who.length > 2 ? 0.76 : SEE) * H) / h;
     this.fov = (2 * Math.atan(see / 2 / 1.04) * 180) / PI;
     this.eye = this.root.localToWorld(V(0, EYE - 0.045, 1.04));
     this.look = this.root.localToWorld(V(0, EYE - 0.045, 0));
@@ -938,8 +940,8 @@ export class PhotoBooth extends Stage<Snapped> {
       K = this.key(
         W(0.16, EYE + 0.24, 1.12),
         W(0, EYE - 0.05, 0),
-        this.fl > 0.02 ? '#fff6e6' : '#ffdca8',
-        1.5 + 17 * this.fl * this.fl * (settings.flash ? 1 : 0.55),
+        this.fl > 0.02 ? '#fff6e6' : '#ffe4c0',
+        0.85 + 17 * this.fl * this.fl * (settings.flash ? 1 : 0.55),
         0.62,
         4,
       );

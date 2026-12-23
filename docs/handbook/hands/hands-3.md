@@ -135,7 +135,7 @@ keepStrip('wren.booth', 6, r, 'Four for a quarter');
 | Option                                                                           |                                                                                                                                     |
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `who`                                                                            | two or three people, the player first. `habit`: `copy` makes your face too, `late` is one behind, `still`, `blink`, `own` (default) |
-| `at`, `yaw`                                                                      | the floor under the stool, and the way they look                                                                                    |
+| `booth`, or `at` and `yaw`                                                       | what `photoBooth` gave back; otherwise the floor under the stool, and the way they look                                             |
 | `up left right down`                                                             | which faces: `laugh wow tough duck asleep straight away`                                                                            |
 | `coin` `true`, `every` 4                                                         | a quarter first; seconds between the pictures                                                                                       |
 | `early` 2                                                                        | which one comes too early (0 to 3), or `null`                                                                                       |
@@ -192,7 +192,8 @@ await wall.write(36, { name: 'Toby Maki', year: '' }, { tool: 'pencil', secs: 2.
 | `blunt` 3, `speed` 3.2                                                               | after how many names of her own the pencil is blunt (`null`: never); how many names a second write themselves           |
 | `onStart(i, n)` `onName(i, n, hand)` _waited for_ `onPeel()` `onFull()` _waited for_ |                                                                                                                         |
 
-Gives back `{ byHand, neat, secs, sheet }`. Any movement writes. `neat` 0 to 1 says how closely the hand followed the letters; somebody may remark on it.
+Gives back `{ byHand, neat, secs, sheet }`. Any movement writes. `neat` 0 to 1 says how closely the hand followed the letters
+(scribbling about .35, writing about .85, a key held down .75); somebody may remark on it.
 
 `scoreWall(w, at, yaw, width, { title, sub, on })` also has `write(i, name, { tool, secs })` (somebody else writes, with the shadow of a hand), `rub(i)`,
 `fill(i, name)` (at once), `on` 0 or 1 for the lamp, `spot(x, y)` for the camera (pixels of the sheet, 2048 x 1254), and `light`.

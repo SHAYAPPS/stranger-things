@@ -483,7 +483,13 @@ export class ScoreSheet extends Stage<Scored> {
       this.tell([]);
       Promise.resolve(this.o.onFull?.()).then(() => {
         this.win(
-          { byHand: this.byHand, neat: this.near / Math.max(1, this.near + this.far), secs: this.secs, sheet: this.wall.sheet() },
+          /* a key that is held down has no handwriting, and nobody shall be told off for it */
+          {
+            byHand: this.byHand,
+            neat: this.near + this.far > 60 ? this.near / (this.near + this.far) : 0.75,
+            secs: this.secs,
+            sheet: this.wall.sheet(),
+          },
           this.quick ? 0 : 1.6,
         );
       });
@@ -545,6 +551,8 @@ export class ScoreSheet extends Stage<Scored> {
     else if (this.st === 'peel') this.peel(dt);
     this.shade = damp(this.shade, this.st === 'hand' || this.st === 'run' ? 1 : 0, 5, dt);
   }
+  /** which way the letter goes on from the point */
+  private way: [number, number] = [1, 0];
   /** how far the pencil has come: draws what is there and moves the hand */
   private pen(dt: number, v: number) {
     const w = this.wr,
@@ -557,7 +565,10 @@ export class ScoreSheet extends Stage<Scored> {
       this.wasStroke = s;
       if (this.d < w.len) snd({ rev: 0.12 }, (d, t) => A.nz(d, t, 0.014, 0.12, { f: 2300, q: 2 }));
     }
-    const p = pointOn(w.strokes[s], q);
+    const p = pointOn(w.strokes[s], q),
+      p2 = pointOn(w.strokes[s], q + 5),
+      l = Math.hypot(p2[0] - p[0], p2[1] - p[1]);
+    if (l > 0.5) this.way = [(p2[0] - p[0]) / l, (p2[1] - p[1]) / l];
     this.penX = damp(this.penX, c.x + 8 + p[0] * k, this.st === 'run' ? 60 : 34, dt);
     this.penY = damp(this.penY, c.y + 43 + p[1], this.st === 'run' ? 60 : 34, dt);
     this.wall.line(this.i, w, this.d, false, { blunt: this.worn });
@@ -591,10 +602,15 @@ export class ScoreSheet extends Stage<Scored> {
           [x, y] = this.onSheet(this.wall.spot(this.penX, this.penY)),
           off = Math.hypot(this.cx - x, this.cy - y) / px;
         /* who follows the letters is a little quicker, but moving is enough */
-        const near = E.input.locked ? 1 : smooth(130, 24, off);
+        const near = E.input.locked
+          ? /* a caught mouse has no place of its own: it stays with the point, and what counts is whether it goes the way the letter goes */
+            clamp(((this.dx * this.way[0] + this.dy * this.way[1]) / Math.max(0.01, m * px)) * 1.3)
+          : smooth(130, 24, off);
         adv = Math.min(m * lerp(0.9, 1.3, near), 1500 * dt);
-        if (m > 0.5) near > 0.4 ? (this.near += m) : (this.far += m);
-        /* a caught mouse has no place of its own: it stays with the point */
+        if (m > 0.5) {
+          this.near += m * near;
+          this.far += m * (1 - near);
+        }
         if (E.input.locked) {
           this.cx = x;
           this.cy = y;

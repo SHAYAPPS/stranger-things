@@ -213,8 +213,8 @@ function rule(): Model {
           stamp(g, String(((i >> 1) * 5 + q + 1) * (i % 2 ? 1 : 1)), 10 + ((q * 16 + 13) * (w - 20)) / 80, y + 74, 40, { f: `700 40px ${OV}` });
       }
       /* the back of the first leaf: burnt in with a hot wire, by somebody whose tools had walked off before */
-      scrawl(g, 'W. TUNSTALL', 60, 172, 380, { size: 46, seed: 4, wild: 0.5, slant: 0, gap: 3 }, { w: 7, col: '#3a1e0a', tool: 'pen' });
-      stamp(g, 'STATE SURVEY', 560, 152, 40, { f: `800 40px ${OV}`, c: 'rgba(58,30,10,.8)' });
+      scrawl(g, 'W. TUNSTALL', 46, 170, 330, { size: 46, seed: 4, wild: 0.5, slant: 0, gap: 3 }, { w: 7, col: '#3a1e0a', tool: 'pen' });
+      stamp(g, 'STATE SURVEY', 580, 152, 38, { f: `800 38px ${OV}`, c: 'rgba(58,30,10,.8)' });
     }),
     m = k.face(t, { rough: 0.5 }),
     leaf: THREE.Group[] = [];
@@ -522,7 +522,7 @@ function roadMap(): Model {
       g.lineTo(q - 70, 600);
       g.lineTo(70, 600);
       g.fill();
-      stamp(g, 'ROAD MAP', q / 2, 118, 66, { f: `66px ${CAP}`, c: '#a63a22' });
+      stamp(g, 'ROAD MAP', q / 2, 116, 50, { f: `50px ${CAP}`, c: '#a63a22' });
       stamp(g, 'The Lakes and East', q / 2, 200, 33, { f: `700 33px ${OV}` });
       stamp(g, '1963', q / 2, 256, 40, { f: `800 40px ${OV}` });
       stamp(g, 'Fold it the way it was', q / 2, 660, 27, { f: `600 27px ${OV}`, c: '#6a5638' });
