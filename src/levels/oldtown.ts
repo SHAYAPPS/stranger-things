@@ -26,7 +26,7 @@ const deepEnv = (o: any = {}): Env => ({
   rim: '#2f7a78',
   amb: 'deep',
   surface: 'silt',
-  post: { exposure: 1.18, bloom: 0.75, sat: 0.98, contrast: 1.05, shadow: '#5f8486', high: '#8e8468', vig: 0.6, ca: 0.0022 },
+  post: { stock: 'lake', exposure: 1.18, bloom: 0.75, sat: 0.98, contrast: 1.05, shadow: '#5f8486', high: '#8e8468', vig: 0.6, ca: 0.0022 },
   ...o,
 });
 const ENV: Record<OldV, Env> = {
@@ -51,7 +51,7 @@ const ENV: Record<OldV, Env> = {
     wet: 0.2,
     rim: '#5a4468',
     amb: 'old',
-    post: { exposure: 1.06, bloom: 0.6, sat: 0.92, contrast: 1.05, shadow: '#7a7490', high: '#94806c', vig: 0.55 },
+    post: { stock: 'old', exposure: 1.06, bloom: 0.6, sat: 0.92, contrast: 1.05, shadow: '#7a7490', high: '#94806c', vig: 0.55 },
   },
   flood: {
     sky: { top: '#101a34', mid: '#22324c', low: '#3a4a5c', cloud: 1, cloudCol: '#1a2438', cloudLit: '#4a5c74', moon: [0.42, 0.5, 0.4], moonI: 1.1 },
@@ -63,7 +63,7 @@ const ENV: Record<OldV, Env> = {
     wet: 0.85,
     rim: '#5a74a0',
     amb: 'old',
-    post: { exposure: 1.5, bloom: 0.65, sat: 0.9, contrast: 1.04, shadow: '#6c7c98', high: '#90846e', vig: 0.5 },
+    post: { stock: 'old', exposure: 1.5, bloom: 0.65, sat: 0.9, contrast: 1.04, shadow: '#6c7c98', high: '#90846e', vig: 0.5 },
   },
   deep: deepEnv(),
   hour: deepEnv({
@@ -74,7 +74,7 @@ const ENV: Record<OldV, Env> = {
     env: 0.5,
     caus: '#5aa4a8',
     rim: '#6ab0c0',
-    post: { exposure: 1.2, bloom: 0.8, sat: 1.08, contrast: 1.04, shadow: '#6a8494', high: '#a08a68', vig: 0.48, ca: 0.0018 },
+    post: { stock: 'lake', exposure: 1.2, bloom: 0.8, sat: 1.08, contrast: 1.04, shadow: '#6a8494', high: '#a08a68', vig: 0.48, ca: 0.0018 },
   }),
 };
 /** Old Marrow. The road comes down from the north (-z). The church is at the bottom of the street (+z). */

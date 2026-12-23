@@ -31,10 +31,11 @@ const nightEnv = (o: any = {}): Env => ({
   hemi: { s: '#6478a8', g: '#4a4038', i: 1.75 },
   env: 0.95,
   wind: 0.8,
+  cold: 0.7,
   wet: 0.35,
   rim: '#30406a',
   amb: 'night',
-  post: { exposure: 1.32, bloom: 0.55, sat: 1.06, contrast: 1.06, shadow: '#70789a', high: '#94846c', vig: 0.5 },
+  post: { stock: 'night', exposure: 1.32, bloom: 0.55, sat: 1.06, contrast: 1.06, shadow: '#70789a', high: '#94846c', vig: 0.5 },
   ...o,
 });
 const ENV: Record<TownV, Env> = {
@@ -47,6 +48,7 @@ const ENV: Record<TownV, Env> = {
       sunCol: '#fff0d0',
       sunSize: 0.35,
       cloud: 0.55,
+      high: 0.5,
       cloudCol: '#b4bcc4',
       cloudLit: '#fff4e2',
     },
@@ -57,7 +59,7 @@ const ENV: Record<TownV, Env> = {
     wind: 1,
     rim: '#7a90a0',
     amb: 'town',
-    post: { exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
+    post: { stock: 'slide', exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
   },
   dusk: {
     sky: {
@@ -68,6 +70,7 @@ const ENV: Record<TownV, Env> = {
       sunCol: '#ffa060',
       sunSize: 0.5,
       cloud: 0.65,
+      high: 0.5,
       cloudCol: '#6a4a74',
       cloudLit: '#ff9a70',
       stars: 0.12,
@@ -77,9 +80,10 @@ const ENV: Record<TownV, Env> = {
     hemi: { s: '#7a80b8', g: '#54404a', i: 1.35 },
     env: 0.8,
     wind: 1,
+    cold: 0.3,
     rim: '#54406a',
     amb: 'town',
-    post: { exposure: 1.02, bloom: 0.58, sat: 1.1, contrast: 1.05, shadow: '#7c7898', high: '#96826e', vig: 0.44 },
+    post: { stock: 'slide', shafts: 0.9, exposure: 1.02, bloom: 0.58, sat: 1.1, contrast: 1.05, shadow: '#7c7898', high: '#96826e', vig: 0.44 },
   },
   night: nightEnv(),
   late: nightEnv({
