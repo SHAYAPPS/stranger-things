@@ -4,9 +4,9 @@ import { E } from '../../core/engine';
 import { clamp, damp, lerp, rng, smooth, PI } from '../../core/util';
 import { cardArt, cardBack, cardOf, type Card } from './cards';
 import { fanHand, pinchHand } from './h1-hands';
-import { box, dot, Hand, helpFor, layer, line, oval, room, SKIN, snd, type G } from './h1-kit';
+import { box, dot, Hand, haze, helpFor, layer, line, oval, room, SKIN, snd, type G } from './h1-kit';
 export interface HockeyCardO {
-  /** two to five cards, by number (1 to 30) */
+  /** two to five cards, by number: see `CARDS` in cards.ts */
   cards?: number[];
   /** a slab of gum sticks to the back of the first one you turn over, for about a second */
   gum?: boolean;
@@ -51,135 +51,135 @@ function counter(g: G, W: number, H: number, up: boolean) {
   q.addColorStop(1, '#4c2f1b');
   g.fillStyle = q;
   g.fillRect(0, 0, W, H);
-  g.save();
-  g.filter = 'blur(1.6px)';
-  for (let i = 0; i < 8; i++) {
-    const y = (i * H) / 7 - 30;
-    g.fillStyle = i % 2 ? 'rgba(255,196,130,.07)' : 'rgba(30,12,4,.09)';
-    g.fillRect(0, y, W, H / 7);
-    // prettier-ignore
-    line(g, [[-5, y], [W * 0.5, y + 3], [W + 5, y - 1]], 3, 'rgba(34,16,8,.55)', false);
-    for (let k = 0; k < 9; k++) {
-      const a = r() * W,
-        b = y + 10 + r() * (H / 7 - 20),
-        L = r.r(80, 260);
+  haze(g, W, H, 3, (g) => {
+    for (let i = 0; i < 8; i++) {
+      const y = (i * H) / 7 - 30;
+      g.fillStyle = i % 2 ? 'rgba(255,196,130,.07)' : 'rgba(30,12,4,.09)';
+      g.fillRect(0, y, W, H / 7);
       // prettier-ignore
-      line(g, [[a, b], [a + L / 2, b + r.r(-5, 5)], [a + L, b]], r.r(1, 2.6), r() < 0.7 ? 'rgba(40,18,8,.26)' : 'rgba(255,206,146,.13)');
-    }
-  }
-  g.restore();
-  const flat = (x: number, y: number, rot: number, k: number, f: () => void) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(rot);
-    g.scale(k, k);
-    g.shadowColor = 'rgba(18,8,2,.6)';
-    g.shadowBlur = 16;
-    g.shadowOffsetY = 8;
-    f();
-    g.restore();
-  };
-  g.save();
-  g.filter = 'blur(1.9px)';
-  /* three dollars. They have been in a shoe */
-  const bill = (n: number) => () => {
-    const e = rng(n + 60),
-      w = 250,
-      h = 106;
-    g.beginPath();
-    // prettier-ignore
-    for (const [x, y] of [[-w / 2, -h / 2], [0, -h / 2 + e.r(-4, 4)], [w / 2, -h / 2], [w / 2 + e.r(-3, 3), 0], [w / 2, h / 2], [0, h / 2 + e.r(-4, 4)], [-w / 2, h / 2], [-w / 2 + e.r(-3, 3), 0]]) g.lineTo(x, y);
-    g.closePath();
-    g.fillStyle = '#c3c9a8';
-    g.fill();
-    g.shadowColor = 'transparent';
-    g.clip();
-    g.strokeStyle = g.fillStyle = '#41593f';
-    g.lineWidth = 5;
-    g.strokeRect(-w / 2 + 11, -h / 2 + 10, w - 22, h - 20);
-    g.lineWidth = 1.6;
-    g.strokeRect(-w / 2 + 18, -h / 2 + 17, w - 36, h - 34);
-    oval(g, 0, 0, 34, 37, '#41593f');
-    oval(g, 0, 0, 29, 32, '#cfd5b4');
-    /* a pine, which is as good as a president */
-    g.fillStyle = '#41593f';
-    for (let i = 0; i < 3; i++) {
-      g.beginPath();
-      g.moveTo(-10 - i * 4, -2 + i * 10);
-      g.lineTo(0, -24 + i * 11);
-      g.lineTo(10 + i * 4, -2 + i * 10);
-      g.fill();
-    }
-    g.fillRect(-2, 18, 4, 9);
-    g.font = '800 27px Overpass,sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (const s of [-1, 1]) for (const t of [-1, 1]) g.fillText('1', s * (w / 2 - 31), t * (h / 2 - 29) + 2);
-    for (let i = 0; i < 12; i++) g.fillRect((i < 6 ? -1 : 1) * 62 - 20, -20 + (i % 6) * 8, 40, 2.4);
-    /* folded, sat on, washed once */
-    for (let i = 0; i < 9; i++) {
-      const x = e.r(-w / 2, w / 2),
-        t = e.r(-26, 26),
-        z = g.createLinearGradient(x - 14, 0, x + 14, t);
-      z.addColorStop(0, 'rgba(30,40,20,0)');
-      z.addColorStop(0.5, `rgba(30,40,20,${e.r(0.12, 0.3)})`);
-      z.addColorStop(0.55, 'rgba(255,255,236,.4)');
-      z.addColorStop(1, 'rgba(255,255,236,0)');
-      g.fillStyle = z;
-      g.fillRect(x - 14, -h / 2, 28, h);
-    }
-  };
-  // prettier-ignore
-  const B: [number, number, number][] = up ? [[118, 128, -0.5], [150, 236, 0.22], [92, 330, -0.12]] : [[128, 150, -0.42], [176, 262, 0.2], [112, 368, -0.1]];
-  B.forEach(([x, y, a], i) => flat(x, y, a, up ? 0.92 : 1, bill(i)));
-  /* the pack they came in */
-  flat(up ? 528 : 868, up ? 196 : 190, 0.34, up ? 0.86 : 1, () => {
-    const e = rng(4),
-      // prettier-ignore
-      P: [number, number][] = [[-88, 128], [-94, -60]];
-    for (let i = 0; i <= 12; i++) P.push([-94 + i * 15.6, -74 + (i % 2 ? -22 : 10) + e.r(-9, 9)]);
-    P.push([92, 124]);
-    g.beginPath();
-    P.forEach(([x, y]) => g.lineTo(x, y));
-    g.closePath();
-    g.fillStyle = '#1f5b52';
-    g.fill();
-    g.shadowColor = 'transparent';
-    g.clip();
-    g.fillStyle = '#e0a63a';
-    for (let i = -4; i < 7; i++) {
-      g.beginPath();
-      g.moveTo(-120 + i * 40, 140);
-      g.lineTo(-104 + i * 40, 140);
-      g.lineTo(-24 + i * 40, 62);
-      g.lineTo(-40 + i * 40, 62);
-      g.fill();
-    }
-    oval(g, 0, -6, 78, 42, '#17120f', -0.12);
-    oval(g, 0, -14, 78, 40, '#2b2420', -0.12);
-    g.save();
-    g.rotate(-0.12);
-    g.fillStyle = '#f3e7cb';
-    g.font = '400 33px Caprasimo,Georgia,serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('HOCKEY', 0, -21);
-    g.font = '800 15px Overpass,sans-serif';
-    g.fillText('10 CARDS  1 GUM', 0, 4);
-    g.restore();
-    for (let i = 0; i < 10; i++) {
-      const x = e.r(-90, 90),
-        z = g.createLinearGradient(x - 9, 0, x + 9, e.r(-9, 9));
-      z.addColorStop(0, 'rgba(255,255,255,0)');
-      z.addColorStop(0.5, `rgba(255,255,255,${e.r(0.12, 0.42)})`);
-      z.addColorStop(1, 'rgba(0,0,0,.12)');
-      g.fillStyle = z;
-      g.fillRect(x - 9, -110, 18, 250);
+      line(g, [[-5, y], [W * 0.5, y + 3], [W + 5, y - 1]], 3, 'rgba(34,16,8,.55)', false);
+      for (let k = 0; k < 9; k++) {
+        const a = r() * W,
+          b = y + 10 + r() * (H / 7 - 20),
+          L = r.r(80, 260);
+        // prettier-ignore
+        line(g, [[a, b], [a + L / 2, b + r.r(-5, 5)], [a + L, b]], r.r(1, 2.6), r() < 0.7 ? 'rgba(40,18,8,.26)' : 'rgba(255,206,146,.13)');
+      }
     }
   });
-  /* and what the pack left of the change */
-  // prettier-ignore
-  for (const [x, y, R, c, d] of (up ? [[548, 410, 21, '#b9673a', '#8a4524'], [578, 452, 21, '#a95c33', '#7a3c1f'], [560, 356, 27, '#b7bab4', '#83877f']] : [[846, 392, 21, '#b9673a', '#8a4524'], [884, 424, 21, '#a95c33', '#7a3c1f'], [900, 360, 27, '#b7bab4', '#83877f']]) as [number, number, number, string, string][])
+  const F = 3.6;
+  haze(g, W, H, F, (g) => {
+    const flat = (x: number, y: number, rot: number, k: number, f: () => void) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(rot);
+      g.scale(k, k);
+      g.shadowColor = 'rgba(18,8,2,.6)';
+      /* shadows do not know about scales */
+      g.shadowBlur = 16 / F;
+      g.shadowOffsetY = 8 / F;
+      f();
+      g.restore();
+    };
+    /* three dollars. They have been in a shoe */
+    const bill = (n: number) => () => {
+      const e = rng(n + 60),
+        w = 250,
+        h = 106;
+      g.beginPath();
+      // prettier-ignore
+      for (const [x, y] of [[-w / 2, -h / 2], [0, -h / 2 + e.r(-4, 4)], [w / 2, -h / 2], [w / 2 + e.r(-3, 3), 0], [w / 2, h / 2], [0, h / 2 + e.r(-4, 4)], [-w / 2, h / 2], [-w / 2 + e.r(-3, 3), 0]]) g.lineTo(x, y);
+      g.closePath();
+      g.fillStyle = '#c3c9a8';
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.clip();
+      g.strokeStyle = g.fillStyle = '#41593f';
+      g.lineWidth = 5;
+      g.strokeRect(-w / 2 + 11, -h / 2 + 10, w - 22, h - 20);
+      g.lineWidth = 1.6;
+      g.strokeRect(-w / 2 + 18, -h / 2 + 17, w - 36, h - 34);
+      oval(g, 0, 0, 34, 37, '#41593f');
+      oval(g, 0, 0, 29, 32, '#cfd5b4');
+      /* a pine, which is as good as a president */
+      g.fillStyle = '#41593f';
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.moveTo(-10 - i * 4, -2 + i * 10);
+        g.lineTo(0, -24 + i * 11);
+        g.lineTo(10 + i * 4, -2 + i * 10);
+        g.fill();
+      }
+      g.fillRect(-2, 18, 4, 9);
+      g.font = '800 27px Overpass,sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const s of [-1, 1]) for (const t of [-1, 1]) g.fillText('1', s * (w / 2 - 31), t * (h / 2 - 29) + 2);
+      for (let i = 0; i < 12; i++) g.fillRect((i < 6 ? -1 : 1) * 62 - 20, -20 + (i % 6) * 8, 40, 2.4);
+      /* folded, sat on, washed once */
+      for (let i = 0; i < 9; i++) {
+        const x = e.r(-w / 2, w / 2),
+          t = e.r(-26, 26),
+          z = g.createLinearGradient(x - 14, 0, x + 14, t);
+        z.addColorStop(0, 'rgba(30,40,20,0)');
+        z.addColorStop(0.5, `rgba(30,40,20,${e.r(0.12, 0.3)})`);
+        z.addColorStop(0.55, 'rgba(255,255,236,.4)');
+        z.addColorStop(1, 'rgba(255,255,236,0)');
+        g.fillStyle = z;
+        g.fillRect(x - 14, -h / 2, 28, h);
+      }
+    };
+    // prettier-ignore
+    const B: [number, number, number][] = up ? [[118, 128, -0.5], [150, 236, 0.22], [92, 330, -0.12]] : [[128, 150, -0.42], [176, 262, 0.2], [112, 368, -0.1]];
+    B.forEach(([x, y, a], i) => flat(x, y, a, up ? 0.92 : 1, bill(i)));
+    /* the pack they came in */
+    flat(up ? 528 : 868, up ? 196 : 190, 0.34, up ? 0.86 : 1, () => {
+      const e = rng(4),
+        // prettier-ignore
+        P: [number, number][] = [[-88, 128], [-94, -60]];
+      for (let i = 0; i <= 12; i++) P.push([-94 + i * 15.6, -74 + (i % 2 ? -22 : 10) + e.r(-9, 9)]);
+      P.push([92, 124]);
+      g.beginPath();
+      P.forEach(([x, y]) => g.lineTo(x, y));
+      g.closePath();
+      g.fillStyle = '#1f5b52';
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.clip();
+      g.fillStyle = '#e0a63a';
+      for (let i = -4; i < 7; i++) {
+        g.beginPath();
+        g.moveTo(-120 + i * 40, 140);
+        g.lineTo(-104 + i * 40, 140);
+        g.lineTo(-24 + i * 40, 62);
+        g.lineTo(-40 + i * 40, 62);
+        g.fill();
+      }
+      oval(g, 0, -6, 78, 42, '#17120f', -0.12);
+      oval(g, 0, -14, 78, 40, '#2b2420', -0.12);
+      g.save();
+      g.rotate(-0.12);
+      g.fillStyle = '#f3e7cb';
+      g.font = '400 33px Caprasimo,Georgia,serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('HOCKEY', 0, -21);
+      g.font = '800 15px Overpass,sans-serif';
+      g.fillText('10 CARDS  1 GUM', 0, 4);
+      g.restore();
+      for (let i = 0; i < 10; i++) {
+        const x = e.r(-90, 90),
+          z = g.createLinearGradient(x - 9, 0, x + 9, e.r(-9, 9));
+        z.addColorStop(0, 'rgba(255,255,255,0)');
+        z.addColorStop(0.5, `rgba(255,255,255,${e.r(0.12, 0.42)})`);
+        z.addColorStop(1, 'rgba(0,0,0,.12)');
+        g.fillStyle = z;
+        g.fillRect(x - 9, -110, 18, 250);
+      }
+    });
+    /* and what the pack left of the change */
+    // prettier-ignore
+    for (const [x, y, R, c, d] of (up ? [[548, 410, 21, '#b9673a', '#8a4524'], [578, 452, 21, '#a95c33', '#7a3c1f'], [560, 356, 27, '#b7bab4', '#83877f']] : [[846, 392, 21, '#b9673a', '#8a4524'], [884, 424, 21, '#a95c33', '#7a3c1f'], [900, 360, 27, '#b7bab4', '#83877f']]) as [number, number, number, string, string][])
     flat(x, y, 0, 1, () => {
       dot(g, 0, 0, R, d);
       g.shadowColor = 'transparent';
@@ -187,7 +187,7 @@ function counter(g: G, W: number, H: number, up: boolean) {
       dot(g, 1, 2, R * 0.5, d);
       oval(g, -R * 0.3, -R * 0.5, R * 0.42, R * 0.16, 'rgba(255,240,214,.5)', -0.4);
     });
-  g.restore();
+  });
   /* the lamp hangs over the register, and the hand is nearer than all of it */
   q = g.createRadialGradient(W * 0.52, H * 0.34, 40, W * 0.52, H * 0.4, Math.max(W, H) * 0.66);
   q.addColorStop(0, 'rgba(255,206,130,.2)');

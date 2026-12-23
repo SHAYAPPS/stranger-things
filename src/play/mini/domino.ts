@@ -4,7 +4,7 @@ import { Mini } from '../../story/mini';
 import { E } from '../../core/engine';
 import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import { pinchHand, SLEEVE } from './h1-hands';
-import { Hand, helpFor, layer, line, oval, room, SKIN, snd, type G, type P2 } from './h1-kit';
+import { Hand, haze, helpFor, layer, line, oval, room, SKIN, snd, type G, type P2 } from './h1-kit';
 export { dominoRun, DominoLine, COURSE, type DominoLike } from './domino-line';
 export interface DominoO {
   /** how many to stand (12). With `last` the very last one is among them */
@@ -768,39 +768,39 @@ export class Domino extends Mini<DominoR> {
     g.fillRect(0, 0, W, back + 20);
     /* books, lying flat, each a step further in. Out of focus: they are done */
     const Z = up ? -7.4 : -7.2,
-      soft = (x: number, y: number, w: number, h: number, c: string) => {
-        const a = this.p(x, y, Z),
-          b = this.p(x + w, y + h, Z);
-        g.fillStyle = c;
-        g.fillRect(a[0], b[1], b[0] - a[0], a[1] - b[1]);
-      };
-    g.save();
-    g.filter = 'blur(2.2px)';
-    ['#5f3226', '#33504c', '#7a5c2c', '#4d3549', '#6a4630', '#384c3c'].forEach((c, i) => {
-      let x = -7.6 + i * 0.62;
-      const y = i * 0.42;
-      for (let k = 0; k < 2; k++) {
-        const w = k ? 4.4 - i * 0.55 : 3.1 + (i % 3) * 0.24;
-        soft(x, y + 0.02, w, 0.39, k ? '#4a3a2c' : c);
-        /* a title somebody could read from nearer */
-        if (!k) {
-          for (const u of [0.12, 0.2, w - 0.28, w - 0.2]) soft(x + u, y + 0.03, 0.05, 0.36, 'rgba(232,207,151,.6)');
-          soft(x + w * 0.3, y + 0.15, w * (0.3 + 0.1 * (i % 2)), 0.12, 'rgba(232,207,151,.5)');
+      books = (g: G) => {
+        const soft = (x: number, y: number, w: number, h: number, c: string) => {
+          const a = this.p(x, y, Z),
+            b = this.p(x + w, y + h, Z);
+          g.fillStyle = c;
+          g.fillRect(a[0], b[1], b[0] - a[0], a[1] - b[1]);
+        };
+        ['#5f3226', '#33504c', '#7a5c2c', '#4d3549', '#6a4630', '#384c3c'].forEach((c, i) => {
+          let x = -7.6 + i * 0.62;
+          const y = i * 0.42;
+          for (let k = 0; k < 2; k++) {
+            const w = k ? 4.4 - i * 0.55 : 3.1 + (i % 3) * 0.24;
+            soft(x, y + 0.02, w, 0.39, k ? '#4a3a2c' : c);
+            /* a title somebody could read from nearer */
+            if (!k) {
+              for (const u of [0.12, 0.2, w - 0.28, w - 0.2]) soft(x + u, y + 0.03, 0.05, 0.36, 'rgba(232,207,151,.6)');
+              soft(x + w * 0.3, y + 0.15, w * (0.3 + 0.1 * (i % 2)), 0.12, 'rgba(232,207,151,.5)');
+            }
+            soft(x, y + 0.36, w, 0.05, 'rgba(255,220,170,.16)');
+            soft(x, y, w, 0.04, 'rgba(12,6,4,.7)');
+            x += w + 0.06;
+          }
+        });
+        /* and the row that has climbed them already */
+        for (let i = 0; i < 12; i++) {
+          const s = Math.min(5, Math.floor(i / 2)),
+            x = -7.5 + i * 0.31,
+            c = ['#231d1a', '#cdbd98', '#231d1a', '#8a3226', '#231d1a', '#2b5a4a'][(i * 7) % 6];
+          soft(x, 0.42 * (s + 1), 0.13, 0.86, c);
+          soft(x + 0.13, 0.42 * (s + 1), 0.05, 0.84, 'rgba(0,0,0,.5)');
         }
-        soft(x, y + 0.36, w, 0.05, 'rgba(255,220,170,.16)');
-        soft(x, y, w, 0.04, 'rgba(12,6,4,.7)');
-        x += w + 0.06;
-      }
-    });
-    /* and the row that has climbed them already */
-    for (let i = 0; i < 12; i++) {
-      const s = Math.min(5, Math.floor(i / 2)),
-        x = -7.5 + i * 0.31,
-        c = ['#231d1a', '#cdbd98', '#231d1a', '#8a3226', '#231d1a', '#2b5a4a'][(i * 7) % 6];
-      soft(x, 0.42 * (s + 1), 0.13, 0.86, c);
-      soft(x + 0.13, 0.42 * (s + 1), 0.05, 0.84, 'rgba(0,0,0,.5)');
-    }
-    g.restore();
+      };
+    haze(g, W, H, 3, books);
     /* the round window lies on the floor */
     g.save();
     g.globalCompositeOperation = 'lighter';

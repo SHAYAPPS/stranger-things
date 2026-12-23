@@ -11,6 +11,7 @@ import {
   dot,
   FONT,
   Hand,
+  haze,
   helpFor,
   layer,
   line,
@@ -377,7 +378,7 @@ export function countyMap(g: G, L = 20) {
   if (big) line(g, [[502, 90], [507, 130]], 2, '#a8321e', false);
   t('Swings', big ? 226 : 252, big ? 256 : 254, 1);
   t('Pier', big ? 382 : 396, 290, 1);
-  t('Old Road 9', 596, big ? 92 : 78, 0.95, '#3a2f24', 1.53);
+  t(big ? 'Road 9' : 'Old Road 9', 596, big ? 104 : 78, 0.95, '#3a2f24', 1.53);
   if (!big) {
     t('Main Street', 262, 180, 0.8);
     t('Shoreline Road', 716, 212, 0.85, '#3a2f24', 0.06);
@@ -886,24 +887,29 @@ export class Pins extends Mini<PinsR> {
     g.fillStyle = q;
     g.fillRect(0, 0, W, H);
     /* pines and a white sky, upside down in the paint */
+    haze(g, W, H, 7, (g) => {
+      for (let i = 0; i < 34; i++) {
+        const x = (i / 33) * W * 1.1 - 20 + r.r(-12, 12),
+          h = r.r(50, 170);
+        g.fillStyle = `rgba(46,62,58,${r.r(0.2, 0.42)})`;
+        g.beginPath();
+        g.moveTo(x - 26, 0);
+        g.lineTo(x + 26, 0);
+        g.lineTo(x + 5, h);
+        g.lineTo(x - 5, h);
+        g.fill();
+      }
+    });
     g.save();
-    g.filter = 'blur(5px)';
-    for (let i = 0; i < 34; i++) {
-      const x = (i / 33) * W * 1.1 - 20 + r.r(-12, 12),
-        h = r.r(50, 170);
-      g.fillStyle = `rgba(46,62,58,${r.r(0.2, 0.42)})`;
-      g.beginPath();
-      g.moveTo(x - 26, 0);
-      g.lineTo(x + 26, 0);
-      g.lineTo(x + 5, h);
-      g.lineTo(x - 5, h);
-      g.fill();
-    }
-    g.filter = 'blur(16px)';
-    g.fillStyle = 'rgba(255,255,250,.5)';
-    g.beginPath();
-    g.ellipse(W * 0.62, H * 0.8, W * 0.5, H * 0.1, -0.12, 0, TAU);
-    g.fill();
+    g.translate(W * 0.62, H * 0.8);
+    g.rotate(-0.12);
+    g.scale(W * 0.53, H * 0.13);
+    q = g.createRadialGradient(0, 0, 0.45, 0, 0, 1);
+    q.addColorStop(0, 'rgba(255,255,250,.5)');
+    q.addColorStop(0.55, 'rgba(255,255,250,.25)');
+    q.addColorStop(1, 'rgba(255,255,250,0)');
+    g.fillStyle = q;
+    g.fillRect(-1, -1, 2, 2);
     g.restore();
     /* two creases in the metal, running towards the grille */
     for (const s of [0.17, 0.83]) {
@@ -1317,10 +1323,9 @@ export class Pins extends Mini<PinsR> {
         y = H * (0.86 - 0.3 * k),
         f = Math.sin(this.t * 7) * 7;
       g.save();
-      g.globalAlpha = 0.5;
-      g.filter = 'blur(1.5px)';
-      // prettier-ignore
-      line(g, [[x - 26, y + f], [x - 9, y - 5], [x, y], [x + 9, y - 5], [x + 26, y + f]], 5, '#ffffff');
+      for (const w of [9, 6.5, 4])
+        // prettier-ignore
+        line(g, [[x - 26, y + f], [x - 9, y - 5], [x, y], [x + 9, y - 5], [x + 26, y + f]], w, 'rgba(255,255,255,.22)');
       g.restore();
     }
     this.sheet(g);

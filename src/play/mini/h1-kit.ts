@@ -87,6 +87,27 @@ export function layer(w: number, h: number, f: (g: G, w: number, h: number) => v
   f(g, w, h);
   return c;
 }
+let mid: HTMLCanvasElement | undefined;
+/** put the first a × b points of a small sheet down big: by way of a sheet twice as fine, which rounds off the squares */
+export function spread(g: G, c: HTMLCanvasElement, a: number, b: number, x: number, y: number, w: number, h: number) {
+  const m = (mid ??= canvas(8, 8)[0]);
+  if (m.width < a * 2 || m.height < b * 2) {
+    m.width = Math.max(m.width, a * 2);
+    m.height = Math.max(m.height, b * 2);
+  }
+  const q = m.getContext('2d')!;
+  q.clearRect(0, 0, m.width, m.height);
+  q.drawImage(c, 0, 0, a, b, 0, 0, a * 2, b * 2);
+  g.save();
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(m, 0, 0, a * 2, b * 2, x, y, w, h);
+  g.restore();
+}
+/** something out of focus: drawn `px` times smaller and put down big. (`filter` would do it too, but Safari has none, and thirty blurred strokes are a long blink on a phone) */
+export function haze(g: G, w: number, h: number, px: number, f: (g: G, w: number, h: number) => void) {
+  const c = layer(w, h, f, 1 / px);
+  spread(g, c, c.width, c.height, 0, 0, w, h);
+}
 export const box = (g: G, x: number, y: number, w: number, h: number, r = 0) => {
   g.beginPath();
   if (r) g.roundRect(x, y, w, h, r);

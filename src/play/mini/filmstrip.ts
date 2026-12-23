@@ -2,10 +2,29 @@
 import { Mini } from '../../story/mini';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
-import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
+import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import { slideArt, STRIP, TALL, type Slide } from './strip';
 import { sleeve, SLEEVE, type Sleeve } from './h1-hands';
-import { blob, box, dot, finger, flesh, FONT, helpFor, layer, line, lines, oval, play, room, SKIN, type G, type P2, type Skin } from './h1-kit';
+import {
+  blob,
+  box,
+  dot,
+  finger,
+  flesh,
+  FONT,
+  helpFor,
+  layer,
+  line,
+  lines,
+  oval,
+  play,
+  room,
+  SKIN,
+  spread,
+  type G,
+  type P2,
+  type Skin,
+} from './h1-kit';
 export type { Slide } from './strip';
 export { STRIP, slideArt, slideTex, TALL } from './strip';
 export interface FilmstripO {
@@ -477,6 +496,17 @@ export class Filmstrip extends Mini<FilmstripR> {
     }
     return c;
   }
+  /** a picture out of focus: made `z` times smaller and put down big again (see `haze`) */
+  private blur(g: G, c: HTMLCanvasElement, x: number, y: number, w: number, h: number, z: number) {
+    const s = (this.small ??= canvas(Math.ceil(w), Math.ceil(h))[0]),
+      q = s.getContext('2d')!,
+      a = Math.ceil(w / z),
+      b = Math.ceil(h / z);
+    q.imageSmoothingQuality = 'high';
+    q.drawImage(c, 0, 0, a, b);
+    spread(g, s, a, b, x, y, w, h);
+  }
+  private small?: HTMLCanvasElement;
   private scenery(g: G) {
     const { W, H, up } = this.r,
       { x, y, w, h } = this.S,
@@ -546,13 +576,14 @@ export class Filmstrip extends Mini<FilmstripR> {
     g.fillStyle = '#0c0908';
     g.fillRect(x, y, w, h);
     const soft = this.t < 1.2 ? (1.2 - this.t) * 7 + (this.t < 0.7 ? 2 : 0) : 0;
-    if (soft > 0.3) g.filter = `blur(${soft.toFixed(1)}px)`;
     for (const k of [0, 1]) {
       const n = i + k;
       if (n < this.first || n > this.last || (k && f < 0.004)) continue;
-      g.drawImage(this.pic(n), x - 2 + weave * 0.6, y + (k - f) * (h + bar) + weave - 1.5, w + 4, h + 3);
+      const X = x - 2 + weave * 0.6,
+        Y = y + (k - f) * (h + bar) + weave - 1.5;
+      if (soft > 0.3) this.blur(g, this.pic(n), X, Y, w + 4, h + 3, 1 + soft * 1.6);
+      else g.drawImage(this.pic(n), X, Y, w + 4, h + 3);
     }
-    g.filter = 'none';
     /* what fifty classes have left on it */
     g.save();
     g.translate(x, y);
