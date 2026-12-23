@@ -351,6 +351,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   const mid = V(),
     ptr = { x: 0, y: 0 };
   let extras: ((dt: number) => boolean)[] = [];
+  const bye: (() => void)[] = [];
   /** something on the glass for a while */
   const put = (p: HTMLElement, sec: number) => {
     el.append(p);
@@ -394,6 +395,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     bright: (k) => (gain = k),
     follow: (sec) => (follow = sec),
     spread: (k) => (wide = k),
+    leave: (f) => bye.push(f),
     at: {
       lamp: LAMP,
       box: V(BOX.x, 0.7, BOX.z),
@@ -409,7 +411,8 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   const spell = (k: string) => {
     if (busy.has(k)) return;
     busy.add(k);
-    Promise.resolve(all[k](stage))
+    Promise.resolve()
+      .then(() => all[k](stage))
       .catch((e) => console.error(k, e))
       .finally(() => busy.delete(k));
   };
@@ -492,6 +495,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   const tick = (dt: number) => {
     if (!o.alive()) {
       E.hooks = E.hooks.filter((x) => x !== tick);
+      bye.forEach((f) => f());
       return;
     }
     T += dt;

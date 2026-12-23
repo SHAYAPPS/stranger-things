@@ -32,6 +32,8 @@ export interface Stage {
   follow: (sec: number) => void;
   /** 0: round the lamp as always, 1: all over the garden */
   spread: (k: number) => void;
+  /** somebody starts to play: whatever still makes a sound here has to stop */
+  leave: (f: () => void) => void;
   /** what one can see from the road */
   at: Record<'lamp' | 'box' | 'door' | 'step' | 'rail' | 'road', THREE.Vector3>;
 }
@@ -227,10 +229,15 @@ export const WORDS: Record<string, Word> = {
     await hop(grass(q.x + 1.1), grass(q.x + 2.6), 0.4, 0.6);
     gone(g);
   },
-  /* four bars from the kitchen */
-  FROG(s) {
-    const t = A.song('frog', { medium: 'am', from: 'C', to: 'C', v: 0.9, p: V(-2.5, 1.4, 2) });
-    return s.until(9).then(() => t.stop(1.2));
+  /* his own song, out of the kitchen. The theme lets him */
+  async FROG(s) {
+    A.music(null, 0.7);
+    await s.until(0.6);
+    const t = A.song('frog', { medium: 'am', from: 'V', to: 'V', v: 0.9, p: V(-2.5, 1.4, 2) });
+    s.leave(() => t.stop(0.5));
+    await s.until(10.5);
+    t.stop(1.2);
+    A.music('title', 3);
   },
   /* he heard that */
   async MOOSE(s) {
@@ -307,6 +314,7 @@ export const WORDS: Record<string, Word> = {
     m.m.uniforms.uWd.value = 1.4;
     l.on = true;
     const go = A.loop('engine', { v: 0 });
+    s.leave(() => go.stop(0.5));
     go.vol(0.5, 1.6);
     let t = 0;
     await s.until(6.5, (k, dt) => {

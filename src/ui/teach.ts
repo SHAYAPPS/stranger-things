@@ -18,7 +18,7 @@ interface Lesson {
   max: number;
   t: number;
   end: (ok: boolean) => void;
-  /** a finger on the lesson itself presses this */
+  /** an offer, not a lesson: it comes at once, and a finger on it presses this */
   tap?: Act;
 }
 const I = () => E.input as any,
@@ -87,7 +87,11 @@ export class Teach {
     if (id && [this.cur, ...this.q].some((l) => l?.id === id)) return Promise.resolve(false);
     return new Promise((end) => {
       const l = { id, rows: rows.slice(0, 2), done, max, t: 0, end, tap };
-      if (this.cur) this.q.push(l);
+      if (tap && !this.bye) {
+        /* whatever stands there now can wait its turn */
+        if (this.cur) this.q.unshift(this.cur);
+        this.show(l);
+      } else if (this.cur) this.q[tap ? 'unshift' : 'push'](l);
       else this.show(l);
     });
   }

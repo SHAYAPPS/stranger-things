@@ -33,6 +33,13 @@ export const store = {
       }
   },
 };
+/* somebody whose browser keeps nothing should hear it before they have played for an hour */
+try {
+  localStorage.setItem('porchlight.here', '1');
+  localStorage.removeItem('porchlight.here');
+} catch (e: any) {
+  if (!/quota/i.test(e?.name + e?.message)) store.ok = false;
+}
 export const settings = store.get('settings', {
   quality: 'auto',
   sens: 1,

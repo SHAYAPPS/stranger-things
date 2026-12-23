@@ -30,7 +30,7 @@ export const played = () => progress.seen.length > 0;
 
 /** a scene begins: this is the place from now on */
 export function reach(ep: number, sc: number, id: string) {
-  if (progress.at !== id) progress.mark = '';
+  if (progress.at !== id) progress.mark = progress.aim = '';
   progress.ep = ep;
   progress.sc = sc;
   progress.at = id;

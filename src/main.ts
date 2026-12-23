@@ -189,7 +189,7 @@ export async function play(ep: number, sc0: number | string, o: PlayO = {}) {
       d.label = `${e}.${i} ${S.name}`;
       d.id = S.id;
       d.from = sinceMark = progress.mark;
-      since = E.t;
+      since = 0;
       ui.fade(1, 0.2);
       const t0 = performance.now(),
         g0 = E.t;
@@ -448,7 +448,7 @@ function pause() {
     since = d.markT;
   }
   /** seconds of play that would have to be done again */
-  const cost = E.t - since;
+  const cost = d.t - since;
   const way = d.want?.p && !E.cine && !d.modal && E.player.mode !== 'none';
   const restart = () => {
     A.mute(false);
@@ -634,9 +634,9 @@ export async function title(L?: ReturnType<typeof loading>) {
 function greeting(fresh: boolean, again: boolean) {
   const d = clock(),
     k = d.getMonth() === 9 && d.getDate() >= 20 && d.getDate() <= 26 ? EPISODES.find((P) => +P.date.split(' ')[1] === d.getDate()) : null;
+  if (fresh) return 'Be home before the lights come on.';
   /* the same week, a good many years later */
   if (k) return `Today is ${k.date.split(' ').slice(1, 3).join(' ')}. So is episode ${NUM[k.n]}.`;
-  if (fresh) return 'Be home before the lights come on.';
   if (again) return 'It’s Monday in Marrow.';
   return `Welcome back. It’s ${EPISODES[progress.ep - 1].date.split(' ')[0]} in Marrow.`;
 }
