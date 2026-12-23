@@ -10,7 +10,6 @@ import {
   buzz,
   cue,
   curve,
-  glowAt,
   grad,
   grain,
   HANDS,
@@ -197,7 +196,7 @@ export class Knot extends Bench<KnotOut> {
     }
     return [best, bd];
   }
-  robot(dt: number) {
+  robot() {
     const l = this.phase === 'hole' ? TWIST : this.guide,
       k = this.phase === 'hole' ? this.loop_ * (TWIST.length - 1) : this.prog;
     if (this.phase === 'hole' || this.phase === 'lead') {
@@ -206,7 +205,6 @@ export class Knot extends Bench<KnotOut> {
       this.ax = d[0];
       this.ay = -d[1];
     } else if (this.phase === 'pull' && this.pt > 0.5) this.tap = true;
-    void dt;
   }
   play(dt: number) {
     const ph = this.phase,
@@ -516,7 +514,7 @@ export class Knot extends Bench<KnotOut> {
         const [x, y] = this.cell(i);
         g.save();
         g.translate(x, y);
-        g.scale(tall ? 0.78 : 1, tall ? 0.78 : 1);
+        g.scale(tall ? 0.68 : 1, tall ? 0.68 : 1);
         icon(g, i);
         g.restore();
         const s = this.fs(tall ? 15.5 : 17.5);
@@ -660,7 +658,7 @@ export class Knot extends Bench<KnotOut> {
     }
     g.restore();
     /* the page out of his notebook */
-    const [cx, cy, cw, ch] = L.card,
+    const [cx, cy, cw] = L.card,
       cur = ph === 'hole' || ph === 'spill' ? 0 : ph === 'lead' ? clamp(this.step_, 1, 4) : 4;
     g.save();
     g.translate(cx, cy);
@@ -686,8 +684,8 @@ export class Knot extends Bench<KnotOut> {
       g.lineWidth = 4;
       g.lineCap = 'round';
       g.beginPath();
-      const rx = this.tall ? 45 : 86,
-        ry = this.tall ? 53 : 55;
+      const rx = this.tall ? 45 : 101,
+        ry = this.tall ? 53 : 59;
       for (let i = 0; i <= 40; i++) {
         const b = -2 + (i / 40) * (TAU + 0.35),
           z = 1 + 0.05 * noise2(i * 0.3, show * 3);
@@ -698,7 +696,6 @@ export class Knot extends Bench<KnotOut> {
     g.restore();
     const s = this.fs(L.s);
     if (ph === 'pull') cue(g, kx + (this.tall ? 96 : 190), ky - 130 * f, 'use', 'Pull', s, smooth(0.1, 0.4, this.pt));
-    void ch;
   }
   /** a dotted line for the hand to follow, fainter the better it goes */
   private hint(g: G) {
@@ -721,7 +718,6 @@ export class Knot extends Bench<KnotOut> {
       g.arc(p[0], p[1], 5.6, 0, TAU);
       g.fill();
     }
-    void glowAt;
   }
 }
 /** the five drawings: ink, two minutes, a man who can draw a fish */

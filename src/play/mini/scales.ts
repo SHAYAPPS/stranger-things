@@ -95,7 +95,7 @@ const WIDE = {
     ew: 288,
     eh: 172,
     pile: [64, 668],
-    scale: [112, 214],
+    scale: [146, 214],
     sheet: [238, 30],
     cell: [31, 36],
     out: [470, 250],
@@ -138,6 +138,8 @@ export class Scales extends Bench<ScalesOut> {
   private hand: P2 = [0, 0];
   private env: P2 = [0, 0];
   private envA = 0;
+  /** lying on the plate, seen from the side: 1 */
+  private flat = 0;
   private lick = 0;
   private helper = false;
   private snout = 0;
@@ -191,6 +193,7 @@ export class Scales extends Bench<ScalesOut> {
   }
   private next(first = false) {
     if (!first) this.i++;
+    this.flat = 0;
     if (this.i >= this.count) return this.set('end');
     this.on_ = [];
     this.need = this.i === this.heavy ? 2 : 1;
@@ -239,8 +242,9 @@ export class Scales extends Bench<ScalesOut> {
       const to = this.slow || this.need > 1 ? (L.scale as P2) : e,
         T = this.i < 6 && !this.slow ? 0.34 : 0.55,
         k = smooth(0, T, this.pt);
-      this.env = go(L.pile as P2, to === e ? e : [to[0], to[1] - 62 * L.k], k);
+      this.env = go(L.pile as P2, to === e ? e : this.plate, k);
       this.envA = lerp(-0.12, 0, k);
+      if (to !== e) this.flat = smooth(0.35, 0.95, k);
       if (this.pt > T) {
         if (to === e) this.set('tear');
         else {
@@ -250,6 +254,7 @@ export class Scales extends Bench<ScalesOut> {
       }
     }
     if (s === 'weigh') {
+      this.env = this.plate;
       if (this.need > 1 && this.pt > 0.42 && this.pt - dt <= 0.42) {
         this.o.onHeavy?.(this.i, this.year);
         snd((d, t) => A.osc(d, t, 340, 0.3, 0.14, { w: 'triangle', to: 220 }));
@@ -257,9 +262,9 @@ export class Scales extends Bench<ScalesOut> {
       if (this.pt > (this.i ? 0.85 : 1.25) + (this.need > 1 ? 0.7 : 0)) this.set('over');
     }
     if (s === 'over') {
-      const k = smooth(0, 0.42, this.pt),
-        a: P2 = [L.scale[0], L.scale[1] - 62 * L.k];
-      this.env = go(a, e, k);
+      const k = smooth(0, 0.42, this.pt);
+      this.env = go(this.plate, e, k);
+      this.flat = 1 - smooth(0.05, 0.6, k);
       if (this.pt > 0.42) this.set('tear');
     }
     if (s === 'tear') {
@@ -366,6 +371,11 @@ export class Scales extends Bench<ScalesOut> {
     if (this.stack.length > 7) this.stack.shift();
     for (const h of this.heap) h.t += dt;
     for (const q of this.on_) if (q.wet && q.wet < 15) q.wet += dt * 9;
+  }
+  /** where a letter lies when it is being weighed */
+  private get plate(): P2 {
+    const [x, y] = this.L.scale;
+    return [x, y - (82 - this.needle.x * 9) * this.L.k];
   }
   private get nose(): P2 {
     const L = this.L;
@@ -557,13 +567,28 @@ export class Scales extends Bench<ScalesOut> {
       scaleBody(g);
     });
   }
-  private letter(g: G, x: number, y: number, a: number, year: number, s: Stuck[], thick = false, k = 1) {
+  private letter(g: G, x: number, y: number, a: number, year: number, s: Stuck[], thick = false, k = 1, flat = 0) {
     const { ew, eh } = this.L,
       r = rng(year);
     g.save();
     g.translate(x, y);
     g.rotate(a);
     g.scale(k, k);
+    if (flat > 0.01) {
+      /* the edge of it, and then the top, all pushed together */
+      const u = lerp(1, 0.17, flat),
+        d = (thick ? 15 : 4) * flat;
+      rr(g, -ew / 2, eh * 0.5 * u - 3, ew, d + 3, 2);
+      g.fillStyle = tone('#d8caa6', -0.22);
+      g.fill();
+      g.strokeStyle = 'rgba(60,40,16,.5)';
+      g.lineWidth = 1;
+      for (let i = 3; i < d; i += 4) {
+        line(g, [-ew / 2 + 2, eh * 0.5 * u + i], [ew / 2 - 2, eh * 0.5 * u + i]);
+        g.stroke();
+      }
+      g.scale(1, u);
+    }
     if (thick)
       for (let i = 3; i > 0; i--) {
         g.fillStyle = tone('#d8caa6', -0.1 * i);
@@ -665,7 +690,7 @@ export class Scales extends Bench<ScalesOut> {
       g.fill();
     }
     /* the letter in hand */
-    if (this.env[0] > -900) this.letter(g, this.env[0], this.env[1], this.envA, this.year, this.on_, this.need > 1);
+    if (this.env[0] > -900) this.letter(g, this.env[0], this.env[1], this.envA, this.year, this.on_, this.need > 1, 1, this.flat);
     for (const f of this.fly) {
       const k = smooth(0, 1, f.t);
       this.letter(g, lerp(e[0], L.out[0], k), lerp(e[1], L.out[1], k), f.a * k, f.year, f.s, false, lerp(1, this.tall ? 0.46 : 0.6, k));
@@ -687,7 +712,10 @@ export class Scales extends Bench<ScalesOut> {
     /* his fingers with the stamp */
     const has = s === 'lick' || s === 'aim' || s === 'pth' || s === 'dog' || s === 'slide' || (s === 'tear' && this.pt > 0.24);
     if (has || s === 'tear') {
-      const [x, y] = this.hand;
+      const [x, y] = this.hand,
+        mine = E.input.dev !== 'touch' || this.bot,
+        at: P2 = has ? [x + cw * 0.42, y + ch * 0.4] : [x + cw * 0.3, y + ch * 0.3];
+      if (mine) pinch(g, ...at, -0.3, has ? 1 : 6, this.h, L.from as P2, 'under');
       if (has) {
         g.save();
         g.translate(x, y);
@@ -699,7 +727,7 @@ export class Scales extends Bench<ScalesOut> {
         put(g, this.stampP, -cw / 2 - 2, -ch / 2 - 2);
         g.restore();
       }
-      if (E.input.dev !== 'touch' || this.bot) pinch(g, x + cw * 0.52, y + ch * 0.5, -0.3, 9, this.h, L.from as P2);
+      if (mine) pinch(g, ...at, -0.3, has ? 1 : 6, this.h, L.from as P2, 'over');
     }
     if (s === 'fist' || this.punch > 0) {
       const last = this.on_[this.on_.length - 1] || this.fly[this.fly.length - 1]?.s.at(-1) || { x: this.spot[0] - e[0], y: this.spot[1] - e[1] },
@@ -1016,8 +1044,7 @@ function muzzle(g: G, p: P2, k: number, lick: number, t: number) {
   g.restore();
 }
 /** for anybody who does not want a dog on the desk */
-function sponge(g: G, p: P2, k: number, lick: number, t: number) {
-  void t;
+function sponge(g: G, p: P2, k: number, lick: number) {
   g.save();
   g.translate(p[0] + 50 * k, p[1] - 34 * k);
   g.scale(k, k);
@@ -1259,4 +1286,3 @@ function thing(g: G, k: string, f: number) {
       return g.fillRect(21, -4, 5, 8);
   }
 }
-void PM;

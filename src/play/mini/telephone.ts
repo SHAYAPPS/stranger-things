@@ -34,7 +34,6 @@ import {
   sheet,
   snd,
   Spring,
-  tape,
   through,
   tone,
   upright,
@@ -47,7 +46,7 @@ export type PhoneKind = 'desk' | 'wall' | 'booth';
 /** what the line does with a number: it rings so often and somebody picks up, or it is busy, or it rings for ever */
 export type LineWill = number | 'busy' | 'none';
 export interface TelOut {
-  /** seven digits, '0' for the operator, 'idle' when the receiver was off the hook for too long, or null: he walked away */
+  /** seven digits, '0' for the operator, '1' for long distance, 'idle' when the receiver was off the hook for too long, or null: he walked away */
   number: string | null;
   /** it was ringing, and somebody has picked it up */
   answered: boolean;
@@ -100,6 +99,7 @@ interface Lay {
   hsD: [number, number, number, number];
   hsV: [number, number, number, number];
   off: [number, number, number, number];
+  offV: [number, number, number, number];
   kp: P2;
   key: [number, number, number];
   slot: P2;
@@ -117,8 +117,9 @@ const WIDE: Lay = {
   dial: [384, 404, 152],
   body: [112, 24, 540, 596],
   hsD: [384, 122, 470, 0],
-  hsV: [196, 306, 440, PI / 2],
-  off: [18, 84, -0.96, 1.42],
+  hsV: [196, 306, 440, -PI / 2],
+  off: [-22, 74, -1.92, 1.35],
+  offV: [-32, 141, -1.92, 1.35],
   kp: [326, 212],
   key: [84, 64, 14],
   slot: [566, 122],
@@ -136,8 +137,9 @@ const TALL: Lay = {
   dial: [240, 560, 170],
   body: [8, 184, 464, 612],
   hsD: [240, 250, 440, 0],
-  hsV: [66, 474, 440, PI / 2],
-  off: [6, 300, -1.25, 1.2],
+  hsV: [66, 474, 440, -PI / 2],
+  off: [-34, 46, -1.9, 1.2],
+  offV: [-9, 261, -1.77, 1.2],
   kp: [136, 356],
   key: [96, 78, 13],
   slot: [424, 250],
@@ -272,6 +274,14 @@ export class Telephone extends Bench<TelOut> {
     this.ph = p;
     this.pt = 0;
   }
+  /** it starts to ring, if the receiver is on the hook */
+  ring() {
+    if (this.ph !== 'down' || this.ended) return false;
+    this.o.ringing = true;
+    this.tick_ = 0;
+    this.pt = 0;
+    return true;
+  }
   /** a clean line: the tone */
   private fresh() {
     this.digits = '';
@@ -357,7 +367,8 @@ export class Telephone extends Bench<TelOut> {
     this.late = 0;
     this.o.onDigit?.(d, this.digits);
     const n = this.digits,
-      done = n === '911' ? '5550114' : n === '411' ? '0' : n[0] === '5' ? (n.length === 7 ? n : '') : n.length === 4 ? '555' + n : '';
+      done =
+        n === '911' ? '5550114' : n === '411' ? '0' : n[0] === '5' ? (n.length === 7 ? n : '') : n.length < 4 ? '' : n[0] === '1' ? '1' : '555' + n;
     if (done) this.dialled(done);
   }
   private dialled(n: string) {
@@ -365,10 +376,9 @@ export class Telephone extends Bench<TelOut> {
     this.will = this.o.line?.(n) ?? 'none';
     this.set('link');
   }
-  robot(dt: number) {
+  robot() {
     const b = this.o.bot,
       p = this.ph;
-    void dt;
     if (this.o.ringing) {
       this.tap = this.pt > 0.6;
       return;
@@ -453,7 +463,7 @@ export class Telephone extends Bench<TelOut> {
     if (p === 'link') {
       this.heard = '';
       if (this.pt > 0.7) {
-        if (!this.free && this.number !== '0' && this.number !== '5550114') {
+        if (!this.free && this.number.length > 1 && this.number !== '5550114') {
           this.set('coins');
           return;
         }
@@ -1161,12 +1171,6 @@ export class Telephone extends Bench<TelOut> {
         g.restore();
       }
     });
-    /* somebody has pressed a leaf in it */
-    g.save();
-    g.translate(w - 62, this.tall ? 22 : 16);
-    g.rotate(0.5);
-    g.globalAlpha = 0.5;
-    g.restore();
   }
   /** the receiver. Drawn lying, ear on the right */
   private handset(g: G, x: number, y: number, len: number, a: number, k: number) {
@@ -1305,16 +1309,17 @@ export class Telephone extends Bench<TelOut> {
     if (this.kind === 'booth') this.drawCoins(g);
     /* receiver and cord */
     const on = desk ? L.hsD : L.hsV,
+      off = desk ? L.off : L.offV,
       k = clamp(up, 0, 1.2),
-      x = lerp(on[0], L.off[0], k) + shake,
-      y = lerp(on[1], L.off[1], k) - Math.sin(clamp(k) * PI) * 40 - Math.abs(shake),
-      a = lerp(on[3], L.off[2], k),
-      z = lerp(this.tall && !desk ? 0.9 : 1, L.off[3], k),
+      x = lerp(on[0], off[0], k) + shake,
+      y = lerp(on[1], off[1], k) - Math.sin(clamp(k) * PI) * 40 - Math.abs(shake),
+      a = lerp(on[3], off[2], k),
+      z = lerp(this.tall && !desk ? 0.9 : 1, off[3], k),
       from: P2 = desk ? [L.dial[0] - (L.dial[2] / 152) * 236, L.dial[1] + (L.dial[2] / 152) * 196] : [L.hsV[0] - 6, L.body[1] + L.body[3] - 14],
-      me = (L.hsV[2] / 2 - 6) * z * (desk ? -1 : 1),
-      to: P2 = desk ? [x - Math.cos(a) * -me, y - Math.sin(a) * -me] : [x - Math.cos(a) * -me * lerp(1, -1, clamp(k)), y + Math.sin(a) * me];
+      me = (on[2] / 2 - 6) * z,
+      to: P2 = [x - Math.cos(a) * me, y - Math.sin(a) * me];
     this.cord(g, from, to);
-    this.handset(g, x, y, (desk ? L.hsD : L.hsV)[2], a, z);
+    this.handset(g, x, y, on[2], a, z);
     if (this.heard && p !== 'down') this.drawHeard(g, f);
     /* paper */
     if (!this.tall) {
@@ -1387,8 +1392,7 @@ export class Telephone extends Bench<TelOut> {
     g.fillRect(x + 10, y + this.head + rh * i, w - 20, rh);
   }
   private drawHeard(g: G, f: number) {
-    const L = this.L,
-      x = this.tall ? 92 : 150,
+    const x = this.tall ? 92 : 150,
       y = this.tall ? (this.kind === 'desk' ? 212 : 196) : 26;
     g.save();
     g.font = `600 ${f * 0.82}px ${OV}`;
@@ -1408,7 +1412,6 @@ export class Telephone extends Bench<TelOut> {
       g.stroke();
     }
     g.restore();
-    void L;
   }
   private drawDial(g: G) {
     const [x, y, r] = this.L.dial,
@@ -1662,4 +1665,3 @@ export const dash = (n: string) => {
   const d = n.replace(/\D/g, '');
   return d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
 };
-void tape;

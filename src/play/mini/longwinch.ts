@@ -5,7 +5,6 @@ import { E } from '../../core/engine';
 import { clamp, damp, lerp, noise2, rng, smooth, PI, TAU } from '../../core/util';
 import type { Dir } from '../../story/director';
 import {
-  alpha,
   bake,
   Bench,
   brushed,
@@ -178,7 +177,6 @@ export class LongWinch extends Bench<WinchOut> {
   private handT = 0;
   private promptT = 0;
   private wound = 0;
-  private gaveOnce = false;
   private fibres: { x: number; a: number; l: number }[] = [];
   private smoke: { x: number; y: number; t: number; r: number }[] = [];
   private breath = 2;
@@ -319,7 +317,6 @@ export class LongWinch extends Bench<WinchOut> {
     if (this.mode === 'free' || this.mode === 'open') return;
     if (!this.asked) {
       this.left += 13;
-      this.gaveOnce = true;
       this.shiver = 0.3;
       snd((d, t) => {
         for (let i = 0; i < 9; i++) A.nz(d, t + i * 0.032, 0.02, 0.24, { f: 1700 + 60 * i, q: 2 });
@@ -846,7 +843,7 @@ export class LongWinch extends Bench<WinchOut> {
   }
   draw(g: G) {
     const L = this.L,
-      { W, H } = L,
+      { H } = L,
       kk = L.k,
       [cx, cy] = L.C,
       S = this.S,
@@ -861,7 +858,6 @@ export class LongWinch extends Bench<WinchOut> {
       dn: P2[] = [];
     for (let i = 0; i <= 14; i++) {
       const q = i / 14,
-        ax = L.tip[0] - 25 * kk * Math.cos((q * PI) / 2),
         ex = this.tall ? -30 : -40,
         ey = H - (this.tall ? 170 : 40);
       dn.push(
@@ -872,7 +868,6 @@ export class LongWinch extends Bench<WinchOut> {
               lerp(L.tip[1] + T * 7, ey, (q - 0.18) / 0.82) + T * 2.4 * Math.sin(t * 130 + i),
             ],
       );
-      void ax;
     }
     ropeAlong(g, dn, L.rope, { run: -run, wet });
     /* the wheel it runs over */
@@ -1130,7 +1125,6 @@ export class LongWinch extends Bench<WinchOut> {
       }
       g.globalAlpha = 1;
     }
-    void p;
   }
   /** the feet, written along the edge of the deck and crossed off as they come in */
   private ladder(g: G) {
@@ -1280,7 +1274,6 @@ export class LongWinch extends Bench<WinchOut> {
       g.fillText(txt, x + (kw ? kw + 6 : 2), y + s * 0.05);
       g.restore();
     }
-    void alpha;
   }
 }
 /**
@@ -1296,6 +1289,7 @@ export async function longWinch(s: Dir, o: WinchOpts & { quiet?: boolean } = {})
         })(),
       ),
     her = (t: string, x = {}): [string, string, any] => ['linnea', t, { name: 'On the rope', radio: false, ...x }];
+  let home = false;
   return s.mini(
     new LongWinch({
       ...o,
@@ -1303,10 +1297,10 @@ export async function longWinch(s: Dir, o: WinchOpts & { quiet?: boolean } = {})
         ...o.on,
         tug: q('tug', (n, it) => {
           if (it) say(['ray', "Four. *Four's a fish.*", { e: 'worried' }]);
-          else if (n === 3 && !once.home) say(['ray', "Three. That's home. Here we go."]);
+          else if (n === 3 && !home) say(['ray', "Three. That's home. Here we go."]);
           else if (n === 1) say(['ray', "One. That's stop. I'm stopped."]);
           else if (n === 2) say(['ray', 'Two. More rope. Coming.']);
-          if (n === 3) once.home = true;
+          if (n === 3) home = true;
         }),
         snag: q('snag', () => say(['ray', "Caught on something. Don't force it."])),
         free: q('free', () => say(['ray', 'There you go.'])),
@@ -1336,4 +1330,3 @@ export async function longWinch(s: Dir, o: WinchOpts & { quiet?: boolean } = {})
     }),
   );
 }
-const once = { home: false };

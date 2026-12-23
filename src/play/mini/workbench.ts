@@ -4,7 +4,7 @@
 import { Mini } from '../../story/mini';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
-import { clamp, damp, lerp, noise2, rng, wrapA, PI, TAU } from '../../core/util';
+import { clamp, lerp, noise2, rng, wrapA, PI, TAU } from '../../core/util';
 export type G = CanvasRenderingContext2D;
 export type P2 = [number, number];
 export const CAP = 'Caprasimo,Georgia,serif',
@@ -1237,7 +1237,6 @@ export class Spring {
     return this.x;
   }
 }
-void damp;
 /** a finger with a bend in it */
 const bent = (g: G, p: P2[], w: number, c: string) => {
   g.lineCap = g.lineJoin = 'round';
@@ -1299,13 +1298,23 @@ function sleeveTo(g: G, wr: P2, d: number, from: P2, h: HandLook) {
   g.stroke();
   g.restore();
 }
-/** thumb and finger closed on something of radius `r` at (x, y), turned by `a`; the arm comes from `from` */
-export function pinch(g: G, x: number, y: number, a: number, r: number, h: HandLook, from: P2) {
+/**
+ * thumb and finger closed on something of radius `r` at (x, y), turned by `a`; the arm comes from `from`. Something flat is held from both sides:
+ * draw the hand 'under' it, then the thing, then the finger 'over' it
+ */
+export function pinch(g: G, x: number, y: number, a: number, r: number, h: HandLook, from: P2, part: 'both' | 'under' | 'over' = 'both') {
   const c = h.c,
     k = h.size ?? 1,
     d = Math.atan2(from[1] - y, from[0] - x),
     pt = (b: number, l: number): P2 => [x + Math.cos(b) * l, y + Math.sin(b) * l],
     palm = pt(d, 168 * k);
+  const f = pt(d - 1.28 + a * 0.8, r + 10 * k),
+    th = pt(d + 1.5 + a * 0.8, r + 10 * k),
+    over = () => {
+      bent(g, [pt(d - 0.24, 150 * k), pt(d - 0.62, 104 * k), pt(d - 0.98 + a * 0.3, 70 * k), f], 28 * k, c);
+      nail(g, f, d - 1.28 + a * 0.8, c, k);
+    };
+  if (part === 'over') return over();
   sleeveTo(g, pt(d, 226 * k), d, from, h);
   /* the three fingers that are not needed */
   for (const [o, l, w] of [
@@ -1334,11 +1343,8 @@ export function pinch(g: G, x: number, y: number, a: number, r: number, h: HandL
   g.lineWidth = 2.6;
   g.stroke();
   /* finger over the top, thumb from below */
-  const f = pt(d - 1.28 + a * 0.8, r + 10 * k),
-    th = pt(d + 1.5 + a * 0.8, r + 10 * k);
-  bent(g, [pt(d - 0.24, 150 * k), pt(d - 0.62, 104 * k), pt(d - 0.98 + a * 0.3, 70 * k), f], 28 * k, c);
+  if (part === 'both') over();
   bent(g, [pt(d + 0.24, 170 * k), pt(d + 0.62, 108 * k), pt(d + 1.02 + a * 0.3, 74 * k), th], 31 * k, c);
-  nail(g, f, d - 1.28 + a * 0.8, c, k);
   nail(g, th, d + 1.5 + a * 0.8, c, k);
 }
 /** one finger, pointing at (x, y) or pressing it (`k` 0..1); the arm comes from `from` */

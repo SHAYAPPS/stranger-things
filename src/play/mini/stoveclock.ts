@@ -20,10 +20,8 @@ import {
   moth,
   OV,
   Pic,
-  PM,
   put,
   rr,
-  screwHead,
   sheet,
   snd,
   Spring,
@@ -428,8 +426,7 @@ export class StoveClock extends Bench<ClockOut> {
         g.fill();
       }
       /* the arm the knob sits on */
-      const [kx, ky] = L.knob,
-        a = Math.atan2(ky - cy, kx - cx);
+      const [kx, ky] = L.knob;
       g.fillStyle = 'rgba(60,30,4,.8)';
       g.font = `600 ${tall ? 18 : 16}px ${OV}`;
       g.textAlign = 'center';
@@ -438,7 +435,6 @@ export class StoveClock extends Bench<ClockOut> {
       if (!tall) g.fillText('Push to set', 54, -62);
       else g.fillText('Push to set', -118, 66);
       g.restore();
-      void a;
       g.fillStyle = 'rgba(40,20,4,.5)';
       g.beginPath();
       g.arc(kx + 2, ky + 5, 43, 0, TAU);

@@ -9,6 +9,7 @@ import {
   buzz,
   Cord,
   cue,
+  curve,
   Drops,
   glowAt,
   grad,
@@ -25,11 +26,11 @@ import {
   snd,
   Spring,
   through,
-  tone,
   upright,
   type G,
   type HandLook,
   type P2,
+  type P3,
 } from './workbench';
 export interface TugRound {
   /** send this many pulls */
@@ -68,17 +69,17 @@ export interface TugOpts {
 }
 const WIDE = {
     W: 1180,
-    H: 372,
-    a: [262, 292],
-    b: [452, 246],
+    H: 424,
+    a: [262, 306],
+    b: [452, 258],
     far: [1250, 18],
-    page: 0.44,
+    page: 0.43,
     pw: 212,
     ph: 186,
     own: [330, 132],
     their: [930, 160],
     s: 23,
-    from: [120, 520],
+    from: [120, 572],
     k: 1,
   },
   TALL = {
@@ -87,7 +88,7 @@ const WIDE = {
     a: [74, 400],
     b: [186, 352],
     far: [530, 24],
-    page: 0.52,
+    page: 0.4,
     pw: 176,
     ph: 178,
     own: [70, 236],
@@ -130,7 +131,7 @@ export class Tug extends Bench<TugOut> {
   private pulled = 0;
   constructor(public o: TugOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
-    this.bleed(upright() ? 58 : 50);
+    this.bleed(upright() ? 58 : 57);
     const w = o.who ?? 'ada';
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.ada : w;
     this.rounds = o.rounds ?? [{ send: 1 }, { send: 2 }, { send: 3 }, { feel: 1 }, { feel: 3 }, { any: true }];
@@ -183,15 +184,14 @@ export class Tug extends Bench<TugOut> {
           this.haul.v += sloppy ? 380 : 620;
           this.sway.v += 7;
           this.thunk(sloppy ? 0.5 : 1);
-          this.mark(false, n);
+          this.mark(false);
         });
       });
     if (!sloppy) this.after(wait + n * 0.56 + 0.25, () => (this.o.onFeel?.(n), this.set('echo')));
   }
-  private mark(me: boolean, n: number) {
+  private mark(me: boolean) {
     const l = this.marks.filter((m) => m.me === me && m.t < 2.2),
       p = me ? this.L.own : this.L.their;
-    void n;
     this.marks.push({ x: p[0] + l.length * 34 * this.L.k, y: p[1], a: (this.rnd() - 0.5) * 0.24 + 0.1, t: 0, me });
   }
   private thunk(v: number) {
@@ -217,7 +217,7 @@ export class Tug extends Bench<TugOut> {
     const c = this.cord;
     for (let q = 1; q < 6; q++) c.kick(q, -420 * (1 - q / 7), 260 * (1 - q / 7));
     buzz(24, 0.4);
-    this.mark(true, this.n);
+    this.mark(true);
     const w = this.below;
     snd(
       (d, t) => {
@@ -229,8 +229,7 @@ export class Tug extends Bench<TugOut> {
     for (let i = 0; i < 4; i++)
       this.drops.add(lerp(this.L.b[0], this.L.far[0], this.rnd() * 0.5), this.L.b[1] - 30, this.rnd.r(-60, 60), this.rnd.r(-120, 0));
   }
-  robot(dt: number) {
-    void dt;
+  robot() {
     const p = this.phase;
     if (p === 'send' || p === 'echo' || p === 'any') {
       const w = p === 'any' ? 4 : this.want;
@@ -262,7 +261,7 @@ export class Tug extends Bench<TugOut> {
       const w = this.does;
       if (w === 3) this.haul.to(this.pt < 1.5 ? 120 * L.k : 0, dt * 0.4);
       this.flow = damp(this.flow, w === 2 ? (this.pt < 1.3 ? 240 : 0) : w === 3 ? (this.pt < 1.5 ? -170 : 0) : 0, 7, dt);
-      this.slack = damp(this.slack, w === 2 ? 150 : w === 3 ? 4 : 14, 4, dt);
+      this.slack = damp(this.slack, w === 2 ? 104 : w === 3 ? 4 : 14, 4, dt);
       if (this.pt > (w === 1 ? 1 : 1.9)) this.next();
     } else {
       this.flow = damp(this.flow, p === 'send' && this.want === 1 ? 46 : 0, 3, dt);
@@ -421,38 +420,34 @@ export class Tug extends Bench<TugOut> {
       tail.push([x, y]);
     }
     for (let i = 1; i <= 8; i++) tail.push([lerp(a[0], b[0], i / 8), lerp(a[1], b[1], i / 8) + Math.sin((i / 8) * PI) * 5]);
-    ropeAlong(g, [...tail, ...p.slice(1)], w, { c: col, run: -this.paid, wet: below ? 0.2 : 0.7 });
+    ropeAlong(g, [...tail, ...even(p).slice(1)], w, { c: col, run: -this.paid, wet: below ? 0.2 : 0.7 });
+    /* it goes into the dark */
+    g.save();
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = grad(g, W * 0.4, 0, W, 0, [0, 'rgba(8,20,30,0)'], [1, 'rgba(8,20,30,.7)']);
+    g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = grad(g, W, 0, W - (this.tall ? 90 : 220), 0, [0, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,0)']);
+    g.fillRect(W - 220, 0, 220, H);
+    g.restore();
     this.page(g);
-    const fr = L.from as P2;
-    grip(g, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), { ...this.h, size: (this.h.size ?? 1) * L.k * 1.12 }, [fr[0] - 60, fr[1]], {});
-    grip(
-      g,
-      b[0],
-      b[1],
-      Math.atan2(p[2][1] - b[1], p[2][0] - b[0]) * 0.6 - 0.1,
-      { ...this.h, size: (this.h.size ?? 1) * L.k * 1.12 },
-      [fr[0] + (this.tall ? 230 : 310), fr[1] + 40],
-      {},
-    );
+    const fr = L.from as P2,
+      look = { ...this.h, size: (this.h.size ?? 1) * L.k * 1.12 };
+    grip(g, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), look, [fr[0] - 60, fr[1]], {});
+    grip(g, b[0], b[1], Math.atan2(p[2][1] - b[1], p[2][0] - b[0]) * 0.6 - 0.1, look, [fr[0] + (this.tall ? 230 : 310), fr[1] + 40], {});
     this.drops.draw(g);
     /* light */
     g.save();
     g.globalCompositeOperation = 'source-atop';
     if (below) {
-      g.fillStyle = grad(g, 0, H, W, 0, [0, 'rgba(6,30,34,.36)'], [1, 'rgba(14,78,84,.6)']);
+      g.fillStyle = grad(g, 0, H, W, 0, [0, 'rgba(6,30,34,.36)'], [1, 'rgba(14,78,84,.46)']);
       g.fillRect(0, 0, W, H);
       glowAt(g, this.L.b[0], this.L.b[1] - 90, W * 0.4, LAMP, 0.26);
     } else {
-      g.fillStyle = grad(g, 0, H, W, 0, [0, 'rgba(12,14,26,.3)'], [0.55, 'rgba(12,14,26,.12)'], [1, 'rgba(8,20,30,.72)']);
+      g.fillStyle = grad(g, 0, H, W, 0, [0, 'rgba(12,14,26,.34)'], [0.5, 'rgba(12,14,26,.08)'], [1, 'rgba(8,20,30,.2)']);
       g.fillRect(0, 0, W, H);
       glowAt(g, W * 0.1, H * 0.2, W * 0.5, LAMP, 0.2);
     }
-    g.restore();
-    /* it goes into the dark */
-    g.save();
-    g.globalCompositeOperation = 'destination-out';
-    g.fillStyle = grad(g, W, 0, W - (this.tall ? 90 : 220), 0, [0, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,0)']);
-    g.fillRect(W - 220, 0, 220, H * 0.6);
     g.restore();
     if (below)
       for (const m of this.motes) {
@@ -498,7 +493,7 @@ export class Tug extends Bench<TugOut> {
       { pw, ph } = L,
       cur = this.phase === 'send' ? this.want : this.phase === 'any' ? 4 : this.phase === 'do' ? this.does : 0;
     g.save();
-    g.translate(q[0], q[1]);
+    g.translate(Math.min(q[0], L.W - pw / 2 - 10), q[1]);
     g.rotate(clamp(this.sway.x * 0.05, -0.3, 0.3) + 0.03 * Math.sin(this.t * 1.1));
     put(g, this.pageP, -pw / 2 - 20, -8);
     g.translate(-pw / 2, 12);
@@ -566,6 +561,15 @@ export class Tug extends Bench<TugOut> {
     line(g, [-11, -4], [11, -4]);
     g.stroke();
     g.restore();
-    void tone;
   }
+}
+/** a rope has no corners: the points of the cord, evened out and with more of them between */
+function even(p: P2[]): P2[] {
+  let q = p;
+  for (let k = 0; k < 3; k++)
+    q = q.map((a, i) => (i && i < q.length - 1 ? [(q[i - 1][0] + 2 * a[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * a[1] + q[i + 1][1]) / 4] : a));
+  return curve(
+    q.map(([x, y]): P3 => [x, y, 0]),
+    12,
+  ).map(([x, y]): P2 => [x, y]);
 }

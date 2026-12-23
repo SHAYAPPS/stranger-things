@@ -124,7 +124,6 @@ export class NameTag extends Bench<TagOut> {
   private cand: number | null = null;
   private rest = 0;
   private keyT = 0;
-  private press_ = false;
   private grabbed = false;
   private vis = 0;
   private lines: { n: number[]; bad: boolean }[] = [];
@@ -536,22 +535,59 @@ export class NameTag extends Bench<TagOut> {
       plate(g, L.plate[0], L.plate[1], this.o.name ?? 'M. WHITLOCK', tall ? 0.96 : 1.12);
       /* where it wants to be hit */
       const [dx, dy] = L.dent,
-        q = g.createRadialGradient(dx - 4, dy - 8, 4, dx, dy, 58);
-      q.addColorStop(0, 'rgba(20,30,24,.5)');
-      q.addColorStop(0.55, 'rgba(20,30,24,.16)');
-      q.addColorStop(0.8, 'rgba(226,236,222,.3)');
-      q.addColorStop(1, 'rgba(226,236,222,0)');
-      g.fillStyle = q;
-      g.beginPath();
-      g.ellipse(dx, dy, 58, 46, -0.2, 0, TAU);
-      g.fill();
-      const r = rng(77);
-      for (let i = 0; i < 46; i++) {
-        const a = r() * TAU,
-          d = 38 * Math.sqrt(r());
-        g.fillStyle = r() < 0.7 ? 'rgba(176,184,176,.75)' : 'rgba(112,64,34,.7)';
+        r = rng(77);
+      put(
+        g,
+        bake(132, 104, (q) => {
+          q.fillStyle = grad(
+            q,
+            0,
+            10,
+            0,
+            96,
+            [0, 'rgba(6,14,10,.62)'],
+            [0.42, 'rgba(6,14,10,.2)'],
+            [0.62, 'rgba(230,240,224,.02)'],
+            [1, 'rgba(236,244,230,.34)'],
+          );
+          q.fillRect(0, 0, 132, 104);
+          q.globalCompositeOperation = 'destination-in';
+          q.translate(66, 52);
+          q.scale(1, 0.76);
+          const m = q.createRadialGradient(0, 0, 26, 0, 0, 62);
+          m.addColorStop(0, '#000');
+          m.addColorStop(0.7, 'rgba(0,0,0,.75)');
+          m.addColorStop(1, 'rgba(0,0,0,0)');
+          q.fillStyle = m;
+          q.fillRect(-70, -70, 140, 140);
+        }),
+        dx - 66,
+        dy - 52,
+      );
+      /* paint knocked off by the same hand, two years of mornings */
+      for (const [x, y, l] of [
+        [-16, 2, 15],
+        [4, -7, 21],
+        [18, 6, 13],
+        [-2, 10, 11],
+      ]) {
+        const o: P2[] = [];
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU,
+            d = l * (0.62 + 0.5 * r());
+          o.push([dx + x + Math.cos(a) * d, dy + y + Math.sin(a) * d * 0.56]);
+        }
+        through(g, o, true);
+        g.fillStyle = 'rgba(150,157,150,.62)';
+        g.fill();
+        g.strokeStyle = 'rgba(28,40,32,.4)';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle = `rgba(112,62,32,${0.3 + 0.3 * r()})`;
         g.beginPath();
-        g.ellipse(dx + Math.cos(a) * d, dy + Math.sin(a) * d * 0.72, 1 + r() * 7, 1 + r() * 3, r() * 3, 0, TAU);
+        g.ellipse(dx + (r() - 0.5) * 62, dy + (r() - 0.5) * 32, 1.5 + r() * 4, 1 + r() * 2, r() * 3, 0, TAU);
         g.fill();
       }
       /* hinges */
@@ -959,7 +995,7 @@ export class NameTag extends Bench<TagOut> {
       const q = this.grabbed || this.rest < 0.25 ? 1 : 0.4,
         o = (1 - this.vis) * 300;
       const b = ((((this.p / 60) * TAU) % 0.9) + 0.9) % 0.9;
-      pinch(g, cx + o * 0.4, cy + o, (b - 0.45) * q - 0.2, k + 1 + (1 - q) * 5, this.h, L.from as P2);
+      pinch(g, cx + o * 0.4, cy + o, (b - 0.45) * q - 0.2, k + 1 + (1 - q) * 5, { ...this.h, size: (this.h.size ?? 1) * 1.16 }, L.from as P2);
     }
   }
   /** his own handwriting: three blanks */
@@ -979,7 +1015,7 @@ export class NameTag extends Bench<TagOut> {
     g.fillText(this.o.note ?? "Mom's birthday", 0, -h / 2 + (tall ? 33 : 46));
     const cur = this.phase === 'dial' ? { n: [...this.nums, ...(this.dir ? [this.n] : [])], bad: false, live: this.nums.length } : null,
       rows: { n: number[]; bad: boolean; live?: number }[] = [...this.lines, ...(cur ? [cur] : [])],
-      show = tall ? rows.slice(-1) : rows,
+      show = rows.slice(tall ? -1 : -3),
       gap = w * 0.31,
       num = tall ? 33 : 38;
     show.forEach((r, k) => {
