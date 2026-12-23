@@ -7,10 +7,11 @@
 // peltier.mon      they have been told about the ninety-four
 // peltier.letter   'open': June asked whether he would open it. 'read': she offered to read it to him
 // peltier.four     Toby has the four watches in his pocket. Dez wears them on Sunday: `fourOn`
-// peltier.called   'toby': he dialled the number himself. 'self': he left it to Mr. Peltier
+// peltier.called   'toby': he dialled the number himself, and Luc answered (`luc.talked`). 'self': he left it to Mr. Peltier, who called after midnight
 // peltier.wren     he has told Wren that she is late
 // poster.peltier   he has said where Toby goes
 // With 3 the son is on the ladder on Sunday, and still in town the Friday after (`luc`, only on 'week').
+import type * as THREE from 'three';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
 import { plain } from '../../actors/cast';
@@ -22,12 +23,12 @@ import { thing } from '../../story/kit';
 import { advance, fav, flag, setFlag } from '../state';
 import { listed, phone } from '../phone';
 import { LIGHTS, neighbours, type Ctx } from './who';
-import type { Talk } from '../talk';
-import { asker, headOf, hold, offer, once, scene, walkingOff, wear } from './kit-a';
+import { converse, type Talk } from '../talk';
+import { asker, follow, hang, headOf, hold, offer, once, remembers, scene, walkingOff, wear, words } from './kit-a';
 import { blocks, garter, waistcoat } from './cloth-a';
 import * as T from './things-a';
 /** Quartz Corner, Green Bay */
-export const LUC = '555-0196';
+export const LUC = '555-0164';
 
 // ---------- Monday
 const tick = async (s: Dir, n: number, v = 0.2) => {
@@ -54,7 +55,28 @@ const ninety = (c: Ctx) =>
     },
     ['toby'],
   );
-/** the camera stays with the one who is not to go up */
+/** the shop round him, once it is there (src/levels/shops/peltier.ts) */
+const room = (s: Dir) => s.w.obj.peltier?.obj as Record<string, any> | undefined;
+/** in the shop there is a real ladder, and one climbs it oneself. He hears the clock start; the rest is said while she is still on her way down */
+const heard = ({ s }: Ctx) => {
+  const w = s.w,
+    off = s.hook(() => {
+      if (s.w !== w || fav('peltier')) return off();
+      if (!flag('peltier.top') || E.cine || s.line) return;
+      off();
+      advance('peltier', 1);
+      s.bg(
+        words(
+          s,
+          ['peltier', 'There.', { after: 0.9, g: 'nod' }],
+          ['peltier', '...He used to do the top shelf.', { after: 0.4 }],
+          ['me', 'Who did?', { after: 0.5 }],
+          ['peltier', 'Mind the third step.'],
+        ),
+      );
+    });
+};
+/** without a shop the camera stays with the one who is not to go up */
 const up = (c: Ctx): Talk =>
   scene(c, async (t) => {
     const { s, a } = c,
@@ -90,6 +112,7 @@ const green = (c: Ctx): Talk =>
         dez = t.or('dez');
       setFlag('poster.peltier');
       await t.say(['peltier', "Under the one that's right. I'll find out which.", { after: 0.4 }]);
+      await hang(s, 'peltier', t);
       const p = envelope(s, a);
       t.see(p, a.yaw + 0.35, { d: 0.5, h: 0.46, fov: 34, on: 1 });
       await t.say([dez, "You've got a letter. From Green Bay."], ['peltier', "I can see where it's from.", { to: dez, after: 0.4 }]);
@@ -100,13 +123,18 @@ const green = (c: Ctx): Talk =>
       await tick(s, 4, 0.12);
       await t.say([dez, "Who's in Green Bay?"], ['peltier', 'My son. He sells the kind that beep. I raised him.', { to: dez, after: 0.6 }]);
       advance('peltier', 2);
-      walkingOff(s, a, 4.4, ['dez', 'He had ninety-four clocks and he said *when I have the time*.'], ['me', 'I heard him.']);
-      void a;
+      if (k) walkingOff(s, a, 4.4, ['dez', "He's got six magnifying glasses in there. He can *read*."], ['me', 'I know he can.']);
+      else walkingOff(s, a, 4.4, ['dez', 'He had ninety-four clocks and he said *when I have the time*.'], ['me', 'I heard him.']);
     },
     ['dez'],
   );
 /** on the counter in front of him, or, where there is no counter, in his hand */
 function envelope(s: Dir, a: Actor) {
+  const l = room(s)?.letter;
+  if (l) {
+    l.show(true);
+    return l.p.clone() as THREE.Vector3;
+  }
   const y = a.pos.y + 1.0,
     p = V(a.pos.x + Math.sin(a.yaw) * 0.62, y, a.pos.z + Math.cos(a.yaw) * 0.62);
   if (!s.w.obj.peltier?.room) {
@@ -132,6 +160,7 @@ const four = (c: Ctx): Talk =>
       await t.say(['peltier', "He waits until one of them is right. That's the trade.", { g: 'offer', after: 0.5 }]);
       a.drop('R');
       setFlag('peltier.four');
+      room(s)?.four?.show(false);
       if (flag('peltier.letter'))
         await t.say(
           ['peltier', 'I opened it. It was a photograph of a parking lot. With an arrow.', { after: 0.7 }],
@@ -140,26 +169,46 @@ const four = (c: Ctx): Talk =>
         );
       await t.say(['me', "There's a number on the envelope."], ['peltier', "That's long distance.", { after: 0.3 }]);
       const k = await t.ask([flag('tierney.name') ? 'I know how. I did it already today.' : 'I know how. You dial a one.', 'You should call him.']);
-      setFlag('peltier.called', k ? 'self' : 'toby');
-      if (k)
-        await t.say(
-          ['peltier', 'And say what?'],
-          ['me', 'What time it is.'],
-          ['peltier', "He knows what time it is. It's all he does.", { after: 0.9 }],
-          ['peltier', "...It's cheaper after midnight.", { after: 0.6 }],
-        );
-      else {
-        const n = flag('luc.talked');
-        await phone(s, { until: LUC, kind: 'desk', note: { text: 'Luc, Quartz Corner', number: LUC } } as any);
-        /* somebody always answers, also where no telephone can be picked up yet */
-        if (!n && !flag('luc.talked')) await quartz(s);
-        await t.hold('peltier', 1, { d: 1.15 });
-        await t.say(['peltier', 'What did he say?'], ['me', 'He said you would.'], ['peltier', '...I would.', { g: 'nod', after: 0.7 }]);
-      }
       advance('peltier', 3);
+      if (!k) {
+        setFlag('peltier.called', 'toby');
+        await t.say(['peltier', "The telephone's by the door. I'll be here. I'll be looking at the clocks."]);
+        return follow(s, () => call(c));
+      }
+      setFlag('peltier.called', 'self');
+      await t.say(
+        ['peltier', 'And say what?'],
+        ['me', 'What time it is.'],
+        ['peltier', "He knows what time it is. It's all he does.", { after: 0.9 }],
+        ['peltier', "...It's cheaper after midnight.", { after: 0.6 }],
+      );
     },
     ['june'],
   );
+const call = async (c: Ctx) => {
+  await phone(c.s, { until: LUC, kind: 'desk', note: { text: 'Luc, Quartz Corner', number: LUC } } as any);
+  await converse(
+    c.s,
+    c.a,
+    scene(
+      c,
+      async (t) => {
+        await t.hold('peltier', 1, { d: 1.15 });
+        if (flag('luc.talked'))
+          await t.say(['peltier', 'What did he say?'], ['me', 'He said you would.'], ['peltier', '...I would.', { g: 'nod', after: 0.7 }]);
+        else {
+          setFlag('peltier.called', 'self');
+          await t.say(
+            ['me', 'It was busy.'],
+            ['peltier', "It's always busy. I wouldn't know.", { after: 0.9 }],
+            ['peltier', "...It's cheaper after midnight."],
+          );
+        }
+      },
+      ['june'],
+    ),
+  );
+};
 type Say = (...l: [string, string, any?][]) => Promise<void>;
 /** Luc, on a Saturday, in a shop full of things that beep. Nobody promises anything */
 async function quartz(s: Dir, c?: { say?: Say; wait?: (n: number) => Promise<void> }) {
@@ -279,34 +328,48 @@ neighbours(
     },
     here(c) {
       const { s, day, a } = c;
-      if (day === 'mon') offer(s, a, 'Go up the ladder', up(c), { on: () => flag('peltier.mon') && fav('peltier') < 1 });
+      if (day === 'mon' && room(s)?.top) heard(c);
+      else if (day === 'mon') offer(s, a, 'Go up the ladder', up(c), { on: () => flag('peltier.mon') && fav('peltier') < 1 });
       if (day === 'wed' && flag('peltier.letter') === undefined) envelope(s, a);
     },
     talk(c) {
-      const n = fav('peltier');
+      const n = fav('peltier'),
+        me = asker(c);
       switch (c.day) {
         case 'mon':
-          return {
-            talks: ninety(c),
-            after: n ? 'Ninety-four. You can hear the difference.' : "It's only the one. Ninety-three is plenty. I tell myself.",
-          };
+          return n
+            ? { after: 'Ninety-four. You can hear the difference.', again: 'You can hear it.' }
+            : { talks: ninety(c), after: "It's only the one. Ninety-three is plenty. I tell myself.", again: 'Ninety-three.' };
         case 'wed':
-          return { talks: n < 2 ? [green(c)] : [], after: 'They all say the same thing. Late. Late. Late.' };
-        case 'fri':
-          if (asker(c) === 'vic') return { talks: [], after: 'About two hours and ten minutes.' };
-          if (asker(c) !== 'wren') return { talks: [], after: "That one's four minutes slow. I've written to them." };
           return {
-            talks: once(c, 'peltier.wren', async (t) => {
-              await t.say(['peltier', "You're late.", { after: 0.3 }], ['me', 'Yes. A bit.', { after: 0.5 }]);
-              await t.hold('peltier', 1.3);
-              await t.say(['peltier', "...I beg your pardon, miss. I don't know why I said that.", { e: 'worried' }]);
-            }),
+            talks: n < 2 ? [green(c)] : [],
+            after: 'They all say the same thing. Late. Late. Late.',
+            again: flag('peltier.letter') === 'read' ? "It isn't the reading." : 'When I have the time.',
+          };
+        case 'fri':
+          if (me === 'vic') return { after: 'About two hours and ten minutes.', again: 'Two hours and nine.' };
+          return {
+            talks:
+              me === 'wren'
+                ? once(c, 'peltier.wren', async (t) => {
+                    await t.say(['peltier', "You're late.", { after: 0.3 }], ['me', 'Yes. A bit.', { after: 0.5 }]);
+                    await t.hold('peltier', 1.3);
+                    await t.say(['peltier', "...I beg your pardon, miss. I don't know why I said that.", { e: 'worried' }]);
+                  })
+                : [],
             after: "That one up there's four minutes slow. I've written to them.",
+            again: 'Twice, I wrote.',
           };
         case 'sat':
-          return { talks: n < 3 ? [four(c)] : [], after: "Sunday. Two in the morning. I'll have the kettle on. For the hour." };
+          return {
+            talks: n < 3 ? [four(c)] : [],
+            after: "Sunday. Two in the morning. I'll have the kettle on. For the hour.",
+            again: 'Two in the morning.',
+          };
         case 'week':
-          return { talks: [], after: n >= 3 ? 'Ninety-three. One of them was right already.' : 'Ninety-four. By hand. It took me the hour.' };
+          return n >= 3
+            ? { after: 'Ninety-three. One of them was right already.', again: 'It took no time at all.' }
+            : { after: 'Ninety-four. By hand. It took me the hour.', again: 'The whole hour.' };
       }
       return null;
     },
@@ -343,12 +406,26 @@ neighbours(
     c: '#b8d0c8',
     p: 0.76,
     days: { week: { at: 'peltier.ladder', or: [-23.0, -18.8], yaw: 0, do: 'watch' } },
-    here({ a }) {
-      if (fav('peltier') < 3) a.remove();
+    here({ s, a }) {
+      if (fav('peltier') < 3) return a.remove();
+      /* his lamp is on, and his apron is off its hook */
+      room(s)?.home?.(true);
     },
-    talk: () => (fav('peltier') < 3 ? null : { talks: [], after: "He gave me the one off his own wrist. It's slow." }),
+    talk: () =>
+      fav('peltier') < 3
+        ? null
+        : {
+            after: [
+              flag('luc.talked')
+                ? 'Some kid called me up. He said ninety-four, as if I could forget.'
+                : 'He called me at ten past midnight. He asked me what time it was.',
+              "He gave me the one off his own wrist. It's slow.",
+            ],
+            again: "It's four minutes slow. I'm keeping it.",
+          },
   },
 );
+remembers('peltier', 1976, ['peltier', 'He did the "& Son" for nothing.'], ['peltier', 'Luc was two days old.', { after: 0.6 }]);
 LIGHTS.peltier = {
   order: 40,
   story: 'peltier',

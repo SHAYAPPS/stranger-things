@@ -10,6 +10,7 @@
 // fern.wren       four went into Wren's bag, too
 // poster.heron    she has said where he goes
 // pie.fern        Toby has his pie from her (Saturday)
+// saw.fern        she has told the Chief about her light
 // The slip from the register is a find: `fern-slip`.
 import type { Dir } from '../../story/director';
 import { CAST, plain, shirt } from '../../actors/cast';
@@ -21,8 +22,8 @@ import { F, fit } from '../../kit/signs';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { define } from '../finds';
 import { LIGHTS, neighbours, TOWN, type Ctx } from './who';
-import type { Talk } from '../talk';
-import { asker, carry, carrying, gain, hold, scene, walkingOff, wear } from './kit-a';
+import type { Line, Talk } from '../talk';
+import { asker, carry, carrying, gain, hang, hold, remembers, saw, scene, walkingOff, wear } from './kit-a';
 import * as T from './things-a';
 
 define({
@@ -47,10 +48,10 @@ define({
       fit(g, a, w * 0.13, h * y, w * 0.5, h * z, F.cp, 700, 'left');
       fit(g, b, w * 0.87, h * y, w * 0.3, h * z, F.cp, 700, 'right');
     };
-    row('4 PASTIES', '6.00', 0.31);
-    row('TAX', '.24', 0.375, 0.038);
-    row('TOTAL', '6.24', 0.48);
-    row('PAID', '6.24', 0.555);
+    row('4 PASTIES', '5.80', 0.31);
+    row('TAX', '.23', 0.375, 0.038);
+    row('TOTAL', '6.03', 0.48);
+    row('PAID', '6.03', 0.555);
     /* in ballpoint, in a hurry, in her own hand */
     g.save();
     g.translate(w * 0.5, h * 0.76);
@@ -108,7 +109,7 @@ export function takePie(s: Dir) {
       said = true;
       setFlag('pie.slid');
       A.sfx('paper', { v: 0.2 });
-      if (s.get('toby')) s.bark('toby', "It's *sliding*.");
+      if (s.get('toby')) s.bark('toby', "It's *sliding*.", { pri: 1 });
     }
   });
   return pie;
@@ -213,6 +214,17 @@ export async function fourPasties(s: Dir) {
   if (pack) f.put(old.x, old.y, old.z, old.yaw);
 }
 
+// ---------- Tuesday
+/** at night, for `toast`: she and Wally Pelto are doing cellars on this side of the road, and Ray keeps them on the porch */
+export const CASSEROLE: Line[] = [
+  ['fern', "It's only us, hon. We're doing cellars on this side."],
+  ['wally', "We've done nine. You'd be surprised what people keep."],
+  ['fern', 'He means jars.'],
+  ['wally', 'I mean a canoe.'],
+  ['fern', "Nobody's hungry, I know that. It'll keep. Eat it standing up.", { g: 'offer' }],
+  ['fern', '...Is somebody sitting with you? I can hear a spoon.', { after: 0.5 }],
+];
+
 // ---------- Wednesday
 const ding = async (s: Dir) => {
   for (let i = 0; i < 7; i++) {
@@ -227,6 +239,7 @@ const register = (c: Ctx): Talk =>
       const { s, a } = c;
       setFlag('poster.heron');
       await t.say(['fern', 'Put him by the register. Everybody looks at the register.'], ['me', 'Thanks.']);
+      await hang(s, 'heron', t);
       await t.hold('fern', 1, { push: 0.1 });
       await s.say('fern', 'June. That night, your mother...', { to: E.player.a!, dur: 2, after: 0 });
       s.bg(ding(s));
@@ -301,6 +314,8 @@ const five = (c: Ctx): Talk =>
     },
     ['june'],
   );
+/** the late show at the Vista. Nobody has seen the end of it */
+const ENDING = 'I can tell you how that picture ends. He goes home, and she\'s there.'; // prettier-ignore
 neighbours({
   id: 'fern',
   name: 'Fern',
@@ -318,10 +333,10 @@ neighbours({
     mon: { at: 'heron.counter', or: [-33, -18], yaw: 0, do: 'pour' },
     tue: { at: [6.4, -12.6], yaw: -0.5, do: 'pour' },
     wed: { at: 'heron.counter', or: [-33, -18], yaw: 0, do: 'wipe' },
-    fri: { at: [-30, -8.2], yaw: Math.PI, do: 'warm' },
+    fri: { at: 'pasties.keep', or: [-30, -8.2], yaw: Math.PI, do: 'warm' },
     sat: { at: [-32.8, -18.1], yaw: 0.5, do: 'carry' },
     satdusk: { at: 'lanes.seat2', do: 'sit' },
-    week: { at: 'heron.counter', or: [-33, -18], yaw: 0, do: 'pour' },
+    week: { at: 'pasties.keep', or: [-30, -8.2], yaw: Math.PI, do: 'warm' },
   },
   /* an egg timer on a string. She cannot hear the one in the kitchen from the register */
   dress({ s, a }) {
@@ -351,39 +366,55 @@ neighbours({
     });
   },
   talk(c) {
+    const me = asker(c);
     switch (c.day) {
       case 'mon': {
         const k = flag('pie.mon');
-        return {
-          talks: k ? [] : [errand(c)],
-          after:
-            k === 'given'
-              ? flag('pie.slid')
-                ? "Don't tell me. I saw you take the corner."
-                : 'Did he eat? Did he eat while you were *looking*?'
-              : "That's not getting any warmer, hon.",
-        };
+        if (k !== 'given') return { talks: k ? [] : [errand(c)], after: "That's not getting any warmer, hon.", again: 'Go on, hon.' };
+        return flag('pie.slid')
+          ? { after: "Don't tell me. I saw you take the corner.", again: 'I saw you.' }
+          : { after: 'Did he eat? Did he eat while you were *looking*?', again: 'But did he eat?' };
       }
       case 'tue':
-        return { talks: [], after: 'Over my back door. I thought, I never leave that on.' };
+        return {
+          talks: saw(
+            c,
+            ['me', 'What did you see, Fern?'],
+            ['fern', 'Over my back door. I thought, I never leave that on.'],
+            ['me', 'What did you do?'],
+            ['fern', 'I went to turn it off.', { after: 0.5 }],
+            ['fern', 'It was off.', { after: 0.5 }],
+          ),
+          after: "There's coffee. Nobody has to pay for coffee today.",
+          again: 'Coffee, hon.',
+        };
       case 'wed':
         return {
           talks: fav('fern') < 2 ? [register(c)] : [],
           after: ['It was about the napkins, hon.', "I'll want those back sometime. There's no hurry."],
+          again: 'Napkins.',
         };
       case 'fri':
-        if (asker(c) === 'vic') return { talks: [], after: "Was I on? I said 'pie' twice, didn't I." };
-        return { talks: asker(c) === 'wren' && !flag('fern.wren') ? [stall(c)] : [], after: "Go on, then. That's two each." };
+        if (me === 'vic') return { after: "Was I on? I said 'pie' twice, didn't I.", again: 'Twice.' };
+        if (me === 'wren')
+          return { talks: flag('fern.wren') ? [] : [stall(c)], after: ["Go on, then. That's two each.", ENDING], again: 'Eat, hon.' };
+        return { after: ["There's plenty. There's always been plenty.", ENDING], again: 'Plenty.' };
       case 'sat':
-        return { talks: fav('fern') < 3 ? [five(c)] : [], after: "I'd always told it as the last time I saw her. You tell it better." };
+        return {
+          talks: fav('fern') < 3 ? [five(c)] : [],
+          after: 'I always told it as the last time I saw her. You tell it better.',
+          again: 'You tell it better.',
+        };
       case 'satdusk':
-        return { talks: [], after: "I brought four dozen. Don't let me count them." };
+        return { after: "I brought four dozen. Don't let me count them.", again: "Don't let me." };
       case 'week':
-        return { talks: [], after: "Four. And for once that's right." };
+        return { after: "Four. And for once that's right.", again: 'Four.' };
     }
     return null;
   },
 });
+remembers('fern', 1954, ['me', 'Is this yours?'], ['fern', "That's *my* gravy. I always said it was my gravy.", { after: 0.8 }]);
+remembers('fern', 1962, ['fern', 'I told her nobody can carry four plates.'], ['fern', 'She carried four.', { after: 0.6 }]);
 /* the season knew her before she had a file of her own */
 CAST.fern = TOWN.fern.look;
 LIGHTS.fern = {

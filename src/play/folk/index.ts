@@ -1,2 +1,13 @@
 import './koski';
 import './fern';
+import './pelto';
+import './peltier';
+import './tierney';
+import './toivo';
+import './kivela';
+import './arvo';
+import './corinne';
+import './onni';
+import './curtis';
+import './dot';
+import './kyle';

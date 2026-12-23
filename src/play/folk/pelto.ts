@@ -29,7 +29,7 @@ import { define } from '../finds';
 import { seat } from '../folk';
 import { LIGHTS, neighbours, type Ctx } from './who';
 import type { Line, Talk } from '../talk';
-import { asker, gain, headOf, hold, once, saw, scene, walkingOff, wear } from './kit-a';
+import { asker, gain, hang, headOf, hold, once, remembers, saw, scene, walkingOff, wear } from './kit-a';
 import { cord } from './cloth-a';
 import * as T from './things-a';
 
@@ -238,12 +238,8 @@ const half = (c: Ctx): Talk =>
     async (t) => {
       const { s, a } = c;
       setFlag('poster.reel');
-      const P = shop(s).poster;
       await t.say(['tina', 'On top of the TV. They all stand there and stare at it anyhow.']);
-      if (P) {
-        P.visible = true;
-        A.sfx('paper', { v: 0.3 });
-      }
+      await hang(s, 'reel', t);
       await t.say(['me', 'Thank you.'], ['tina', 'Wait.', { after: 0.2 }]);
       propped(s, false);
       A.sfx('door', { v: 0.3 });
@@ -474,6 +470,8 @@ neighbours(
       }
     },
     talk(c) {
+      const dad = flag('pelto.said') === 'dad',
+        me = asker(c);
       switch (c.day) {
         case 'mon':
           return {
@@ -482,6 +480,7 @@ neighbours(
               "Nice night for a drive-in. It's closed. I'm only saying.",
               "I've had the letters down since Labor Day. I haven't decided what goes up.",
             ],
+            again: "I'm parked.",
           };
         case 'tue':
           return {
@@ -495,26 +494,26 @@ neighbours(
               ['wally', 'I sat there awhile. In case somebody came.'],
             ),
             after: "I've looked behind the screen twice. I'll look again.",
+            again: "I'll look again.",
           };
         case 'fri':
-          if (asker(c) === 'vic') return { talks: [], after: "It's about getting it in focus." };
-          if (!flag('pelto.can')) return { talks: [], after: "It's only the one slide. It's in focus, though." };
+          if (me === 'vic') return { after: "It's about getting it in focus.", again: 'Nearly had it.' };
+          if (!flag('pelto.can')) return { after: "It's only the one slide. It's in focus, though.", again: "It's in focus." };
           return {
-            talks: asker(c) === 'wren' && !flag('pelto.wren') ? [wall(c)] : [],
+            talks: me === 'wren' && !flag('pelto.wren') ? [wall(c)] : [],
             after: "We've run that bit nine times now. Nobody's asked for their money back.",
+            again: 'It never cost anything.',
           };
         case 'sat':
           return {
             talks: flag('pelto.said') ? [] : [hums(c)],
-            after:
-              flag('pelto.said') === 'dad'
-                ? "It's a good chair. It's got her name on the bottom. I put it there."
-                : "It's one wire. I could be done by Christmas.",
+            after: dad ? "It's a good chair. It's got her name on the bottom. I put it there." : "It's one wire. I could be done by Christmas.",
+            again: dad ? "It's a good chair." : 'Christmas.',
           };
         case 'satdusk':
-          return { talks: [], after: "If it's light you need, I've got a very big one. All it's missing is the bulb." };
+          return { after: "If it's light you need, I've got a very big one. All it's missing is the bulb.", again: "It's a special bulb." };
         case 'week':
-          return { talks: [], after: 'Full house, Sunday. Fourteen cars and a tractor.' };
+          return { after: 'Full house, Sunday. Fourteen cars and a tractor.', again: 'He stayed for both reels. The tractor.' };
       }
       return null;
     },
@@ -597,33 +596,25 @@ neighbours(
               "Due back Thursday. My dad would let it slide. That's why he's broke.",
               "That's a ticket punch. It's not for sale. It doesn't even work.",
             ],
+            again: 'Thursday.',
           };
         case 'wed':
-          return { talks: flag('pelto.can') ? [] : [half(c)], after: 'If he asks, I was busy.' };
+          return { talks: flag('pelto.can') ? [] : [half(c)], after: 'If he asks, I was busy.', again: 'Busy.' };
         case 'fri':
-          if (asker(c) === 'vic') return { talks: [], after: "It's about him not talking to me. Ask anybody." };
-          return {
-            talks: [],
-            after: !flag('pelto.can')
-              ? ["It's one slide. It's been one slide since six o'clock.", "It's in focus. I'll give him that."]
-              : flag('pelto.wren')
-                ? "He's only talking to the projector. But he's talking."
-                : "If I let go of this, it all goes dark. That's my whole job tonight.",
-          };
+          if (asker(c) === 'vic') return { after: "It's about him not talking to me. Ask anybody.", again: 'Ask anybody.' };
+          if (!flag('pelto.can'))
+            return { after: ["It's one slide. It's been one slide since six o'clock.", "It's in focus. I'll give him that."], again: 'One slide.' };
+          return flag('pelto.wren')
+            ? { after: "He's only talking to the projector. But he's talking.", again: "Shh. He's nearly at the good part." }
+            : { after: "If I let go of this, it all goes dark. That's my whole job tonight.", again: "I'm not letting go." };
         case 'sat':
-          return {
-            talks: [],
-            after:
-              flag('pelto.said') === 'dad'
-                ? "Don't look at him. He'll get up."
-                : flag('pelto.said')
-                  ? "It's a five-minute job. He's going to make it last."
-                  : "I'm fixing my sign. He's holding my ladder. We're not together.",
-          };
+          if (flag('pelto.said') === 'dad') return { after: "Don't look at him. He'll get up.", again: "Don't look." };
+          if (flag('pelto.said')) return { after: "It's a five-minute job. He's going to make it last.", again: 'Five minutes.' };
+          return { after: "I'm fixing my sign. He's holding my ladder. We're not together.", again: "I'm busy. He's holding." };
         case 'satdusk':
-          return { talks: [], after: "It's in my drawer. He never asked me where it went." };
+          return { after: "It's in my drawer. The bulb. He never asked me where it went.", again: 'He could *ask*.' };
         case 'week':
-          return { talks: [], after: "He's put all my movies in order. By how sad they are." };
+          return { after: "He's put all my movies in order. By how sad they are.", again: "I can't find anything. I love it." };
       }
       return null;
     },
@@ -645,6 +636,7 @@ function plug(b: import('../../gfx/builder').Builder) {
     6,
   );
 }
+remembers('wally', 1971, ['wally', 'She sold me a doorbell. For a *drive-in*.', { after: 0.6 }]);
 LIGHTS.wally = {
   order: 30,
   light: 'screen',

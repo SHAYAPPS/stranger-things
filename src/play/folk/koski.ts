@@ -9,6 +9,7 @@
 // koski.part     the burner is in Dez's pocket
 // koski.burner   'in': Dez put it in for him. 'hand': he got it in his hand, and said thank you, and did not do it
 // koski.wren     he has talked to Wren on Lantern Night
+// koski.eino     Toby has brought him his father's burner (the belonging of 1953, if somebody has found it), and he has understood something
 // Every step can be somebody's first. On Saturday the box stands on the bench whatever happened before.
 import * as THREE from 'three';
 import type { Dir } from '../../story/director';
@@ -28,9 +29,9 @@ import * as T from './things-a';
 /** his bench is the one furthest west. This is where the box stands on it: to his left */
 export const BENCH = [-47.36, 0.14, -18.5],
   BOX = [-46.7, 0.624, -18.56];
-/** what the lake took from his father, if it is matches and if somebody has found them */
-const matches = () =>
-  [...FINDS.values()].some((f) => f.kind === 'keep' && /1953|eino/i.test(f.id + f.name + f.text) && /match/i.test(f.name + f.text) && has(f.id));
+/** what the lake took from his father, if somebody has found it: a burner with E. K. on it, and his matches with it */
+const eino = () => [...FINDS.values()].find((f) => f.kind === 'keep' && /1953|eino/i.test(f.id + f.name + f.text) && has(f.id)),
+  matches = () => /match/i.test((eino()?.name || '') + eino()?.text);
 
 // ---------- Monday
 const pie = (c: Ctx): Talk =>
@@ -164,6 +165,8 @@ const elias = (c: Ctx): Talk =>
     );
     setFlag('koski.wren');
   });
+/** the late show at the Vista: the print stops before the end, nobody has ever seen it, and everybody can tell you how it goes */
+const ENDING = 'That picture at the Vista stops before the end. He leaves the lamp on.';
 const VIC: Talk = [
   ['koski', 'How far does it go? The radio.'],
   ['me', 'Past the county line, on a clear night.'],
@@ -193,6 +196,21 @@ const back = (c: Ctx): Talk =>
       setFlag('koski.burner', 'hand');
     }
     await t.say(['koski', 'My father went back for it. And it was in my suitcase.', { after: 1.4 }]);
+    if (eino()) {
+      /* he has thought about it every night for thirty-three years, and it was the wrong way round */
+      hold(E.player.a!, 'R', T.burner1953, { rx: 0.4 });
+      await t.say(['me', 'This was on a windowsill down there. It says E. K. on it.', { g: 'offer' }]);
+      await t.hold('koski', 2.2, { d: 0.95 });
+      E.player.a!.drop('R');
+      hold(c.a, 'R', T.burner1953, { rx: 0.4 });
+      await t.say(
+        ['koski', "That's the burner."],
+        ['koski', '...Then he knew. He knew I had the rest.', { after: 1.3 }],
+        ['koski', 'He only went back for this.', { after: 1.5 }],
+      );
+      c.a.drop('R');
+      setFlag('koski.eino');
+    }
     await t.say(
       ['me', "There's a man down there. He looks in all the windows."],
       ['me', 'He says excuse me first.', { after: 0.5 }],
@@ -304,36 +322,40 @@ neighbours({
   },
   talk(c) {
     const { s, day } = c,
-      n = fav('koski');
+      n = fav('koski'),
+      me = asker(c);
     switch (day) {
       case 'mon':
         return {
           talks: n < 1 ? [what(c)] : [],
-          after:
-            flag('pie.mon') === 'given'
-              ? ["It's good pie. Don't tell her. She'll send another."]
-              : ["There's no train coming. I know that. I drove the last one.", 'The bench is for everybody. The box is mine.'],
+          ...(flag('pie.mon') === 'given'
+            ? { after: "It's good pie. Don't tell her. She'll send another.", again: "Don't tell her." }
+            : {
+                after: ["There's no train coming. I know that. I drove the last one.", 'The bench is for everybody. The box is mine.'],
+                again: 'No train.',
+              }),
         };
       case 'tue':
-        return { talks: [], after: "I was up. All night. You'd think that would be good for something." };
+        return { after: "I was up. All night. You'd think that would be good for something.", again: 'I saw nothing. I looked the whole time.' };
       case 'wed':
-        if (flag('koski.burner'))
-          return {
-            talks: [],
-            after: flag('koski.burner') === 'in' ? 'I had forgotten the little wheel on the side.' : "It's a good burner. It's a very good burner.",
-          };
-        return { talks: flag('koski.asked') ? [] : [inside(c)], after: 'He only ever charges me for the sides.' };
+        if (flag('koski.burner') === 'in') return { after: 'I had forgotten the little wheel on the side.', again: 'The little wheel.' };
+        if (flag('koski.burner')) return { after: "It's a good burner. It's a very good burner.", again: 'Very good.' };
+        return { talks: flag('koski.asked') ? [] : [inside(c)], after: 'He only ever charges me for the sides.', again: 'Just the sides.' };
       case 'fri':
-        if (asker(c) === 'vic') return { talks: [VIC], after: 'Good. Then talk slowly.' };
-        if (asker(c) !== 'wren') return { talks: [], after: 'It gets dark whether you watch it or not.' };
-        return { talks: flag('koski.wren') ? [] : [elias(c)], after: 'Your father paid for that window. I see he never told you.' };
+        if (me === 'vic') return { talks: [VIC], after: ['Good. Then talk slowly.', ENDING], again: 'Slowly.' };
+        if (me !== 'wren') return { after: ['It gets dark whether you watch it or not.', ENDING], again: 'I like to watch it.' };
+        return {
+          talks: flag('koski.wren') ? [] : [elias(c)],
+          after: ['Your father paid for that window. I see he never told you.', ENDING],
+          again: 'A turnip.',
+        };
       case 'sat':
-        if (n >= 3) return { talks: [], after: "Go on home. It's going to be a clear night." };
-        return { talks: carrying(s, 'box') ? [] : [ACROSS], after: "I'm only looking at it." };
+        if (n >= 3) return { after: "Go on home. It's going to be a clear night.", again: 'Clear all the way down.' };
+        return { talks: carrying(s, 'box') ? [] : [ACROSS], after: "I'm only looking at it.", again: 'It looks smaller from here.' };
       case 'satdusk':
-        return { talks: [], after: "I don't bowl. I was told there'd be chairs." };
+        return { after: "I don't bowl. I was told there'd be chairs.", again: "It's a good chair." };
       case 'week':
-        return { talks: [], after: 'I slept till ten. I missed the whole morning. Wonderful.' };
+        return { after: 'I slept till ten. I missed the whole morning. Wonderful.', again: 'Till ten.' };
     }
     return null;
   },
@@ -347,9 +369,13 @@ LIGHTS.koski = {
       ? 'My mother kept one in the window. I have found her lamp. It still has the *wick*.'
       : matches()
         ? "It's lit. I used his matches. They were dry."
-        : flag('koski.burner')
-          ? "It's lit. All it needed was a match."
-          : "It's lit. Arvo opened up the store for me.",
+        : flag('koski.eino')
+          ? "It's lit. That's his burner in it. He can stop looking."
+          : flag('koski.burner') === 'in'
+            ? "It's lit. All it needed was a match."
+            : flag('koski.burner')
+              ? "It's lit. I put it in myself. It only takes a minute."
+              : "It's lit. Arvo opened up the store for me.",
   then: (n = fav('koski')) =>
     n < 3
       ? []

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
-import { F, fit, paint } from '../../kit/signs';
-import { PI, rng, TAU } from '../../core/util';
+import { F, fit, missing, paint } from '../../kit/signs';
+import { lerp, PI, rng, TAU } from '../../core/util';
 export const M = {
   paper: () => mat(null, { rough: 0.92 }),
   paint: () => mat(null, { rough: 0.55 }),
@@ -307,6 +307,31 @@ export function burner(b: Builder) {
   );
   b.pop();
 }
+/** the one that belongs in it: green from thirty-three years, with two letters scratched into the brass */
+export function burner1953(b: Builder) {
+  b.use(M.brass(), '#8a8a58');
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.001, 0],
+      [0.022, 0],
+      [0.034, 0.01],
+      [0.036, 0.019],
+      [0.024, 0.017],
+      [0.013, 0.028],
+      [0.011, 0.029],
+    ],
+    18,
+  );
+  b.push()
+    .t(0.03, 0.01, 0)
+    .rz(-PI / 2);
+  b.cyl(0, 0, 0, 0.002, 0.002, 0.014, 6);
+  b.cyl(0, 0.014, 0, 0.008, 0.008, 0.004, 12);
+  b.pop();
+}
 /** a film can, flat, 25 cm across, with a strip of tape for a label. `half` is which one. On its edge it holds a door open */
 export function filmCan(b: Builder, half: 1 | 2) {
   b.use(M.tin(), half === 2 ? '#8f958f' : '#a08a62');
@@ -460,8 +485,104 @@ export function redCoat(b: Builder) {
   label(b, 'ticket413', 0, 0, 0, 0.062, 0.1, (g, w, h) => ticket(g, w, h));
   b.pop();
 }
-/** her ticket. The name was never filled in */
-export function ticket(g: CanvasRenderingContext2D, w: number, h: number) {
+/** what a cleaner wheels out to the sidewalk when it does not rain: other people's clothes in paper, 1.6 m wide, 1.55 m high, along x */
+export function rack(b: Builder, o: { red?: boolean } = {}) {
+  const r = rng(63);
+  b.use(M.tin(), '#a8aaa6');
+  for (const s of [1, -1]) {
+    b.cyl(s * 0.78, 0.06, 0, 0.014, 0.014, 1.49, 10);
+    b.tube(
+      [
+        [s * 0.78, 0.1, 0],
+        [s * 0.78, 0.075, 0.12],
+        [s * 0.78, 0.06, 0.24],
+      ],
+      0.012,
+      7,
+    );
+    b.tube(
+      [
+        [s * 0.78, 0.1, 0],
+        [s * 0.78, 0.075, -0.12],
+        [s * 0.78, 0.06, -0.24],
+      ],
+      0.012,
+      7,
+    );
+    for (const z of [0.24, -0.24]) {
+      b.col('#2a2a2a');
+      b.push()
+        .t(s * 0.78, 0.03, z)
+        .rz(PI / 2);
+      b.cyl(0, -0.012, 0, 0.03, 0.03, 0.024, 12);
+      b.pop();
+      b.col('#a8aaa6');
+    }
+  }
+  b.push()
+    .t(-0.78, 1.55, 0)
+    .rz(-PI / 2);
+  b.cyl(0, 0, 0, 0.013, 0.013, 1.56, 10);
+  b.pop();
+  /* shoulders, paper over them, and a slip of colour under each */
+  for (let i = 0; i < 9; i++) {
+    const x = -0.68 + i * 0.125 + r.r(-0.012, 0.012),
+      l = r.r(0.72, 1.02),
+      c = ['#2f3b46', '#6a5a4a', '#8a8f94', '#3f4a3a', '#a8967a', '#5a3a3a', '#e0d8c8', '#4a4a58'][i % 8];
+    b.push()
+      .t(x, 1.5, 0)
+      .ry(PI / 2 + r.r(-0.07, 0.07));
+    b.use(M.tin(), '#c8cac4');
+    b.tube(
+      [
+        [0, 0, 0],
+        [0, 0.052, 0],
+        [0.014, 0.066, 0],
+        [0.026, 0.052, 0],
+      ],
+      0.0018,
+      5,
+    );
+    for (const [y0, y1, k, col, m] of [
+      [-l, -0.05, 1, c, M.cloth()],
+      [-l * 0.86, -0.008, 1.07, i % 3 === 2 ? '#d8cbb0' : '#c4a273', M.paper()],
+    ] as [number, number, number, string, THREE.Material][]) {
+      b.use(m, col);
+      b.surf(
+        18,
+        7,
+        (u, v) => {
+          const a = u * TAU,
+            y = y0 + (y1 - y0) * v,
+            t = Math.min(1, -y * 5.5 + 0.12);
+          return [Math.sin(a) * (0.04 + 0.17 * t) * k, y, Math.cos(a) * (0.014 + 0.028 * t) * k * (1 + 0.12 * Math.sin(a * 5 + i))];
+        },
+        { shade: (u, v) => 0.84 + 0.18 * Math.sin(u * TAU * 5 + i) + 0.05 * v },
+      );
+    }
+    b.pop();
+  }
+  if (!o.red) return;
+  b.push()
+    .t(0.62, 1.5, 0)
+    .ry(PI / 2 - 0.5);
+  redCoat(b);
+  b.pop();
+}
+/** a girl's notebook with a rubber band round it and more in it than it can hold. Lying on the origin, 10 by 15 cm */
+export function notebook(b: Builder) {
+  b.use(M.paper(), '#7a3a34').box(0, 0, 0, 0.1, 0.003, 0.15, { r: 0.001 });
+  b.col('#efe6cc').box(0.001, 0.003, 0, 0.096, 0.011, 0.146);
+  b.col('#d8d8d0').box(0.02, 0.0085, -0.006, 0.038, 0.0025, 0.152);
+  b.col('#7a3a34').push().t(0, 0.0145, 0).rz(0.035);
+  b.box(0, 0, 0, 0.1, 0.003, 0.15, { r: 0.001 });
+  b.pop();
+  b.col('#26303c').box(-0.047, 0, 0, 0.007, 0.0178, 0.151);
+  b.use(M.paint(), '#c8a878');
+  b.box(0.022, -0.0004, 0, 0.0035, 0.0205, 0.1515);
+}
+/** her ticket. The name was never filled in, until somebody has asked */
+export function ticket(g: CanvasRenderingContext2D, w: number, h: number, name = '') {
   g.fillStyle = '#ecc9b4';
   g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(110,60,30,.18)';
@@ -479,7 +600,7 @@ export function ticket(g: CanvasRenderingContext2D, w: number, h: number) {
     g.fillStyle = 'rgba(122,42,36,.5)';
     g.fillRect(w * 0.38, h * (y + 0.035), w * 0.55, 1.5);
   };
-  row(0.42, 'Name', '');
+  row(0.42, 'Name', name);
   row(0.52, 'For', '1 coat, red');
   row(0.62, 'In', "Oct. 24, '63");
   row(0.72, 'Ready', 'Saturday');
@@ -568,4 +689,342 @@ export function letter(b: Builder) {
     g.stroke();
   });
   b.pop();
+}
+/** a wire hanger, held by the hook at the origin */
+export function hanger(b: Builder) {
+  b.use(M.tin(), '#c8cac4');
+  b.tube(
+    [
+      [0.02, -0.02, 0],
+      [0.022, 0.012, 0],
+      [0, 0.026, 0],
+      [-0.018, 0.008, 0],
+      [0, -0.02, 0],
+      [0, -0.05, 0],
+      [0.1, -0.095, 0],
+      [0.205, -0.15, 0],
+      [0.2, -0.165, 0],
+      [0, -0.168, 0],
+      [-0.2, -0.165, 0],
+      [-0.205, -0.15, 0],
+      [-0.1, -0.095, 0],
+      [0, -0.05, 0],
+    ],
+    0.0017,
+    5,
+  );
+}
+/** a black desk telephone on a kitchen stool, on a cord that was never meant to come this far. The cord goes off towards -z */
+export function phoneOnStool(b: Builder) {
+  b.use(mat('wood'), '#8a5c38');
+  for (const [x, z] of [
+    [0.13, 0.13],
+    [-0.13, 0.13],
+    [0.13, -0.13],
+    [-0.13, -0.13],
+  ])
+    b.tube(
+      [
+        [x * 1.25, 0, z * 1.25],
+        [x, 0.6, z],
+      ],
+      0.013,
+      7,
+    );
+  b.cyl(0, 0.6, 0, 0.18, 0.18, 0.03, 24);
+  b.push().t(0, 0.63, 0);
+  b.use(M.gloss(), '#17161a');
+  b.push().ry(PI / 2);
+  b.prism(
+    [
+      [-0.115, 0],
+      [0.1, 0],
+      [0.1, 0.03],
+      [0.055, 0.082],
+      [-0.03, 0.088],
+      [-0.06, 0.088],
+      [-0.1, 0.05],
+    ]
+      .map(([x, y]) => [-x, y])
+      .reverse(),
+    -0.082,
+    0.082,
+  );
+  b.pop();
+  b.box(0, 0, 0, 0.19, 0.014, 0.225, { r: 0.006 });
+  /* the dial, on the slope in front */
+  b.push().t(0, 0.052, 0.078).rx(0.86);
+  b.use(M.tin(), '#c8c8c4').cyl(0, 0, 0, 0.044, 0.044, 0.006, 24);
+  b.use(M.gloss(), '#efe9dc').cyl(0, 0.006, 0, 0.018, 0.018, 0.003, 20);
+  b.use(M.gloss(), '#17161a');
+  for (let i = 0; i < 10; i++) {
+    const a = 0.9 + i * 0.5;
+    b.cyl(Math.sin(a) * 0.031, 0.0062, Math.cos(a) * 0.031, 0.0062, 0.0062, 0.001, 10);
+  }
+  b.pop();
+  /* the receiver, lying across */
+  b.use(M.gloss(), '#17161a');
+  b.tube(
+    [
+      [-0.085, 0.112, -0.012],
+      [-0.05, 0.124, -0.012],
+      [0.05, 0.124, -0.012],
+      [0.085, 0.112, -0.012],
+    ],
+    0.012,
+    10,
+  );
+  for (const s of [1, -1]) b.cyl(s * 0.093, 0.082, -0.012, 0.029, 0.025, 0.028, 16);
+  b.pop();
+  b.tube(
+    [
+      [0.02, 0.64, -0.1],
+      [0.04, 0.5, -0.2],
+      [0.03, 0.03, -0.3],
+      [-0.1, 0.012, -0.45],
+      [0.05, 0.012, -0.7],
+      [-0.05, 0.012, -1.05],
+    ],
+    0.0045,
+    5,
+  );
+}
+
+/** one pumpkin, `R` metres from the middle to the side, standing on the origin. No two of the four hundred are the same */
+export function pumpkin(b: Builder, R = 0.15, seed = 1) {
+  const r = rng(seed * 77 + 5),
+    n = 9 + Math.floor(r() * 4),
+    q = r.r(0.66, 0.86),
+    lean = r.r(-0.1, 0.1),
+    c = ['#d9742a', '#e08a34', '#c9641f', '#dd7f2c', '#d8923c'][seed % 5];
+  b.use(mat(null, { rough: 0.62 }), c);
+  b.surf(
+    n * 5,
+    14,
+    (u, v) => {
+      const a = u * TAU,
+        p = (v - 0.5) * PI,
+        rib = 1 - 0.13 * (1 - Math.abs(Math.sin((a * n) / 2)) ** 0.55) * Math.cos(p) ** 0.4,
+        e = Math.cos(p) ** 0.82 * R * rib,
+        top = 0.12 * R * Math.exp(-(((v - 1) / 0.1) ** 2));
+      return [Math.sin(a) * e + lean * R * v, R * q * (1 + Math.sin(p) * (1 - 0.1 * (1 - rib) * 4)) - top, Math.cos(a) * e];
+    },
+    { shade: (u, v) => (0.62 + 0.42 * Math.abs(Math.sin((u * TAU * n) / 2)) ** 0.5) * (0.72 + 0.32 * v) },
+  );
+  b.use(M.paper(), '#7a7a48');
+  const h = R * q * 1.86;
+  b.tube(
+    [
+      [lean * R, h - 0.02 * R, 0],
+      [lean * R + 0.02 * R, h + 0.16 * R, 0.02 * R],
+      [lean * R + 0.12 * R, h + 0.32 * R, 0.05 * R],
+      [lean * R + 0.26 * R, h + 0.36 * R, 0.04 * R],
+    ],
+    (t) => R * (0.16 - 0.08 * t),
+    6,
+  );
+}
+/** a few of the four hundred, set down in front of something, at the origin */
+export function pumpkins(b: Builder, n = 3) {
+  const at = [[0, 0, 0.17], [0.36, 0.08, 0.14], [-0.31, 0.13, 0.12], [0.12, 0.33, 0.11], [-0.16, -0.26, 0.15]]; // prettier-ignore
+  for (let i = 0; i < Math.min(n, at.length); i++) {
+    b.push()
+      .t(at[i][0], 0, at[i][1])
+      .ry(i * 2.1);
+    pumpkin(b, at[i][2], i + 2);
+    b.pop();
+  }
+}
+/** something large under a blanket, 1.1 m across, on two planks. It does not move */
+export function blanketed(b: Builder) {
+  b.use(mat('wood'), '#8a6a48');
+  for (const x of [-0.24, 0.24]) b.box(x, 0, 0, 0.12, 0.06, 0.96);
+  const R = 0.5;
+  b.use(mat('fabric', { map: paint('fa blanket', 256, 256, (g, w, h) => {
+    g.fillStyle = '#7a2f2c';
+    g.fillRect(0, 0, w, h);
+    for (const [c, k, n] of [['rgba(28,38,58,.55)', 0.18, 2], ['rgba(236,214,160,.5)', 0.022, 4], ['rgba(20,20,24,.35)', 0.05, 4]] as [string, number, number][]) {
+      g.fillStyle = c;
+      for (let i = 0; i < n; i++) {
+        g.fillRect(((i + 0.36) / n) * w, 0, w * k, h);
+        g.fillRect(0, ((i + 0.36) / n) * h, w, h * k);
+      }
+    }
+  }), rough: 0.96, side: THREE.DoubleSide, key: 'fa blanket' }), '#ffffff'); // prettier-ignore
+  b.surf(
+    60,
+    26,
+    (u, v) => {
+      const a = u * TAU,
+        /* over the top and down the sides, and where nothing holds it any more it falls in folds */
+        p = Math.min(1, v / 0.62),
+        d = Math.max(0, (v - 0.62) / 0.38),
+        q = p * PI * 0.52,
+        f = 1 + d * (0.05 + 0.1 * Math.sin(a * 9 + Math.sin(a * 2) * 1.7)) + 0.012 * Math.sin(a * 5 + v * 7),
+        rib = 1 - 0.035 * Math.abs(Math.cos(a * 4.5)) * Math.sin(q),
+        x = Math.sin(q) * R * 1.04 * f * rib,
+        y = 0.07 + 0.42 + Math.cos(q) * 0.31 - d * (0.42 + 0.02 * Math.sin(a * 9));
+      return [Math.sin(a) * x * 1.08, Math.max(0.012, y + 0.03 * Math.exp(-((v / 0.09) ** 2))), Math.cos(a) * x];
+    },
+    { us: 3, vs: 2.4, shade: (u, v) => 0.86 + 0.16 * Math.sin(u * TAU * 9 + Math.sin(u * TAU * 2) * 1.7) * Math.max(0, v - 0.5) * 2 },
+  );
+}
+/** a pair of them, tied together by the laces, held by the knot at the origin. On the heel is the size, so that nobody walks home in them */
+export function shoes(b: Builder, size = '7') {
+  for (const s of [1, -1]) {
+    b.push()
+      .t(s * 0.055, -0.27 - (s > 0 ? 0 : 0.035), 0)
+      .rz(s * 0.12)
+      .rx(0.95);
+    b.use(M.paint(), '#d8a83a');
+    const foot = (u: number, k: number) => {
+      const a = u * TAU,
+        z = Math.cos(a),
+        w = 0.038 * (1 + 0.16 * z - 0.12 * Math.max(0, -z));
+      return [Math.sin(a) * w * k, z * 0.135 * k] as const;
+    };
+    b.surf(28, 1, (u, v) => {
+      const [x, z] = foot(u, 1.03);
+      return [x, v * 0.014, z];
+    });
+    b.col('#5a3a24').surf(28, 2, (u, v) => {
+      const [x, z] = foot(u, 1.03 * v);
+      return [x, 0, z];
+    }, { flip: true }); // prettier-ignore
+    /* half red, half cream, the way nobody would buy them */
+    for (const [c, from, to] of [
+      ['#a8323a', 0, 0.5],
+      ['#ece2c8', 0.5, 1],
+    ] as [string, number, number][]) {
+      b.use(M.gloss(), c);
+      b.surf(14, 9, (u, v) => {
+        const a = lerp(from, to, u),
+          [x, z] = foot(a, 1),
+          t = z / 0.135,
+          h = 0.045 + 0.045 * Math.max(0, 0.35 - t),
+          k = 1 - 0.75 * v ** 2.6;
+        return [x * k, 0.014 + h * Math.sin((v * PI) / 2), z * k - 0.012 * v];
+      });
+    }
+    b.use(M.paper(), '#f4f0e4');
+    for (let i = 0; i < 4; i++) b.box(0, 0.052 + i * 0.0085, 0.058 - i * 0.024, 0.034, 0.003, 0.005);
+    b.push().t(0, 0.045, -0.139).ry(PI);
+    label(b, 'size' + size, 0, 0, 0, 0.034, 0.034, (g, w, h) => {
+      g.fillStyle = '#a8323a';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ece2c8';
+      g.beginPath();
+      g.arc(w / 2, h / 2, w * 0.46, 0, 7);
+      g.fill();
+      g.fillStyle = '#7a1f28';
+      fit(g, size, w / 2, h * 0.54, w * 0.7, h * 0.8, F.ov, 800);
+    });
+    b.pop();
+    b.pop();
+    b.use(M.paper(), '#f4f0e4');
+    b.tube(
+      [
+        [0, 0, 0],
+        [s * 0.022, -0.09, 0.03],
+        [s * 0.052, -0.2 - (s > 0 ? 0 : 0.035), 0.05],
+      ],
+      0.0022,
+      4,
+    );
+  }
+}
+/** a folding table with house balls on a towel, out for a wash: 95 cm wide, 86 high */
+export function balls(b: Builder) {
+  b.use(M.tin(), '#8a8c88');
+  for (const x of [-0.42, 0.42])
+    for (const s of [1, -1])
+      b.tube(
+        [
+          [x, 0, s * 0.17],
+          [x, 0.84, -s * 0.15],
+        ],
+        0.011,
+        6,
+      );
+  b.use(mat('wood'), '#a87c50').box(0, 0.83, 0, 0.95, 0.03, 0.4, { r: 0.006 });
+  b.use(M.cloth(), '#e8e2d2');
+  b.surf(20, 8, (u, v) => {
+    const x = (u - 0.5) * 0.84,
+      z = (v - 0.5) * 0.5,
+      over = Math.max(0, z - 0.2);
+    return [x, 0.862 - over * 1.4 + 0.002 * Math.sin(u * 40), Math.min(z, 0.206 + over * 0.05)];
+  }, { shade: (u, v) => (v > 0.88 && v < 0.94 ? 0.6 : 0.95) }); // prettier-ignore
+  const C = ['#1f2a4a', '#7a1f2c', '#16181c', '#2f5a4a'];
+  for (let i = 0; i < 4; i++) {
+    const x = -0.33 + i * 0.22,
+      y = 0.862 + 0.108,
+      R = 0.108;
+    b.use(M.gloss(), C[i]).sphere(x, y, -0.02, R, R, R, 22, 16);
+    /* a swirl, and three holes */
+    b.use(M.gloss(), ['#3c4f86', '#b0485a', '#3a3e46', '#5a9a80'][i]);
+    b.surf(30, 1, (u, v) => {
+      const a = u * TAU * 0.8 + i,
+        p = -0.5 + 1.2 * u + 0.12 * v * Math.sin(u * PI);
+      return [x + Math.sin(a) * Math.cos(p) * R * 1.002, y + Math.sin(p) * R * 1.002, -0.02 + Math.cos(a) * Math.cos(p) * R * 1.002];
+    });
+    b.use(M.paint(), '#08080a');
+    for (const [u, v] of [
+      [-0.15, 0.62],
+      [0.15, 0.66],
+      [0.02, 0.36],
+    ]) {
+      const n = [Math.sin(u) * Math.cos(v), Math.sin(v), Math.cos(u) * Math.cos(v)];
+      b.push()
+        .t(x + n[0] * R * 1.001, y + n[1] * R * 1.001, -0.02 + n[2] * R * 1.001)
+        .ry(Math.atan2(n[0], n[2]))
+        .rx(PI / 2 - Math.asin(n[1]));
+      b.cyl(0, 0, 0, 0.0125, 0.0125, 0.0012, 14);
+      b.pop();
+    }
+  }
+}
+/** Toby, thirty by forty, the way he hangs in every window in town. Held by the middle, facing +z */
+export function poster(b: Builder) {
+  b.use(mat(null, { map: missing(), rough: 0.9, side: THREE.DoubleSide, key: 'missing two' }));
+  b.pic(0, 0, 0, 0.3, 0.4);
+}
+/** a towel with stripes over the left shoulder. `at`: the outside of what somebody wears (`cloth`), in metres from between their feet */
+export function towel(b: Builder, at: (y: number, around: number, off?: number) => number[], shoulder: number) {
+  const thick = 0.007,
+    half = (x: number, y: number, k: 1 | -1) => {
+      const rx = at(y, PI / 2, thick)[0],
+        f = at(y, k > 0 ? 0 : PI, thick)[2],
+        m = (at(y, 0, thick)[2] + at(y, PI, thick)[2]) / 2,
+        q = Math.min(1, x / rx);
+      return m + (f - m) * Math.max(0, 1 - q ** 2.35) ** (1 / 2.35);
+    },
+    /* how high the shoulder is, so far out */
+    top = (x: number) => {
+      let y = shoulder - 0.09;
+      while (y < shoulder + 0.09 && at(y, PI / 2, thick)[0] > x) y += 0.004;
+      return y;
+    };
+  b.use(mat('fabric', { map: paint('fa towel', 64, 256, (g, w, h) => {
+    g.fillStyle = '#f0ece0';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#a83a34';
+    for (const y of [0.04, 0.075, 0.9, 0.935]) g.fillRect(0, h * y, w, h * 0.02);
+    g.fillStyle = 'rgba(60,50,40,.08)';
+    for (let i = 0; i < 60; i++) g.fillRect(0, (i / 60) * h, w, 1.4);
+  }), rough: 0.98, side: THREE.DoubleSide, key: 'fa towel' }), '#ffffff'); // prettier-ignore
+  b.surf(
+    7,
+    34,
+    (u, v) => {
+      const x = 0.066 + 0.105 * u,
+        t = top(x),
+        front = 0.27 + 0.012 * Math.sin(u * 5),
+        back = 0.2,
+        l = v * (front + back),
+        k = l < front ? 1 : -1,
+        y = k > 0 ? t - front + l : t - (l - front);
+      return [x + 0.004 * Math.sin(v * 9 + u * 3), y + 0.004, half(x, y, k) + k * 0.003 * Math.sin(u * PI * 3 + 1)];
+    },
+    { us: 1, vs: 1, flip: true, shade: (u) => 0.88 + 0.14 * Math.sin(u * PI * 3 + 1) },
+  );
 }

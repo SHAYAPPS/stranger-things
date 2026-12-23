@@ -4,29 +4,55 @@ import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
 import type { BoneName } from '../../actors/character';
 import { Builder } from '../../gfx/builder';
+import { mat } from '../../gfx/materials';
+import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { V, wrapA } from '../../core/util';
+import { missing } from '../../kit/signs';
 import { thing } from '../../story/kit';
-import type { Ctx, Day } from './who';
-import { converse, pick, type Line, type Talk } from '../talk';
+import { TOWN, type Ctx, type Day } from './who';
+import { converse, pick, type Line, type Says, type Talk } from '../talk';
 import { FINDS, show } from '../finds';
-import { flag, keep, setFlag } from '../state';
+import { flag, has, keep, meet, setFlag } from '../state';
 // ---------- lines
 const WALKS: Record<Day, string> = { mon: 'june', tue: 'ada', wed: 'june', fri: 'wren', sat: 'toby', satdusk: 'ada', week: 'june' };
 /** who is walking up. A street is often filled before anybody has the controls: then it is whoever that day belongs to */
 export const asker = (c: Pick<Ctx, 'day' | 'me'>) => c.me || WALKS[c.day];
-type Text = string | string[];
-/** what somebody says who has no story: one text for each day, or one for each of the people who may walk up ('any': the rest). A list is said one after the other */
-export type Lines = Partial<Record<Day, Text | Partial<Record<string, Text>>>>;
-export const line = (l: Lines, c: Pick<Ctx, 'day' | 'me'>): Text | undefined => {
+/**
+ * A text, or a list. In a list a string is said when you press, the next one the next time; one that begins with "~" is the short form for whoever asks
+ * again half a minute later; one that begins with "!" is said first, without being asked, when you come near; a list of [who, text] is a few words
+ * back and forth, said on the spot.
+ */
+type Some = string | (string | [who: string, text: string, how?: Line[2]][])[];
+/** what somebody says on a day: the same to everybody, or something else to each of the people who may walk up ('any': the rest) */
+export type Lines = Partial<Record<Day, Some | Partial<Record<string, Some>>>>;
+export const line = (l: Lines, c: Pick<Ctx, 'day' | 'me'>): Some | undefined => {
   const d = l[c.day];
-  return typeof d === 'string' || Array.isArray(d) ? d : (d?.[asker(c)] ?? d?.any);
+  return d === undefined || typeof d === 'string' || Array.isArray(d) ? (d as Some | undefined) : (d[asker(c)] ?? d.any);
 };
-export const says = (l: Lines) => (c: Ctx) => {
-  const t = line(l, c);
-  return t ? { talks: [] as Talk[], after: t } : null;
+/** the same, as the talking system wants it. `talks` come before it. 'toby?' in a few words back and forth: him if he is here, otherwise the player */
+export function say(some: Some | undefined, talks: Talk[] = [], s?: Dir): Says | null {
+  if (some === undefined) return talks.length ? { talks } : null;
+  const who = (id: string) => (id.endsWith('?') ? (s?.get(id.slice(0, -1))?.root.visible ? id.slice(0, -1) : 'me') : id),
+    all = [some].flat().map((x) => (typeof x === 'string' ? x : (x as Line[]).map(([id, ...l]) => [who(id), ...l] as Line))) as (string | Line[])[],
+    text = all.filter((x): x is string => typeof x === 'string'),
+    hail = text.find((x) => x[0] === '!'),
+    again = text.find((x) => x[0] === '~');
+  return {
+    talks: [...talks, ...all.filter((x): x is Line[] => typeof x !== 'string')],
+    after: text.filter((x) => x !== hail && x !== again),
+    ...(hail ? { hail: hail.slice(1) } : 0),
+    ...(again ? { again: again.slice(1) } : 0),
+  };
+}
+/** somebody with a line for the day and no story: `talk: says({ mon: '...' })` */
+export const says = (l: Lines) => (c: Ctx) => say(line(l, c), [], c.s);
+/** functions look alike from outside, and the talking system has to tell them apart: this one has a name */
+const named = (name: string, f: () => Promise<void>): Talk => {
+  f.toString = () => 'talk ' + name;
+  return f;
 };
-/** a talk that is had only once, also when the street is filled again later that day: `talks: once(c, 'wally.mon', async (t) => ...)`. The flag remembers it */
+/** a talk that is had only once, also when the street is filled again later that day: `once(c, 'wally.mon', async (t) => ...)`. The flag remembers it */
 export const once = (c: Ctx, name: string, f: (t: Telling) => Promise<void>, also: string[] = []): Talk[] =>
   flag(name)
     ? []
@@ -38,10 +64,66 @@ export const once = (c: Ctx, name: string, f: (t: Telling) => Promise<void>, als
             if (!flag(name)) setFlag(name);
           },
           also,
+          name,
         ),
       ];
+/** what somebody says on a day, and after it whatever else they have to tell (`recall`) */
+export const plus = (l: Says | null, ...more: Talk[][]): Says | null => {
+  const t = more.flat();
+  return t.length ? { ...l, talks: [...(l?.talks || []), ...t] } : l;
+};
 /** Tuesday, at the shore: what somebody saw at half past five. Afterwards `flag('saw.<id>')` is set, for the pins on the Chief's map */
 export const saw = (c: Ctx, ...l: Hole[]) => once(c, 'saw.' + c.a.id, (t) => t.say(...l));
+/** Wednesday: a shopkeeper says where Toby goes, and he goes up there. Afterwards `flag('poster.<shop>')` is set */
+export const poster = (c: Ctx, shop: string, ...l: Hole[]) =>
+  once(c, 'poster.' + shop, async (t) => {
+    await t.say(...l);
+    await hang(c.s, shop, t);
+  });
+/** the poster goes up inside a shop, where its owner wants it, and one looks at it for a moment. Without the shop round them nothing happens */
+export async function hang(s: Dir, shop: string, t?: Telling) {
+  const X = s.w.obj[shop]?.obj,
+    at = X?.posters?.inside,
+    p: THREE.Vector3 | undefined = X?.poster ? X.posterAt : at?.p;
+  if (!p) return;
+  if (X.poster) X.poster.visible = true;
+  else
+    s.w.obj['poster ' + shop] ??= thing(
+      s.w,
+      p,
+      (b) => {
+        b.use(mat(null, { map: missing(), rough: 0.9, key: 'missing' }));
+        b.pic(0, 0, 0.004, 0.36, 0.48);
+      },
+      at.yaw,
+    );
+  A.sfx('paper', { v: 0.4 });
+  const m = E.player.pos;
+  t?.see(p, Math.atan2(m.x - p.x, m.z - p.z), { d: 0.95, h: 0.06, fov: 34, push: 0.06 });
+  await s.wait(1.5);
+}
+/**
+ * Everybody in town remembers one of the thirty-six (src/play/finds/thirtysix.ts), and says so once, to whoever brings what that person left: there
+ * only while the player has it. Two lines and a face; the player holds the thing up
+ */
+export const recall = (c: Ctx, year: number, ...l: Hole[]): Talk[] =>
+  !has('keep-' + year) || asker(c) === 'wren' || asker(c) === 'vic'
+    ? []
+    : once(c, 'recall.' + year, async (t) => {
+        const f = FINDS.get('keep-' + year),
+          m = E.player.a!;
+        if (f?.model) hold(m, 'R', f.model, { rx: 0.4 });
+        await t.hold(c.a.id, 1.5, { d: 1.05 });
+        await t.say(...l);
+        await t.hold(c.a.id, 0.9, { d: 1 });
+        m.drop('R');
+      });
+/** the same for good, on any day: `remembers('wally', 1971, ['wally', '...'])`, after `neighbours` */
+export function remembers(id: string, year: number, ...l: Hole[]) {
+  const n = TOWN[id],
+    was = n.talk;
+  n.talk = (c) => plus(was?.(c) ?? null, recall(c, year, ...l));
+}
 // ---------- a talk in which things happen
 type How = Omit<NonNullable<Line[2]>, 'to'> & { to?: string };
 export type Hole = [who: string, text: string, how?: How] | false | null | undefined | 0 | '';
@@ -55,13 +137,17 @@ export interface Telling {
   here(id: string): Actor | undefined;
   /** nobody says anything: the camera stays on somebody's face */
   hold(id: string, secs: number, how?: { e?: Parameters<Actor['expr']>[0]; d?: number; push?: number }): Promise<void>;
+  /** something flat and small held out to the player: it fills the picture for the next `on` lines. Gives back how to put it away */
+  held(draw: (b: Builder) => void, o?: { on?: number; d?: number; fov?: number; by?: string; thumb?: boolean }): () => void;
   /** look at a thing. `yaw`: the side it is seen from, 0 = from +z. The next line keeps this picture when `on`; a number: the next so many */
   see(p: THREE.Vector3, yaw?: number, o?: { d?: number; h?: number; fov?: number; push?: number; on?: boolean | number; dof?: number }): void;
 }
-/** `talks: [scene(c, async (t) => { await t.say([...]); ... }, ['toby'])]`. Those named at the end come along, and stand next to the player for as long as it lasts */
-export const scene =
-  ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise<void>, also: string[] = []): Talk =>
-  async () => {
+/**
+ * `talks: [scene(c, async (t) => { await t.say([...]); ... }, ['toby'])]`. Those named at the end come along, and stand next to the player for as long
+ * as it lasts. `name` is only needed when somebody has two of these for the same day
+ */
+export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise<void>, also: string[] = [], name = f.toString()): Talk =>
+  named(name, async () => {
     const m = E.player.a!,
       here = (id: string) => {
         const o = id === 'me' ? m : (s.get(id) as Actor | undefined);
@@ -102,7 +188,8 @@ export const scene =
           if (w) last = w.id;
           since++;
           keepShot = Math.max(0, keepShot - 1);
-          await s.say(w ? w.id : id, text, { ...how, to });
+          /* if the story is speaking it speaks first; but nothing in here is ever left out */
+          for (let said = false; !said;) await s.say(w ? w.id : id, text, { pri: 1, ...how, to, start: () => (said = true) });
         }
       },
       async ask(opts, ask) {
@@ -120,6 +207,34 @@ export const scene =
         last = '';
         await s.wait(secs);
       },
+      held(draw, o = {}) {
+        const by = (o.by && here(o.by)) || a,
+          to = by === a ? m : a,
+          dir = V(to.pos.x - by.pos.x, 0, to.pos.z - by.pos.z).normalize(),
+          yaw = Math.atan2(dir.x, dir.z),
+          p = V(by.pos.x + dir.x * 0.5, by.pos.y + 0.75 * by.look.h, by.pos.z + dir.z * 0.5),
+          g = thing(
+            s.w,
+            p,
+            (b) => {
+              draw(b);
+              if (o.thumb === false) return;
+              /* somebody is holding it */
+              b.use(mat(null, { rough: 0.7 }), by.look.skin || '#d9a385');
+              b.push().t(0.028, -0.052, 0.004).rz(0.5);
+              b.sphere(0, 0, 0, 0.0085, 0.021, 0.006, 12, 10);
+              b.pop();
+              b.push().t(0.034, -0.05, -0.012).rz(0.7);
+              b.sphere(0, 0, 0, 0.009, 0.034, 0.008, 12, 10);
+              b.pop();
+            },
+            yaw,
+          );
+        g.rotation.order = 'YXZ';
+        g.rotation.x = -0.42;
+        t.see(p, yaw, { d: o.d ?? 0.27, h: 0.122 * ((o.d ?? 0.27) / 0.27), fov: o.fov ?? 34, on: o.on ?? 1, push: 0.08, dof: 0.6 });
+        return () => void g.removeFromParent();
+      },
       see(p, yaw = 0, o = {}) {
         const d = o.d ?? 0.7,
           from = V(p.x + Math.sin(yaw) * d, p.y + (o.h ?? 0.45), p.z + Math.cos(yaw) * d);
@@ -134,7 +249,7 @@ export const scene =
     } finally {
       for (const [o, was] of came) o.lookAt(was);
     }
-  };
+  });
 /** next to the player, a step to one side, on whichever side there is room */
 function beside(s: Dir, m: Actor, a: Actor, o: Actor, i: number) {
   const f = V(a.pos.x - m.pos.x, 0, a.pos.z - m.pos.z).normalize(),
@@ -154,22 +269,43 @@ function beside(s: Dir, m: Actor, a: Actor, o: Actor, i: number) {
 export async function gain(s: Dir, id: string) {
   await show(s, FINDS.get(id)!, keep(id));
 }
+type Words = [who: string, text: string, how?: NonNullable<Line[2]>][];
+/** a few words without a camera, while everybody keeps their legs. If the story wants to speak instead, it does, and the rest is not said */
+export async function words(s: Dir, ...l: Words) {
+  for (const [id, text, how] of l) {
+    const who = id === 'me' ? E.player.a!.id : id;
+    let said = false;
+    if (s.get(who)) await s.say(who, text, { pri: 1, ...how, start: () => (said = true) });
+    if (!said) return;
+  }
+}
 /** once the talk is over and you have walked `r` metres away from somebody, those who came with you say this to each other */
-export function walkingOff(s: Dir, a: Actor, r: number, ...l: [who: string, text: string, how?: NonNullable<Line[2]>][]) {
+export function walkingOff(s: Dir, a: Actor, r: number, ...l: Words) {
   const w = s.w,
     off = s.hook(() => {
       if (s.w !== w) return off();
-      if (E.cine || E.player.pos.distanceTo(a.pos) < r) return;
+      if (E.cine || s.line || E.player.pos.distanceTo(a.pos) < r) return;
       off();
-      s.bg(
-        (async () => {
-          for (const [id, text, how] of l) {
-            const who = id === 'me' ? E.player.a!.id : id;
-            if (s.get(who)) await s.say(who, text, how);
-          }
-        })(),
-      );
+      s.bg(words(s, ...l));
     });
+}
+/** something that has a screen of its own and cannot happen inside a talk (a telephone): as soon as the talk is over, and before anybody can walk away */
+export function follow(s: Dir, f: () => Promise<void>) {
+  const w = s.w;
+  s.bg(
+    (async () => {
+      await s.until(() => !E.cine);
+      if (s.w !== w) return;
+      const P = E.player,
+        was = P.frozen;
+      P.frozen = true;
+      try {
+        await f();
+      } finally {
+        P.frozen = was;
+      }
+    })(),
+  );
 }
 // ---------- things to wear
 const seen = new WeakMap<Dir, [THREE.Object3D, Actor, number][]>();
@@ -206,6 +342,47 @@ export const headOf = (a: Actor) => {
     [ex, ey, ez] = a.B.dim.ear;
   return { hh: a.B.hh, ear: { x: J.x + ex, y: J.y + ey, z: J.z + ez }, y: J.y + ey };
 };
+/**
+ * The outside of whatever somebody wears, for things that lie on it: `at(y, around, off)` is a point in the metres of `wear`, at the height y,
+ * so far round them (0 = in front, PI / 2 = their left side, PI = behind), `off` metres away from the cloth. `at.belt`: how high the belt is
+ */
+export function cloth(a: Actor) {
+  const L = a.look,
+    H = L.h,
+    B = L.build ?? 1,
+    fem = L.fem ?? 0,
+    kid = (L.age ?? 30) < 14,
+    legY = H * (kid ? 0.475 : 0.495),
+    T0 = legY - 0.03 * H,
+    TW = H - a.B.hh * 0.93 - H * (kid ? 0.018 : 0.028) - T0,
+    sw = L.sh ?? 1,
+    hw = L.hip ?? 1,
+    line = (l: number[][]) => (t: number) => {
+      const i = Math.max(
+          1,
+          l.findIndex((p) => p[0] >= t),
+        ),
+        [p, q] = [l[i - 1], l[i]];
+      return p[1] + (q[1] - p[1]) * Math.min(1, Math.max(0, (t - p[0]) / (q[0] - p[0])));
+    },
+    X = line([[0, 0.09 * hw], [0.14, 0.094 * hw], [0.34, 0.081 - fem * 0.009], [0.55, 0.086 * sw], [0.74, 0.096 * sw], [0.84, 0.094 * sw], [0.91, 0.078 * sw], [0.96, 0.054], [1, 0.036]]), // prettier-ignore
+    Z = line([[0, 0.062], [0.14, 0.068], [0.34, 0.058], [0.55, 0.064], [0.76, 0.068], [0.88, 0.058], [0.95, 0.046], [1, 0.033]]), // prettier-ignore
+    tuck = (L.top.hem ?? -0.02) >= 0.02 && !L.skirt,
+    th = 0.006 + (L.top.fit ?? 0.3) * (tuck ? 0.012 : 0.02) + (L.jacket ? 0.009 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
+    at = (y: number, around: number, off = 0.003) => {
+      const t = Math.min(1, Math.max(0, (y - T0) / TW)),
+        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
+        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
+        fl = (L.jacket ? 0.006 : L.top.flare || 0) * Math.max(0, 1 - t / 0.42),
+        rx = (X(t) * B + th + fl + be * 0.45) * H + off,
+        rz = (Z(t) * B + th + fl * 0.9 + be * 0.6 + bu * 0.6) * H + off,
+        s = Math.sin(around),
+        c = Math.cos(around),
+        e = 2 / 2.35;
+      return [rx * Math.sign(s) * Math.abs(s) ** e, y, rz * Math.sign(c) * Math.abs(c) ** e + (be * 0.5 + bu * 0.5 - 0.004) * H];
+    };
+  return Object.assign(at, { belt: T0 + TW * 0.2, waist: T0 + TW * 0.34, chest: T0 + TW * 0.74, H });
+}
 /** something small held up in one hand */
 export function hold(
   a: Actor,
@@ -222,6 +399,8 @@ export function hold(
   g.rotation.set(o.rx ?? 1.2, o.ry ?? 0, o.rz ?? 0);
   a.B.bones[hand === 'R' ? 'haR' : 'haL'].add(g);
   a.held[hand] = g;
+  /* fingers that close, as soon as they have learned it */
+  (a as any).grip?.();
   return g;
 }
 // ---------- things that change hands
@@ -311,10 +490,8 @@ export function offer(
   talk: Talk,
   o: { on?: () => unknown; r?: number; again?: boolean; id?: string; then?: () => void } = {},
 ) {
-  const id = o.id || `offer ${a.id} ${label}`,
-    ask = () => s.w.inter.find((x) => x.id === 'talk ' + a.id);
-  let busy = false,
-    took = false;
+  const id = o.id || `offer ${a.id} ${label}`;
+  let busy = false;
   const it = s.w.use(
     id,
     a.pos,
@@ -327,6 +504,7 @@ export function offer(
         (async () => {
           try {
             await converse(s, a, talk);
+            meet(a.id);
             o.then?.();
           } finally {
             busy = false;
@@ -338,24 +516,13 @@ export function offer(
     { obj: a.B.bones.chest as any, r: o.r ?? 2 },
   );
   const step = () => {
-    const can = !busy && !!a.root.parent && (!o.on || !!o.on()),
-      t = ask();
-    it.on = can;
-    if (can) {
-      if (t) t.on = false;
-      took = true;
-    } else if (took && !busy) {
-      if (t) t.on = true;
-      took = false;
-    }
-  };
-  const unhook = s.hook(step),
+      if (!a.root.parent) return off();
+      it.on = !busy && (!o.on || !!o.on());
+    },
+    unhook = s.hook(() => step()),
     off = () => {
       unhook();
-      s.w.unuse(id);
-      const t = took && ask();
-      if (t) t.on = true;
-      took = false;
+      if (s.w.inter.includes(it)) s.w.unuse(id);
     };
   step();
   return off;
