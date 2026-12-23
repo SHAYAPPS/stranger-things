@@ -328,7 +328,7 @@ export function drivein(v: DriveV = 'wed'): World {
         S.needsUpdate = true;
       }
       K.color.copy(show.col);
-      K.intensity = 260 * T.k * (0.1 + 0.9 * show.lum);
+      K.intensity = 115 * T.k * (0.1 + 0.9 * show.lum);
     }
     /* the light on the water */
     wb = Math.max(0, wb - dt);

@@ -106,7 +106,7 @@ export const LAST: Last[] = [
   L(1981, 'western', '#6a3a20', '#34445c', 'gravel', 'motel', '#c89a5a'),
   L(1982, 'boot', '#3a2a1c', '#5a5044', 'shore', 'dock'),
   L(1983, 'heel', '#c4ccd4', '#7a4a2e', 'road', 'porch', undefined, '#c4ccd4'),
-  L(1984, 'nurse', '#f0ece2', '#d8d4c8', 'road', 'porch', '#cfc9ba', '#7a3f4c'),
+  L(1984, 'nurse', '#f0ece2', '#e8ecec', 'road', 'porch', '#cfc9ba', '#7a3f4c'),
   L(1985, 'bare', '#d8a888', '#4a6488', 'shore', 'tent', '#8a3a2c'),
 ];
 export const lastOf = (y: number) => LAST.find((l) => l.y === y) || LAST[0];

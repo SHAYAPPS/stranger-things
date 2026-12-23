@@ -250,7 +250,7 @@ export function tower(w: World, y: number, show: Show | null, g: THREE.Object3D)
     up(dt, t) {
       T.k = damp(T.k, T.want, T.want > T.k ? 3.4 : 6, dt);
       /* a picture is as bright as it is; the bare lamp is as bright as it gets */
-      sm.emissiveIntensity = T.k * 1.9;
+      sm.emissiveIntensity = T.k * (show && show.id !== 'white' ? 1.3 : 1.6);
       uK.value = T.k * (show ? 0.15 + show.lum : 1);
       sw.visible = T.k > 0.03;
       if (T.k > 0.01) pic?.up();
