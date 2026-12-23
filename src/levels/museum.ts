@@ -502,11 +502,12 @@ export function museum(v = 'thu') {
     },
     /**
      * for `HoldStill`: put the girl on the mark `girl`, then `new HoldStill(s, { reader, keeper, ...w.obj.hold })`. He comes from the map,
-     * reads the card on the door, and goes back to it
+     * reads the card on the door, and goes home
      */
     hold: {
       at: 'label',
       from: 'map',
+      to: 'door-out',
       dustAt: 'dust-wren',
       door: cls.door,
       /** the one on the teacher's stool: it is gone from there as long as she holds one */
