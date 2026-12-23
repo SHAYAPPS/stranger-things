@@ -54,6 +54,14 @@ const WORDS: Record<string, string> = {
   tube: 'My teeth can hear that.',
 };
 const FAR = new THREE.Vector3(0, -900, 0);
+/** two noises in one place, a lamp and its moths: whoever has the one gets the other */
+const next = (n: Noise | null): Noise | null =>
+  (n &&
+    took(n.id) &&
+    ((E.world as any)?.sounds as (Noise & { on?: () => boolean })[])?.find(
+      (x) => x.id !== n.id && !took(x.id) && x.p.distanceTo(n.p) < 0.5 && (!x.on || x.on()),
+    )) ||
+  n;
 class Field extends Rec {
   lookOnly = false;
   private rest = 0;
@@ -77,7 +85,8 @@ class Field extends Rec {
     return 0.05 + 0.95 * this.ears.needle;
   }
   step(dt: number) {
-    const n = this.ears.aim;
+    const q = this.ears.aim,
+      n = this.rolling && this.on && q && q.p.distanceTo(this.on.p) < 0.5 ? this.on : next(q);
     if (this.rest > 0) {
       /* the label is written, and the key has to come up before the next one */
       this.rest = Math.max(this.rest - dt, E.input.down.has('use') || this.held ? 0.05 : 0);
