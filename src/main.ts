@@ -1,3 +1,4 @@
+import { LOGO, NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
@@ -181,7 +182,7 @@ function tape(): Menu {
       h(
         'div',
         { class: 'tape' },
-        h('div', { class: 'spine' }, h('b', {}, 'Porchlight')),
+        h('div', { class: 'spine' }, h('b', {}, NAME)),
         col('Side A', sides[0]),
         col('Side B', sides[1]),
         h(
@@ -348,7 +349,7 @@ export async function title() {
   const el = h(
     'div',
     { class: 'title' },
-    h('div', { class: 'logo', html: 'Porchl<i>ı</i>ght', 'aria-label': 'Porchlight' }),
+    h('div', { class: 'logo', html: LOGO, 'aria-label': NAME }),
     h('p', { class: 'tag' }, 'Be home before the lights come on.'),
     h(
       'div',
@@ -394,7 +395,7 @@ async function boot() {
       h(
         'div',
         { class: 'nogl' },
-        h('h1', {}, 'Porchlight'),
+        h('h1', {}, NAME),
         h(
           'p',
           {},

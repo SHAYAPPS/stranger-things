@@ -1,11 +1,11 @@
 # The season, scene by scene
 
-`PLAN.md` says what Porchlight is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
+`PLAN.md` says what Moths Don’t Lie is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
 Scenes that already exist are listed by id and keep their words unless a line below says otherwise.
 
 ## What stays true
 
-- Porchlight is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
+- Moths Don’t Lie is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
   and from the town itself. When a beat could remind somebody of a scene they have watched elsewhere, change the beat: that is why breakfast is about a pasty and not a toaster, and why the kids in the loft build dominoes and do not sit round a board game.
 - The rules of the lake never bend: it counts; one every October; warm lights lie; moths only come to real lights; it hates bells; don't sit down; there is an hour that happens twice.
 - **The lost do not come back alive.** Only Toby and Wren do. When the others can finally leave, they leave as moths, and each goes to a light it knows. Do not soften it and do not explain it out loud.

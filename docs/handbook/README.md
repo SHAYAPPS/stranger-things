@@ -4,7 +4,7 @@ Read this first. It is the same for everybody who works on the game, whatever th
 
 ## 1. What we are making
 
-**Porchlight** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
+**Moths Don’t Lie** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
 `docs/PLAN.md` holds the story, the world rules and the cast. It is the authority: do not contradict it.
 
 The game already plays from start to finish. The job now is to make it something you would send to a friend:
