@@ -146,6 +146,7 @@ export class Knot extends Bench<KnotOut> {
   private guide: P2[];
   constructor(public o: KnotOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
+    this.long = true;
     const w = o.who ?? 'ada';
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.ada : w;
     this.guide = [...START, ...END.map((q) => [q[0], q[1]] as P2)];
@@ -237,6 +238,7 @@ export class Knot extends Bench<KnotOut> {
         }
       }
       if (!this.hold && !this.keys) this.grab = false;
+      if (!this.grab) this.latch = false;
       if (this.grab && !this.keys) {
         const x0 = here[0],
           y0 = here[1],

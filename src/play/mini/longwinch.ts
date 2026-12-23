@@ -193,6 +193,7 @@ export class LongWinch extends Bench<WinchOut> {
   private crank!: Pic;
   constructor(public o: WinchOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
+    this.long = true;
     this.len = o.len ?? 600;
     this.left = this.len + 5;
     this.D = this.len;
@@ -404,7 +405,7 @@ export class LongWinch extends Bench<WinchOut> {
     let wind = this.hold;
     if (this.ptr && pr && this.on(pr[0], pr[1], pr[2], pr[3])) {
       this.other = true;
-      wind = false;
+      wind = this.latch = false;
       this.hatch = 2;
     }
     if (!this.hold && this.hatch === 2) this.hatch = 0;
@@ -590,6 +591,7 @@ export class LongWinch extends Bench<WinchOut> {
     this.o.on?.caught?.(this.lets);
   }
   private slip() {
+    this.latch = false;
     this.bad = 0;
     this.slips++;
     this.left += 12;
@@ -1284,7 +1286,7 @@ export class LongWinch extends Bench<WinchOut> {
       const s = this.fs(this.tall ? 20 : 24),
         x = this.tall ? 300 : 1000,
         y = this.tall ? 60 : 400,
-        txt = 'Hold to wind';
+        txt = settings.press ? 'Press to wind' : 'Hold to wind';
       g.save();
       g.globalAlpha = Math.min(1, need);
       g.font = `600 ${s}px ${OV}`;

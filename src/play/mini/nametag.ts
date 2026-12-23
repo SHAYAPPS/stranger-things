@@ -1,7 +1,7 @@
 // Number 12, `forty-lanterns`. His father's locker at the dam: a dial with sixty numbers, and a date he ought to know by heart.
 // Turn to the month, back to the day, on to the year, lift the handle. And then it sticks, as they all do, and wants a thump.
 import { A } from '../../core/audio';
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import {
   bake,
@@ -149,6 +149,7 @@ export class NameTag extends Bench<TagOut> {
   private h: HandLook;
   constructor(public o: TagOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
+    this.long = true;
     this.code = (o.code ?? MOMS_DAY).map((n) => ((n % 60) + 60) % 60) as [number, number, number];
     const w = o.who ?? 'dez';
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.dez : w;
@@ -281,6 +282,7 @@ export class NameTag extends Bench<TagOut> {
       lv = L.lever as P2;
     if (this.ptr) this.grabbed = this.near(c[0], c[1], L.R + 34);
     if (!this.hold) this.grabbed = false;
+    if (!this.grabbed) this.latch = false;
     /* a hand on the dial, the stick going round, or left and right */
     if (this.hold && this.grabbed && !this.keys) this.turn((this.spin(c[0], c[1]) / TAU) * 60);
     const tw = this.twirl();
@@ -931,7 +933,7 @@ export class NameTag extends Bench<TagOut> {
         cx,
         cy + L.R + 48,
         E.input.dev === 'touch' || !this.keys ? '' : 'left',
-        E.input.dev === 'touch' || !this.keys ? 'Hold and turn' : 'Turn',
+        (E.input.dev === 'touch' || !this.keys) && !settings.press ? 'Hold and turn' : 'Turn',
         s,
         smooth(1.2, 1.8, this.t),
       );

@@ -2,7 +2,7 @@
 // One way to press, hold, turn and nudge for a mouse, keys, a gamepad and a thumb; a picture that is wide on a desk and tall on an upright phone;
 // ink, rope, tape, wood, steel and hands to draw with; a rope that really hangs; small sounds to build from.
 import { Mini } from '../../story/mini';
-import { E } from '../../core/engine';
+import { E, settings } from '../../core/engine';
 import { A } from '../../core/audio';
 import { clamp, lerp, noise2, rng, wrapA, PI, TAU } from '../../core/util';
 export type G = CanvasRenderingContext2D;
@@ -50,6 +50,10 @@ export abstract class Bench<T = void> extends Mini<T> {
   woke = false;
   /** how much faster than real time the test player plays */
   warp = 6;
+  /** something is held for longer than a moment in this game. With "one press instead of holding" in the settings, a press then lasts until the next one */
+  protected long = false;
+  /** ... and it does at the moment. Set it to false to let go for him */
+  protected latch = false;
   private ox = 0;
   private oy = 0;
   private rep = 0;
@@ -109,7 +113,7 @@ export abstract class Bench<T = void> extends Mini<T> {
     this.g.scale(d, d);
     this.ox = this.cx = this.W / 2;
     this.oy = this.cy = this.H / 2;
-    this.held = this.click = false;
+    this.held = this.click = this.latch = false;
     this.measure();
     this.laid();
   }
@@ -220,6 +224,10 @@ export abstract class Bench<T = void> extends Mini<T> {
     this.tap = this.click || use;
     this.ptr = this.tap && !this.keys && (this.click || i.locked);
     this.hold = this.held || d.has('use');
+    if (this.long && settings.press) {
+      if (this.tap) this.latch = !this.latch;
+      this.hold = this.latch;
+    }
     this.other = i.hit.has('act') || i.hit.has('alt');
   }
   private step1(q: string) {
@@ -249,7 +257,7 @@ export abstract class Bench<T = void> extends Mini<T> {
 }
 /** shake the phone or the gamepad a little */
 export function buzz(ms: number, k = 0.6) {
-  if (!E.draw) return;
+  if (!E.draw || !settings.buzz) return;
   try {
     if (E.input.dev === 'touch' && (navigator as any).userActivation?.hasBeenActive) navigator.vibrate?.(ms);
     if (E.input.dev === 'pad')

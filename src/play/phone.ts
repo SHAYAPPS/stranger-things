@@ -7,7 +7,7 @@ import { E } from '../core/engine';
 import { V, wrapA, PI, TAU } from '../core/util';
 import { pick } from './talk';
 import { flag, setFlag } from './state';
-import { dash, last4, Telephone, type LineWill, type PhoneKind } from './mini/telephone';
+import { dash, isYear, last4, Telephone, type LineWill, type PhoneKind } from './mini/telephone';
 import {
   FAR_AWAY,
   LEFT_OFF,
@@ -18,6 +18,7 @@ import {
   RING_BACK,
   stranger,
   voice,
+  YEAR,
   type Answer,
   type Call,
   type Said,
@@ -25,14 +26,15 @@ import {
 } from './mini/exchange';
 import { clink, snd } from './mini/workbench';
 import { A } from '../core/audio';
+import { Devices } from '../core/sound/device';
 export type { Answer, Call, PhoneKind, Said, When };
 const digits = (n: string) => {
   const d = n.replace(/\D/g, '');
-  return d.length === 4 ? '555' + d : d;
+  return d.length === 4 && !isYear(d) ? '555' + d : d;
 };
 /** a number and what happens when somebody rings it. Lines are said through the receiver */
 export const NUMBERS: Record<string, Answer> = {};
-/** put somebody behind a number, for good. "555-0136", "5550136" and "0136" are the same number */
+/** put somebody behind a number, for good. "555-0136", "5550136" and "0136" are the same number; "1951" to "1986" are years, and can be dialled too */
 export const listed = (n: string, f: Answer) => (NUMBERS[digits(n)] = f);
 const FIRST: Record<string, Answer> = {};
 for (const [n, f] of PEOPLE) FIRST[digits(n)] = listed(n, f);
@@ -79,14 +81,17 @@ const SHOPS: Record<string, Place> = {
   vista: { kind: 'wall', own: '0121' },
 };
 /** the telephone where the player is standing */
-function placeOf(s: Dir, y: number): Place | undefined {
+function placeOf(s: Dir, at: THREE.Vector3): Place | undefined {
   const w = s.w,
     p = PLACES[w?.name || ''],
-    q = w?.obj.phone;
+    q = w?.obj.phone,
+    far = (o: any) => (o?.isVector3 ? at.distanceTo(o) : 1e9);
   if (w?.name === 'town' && w.here?.interior) return SHOPS[w.here.n] ?? { kind: 'wall', own: '' };
-  if (w?.name === 'loft' && y < 1.5) return BENCH;
+  /* there are two boxes in town: on Main Street, and down on the promenade */
+  if (w?.name === 'town' && far(w.obj.phoneshore) < far(w.obj.phonemain)) return PLACES.shore;
+  if (w?.name === 'loft' && at.y < 1.5) return BENCH;
   /* a level that says where its telephone is: at the height of a table it is one with a dial */
-  if (p && p.kind !== 'booth' && q?.isVector3) return { ...p, kind: q.y - y < 1.15 ? 'desk' : 'wall' };
+  if (p && p.kind !== 'booth' && q?.isVector3) return { ...p, kind: q.y - at.y < 1.15 ? 'desk' : 'wall' };
   return p;
 }
 const TIMES: Record<When, string> = {
@@ -183,8 +188,10 @@ function dye(o: THREE.Object3D | null, col: string): THREE.BufferGeometry[] {
   });
   return own;
 }
+/** the far end. The telephone's own filters come with the next part of the sound system (`cut` is new there); until then the radio's are the nearest */
+const LINE = 'cut' in Devices.prototype ? { dev: 'phone' as const } : { radio: true };
 /** somebody has picked up: the picture goes to whoever holds the receiver */
-async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time: string; kind: PhoneKind; col: string }) {
+async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time: string; kind: PhoneKind; own: string; col: string }) {
   const yaw = m.yaw,
     had = m.held.R,
     hung = had?.parent,
@@ -207,6 +214,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
     day: o.day,
     time: o.time,
     kind: o.kind,
+    own: o.own,
     n: o.n,
     async say(...l) {
       for (const [who, text, how] of l) {
@@ -216,7 +224,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
         else {
           /* there is nobody to see at the other end, so the face that changes is the one that listens */
           if (how?.e) m.expr(how.e);
-          await s.say(voice(who), text, { radio: true, ...how, e: undefined, g: undefined });
+          await s.say(voice(who), text, { ...LINE, ...how, e: undefined, g: undefined });
         }
       }
     },
@@ -264,7 +272,7 @@ async function talk(s: Dir, m: Actor, f: Answer, o: { n: number; day: When; time
 export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
   const P = E.player,
     m = P.a,
-    at = placeOf(s, m?.pos.y ?? 0),
+    at = placeOf(s, m?.pos ?? V()),
     kind = o.kind ?? at?.kind ?? 'wall',
     mine = kind === at?.kind || !o.kind,
     own = o.own ?? (mine && at ? at.own : ''),
@@ -292,7 +300,7 @@ export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
     let k: LineWill | null = null;
     /* a scene that puts somebody new behind a number means it, whatever day it is */
     if (f && f === FIRST[n]) k = manners(last4(n), { me: m.id, day, own });
-    if (!f) f = stranger(n, dry);
+    if (!f) f = isYear(n) ? YEAR : stranger(n, dry);
     if (typeof f === 'string') return mustBe ? [2, OPERATOR] : [f, null];
     if (typeof k === 'string') return mustBe ? [3, f] : [k, null];
     return [k ?? 2, f];
@@ -307,6 +315,7 @@ export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
         day,
         time: o.time ?? TIMES[day],
         kind,
+        own: own && last4(own),
         col: kind === 'booth' ? '#2a2622' : col || (kind === 'wall' ? '#d8c49a' : '#2a2622'),
       });
     };

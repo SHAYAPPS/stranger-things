@@ -46,7 +46,7 @@ export type PhoneKind = 'desk' | 'wall' | 'booth';
 /** what the line does with a number: it rings so often and somebody picks up, or it is busy, or it rings for ever */
 export type LineWill = number | 'busy' | 'none';
 export interface TelOut {
-  /** seven digits, '0' for the operator, '1' for long distance, 'idle' when the receiver was off the hook for too long, or null: he walked away */
+  /** seven digits, '0' for the operator, '1' for long distance, a year ('1955'), 'idle' when the receiver was off the hook for too long, or null: he left */
   number: string | null;
   /** it was ringing, and somebody has picked it up */
   answered: boolean;
@@ -383,7 +383,8 @@ export class Telephone extends Bench<TelOut> {
       far = all[0] === '1',
       n = far ? all.slice(1) : all;
     let done = '';
-    if (all === '911') done = '5550114';
+    if (isYear(all)) done = all;
+    else if (all === '911') done = '5550114';
     else if (all === '411') done = '0';
     else if (n[0] === '5') done = n.length === 7 ? n : '';
     else if (far && n[0] !== '0') done = n.length === 3 ? '1' : '';
@@ -1736,11 +1737,15 @@ export class Telephone extends Bench<TelOut> {
 }
 /** the last four digits of a number */
 export const last4 = (n: string) => n.replace(/\D/g, '').slice(-4);
-/** as far as it has been dialled: 1-555-01 */
-const inked = (n: string) =>
-  (n[0] === '1' && n.length > 1 ? '1-' : '') + (n[0] === '1' && n.length > 1 ? n.slice(1) : n).replace(/^(5\d\d)(\d+)$/, '$1-$2');
-/** 5550136 as it is written */
+/** four figures that are no number in Marrow, but a year in which somebody saw a light: 1951 to 1986 */
+export const isYear = (n: string) => /^\d{4}$/.test(n) && +n >= 1951 && +n <= 1986;
+/** as far as it has been dialled: 1-555-01, or 195 on the way to a year */
+const inked = (n: string) => {
+  const far = n[0] === '1' && n.length > 1 && !/^19([5-8]\d?)?$/.test(n);
+  return (far ? '1-' : '') + (far ? n.slice(1) : n).replace(/^(5\d\d)(\d+)$/, '$1-$2');
+};
+/** 5550136, or only 0136, as it is written: 555-0136 */
 export const dash = (n: string) => {
   const d = n.replace(/\D/g, '');
-  return d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
+  return d.length < 4 || isYear(d) ? d : d.length === 4 ? '555-' + d : d.slice(0, 3) + '-' + d.slice(3);
 };

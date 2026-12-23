@@ -3,6 +3,7 @@
 import { A, BELLS } from '../../core/audio';
 import { E } from '../../core/engine';
 import { clamp, damp, lerp, noise2, rng, smooth, PI, TAU } from '../../core/util';
+import { front } from '../../kit/current';
 import {
   bake,
   Bench,
@@ -36,7 +37,7 @@ import {
   wrap,
 } from './workbench';
 export interface ClockOut {
-  /** one hour back, or eleven hours forward, which comes to the same */
+  /** one hour back, or the long way round, which comes to the same */
   way: 'back' | 'round';
   secs: number;
   /** how far he went past it before he found it, in minutes */
@@ -49,9 +50,9 @@ export interface ClockOpts {
   by?: number;
   /** whose hand */
   who?: string | HandLook;
-  /** what is stuck to the stove: a strip of tape in her handwriting, and a scrap of the newspaper */
+  /** what is stuck to the stove: a strip of tape in her handwriting, and a scrap of the newspaper: headline, the line under it, what it says */
   note?: string;
-  news?: [string, string];
+  news?: string[];
   /** how long the world stands still, in seconds */
   still?: number;
   /** the knob goes in */
@@ -95,6 +96,7 @@ export class StoveClock extends Bench<ClockOut> {
   private h: HandLook;
   constructor(public o: ClockOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
+    this.long = true;
     const w = o.who ?? { ...HANDS.ray, c: '#d6a07c', glove: false };
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.ray : w;
     this.warp = 2;
@@ -448,7 +450,8 @@ export class StoveClock extends Bench<ClockOut> {
       g.arc(kx, ky, 41, 0, TAU);
       g.fill();
       /* what is stuck on it */
-      const nw = this.o.news ?? ['Clocks go back tonight', 'Turn back one hour before you turn in.'],
+      const paper = front('sat').small.find(([h]) => /^clocks/i.test(h)) ?? ['Clocks go back tonight'],
+        nw = this.o.news ?? [...paper, 'Turn back one hour before you turn in.'],
         [nx, ny] = L.news;
       g.save();
       g.translate(nx, ny);
@@ -457,20 +460,22 @@ export class StoveClock extends Bench<ClockOut> {
         h = tall ? 132 : 146,
         big = tall ? 24 : 29,
         f = this.fs(tall ? 16.6 : 18),
-        lh = f * 1.16,
-        small = `400 ${f}px ${CP}`,
         x0 = -w / 2 + 14,
-        y1 = h / 2 - (tall ? 30 : 38);
+        print = (measure = false) => {
+          let y = -h / 2 + big + 8;
+          nw.forEach((s, i) => {
+            const body = i > 0 && i === nw.length - 1;
+            g.font = !i ? `400 ${big}px ${CAP}` : body ? `400 ${f}px ${CP}` : `700 ${f}px ${OV}`;
+            if (i) y += f * (body ? 1.62 : 1.34);
+            y = wrap(g, s, x0, y, w - 27, i ? f * 1.16 : big * 1.02, measure);
+          });
+          return y;
+        };
       /* the paper is as long as what is printed on it */
-      g.font = small;
-      const y2 = wrap(g, nw[1], x0, y1, w - 26, lh, true);
-      sheet(g, -w / 2, -h / 2, w, Math.max(h, y2 + 13 + h / 2), { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
+      sheet(g, -w / 2, -h / 2, w, print(true) + 13 + h / 2, { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
       g.fillStyle = '#231c15';
       g.textAlign = 'left';
-      g.font = `400 ${big}px ${CAP}`;
-      wrap(g, nw[0], x0, -h / 2 + big + 8, w - 28, big * 1.02);
-      g.font = small;
-      wrap(g, nw[1], x0, y1, w - 26, lh);
+      print();
       g.restore();
       tape(g, nx + 4, ny - h / 2 - 1, 74, 24, 0.05, '', { seed: 2, c: '#e9dcb4' });
       const [tx, ty] = L.tape;

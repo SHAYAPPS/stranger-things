@@ -3,7 +3,8 @@
 import type { Dir } from '../../story/director';
 import { VOICE } from '../../actors/cast';
 import { A, BELLS } from '../../core/audio';
-import { advance, fav, flag, setFlag } from '../state';
+import { PRINTS } from '../../core/sound/voice';
+import { advance, fav, flag, has, setFlag } from '../state';
 import type { PhoneKind } from './telephone';
 import { hz, snd } from './workbench';
 /** the day of the story. `week` is the Friday after */
@@ -18,8 +19,9 @@ export interface Call {
   day: When;
   /** as somebody would say it: 'ten past four' */
   time: string;
-  /** what kind of telephone it is */
+  /** what kind of telephone it is, and its own last four: '0190' is the box on Main Street */
   kind: PhoneKind;
+  own: string;
   /** how often this number has been talked to before, in the whole season */
   n: number;
   say(...l: Said[]): Promise<void>;
@@ -38,7 +40,7 @@ const MINE: Record<string, [name: string, colour: string, pitch: number]> = {
   lund: ['The weather', '#9fb8c4', 0.68],
   helmi: ['Helmi Aho', '#a8c49a', 0.9],
   lempi: ['Lempi Aho', '#c4a0c0', 1],
-  school: ['Marrow School', '#d0c0a0', 1.02],
+  ollila: ['Marrow School', '#d8b8d0', 0.98],
   wally: ['Wally Pelto', '#c0a070', 0.7],
   tina: ['Tina Pelto', '#e0a0a8', 1.04],
   arvo: ['Arvo Kivela', '#b0a890', 0.66],
@@ -50,9 +52,12 @@ const MINE: Record<string, [name: string, colour: string, pitch: number]> = {
   brandt: ['Otto Brandt', '#a8a898', 0.62],
   lou: ['Bay Bakery', '#e8d0a8', 0.92],
   roofs: ['Roofs', '#b0b8c0', 0.72],
-  eino: ['Eino Rinne', '#b8a898', 0.6],
+  urho: ['Urho Rinne', '#b8a898', 0.6],
   sailor: ['Not a telephone', '#9fb0c4', 0.75],
   tierney: ['On the phone', '#d8cfe0', 0.86],
+  ojala: ['Mrs. Ojala', '#c4b8a4', 0.88],
+  vale: ['Somebody polite', '#b4bcc4', 0.7],
+  kivela: ['Dial-a-Story', '#d8b088', 0.84],
   line: ['Number, please', '#a9c4c8', 0.97],
   dear: ['Wrong number', '#d0c4b0', 0.9],
   lindgren: ['Wrong number', '#c8c0a8', 0.58],
@@ -68,14 +73,15 @@ const MINE: Record<string, [name: string, colour: string, pitch: number]> = {
 };
 /**
  * The id a line from the other end is said with. It is always a voice of its own, so that nobody in the room moves their mouth: Ray's machine can
- * talk while Ray stands beside it. Somebody who walks about in town sounds the same here (VOICE)
+ * talk while Ray stands beside it. Somebody who walks about in town sounds the same here (VOICE, PRINTS), and says where they are themselves
  */
 export function voice(id: string) {
   const k = 'tel ' + id;
   if (!VOICE[k]) {
     const v = VOICE[id],
       m = MINE[id];
-    VOICE[k] = { ...v, n: m?.[0] ?? v?.n ?? '', c: v?.c ?? m?.[1] ?? '#cfc8ba', p: v?.p ?? m?.[2] ?? 1 };
+    VOICE[k] = { ...v, n: m?.[0] ?? v?.n ?? '', c: v?.c ?? m?.[1] ?? '#cfc8ba', p: v?.p ?? m?.[2] ?? 1, who: undefined };
+    if (PRINTS[id]) PRINTS[k] ??= PRINTS[id];
   }
   return k;
 }
@@ -88,6 +94,7 @@ export const PAGE: [string, string][] = [
   ['Brandt, O.', '0149'],
   ['Clinic', '0170'],
   ['Current, The', '0133'],
+  ['Dial-a-Story', '0196'],
   ['Drive-in', '0118'],
   ['Hardware', '0125'],
   ['Koski, T.', '0147'],
@@ -95,10 +102,11 @@ export const PAGE: [string, string][] = [
   ['Lanes', '0140'],
   ['Maki, R.', '0142'],
   ['Maki Towing', '0129'],
+  ['Ojala, M.', '0180'],
   ['Police', '0114'],
   ['Quarter Moon', '0158'],
   ['Requests', '0162'],
-  ['Rinne, E.', '0178'],
+  ['Rinne, U.', '0178'],
   ['Roofs', '0177'],
   ['School', '0108'],
   ['Second Reel', '0119'],
@@ -297,7 +305,7 @@ const T: [string, Answer][] = [
     async (_s, c) => {
       const k = flag('tel.aho') || 0;
       if (c.day === 'week')
-        return c.say(['lempi', "Aho. She's in the bath. She's *singing*."], ['me', 'Is she any good?'], ['lempi', "No. I'd forgotten."]);
+        return c.say(['lempi', "Aho. She's in the tub. She's *singing*."], ['me', 'Is she any good?'], ['lempi', "No. I'd forgotten."]);
       if (k >= 3) return c.say(['lempi', "Aho. It needed salt. Don't tell her."]).then(() => c.click());
       if (k === 2)
         return c.say(['lempi', 'Well? What did she say?'], ['me', "I haven't told her yet."], ['lempi', "I'm standing here with the bowls."]);
@@ -319,30 +327,30 @@ const T: [string, Answer][] = [
     async (_s, c) => {
       if (lost(c))
         return c.say(
-          ['school', 'Marrow School. Is there news?'],
+          ['ollila', 'Marrow School. Is there news?'],
           ['me', 'No.'],
-          ['school', "No. ...We've left his hook. Nobody's to hang on it.", { sad: true, after: 0.5 }],
+          ['ollila', "No. ...We've left his hook. Nobody else gets it.", { sad: true, after: 0.5 }],
         );
       if (c.day === 'week')
         return c.say(
-          ['school', 'Marrow School. Two hundred and fourteen. I counted twice.'],
-          ['school', "I don't know where she came from. I've given her a hook."],
+          ['ollila', 'Marrow School. Two hundred and thirteen. I counted twice.'],
+          ['ollila', "I don't know where she came from. I've given her a hook."],
         );
       if (c.day === 'sat' && c.me === 'toby')
         return c.say(
           ['me', "It's Toby Maki. I'm going to be sick on Monday."],
-          ['school', "You're not sick on Monday, Toby."],
+          ['ollila', "You're not sick on Monday, Toby."],
           ['me', 'I might be.'],
-          ['school', "I've got two hundred and twelve coats and one empty hook. Don't you dare."],
+          ['ollila', "I've had one empty hook out there since Tuesday. Don't you dare."],
         );
       if (c.day === 'sat')
         return c.say(
-          ['school', "The school's closed. It's Saturday."],
+          ['ollila', "The school's closed. It's Saturday."],
           ['me', 'You picked up.'],
-          ['school', "It's the only day I get anything done."],
+          ['ollila', "It's the only day I get anything done."],
         );
-      if (c.me === 'june' && c.kind === 'booth' && c.n > 0) return c.say(['school', 'June Maki, I can see you from here. Stand up straight.']);
-      return c.say(['school', "Marrow School. He's in a meeting."], ['me', 'Who is?'], ['school', 'Whoever you want, hon. He always is.']);
+      if (c.me === 'june' && c.n > 0) return c.say(['ollila', 'June Maki, I can *hear* you slouching. Stand up straight.']);
+      return c.say(['ollila', "Marrow School. He's in a meeting."], ['me', 'Who is?'], ['ollila', 'Whoever you want, hon. He always is.']);
     },
   ],
   [
@@ -432,7 +440,7 @@ const T: [string, Answer][] = [
         await c.say(['tina', "Second Reel. You're late."], ['me', "I haven't rented anything."], ['tina', "Then you're early. What do you want?"]);
         if ((await c.pick(['Your dad asked if you were busy', 'Something with a dog in it'])) === 0) {
           setFlag('tel.pelto', 2);
-          await c.say(['me', 'Your dad asked if you were busy.'], ['tina', "He's parked across the road. He can *see* I'm not busy."]);
+          await c.say(['me', 'Your dad asked if you were busy.'], ['tina', "He's parked across the street. He can *see* I'm not busy."]);
           await c.wait(0.9);
           return c.say(
             ['tina', '...Did he say anything else?'],
@@ -452,12 +460,16 @@ const T: [string, Answer][] = [
   ],
   [
     '0121',
-    async (_s, c) =>
-      c.day === 'week'
-        ? c.say(['ines', 'The Vista. Standing room. I bought a new S. It was four dollars.'])
-        : c.n
-          ? c.say(['ines', 'The Vista. Somebody was asleep in row four. I let the picture run again.'])
-          : c.say(['ines', "The Vista. It's about a ship. I've run out of S's."], ['me', 'So what does the sign say?'], ['ines', 'Hip.']),
+    async (_s, c) => {
+      if (c.day === 'week') return c.say(['ines', 'The Vista. Standing room. I bought a new E. It was four dollars.']);
+      if (lost(c)) return c.say(['ines', 'The Vista. Nobody came last night. I left the sign on for him.']);
+      if (c.n) return c.say(['ines', 'The Vista. Somebody was asleep in row four. I let the picture run again.']);
+      return c.say(
+        ['ines', "The Vista. The Tenant of Pier Nine, at eight. I'm short an E."],
+        ['me', 'So what does the sign say?'],
+        ['ines', "It's a three. If you squint, it's an E. Squint."],
+      );
+    },
   ],
   [
     '0125',
@@ -465,13 +477,13 @@ const T: [string, Answer][] = [
       if (lost(c))
         return c.say(['arvo', "Kivela's. Flashlights are on the counter. Batteries too."], ['me', 'How much are they?'], ['arvo', 'Just take them.']);
       if (c.day === 'week') return c.say(['arvo', "Kivela's. Three pumpkins left. You can't have them. I know them now."]);
-      if (c.day === 'sat') return c.say(['arvo', "Kivela's. Come and get a pumpkin. Get two. They're shy."]);
+      if (c.day === 'sat') return c.say(['arvo', "Kivela's. Come get a pumpkin. Get two. They're shy."]);
       if (c.n) return c.say(['arvo', "Kivela's. Have you thought about the pumpkin?"]);
       return c.say(
         ['arvo', "Kivela's. Do you need a pumpkin?"],
         ['me', 'No, thank you.'],
         ['arvo', 'Do you *know* anybody?'],
-        ['me', 'How many have you got?'],
+        ['me', 'How many do you have?'],
         ['arvo', "...Let's say enough."],
       );
     },
@@ -506,16 +518,17 @@ const T: [string, Answer][] = [
     async (_s, c) => {
       if (lost(c)) return c.say(['nora', "The Current. Page one's his. So's page two."], ['nora', "If you've got a better photograph, run."]);
       if (c.day === 'sat' && !flag('tel.headline')) {
-        await c.say(['nora', 'The Current. I need one word for the front page. Go.']);
-        const k = await c.pick(['Found', 'Home', 'Pie'], 1);
-        setFlag('tel.headline', ['Found', 'Home', 'Pie'][k]);
+        /* today's is out, and says HOME (kit/current.ts). There is none on Sunday */
+        await c.say(['nora', 'The Current. Today it just said HOME. I need one word for Monday. Go.']);
+        const k = await c.pick(['Found', 'Supper', 'Pie'], 1);
+        setFlag('tel.headline', ['Found', 'Supper', 'Pie'][k]);
         return c.say(
-          ['me', ['Found.', 'Home.', 'Pie.'][k]],
+          ['me', ['Found.', 'Supper.', 'Pie.'][k]],
           [
             'nora',
             [
               "Found. It fits. I've got the big letters for it.",
-              '...Home. Yeah. Hold on, I have to blow my nose.',
+              '...Supper. Yeah. Hold on, I have to blow my nose.',
               "Pie. ...You know what? That's the only thing anybody's told me all day.",
             ][k],
           ],
@@ -523,7 +536,7 @@ const T: [string, Answer][] = [
       }
       if (c.day === 'week') return c.say(['nora', "The Current. Nothing happened today. I'm putting it on page one."]);
       if (c.n) return c.say(['nora', 'The Current. Still four pages. Still Monday, it feels like.']);
-      return c.say(['nora', 'The Marrow Current. Is it news, or is it a cat?'], ['me', "It isn't a cat."], ['nora', "Shame. I'm one cat short."]);
+      return c.say(['nora', 'The Marrow Current. Is it news, or is it a cat?'], ['me', "It isn't a cat."], ['nora', "Too bad. I'm one cat short."]);
     },
   ],
   [
@@ -563,7 +576,7 @@ const T: [string, Answer][] = [
   [
     '0140',
     async (_s, c) => {
-      if (lost(c)) return c.say(['dot', "Marrow Lanes. We're shut. Everybody's out looking. I'm minding the phone."]);
+      if (lost(c)) return c.say(['dot', "Marrow Lanes. We're closed. Everybody's out looking. I'm watching the phone."]);
       if (c.day === 'sat')
         return c.say(['dot', "Marrow Lanes. It's everybody tonight. What size shoe are you?"], ['me', 'Small.'], ['dot', 'Everybody says small.']);
       if (c.n)
@@ -615,7 +628,7 @@ const T: [string, Answer][] = [
       if (lost(c)) return c.say(['lorraine', "Whitlocks'. I'm making lanterns. I don't know what else to do with my hands."]);
       if (c.day === 'sat')
         return c.say(
-          ['lorraine', "Whitlocks'. Somebody has left four pies on my step, and I don't know one of the dishes."],
+          ['lorraine', "Whitlocks'. Somebody left four pies on my step, and I don't know one of the dishes."],
           ['lorraine', "I think that's a good sign. Is that a good sign?"],
           ['me', "It's the best one."],
         );
@@ -641,7 +654,7 @@ const T: [string, Answer][] = [
     '0149',
     async (_s, c) =>
       c.n
-        ? c.say(['brandt', 'Brandt. Eleven cents.'], ['me', "I didn't ask yet."], ['brandt', 'You were going to.'])
+        ? c.say(['brandt', 'Brandt. Twelve cents.'], ['me', "I didn't ask yet."], ['brandt', 'You were going to.'])
         : c.say(
             ['brandt', 'Brandt. Read me the little numbers on your meter.'],
             ['me', c.kind === 'booth' ? "I'm in a phone booth." : "I'm not calling about the meter."],
@@ -656,6 +669,16 @@ const T: [string, Answer][] = [
         await c.say(['line', "The number you've dialed has been taken out of service.", { name: '' }]);
         await c.wait(1);
         await c.say(['line', 'Good night.', { name: '', after: 0.5 }]);
+        return c.click();
+      }
+      if (c.n > 1) {
+        /* there are four figures on a dial that nobody has thought of: 1955 */
+        if (c.n === 2) await c.say(['line', 'Number, please.'], ['me', "I don't know anybody's number."]);
+        await c.say([
+          'line',
+          c.n === 2 ? 'We never had numbers down here, hon. You ask for the *year*.' : 'You ask for the year, hon. Any year.',
+          { after: 0.4 },
+        ]);
         return c.click();
       }
       if (c.n) {
@@ -679,7 +702,7 @@ const T: [string, Answer][] = [
       /* from the pay telephone at the back of her own place */
       if (s.w?.name === 'town' && s.w.here?.n === 'heron') {
         if (flag('tel.heron'))
-          return c.say(['fern', "Blue Heron. ...You're doing it again."], ['me', 'Yes.'], ['fern', 'Save your dimes, honey. Come and sit down.']);
+          return c.say(['fern', "Blue Heron. ...You're doing it again."], ['me', 'Yes.'], ['fern', 'Save your dimes, honey. Come sit down.']);
         setFlag('tel.heron');
         return c.say(
           ['fern', 'Blue Heron.'],
@@ -693,7 +716,7 @@ const T: [string, Answer][] = [
         return c.say(
           ['fern', 'Blue Heron.'],
           ['me', 'Do you deliver?'],
-          ['fern', c.kind === 'booth' ? 'Toby Maki, I can see you from the window.' : 'To you? On foot. In the rain.'],
+          ['fern', c.own === '0190' ? "Toby Maki, you're forty steps from my door." : 'To you? On foot? In these shoes?'],
           ['me', 'So... yes?'],
           ['fern', 'Stay right there.'],
         );
@@ -730,7 +753,7 @@ const T: [string, Answer][] = [
   [
     '0162',
     async (_s, c) => {
-      if (c.day === 'sun') return c.say(['vic', 'WMRW. Not now, hon. Go and turn a light on. Any light.']);
+      if (c.day === 'sun') return c.say(['vic', 'WMRW. Not now, hon. Go turn a light on. Any light.']);
       if (lost(c) && c.me === 'june') {
         await c.say(['vic', 'WMRW. Have you seen Toby Maki?'], ['me', "It's June."], ['vic', "...Stay on a minute. You don't have to say anything."]);
         await c.wait(2.4);
@@ -738,7 +761,7 @@ const T: [string, Answer][] = [
       }
       if (lost(c))
         return c.say(
-          ['vic', "WMRW. I'm keeping this one open for Toby. Have you got anything?"],
+          ['vic', "WMRW. I'm keeping this one open for Toby. You got anything?"],
           ['me', 'No.'],
           ['vic', 'Then turn your porch light on, would you? It helps me.'],
         );
@@ -791,7 +814,7 @@ const T: [string, Answer][] = [
     async (_s, c) => {
       if (lost(c) && c.me === 'june') return c.say(['dunn', "Marrow Clinic. ...Is that June? I've been meaning to... No. It'll keep. I've kept it."]);
       if (c.day === 'week') return c.say(['dunn', "Marrow Clinic. They've put me on days. Everybody's so *loud*."]);
-      if (c.n) return c.say(['dunn', 'Marrow Clinic. Still nobody bleeding. Touch wood.']);
+      if (c.n) return c.say(['dunn', 'Marrow Clinic. Still nobody bleeding. Knock on wood.']);
       await c.say(['dunn', 'Marrow Clinic. Is anybody bleeding?'], ['me', 'No.'], ['dunn', "Then I've got all the time in the world. What is it?"]);
       return (await c.pick(['Just checking the number', "I can't sleep"])) === 0
         ? c.say(['me', 'I was just checking the number.'], ['dunn', 'It works. Nobody ever checks. Thank you.'])
@@ -803,14 +826,14 @@ const T: [string, Answer][] = [
     async (_s, c) => {
       if (c.n === 0)
         await c.say(
-          ['roofs', 'Roofs. Is this Eino?'],
+          ['roofs', 'Roofs. Is this Urho?'],
           ['me', 'No.'],
           ['roofs', 'Would you say if it was?'],
           ['me', '...Yes?'],
           ['roofs', "That's just what he'd say.", { after: 0 }],
         );
       else if (c.n === 1)
-        await c.say(['roofs', "Tell Eino it isn't about the ladder."], ['me', "What's it about?"], ['roofs', 'The *ladder*.', { after: 0 }]);
+        await c.say(['roofs', "Tell Urho it isn't about the ladder."], ['me', "What's it about?"], ['roofs', 'The *ladder*.', { after: 0 }]);
       else return c.say(['roofs', "Roofs. No snow yet. I'm just sitting up here."]);
       return c.click();
     },
@@ -819,14 +842,41 @@ const T: [string, Answer][] = [
     '0178',
     async (_s, c) => {
       if (c.n === 0) {
-        await c.say(['eino', "If it's about the roof, the roof is fine.", { after: 0.1 }]);
+        await c.say(['urho', "If it's about the roof, the roof is fine.", { after: 0.1 }]);
         A.sfx('thud', { v: 0.5, r: 0.8 });
         await c.wait(1);
-        return c.say(['eino', '...Most of it.']);
+        return c.say(['urho', '...Most of it.']);
       }
-      await c.say(['eino', "Did he send you? You tell him I've got a ladder."], ['me', 'Whose?']);
+      await c.say(['urho', "Did he send you? You tell him I've got a ladder."], ['me', 'Whose?']);
       await c.wait(0.9);
       return c.click();
+    },
+  ],
+  [
+    /* her daughter counted people for a living, until 1980. The number is on the form that she left behind (src/play/finds) */
+    '0180',
+    async (_s, c) => {
+      if (has('keep-1980')) {
+        if (flag('recall.1980')) return c.say(['ojala', 'Ojala. Still one, dear. ...Call any time. I like it when somebody asks.']);
+        await c.say(
+          ['ojala', 'Ojala.'],
+          ['me', 'I found a census form. It says to call you.'],
+          ['ojala', '...How many has she got down?'],
+          ['me', 'Thirty. Then she crossed it out and wrote thirty-one.'],
+        );
+        await c.wait(1.3);
+        await c.say(
+          ['ojala', 'So she put herself in. I always told her to.', { sad: true, after: 0.7 }],
+          ['ojala', 'She counted me in 1970 and again in 1980.'],
+          ['ojala', "I said, I'm still one, dear.", { after: 0.8 }],
+        );
+        return setFlag('recall.1980');
+      }
+      if (c.day === 'sun') return c.say(['ojala', "Ojala. One person, one light. It's on."]);
+      if (lost(c))
+        return c.say(['ojala', "Ojala. He isn't here, dear. I've looked in all three rooms."], ['ojala', "I'll look again. It's no trouble."]);
+      if (c.n) return c.say(['ojala', 'Ojala. Still one.'], ['me', 'I was only checking.'], ['ojala', "That's what she used to say."]);
+      return c.say(['ojala', 'Ojala. One person.'], ['me', 'Sorry?'], ['ojala', "It's how my daughter taught me to answer. She liked to know."]);
     },
   ],
   [
@@ -856,7 +906,84 @@ const T: [string, Answer][] = [
       return c.click();
     },
   ],
+  [
+    /* a desk in the dam. It isn't in the book. He counts, and from Friday noon he is out */
+    '0195',
+    async (_s, c) => {
+      if (c.day === 'week')
+        return c.say(['vale', "Yes? ...I'm only clearing out my desk."], ['me', 'Is there a lot?'], ['vale', "I don't know. I haven't *counted*."]);
+      if (c.day === 'fri' || c.day === 'sat') {
+        const how = { name: 'Not Dr. Vale' };
+        return c.n
+          ? c.say(['sailor', "Dr. Vale's office. It's still me.", how])
+          : c.say(
+              ['sailor', "Dr. Vale's office. He's out.", how],
+              ['me', 'Is he coming back?'],
+              ['sailor', 'He left his clipboard here. He *never* leaves his clipboard.', how],
+            );
+      }
+      await c.say(['vale', 'Yes?']);
+      if (c.n) {
+        await c.wait(1.4);
+        await c.say(['vale', 'One. Thank you. Good day.', { after: 0.2 }]);
+        return c.click();
+      }
+      await c.say(['me', 'Sorry. Wrong number.'], ['vale', 'Not at all. How many are you, at home?']);
+      await c.wait(0.6);
+      await c.say(['me', '...Why?'], ['vale', "It's only for the total. Good day.", { after: 0.2 }]);
+      return c.click();
+    },
+  ],
+  [
+    /* one sentence a call. Whoever hears all of it has rung ten times */
+    '0196',
+    async (_s, c) => {
+      const k = flag('tel.story') || 0,
+        hello = 'This is Dial-a-Story.';
+      if (c.day === 'sun')
+        return c.say(['kivela', 'No story tonight, dear. Put a light in your window.'], ['kivela', "That's all of it."]).then(() => c.click());
+      if (k >= STORY.length) return c.say(['kivela', `${hello} I'm writing the next one. It's about a pumpkin. It's *long*.`]).then(() => c.click());
+      if (c.day === 'sat' && c.me === 'toby' && !flag('tel.place')) {
+        setFlag('tel.place');
+        await c.say(['kivela', `${hello} ...Toby? I've kept your place.`]);
+        if (!k) await c.say(['me', "I've forgotten it. Start again."]);
+      } else if (!k && lost(c)) await c.say(['kivela', `${hello} I've left it on. Toby's in the middle of one.`]);
+      else await c.say(['kivela', k ? hello : `${hello} One sentence a call. I've got a pumpkin to see to.`]);
+      setFlag('tel.story', k + 1);
+      await c.say(['kivela', STORY[k], { after: 0.5 }]);
+      if (k === STORY.length - 1)
+        await c.say(
+          ['me', by(c, { toby: "I'd have stood next to her.", wren: 'What sort of boot?' }, "That's a good one.")],
+          ['kivela', 'The end. ...You called ten times for that. Good for you.'],
+        );
+      return c.click();
+    },
+  ],
 ];
+/** Mrs. Kivela's story, for people who are on their own with a telephone. Ten calls: she says so at the end */
+const STORY = [
+  'Once there was a moth who was afraid of the light.',
+  'This made her evenings very long.',
+  'So she took a job in a closet, looking after the coats.',
+  'It was dark in there, and the coats were good company.',
+  'One night the door opened, and it was a girl, looking for her other boot.',
+  "“That's my sleeve you're in,” said the girl, and the moth said it was a very good sleeve.",
+  "“There's a lamp on in the hall,” said the girl, “and I could stand next to you.”",
+  'The moth thought about that until Thursday.',
+  'Then the two of them went out and stood in the hall.',
+  'It was only a lamp.',
+];
+/**
+ * Four figures from 1951 to 1986 are a year and not a number. Nobody has told anybody. Until somebody is `listed('1955', ...)`, this is what one gets
+ */
+export const YEAR: Answer = (_s, c) =>
+  c.n
+    ? c.say(['bev', "That's still a year, hon."], ['me', 'Does it ring?'], ['bev', '...It does. I wish I could tell you where.', { after: 0.6 }])
+    : c.say(
+        ['bev', "That isn't a number, hon. That's a year."],
+        ['me', 'Does anybody ever pick up?'],
+        ['bev', "I've never let it ring long enough to find out.", { after: 0.5 }],
+      );
 export const PEOPLE: [string, Answer][] = T.map(([n, f]) => ['555' + n, f]);
 /** how the line itself behaves with a number that is in the book: rings before somebody picks up, 'busy', or 'none' for nobody at home */
 export function manners(last4: string, c: { me: string; day: When; own: string }): number | 'busy' | 'none' | null {
@@ -864,13 +991,25 @@ export function manners(last4: string, c: { me: string; day: When; own: string }
   if (last4 === '0162' && c.me === 'vic') return 'busy';
   if (last4 === '0129' && c.me === 'ray') return 'busy';
   if (last4 === '0136') return c.day === 'sat' || c.day === 'sun' || c.day === 'week' ? 3 : 'none';
-  if (c.day === 'sun' && ['0108', '0110', '0114', '0125', '0129', '0133', '0142', '0144', '0158', '0188'].includes(last4)) return 'none';
+  if (c.day === 'sun' && ['0108', '0110', '0114', '0125', '0129', '0133', '0142', '0144', '0158', '0188', '0195'].includes(last4)) return 'none';
   return (
     (
-      { '0101': 1, '0114': 1, '0118': 3, '0149': 5, '0151': 2, '0183': 4, '0152': 1, '0105': 1, '0106': 1, '0162': 2, '0147': 0 } as Record<
-        string,
-        number
-      >
+      {
+        '0101': 1,
+        '0114': 1,
+        '0118': 3,
+        '0149': 5,
+        '0151': 2,
+        '0180': 4,
+        '0183': 4,
+        '0195': 1,
+        '0196': 1,
+        '0152': 1,
+        '0105': 1,
+        '0106': 1,
+        '0162': 2,
+        '0147': 0,
+      } as Record<string, number>
     )[last4] ?? null
   );
 }
@@ -883,7 +1022,7 @@ const STRANGERS: Answer[] = [
     if (c.n)
       return c.say(
         ['lindgren', "It's my wrong number! Wait, I'll sit down."],
-        ['lindgren', "...There. The bird's doing well. How's everybody at yours?"],
+        ['lindgren', "...There. The bird's doing well. How's everybody at your house?"],
         ['me', 'Fine, thanks.'],
         ['lindgren', "That's what I like to hear."],
       );
