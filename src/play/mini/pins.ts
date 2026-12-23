@@ -3,6 +3,7 @@ import { Mini } from '../../story/mini';
 import { E } from '../../core/engine';
 import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import { A } from '../../core/audio';
+import { flag } from '../state';
 import { pinchHand, SLEEVE } from './h1-hands';
 import {
   blob,
@@ -39,8 +40,8 @@ export interface Witness {
   to: P2;
   /** how far off a pin may be (46) */
   r?: number;
-  /** what she sketches there: a porch with yellow glass, a lamp on a crooked hook, a back door, a bare bulb, or a lamp with nothing under it */
-  sketch?: 'porch' | 'hook' | 'door' | 'bulb' | 'none';
+  /** what she sketches there: a porch, a lamp on a crooked hook, a back door, a ticket booth, a bare bulb, or a lamp with nothing under it */
+  sketch?: 'porch' | 'hook' | 'door' | 'booth' | 'bulb' | 'none';
   /** for somebody who does not find it */
   hint?: string;
 }
@@ -71,41 +72,66 @@ export interface PinsR {
   held: number;
   secs: number;
 }
-/** the five of the fifth-hour search. Everything they saw is somewhere no light could be */
-export const FIVE: Witness[] = [
-  {
+/**
+ * Everybody who told the Chief about a light on Tuesday, by the name the townsfolk have (`flag('saw.toivo')` and so on). They say it here as they said
+ * it on the shore, and everything they saw is somewhere no light could be
+ */
+export const WITNESS: Record<string, Witness> = {
+  toivo: {
     who: 'Toivo',
-    at: 'end of the pier',
-    said: "My mother's porch. Just past the second buoy.",
-    then: "She died in '71.",
+    at: 'the pier, on his way home',
+    said: "My mother's light, over the back step. Just past the second buoy.",
+    then: 'That step is under the lake.',
     from: [420, 300],
     to: [486, 398],
     sketch: 'porch',
     hint: 'The second buoy is off the end of the pier.',
   },
-  {
+  lempi: {
     who: 'Lempi Aho',
     at: 'her kitchen window',
-    said: 'The one we had at the old house. In Old Marrow.',
-    then: 'Sixty feet down.',
+    said: 'The one at the old house, in Old Marrow. Helmi left it on.',
+    then: 'Helmi says Lempi did.',
     from: [640, 236],
     to: [330, 500],
     r: 74,
     sketch: 'hook',
     hint: 'Old Marrow is the part of the lake that has streets in it.',
   },
-  {
+  helmi: {
+    who: 'Helmi Aho',
+    at: 'her kitchen window',
+    said: 'The one at the old house, in Old Marrow. Lempi left it on.',
+    then: 'Lempi says Helmi did.',
+    from: [640, 236],
+    to: [330, 500],
+    r: 74,
+    sketch: 'hook',
+    hint: 'Old Marrow is the part of the lake that has streets in it.',
+  },
+  fern: {
     who: 'Fern',
     at: 'the Blue Heron',
-    said: 'The light over our own back door.',
-    then: 'She was standing under it.',
+    said: 'Over my back door. I never leave that on.',
+    then: 'She went to turn it off. It was off.',
     from: [508, 178],
     to: [508, 140],
     r: 50,
     sketch: 'door',
     hint: 'The Blue Heron is on Main Street. The back door is behind it.',
   },
-  {
+  wally: {
+    who: 'Wally Pelto',
+    at: 'in his car, by the pier',
+    said: 'My box office, out at the drive-in. Lit up.',
+    then: 'He drove all the way out there. It was dark.',
+    from: [470, 254],
+    to: [820, 112],
+    r: 58,
+    sketch: 'booth',
+    hint: 'The drive-in is where Main Street ends, on the right.',
+  },
+  otto: {
     who: 'Otto Brandt',
     at: 'his front gate',
     said: 'On the dam. Forty watts. Nobody pays for that one.',
@@ -116,7 +142,7 @@ export const FIVE: Witness[] = [
     sketch: 'bulb',
     hint: 'The dam is the long wall on the left.',
   },
-  {
+  posy: {
     who: 'Posy Dunn, 6',
     at: 'the swings',
     said: "The low one, where the old road goes in. It didn't have any moths.",
@@ -126,7 +152,9 @@ export const FIVE: Witness[] = [
     sketch: 'none',
     hint: 'Follow Old Road 9 down to the water.',
   },
-];
+};
+/** the five for her map, Posy last. Of the two sisters it is the one who has told her */
+export const witnesses = () => ['toivo', flag('saw.helmi') && !flag('saw.lempi') ? 'helmi' : 'lempi', 'fern', 'wally', 'posy'].map((k) => WITNESS[k]);
 /** what there is on the map, for a pin that is somewhere else */
 const PLACES: [string, number, number][] = [
   ['the dam', 60, 404],
@@ -138,6 +166,7 @@ const PLACES: [string, number, number][] = [
   ['the station', 196, 142],
   ['the town hall', 650, 142],
   ['the Heron', 508, 150],
+  ['the drive-in', 820, 112],
   ['the swings', 300, 230],
   ['the old road', 562, 260],
   ['the open water', 740, 460],
@@ -175,7 +204,7 @@ export function countyMap(g: G, L = 20) {
   for (let i = 0; i < 90; i++) {
     const x = r() * W,
       y = r() * 232;
-    if (Math.abs(y - 160) < 26 || Math.abs(y - 222) < 22 || (x > 520 && x < 610)) continue;
+    if (Math.abs(y - 160) < 26 || Math.abs(y - 222) < 22 || (x > 520 && x < 610) || (x > 762 && y > 84 && y < 160)) continue;
     // prettier-ignore
     line(g, [[x, y], [x, y - 7]], 1.4, 'rgba(70,100,60,.5)', false);
     g.fillStyle = 'rgba(70,110,70,.45)';
@@ -257,6 +286,8 @@ export function countyMap(g: G, L = 20) {
   road([[120, 160], [420, 162], [800, 170]], 7, '#d9583c');
   // prettier-ignore
   for (const x of [200, 330, 430, 650, 760]) road([[x, 164], [x + 4, 220]], 3, '#f4ecd4');
+  // prettier-ignore
+  road([[800, 170], [826, 160], [822, 124]], 3, '#f4ecd4');
   g.fillStyle = '#3f3428';
   for (let i = 0; i < 26; i++) {
     const x = 140 + i * 25.5;
@@ -311,6 +342,15 @@ export function countyMap(g: G, L = 20) {
   g.lineTo(651, 122);
   g.lineTo(664, 132);
   g.fill();
+  /* the drive-in: a big white board on legs, and rows to park in */
+  // prettier-ignore
+  for (const x of [806, 834]) line(g, [[x, 104], [x, 118]], 2.6, '#3f3428', false);
+  g.fillStyle = '#3f3428';
+  g.fillRect(798, 86, 44, 22);
+  g.fillStyle = '#fbf6e6';
+  g.fillRect(801, 89, 38, 16);
+  // prettier-ignore
+  for (const y of [112, 118, 124]) line(g, [[804, y], [820, y + 3], [836, y]], 1.6, 'rgba(63,52,40,.7)', false);
   /* lettering */
   const t = (s: string, x: number, y: number, k = 1, c = '#3a2f24', rot = 0, f = `600 ${L * k}px ${FONT.ov}`, al: CanvasTextAlign = 'center') => {
     g.save();
@@ -331,6 +371,7 @@ export function countyMap(g: G, L = 20) {
   t('Marrow', big ? 350 : 322, big ? 104 : 104, 1.7, '#3a2f24', 0, `400 ${L * 1.55}px ${FONT.cap}`);
   t('Police', big ? 170 : 172, 106, 1);
   t('Town hall', big ? 690 : 664, 104, 1);
+  t('Drive-in', 820, big ? 146 : 142, 1);
   t('Blue Heron', big ? 470 : 494, big ? 68 : 122, 1, '#a8321e');
   // prettier-ignore
   if (big) line(g, [[502, 90], [507, 130]], 2, '#a8321e', false);
@@ -347,7 +388,7 @@ export function countyMap(g: G, L = 20) {
   t('Lake Marrow', 716, 474, 1.5, '#23405c', -0.05, `400 ${L * 1.45}px ${FONT.cap}`);
   /* its corner: who printed it, how far a mile is, where north is */
   g.save();
-  g.translate(842, 92);
+  g.translate(66, 92);
   g.strokeStyle = g.fillStyle = '#3a2f24';
   g.lineWidth = 2;
   g.beginPath();
@@ -364,7 +405,7 @@ export function countyMap(g: G, L = 20) {
     g.restore();
   }
   g.restore();
-  t('N', 842, 36, 1);
+  t('N', 66, 36, 1);
   if (!big) {
     /* on the left, because the right corner is where the wind takes hold, and where a mug will stand */
     t('COUNTY ROAD MAP', 140, 552, 0.95, '#3a2f24', 0, `800 ${L * 0.92}px ${FONT.ov}`);
@@ -539,7 +580,7 @@ export class Pins extends Mini<PinsR> {
     this.r = r;
     this.cls = 'dimmed';
     this.cv.style.cursor = 'none';
-    this.ppl = o.people?.length ? o.people : FIVE;
+    this.ppl = o.people?.length ? o.people : witnesses();
     this.hand = new Hand(this, 620);
     this.m = r.up ? { x: 14, y: 78, s: 0.658, a: 0 } : { x: 34, y: 88, s: 0.832, a: -0.012 };
     this.pad = r.up ? { x: 22, y: 516, w: 390, h: 340 } : { x: 806, y: 60, w: 288, h: 372 };
@@ -1105,7 +1146,7 @@ export class Pins extends Mini<PinsR> {
     const right = x < 760,
       S = 1.12;
     g.save();
-    g.translate(x + (right ? 52 : -52), y - (y < 200 ? -44 : 34));
+    g.translate(x + (right ? 52 : -56), y - (y < (right ? 200 : 60) ? -44 : 34));
     g.scale(S, S);
     /* a patch of paper to draw on: pencil does not show on a printed lake */
     g.globalAlpha = 0.5 * smooth(0, 0.3, k);
@@ -1140,6 +1181,17 @@ export class Pins extends Mini<PinsR> {
       add([[-26, 26], [26, 26]]);
       // prettier-ignore
       add([[0, -22], [0, -16]]);
+    } else if (s === 'booth') {
+      // prettier-ignore
+      add([[-26, 26], [26, 26]]);
+      // prettier-ignore
+      add([[-16, 26], [-16, -12]]);
+      // prettier-ignore
+      add([[16, 26], [16, -12]]);
+      // prettier-ignore
+      add([[-22, -12], [22, -12], [16, -22], [-16, -22], [-22, -12]]);
+      // prettier-ignore
+      add([[-10, 12], [10, 12], [10, -5], [-10, -5], [-10, 12]], 2);
     } else if (s === 'bulb') {
       // prettier-ignore
       add([[-30, 24], [30, 24]]);
@@ -1156,7 +1208,8 @@ export class Pins extends Mini<PinsR> {
       for (let j = 1; j < m; j++) pen(g, p[j - 1], p[j], w, PENCIL, i * 7 + j, 0.8);
     });
     /* the light itself is yellow pencil */
-    const [lx, ly] = s === 'porch' ? [0, 4] : s === 'hook' ? [4, 2] : s === 'door' ? [0, -14] : s === 'bulb' ? [0, -16] : [0, 4],
+    const [lx, ly] =
+        s === 'porch' ? [0, 4] : s === 'hook' ? [4, 2] : s === 'door' ? [0, -14] : s === 'bulb' ? [0, -16] : s === 'booth' ? [0, 3.5] : [0, 4],
       q = smooth(0.6, 1, k);
     if (q > 0) {
       dot(g, lx, ly, 6.5 * q, '#e9a92c');

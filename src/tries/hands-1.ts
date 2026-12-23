@@ -1,12 +1,15 @@
-// Things to do with your hands, first half: ?try=hockeycard, domino, pins, filmstrip, beeps, poster. And ?try=cards for all the cards on one sheet.
+// Things to do with your hands, first half: ?try=hockeycard, domino, pins, filmstrip, beeps, poster. And ?try=cards for all the cards on one sheet,
+// ?try=spokes for the one that goes trrrr.
 import type { Dir } from '../story/director';
 import { ui } from '../ui/ui';
+import { Bike } from '../actors/bike';
 import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { emptyRoom } from '../levels/empty';
 import { LEVELS } from '../levels/index';
 import { cardSheet, CARDS } from '../play/mini/cards';
 import { HockeyCard } from '../play/mini/hockeycard';
+import { spokeCard } from '../play/mini/spokes';
 import { COURSE, Domino, DominoLine, dominoRun } from '../play/mini/domino';
 import { props } from '../play/mini/domino-line';
 import { Pins } from '../play/mini/pins';
@@ -35,6 +38,35 @@ async function hockeycard(s: Dir) {
   const r = await s.mini(new HockeyCard({ cards: q.get('cards')?.split(',').map(Number) }));
   await s.say('june', `Number ${r.n}. ${r.card.name}.`, { sad: false });
   await s.say('toby', r.card.toby);
+}
+/** the card in the spokes of a good bicycle, which rolls: slowly, in a hurry, and to a stop. &wet=1: the one that comes out of the lake. &n=25 */
+async function spokes(s: Dir) {
+  await s.level(() => emptyRoom('spokes', ''));
+  s.play(s.actor('ada', 'start'));
+  const wet = q.has('wet'),
+    b = new Bike('#c8402c', { rust: wet });
+  s.w.scene.add(b.g);
+  b.put(1.4, wet ? 0.06 : 0, 1.8, 0.5);
+  if (wet) b.lay();
+  const c = spokeCard(s.w, b, num('n', 25), { wet: wet ? 1 : 0, on: wet });
+  await s.fadeIn(0.2);
+  s.bg(s.shot({ ...c.view(), dur: 9999 }));
+  await s.wait(0.8);
+  if (!wet) {
+    await c.clip();
+    await s.wait(0.6);
+    let t = 0;
+    /* a stand under it: the wheel turns, the bicycle stays */
+    const off = s.hook((dt) => {
+      t += dt;
+      b.wr.rotation.x += ((t < 3 ? 0.35 : t < 6 ? 0.35 + (t - 3) * 1.2 : Math.max(0, 3.95 - (t - 6) * 1.1)) * dt) / 0.255;
+    });
+    await s.wait(10);
+    off();
+  }
+  await c.flap();
+  await s.say('ada', wet ? "It's *his*." : 'Trrrr.');
+  await s.wait(s.fast ? 0.1 : 9999);
 }
 /** &part=stand or run for one half of it. &last=1 to put down the very last one, &n=12 how many, &hard=1 */
 async function domino(s: Dir) {
@@ -104,7 +136,7 @@ async function beeps(s: Dir) {
   const r = await hush(s, list, { ears, order: q.has('all') ? 'all' : 'worse', onSilence: () => s.bark('me', 'There.') });
   await s.say('me', `${r.cries} noises. ${r.heard > 0.6 ? 'He heard some of them.' : 'He heard nothing.'}`);
 }
-/** &at=heron (soundbarn, hardware, peltier, reel, hobby, barber, bakery), &torn=4, &wind=2. Then it hangs on a wall as you left it, on four days */
+/** &at=heron (soundbarn, hardware, peltier, reel, hobby, barber, bakery), &torn=4, &wind=2. Then it hangs on a wall as you left it, on four days, and once it has been taken down */
 async function poster(s: Dir) {
   await s.level(() => emptyRoom('poster', ''));
   s.play(s.actor('june', 'start'));
@@ -116,11 +148,13 @@ async function poster(s: Dir) {
   /* on a board, on the day it was put up and on three days after it; and one that somebody else has done */
   const b = new Builder();
   b.use(mat('wood', { rough: 0.7 }), '#6d4a30');
-  b.box(0, 0.7, -0.03, 2.5, 1.5, 0.04);
+  b.box(0, 0.7, -0.03, 3, 1.5, 0.04);
   b.build(s.w.scene);
-  for (let d = 0; d < 4; d++) hangPoster(s.w, [-0.9 + d * 0.45, 1.5, 0], 0, st, { day: d });
-  hangPoster(s.w, [0.95, 1.5, 0], 0, somePoster(3), { day: 1 });
-  s.bg(s.shot({ from: [0, 1.5, 1.9], look: [0, 1.46, 0], fov: 46, dur: 9999 }));
+  for (let d = 0; d < 4; d++) hangPoster(s.w, [-1.15 + d * 0.45, 1.5, 0], 0, st, { day: d });
+  /* somebody has taken it down */
+  hangPoster(s.w, [0.68, 1.5, 0], 0, st, { day: 3 }).take();
+  hangPoster(s.w, [1.15, 1.5, 0], 0, somePoster(3), { day: 1 });
+  s.bg(s.shot({ from: [0, 1.5, 2.2], look: [0, 1.46, 0], fov: 46, dur: 9999 }));
   await s.wait(s.fast ? 0.1 : 9999);
 }
-export const tries = { cards, hockeycard, domino, pins, filmstrip, beeps, poster };
+export const tries = { cards, hockeycard, spokes, domino, pins, filmstrip, beeps, poster };

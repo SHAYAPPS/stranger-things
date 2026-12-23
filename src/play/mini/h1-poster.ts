@@ -14,7 +14,7 @@ export interface Strip {
   /** 0 = it holds nothing, 1 = it will be there next spring */
   holds: number;
 }
-/** a poster as somebody left it. Plain numbers, so that it can be saved: `season.set('poster.heron', state)` */
+/** a poster as somebody left it. Plain numbers, so that it can be saved: `setFlag('hung.heron', state)` */
 export interface PosterState {
   /** the middle of the paper, as a fraction of the pane: 0, 0 is its upper left corner */
   x: number;
@@ -403,9 +403,18 @@ function snapshot() {
   g.putImageData(im, 0, 0);
   return (shot = cv);
 }
+/** the photograph alone, filling w by h: for the front page of Tuesday, `current(g, w, h, 'tue', tobyPhoto)` */
+export function tobyPhoto(g: G, w: number, h: number) {
+  const p = snapshot(),
+    k = Math.max(w / SW, h / SH),
+    a = w / k,
+    b = h / k;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(p, (SW - a) / 2, (SH - b) * 0.4, a, b, 0, 0, w, h);
+}
 
 // ---- the sheet
-/** the poster as it comes out of the machine at the library. Letters stay readable down to a width of about 150 */
+/** the poster as it comes out of the copying machine at the drugstore. Letters stay readable down to a width of about 150 */
 export function posterArt(g: G, w: number, h: number) {
   const k = w / 380,
     r = rng(86);
@@ -700,6 +709,40 @@ export function drawPoster(g: G, st: Pick<PosterState, 'strips'>, W: number, o: 
 export function stick(g: G, t: Strip, W: number, seed = 0) {
   tape(g, t.x * W, t.y * W, t.len * W, W * 0.088, (t.a * PI) / 180, seed + 3, { a: 0.5 });
 }
+/** what stays on the glass when somebody has taken it down: the strips, each with the corner that it would not give back */
+export function remains(g: G, st: Pick<PosterState, 'strips'>, W: number, seed = 1) {
+  const r = rng(seed * 31 + 3);
+  st.strips.forEach((t, i) => {
+    if (t.holds < 0.15) return;
+    const [a, b] = CORNER.reduce((p, c) => (Math.hypot(t.x - c[0] * 0.5, t.y - c[1] * HH) < Math.hypot(t.x - p[0] * 0.5, t.y - p[1] * HH) ? c : p)),
+      far = Math.hypot(t.x - a * 0.5, t.y - b * HH) > 0.2,
+      /* the middle of the scrap: the corner itself, or the place at the edge where the strip was */
+      x = (far ? clamp(t.x, -0.47, 0.47) : a * 0.5) * W,
+      y = (far ? clamp(t.y, 0.03 - HH, HH - 0.03) : b * HH) * W,
+      p: P2[] = [[x, y]],
+      n = 5,
+      u = W * r.r(0.09, 0.15),
+      v = W * r.r(0.08, 0.13);
+    for (let k = 0; k <= n; k++) {
+      const q = k / n,
+        z = k && k < n ? r.r(0.62, 1.05) : 1;
+      p.push([x - a * u * (1 - q) * z, y - b * v * q * z]);
+    }
+    g.save();
+    g.shadowColor = 'rgba(10,14,18,.4)';
+    g.shadowBlur = 3;
+    g.shadowOffsetY = 1.5;
+    g.beginPath();
+    p.forEach((c, k) => (k ? g.lineTo(...c) : g.moveTo(...c)));
+    g.closePath();
+    g.fillStyle = SHEET;
+    g.fill();
+    g.restore();
+    /* where it tore, the paper is whiter */
+    line(g, p.slice(1), Math.max(1, W * 0.007), '#fffdf4', false);
+    stick(g, t, W, i);
+  });
+}
 /** what is left of a poster after some days: one strip has let go, and the corners show it */
 function later(st: PosterState, day: number): PosterState {
   if (day < 3 || st.strips.length < 3) return st;
@@ -707,25 +750,33 @@ function later(st: PosterState, day: number): PosterState {
   return { ...st, strips: st.strips.map((t) => (t === w ? { ...t, a: t.a + 24, y: t.y + 0.03, holds: 0 } : t)) };
 }
 /** the poster with its tape, as it hangs there, on a transparent ground that is 1.5 times as wide and as high as the paper */
-export function posterTex(st: PosterState, o: { day?: number; seed?: number; w?: number } = {}) {
+export function posterTex(st: PosterState, o: { day?: number; seed?: number; w?: number; gone?: boolean } = {}) {
   const W = o.w ?? 300,
     q = later(st, o.day ?? 0),
     [cv, g] = canvas(Math.round(W * ROOM), Math.round((W / ASPECT) * ROOM));
   g.translate(cv.width / 2, cv.height / 2);
-  drawPoster(g, q, W, { day: o.day, seed: o.seed });
+  if (o.gone) remains(g, q, W, o.seed);
+  else drawPoster(g, q, W, { day: o.day, seed: o.seed });
   return canvasTex(cv);
 }
+const paperMat = (t: THREE.Texture) => mat(null, { map: t, rough: 0.92, transparent: true, decal: true, vc: false, key: 'h1poster' + t.uuid });
+/** a poster that hangs somewhere. `take()`: it comes down, and only the tape and the torn corners stay */
+export type Hung = THREE.Group & { take(): void; gone: boolean };
 /** a poster for a wall or a window: it looks along +z, and hangs as crooked as it was left. `w` = width of the paper in metres */
-export function posterMesh(st: PosterState, o: { day?: number; seed?: number; w?: number } = {}) {
+export function posterMesh(st: PosterState, o: { day?: number; seed?: number; w?: number; gone?: boolean } = {}) {
   const w = o.w ?? 0.28,
-    t = posterTex(st, o),
-    m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w * ROOM, (w / ASPECT) * ROOM),
-      mat(null, { map: t, rough: 0.92, transparent: true, decal: true, vc: false, key: 'h1poster' + t.uuid }),
-    );
+    tex = (gone?: boolean) => posterTex(st, { day: o.day, seed: o.seed, gone }),
+    m = new THREE.Mesh(new THREE.PlaneGeometry(w * ROOM, (w / ASPECT) * ROOM), paperMat(tex(o.gone))),
+    g = Object.assign(new THREE.Group(), {
+      gone: !!o.gone,
+      take() {
+        if (g.gone) return;
+        g.gone = true;
+        m.material = paperMat(tex(true));
+      },
+    }) as Hung;
   m.rotation.z = (-st.tilt * PI) / 180;
   m.receiveShadow = true;
-  const g = new THREE.Group();
   g.add(m);
   return g;
 }
@@ -738,7 +789,7 @@ export function hangPoster(
   at: THREE.Vector3 | number[],
   yaw: number,
   st: PosterState,
-  o: { day?: number; seed?: number; w?: number; pane?: [number, number]; out?: number } = {},
+  o: { day?: number; seed?: number; w?: number; pane?: [number, number]; out?: number; gone?: boolean } = {},
 ) {
   const p = at instanceof THREE.Vector3 ? at : V(at[0], at[1], at[2]),
     g = posterMesh(st, o),

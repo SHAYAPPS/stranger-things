@@ -473,7 +473,7 @@ export class Domino extends Mini<DominoR> {
         if (Math.abs(t.slide - t.x) < 0.004) t.slide = undefined;
       }
     }
-    /* neighbours */
+    /* neighbors */
     for (let i = 0; i < L.length - 1; i++) {
       const a = L[i],
         b = L[i + 1],
