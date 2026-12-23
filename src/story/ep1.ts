@@ -426,7 +426,7 @@ export const EP1: Episode = {
             ['dez', "Statistically, it's the dam."],
             ['june', "You've lived here five *months*."],
             ['dez', 'And in five months it has been the dam every single time.'],
-            ['dez', "My mom's made forty lanterns for Friday. Forty. Our kitchen is a fire hazard."],
+            ['dez', "My mom's made forty lanterns for Friday. Forty. One for every house down there. Our kitchen is a fire hazard."],
             ['june', "One for every house they flooded. It's supposed to be so they can find their way back."],
             ['dez', 'Who?'],
             ['june', "I don't know. That's just what you *say*."],
@@ -514,7 +514,7 @@ export const EP1: Episode = {
               f: async () => {
                 chat(s, [
                   ['june', "Toby? If you're hiding, you win. Come *on*."],
-                  ['june', 'His torch is gone. And one of his hockey cards. He said he was going to put it in his spokes.', { e: 'worried' }],
+                  ['june', "His flashlight's gone. And one of his hockey cards. He said he was going to put it in his spokes.", { e: 'worried' }],
                 ]);
               },
             },
