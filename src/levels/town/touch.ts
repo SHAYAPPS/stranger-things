@@ -262,10 +262,10 @@ const WORDS: Record<string, Record<string, Said[]>> = {
   },
   sturgeon: {
     'june.mon': [
-      ['me', 'Eleven of us sat on this once. It’s the class picture.'],
+      ['me', 'Nine of us sat on this once. It’s the class picture.'],
       ['toby', 'He’s a hundred and fifty. He’s *very* patient.'],
     ],
-    wren: [['me', 'Papa caught one with a nose like that.']],
+    wren: [['me', 'Da caught one with a nose like that.']],
   },
   sundial: {
     'june.mon': [
@@ -331,11 +331,11 @@ const WORDS: Record<string, Record<string, Said[]>> = {
   fishtable: {
     'june.mon': [
       ['me', '“Advice free. It is not.”'],
-      ['toby', 'I’m eleven whitefish. He measured.'],
+      ['toby', 'I’m nine whitefish. He measured.'],
     ],
     'june.gone': [['me', 'Captain Lund’s been out since five. He isn’t fishing.']],
-    wren: [['me', 'Papa’s were bigger. They always are.']],
-    'toby.back': [['me', 'I’m *still* eleven.']],
+    wren: [['me', 'Da’s were bigger. They always are.']],
+    'toby.back': [['me', 'I’m *still* nine.']],
   },
   someday: {
     'june.mon': [
@@ -429,7 +429,7 @@ const WORDS: Record<string, Record<string, Said[]>> = {
       ['me', 'Still warm. It’s always still warm.'],
       ['toby', 'They go in there to get away from each other. *Together*.'],
     ],
-    wren: [['me', 'Papa built one. To be polite. He never once went in.']],
+    wren: [['me', 'Da built one. To be polite. He never once went in.']],
   },
   fountain: {
     'june.mon': [
@@ -692,7 +692,7 @@ const THINGS: Record<string, Thing> = {
           '*Found:* one glove, left. It waves.',
           '*Sauna Saturday* at the Ahos’. Bring a towel. Bring wood.',
           '*To whoever feeds the bear* behind the bakery: STOP.',
-          '*Choir* needs one bass. We have eleven altos.',
+          '*Choir* needs one bass. We have nine altos.',
           '*Kittens.* Were 6, now 1. He bites.',
           ...(day === 'week' ? [] : ['*Sunday, 2 am:* clocks go back one hour. So do you?']),
         ],

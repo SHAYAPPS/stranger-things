@@ -97,7 +97,7 @@ export function harbor(T: Town) {
       const y = 20 + i * 36;
       g.fillStyle = '#1f2a30';
       g.fillRect(0, y - 2, i % 2 ? 16 : 26, 4);
-      fit(g, String(15 - i), 48, y, 34, 25, F.ov, 800);
+      if (i % 2) fit(g, String(15 - i), 48, y, 34, 25, F.ov, 800);
     }
     g.fillStyle = 'rgba(70,84,60,.55)';
     g.fillRect(0, h * 0.34, a, h * 0.66);

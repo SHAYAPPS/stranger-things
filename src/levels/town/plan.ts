@@ -58,7 +58,7 @@ export const FAMILY = ['aho', 'dunn', 'maki', 'whitlock', 'peltier', 'koski', 'b
 export const number = (i: number) => String(114 + (i - 2) * 6);
 
 // ---------------------------------------------------------------- Main Street
-/** The ten real street lamps, evenly spaced along the lake-side curb. Whoever stands anywhere on Main Street can count them, and one day there are eleven */
+/** The ten real street lamps, evenly spaced along the lake-side curb. Whoever stands anywhere on Main Street can count them, and one day there are ten and one */
 export const LAMPS = Array.from({ length: 10 }, (_, i) => -62 + i * 14.2);
 export const KERB = { 1: -17.02, [-1]: -6.98 } as Record<1 | -1, number>;
 
