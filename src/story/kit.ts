@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { E } from '../core/engine';
 import { World, LightDef } from '../core/world';
 import { Actor, Bike } from '../actors/actor';
-import type { Dir } from './director';
+import { boxOf, lineTime, type Dir, type See, type Talk } from './director';
+import type { Hints } from './help';
+import { pick } from '../play/talk';
+import { rideWith } from '../play/bike';
 import { clamp, damp, dampA, PI, wrapA, V } from '../core/util';
 import { halo } from '../gfx/fx';
 type At = string | number[] | THREE.Vector3;
@@ -45,40 +48,8 @@ export function lampAt(
   };
   return l;
 }
-/** a friend on another bike who keeps up without ever quite overtaking */
-export function rideAlong(s: Dir, b: Bike, side = 1.3, back = 1.6) {
-  let on = true;
-  const off = s.hook((dt) => {
-    if (!on || !E.player.bike) return;
-    const L = E.player.bike,
-      p = b.g.position,
-      q = L.g.position,
-      sx = Math.sin(L.yaw),
-      cz = Math.cos(L.yaw);
-    const tx = q.x - sx * back + cz * side,
-      tz = q.z - cz * back - sx * side;
-    const dx = tx - p.x,
-      dz = tz - p.z,
-      d = Math.hypot(dx, dz),
-      fwd = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw);
-    b.v = damp(b.v, clamp(L.v + fwd * 0.9, 0, 9), 3, dt);
-    const want = d > 0.8 ? Math.atan2(dx + sx * 5, dz + cz * 5) : L.yaw,
-      y0 = b.yaw;
-    b.yaw = dampA(b.yaw, want, 3, dt);
-    b.steer = damp(b.steer, clamp(wrapA(want - y0) * 1.2, -0.4, 0.4), 6, dt);
-    b.lean = damp(b.lean, clamp(-wrapA(b.yaw - y0) * 3, -0.3, 0.3), 5, dt);
-    p.x += Math.sin(b.yaw) * b.v * dt;
-    p.z += Math.cos(b.yaw) * b.v * dt;
-    s.w.phys.resolve(p, 0.34, 1.2);
-    p.y = damp(p.y, s.w.phys.ground(p.x, p.z, p.y + 0.2), 14, dt);
-    b.sync(dt);
-  });
-  return () => {
-    on = false;
-    off();
-    b.v = 0;
-  };
-}
+/** a friend on another bike who keeps up without ever quite overtaking. The answer ends it. (`rideWith` in src/play/bike.ts) */
+export const rideAlong = rideWith;
 /** roll a bike and rider in a straight line during a cutscene */
 export function rideOff(s: Dir, b: Bike, v = 3.4, turn = 0) {
   b.v = 0.4;
@@ -103,17 +74,125 @@ export function when(s: Dir, f: () => boolean, cb: () => void) {
   return off;
 }
 export const near = (p: THREE.Vector3, r: number) => () => Math.hypot(E.player.pos.x - p.x, E.player.pos.z - p.z) < r;
-/** say things in order, in the background, while the player is moving */
-export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7) {
+const eye = new THREE.Vector3(),
+  way = new THREE.Vector3();
+/** is this in the middle of what the player sees? `deg`: how far from the middle it may be. `when(s, sees(moon), () => s.bark('toby', 'It has a *ring*.'))` */
+export const sees =
+  (p: THREE.Vector3 | (() => THREE.Vector3), deg = 13) =>
+  () => {
+    const q = typeof p === 'function' ? p() : p;
+    return way.copy(q).sub(E.cam.position).angleTo(E.cam.getWorldDirection(eye)) < (deg * PI) / 180;
+  };
+/**
+ * "Look." The feet stay where they are, the eyes are free, and it goes on when the player has found it. Whoever does not look has the view turned there after
+ * `max` seconds. `walk`: the feet are free as well. The answer says whether they found it themselves
+ */
+export async function lookFor(
+  s: Dir,
+  at: At | (() => THREE.Vector3),
+  o: { goal?: string; max?: number; deg?: number; walk?: boolean } = {},
+): Promise<boolean> {
+  const P = E.player,
+    fz = P.frozen,
+    lo = P.lookOnly,
+    max = o.max ?? 4,
+    q = typeof at === 'function' ? null : s.pt(at).clone(),
+    f = typeof at === 'function' ? at : () => q!,
+    there = sees(f, o.deg);
+  let t = 0,
+    on = 0;
+  if (o.goal) s.goal(o.goal);
+  if (!o.walk) P.frozen = P.lookOnly = true;
+  const off = s.hook((dt) => {
+    if (E.cine) return;
+    t += dt;
+    on = there() ? on + dt : 0;
+    if (t < max) return;
+    const p = f(),
+      e = P.pos,
+      l = Math.hypot(p.x - e.x, p.z - e.z);
+    P.cy = dampA(P.cy, Math.atan2(p.x - e.x, p.z - e.z), 3, dt);
+    P.cp = damp(P.cp, clamp(Math.atan2(e.y + 1.3 - p.y, l), -0.6, 0.6), 3, dt);
+  });
+  try {
+    await s.until(() => on > 0.35 || t > max + 2);
+  } finally {
+    off();
+    P.frozen = fz;
+    P.lookOnly = lo;
+  }
+  return t < max;
+}
+/**
+ * Say things in order, in the background, while the player is moving. It waits for papers and panels, and a line that somebody talked over is said again.
+ * There is one conversation at a time: a second one begins when the first is over, or after twenty seconds, and then the first one is broken off
+ * (`s.hush()` breaks it off at once, for when something has happened). `spare`: nobody will miss it. It waits for as long as others are talking,
+ * and stops as soon as somebody has something better to say: it only fills the time if there is any.
+ * A cut ends it after the line that is on. `await chat(...)` and `await s.talkDone()` wait for the end of it, `s.talkLeft` is how long that takes, `.stop()` breaks it off
+ */
+export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7, spare = false): Talk {
+  let i = 0,
+    t0 = 0,
+    over = false,
+    done = () => {};
+  /* a scene that ends ends this as well: whoever waits for it hears of that */
+  const end = s.p<void>((r) => void (done = r));
+  const long = ([who, t, o]: [string, string, any?]) => lineTime(t, { dur: o?.dur, pace: (VOICE[who] as any)?.pace }),
+    need = (l: [string, string, any?]) => long(l) + (l[2]?.after ?? 0.16) + gap,
+    c: Talk = {
+      /* somebody who has been stopped still finishes the sentence */
+      left: () =>
+        over && !t0
+          ? 0
+          : (over ? [] : ls.slice(i + 1)).reduce((n, l) => n + need(l), i < ls.length ? Math.max(0, need(ls[i]) - (t0 ? s.t - t0 : 0)) : 0),
+      stop: () => (over = true),
+      then: (f, g) => end.then(f, g),
+      spare,
+    };
+  const before = [...s.chats];
+  for (const b of before) if (b.spare) b.stop();
+  s.chats.add(c);
   s.bg(
     (async () => {
-      for (const [i, t, o] of ls) {
-        await s.until(() => !E.cine);
-        await s.say(i, t, o || {});
-        await s.wait(gap);
+      try {
+        if (before.length && !s.fast) {
+          const t = s.t;
+          await s.until(() => over || (!spare && s.t - t > 20) || !before.some((b) => s.chats.has(b)));
+          for (const b of before) if (s.chats.has(b)) b.stop();
+        }
+        for (; i < ls.length && !over; i++) {
+          const [who, t, o] = ls[i];
+          for (let k = 0; k < 2; k++) {
+            await s.until(() => !E.cine && !ui.docOpen);
+            if (over) break;
+            const cuts = s.cuts;
+            let on = -1;
+            await s.say(who, t, {
+              ...o,
+              start: () => {
+                on = t0 = s.t;
+                o?.start?.();
+              },
+            });
+            if (s.fast || s.skipping || cuts !== s.cuts || (on >= 0 && s.t - on > long(ls[i]) * 0.66)) break;
+            /* somebody talked over it. Once more, when they have finished */
+            await s.until(() => !ui.speaking);
+          }
+          await s.wait(gap);
+          t0 = 0;
+        }
+        /* for the tests: what nobody ever got to hear */
+        if (i < ls.length && !spare)
+          (globalThis as any).__lost?.push({ at: s.label, t: +s.t.toFixed(1), n: ls.length - i, id: ls[i][0], text: ls[i][1] });
+      } finally {
+        over = true;
+        t0 = 0;
+        s.chats.delete(c);
+        done();
       }
     })(),
   );
+  return c;
 }
 /** ease a number over time without blocking */
 export function glide(s: Dir, d: number, f: (k: number) => void) {
@@ -128,9 +207,118 @@ export function glide(s: Dir, d: number, f: (k: number) => void) {
   );
 }
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(b.x - a.x, b.z - a.z);
+/** one thing out of several in a free afternoon */
+export interface Chore {
+  /** how it stands on the slip of paper: 'A bulb, sixty watts' */
+  name: string;
+  /** where it begins, and what the key does there. Without `at` it begins some other way (somebody talks to you), and calls `s.errand(id, ...)` itself */
+  at?: At;
+  label?: string;
+  r?: number;
+  h?: number;
+  f?: () => Promise<void> | void;
+  /** how the world looks afterwards. Also called when it was done on an earlier evening */
+  after?: () => void;
+  /** nobody goes home without it */
+  need?: boolean;
+}
+/**
+ * A free afternoon: some things that have to be done, some that may be, in any order, and a way out that asks once. Every one of them is kept as soon as it is
+ * done (`s.errand`). Whoever looks around is left alone: help comes four times slower, and the moth only knows what has to be done, and then the way home.
+ * The automated player does what has to be done and leaves; with `&see=all` it does everything. Gives back the names of what has been done
+ */
+export async function afternoon(
+  s: Dir,
+  o: {
+    goal: string;
+    list: Record<string, Chore>;
+    leave: {
+      at: At;
+      label: string;
+      goal: string;
+      r?: number;
+      h?: number;
+      ask?: string;
+      yes?: string;
+      no?: string;
+      /** what somebody says who wants to go too early */ not?: [string, string, any?];
+    };
+    hints?: Hints;
+  },
+): Promise<string[]> {
+  const ids = Object.keys(o.list),
+    left = () => ids.filter((k) => !s.did(k)),
+    need = () => left().filter((k) => o.list[k].need || (s.everything && o.list[k].f)),
+    spot = (at: At, h = 1) => {
+      const p = s.pt(at).clone();
+      if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += h;
+      return p;
+    },
+    was = s.help.easy;
+  s.help.easy = true;
+  /* what was done on another evening: the world as it was left */
+  for (const k of ids) if (s.did(k)) await s.errand(k, () => {}, o.list[k].after);
+  try {
+    for (;;) {
+      const must = need(),
+        n = left().length;
+      s.goal(must.length ? o.goal : o.leave.goal, ids.map((k) => ({ t: o.list[k].name, done: s.did(k) }))); // prettier-ignore
+      if (o.hints) s.hints(...o.hints);
+      const k = await s.p<string>((res) => {
+        const w = s.w,
+          at = new Map<string, THREE.Vector3>();
+        for (const id of left()) {
+          const c = o.list[id];
+          if (!c.at || !c.f) continue;
+          const p = spot(c.at, c.h);
+          at.set(id, p);
+          w.use('chore ' + id, p, c.label || c.name, () => res(id), { r: c.r ?? 1.7, must: must.includes(id) });
+        }
+        const out = spot(o.leave.at, o.leave.h);
+        w.use('chore home', out, o.leave.label, () => res(''), { r: o.leave.r ?? 1.9, must: !must.length });
+        /* the nearest one that is needed: that is where the moth flies */
+        const want = { k: 'use' as const, p: out, r: 1.2, id: 'chore home' };
+        s.want = want;
+        const off = s.hook(() => {
+          if (left().length !== n) return res('?');
+          let d = 1e9;
+          for (const id of must) {
+            const p = at.get(id),
+              l = p ? p.distanceTo(E.player.pos) - (want.id === 'chore ' + id ? 4 : 0) : 1e9;
+            if (l < d) {
+              d = l;
+              want.p = p!;
+              want.id = 'chore ' + id;
+            }
+          }
+        });
+        return () => {
+          off();
+          for (const id of at.keys()) w.unuse('chore ' + id);
+          w.unuse('chore home');
+          s.had(want);
+        };
+      });
+      if (k === '?') continue;
+      if (k) {
+        await s.errand(k, o.list[k].f!, o.list[k].after);
+        continue;
+      }
+      if (must.length) {
+        if (o.leave.not) await s.say(o.leave.not[0], o.leave.not[1], o.leave.not[2] || {});
+        else await s.wait(0.6);
+        continue;
+      }
+      if (!n || !o.leave.ask || (await pick(s, [o.leave.yes || "Let's go", o.leave.no || 'Not yet'], { ask: o.leave.ask })) === 0) break;
+    }
+  } finally {
+    s.help.easy = was;
+  }
+  return ids.filter((k) => s.did(k));
+}
 import { Builder } from '../gfx/builder';
 import { parkedCar, CarKind } from '../kit/cars';
-import { CAST } from '../actors/cast';
+import { CAST, VOICE } from '../actors/cast';
 const rc = new THREE.Raycaster();
 /** the highest thing you can actually see at x,z */
 export function top(w: World, x: number, z: number) {
@@ -187,29 +375,36 @@ export function car(w: World, kind: CarKind, color: string, x: number, z: number
 }
 /** a second guard, a second anybody: same clothes, different face */
 export const twin = (id: string, seed: number, o: any = {}) => ({ ...CAST[id], seed, ...o });
-/** a look at something: a short, skippable shot and a line or two */
+/** a look at something: a short, skippable shot and a line or two. Whoever was talking goes on afterwards */
 export async function inspect(
   s: Dir,
   p: THREE.Vector3,
   ls: [string, string, any?][],
-  o: { d?: number; h?: number; ang?: number; fov?: number } = {},
+  o: { d?: number; h?: number; ang?: number; fov?: number; /** the thing itself: then the camera goes as near as it has to */ see?: See } = {},
 ) {
+  const b = o.see && boxOf(o.see);
+  if (b) p = b.getCenter(V());
   const a = E.player.pos,
     y = Math.atan2(a.x - p.x, a.z - p.z) + (o.ang ?? 0.35),
-    d = o.d ?? 0.9;
-  await s.cut(async () => {
-    s.shot({
-      from: V(p.x + Math.sin(y) * d, p.y + (o.h ?? 0.55), p.z + Math.cos(y) * d),
-      to: V(p.x + Math.sin(y - 0.12) * d * 0.86, p.y + (o.h ?? 0.55) * 0.9, p.z + Math.cos(y - 0.12) * d * 0.86),
-      look: p,
-      fov: o.fov ?? 34,
-      dur: 9,
-      dof: 0.9,
-      range: 0.7,
-    });
-    for (const [i, t, q] of ls) await s.say(i, t, q || {});
-    await s.wait(0.25);
-  });
+    z = b?.getSize(V()),
+    d = o.d ?? (z ? clamp(Math.max(z.y, Math.max(z.x, z.z) * 0.6) / 0.27, 0.42, 3.4) : 0.9);
+  await s.cut(
+    async () => {
+      s.shot({
+        see: o.see,
+        from: V(p.x + Math.sin(y) * d, p.y + (o.h ?? 0.55), p.z + Math.cos(y) * d),
+        to: V(p.x + Math.sin(y - 0.12) * d * 0.86, p.y + (o.h ?? 0.55) * 0.9, p.z + Math.cos(y - 0.12) * d * 0.86),
+        look: p,
+        fov: o.fov ?? 34,
+        dur: 9,
+        dof: 0.9,
+        range: 0.7,
+      });
+      for (const [i, t, q] of ls) await s.say(i, t, q || {});
+      await s.wait(0.25);
+    },
+    { keep: true },
+  );
 }
 /** a small object in the world */
 export function thing(w: World, p: THREE.Vector3 | number[], f: (b: Builder) => void, yaw = 0) {

@@ -1,15 +1,18 @@
 import { saveSeason, season } from '../play/state';
 import * as THREE from 'three';
 import { E, settings, store } from '../core/engine';
-import { World, Inter } from '../core/world';
+import type { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
-import { Actor } from '../actors/actor';
+import { Actor, type Bike } from '../actors/actor';
 import { EPISODE, has, onDay } from '../actors/wardrobe';
 import { DAYS, type Day } from '../kit/current';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
+import { Prompts } from './prompts';
+import { Help, type Hints } from './help';
+import { wheels } from '../play/bike';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 import type { SayO } from '../core/sound';
@@ -42,8 +45,42 @@ export interface Episode {
   /** "Next time": one or two lines from the episode after this one */
   next?: { who: string; text: string }[];
 }
+/** a conversation that goes on while the player moves (see `chat` in kit.ts) */
+export interface Talk extends PromiseLike<void> {
+  /** seconds until everything in it has been said */
+  left: () => number;
+  /** say no more after this line */
+  stop: () => void;
+  /** nobody will miss it */
+  spare?: boolean;
+}
+/** how long a line stays: long enough to read it */
+export const lineTime = (text: string, o: { dur?: number; pace?: number } = {}) =>
+  o.dur ?? clamp((0.95 + text.length * 0.056) / (o.pace || 1), 1.5, 7.2) * settings.stay;
 type P3 = THREE.Vector3 | number[] | string;
 type ShotO = Parameters<typeof E.move>[0];
+/** what a shot is about: a thing, or somebody (then it is their face) */
+export type See = THREE.Object3D | Actor;
+/** the room it takes up */
+export function boxOf(see: See) {
+  if (see instanceof Actor) {
+    const p = see.headPos(V());
+    return new THREE.Box3(V(p.x - 0.12, p.y - 0.16, p.z - 0.12), V(p.x + 0.12, p.y + 0.16, p.z + 0.12));
+  }
+  see.updateWorldMatrix(true, true);
+  return new THREE.Box3().setFromObject(see);
+}
+/** what somebody has done in a scene that they have not finished (see `errand`) */
+export interface Did {
+  /** the scene */
+  at: string;
+  /** the errands */
+  l: string[];
+  /** who they were, where they stood, in which level */
+  who: string;
+  p: number[];
+  lv: string;
+}
 /** One running scene. Every wait goes through here so a scene can be cancelled, failed, skipped or fast-forwarded. */
 const SKIN = new THREE.Color();
 export class Dir {
@@ -54,7 +91,24 @@ export class Dir {
   dead = false;
   skipping = false;
   cine = 0;
-  want: Want | null = null;
+  /** everything the scene is waiting for, the newest last: a game or a talk that somebody has begun on the way does not make them forget where they were going */
+  private asked: Want[] = [];
+  /** what has been done already: nobody can put it back */
+  private past = new WeakSet<Want>();
+  /** what the scene waits for right now. The moth and the automated player go there. `null` says that the newest one is done */
+  get want(): Want | null {
+    return this.asked[this.asked.length - 1] || null;
+  }
+  set want(w: Want | null) {
+    if (!w || this.past.has(w)) this.asked.pop();
+    else if (this.asked.includes(w)) this.asked.length = this.asked.indexOf(w) + 1;
+    else this.asked.push(w);
+  }
+  /** this one is done, whatever has been asked for since */
+  had(w: Want) {
+    this.past.add(w);
+    this.asked = this.asked.filter((x) => x !== w);
+  }
   fast = false;
   modal = 0;
   hold = 0;
@@ -74,7 +128,6 @@ export class Dir {
   fails = 0;
   prefix = '';
   near: Inter | null = null;
-  hintMoth: THREE.Object3D | null = null;
   failT = 0;
   beats = 0;
   onBeat: ((n: string) => void) | null = null;
@@ -86,12 +139,29 @@ export class Dir {
   levels = 0;
   /** called whenever a scene has opened a level (src/play/finds/index.ts puts the hidden things in) */
   static opened: ((s: Dir) => void)[] = [];
+  /** which of the things around you the key is for */
+  prompts = new Prompts(this);
+  /** a word, a thought, a moth: for those who ask, and for those who have been going nowhere */
+  help = new Help(this);
+  /** conversations that are going on */
+  chats = new Set<Talk>();
+  /** friends who are riding along */
+  pals: Bike[] = [];
+  /** how often the player has come off the bike */
+  fell = 0;
+  /** what has to be put back when the level or the scene ends */
+  offs = new Set<() => void>();
+  /** nobody jogs in this scene, though it is outdoors and nobody is after them: a night in the fog, a funeral, somebody by the hand */
+  stroll = false;
+  /** what somebody carries in both hands ('pie'), while they do. `carry` in play/verbs.ts sets it */
+  full = '';
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
     /* everybody can run and crouch, and nobody has a torch, until a scene says otherwise */
     E.player.canRun = E.player.canCrouch = true;
     E.player.canLight = false;
+    wheels(this);
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -102,19 +172,29 @@ export class Dir {
     for (const l of this.loops) l.stop(0.5);
     this.loops = [];
     this.hooks = [];
+    this.tidy();
     E.cine = false;
     E.shot = null;
-    E.player.frozen = false;
-    E.player.camLock = null;
+    E.player.fresh();
     E.fovAdd = 0;
+    E.input.cut = E.input.panel = E.input.holds = false;
     E.ff = this.fast ? E.ff : 1;
     ui.clear();
     A.hush();
     A.tension = 0;
   }
+  private tidy() {
+    for (const f of [...this.offs]) f();
+    this.offs.clear();
+    this.pals = [];
+  }
   private abort(e: any) {
     for (const r of [...this.rej]) r(e);
     this.rej.clear();
+  }
+  /** for the test players: caught right now, whatever the settings say */
+  caught(e: any) {
+    this.abort(e);
   }
   /** cancellable promise */
   p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> {
@@ -151,7 +231,10 @@ export class Dir {
     };
   }
   async until(f: () => any, want?: Want): Promise<void> {
-    if (want) this.want = want;
+    if (want) {
+      this.past.delete(want);
+      this.want = want;
+    }
     try {
       await this.p<void>((res) => {
         let done = false;
@@ -164,7 +247,7 @@ export class Dir {
         return off;
       });
     } finally {
-      if (want && this.want === want) this.want = null;
+      if (want) this.had(want);
     }
   }
   wait(s: number): Promise<void> {
@@ -189,12 +272,13 @@ export class Dir {
   // ---- world
   /** swap in a level. dispose the last one */
   async level(make: () => World): Promise<World> {
-    E.input.unlock;
     this.lamp = null;
     this.stealth = false;
+    this.tidy();
     E.player.release();
     const w = make();
     this.w = w;
+    this.floorY = undefined;
     E.setWorld(w);
     E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8, shod(E.player.a));
     A.amb(w.env.amb || 'night');
@@ -203,13 +287,19 @@ export class Dir {
     await this.wait(0.01);
     return w;
   }
-  pt(p: P3): THREE.Vector3 {
-    return typeof p === 'string'
-      ? this.w.at(p)
-      : Array.isArray(p)
-        ? V(p[0], p.length > 2 ? p[1] : this.w.phys.ground(p[0], p[1], 99), p.length > 2 ? p[2] : p[1])
-        : p;
+  /**
+   * A place: the name of a mark, a point, [x, y, z], or [x, z] on whatever is there. `floor`: how high the people are who belong there.
+   * Then [x, z] is on their floor, and not on the roof over their heads
+   */
+  pt(p: P3, floor?: number): THREE.Vector3 {
+    if (typeof p === 'string') return this.w.at(p);
+    if (!Array.isArray(p)) return p;
+    if (p.length > 2) return V(p[0], p[1], p[2]);
+    const top = this.w.phys.ground(p[0], p[1], 99);
+    return V(p[0], floor === undefined || top < floor + 1.2 ? top : this.w.phys.ground(p[0], p[1], floor + 0.75), p[1]);
   }
+  /** where the last one was put */
+  private floorY?: number;
   /** a point h metres above whatever ground is at x,z */
   up(x: number, z: number, h = 0) {
     return V(x, this.w.phys.ground(x, z, 60) + h, z);
@@ -235,7 +325,8 @@ export class Dir {
     return [onDay(id, d), o];
   }
   actor(id: string, at: P3, yaw?: number, look?: any): Actor {
-    const p = this.pt(at);
+    const p = this.pt(at, this.floorY);
+    this.floorY = p.y;
     const a = new Actor(id, look, ...this.clothes(id));
     a.empty();
     a.an.mode = 'loco';
@@ -278,6 +369,15 @@ export class Dir {
     if (on !== E.player.light) E.player.toggle(on);
   }
   play(a: Actor) {
+    /* a playthrough in a hurry is here before they have finished walking in */
+    if (this.fast) a.finish();
+    /* somebody has come back to an afternoon they had left: they stand where they stood */
+    void this.deeds;
+    const b = this.back;
+    if (b && a.id === b.who && this.w.name + this.levels === b.lv) {
+      this.back = null;
+      a.put(b.p[0], this.w.phys.ground(b.p[0], b.p[2], b.p[1] + 0.4), b.p[2], b.p[3]);
+    }
     E.player.is(a);
     E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8, shod(E.player.a));
     return a;
@@ -304,12 +404,12 @@ export class Dir {
   }
   /** send an actor somewhere; instant when the scene is being skipped */
   walk(
-    a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void },
+    a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void; pos?: THREE.Vector3 },
     to: P3 | THREE.Vector3[],
     v = 1.4,
     nav = true,
   ): Promise<void> {
-    const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3);
+    const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3, a.pos?.y);
     const pr = a.walk(q, v, nav);
     if (this.skipping) a.finish();
     return this.p((res) => {
@@ -340,8 +440,7 @@ export class Dir {
           /* something smaller is being said: let them finish the sentence they are in, but not for longer than three seconds */
           if (L !== low) {
             low = L;
-            const at = [...L.text.matchAll(/[.!?…]\s/g)].map((m) => (L.lim * (m.index + 1)) / L.text.length).find((q) => q > L.t + 0.2);
-            end = L.lim - L.t < 2.5 ? L.lim : Math.min(at ?? L.lim, L.t + 3);
+            end = this.breath(L);
           }
           if (L.t >= end) L.done();
         } else if (!this.waits(pri)) res(true);
@@ -369,10 +468,20 @@ export class Dir {
       sad?: boolean;
       pri?: number;
       start?: () => void;
+      /** do not wait for anybody to finish */
+      now?: boolean;
     } = {},
   ): Promise<void> {
-    const pri = o.pri ?? 2;
+    const pri = o.pri ?? 2,
+      cuts = this.cuts;
     while (this.waits(pri)) if (!(await this.turn(pri))) return;
+    /* two who matter equally: the second one waits until the first has finished the sentence. Not when somebody shouts, or something is after you */
+    if (!this.cine && !this.fast && !this.stealth && !o.now && !o.shout && o.g !== 'yell' && (this.floor.length || this.line?.pri === pri)) {
+      await this.next(pri);
+      if (this.cine || cuts !== this.cuts) return;
+    }
+    /* something from before the cut that never got its turn: nobody wants to hear it now */
+    if (pri < 2 && cuts !== this.cuts && !this.cine) return;
     const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 };
     const g0 = this.get(id) as any,
       a = (g0?.an ? g0 : undefined) as Actor | undefined;
@@ -384,7 +493,7 @@ export class Dir {
     o.start?.();
     if (this.skipping) return this.wait(0);
     this.lineDone?.();
-    const d = o.dur ?? clamp((0.95 + text.length * 0.056) / ((v as any).pace || 1), 1.5, 7.2);
+    const d = lineTime(text, { dur: o.dur, pace: (v as any).pace });
     ui.sub(o.name ?? v.n + this.intro(id, v.who), v.c, text);
     A.say(v.p, text, d, { ...o, who: id, pace: (v as any).pace, pos: a && !E.cine ? () => a.headPos() : undefined });
     if (a) {
@@ -392,7 +501,11 @@ export class Dir {
       this.talkers.add(a);
     }
     if (!this.fast) this.act.line(id, a, o, this.w.actors);
-    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
+    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} },
+      /* for the tests: what was said when, and for how long it could be read */
+      book = (globalThis as any).__lines as any[] | undefined,
+      note = book && { at: this.label, t: +this.t.toFixed(1), id, pri, text, need: +d.toFixed(2), shown: 0, cine: E.cine, late: cuts !== this.cuts };
+    if (note) book.push(note);
     this.line = me;
     let last = true;
     try {
@@ -414,6 +527,7 @@ export class Dir {
     } finally {
       /* another line may have begun in the meantime: then the words on the screen are not ours any more */
       last = this.line === me;
+      if (note) note.shown = +me.t.toFixed(2);
       if (last) this.line = null;
       for (let q = 0; q < Math.max(pri, 1); q++) this.quiet[q] = this.t + (o.after ?? 0.16) + 0.35;
       if (a && (last || this.line?.id !== id)) {
@@ -426,6 +540,33 @@ export class Dir {
       ui.subOff();
     }
     if (!this.skipping) await this.wait(o.after ?? 0.16);
+  }
+  /** those who have something to say while somebody else is speaking, in the order in which they opened their mouths */
+  private floor: object[] = [];
+  private async next(pri: number) {
+    const me = {},
+      t0 = this.t;
+    let L: Dir['line'] = null,
+      end = 0;
+    this.floor.push(me);
+    try {
+      await this.until(() => {
+        if (this.cine || this.skipping || this.t - t0 > 9) return true;
+        if (this.floor[0] !== me) return false;
+        if (!this.line || this.line.pri !== pri) return true;
+        if (this.line !== L) end = this.breath((L = this.line), 4);
+        return L!.t >= end;
+      });
+    } finally {
+      this.floor.splice(this.floor.indexOf(me), 1);
+    }
+  }
+  /**
+   * Something has happened, and what people were talking about does not matter any more: every conversation is over after the sentence that is on.
+   * For the moment when you find the right lamp, not for a cut (a cut does it by itself)
+   */
+  hush() {
+    for (const c of this.chats) c.stop();
   }
   /** ", from the diner": who somebody is, on their first two lines in the first two scenes they speak in. Nobody can keep forty names apart at once */
   private intros = new Map<string, number>();
@@ -446,15 +587,58 @@ export class Dir {
   async lines(...l: [string, string, any?][]) {
     for (const [i, t, o] of l) await this.say(i, t, o || {});
   }
+  /** seconds until everybody has said what they have to say, one conversation after the other */
+  get talkLeft() {
+    let l = 0;
+    for (const c of this.chats) l += c.left();
+    return l;
+  }
+  /**
+   * You are there, and nobody has anything left to say: for the end of a walk or a ride with somebody. No longer than `max` seconds.
+   * `await s.go(...); await s.talkDone();` and no line is ever lost because somebody was quick
+   */
+  async talkDone(max = 12) {
+    if (this.fast) return;
+    const t0 = this.t;
+    /* nothing is asked of anybody any more: there is only listening left */
+    if (this.reached && this.reached === this.goalText && this.talkLeft > 0.5) this.goal('');
+    await this.until(() => this.t - t0 > max || (!this.chats.size && !ui.speaking));
+  }
+  /** where the sentence that is being said right now is over: not in the middle of a word, and `max` seconds from now at the latest */
+  private breath(L = this.line, max = 3) {
+    if (!L) return 0;
+    const at = [...L.text.matchAll(/[.!?…]\s/g)].map((m) => (L.lim * (m.index + 1)) / L.text.length).find((q) => q > L.t + 0.2);
+    return L.lim - L.t < max - 0.5 ? L.lim : Math.min(at ?? L.lim, L.t + max);
+  }
   bark(id: string, text: string, o: any = {}) {
     this.bg(this.say(id, text, o));
   }
   // ---- cutscenes
-  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean } = {}) {
+  /** how many cuts there have been, short looks at something (`keep`) not counted. A line that a cut broke off, or that was still waiting for its turn, is not said any more */
+  cuts = 0;
+  /**
+   * The game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set
+   * (and the whole conversation, when less than five seconds of it are left), and then every conversation is over: nobody goes on with something from before the cut. If the rest of it matters, write `await s.talkDone()` before the cut.
+   * `keep`: only a short look at something, the talk goes on afterwards (`inspect` does that)
+   */
+  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean; keep?: boolean } = {}) {
+    const first = !this.cine;
+    if (first && !o.keep) {
+      /* a conversation that is all but over may end: the last line is often the one it was all about */
+      if (!o.now && !this.stealth && !this.fast && this.chats.size && this.talkLeft < 5) await this.talkDone(6);
+      for (const c of this.chats) c.stop();
+    }
+    /* the street does not get to finish: the story waits for nobody who only wanted to say something */
+    if (first && !o.now && !this.stealth && !this.fast && this.line?.pri) {
+      const L = this.line,
+        end = this.breath(L, 4);
+      await this.until(() => this.line !== L || L.t >= end);
+    }
+    if (first && !o.keep) this.cuts++;
     this.cine++;
     E.cine = true;
-    /* the street falls silent when the story begins to speak */
-    if (this.line?.pri < 2) this.line.done();
+    /* the street falls silent when the story begins to speak, and so does whoever was in the middle of something. Only a shout may run on into it */
+    if (first && this.line && (this.line.pri < 2 || !(o.now || this.stealth))) this.line.done();
     if (o.bars !== false) ui.bars(true);
     ui.quiet(true);
     ui.goal('');
@@ -503,11 +687,25 @@ export class Dir {
       }
     }
   }
-  shot(o: Partial<ShotO> & { from: any; look: any; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> {
+  /**
+   * `see`: what the words are about while this shot is on. It is what the camera looks at (unless `look` says otherwise), and without a `fov` of its own
+   * the picture is made so narrow that the thing fills a good third of the height. With CAMS=1 the playthrough lists every shot that shows too little of it
+   */
+  shot(o: Partial<ShotO> & { from: any; look?: any; see?: See; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> {
     if (this.skipping) return this.wait(0);
     E.pool.face.i = 0;
     const q: any = { ...o };
     for (const k of ['from', 'to', 'look', 'lookTo']) if (q[k] && typeof q[k] === 'string') q[k] = this.w.at(q[k]);
+    if (o.see) {
+      const b = boxOf(o.see),
+        c = b.getCenter(V()),
+        z = b.getSize(V()),
+        f = q.to || q.from,
+        d = Array.isArray(f) ? V(f[0], f[1], f[2]).distanceTo(c) : f.distanceTo(c);
+      q.look ??= c;
+      q.fov ??= clamp((Math.atan(Math.max(z.y, Math.max(z.x, z.z) * 0.55) / 0.42 / 2 / d) * 360) / PI, 12, 50);
+      if ((globalThis as any).__cams) this.proof(o.see, q);
+    }
     if (o.glow) {
       const v = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x) as THREE.Vector3;
       this.lit(v(q.look), v(q.from), o.glow, 0.55);
@@ -515,6 +713,61 @@ export class Dir {
     return this.p((res) => {
       this.bg(E.move(q).then(() => res()));
     });
+  }
+  /** for the tests: how much of the height of the picture shows what this shot is about, at its beginning and at its end */
+  private proof(see: See, q: any) {
+    const at = this.t,
+      vec = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x.clone()) as THREE.Vector3,
+      off = this.hook(() => {
+        off();
+        const root = see instanceof Actor ? see.root : see,
+          c = new THREE.PerspectiveCamera(q.fov ?? 38, 16 / 9, 0.05, 200),
+          ray = new THREE.Raycaster(),
+          mine = (o: THREE.Object3D | null) => {
+            for (; o; o = o.parent) if (o === root) return true;
+            return false;
+          },
+          share = (from: THREE.Vector3, look: THREE.Vector3, fov: number) => {
+            c.fov = fov;
+            c.updateProjectionMatrix();
+            c.position.copy(from);
+            c.lookAt(look);
+            c.updateMatrixWorld();
+            const b = boxOf(see),
+              p = V(),
+              side = V(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize(),
+              z = b.getSize(V()),
+              m = b.getCenter(V());
+            let lo = 9,
+              hi = -9;
+            for (let y = 0; y <= 6; y++)
+              for (const x of [-0.3, 0, 0.3]) {
+                p.copy(m)
+                  .addScaledVector(side, x * Math.max(z.x, z.z))
+                  .setY(lerp(b.min.y, b.max.y, y / 6));
+                const d = p.distanceTo(from),
+                  n = p.clone().project(c);
+                if (n.z > 1 || Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
+                ray.set(from, p.clone().sub(from).normalize());
+                ray.camera = c;
+                ray.far = d;
+                const h = ray.intersectObject(this.w.scene, true).find((k) => {
+                  const o = k.object as any;
+                  return o.visible && (o.isMesh || o.isSkinnedMesh) && !o.material?.transparent && !mine(o);
+                });
+                if (h && h.distance < d - 0.12) continue;
+                lo = Math.min(lo, n.y);
+                hi = Math.max(hi, n.y);
+              }
+            return hi > lo ? (hi - lo) / 2 : 0;
+          },
+          a = share(vec(q.from), vec(q.look), q.fov ?? 38),
+          z = share(vec(q.to || q.from), vec(q.lookTo || q.look), q.fovTo ?? q.fov ?? 38);
+        if (Math.max(a, z) < 0.25)
+          (globalThis as any).__cams.push(
+            `${this.label} t=${at.toFixed(1)} shows ${see instanceof Actor ? see.id : see.name || 'the thing'} over ${Math.round(Math.max(a, z) * 100)} % of the height: it should be 25`,
+          );
+      });
   }
   private clampCam(at: THREE.Vector3, c: THREE.Vector3) {
     const d = c.clone().sub(at),
@@ -755,14 +1008,82 @@ export class Dir {
     ui.eptOff();
     await this.wait(0.8);
   }
+  // ---- keeping the place inside a scene
+  /** when the last `mark` was reached, by the engine's clock */
+  markT = 0;
+  /** where to begin when this scene is started again: the last `mark` that was reached in it, or '' */
+  from = '';
+  private book: Did | null = null;
+  private back: Did | null = null;
+  /** what has been done here on an earlier evening. Only somebody who goes on where they stopped (`from`) has done anything */
+  private get deeds() {
+    if (!this.book) {
+      const d = progress.did,
+        old = this.from && d?.at === this.id;
+      if (old && d.who) this.back = d;
+      this.book = old ? { ...d, l: [...d.l] } : { at: this.id, l: [], who: '', p: [], lv: '' };
+    }
+    return this.book;
+  }
+  /** keep this place inside the scene. Whoever comes back later finds it in `s.from`, and the scene has to know what to do with it */
+  mark(id: string) {
+    void this.deeds;
+    this.from = progress.mark = id;
+    this.markT = E.t;
+    if (!this.fast) save();
+  }
+  /** has this errand been done, today or on an earlier evening? */
+  did(id: string) {
+    return this.deeds.l.includes(id);
+  }
+  /** everything that can be done gets done, for a playthrough that wants to see it all (`?bot=1&see=all`) */
+  everything = false;
+  /**
+   * One thing out of several in a free afternoon: `await s.errand('bulb', async () => {...})`. It is done once and kept with the place, together with
+   * where the player stands. Whoever closes the computer and comes back finds it done: `f` is left out, and only `after` is called, which is called
+   * both times and puts the world as it is afterwards (the bulb in her hand, the ladder gone). True when it has just been done.
+   * The cut at the beginning of such a scene is an errand too: `await s.errand('in', () => s.cut(...))`
+   */
+  async errand(id: string, f: () => Promise<void> | void, after?: () => void): Promise<boolean> {
+    const b = this.deeds;
+    if (b.l.includes(id)) {
+      after?.();
+      if (!this.cine) ui.fade(0, 0.8);
+      return false;
+    }
+    await f();
+    b.l.push(id);
+    const P = E.player;
+    if (P.a && P.mode === 'foot') {
+      b.who = P.a.id;
+      b.lv = this.w.name + this.levels;
+      b.p = [P.pos.x, P.pos.y, P.pos.z, P.yaw].map((v) => +v.toFixed(2));
+    }
+    progress.did = b;
+    this.mark(id);
+    after?.();
+    return true;
+  }
   // ---- play
-  goal(t: string) {
+  /** the goal that has been reached already, while its words are still on the screen */
+  private reached = '';
+  /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
+  goal(t: string, list?: { t: string; done?: boolean; n?: number; of?: number }[]) {
     this.goalText = t;
-    ui.goal(t);
+    this.reached = '';
+    (ui.goal as (t: string, list?: any[]) => void).call(ui, t, list);
+  }
+  /**
+   * What helps with the goal that is on now, from a nudge to plain directions: `s.hints('dez', 'Behind the counter.', 'The grey box.', 'Hold it down.')`.
+   * 'me' is a thought. Without any, people tell themselves something. `go`, `use` and `all` take the same as `hints: ['dez', ...]`
+   */
+  hints(...h: Hints) {
+    this.help.set(h);
   }
   /** walk somewhere */
-  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean } = {}) {
+  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean; hints?: Hints } = {}) {
     if (t !== null) this.goal(t);
+    if (o.hints) this.hints(...o.hints);
     const f = typeof at === 'function' ? at : () => p,
       p = typeof at === 'function' ? V() : this.pt(at);
     await this.until(
@@ -773,33 +1094,44 @@ export class Dir {
       },
       { k: 'reach', p: f, r, ride: o.ride },
     );
+    this.reached = this.goalText;
   }
   /** interact with something once */
-  async use(at: P3, label: string, o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string } = {}) {
+  async use(
+    at: P3,
+    label: string,
+    o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string; hints?: Hints } = {},
+  ) {
     if (o.goal) this.goal(o.goal);
+    if (o.hints) this.hints(...o.hints);
     const p = this.pt(at).clone();
     if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += o.h ?? 1;
     const id = o.id || 'u' + label;
     try {
       await this.p<void>((res) => {
-        this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold });
-        this.want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
-        return () => {
-          this.want = null;
-        };
+        this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold, must: true });
+        const want: Want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
+        this.want = want;
+        return () => this.had(want);
       });
     } finally {
       if (!o.keep) this.w.unuse(id);
     }
+    this.reached = this.goalText;
     if (o.g !== '' && E.player.a) {
       E.player.a.do(o.g || (p.y - E.player.pos.y < 0.55 ? 'low' : 'reach'));
     }
   }
   /**
    * Something you may do and never have to: the hint moth and the automated player leave it alone, and the scene goes on without it.
-   * Runs once, or as often as you like with `again`. Gives back a function that takes it away
+   * Runs once, or as often as you like with `again`; `hands`: not while something is being carried. Gives back a function that takes it away
    */
-  side(at: P3, label: string, f: () => Promise<void> | void, o: { r?: number; h?: number; id?: string; again?: boolean; hold?: number } = {}) {
+  side(
+    at: P3,
+    label: string,
+    f: () => Promise<void> | void,
+    o: { r?: number; h?: number; id?: string; again?: boolean; hold?: number; hands?: boolean } = {},
+  ) {
     const p = this.pt(at).clone(),
       w = this.w,
       id = o.id || `side ${label} ${p.x.toFixed(1)},${p.z.toFixed(1)}`;
@@ -815,7 +1147,8 @@ export class Dir {
             try {
               await f();
             } finally {
-              if (o.again) it.on = true;
+              /* a moment later, so that one press is never two */
+              if (o.again) this.bg(this.wait(0.6).then(() => void (it.on = true)));
               else w.unuse(id);
             }
           })(),
@@ -823,13 +1156,23 @@ export class Dir {
       },
       { r: o.r ?? 1.7, hold: o.hold },
     );
+    it.hands = o.hands;
     return () => w.unuse(id);
   }
   /** any order: use every one of these */
-  async all(items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[], goal?: (n: number) => string) {
+  async all(
+    items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[],
+    goal?: (n: number) => string,
+    o: { hints?: Hints } = {},
+  ) {
     let n = items.length;
-    const left = new Set(items.map((_, i) => i));
-    if (goal) this.goal(goal(n));
+    const left = new Set(items.map((_, i) => i)),
+      say = () => {
+        /* the last one is done: 'One more' must not stay up there */
+        if (goal) this.goal(n ? goal(n) : '');
+        if (o.hints) this.hints(...o.hints);
+      };
+    say();
     while (left.size) {
       const i = await this.p<number>((res) => {
         const ids: string[] = [];
@@ -839,21 +1182,22 @@ export class Dir {
           if (typeof it.at === 'string' || (Array.isArray(it.at) && it.at.length < 3)) p.y += it.h ?? 1;
           const id = 'all' + k;
           ids.push(id);
-          this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7 });
+          this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7, must: true });
         }
         const u = E.player.pos;
         const best = [...left]
           .map((k) => ({ k, p: this.w.inter.find((x) => x.id === 'all' + k)!.p }))
           .sort((a, b) => a.p.distanceTo(u) - b.p.distanceTo(u))[0];
-        this.want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k };
+        const want: Want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k };
+        this.want = want;
         return () => {
           ids.forEach((d) => this.w.unuse(d));
-          this.want = null;
+          this.had(want);
         };
       });
       left.delete(i);
       n--;
-      if (goal && n) this.goal(goal(n));
+      say();
       const it = items[i];
       if (E.player.a) E.player.a.do('reach');
       await it.f?.();
@@ -887,7 +1231,7 @@ export class Dir {
       m.stop();
       this.modal--;
       E.player.frozen = fz;
-      if (this.want === w) this.want = null;
+      this.had(w);
     }
   }
   // ---- danger
@@ -1019,6 +1363,9 @@ export class Dir {
   }
   // ---- every frame
   private step(dt: number) {
+    /* Space skips a cutscene. In a menu, and whenever nothing is running, it is one more key for "use" */
+    E.input.cut = this.cine > 0 && !E.paused;
+    E.input.panel = this.modal > 0;
     if (E.paused) return;
     this.t += dt;
     for (const h of [...this.hooks]) h(dt);
@@ -1027,68 +1374,8 @@ export class Dir {
     const P = E.player,
       i = E.input,
       w = this.w;
-    // prompts
-    let best: Inter | null = null;
-    if (!E.cine && !this.modal && P.mode !== 'none' && !ui.docOpen) {
-      let bs = 1e9;
-      const fx = Math.sin(P.cy),
-        fz = Math.cos(P.cy);
-      for (const n of w.inter) {
-        if (!n.on) continue;
-        const p = n.obj ? n.obj.getWorldPosition(V()) : n.p,
-          dx = p.x - P.pos.x,
-          dz = p.z - P.pos.z,
-          d = Math.hypot(dx, dz);
-        if (d > n.r || Math.abs(p.y - P.pos.y - 0.9) > 1.9) continue;
-        const s = d - 0.9 * ((dx * fx + dz * fz) / (d || 1));
-        if (s < bs) {
-          bs = s;
-          best = n;
-        }
-      }
-    }
-    this.near = best;
-    if (P.hidden && !E.cine) {
-      ui.prompt(P.pos.clone().setY(P.pos.y + 1), 'Step out');
-      if (i.hit.has('use')) {
-        P.hide(null);
-        A.sfx('creak', { v: 0.15 });
-        i.hit.delete('use');
-      }
-    } else if (best) {
-      const p = best.obj ? best.obj.getWorldPosition(V()) : best.p;
-      ui.prompt(p, best.label, 'use', best.hold ? clamp(this.hold / best.hold) : undefined);
-      if (best.hold) {
-        if (i.down.has('use')) {
-          this.hold += dt;
-          if (this.hold > best.hold) {
-            this.hold = 0;
-            i.down.delete('use');
-            best.cb();
-          }
-        } else this.hold = Math.max(0, this.hold - dt * 2);
-        ui.skipRing(0);
-      } else if (i.hit.has('use')) {
-        i.hit.delete('use');
-        if (P.a && !P.bike) {
-          const a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z);
-          if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) > 0.35) P.yaw = P.yaw + clamp(wrapA(a - P.yaw), -1.2, 1.2) * 0.7;
-        }
-        best.cb();
-      }
-    } else {
-      let hd: any = null;
-      if (this.stealth && !E.cine && !this.modal && P.mode === 'foot')
-        for (const q of w.hides) if (Math.hypot(q.p.x - P.pos.x, q.p.z - P.pos.z) < q.r && Math.abs(q.p.y - P.pos.y) < 1.2) hd = q;
-      if (hd) {
-        ui.prompt(hd.p.clone().setY(hd.p.y + 0.9), 'Hide');
-        if (i.hit.has('use')) {
-          i.hit.delete('use');
-          P.hide(hd);
-          A.sfx('creak', { v: 0.12 });
-        }
-      } else ui.prompt(null);
-    }
+    P.jog = !this.stealth && !this.stroll && !w.env.deep && !(w.here ? w.here.interior : w.env.interior);
+    this.prompts.step(dt);
     // the thing with the lamp
     const L = this.lamp;
     if (L && L.vis && L.w === w && this.stealth && !E.cine) {
@@ -1116,68 +1403,23 @@ export class Dir {
       }
       if (P.noise > 0.5 && P.a && P.a.speed > 3) L.hear(P.pos, P.noise * 0.75);
     } else if (P.mode !== 'none' && !E.cine) P.lookTgt = null;
-    // hold Q: a moth that knows the way
-    const wn = this.want;
-    const gp = wn?.p ? (typeof wn.p === 'function' ? wn.p() : wn.p) : null;
-    if (!E.cine && i.hit.has('alt') && gp && P.mode !== 'none' && !this.modal) this.sendMoth(gp);
-  }
-  private mothT = 0;
-  private sendMoth(to: THREE.Vector3) {
-    if (this.mothT > 0) return;
-    this.mothT = 1;
-    const P = E.player,
-      start = P.pos.clone();
-    const q = this.w.phys.path(start, to, 0.28, 16000) || [start, to];
-    const m = new THREE.Group();
-    const g = new THREE.PlaneGeometry(0.075, 0.1);
-    g.translate(0.038, 0, 0);
-    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false }),
-      a = new THREE.Mesh(g, mt),
-      b = new THREE.Mesh(g, mt);
-    b.scale.x = -1;
-    const hs = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        color: '#ffcf8a',
-        transparent: true,
-        opacity: 0.35,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    hs.scale.setScalar(0.12);
-    m.add(a, b);
-    this.w.scene.add(m);
-    A.sfx('moth', { v: 0.6 });
-    let k = 0,
-      d = 0;
-    const pos = start.clone().add(V(Math.sin(P.cy) * 0.6, P.mode === 'dog' ? 0.5 : 1.25, Math.cos(P.cy) * 0.6));
-    const off = this.hook((dt) => {
-      d += dt;
-      k = Math.min(q.length - 1, k);
-      const T = q[k].clone().setY(q[k].y + 1.2 + 0.25 * Math.sin(d * 5));
-      const v = T.sub(pos),
-        L = Math.hypot(v.x, v.z);
-      if (L < 0.8 && k < q.length - 1) k++;
-      const lead = pos.distanceTo(P.pos);
-      v.normalize().multiplyScalar((lead > 7 ? 0.6 : 4.6) * dt);
-      pos.add(v);
-      m.position.copy(pos).add(V(0.12 * Math.sin(d * 7.3), 0.08 * Math.sin(d * 9.1), 0.12 * Math.cos(d * 6.1)));
-      m.rotation.set(-0.9, Math.atan2(v.x, v.z), 0, 'YXZ');
-      const f = Math.sin(d * 46) * 1.1;
-      a.rotation.y = -f;
-      b.rotation.y = f;
-      if (d > 6 || (k === q.length - 1 && L < 0.8)) {
-        off();
-        m.removeFromParent();
-        this.mothT = 0;
-      }
-    });
+    this.help.step(dt);
   }
 }
 /** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
 /* saves from the first version have no `v` at all, so anything without one counts as 1 and is translated by `settle` */
-export const progress = store.get('progress', { v: 1, at: '', ep: 1, sc: 0, seen: [] as string[], done: false });
+export const progress = store.get('progress', {
+  v: 1,
+  at: '',
+  ep: 1,
+  sc: 0,
+  seen: [] as string[],
+  done: false,
+  /** a place inside the scene `at` (see `Dir.mark`) */
+  mark: '',
+  /** the errands that have been done in it (see `Dir.errand`) */
+  did: null as Did | null,
+});
 export const save = () => store.set('progress', progress);
 /** the season had 37 scenes when saves still went by number */
 const FIRST: Record<string, string> = {

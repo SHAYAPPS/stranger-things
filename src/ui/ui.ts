@@ -42,6 +42,7 @@ class UI {
       mk('goal'),
       mk('hint'),
       mk('prompt'),
+      mk('ask'),
       mk('pov'),
       mk('sub'),
       mk('ring'),
@@ -58,6 +59,7 @@ class UI {
       mk('cred'),
     );
     this.q.save.innerHTML = MOTH;
+    this.q.ask.textContent = 'Click to look around';
     this.q.ring.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>';
     this.q.menu.hidden = true;
     this.q.cred.hidden = true;
@@ -74,7 +76,12 @@ class UI {
     root.style.setProperty('--sub', String(settings.subs));
     root.dataset.plate = settings.plate;
     root.classList.toggle('pattern', settings.pattern);
-    E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
+    E.input &&
+      ((E.input.sens = settings.sens),
+      (E.input.invY = settings.invY),
+      (E.input.runs = settings.run),
+      (E.input.buzzes = settings.buzz),
+      E.input.load(settings.keys));
     if (E.pool) E.pool.steady = !settings.flash;
     A.levels();
     /* a slider moved in the pause menu must not wake the world */
@@ -114,6 +121,10 @@ class UI {
   subOff() {
     this.set('sub', false);
   }
+  /** are there words on the glass that somebody is saying? */
+  get speaking() {
+    return this.q.sub.classList.contains('v');
+  }
   goal(t: string) {
     if (t === this.goalText) return;
     this.goalText = t;
@@ -130,31 +141,25 @@ class UI {
       }
     }, 260);
   }
+  /** an action ('use') or a key a hint has spelled out ('W A S D', 'Mouse'), as it is called on whatever the player has in their hands */
   keycap(a: Act | string) {
-    const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'talk', 'pause', 'skip'].includes(a)
-      ? E.input.label(a as Act)
-      : E.input.dev === 'touch'
-        ? (
-            {
-              'W A S D': 'Left thumb',
-              W: 'Left thumb',
-              S: 'Left thumb',
-              A: 'Left thumb',
-              D: 'Left thumb',
-              'A D': 'Left thumb',
-              'W S': 'Left thumb',
-              Mouse: 'Right thumb',
-            } as any
-          )[a] || a
-        : a;
-    return `<kbd>${l || '●'}</kbd>`;
+    return `<kbd>${E.input.word(a) || '●'}</kbd>`;
+  }
+  private rows: [string, string][] = [];
+  private rowsOn = '';
+  /** what the words on the glass depend on: the thing in the player's hands */
+  private get hands() {
+    return E.input.dev + E.input.refused + E.input.label('use');
   }
   hint(rows: [string, string][], t = 7) {
+    this.rows = rows;
+    this.rowsOn = this.hands;
     this.q.hint.innerHTML = rows
       .map(
         ([k, l]) =>
           `<span>${fmt(l)} ${k
             .split('+')
+            .filter((x) => E.input.word(x))
             .map((x) => this.keycap(x))
             .join('')}</span>`,
       )
@@ -195,6 +200,8 @@ class UI {
   skipRing(k: number) {
     this.skipK = k;
     this.set('ring', k > 0 || this.skipT > 0);
+    const kb = this.q.ring.querySelector('kbd');
+    if (kb && k > 0) kb.textContent = E.input.label('skip');
     (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
   }
   /** somebody presses something while people are talking: say how to get past it */
@@ -216,15 +223,15 @@ class UI {
     e.setProperty('--ex', (1 - x) * 100 + '%');
     e.setProperty('--ey', y * 100 + '%');
   }
-  /** the prompt on the glass wants a key that stays down: on a phone a resting finger does it */
-  private held = false;
   /** how wide and high the words of the prompt really are */
   private pw = [0, 0];
-  /** `hold`: this one has to be held, and how far it is (0 to 1) */
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use', o: { hold?: number } | number = {}) {
+  /**
+   * The words beside a thing. `o`: the action, or `{ act, hold, kind }`: `hold` from 0 to 1 means that the key has to stay down, and how far it is;
+   * `kind` 'side' that nobody has to. null takes the words away
+   */
+  prompt(p: THREE.Vector3 | null, label = '', o: Act | { act?: Act; hold?: number; kind?: 'story' | 'side' } = 'use') {
     const el = this.q.prompt,
-      hold = typeof o === 'number' ? o : o.hold;
-    this.held = !!p && hold !== undefined;
+      { act = 'use', hold, kind = 'story' } = typeof o === 'string' ? { act: o } : (o as { act?: Act; hold?: number; kind?: string });
     if (!p) {
       this.set('prompt', false);
       return;
@@ -234,14 +241,20 @@ class UI {
       this.set('prompt', false);
       return;
     }
-    const key = act + label + E.input.dev + (hold !== undefined);
+    const key = act + label + this.hands + (hold !== undefined);
     if (el.dataset.k !== key) {
       el.dataset.k = key;
-      el.innerHTML = (hold !== undefined ? '<em>Hold</em>' : '') + this.keycap(act) + `<span>${fmt(label)}</span>`;
+      el.innerHTML =
+        hold === undefined
+          ? this.keycap(act) + `<span>${fmt(label)}</span>`
+          : /* on a phone the cap would say "Tap", which is the one thing that does not work here */
+            (E.input.dev === 'touch' ? '<i class="cap"><kbd>Hold</kbd></i>' : `<em>Hold</em><i class="cap">${this.keycap(act)}</i>`) +
+            `<span>${fmt(label)}</span>`;
       el.classList.remove('l');
       this.pw = [el.offsetWidth, el.offsetHeight];
     }
-    el.style.setProperty('--k', String(hold || 0));
+    el.dataset.kind = kind;
+    el.style.setProperty('--h', ((hold || 0) * 360).toFixed(1) + 'deg');
     const w = innerWidth,
       hh = innerHeight,
       [pw, ph] = this.pw,
@@ -253,6 +266,22 @@ class UI {
     el.classList.toggle('l', left);
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(0,-50%)`;
     this.set('prompt', true);
+  }
+  private dot: HTMLElement[] = [];
+  /** small lights on things that can be used and are not in reach yet. `k` is how clearly, `kind` what it is: 'story', 'side' or 'hide' */
+  dots(l: { p: THREE.Vector3; k: number; kind: string }[]) {
+    for (let i = 0; i < Math.max(l.length, this.dot.length); i++) {
+      const e = (this.dot[i] ??= this.root.appendChild(h('div', { class: 'dot' }))),
+        q = l[i],
+        v = q && this.pv.copy(q.p).project(E.cam);
+      if (!q || v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) {
+        e.style.opacity = '0';
+        continue;
+      }
+      e.dataset.kind = q.kind;
+      e.style.opacity = (q.k * 0.95).toFixed(2);
+      e.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) scale(${(0.6 + 0.4 * q.k).toFixed(2)})`;
+    }
   }
   /**
    * Words that hang in the air where somebody said them: what you overhear in passing, what is called from a porch. Never anything the player needs.
@@ -501,7 +530,9 @@ class UI {
       if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
       if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
       this.skipHint(dt);
+      if (this.hintT > 0 && this.rowsOn !== this.hands) this.hint(this.rows, this.hintT);
     }
+    this.set('ask', i.ask && !this.menu);
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
     this.edgeT = 0;
@@ -717,16 +748,14 @@ class UI {
       }
       nub.style.setProperty('--x', x * 34 + 'px');
       nub.style.setProperty('--y', y * 34 + 'px');
-      i.stick.x = x;
-      i.stick.y = -y;
-      if (l > 1.5) i.down.add('run');
-      else i.down.delete('run');
+      i.thumb(x, -y, l);
+      nub.classList.toggle('run', i.runOn);
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       id = -1;
-      i.stick.x = i.stick.y = 0;
-      i.down.delete('run');
+      i.thumb(0, 0);
+      nub.classList.remove('run');
       nub.style.opacity = '0';
       nub.style.setProperty('--x', '0px');
       nub.style.setProperty('--y', '0px');
@@ -735,49 +764,26 @@ class UI {
     L.onpointercancel = up;
     let rid = -1,
       rx = 0,
-      ry = 0,
-      moved = 0;
+      ry = 0;
     R.onpointerdown = (e) => {
       i.dev = 'touch';
       rid = e.pointerId;
       rx = e.clientX;
       ry = e.clientY;
-      moved = 0;
+      i.touch();
       R.setPointerCapture(rid);
       A.unlock();
     };
     R.onpointermove = (e) => {
       if (e.pointerId !== rid) return;
       i.touchLook(e.clientX - rx, e.clientY - ry);
-      moved += Math.abs(e.clientX - rx) + Math.abs(e.clientY - ry);
       rx = e.clientX;
       ry = e.clientY;
     };
-    // a finger that lies still counts as holding the button
-    let still = 0;
-    const lift = (e: PointerEvent) => {
+    R.onpointerup = R.onpointercancel = (e) => {
       if (e.pointerId !== rid) return;
-      clearTimeout(still);
-      i.release('use');
-    };
-    R.addEventListener('pointercancel', lift);
-    R.addEventListener('pointerdown', () => {
-      clearTimeout(still);
-      still = window.setTimeout(() => {
-        if (rid < 0 || moved >= 8 || !this.held) return;
-        moved = 99; // not a tap any more
-        i.press('use');
-      }, 250);
-    });
-    R.addEventListener('pointerup', lift);
-    R.onpointerup = (e) => {
-      if (e.pointerId === rid) {
-        rid = -1;
-        if (moved < 8) {
-          i.press('use');
-          setTimeout(() => i.release('use'), 60);
-        }
-      }
+      rid = -1;
+      i.lift(e.type === 'pointerup');
     };
     const tb = h('div', { class: 'tb' });
     for (const [a, l, c] of [
@@ -894,6 +900,7 @@ class UI {
     this.goal('');
     this.hintOff();
     this.prompt(null);
+    this.dots([]);
     for (const a of this.air) a.el.remove();
     this.air = [];
     this.eptOff();

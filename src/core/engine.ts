@@ -59,6 +59,8 @@ export const settings = store.get('settings', {
   press: false,
   /** small knocks in the hand, on phones and pads */
   buzz: true,
+  /** on foot the view swings round behind whoever walks on without touching the mouse */
+  follow: true,
   /** what stands behind words on the glass: a dark plate you can see through, a solid one, or nothing */
   plate: 'soft' as 'soft' | 'solid' | 'none',
   /** how long spoken words stay, times the usual */
@@ -181,6 +183,8 @@ class Engine {
     this.input = new Input(el);
     this.input.sens = settings.sens;
     this.input.invY = settings.invY;
+    this.input.load(settings.keys);
+    this.input.runs = settings.run;
     this.pool = new LightPool(this.q.pts, this.q.sh);
     this.player = new Player();
     addEventListener('resize', () => this.size());

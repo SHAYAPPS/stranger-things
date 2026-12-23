@@ -295,6 +295,7 @@ export const EP6: Episode = {
         blackout(s, (p) => p.x < -58.5);
         s.goal('Find the lantern with no moths');
         await s.go(null, [-57.2, -12], 2.4);
+        await s.talkDone(18);
         await s.cut(
           async () => {
             A.music(null, 1.5);
@@ -447,7 +448,7 @@ export const EP6: Episode = {
               1.2,
             );
           }
-          await s.go('Get Posy into the arcade. Stay ahead of the dark', 'arcdoor', 2.6);
+          await s.go('Get Posy into the arcade', 'arcdoor', 2.6);
           s.stealth = false;
           blackout(s, (p) => p.z < 12, ['cab', 'tower']);
           const arc = w.obj.arc,
@@ -671,12 +672,13 @@ export const EP6: Episode = {
             ['wren', 'Mr. and Mrs. Lindqvist. Miss Aalto. The man with the measuring stick.', { whisper: true }],
             ['wren', 'The trapper. The lady with the radio on. The one who said *thank you*.', { whisper: true }],
             ['wren', "Somebody ought to know their names. I can do that. I'll go round and *ask*.", { whisper: true, after: 1 }],
-            ['wren', 'And Dad.', { whisper: true, sad: true }],
+            ['wren', 'And Da.', { whisper: true, sad: true }],
           ],
           1.3,
         );
         await s.go('Walk to the end of the road', [0.3, -10.4], 1.5);
         s.goal('');
+        await s.talkDone(20);
         await s.use([0.35, -9.9], 'Take off your shoes', { r: 2.4, h: 0.2, g: 'low' });
         await s.cut(async () => {
           const g = s.up(0.2, -9.5, 0.03);
@@ -909,6 +911,7 @@ export const EP6: Episode = {
         A.sfx('bark', { v: 0.8 });
         dog.bark = 1;
         scent(w, [Y(11.4, -2.4), Y(14, -0.6), Y(16.6, 0.8), Y(19, 1.5)], '#ffc060', 190);
+        await s.talkDone(5);
         await s.use(T.clone().setY(T.y + 0.3), 'Lick his face', { goal: 'Go!', r: 1.5, g: '' });
         dog.sniff = 0.7;
         A.sfx('sniff', { v: 0.6, r: 1.3 });

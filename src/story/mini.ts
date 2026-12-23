@@ -268,6 +268,12 @@ const aimAt = (p: THREE.Vector3, k = 1) => {
   P.cy += wrapA(y - P.cy) * k;
   P.cp += (c - P.cp) * k;
 };
+/** a line of words cut in two where it hurts least */
+const halves = (s: string): [string, string] => {
+  const m = s.length / 2,
+    i = [...s.matchAll(/ /g)].map((x) => x.index!).sort((a, b) => Math.abs(a - m) - Math.abs(b - m))[0];
+  return i ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+};
 /** JUNE. Point the mic, watch the needle, hold to roll tape. */
 export class Rec extends Mini<void> {
   lvl = 0;
@@ -277,7 +283,11 @@ export class Rec extends Mini<void> {
   hiss!: Loop;
   lookOnly = true;
   cls = 'low';
-  private near = 0;
+  /** how well it is aimed, 0 to 1 */
+  near = 0;
+  /** with the headphones on the world steps back, and what she points at comes near (src/core/sound/ears.ts) */
+  protected ears: any = null;
+  /** `dead`: it can be heard, and the needle does not move. `onRoll`: how much of it is on tape, 0 to 1 */
   constructor(public o: { p: THREE.Vector3 | (() => THREE.Vector3); name: string; need?: number; dead?: boolean; onRoll?: (k: number) => void }) {
     super(640, 208);
     this.help = [
@@ -292,12 +302,22 @@ export class Rec extends Mini<void> {
   start() {
     this.hiss = this.loop('static', { v: 0.0 });
     A.sfx('switch', { v: 0.5 });
+    this.ears = (A as any).headphones?.(true) ?? null;
+  }
+  stop() {
+    super.stop();
+    if (this.ears) (A as any).headphones(false);
+  }
+  /** how well it is aimed, and what the needle makes of it */
+  protected aim() {
+    return smooth(0.42, 0.07, angTo(this.pt));
+  }
+  protected needle() {
+    return this.near * (0.82 + 0.1 * Math.sin(this.t * 9.1) + 0.08 * Math.sin(this.t * 23)) + 0.05;
   }
   step(dt: number) {
-    const a = angTo(this.pt);
-    this.near = smooth(0.42, 0.07, a);
-    const n = this.near * (0.82 + 0.1 * Math.sin(this.t * 9.1) + 0.08 * Math.sin(this.t * 23)) * (this.o.dead ? 0 : 1) + 0.05;
-    this.lvl = damp(this.lvl, n, 9, dt);
+    this.near = this.aim();
+    this.lvl = damp(this.lvl, this.o.dead ? 0.05 : this.needle(), 9, dt);
     const h = (E.input.down.has('use') || this.held) && !this.ended;
     if (h !== this.rolling) {
       this.rolling = h;
@@ -314,7 +334,7 @@ export class Rec extends Mini<void> {
         this.win(undefined, 1.1);
       }
     }
-    this.hiss.vol(h ? 0.018 : 0.006, 0.1);
+    this.hiss.vol(this.ears ? 0 : h ? 0.018 : 0.006, 0.1);
   }
   auto() {
     this.bot = 1;
@@ -358,8 +378,16 @@ export class Rec extends Mini<void> {
     g.fillStyle = '#23345c';
     g.font = `400 22px ${PM}`;
     g.textAlign = 'left';
-    const n = Math.ceil(this.o.name.length * clamp(this.k * 1.25));
-    g.fillText(this.o.name.slice(0, n), 66, 69);
+    let n = Math.ceil(this.o.name.length * clamp(this.k * 1.25));
+    if (g.measureText(this.o.name).width < 258) g.fillText(this.o.name.slice(0, n), 66, 69);
+    else {
+      /* a long name goes on two lines, smaller */
+      g.font = `400 14px ${PM}`;
+      const [a, b] = halves(this.o.name);
+      g.fillText(a.slice(0, n), 66, 58);
+      n -= a.length;
+      if (n > 0) g.fillText(b.slice(0, n), 66, 73);
+    }
     g.restore();
     g.strokeStyle = '#b0a486';
     g.lineWidth = 1;

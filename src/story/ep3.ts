@@ -190,7 +190,6 @@ export const EP3: Episode = {
         await s.wait(s.fast ? 0.05 : 0.8);
         const b1 = await s.mini(new Bearing(T, 'Station'));
         s.bark('june', `${b1}. Got it.`);
-        s.go('Take the second bearing from the town hall', 'hall', 5).catch(() => 0);
         chat(
           s,
           [
@@ -205,7 +204,8 @@ export const EP3: Episode = {
           ],
           1,
         );
-        await s.until(near(s.pt('hall'), 5), { k: 'reach', p: () => s.pt('hall'), r: 5 } as any);
+        await s.go('Second bearing: the town hall', 'hall', 5);
+        await s.talkDone(30);
         for (const l of w.obj.main) {
           l.on = true;
         }
@@ -226,7 +226,8 @@ export const EP3: Episode = {
           ],
           1,
         );
-        await s.go('Take the last bearing from the end of the pier', 'pier', 4);
+        await s.go('Last bearing: the end of the pier', 'pier', 4);
+        await s.talkDone(30);
         const b3 = await s.mini(new Bearing(T, 'Pier'));
         void b3;
         await s.cut(async () => {
@@ -331,8 +332,12 @@ export const EP3: Episode = {
           ],
           1.4,
         );
+        /* a man who is looking for a boy does not hurry, and what is said on the radio is said before the end of the road */
+        const slow = s.hook(() => (tr.maxV = clamp((113 - tr.root.position.x) / Math.max(0.1, s.talkLeft - 5), 6.5, 12)));
         await s.go('Drive Shoreline Road to the end', [122, 41.5], 9, { ride: true } as any);
+        slow();
         tr.maxV = 0;
+        await s.talkDone(16);
         await s.cut(async () => {
           const p = tr.root.position;
           s.shot({ from: [p.x - 5, 2.0, p.z - 5.5], to: [p.x - 4.4, 2.0, p.z - 5], look: [p.x + 4, 1.6, p.z + 14], fov: 40, dur: 7, dof: 0.2 });
@@ -405,7 +410,7 @@ export const EP3: Episode = {
           cab.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 20, 0.014, 5);
         };
         s.hook(drawCab);
-        await s.go('Carry the hook to the end of the dock', 'dock', 1.6);
+        await s.go('Carry the hook out along the dock', 'dock', 1.6);
         const sink = V(DX.x + 0.6, -0.4, DX.z + 11);
         await s.use('dock', 'Throw the hook', { r: 2, h: 1, g: 'pull' });
         let ft = 0;

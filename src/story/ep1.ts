@@ -10,6 +10,9 @@ import { town } from '../levels/town';
 import { house } from '../levels/house';
 import { chat, glide, lampAt, near, rideAlong, rideOff, sit, stand, tag, when } from './kit';
 import { Rec, Toll } from './mini';
+import { cruise, raceLamps, Road } from '../play/bike';
+import { lake, rings } from '../play/verbs';
+import { setFlag } from '../play/state';
 export const EP1: Episode = {
   n: 1,
   title: 'Home by Dark',
@@ -87,7 +90,7 @@ export const EP1: Episode = {
         ui.hint(
           [
             ['W A S D', 'Walk'],
-            ['Mouse', 'Look'],
+            ['Mouse+← →', 'Look'],
             ['run', 'Run'],
             ['alt', 'Lost? Send a moth'],
           ],
@@ -273,7 +276,8 @@ export const EP1: Episode = {
           (n) => (n === 3 ? 'Record three sounds for the contest' : n === 2 ? 'Two more sounds' : 'One more sound'),
         );
         void TL;
-        await s.wait(s.fast ? 0.1 : 6);
+        await s.talkDone(24);
+        await s.wait(s.fast ? 0.1 : 1.2);
         A.music(null, 3);
         A.sfx('deepbell', { v: 0.35, rev: 1 });
         await s.wait(1.6);
@@ -281,11 +285,27 @@ export const EP1: Episode = {
         await J('Wait. *Shh.*');
         await s.go('Find where that is coming from', [0.4, -1.6], 2.4);
         A.sfx('deepbell', { v: 0.5, rev: 1 });
-        const bl = s.hook(() => {
-          if (Math.random() < 0.006) A.sfx('deepbell', { v: 0.45, rev: 1 });
+        /* a bell under the lake: every stroke runs over the water as a ring, from where it comes from. The needle does not move, and June says so */
+        const bell = V(1, -1, 90),
+          LINES: [number, string][] = [
+            [2, "Huh. The needle's dead."],
+            [5.4, 'But I can *hear* it.'],
+          ];
+        let bt = 0,
+          stroke = 0.4;
+        const bl = s.hook((dt) => {
+          bt += dt;
+          if (bt > stroke) {
+            stroke = bt + 2.8 + Math.random() * 1.1;
+            A.sfx('deepbell', { v: 0.5, rev: 1 });
+            rings(w, V(1, lake(w, 1, 58) ?? 0, 58), 36, 5.5);
+          }
+          if (LINES.length && bt > LINES[0][0]) s.bark('june', LINES.shift()![1]);
         });
-        await s.mini(new Rec({ p: V(1, -1, 90), name: '?', dead: true, need: 5 }));
+        s.goal('Turn until it is loudest');
+        await s.mini(new Rec({ p: bell, name: '?', dead: true, need: 5 }));
         bl();
+        await s.talkDone(3);
         await s.cut(async () => {
           const g = (x: number, z: number) => w.phys.ground(x, z, 3);
           june.put(0.35, g(0.35, -1.8), -1.8, 0.1);
@@ -369,12 +389,34 @@ export const EP1: Episode = {
           k.put(S.x + z, S.y, S.z + z * 0.8, -PI / 2).mount(a);
           k.sync(0);
         }
+        /* the long way round: up School Street, all ten lamps of Main Street, and home from the other side */
+        const lamps = [...w.obj.lamps, ...w.obj.main];
+        for (const l of lamps) l.on = false;
+        const there = new Road([
+            [S.x, S.z],
+            [92, 40.5],
+            [84.5, 36],
+            [84, -3],
+            [81.5, -8.4],
+            [76, -10.6],
+            [70, -10.6],
+          ]),
+          home = new Road([
+            [76, -10.6],
+            [-60, -10.6],
+            [-66, -5],
+            [-66, 32],
+            [-60, 38.4],
+            [-29, 38.4],
+          ]);
         s.play(june);
         E.player.ride(b);
+        const stop = rideAlong(s, d, 1.5, 1.2);
         A.music('town', 1);
         await s.cut(
           async () => {
             E.player.autoV = 0.6;
+            E.player.guide = there.way;
             s.shot({
               from: [S.x - 9, 1.5, S.z - 3],
               to: [S.x - 12, 1.6, S.z - 2.4],
@@ -386,55 +428,65 @@ export const EP1: Episode = {
             } as any);
             await s.fadeIn(1);
             await s.say('dez', 'That was cold, back there.', { to: june });
-            await s.say('june', "He'll live.", { after: 0.4 });
           },
           { skip: false },
         );
-        E.player.autoV = 0;
-        const stop = rideAlong(s, d, 1.5, 1.2);
-        s.goal('Get home before the lamps come on');
         ui.hint(
           [
             ['W', 'Pedal'],
             ['A', 'Left'],
             ['D', 'Right'],
-            ['run', 'Stand up and pedal'],
+            ['act', 'Ring the bell'],
           ],
           9,
         );
-        const ls = [...w.obj.lamps].sort((p: any, q: any) => q.p.x - p.p.x);
-        let k = 0,
-          t = 0;
-        s.hook((dt) => {
-          t += dt;
-          const x = E.player.pos.x;
-          while (k < ls.length && (ls[k].p.x > x + 14 || (t > 34 && ls[k].p.x > x - 30))) {
-            const L = ls[k++];
-            L.on = true;
-            A.sfx('switch', { p: L.p, v: 0.5, r: 0.7 });
-          }
-        });
-        chat(
+        const talk = chat(
           s,
           [
+            ['june', "He'll live.", { after: 0.4 }],
             ['dez', "So what'd you get?"],
             ['june', 'Lake. Flagpole. Sign. And a bell.'],
             ['dez', "There's no bell out there."],
             ['june', 'I *know*.'],
             ['dez', "My dad says the dam hums at night. When it's calm you can feel it in your teeth."],
             ['june', "It wasn't humming. It was ringing."],
-            ['dez', "Statistically, it's the dam."],
-            ['june', "You've lived here five *months*."],
-            ['dez', 'And in five months it has been the dam every single time.'],
-            ['dez', "My mom's made forty lanterns for Friday. Forty. One for every house down there. Our kitchen is a fire hazard."],
+            ['dez', "My mom's made forty lanterns for Friday. *Forty*. Our kitchen is a fire hazard."],
             ['june', "One for every house they flooded. It's supposed to be so they can find their way back."],
             ['dez', 'Who?'],
             ['june', "I don't know. That's just what you *say*."],
           ],
-          1,
+          0.35,
         );
-        await s.go(null, 'makiroad', 6, { ride: true });
-        for (; k < ls.length; k++) ls[k].on = true;
+        /* for those who take their time */
+        chat(
+          s,
+          [
+            ['dez', "It's the dam, though. The ringing. Statistically."],
+            ['june', "You've lived here five *months*."],
+            ['dez', 'And in five months it has been the dam every single time.'],
+          ],
+          0.35,
+          true,
+        );
+        /* whatever has not been said by the time they get to the corner is said there, one foot on the ground, with the whole dark street in front of them */
+        await cruise(s, there, { goal: 'Ride up to Main Street', r: 4, rest: 10 });
+        E.player.maxV = 0;
+        s.goal('Wait for the first lamp');
+        await s.until(() => !talk.left());
+        await s.wait(0.8);
+        E.player.maxV = 99;
+        const race = await raceLamps(s, {
+          road: home,
+          lamps,
+          goal: 'Beat the lamps home',
+          cries: {
+            start: ['dez', "First one's on. *Go!*"],
+            close: ['dez', 'Nobody outruns electricity, June!'],
+            past: ['june', "They don't even have *legs!*"],
+            fall: ['dez', "You're bleeding a normal amount! Get *up!*"],
+          },
+        });
+        setFlag('lamps', race.won);
         E.player.maxV = 0;
         await s.cut(async () => {
           stop();
@@ -443,12 +495,16 @@ export const EP1: Episode = {
           june.put(-28.4, s.w.phys.ground(-28.4, 36.4, 1), 36.4, PI);
           dez.root.rotation.set(0, 0, 0);
           d.dismount();
-          d.put(-24.6, 0.05, 38.6, -PI / 2);
+          d.put(-24.6, 0.05, 38.6, PI / 2);
           dez.put(-26.6, s.w.phys.ground(-26.6, 37.8, 1), 37.8, -2.0);
-          b.put(-27.4, 0.05, 37.2, -PI / 2);
+          b.put(-27.4, 0.05, 37.2, PI / 2);
           s.shot({ from: [-22.4, 1.7, 42.6], to: [-23.4, 1.65, 41.6], look: [-29.2, 1.7, 30], fov: 40, dur: 7, dof: 0.4, range: 5 });
           await s.wait(1);
-          await s.say('dez', 'Lamps beat us.', { to: june });
+          if (race.won) {
+            await s.say('dez', 'Beat them.', { to: june, e: 'happy' });
+            await s.say('june', 'By *one*.', { to: dez, e: 'smirk', after: 0.5 });
+            await s.say('dez', 'That one was on already.', { to: V(m.step.x, 2, m.step.z), g: 'point' });
+          } else await s.say('dez', 'Lamps beat us.', { to: june });
           await s.say('june', "Ours doesn't count. It's always on.", { to: V(m.step.x, 2, m.step.z) });
           s.two(june, dez, { side: 1, dur: 8 });
           await s.say('dez', 'Tell Toby he still owes me a quarter.', { e: 'smirk' });
@@ -559,6 +615,7 @@ export const EP1: Episode = {
           (n) => (n === 3 ? 'Look for Toby' : 'Keep looking'),
         );
         void dresser;
+        await s.talkDone(14);
         await s.cut(async () => {
           ray.put(0.6, 0, 2.6, PI);
           june.put(0.2, 0, 0.7, 0);
@@ -666,14 +723,17 @@ export const EP1: Episode = {
         E.player.canLight = true;
         E.player.toggle(true);
         s.pov('toby', 'Nine. Not lost. Taking the scenic way.');
+        /* nobody jogs through this, and there is time to say something */
+        s.stroll = true;
         ui.hint([['light', 'Flashlight']], 6);
         s.goal('See whose light it is');
         A.music('wonder', 3);
-        const at = (z: number, ls: [string, string, any?][]) =>
+        /* somebody who runs leaves out what he was going to say about the road. What he says about the lamp is the rule of the whole story, and is always heard */
+        const at = (z: number, ls: [string, string, any?][], must = false) =>
           when(
             s,
             () => E.player.pos.z > z,
-            () => chat(s, ls, 0.5),
+            () => chat(s, ls, 0.5, !must),
           );
         at(-14, [['toby', "The sign says the road ends. The road didn't read the sign."]]);
         at(-3, [
@@ -685,13 +745,18 @@ export const EP1: Episode = {
           ['toby', 'Old Marrow. Population thirty-five.'],
           ['toby', "That's not very many. June's *class* is bigger than that."],
         ]);
-        at(29, [
-          ['toby', "There's no bugs on it."],
-          ['toby', 'Ours has about a million bugs. This is a really *clean* light.'],
-        ]);
+        at(
+          29,
+          [
+            ['toby', "There's no bugs on it."],
+            ['toby', 'Ours has about a million bugs. This is a really *clean* light.'],
+          ],
+          true,
+        );
         await s.go(null, 'oldsign', 5);
         A.sfx('deepbell', { v: 0.3, rev: 1 });
         await s.go(null, 'lind', 2.6);
+        await s.talkDone(14);
         await s.use('porchstep', 'Knock', { r: 2.2, h: 1.3, goal: "Knock. It's only polite", g: 'point' });
         A.sfx('knock', { v: 0.8, rev: 0.5 });
         await s.cut(async () => {

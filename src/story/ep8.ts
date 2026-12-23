@@ -192,7 +192,7 @@ export const EP8: Episode = {
           await s.note("Sunday, one o'clock", 'The second time', 2);
         });
         s.play(ada);
-        s.pov('ada', 'Forty-six. Thirty-five years late.');
+        s.pov('ada', 'Forty-seven. Thirty-five years late.');
         tag(june, ada, 1.5, 0.7);
         tag(vale, ada, 2.7, -0.7);
         A.music('wonder', 5);
@@ -208,6 +208,7 @@ export const EP8: Episode = {
           ),
         );
         await s.go('Walk into the lake', [0, 7.5], 2.2);
+        await s.talkDone();
         A.sfx('splash', { v: 0.8, r: 0.7 });
         A.sfx('breath', { v: 0.6 });
         await s.fadeOut(0.9);
@@ -273,7 +274,8 @@ export const EP8: Episode = {
           );
           when(
             s,
-            () => E.player.pos.z > 1.5,
+            /* one voice after the other */
+            () => E.player.pos.z > 1.5 && !s.talkLeft,
             () => {
               wake(1);
               chat(
@@ -291,6 +293,7 @@ export const EP8: Episode = {
             },
           );
           await s.go('Follow the white line. Not the lights', 'oldsign', 2);
+          await s.talkDone(20);
         });
         const a = s.get('ada'),
           j = s.get('june'),
@@ -723,6 +726,7 @@ export const EP8: Episode = {
             ),
         );
         await s.go('Find Wren', [0.75, 0.35, 42.6], 1.3);
+        await s.talkDone(12);
         await s.use(V(0.1, 1.35, 44.2), 'Play her the tape', { goal: 'Wake her up', r: 2, g: '' });
         ada.follow = vale.follow = null;
         ada.put(-0.75, 0.35, 41.9, 0.2);
@@ -1104,6 +1108,7 @@ export const EP8: Episode = {
             await s.go('Go to the light with the moths', [2.6, 6.6], 1.7);
             step = 1;
             out(S0);
+            s.hush();
             s.bark('wren', "That one's *real*.", { e: 'happy' });
           } else for (const q of S0) q.set(q.real);
           if (step < 2) {
@@ -1124,6 +1129,7 @@ export const EP8: Episode = {
             await s.go('Go to the light with the moths', [-2.7, -11.8], 1.7);
             step = 2;
             out(S1);
+            s.hush();
             s.bark('june', 'Good. Good. Again.');
           } else {
             S0[0].set(false);
@@ -1146,13 +1152,14 @@ export const EP8: Episode = {
           );
           await s.go('Go to the light with the moths', [-2.7, -36.4], 1.8);
           out(S2);
+          s.hush();
           s.lights('lind', false);
           bell = false;
           A.music('dread', 0.6);
           A.hush?.();
           await s.wait(1.1);
           s.bark('june', 'The bell stopped.', { whisper: true, e: 'scared' });
-          await s.wait(1.4);
+          await s.wait(1.9);
           const L = s.hunter({ at: [0.4, -14], yaw: PI, state: 'hunt', run: 3.0 });
           L.safe = s.fast;
           L.runV = 3.0;

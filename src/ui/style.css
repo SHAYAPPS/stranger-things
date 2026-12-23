@@ -237,14 +237,17 @@ button:focus-visible {
 .cine .hint,
 .cine .walk,
 .cine .prompt,
+.cine .dot,
 .quiet .goal,
 .quiet .hint,
 .quiet .walk,
 .quiet .prompt,
+.quiet .dot,
 .holding .goal,
 .holding .hint,
 .holding .walk,
-.holding .prompt {
+.holding .prompt,
+.holding .dot {
   opacity: 0 !important;
 }
 /* who is on the walkie-talkie */
@@ -434,6 +437,71 @@ kbd {
 }
 .prompt kbd {
   font-size: 16px;
+}
+/* a key that has to stay down: the ring round it fills */
+.prompt em {
+  font-style: normal;
+  margin-right: -3px;
+}
+.prompt .cap {
+  display: grid;
+  padding: 4px;
+  border-radius: 11px;
+  background: conic-gradient(var(--lamp) var(--h, 0deg), rgba(255, 255, 255, 0.2) 0);
+}
+.prompt .cap kbd {
+  box-shadow: none;
+}
+.prompt[data-kind='side'] {
+  font-weight: 500;
+  background: rgba(8, 16, 17, 0.6);
+}
+/* something that can be used, a few steps away */
+.dot {
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 2px rgba(8, 16, 17, 0.55);
+  opacity: 0;
+  z-index: 4;
+  will-change: transform;
+}
+.dot[data-kind='story'] {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--lamp);
+  box-shadow:
+    0 0 0 2px rgba(8, 16, 17, 0.55),
+    0 0 12px 3px rgba(255, 170, 70, 0.5);
+}
+.dot[data-kind='hide'] {
+  background: rgba(8, 16, 17, 0.55);
+  box-shadow: 0 0 0 2px var(--teal);
+}
+/* the mouse belongs to somebody else */
+.ask {
+  left: 50%;
+  top: 56%;
+  transform: translateX(-50%);
+  padding: 9px 18px 7px;
+  border-radius: 12px;
+  background: rgba(8, 16, 17, 0.74);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+  z-index: 6;
+}
+.ask.v {
+  opacity: 1;
+}
+.nub.run {
+  background: rgba(255, 180, 84, 0.3);
 }
 /* words that hang in the air where they were said */
 .heard {
@@ -655,7 +723,7 @@ kbd {
     visibility: hidden;
   }
 }
-.menued > :is(.goal, .hint, .prompt, .pov, .sub, .ring, .mini, .touch, .ept, .note, .walk, .pick, .found, .cred) {
+.menued > :is(.goal, .hint, .prompt, .dot, .ask, .pov, .sub, .ring, .mini, .touch, .ept, .note, .walk, .pick, .found, .cred) {
   visibility: hidden;
 }
 .title {
