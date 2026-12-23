@@ -1,16 +1,19 @@
 // NETTIE PASCOE, 55, Pine Star Food & Dime. Her gran came from Cornwall and had words that nobody in Marrow has any more. She lets everybody have
 // their change wrong, in their favor, and will not have it mentioned.
 //
-// pie.nettie   true
+// pie.nettie      true
+// poster.phone    true   Toby's face is over the dial in the telephone booth: she said so
+import type * as THREE from 'three';
+import { V } from '../../core/util';
 import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, goesUp, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
 import { boxedPie, carryFlat, tag, takes, wear } from './carried';
 export const NETTIE: Lines = {
   mon: ["I don't count bottles. Tell me what you're short.", '~Near enough, my lovely.'],
-  wed: ['On the pay phone. Then nobody can say they were on their way to one.', '~Right over the dial.'],
+  wed: ['~Right over the dial.'],
   fri: {
     wren: [
       [
@@ -43,6 +46,8 @@ const smock: Painter = (g, w, h, r) => {
   g.fillStyle = '#e8e2d2';
   for (const x of [0.24, 0.64]) g.fillRect(w * x, h * 0.62, w * 0.13, h * 0.02);
 };
+/** over the dial, in the telephone booth on Main Street */
+const dial = (w: Ctx['s']['w']) => w.obj.phonemain && { p: (w.obj.phonemain as THREE.Vector3).clone().add(V(0, 0.48, -0.1)), yaw: 0 };
 neighbours({
   id: 'nettie',
   name: 'Nettie Pascoe',
@@ -91,6 +96,8 @@ neighbours({
   },
   talk: (c: Ctx) => {
     const l = said(NETTIE, c);
+    if (c.day === 'wed')
+      return { ...l, talks: goesUp(c, 'phone', [['nettie', 'On the pay phone. Then nobody can say they were on their way to one.']], { at: dial, look: false }) }; // prettier-ignore
     return c.day === 'sat' && asker(c) === 'toby' && !flag('pie.nettie') ? { ...l, talks: steps(c, ['nettie pie', true, boxed]) } : l;
   },
 });

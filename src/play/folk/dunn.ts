@@ -184,7 +184,7 @@ const bag = async (t: Telling) => {
     await t.lines(['dez', "Clear. That's what your dad always...", { to: 'me' }], ['me', 'I know.', { to: 'dez', after: 0.6 }]);
     if (FINDS.has('keep-1984')) {
       await t.find('keep-1984');
-      await recall(t, 1984, ...FROG);
+      if (!flag('recall.1984')) await recall(t, 1984, ...FROG);
     }
     takeBag(s, me);
   }

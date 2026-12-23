@@ -3,11 +3,11 @@
 import { plain, shirt, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
-import { oneLine, overheard, remembers, said, type Lines } from './telling';
+import { goesUp, oneLine, overheard, remembers, said, type Lines } from './telling';
 import { can, give, hookPole, instead, openBook } from './carried';
 export const INES: Lines = {
   mon: ['Seven people last night. One was asleep. I let him sleep.', "~I'm short an E."],
-  wed: ["Put him where the stars go. Nobody's using it.", '~Up there. Where the stars go.'],
+  wed: ['~Up there. Where the stars go.'],
   fri: {
     wren: [
       [
@@ -142,7 +142,10 @@ neighbours(
     here: (c) => {
       if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Apá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
     },
-    talk: oneLine(INES),
+    talk: (c: Ctx) => {
+      const l = said(INES, c);
+      return { ...l, talks: [...(l?.talks || []), ...goesUp(c, 'vista', [['ines', "Put him where the stars go. Nobody's using it."]])] };
+    },
   },
   {
     id: 'marisol',

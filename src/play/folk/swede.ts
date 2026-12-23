@@ -5,11 +5,11 @@
 import { knit, plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, goesUp, remembers, said, steps, type Lines, type Telling } from './telling';
 import { beside, crate } from './carried';
 export const SWEDE: Lines = {
   mon: ["I'm Norwegian. It's been forty years. You get tired.", '~Norwegian.'],
-  wed: ['Under the flag. People look up for the flag.', '~Under the flag.'],
+  wed: ['~Under the flag.'],
   fri: {
     wren: ['Stays. ...Thirty-five years, and it only had to *stay*.', '~It stays.'],
     any: ["There's a hole in the middle of that one. I walk around it. Every year.", '~I walk around it.'],
@@ -92,6 +92,7 @@ neighbours({
   },
   talk: (c: Ctx) => {
     const l = said(SWEDE, c);
+    if (c.day === 'wed') return { ...l, talks: goesUp(c, 'vets', [['swede', 'Under the flag. People look up for the flag.']]) };
     if (c.day === 'fri' && asker(c) === 'wren' && !flag('swede.middle')) return { ...l, talks: steps(c, ['swede middle', true, middle]) };
     return l;
   },

@@ -7,11 +7,11 @@ import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, goesUp, remembers, said, steps, type Lines, type Telling } from './telling';
 import { bucket, buttonhole, give, wear } from './carried';
 export const ROSE: Lines = {
   mon: ['Mums last. Nobody asks them for more than that.', "~They'll last."],
-  wed: ['By the door. Not with the wreaths. By the door.', "One wreath, every October. Cash, no card. That's thirty-five.", '~By the door.'],
+  wed: ["One wreath, every October. Cash, no card. That's thirty-five.", '~By the door.'],
   fri: {
     wren: ["It'll last if you keep it wet. ...Look at you. You'll have no trouble.", '~It suits you.'],
     vic: [[['me', "And you, Rose? What's it about?"], ['rose', "It's the one night nobody asks who the flowers are for."]], "I'm shut, hon.", "~I'm shut."], // prettier-ignore
@@ -120,6 +120,7 @@ neighbours({
   talk: (c: Ctx) => {
     const l = said(ROSE, c),
       me = asker(c);
+    if (c.day === 'wed') return { ...l, talks: goesUp(c, 'roses', [['rose', 'By the door. Not with the wreaths. By the door.']]) };
     if (c.day === 'fri' && me === 'wren' && !flag('rose.flower')) return { ...l, talks: steps(c, ['rose left', true, async (t) => (await left(t), void c.a.drop('R'))]) }; // prettier-ignore
     if (c.day === 'sat' && me === 'toby' && !flag('rose.toby')) return { ...l, talks: steps(c, ['rose toby', true, async (t) => (await toby(t), void c.a.drop('R'))]) }; // prettier-ignore
     return l;

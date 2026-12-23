@@ -5,11 +5,11 @@
 import { plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
+import { asker, goesUp, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
 import { give, toothbrush } from './carried';
 export const AALTO: Lines = {
   mon: ['I can hear that taffy from here.', '~Both sides.'],
-  wed: ["Lower. The ones who'd know him are this tall.", '~Lower.'],
+  wed: ['~Lower.'],
   fri: {
     wren: [
       [
@@ -92,6 +92,7 @@ neighbours({
   },
   talk: (c: Ctx) => {
     const l = said(AALTO, c);
+    if (c.day === 'wed') return { ...l, talks: goesUp(c, 'dentist', [['aalto', "Lower. The ones who'd know him are this tall."]], { y: 1.02 }) };
     if (c.day === 'sat') return { ...l, talks: steps(c, ['aalto brush', asker(c) === 'toby' && !flag('aalto.brush'), brush]) };
     if (c.day === 'week' && flag('recall.1956'))
       return { ...l, after: [...[l!.after!].flat(), 'Three-cent stamp, out of her drawer. Reino looked the other way.'] };

@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
+import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { V } from '../../core/util';
 import { TOWN, type Ctx, type Day } from './who';
-import { give } from './carried';
+import { give, pinUp } from './carried';
 import { minds, pick, type Line, type Says, type Talk } from '../talk';
 import { flag, has, keep, setFlag } from '../state';
 import { FINDS, show } from '../finds';
@@ -193,9 +194,14 @@ export const steps = (c: Ctx, ...l: [key: string, when: unknown, f: (t: Telling)
           tell(c, key);
           /* two people can have the same thing to tell (the sisters): then neither of them has it any more. The others think again about what is left */
           for (const m of minds(c.s).all) {
-            if (m.a === c.a) continue;
             const l = m.says.talks || [],
               i = l.findIndex((f) => String(f) === 'talk ' + key);
+            if (m.a === c.a) {
+              /* nor does the same person tell it a second time because somebody else has put it on their list too (src/play/finds/remember.ts). The
+                 list stays the same object: that is how the talking system knows that its next line comes after this one */
+              for (let k = l.length - 1; k > i && i >= 0; k--) if (String(l[k]) === 'talk ' + key) l.splice(k, 1);
+              continue;
+            }
             if (i >= 0) {
               m.says = { ...m.says, talks: l.filter((_, k) => k !== i) };
               if (i < m.n) m.n--;
@@ -246,6 +252,54 @@ export async function recall(t: Telling, year: number, ...l: Ln[]) {
   await t.hold(t.a.id, 0.9);
   m.drop('R');
 }
+/** where a poster goes that does not hang where everybody's does: `y` metres up instead of 1.5, or `at` a place of its own; `look: false` if that is far away */
+export interface Where {
+  y?: number;
+  at?: (w: Dir['w']) => { p: THREE.Vector3; yaw: number } | undefined;
+  look?: boolean;
+}
+/**
+ * Wednesday: somebody says where Toby goes, and there he hangs from now on: on a shop by its lot, a pole or the noticeboard (`w.obj.posters`,
+ * src/levels/town/posters.ts), or where `o` says. One look at him. Afterwards `flag('poster.<id>')` is set
+ */
+export async function hangs(t: Telling, id: string, o: Where = {}) {
+  const { s } = t,
+    P = s.w.obj.posters as { ids: string[]; at(id: string): { p: THREE.Vector3; yaw: number; put(): void } } | undefined,
+    q = P?.ids.includes(id) ? P.at(id) : undefined,
+    own = o.at ? o.at(s.w) : o.y !== undefined && q ? { p: V(q.p.x, o.y, q.p.z), yaw: q.yaw } : undefined,
+    at = own || q;
+  setFlag('poster.' + id);
+  if (!at) return;
+  if (own) pinUp(s.w, own.p, own.yaw);
+  else q!.put();
+  A.sfx('paper', { v: 0.4 });
+  if (o.look === false) return;
+  const [x, z] = [Math.sin(at.yaw), Math.cos(at.yaw)],
+    m = E.player.pos,
+    /* from the side the player stands on, so that nobody jumps to the other side of the street */
+    k = Math.sign((m.x - at.p.x) * z - (m.z - at.p.z) * x) || 1;
+  s.shot({
+    from: V(at.p.x + x * 1.05 + z * 0.4 * k, at.p.y + 0.08, at.p.z + z * 1.05 - x * 0.4 * k),
+    look: at.p.clone(),
+    fov: 34,
+    dur: 5,
+    dof: 0.5,
+    range: 1,
+  });
+  await s.wait(1.6);
+}
+/** the same as a whole talk, for whoever has a door on the street: what they say, and there he hangs. Once */
+export const goesUp = (c: Ctx, id: string, l: Ln[], o?: Where): Talk[] =>
+  c.day !== 'wed' || flag('poster.' + id)
+    ? []
+    : steps(c, [
+        'poster ' + id,
+        true,
+        async (t) => {
+          await t.lines(...l);
+          await hangs(t, id, o);
+        },
+      ]);
 type Pair = [who: string, text: string][];
 /** `r`: how near you have to come. `far`: how far apart they may be, if that is more than six meters */
 type Range = number | { r?: number; far?: number };

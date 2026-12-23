@@ -192,6 +192,29 @@ export const poster =
     b.use(flat(missing()));
     b.pic(0, 0, 0, w, (w * 4) / 3);
   };
+/** the same, taped to something at a place of its own */
+export function pinUp(w: World, at: THREE.Vector3, yaw: number, wide = 0.33) {
+  const b = new Builder(),
+    h = (wide * 4) / 3;
+  poster(wide)(b);
+  b.use(plain(), '#ded6b4');
+  for (const [x, y, a] of [
+    [-1, 1, 0.9],
+    [1, 1, -0.7],
+    [-1, -1, -0.8],
+    [1, -1, 0.72],
+  ])
+    // prettier-ignore
+    b.push()
+      .t((x * wide) / 2, (y * h) / 2, 0.001)
+      .rz(a)
+      .box(0, -0.011, 0, 0.075, 0.022, 0.0012)
+      .pop();
+  const g = b.build(w.scene);
+  g.position.copy(at);
+  g.rotation.y = yaw;
+  return g;
+}
 export const posters =
   (n = 12): Draw =>
   (b) => {
