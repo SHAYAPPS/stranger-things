@@ -1172,6 +1172,68 @@ export interface DominoRunR {
   whole: boolean;
 }
 const UP = V(0, 1, 0);
+/**
+ * The first of these views that has nothing right in front of the lens, or the one that has least. It looks at everything that is drawn there: a
+ * folded card on the floor is nothing one could bump into, but from behind it one sees nothing else. Takes some milliseconds, so once, at a cut
+ */
+function clearest(scene: THREE.Object3D, views: THREE.Vector3[], look: THREE.Vector3, fov: number, floor: number) {
+  const all = new THREE.Box3().setFromPoints([...views, look]).expandByScalar(0.12),
+    box = new THREE.Box3(),
+    inv = new THREE.Matrix4(),
+    tri: THREE.Vector3[] = [];
+  scene.traverseVisible((o) => {
+    const m = o as THREE.InstancedMesh,
+      g = m.geometry;
+    if (!m.isMesh || m.isInstancedMesh || (m.material as THREE.Material).depthWrite === false) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (!box.copy(all).applyMatrix4(inv.copy(m.matrixWorld).invert()).intersectsBox(g.boundingBox!)) return;
+    const p = g.attributes.position,
+      ix = g.index,
+      { min, max } = box,
+      out = (a: number, b: number, c: number, lo: number, hi: number) => (a < lo && b < lo && c < lo) || (a > hi && b > hi && c > hi);
+    for (let i = 0, n = ix ? ix.count : p.count; i < n; i += 3) {
+      const a = ix ? ix.getX(i) : i,
+        b = ix ? ix.getX(i + 1) : i + 1,
+        c = ix ? ix.getX(i + 2) : i + 2;
+      if (out(p.getX(a), p.getX(b), p.getX(c), min.x, max.x)) continue;
+      if (out(p.getY(a), p.getY(b), p.getY(c), min.y, max.y)) continue;
+      if (out(p.getZ(a), p.getZ(b), p.getZ(c), min.z, max.z)) continue;
+      for (const k of [a, b, c]) tri.push(V().fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld));
+    }
+  });
+  const ray = new THREE.Ray(),
+    hit = V(),
+    x = V(),
+    y = V(),
+    z = V(),
+    e = Math.tan((fov * PI) / 360),
+    shut = (f: THREE.Vector3) => {
+      const far = 0.7 * f.distanceTo(look);
+      let n = 0;
+      z.subVectors(look, f).normalize();
+      x.crossVectors(z, UP).normalize();
+      y.crossVectors(x, z);
+      for (let i = 0; i < 35; i++) {
+        const u = ((i % 7) / 3 - 1) * 0.92 * e * E.cam.aspect,
+          v = (Math.floor(i / 7) / 2 - 1) * 0.92 * e;
+        ray.set(f, V().copy(z).addScaledVector(x, u).addScaledVector(y, v).normalize());
+        for (let k = 0; k < tri.length; k += 3)
+          if (ray.intersectTriangle(tri[k], tri[k + 1], tri[k + 2], false, hit) && hit.y > floor + 0.012 && hit.distanceTo(f) < far) {
+            n++;
+            break;
+          }
+      }
+      return n;
+    };
+  let best = 0,
+    least = 99;
+  for (const [i, f] of views.entries()) {
+    const n = shut(f);
+    if (n < least) ((least = n), (best = i));
+    if (n < 2) break;
+  }
+  return best;
+}
 /** somebody's finger, one push, and the camera goes with it. Works with a `DominoLine` or with any row that has `pts` and `run` */
 export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): Promise<DominoRunR> {
   const own = line instanceof DominoLine ? line : null,
@@ -1284,13 +1346,30 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     }
     held = best;
   };
+  /** an upright phone sees less to the left and the right, so it gets a wider lens */
+  const wide = () => (E.cam.aspect < 1 ? clamp(1.25 / E.cam.aspect, 1, 1.9) : 1);
+  /** where one stands to see the finger: from the left or the right, low or, if something is in the way, from higher up */
+  const START = [[1, 0.17, 0.185, 0.118], [-1, 0.17, 0.185, 0.118], [1, 0.16, 0.17, 0.2], [-1, 0.16, 0.17, 0.2]], // prettier-ignore
+    z = h / 0.06,
+    begin = ([r, b, w, y]: number[], k = 0) =>
+      V(0, y * z, 0)
+        .add(P[0])
+        .addScaledVector(dir, (-b - 0.03 * k) * z)
+        .addScaledVector(side, r * w * z),
+    st =
+      START[
+        clearest(
+          s.w.scene,
+          START.map((x) => begin(x)),
+          P[0].clone().addScaledVector(UP, h * 0.5),
+          34 * wide(),
+          P[0].y,
+        )
+      ];
   const spot = (dt: number) => {
     if (t <= 0) {
       /* before: behind the finger, and the whole row waits */
-      const k = smooth(0, 9, -t),
-        z = h / 0.06;
-      // prettier-ignore
-      want.p.copy(P[0]).addScaledVector(dir, (-0.17 - 0.03 * k) * z).addScaledVector(side, 0.185 * z).add(q.set(0, 0.118 * z, 0));
+      want.p.copy(begin(st, smooth(0, 9, -t)));
       want.a
         .copy(P[0])
         .addScaledVector(dir, 0.012)
@@ -1318,7 +1397,7 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       want.p
         .copy(P[0])
         .addScaledVector(dir, -0.17)
-        .addScaledVector(side, 0.2)
+        .addScaledVector(side, 0.2 * st[0])
         .add(q.set(0, 0.17 + 0.05 * t, 0));
       rail(f, leg, q);
       want.a.copy(q).add(V(0, h * 0.4, 0));
@@ -1412,7 +1491,7 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     c.position.copy(cam.p);
     c.up.copy(UP);
     c.lookAt(cam.a);
-    c.fov = cam.fov * (c.aspect < 1 ? clamp(1.25 / c.aspect, 1, 1.9) : 1);
+    c.fov = cam.fov * wide();
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     E.aim.copy(cam.a);
