@@ -23,8 +23,10 @@ type Talk = string | Line[] | ((s: Dir) => string | Line[]);
 interface Look {
   /** the way the thing faces */
   yaw: number;
-  /** how far away, how far to its left, how far above it */
-  d: number;
+  /** how tall the thing is: the camera goes as far away as that needs */
+  size?: number;
+  /** or how far away; how far to its left, how far above it */
+  d?: number;
   x?: number;
   h?: number;
   fov?: number;
@@ -55,28 +57,53 @@ function snd(p: THREE.Vector3, f: (g: AudioNode, t: number) => void, o: { v?: nu
   if (A.c?.state !== 'running') return;
   f(A.node({ p, v: o.v ?? 0.6, rev: o.rev ?? 0.15, ref: o.ref } as any) as any, A.c.currentTime + 0.005);
 }
+/** a look at something small. Nobody stands in the way of their own eyes, and the thing sits in the upper part of the picture, above the words */
 async function close(s: Dir, p: THREE.Vector3, k: Look, ls: Line[]) {
-  const c = Math.cos(k.yaw),
+  const w = s.w,
+    c = Math.cos(k.yaw),
     n = Math.sin(k.yaw),
-    q = k.at ? V(...k.at) : p,
+    q = k.at ? V(...k.at) : p.clone(),
+    fov = k.fov ?? 34,
+    t = 2 * Math.tan((fov * PI) / 360),
+    d = k.size ? k.size / (0.56 * t) : (k.d ?? 0.6),
     at = (x: number, y: number, z: number) => V(q.x + x * c + z * n, q.y + y, q.z - x * n + z * c),
-    a = E.player.a;
-  await s.cut(async () => {
-    /* nobody reads over their own shoulder */
-    if (a) a.root.visible = false;
-    s.shot({
-      from: at(k.x ?? 0.1, k.h ?? 0.04, k.d),
-      to: at((k.x ?? 0.1) * 0.3, (k.h ?? 0.04) * 0.5, k.d * 0.88),
-      look: q,
-      fov: k.fov ?? 34,
-      dur: 9,
-      hand: 0.35,
+    from = at(k.x ?? 0.1, k.h ?? 0.04, d),
+    to = at((k.x ?? 0.1) * 0.3, (k.h ?? 0.04) * (k.h && Math.abs(k.h) > d ? 0.94 : 0.5), d * 0.9),
+    look = q.clone();
+  if (ls.length) {
+    /* down in the picture, whichever way the camera looks */
+    const f = q.clone().sub(to),
+      far = f.length(),
+      u = V(0, 1, 0).addScaledVector(f.normalize(), -f.y).normalize();
+    look.addScaledVector(u, -0.12 * t * far);
+  }
+  const hidden = new Set<{ root: THREE.Object3D }>(),
+    hide = () => {
+      for (const a of w.actors as any[]) {
+        const o = a.root as THREE.Object3D,
+          m = o.position,
+          e = q.clone().sub(from).setY(0),
+          v = Math.min(1, Math.max(-0.4, ((m.x - from.x) * e.x + (m.z - from.z) * e.z) / (e.lengthSq() || 1)));
+        if (a !== E.player.a && (Math.hypot(from.x + e.x * v - m.x, from.z + e.z * v - m.z) > 0.5 || Math.abs(m.y + 0.8 - q.y) > 1.6)) continue;
+        if (o.visible) hidden.add(a);
+        o.visible = false;
+      }
+    };
+  /* the player is shown again in every frame of a cut, so they have to be hidden in every frame */
+  w.ups.push(hide);
+  try {
+    await s.cut(async () => {
+      hide();
+      s.shot({ from, to, look, fov, dur: 9, hand: 0.35 });
+      await s.wait(0.5);
+      for (const [i, x, o] of ls) await s.say(i, x, o || {});
+      await s.wait(ls.length ? 0.3 : 2);
     });
-    await s.wait(0.5);
-    for (const [i, t, o] of ls) await s.say(i, t, o || {});
-    await s.wait(ls.length ? 0.3 : 2);
-  });
-  if (a) a.root.visible = true;
+  } finally {
+    const i = w.ups.indexOf(hide);
+    if (i >= 0) w.ups.splice(i, 1);
+    for (const a of hidden) a.root.visible = true;
+  }
 }
 /** the ninth step creaks, and has since before June could walk */
 export function creak(w: World) {
@@ -125,7 +152,7 @@ const TAPES: ((s: Dir, p: THREE.Vector3, d: Day) => Promise<void>)[] = [
     h.stop();
     A.sfx('button', { p, v: 0.5 });
     await s.wait(1);
-    await s.say('june', "It's the dam. The deck doesn't do it anywhere *else*.");
+    await s.say('june', "It's the dam. The deck doesn't do it anywhere else.");
   },
   async (s, p) => {
     await s.say('june', 'Quiet, volume two. The gym, on a Sunday.', { after: 0.4 });
@@ -226,7 +253,7 @@ const FRIDAY: Record<string, Partial<Record<string, Talk[]>>> = {
   vcr: {
     june: ["It's right. I keep checking."],
     toby: ['Mom fixed it. Now I have to go to bed at the right time.'],
-    dez: ["Mrs. Maki did that without the *book*. I've got questions."],
+    dez: ["Mrs. Maki did that without the book. I've got questions."],
   },
   pegs: {
     june: ['Two sticks now. We all just stood there and watched her chew.'],
@@ -367,7 +394,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   add('calendar', {
     at: 'calendar',
     label: 'Look at the calendar',
-    look: { yaw: 0, d: 0.62, h: -0.02, fov: 34, at: [-2.165, 1.6, -4.11] },
+    look: { yaw: 0, size: 0.21, x: 0.06, h: 0, at: [-2.16, P.today.y, -4.11] },
     say: {
       june: [
         d.n === 726
@@ -390,7 +417,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   add('schedule', {
     at: 'rota',
     label: 'Read the clinic schedule',
-    look: { yaw: PI / 2, d: 0.5, h: 0.02, fov: 36, at: [-4.265, 1.43, -0.85] },
+    look: { yaw: PI / 2, size: 0.25, h: 0.02, at: [-4.265, 1.43, -0.85] },
     say: {
       june: [
         [
@@ -405,7 +432,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'drawings',
     label: 'Look at the drawings',
     after: 'schedule',
-    look: { yaw: PI / 2, d: 0.72, h: 0.03, fov: 38, at: [-4.265, 0.95, -0.76] },
+    look: { yaw: PI / 2, size: 0.44, h: 0.06, fov: 38, at: [-4.265, 0.87, -0.76] },
     say: {
       june: [
         gone
@@ -426,7 +453,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'florida',
     label: 'Read the postcard',
     after: 'drawings',
-    look: { yaw: PI / 2, d: 0.4, h: 0.0, fov: 34, at: [-4.265, 1.36, -0.58] },
+    look: { yaw: PI / 2, size: 0.14, h: 0.0, at: [-4.265, 1.36, -0.58] },
     say: {
       june: [!mon && "Duane's a loon. He's plastic. He's behaving."],
       toby: ['I check on Duane Wednesdays. This week I was *busy*.'],
@@ -445,7 +472,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
           ['june', 'We took a vote. Nobody opens it.'],
         ],
       ],
-      toby: ['We voted on the blueberries. I voted *yes*.'],
+      toby: ['We voted on the blueberries. I voted yes.'],
       ray: [dawn && "'What were you saving them *for?*' she says."],
     },
   });
@@ -453,7 +480,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'heights',
     label: 'Look at the door frame',
     r: 1,
-    look: { yaw: -PI / 2, d: 0.62, x: 0.08, h: 0.12, fov: 40, at: [-1.0, 1.28, -2.91] },
+    look: { yaw: -PI / 2, size: d.mom ? 0.34 : 0.8, x: 0.12, h: 0.06, fov: 40, at: [-1.0, d.mom ? 1.5 : 1.36, -2.91] },
     say: {
       june: [
         mon ? "He measures himself every week. That's all one inch." : 'He measures himself every week.',
@@ -506,7 +533,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       say: {
         june: [
           d.pies > 6
-            ? 'Nine pies. Nobody in this town can write a *card*.'
+            ? 'Nine pies. Nobody in this town can write a card.'
             : [
                 ['june', 'The Aho sisters live in one house. They sent two.', { after: 0.3 }],
                 ['june', "They're not speaking."],
@@ -605,7 +632,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'tv',
     label: 'Look at the video recorder',
     r: 1.5,
-    look: { yaw: -PI * 0.72, d: 0.8, x: -0.05, h: 0.14, fov: 34, at: [-1.42, 0.72, 3.62] },
+    look: { yaw: -PI * 0.72, d: 0.86, x: -0.05, h: 0.14, fov: 34, at: [-1.42, 0.72, 3.62] },
     say: {
       june: [
         !night && [
@@ -669,7 +696,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   add('lake', {
     at: 'lake',
     label: 'Look at the painting',
-    look: { yaw: PI / 2, d: 0.95, h: 0.02, fov: 40, at: [-4.88, 1.62, 3.4] },
+    look: { yaw: PI / 2, size: 0.64, h: 0.02, fov: 40, at: [-4.88, 1.62, 3.4] },
     r: 1.4,
     say: {
       june: [!mon && !night && "Mr. Halvorsen painted that. There's a whole town under there, and he did the *boat*."],
@@ -682,7 +709,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
   add('pegs', {
     at: 'pegs',
     label: 'Look at the coats',
-    look: { yaw: PI / 2, d: 0.95, x: 0.05, h: 0.06, fov: 42, at: [-0.76, 1.36, 3.66] },
+    look: { yaw: PI / 2, size: 0.62, x: 0.1, h: 0.1, fov: 42, at: [-0.76, 1.3, 3.66] },
     say: {
       june: [
         !night && [
@@ -707,6 +734,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       at: 'hook5',
       label: 'Look at the new hook',
       r: 1.1,
+      look: { yaw: PI, size: 0.8, x: 0.12, h: 0.06, fov: 40, at: [1.6, 1.2, 4.08] },
       say: {
         june: ['Dad used screws. He only uses screws for things that are *staying*.'],
         toby: ['I held the screws.'],
@@ -718,10 +746,10 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'bulbs',
     label: 'Look at the old bulbs',
     after: 'boots',
-    look: { yaw: PI / 2, d: 0.72, x: 0, h: -0.02, fov: 44, at: [-0.62, 1.78, 3.69] },
+    look: { yaw: PI / 2, d: 0.74, x: 0, h: -0.02, fov: 44, at: [-0.62, 1.8, 3.69] },
     say: {
       june: [!night && 'Nine bulbs in two years. He writes the date on, like leftovers.'],
-      dez: ["Nine bulbs. That's eighty-one days each. That's *terrible*."],
+      dez: ["Nine bulbs. That's eighty-one days each. That's terrible."],
       toby: ['When one burns out he changes it before it gets cold.'],
       wren: ["He keeps the dead ones. I'd keep them too."],
     },
@@ -731,9 +759,11 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     label: week ? 'Look at the new picture' : 'Look at the school pictures',
     room: 'stairs',
     r: 0.9,
-    look: { yaw: -PI / 2, d: 0.78, x: 0.25, h: -0.05, fov: 46, at: [1.8, P.fam1985.y - 0.12, P.fam1985.z + 0.3] },
+    look: week
+      ? { yaw: -PI / 2, size: 0.32, x: 0.1, h: 0, fov: 40, at: [1.8, P.fam1986.y, P.fam1986.z] }
+      : { yaw: -PI / 2, size: 0.55, x: 0.2, h: -0.05, fov: 46, at: [1.8, P.fam1985.y - 0.1, P.fam1985.z + 0.25] },
     say: {
-      june: ['Every September, on the front steps. Nobody *told* us to leave a space.'],
+      june: ['Every September, on the front steps. Nobody told us to leave a space.'],
       toby: ["That's Mom's spot. You don't stand in it."],
       wren: ['Four, four, four, four, four. Three.'],
       ray: [dawn && 'We could do this one over.'],
@@ -781,7 +811,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'wedding',
     label: 'Look at the wedding picture',
     r: 1.05,
-    look: { yaw: -0.22, d: 0.46, h: 0.05, fov: 32, at: [3.88, 1.335, 0.68] },
+    look: { yaw: -0.22, size: 0.22, h: 0.05, fov: 32, at: [3.88, 1.345, 0.68] },
     say: {
       june: [!night && "They got married in June. That's the whole story of my name."],
       toby: ["There's no story for Toby. I asked."],
@@ -806,7 +836,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     r: 1.1,
     say: {
       june: [!mon && 'Four hooks, three towels. After a while you only see the hook.'],
-      toby: ["Nobody's allowed to use hers. I'm not even allowed to *borrow* the hook."],
+      toby: ["Nobody's allowed to use hers. I'm not even allowed to borrow the hook."],
       ray: [dawn && "The fourth one's *wet*."],
     },
   });
@@ -861,7 +891,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       r: 1.4,
       say: {
         june: [mon ? "Cold. It's only ever Saturday in here." : !night && 'Cold. He lights it Saturdays at four.'],
-        toby: ['It was *supposed* to be Saturday.'],
+        toby: ['It was supposed to be Saturday.'],
       },
     });
   // ------------------------------------------------------------------ the children's room
@@ -895,14 +925,14 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: [-1.05, U + 1.55, 3.3],
     label: 'Look at the map',
     r: 1.4,
-    look: { yaw: -PI / 2, d: 0.92, h: 0.02, fov: 44, at: [-0.985, U + 1.46, 2.98] },
+    look: { yaw: -PI / 2, size: 0.66, h: 0.02, fov: 44, at: [-0.985, U + 1.46, 2.98] },
     say: {
       june: [
         !night && (mon ? 'Every sound on the shore that stays where you put it.' : 'The one at the dam is the best one. Nobody else can hear it.'),
       ],
       dez: ['She asked me which way was north. Then she *checked*.'],
       toby: ["I'm the stairs."],
-      wren: ["She's drawn the lake. She's drawn it so *flat*."],
+      wren: ["She's drawn the lake. She's drawn it so flat."],
     },
   });
   add('contest', {
@@ -910,24 +940,24 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     label: 'Read the form',
     after: 'tapes',
     r: 1.3,
-    look: { yaw: -PI / 2, d: 0.5, h: 0.0, fov: 36, at: [-0.985, P.contest.y, P.contest.z] },
+    look: { yaw: -PI / 2, size: 0.26, h: 0.0, at: [-0.985, P.contest.y, P.contest.z] },
     say: { june: [d.n < 731 && !night && "It's due on Halloween. I've got ten minutes of it. I haven't got a title."] },
   });
   add('handles', {
     at: 'handles',
     label: 'Read the list',
     r: 1.2,
-    look: { yaw: -PI / 2, d: 0.42, h: 0.0, fov: 34, at: [-0.985, P.handles.y, P.handles.z] },
-    say: { toby: ["There's no Frogs One through Eight. I just like *nine*."], dez: ['I wanted Night Owl. It was a vote.'] },
+    look: { yaw: -PI / 2, size: 0.16, h: 0.0, at: [-0.985, P.handles.y, P.handles.z] },
+    say: { toby: ["There's no Frogs One through Eight. I just like nine."], dez: ['I wanted Night Owl. It was a vote.'] },
   });
-  if (mon) add('mybed', { at: [-4.1, U + 0.35, 2.7], label: 'Look under your bed', r: 1.5, say: { june: ["Not under mine. He'd *owe* me one."] } });
+  if (mon) add('mybed', { at: [-4.1, U + 0.35, 2.7], label: 'Look under your bed', r: 1.5, say: { june: ["Not under mine. He'd owe me one."] } });
   if (d.guest)
     add('guest', {
       at: 'guest',
       label: 'Look at the bed on the floor',
       r: 1.3,
       say: {
-        june: [gone ? 'She made it before I was up. With *corners*.' : "I haven't put it away."],
+        june: [gone ? 'She made it before I was up. With corners.' : "I haven't put it away."],
         toby: ["That's Wren's. Nobody's stepping on it. I made a rule."],
         wren: ["It's a very good floor."],
       },
@@ -936,7 +966,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'jar',
     label: 'Look in the jar',
     r: 1.2,
-    look: { yaw: PI / 2, d: 0.5, h: 0.06, fov: 34 },
+    look: { yaw: PI / 2, size: 0.22, h: 0.06 },
     say: {
       june: [mon && "If he's found another frog, I'm going to be so *nice* about it."],
       toby: [
@@ -953,7 +983,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     label: 'Read his list',
     after: 'frog',
     r: 1.2,
-    look: { yaw: PI / 2, d: 0.42, h: 0.0, fov: 34 },
+    look: { yaw: PI / 2, size: 0.27, h: 0.0 },
     say: {
       june: [
         mon
@@ -974,7 +1004,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'lookout',
     label: 'Read the notebook',
     r: 1.2,
-    look: { yaw: PI, d: 0.16, x: 0.03, h: 0.3, fov: 34, at: [P.log.x, P.log.y, P.log.z] },
+    look: { yaw: PI, d: 0.15, x: 0.02, h: 0.37, at: [P.log.x, P.log.y, P.log.z] },
     say: {
       june: [!night && 'He writes down every car. Mostly he writes *nothing*.'],
       toby: ["Dad says it's for deer. There's never been a deer."],
@@ -1050,7 +1080,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'diploma',
     label: 'Read the certificate',
     r: 1.15,
-    look: { yaw: -PI / 2, d: 0.55, h: 0.0, fov: 34, at: [4.86, P.diploma.y, P.diploma.z] },
+    look: { yaw: -PI / 2, size: 0.27, h: 0.0, at: [4.86, P.diploma.y, P.diploma.z] },
     say: {
       june: [!night && !mon && 'She used to read that out loud when Dad had a cold.'],
       toby: ["'The sick.' That's us."],
@@ -1076,7 +1106,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     look: P.book && { yaw: -PI / 2, d: 0.34, x: 0, h: 0.4, fov: 34, at: [4.66, P.book.y - 0.06, P.book.z] },
     say: {
       june: [!night && 'Due November 8, 1984. The library never said a word.'],
-      ray: [dawn && 'She wants to go down there and pay the fine *herself*.'],
+      ray: [dawn && 'She wants to go down there and pay the fine herself.'],
       toby: ["It's really late. Don't tell."],
     },
   });

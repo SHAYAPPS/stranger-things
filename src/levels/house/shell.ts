@@ -17,10 +17,12 @@ const SIDE = '#a9b8a8',
   TRIM = '#e8dcc0',
   HALL = '#e8c8a0';
 const pane = (u: number, w = 1.25, cur?: string, y0 = 0.86, y1 = 2.12): N.Op => ({ u, w, k: 'win', y0, y1, cur });
+/** the flowered paper at half its size. As big as it comes, every flower between its two leaves reads as a sign for a radio station */
+const sprigs = () => Object.assign(mat('floral', { key: 'sprigs' }), { tile: 0.6 });
 export function walls({ w }: Ctx) {
   const b = w.b,
     stripe = mat('stripes'),
-    flor = mat('floral'),
+    flor = sprigs(),
     pan = mat('panel'),
     sid = mat('siding'),
     pl = mat('plaster'),

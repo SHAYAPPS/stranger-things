@@ -5,7 +5,7 @@ import { mat } from '../gfx/materials';
 import { damp, lerp, PI, TAU } from '../core/util';
 import type { World } from '../core/world';
 import type { Actor } from '../actors/actor';
-import { at, blk, ch, cloth, dial, fab, gloss, P, pt, put, shade, small, wood, ball } from './base';
+import { at, blk, ch, cloth, dial, fab, gloss, lacquer, linen, P, pt, put, shade, small, wood, ball } from './base';
 type B = Builder;
 // ---------- clothes, on hooks and on the floor
 export interface CoatO {
@@ -291,7 +291,7 @@ export const wardrobe = (
     H = o.H ?? 1.94,
     D = o.D ?? 0.56,
     c = o.col || '#7a4a28',
-    M = () => mat('wood', { rough: 0.42 }),
+    M = lacquer,
     base = new Builder();
   at(w, p, (b) => {
     b.use(M(), c);
@@ -401,7 +401,7 @@ export const mothwing = (b: B, done = true) => {
     return [Math.cos(a) * r, Math.sin(a) * r, 0.02 * Math.sin(u * 7) * (0.4 + v)];
   };
   small(b, () => {
-    b.use(cloth(), done ? '#d8a860' : '#e8e0cc');
+    b.use(linen(), done ? '#d8a860' : '#e8e0cc');
     b.surf(8, 16, f, { flip: false, us: 0.6, vs: 0.9, shade: (u) => (done ? 0.75 + 0.45 * Math.abs(Math.sin(u * 7)) : 1) });
     if (done)
       for (const [r, q, k] of [
@@ -409,7 +409,7 @@ export const mothwing = (b: B, done = true) => {
         [0.042, '#c8502f', 0.007],
         [0.018, '#f0e4c4', 0.01],
       ] as [number, string, number][]) {
-        b.use(cloth(), q);
+        b.use(linen(), q);
         b.push().t(0.2, 0.17, 0.012);
         dial(b, 0, 0, k, r, 0.001, 16);
         b.pop();

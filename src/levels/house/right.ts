@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { PI, V } from '../../core/util';
 import * as N from '../../kit/int';
-import { ball, blk, ch, cloth, dial, gloss, lit, pt, small, wood } from '../../kit/base';
+import { ball, blk, ch, cloth, dial, gloss, lacquer, lit, pt, small, wood } from '../../kit/base';
 import { Ctx, H } from './plan';
 import { pies } from './down';
 export function music(c: Ctx) {
@@ -34,7 +34,7 @@ export function music(c: Ctx) {
   N.bowl(b, 3.5, 1.235, 0.66, '#7fa0a0', 0.07);
   // the stool turns; it is still at her height
   b.push().t(3.42, 0, 1.43);
-  b.use(wood({ rough: 0.35 }), '#5a3220');
+  b.use(lacquer(), '#5a3220');
   b.cyl(0, 0.44, 0, 0.165, 0.17, 0.035, 22);
   b.cyl(0, 0.2, 0, 0.022, 0.022, 0.25, 9);
   for (let i = 0; i < 3; i++) {

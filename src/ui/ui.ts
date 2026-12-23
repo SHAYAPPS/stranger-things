@@ -192,6 +192,8 @@ class UI {
   }
   private skipK = 0;
   private skipT = 0;
+  /** false while nothing can be skipped: then nobody is told how */
+  canSkip = true;
   skipRing(k: number) {
     this.skipK = k;
     this.set('ring', k > 0 || this.skipT > 0);
@@ -200,7 +202,7 @@ class UI {
   /** somebody presses something while people are talking: say how to get past it */
   private skipHint(dt: number) {
     const i = E.input;
-    if (!E.cine || !this.root.classList.contains('quiet') || this.blockPause) this.skipT = 0;
+    if (!E.cine || !this.canSkip || !this.root.classList.contains('quiet') || this.blockPause) this.skipT = 0;
     else if (i.hit.size || i.mouse.down) this.skipT = 2.5;
     else this.skipT = Math.max(0, this.skipT - dt);
     this.set('ring', this.skipK > 0 || this.skipT > 0);

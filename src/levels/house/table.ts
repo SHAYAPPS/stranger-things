@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { PI, V } from '../../core/util';
-import { blk, ch, cloth, fab, gloss, pt, shade } from '../../kit/base';
+import { blk, ch, fab, gloss, linen, pt, shade } from '../../kit/base';
 import * as N from '../../kit/int';
 import type { Sheet } from '../../kit/paper';
 import type { World } from '../../core/world';
@@ -202,7 +202,7 @@ export function tablecloth(b: Builder, x: number, z: number, blue: boolean) {
     b.box(x, 0.75, z, 1.3, 0.004, 0.75);
     return;
   }
-  b.use(cloth(), '#3f6f8a');
+  b.use(linen(), '#3f6f8a');
   /* the outer three rows of cells hang over the edge, so that the fold runs exactly along it and no corner of the table looks through */
   const NU = 24,
     NV = 18,

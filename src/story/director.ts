@@ -430,7 +430,7 @@ export class Dir {
     P.vel.set(0, 0, 0);
     if (P.a) P.a.speed = 0;
     let h = 0;
-    const canSkip = o.skip !== false;
+    const canSkip = (ui.canSkip = o.skip !== false);
     const off = this.hook((dt) => {
       if (!canSkip || this.skipping) return;
       const d = E.input.down.has('skip');

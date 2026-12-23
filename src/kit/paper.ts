@@ -61,21 +61,19 @@ export class Sheet {
   private paint(n: string, f: Painter) {
     const [x, y, w, h] = this.at.get(n)!,
       g = this.g,
-      k = this.k,
-      c = g.canvas;
-    g.save();
-    g.beginPath();
-    g.rect(x, y, w, h);
-    g.clip();
-    g.translate(x, y);
-    f(g, w, h);
-    g.restore();
+      A = Math.ceil(w * this.k),
+      B = Math.ceil(h * this.k),
+      /* on a canvas of its own: a browser copies the whole sheet each time the sheet is drawn onto itself */
+      [c, o] = canvas(A, B);
+    o.scale(A / w, B / h);
+    f(o, w, h);
+    g.drawImage(c, x, y, w, h);
     /* the edges run over a little, or thin lines of the neighbor show from far away */
-    const [X, Y, A, B] = [x * k, y * k, w * k, h * k];
-    g.drawImage(c, X, Y, A, 1, x, y - PAD, w, PAD);
-    g.drawImage(c, X, Y + B - 1, A, 1, x, y + h, w, PAD);
-    g.drawImage(c, X, Y, 1, B, x - PAD, y, PAD, h);
-    g.drawImage(c, X + A - 1, Y, 1, B, x + w, y, PAD, h);
+    g.drawImage(c, 0, 0, A, 1, x, y - PAD, w, PAD);
+    g.drawImage(c, 0, B - 1, A, 1, x, y + h, w, PAD);
+    g.drawImage(c, 0, 0, 1, B, x - PAD, y, PAD, h);
+    g.drawImage(c, A - 1, 0, 1, B, x + w, y, PAD, h);
+    c.width = c.height = 0;
   }
   /** paint something new in a place that is already taken: a photograph that has just been developed, one more night on the calendar */
   redraw(n: string, f: Painter, now = true) {

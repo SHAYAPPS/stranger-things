@@ -6,7 +6,9 @@ import type { Builder } from '../gfx/builder';
 import type { World } from '../core/world';
 /** where a piece stands: x, y, z and which way its front (+z) is turned */
 export type P = [number, number, number, number];
-export const wood = (o: any = {}) => mat('wood', { rough: 0.6, ...o });
+export const wood = (o: any = {}) => mat('wood', { rough: 0.6, bump: 0.4, ...o });
+/** polished: a piano, a wardrobe. At full strength the grain breaks every reflection into gold stripes */
+export const lacquer = () => mat('wood', { rough: 0.38, bump: 0.16 });
 /** painted wood, dull plastic, cardboard */
 export const pt = () => mat(null, { rough: 0.55, key: 'ipaint' });
 /** china, glaze, enamelled steel, shiny plastic */
@@ -17,6 +19,8 @@ export const blk = () => mat(null, { rough: 0.45, key: 'iblack' });
 export const fab = () => mat('fabric', { rough: 1 });
 /** cloth you can see from both sides: coats, towels, curtains, blankets */
 export const cloth = () => mat('curtain', { side: THREE.DoubleSide, rough: 1 });
+/** the same without the folds, for cloth that lies on something: a tablecloth, a pillow, a bedspread */
+export const linen = () => mat('fabric', { side: THREE.DoubleSide, rough: 1, bump: 0.45 });
 /** thin sheet metal you can see from both sides */
 export const tin = () => mat(null, { rough: 0.35, side: THREE.DoubleSide, key: 'enamel' });
 export const clear = () => mat(null, { rough: 0.05, transparent: true, opacity: 0.42, env: 2.4, key: 'tumbler' });

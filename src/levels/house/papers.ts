@@ -923,6 +923,27 @@ export const makiPapers = (): Sheet =>
         box(g, 0, h - 1.6, w, 1.6, 'rgba(80,60,20,.25)');
         hand(g, 'WREN', w / 2, 18, 17, { k: 'child', col: '#2f5aa0', align: 'center', max: w - 10 });
       });
+      S.add('nametape', 116, 62, (g, w, h) => {
+        /* cotton tape and marking ink, sewn in with running stitches in 1951. The water has pulled the ink a little */
+        box(g, 0, 0, w, h, '#ded6c2');
+        for (let i = 0; i < w; i += 2) box(g, i, 0, 0.8, h, 'rgba(120,108,84,.12)');
+        for (const [dx, a] of [
+          [0.9, 0.16],
+          [-0.7, 0.14],
+          [0, 1],
+        ]) {
+          g.globalAlpha = a;
+          hand(g, 'W. Calloway', 9 + dx, 25 + dx, 17, { k: 'pen', col: '#23304a', max: w - 16, seed: 4 });
+          hand(g, 'Old Marrow School', 9 + dx, 40 + dx, 10.5, { k: 'pen', col: '#23304a', max: w - 18, seed: 5 });
+          hand(g, 'Grade Six', 9 + dx, 53 + dx, 10.5, { k: 'pen', col: '#23304a', max: w - 18, seed: 6 });
+        }
+        g.globalAlpha = 1;
+        g.strokeStyle = '#8c2f24';
+        g.lineWidth = 1.1;
+        g.setLineDash([4, 3]);
+        g.strokeRect(3, 3, w - 6, h - 6);
+        g.setLineDash([]);
+      });
       // ---- what came by mail, what came from the store
       S.add('florida', 176, 116, (g, w, h) => {
         ground(g, w, h, '#f0e9d8');

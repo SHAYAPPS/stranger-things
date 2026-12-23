@@ -5,7 +5,7 @@ import { glow, mat } from '../gfx/materials';
 import { lerp, PI, rng, TAU } from '../core/util';
 import type { World } from '../core/world';
 import { paint } from './signs';
-import { at, blk, ch, clear, cloth, dial, fab, gloss, P, pt, put, shade, small, wood } from './base';
+import { at, blk, ch, clear, cloth, dial, fab, gloss, linen, P, pt, put, shade, small, wood } from './base';
 type B = Builder;
 // ---------- to put things in and on
 /** a white chest that hums. Its lid is a good place for what the neighbors bring */
@@ -39,7 +39,7 @@ export const pillow = (
     .t(x, y, z)
     .ry(yaw)
     .rx(o.tilt || 0);
-  b.use(cloth(), o.c || '#efe8d8');
+  b.use(linen(), o.c || '#efe8d8');
   for (const s of [1, -1])
     b.surf(
       10,
@@ -69,7 +69,7 @@ export const blanket = (
     q = o.seed ?? 1,
     dr = o.drop ?? 0.22;
   b.push().t(x, y, z).ry(yaw);
-  b.use(cloth(), o.c || '#7a5a3a');
+  b.use(linen(), o.c || '#7a5a3a');
   const f = (u: number, v: number) => {
     const px = (u - 0.5) * W,
       e = Math.max(0, v - 0.72) / 0.28,
@@ -521,7 +521,7 @@ export const vcr = (w: World, p: P, o: { t?: string; tag?: string } = {}): Vcr =
     small(b, () => {
       b.use(pt(), '#2c2a28');
       b.box(0, 0.008, 0, 0.42, 0.095, 0.32, { r: 0.006 });
-      b.use(ch(), '#a8a69e');
+      b.use(pt(), '#a19f97');
       b.box(0, 0.012, 0.1605, 0.416, 0.034, 0.004);
       b.use(blk(), '#0e0d0c');
       b.box(-0.08, 0.062, 0.1605, 0.22, 0.032, 0.004);

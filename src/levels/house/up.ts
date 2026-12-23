@@ -5,7 +5,7 @@ import { mat } from '../../gfx/materials';
 import { halo } from '../../gfx/fx';
 import { PI, V } from '../../core/util';
 import * as N from '../../kit/int';
-import { ball, blk, ch, clear, cloth, dial, fab, gloss, pt, shade, small, wood } from '../../kit/base';
+import { ball, blk, ch, clear, cloth, dial, fab, gloss, lit, pt, shade, small, wood } from '../../kit/base';
 import { Ctx, frame, U, UH } from './plan';
 import { switchplate } from './right';
 const y = U;
@@ -19,7 +19,7 @@ export function kids(c: Ctx) {
   b.use(mat(null, { rough: 0.9, decal: true, key: 'tape' }), '#e0d0a0');
   b.box(-2.95, y + 0.001, 0, 4.0, 0.002, 0.05);
   // ---------------------------------------------------------------- June, by the front window
-  N.bed(w, [-4.4, y, 2.95, PI], { c: '#3f6a72', c2: '#d8c8a8', under: true, slept: d.light === 'night' });
+  N.bed(w, [-4.4, y, 2.95, PI], { c: '#3f6a72', c2: '#d8c8a8', band: '#e0b468', under: true, slept: d.light === 'night' });
   N.table(w, [-1.35, y, 3.0, -PI / 2], 1.2, 0.6, 0.74, '#9a6a3e');
   N.chair(w, [-1.95, y, 3.0, PI / 2 + 0.2], '#9a6a3e');
   /* its light is counted from in front of the shade. From inside, a hand's breadth from the wall, it would eat her map */
@@ -117,7 +117,14 @@ export function kids(c: Ctx) {
     at.guest = V(-2.62, y + 0.25, 1.72);
   }
   // ---------------------------------------------------------------- Toby, towards the yard
-  N.bed(w, [-4.4, y, -2.95, 0], { c: '#a83a2c', c2: '#e8dcc0', frame: '#a87a4a', under: true, slept: d.toby && d.light !== 'evening' });
+  N.bed(w, [-4.4, y, -2.95, 0], {
+    c: '#a83a2c',
+    c2: '#e8dcc0',
+    band: '#26241f',
+    frame: '#a87a4a',
+    under: true,
+    slept: d.toby && d.light !== 'evening',
+  });
   // what is under it: a shoe box, a puck, one sock
   small(b, () => {
     b.use(mat('kraft'), '#d8c8a8');
@@ -264,13 +271,26 @@ export function kids(c: Ctx) {
   o.upLamp = N.lamp(w, [-2.95, y + UH, 0, 0], 'ceil', { on: on('uplamp'), i: 15, r: 7.5, drop: 0.24, tag: 'uplamp' });
   switchplate(c, -0.984, y + 1.25, -0.42, -PI / 2);
   if (d.light === 'night') {
-    w.light(-1.05, y + 0.35, -1.4, '#ffb060', 5, 5, { tag: 'nl' });
-    const h = halo('#ffb060', 0.4, 0.6);
-    h.position.set(-1.0, y + 0.3, -1.4);
+    /* counted from a hand's breadth in front of the wall, or it would burn a hole in the paper */
+    w.light(-1.3, y + 0.38, -1.4, '#ffb060', 1.7, 3.4, { tag: 'nl' });
+    const h = halo('#ffb060', 0.24, 0.3);
+    h.position.set(-1.05, y + 0.31, -1.4);
     w.scene.add(h);
     small(b, () => {
       b.use(gloss(), '#f0e4c4');
-      b.box(-0.995, y + 0.26, -1.4, 0.03, 0.09, 0.06, { r: 0.012 });
+      b.box(-0.995, y + 0.24, -1.4, 0.03, 0.09, 0.06, { r: 0.012 });
+      /* a small fan of pressed glass in front of the bulb */
+      b.use(lit('#ffc27a', 1.3));
+      b.surf(
+        10,
+        5,
+        (u, v) => {
+          const a = (u - 0.5) * 2.5,
+            r = 0.052 * v * (1 + 0.06 * Math.cos(a * 16));
+          return [-1.012 - 0.026 * Math.sin(v * 2.2) * Math.cos(a * 0.8), y + 0.285 + r * Math.cos(a), -1.4 + r * Math.sin(a)];
+        },
+        { flip: false },
+      );
     });
   }
   // under both beds there is room for one, if he keeps his feet in
@@ -306,7 +326,7 @@ export function landing(c: Ctx) {
   b.solid(0, 0, 0, 0.9, 0.5, 0.44, { nocam: true });
   small(b, () => {
     ['#8a3a44', '#d8c8a8', '#3f6a72', '#c8a05a'].forEach((q, i) => {
-      b.use(cloth(), q);
+      b.use(fab(), q);
       b.box(-0.02 + 0.01 * i, 0.482 + i * 0.045, 0, 0.5 - i * 0.02, 0.046, 0.3, { r: 0.018 });
     });
   });
@@ -330,7 +350,16 @@ export function bedroom(c: Ctx) {
     at = o.at as Record<string, THREE.Vector3>;
   const week = d.date === 'week';
   // ---- the bed: made every morning by somebody who has not slept in it
-  N.bed(w, [3.88, y, 1.95, -PI / 2], { W: 1.38, c: '#b0808a', c2: '#e8dcc8', tidy: !week, slept: week, turn: d.mom ? 1 : 0, frame: '#7a4a28' });
+  N.bed(w, [3.88, y, 1.95, -PI / 2], {
+    W: 1.38,
+    c: '#b0808a',
+    c2: '#e8dcc8',
+    band: '#6a3a4a',
+    tidy: !week,
+    slept: week,
+    turn: d.mom ? 1 : 0,
+    frame: '#7a4a28',
+  });
   at.bed = V(3.7, y + 0.65, 1.95);
   N.rug(w, [2.5, y, 1.95, PI / 2], 1.7, 0.85, '#8a6a7a', '#e8d8b8', '#3f6a72');
   // ---- his side, by the door: a lamp and nothing. Her side, by the window: as she put it down
@@ -492,7 +521,7 @@ export function bedroom(c: Ctx) {
       b.push()
         .t(2.32, y + 0.462 + i * 0.043, -0.05)
         .ry(PI / 2 + 0.1 + a * 2);
-      b.use(cloth(), q);
+      b.use(fab(), q);
       b.box(0, 0, 0, 0.33, 0.043, 0.27, { r: 0.017 });
       b.col(shade(q, 0.8));
       b.box(0, 0.036, 0.05, 0.1, 0.012, 0.09, { r: 0.005 });

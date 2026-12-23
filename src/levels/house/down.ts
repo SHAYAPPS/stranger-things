@@ -7,6 +7,7 @@ import * as N from '../../kit/int';
 import { ball, ch, dial, gloss, lit, pt, small, wood } from '../../kit/base';
 import { tube } from '../../play/tv';
 import { Ctx, frame, H, U } from './plan';
+import { wetCoat } from './coat';
 import { DISHES, FAMS, HW } from './papers';
 import { dayBox } from '../../kit/current';
 import { pasty, Plates, tablecloth, TOP } from './table';
@@ -327,35 +328,7 @@ export function kitchen(c: Ctx) {
   o.radio = N.radio(w, [-2.24, 0.9, -3.93, -0.08], { on: d.light === 'dawn' || d.light === 'home' });
   at.radio = V(-2.24, 1.0, -3.85);
   N.toaster(b, -2.58, 0.9, -3.95, 0.04);
-  if (d.coat) {
-    /* a coat with brass buttons, thirty-five years old, wet through. It drips on the floor */
-    small(b, () => {
-      const navy = '#27384f';
-      b.use(mat('curtain', { side: THREE.DoubleSide, rough: 1 }), navy);
-      b.surf(
-        26,
-        18,
-        (u, v) => {
-          const px = (u - 0.5) * 0.66,
-            pz = (v - 0.5) * 0.62,
-            over = Math.max(0, v - 0.76) / 0.24,
-            h = 0.07 + 0.055 * Math.sin(u * 13 + v * 5) * Math.sin(v * 9 + 1) + 0.03 * Math.sin(u * 27 - v * 15);
-          return [
-            -3.1 + px * (1 - 0.08 * Math.sin(v * 9)),
-            0.905 + h * (1 - over) + 0.045 * (1 - over) - over * over * 0.34,
-            -3.86 + Math.min(pz, 0.17) + 0.02 * over + (over ? 0.012 * Math.sin(u * 20) : 0) + 0.02,
-          ];
-        },
-        { flip: false, us: 0.7, vs: 0.7, shade: (u, v) => 0.8 + 0.25 * Math.sin(u * 13 + v * 5) * Math.sin(v * 9 + 1) },
-      );
-      b.use(ch(), '#d8b45a');
-      for (let i = 0; i < 4; i++) ball(b, -3.02 + 0.012 * Math.sin(i * 3), 0.985 - i * 0.085, -3.655 + 0.014 * i * (i < 2 ? 1 : 0.9), 0.0115, 8);
-    });
-    b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.35, env: 1.6, key: 'puddle' }), '#8aa0a8');
-    b.cast = false;
-    b.cyl(-3.0, 0.002, -3.42, 0.2, 0.19, 0.002, 18);
-    b.cast = true;
-  }
+  if (d.coat) wetCoat(c, -3.1, -3.83);
   // ---- the stove, with the clock that somebody turns back on Saturday
   o.stoveClock = N.stove(w, [-4.62, 0, -2.75, PI / 2], { bare: true, clock: d.clock });
   N.kettle(b, -4.49, 0.922, -2.93, 2.5, '#3f6a72');
@@ -434,6 +407,11 @@ export function kitchen(c: Ctx) {
     o.night = (n: number) => layNights(c, n);
     b.pop();
     at.calendar = V(x, y, -4.1);
+    {
+      /* the row this day stands in */
+      const cell = dayBox(d.date === 'week' ? 31 : d.n - 706);
+      at.today = V(x, y + (0.5 - cell[1] - cell[3] / 2) * hh, -4.1);
+    }
     layNights(c, d.n, b);
     /* and after that it is a calendar */
     if (d.date === 'week')
@@ -546,6 +524,18 @@ function layNights({ w, S }: Ctx, n: number, into?: Builder) {
   }
   if (!into) b.build(w.scene);
 }
+/** one school photograph a year, up the stairs: four people, and then three with the place kept free. Seen from both floors, so they are a part of their own */
+export function pictures(c: Ctx) {
+  const { w, d } = c,
+    at = w.obj.at as Record<string, THREE.Vector3>;
+  FAMS.forEach((y, i) => {
+    const z = 1.66 - i * 0.62,
+      yy = ((2.0 - z) * U) / 4.3 + 1.42;
+    /* on the Friday after, this year's has been done over */
+    frame(c, 1.82, yy, z, -PI / 2, 0.33, y === 1986 && d.date === 'week' ? 'fam86b' : 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
+    at['fam' + y] = V(1.77, yy, z);
+  });
+}
 export function hall(c: Ctx) {
   const { w, d, S } = c,
     b = w.b,
@@ -623,14 +613,6 @@ export function hall(c: Ctx) {
   frame(c, -0.82, 1.6, 0.33, PI / 2, 0.24, 'nurse', '#5a3a22');
   frame(c, -0.82, 1.26, 0.33, PI / 2, 0.22, 'kids', '#8a5a34');
   o.family = V(-0.75, 1.6, 0.86);
-  // one school photograph a year, up the stairs: four people, and then three with the place kept free
-  FAMS.forEach((y, i) => {
-    const z = 1.66 - i * 0.62,
-      yy = ((2.0 - z) * U) / 4.3 + 1.42;
-    /* on the Friday after, this year's has been done over */
-    frame(c, 1.82, yy, z, -PI / 2, 0.33, y === 1986 && d.date === 'week' ? 'fam86b' : 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
-    at['fam' + y] = V(1.77, yy, z);
-  });
   o.hallClock = N.clock(w, [1.815, 1.75, 2.28, -PI / 2], d.clock[0], d.clock[1]);
   // ---- the back of the hall, where things go that nobody wants to decide about
   N.freezer(w, [0.05, 0, -3.8, 0], 1.02, 0.86, 0.62);
@@ -653,6 +635,6 @@ export function hall(c: Ctx) {
       b.col('#8a3a30');
       b.box(1.66, 0.266, 1.84, 0.22, 0.04, 0.19, { r: 0.015 });
     });
-  N.lamp(w, [0.1, H, 1.2, 0], 'ceil', { on: on('lamps') || on('hall'), i: 17, r: 8, drop: 0.22, tag: 'lamps' });
+  N.lamp(w, [0.1, H, 1.2, 0], 'ceil', { on: on('lamps') || on('hall'), i: 12.5, r: 8, drop: 0.22, tag: 'lamps' });
   N.lamp(w, [0.45, H, -3.05, 0], 'bare', { on: on('lamps'), i: 6, r: 4.5, drop: 0.28, tag: 'lamps', pri: 0.6 });
 }

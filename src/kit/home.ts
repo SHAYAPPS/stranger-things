@@ -8,7 +8,7 @@ import { E } from '../core/engine';
 import { damp, PI, TAU, V } from '../core/util';
 import type { World, LightDef } from '../core/world';
 import { paint, F } from './signs';
-import { at, ball, blk, ch, clear, dial, gloss, P, pt, put, shade, small, wood } from './base';
+import { at, ball, blk, ch, clear, dial, gloss, lacquer, P, pt, put, shade, small, wood } from './base';
 type B = Builder;
 // ---------- steam
 export interface Steam {
@@ -636,7 +636,7 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
     L = new Builder(),
     K = new Builder();
   at(w, p, (b) => {
-    b.use(mat('wood', { rough: 0.35 }), col);
+    b.use(lacquer(), col);
     b.box(0, 0.06, -0.15, W, 1.14, 0.28, { r: 0.012 });
     b.box(0, 1.2, -0.13, W + 0.05, 0.035, 0.36, { r: 0.012 });
     b.box(0, 0.6, 0.13, W, 0.07, 0.3, { r: 0.012 });
@@ -721,7 +721,7 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
   });
   w.scene.add(lidded);
   /* the lid, hinged at the back of the keys */
-  L.use(mat('wood', { rough: 0.35 }), shade(col, 1.08));
+  L.use(lacquer(), shade(col, 1.08));
   L.cast = false;
   L.box(0, 0, 0.1, 1.31, 0.02, 0.21, { r: 0.008 });
   L.box(0, -0.055, 0.2, 1.31, 0.07, 0.016, { r: 0.006 });

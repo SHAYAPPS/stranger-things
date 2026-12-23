@@ -8,7 +8,7 @@ import { paint } from './signs';
 import { E } from '../core/engine';
 import { lerp, PI, rng, TAU, V } from '../core/util';
 import type { World, LightDef } from '../core/world';
-import { at, blk, ch, fab, lit, P, pt, wood } from './base';
+import { at, blk, ch, fab, linen, lit, P, pt, small, wood } from './base';
 import { pillow } from './rest';
 export * from './door';
 export * from './hide';
@@ -521,7 +521,18 @@ export const cabinet = (w: World, p: P, L: number, o: { sink?: number; col?: str
     b.use(blk(), '#1c1a17');
     b.box(0, 0, -0.02, L, 0.1, 0.5);
     b.use(pt(), c);
-    b.box(0, 0.1, 0, L, H - 0.14, 0.58);
+    const s = o.sink,
+      hw = 0.27;
+    if (s === undefined) b.box(0, 0.1, 0, L, H - 0.14, 0.58);
+    else {
+      /* open where the basin hangs in it */
+      for (const [x0, x1] of [
+        [-L / 2, s - hw - 0.01],
+        [s + hw + 0.01, L / 2],
+      ])
+        if (x1 - x0 > 0.005) b.box((x0 + x1) / 2, 0.1, 0, x1 - x0, H - 0.14, 0.58);
+      b.box(s, 0.1, 0.25, hw * 2 + 0.02, H - 0.14, 0.08);
+    }
     for (let i = 0; i < n; i++) {
       const x = -L / 2 + (i + 0.5) * (L / n),
         d = new THREE.Color(c).multiplyScalar(0.94);
@@ -533,25 +544,49 @@ export const cabinet = (w: World, p: P, L: number, o: { sink?: number; col?: str
       b.box(x, H - 0.13, 0.313, 0.08, 0.012, 0.014);
     }
     b.use(mat(null, { rough: 0.35, key: 'formica' }), o.top || '#d8c9a4');
-    b.box(0, H - 0.04, 0.01, L + 0.02, 0.04, 0.63, { r: 0.012 });
+    if (s === undefined) b.box(0, H - 0.04, 0.01, L + 0.02, 0.04, 0.63, { r: 0.012 });
+    else {
+      b.box(0, H - 0.04, 0.2575, L + 0.02, 0.04, 0.135, { r: 0.012 });
+      b.box((s - hw - L / 2) / 2, H - 0.04, -0.0225, s - hw + L / 2, 0.04, 0.565);
+      b.box((s + hw + L / 2) / 2, H - 0.04, -0.0225, L / 2 - s - hw, 0.04, 0.565);
+      b.box(s, H - 0.04, -0.2175, hw * 2, 0.04, 0.175);
+    }
     b.box(0, H, -0.285, L, 0.12, 0.02);
     b.solid(0, 0, 0, L, H, 0.6, { nocam: true });
-    if (o.sink !== undefined) {
+    if (s !== undefined) {
+      /* a steel basin, 0.17 deep, with its rim on the counter */
+      const [l, r, f, k, y] = [s - hw + 0.004, s + hw - 0.004, 0.186, -0.126, H - 0.17];
       b.use(ch(), '#b8b8b0');
-      b.box(o.sink, H - 0.005, 0.02, 0.7, 0.012, 0.44, { r: 0.004 });
-      b.use(blk(), '#2c2e2c');
-      b.box(o.sink, H + 0.004, 0.03, 0.58, 0.004, 0.34);
-      b.use(ch(), '#c8c8c0');
-      b.tube(
-        [
-          [o.sink, H, -0.19],
-          [o.sink, H + 0.22, -0.19],
-          [o.sink, H + 0.27, -0.12],
-          [o.sink, H + 0.22, -0.02],
-        ],
-        0.013,
-        8,
-      );
+      b.box(s, H - 0.004, 0.213, 0.7, 0.011, 0.046, { r: 0.003 });
+      b.box(s, H - 0.004, -0.165, 0.7, 0.011, 0.07, { r: 0.003 });
+      for (const q of [-1, 1]) b.box(s + q * 0.31, H - 0.004, 0.03, 0.08, 0.011, 0.33, { r: 0.003 });
+      b.col('#8f918c');
+      b.quad([l, y, k], [r, y, k], [r, H, k], [l, H, k]);
+      b.quad([r, y, f], [l, y, f], [l, H, f], [r, H, f]);
+      b.quad([l, y, f], [l, y, k], [l, H, k], [l, H, f]);
+      b.quad([r, y, k], [r, y, f], [r, H, f], [r, H, k]);
+      b.col('#7c7e7a');
+      b.quad([l, y, f], [r, y, f], [r, y, k], [l, y, k]);
+      small(b, () => {
+        b.use(blk(), '#22231f');
+        b.cyl(s, y + 0.001, 0.02, 0.026, 0.026, 0.002, 12);
+        b.use(ch(), '#c8c8c0');
+        b.tube(
+          [
+            [s, H, -0.19],
+            [s, H + 0.22, -0.19],
+            [s, H + 0.27, -0.12],
+            [s, H + 0.22, -0.02],
+          ],
+          0.013,
+          8,
+        );
+        /* hot and cold */
+        for (const q of [-1, 1]) {
+          b.cyl(s + q * 0.1, H + 0.004, -0.185, 0.013, 0.016, 0.035, 8);
+          b.bar(s + q * 0.1 - 0.024, H + 0.044, -0.185, s + q * 0.1 + 0.024, H + 0.044, -0.185, 0.006, 6);
+        }
+      });
     }
     if (o.upper) {
       b.use(pt(), c);
@@ -631,7 +666,18 @@ export const stove = (w: World, p: P, o: { bare?: boolean; clock?: [number, numb
 export const bed = (
   w: World,
   p: P,
-  o: { W?: number; c?: string; c2?: string; frame?: string; tidy?: boolean; under?: boolean; slept?: boolean; turn?: number } = {},
+  o: {
+    W?: number;
+    c?: string;
+    c2?: string;
+    frame?: string;
+    tidy?: boolean;
+    under?: boolean;
+    slept?: boolean;
+    turn?: number;
+    /** the colour of three stripes woven into the bedspread at the foot end */
+    band?: string;
+  } = {},
 ) =>
   at(w, p, (b) => {
     const W = o.W ?? 0.98,
@@ -643,13 +689,10 @@ export const bed = (
     b.box(0, 0, L / 2 + 0.02, W + 0.1, 0.55, 0.05, { r: 0.02 });
     b.use(fab(), '#e8e0cc');
     b.box(0, 0.3, 0, W, 0.18, L - 0.04, { r: 0.05 });
-    b.use(mat('curtain', { bump: 0.5, rough: 1 }), o.c || '#5a7a8a');
-    if (o.slept)
-      /* pushed down and over to the wall side by somebody who got up in a hurry */
-      b.surf(
-        18,
-        16,
-        (u, v) => {
+    b.use(linen(), o.c || '#5a7a8a');
+    /* slept in: pushed down and over to the wall side by somebody who got up in a hurry */
+    const cover = o.slept
+      ? (u: number, v: number) => {
           const x = (u - 0.5) * (W + 0.2),
             e = Math.abs(u - 0.5) * 2,
             q = 1 - Math.abs(v - 0.18) * 3,
@@ -659,14 +702,8 @@ export const bed = (
             0.52 + 0.075 * Math.max(0, q) * (0.6 + 0.4 * Math.sin(u * 14)) + 0.028 * Math.sin(v * 13 + u * 7) - (e > 0.88 ? (e - 0.88) * 2.4 : 0),
             z,
           ];
-        },
-        { flip: true, us: 1, vs: 1.4 },
-      );
-    else
-      b.surf(
-        12,
-        14,
-        (u, v) => {
+        }
+      : (u: number, v: number) => {
           const x = (u - 0.5) * (W + 0.22),
             e = Math.abs(u - 0.5) * 2,
             z = lerp(-L * 0.2, L / 2 - 0.02, v);
@@ -675,9 +712,27 @@ export const bed = (
             0.515 + 0.02 * Math.sin(u * 9 + v * 5) + (o.tidy ? 0 : 0.026 + 0.03 * Math.sin(v * 11 + u * 4)) - (e > 0.88 ? (e - 0.88) * 2.2 : 0),
             z,
           ];
-        },
-        { flip: true, us: 1, vs: 1.4 },
-      );
+        };
+    const nu = o.slept ? 18 : 16,
+      nv = o.slept ? 16 : 14;
+    b.surf(nu, nv, cover, { flip: true, us: 1, vs: 1.4 });
+    if (o.band) {
+      b.col(o.band);
+      for (const [v0, h] of [
+        [0.7, 0.012],
+        [0.735, 0.045],
+        [0.803, 0.012],
+      ])
+        b.surf(
+          nu,
+          1,
+          (u, v) => {
+            const a = cover(u, v0 + v * h);
+            return [a[0], a[1] + 0.0035, a[2]];
+          },
+          { flip: true, us: 1, vs: 0.06 },
+        );
+    }
     if (!o.slept) {
       b.use(fab(), o.c2 || '#d8cfb8');
       b.box(0, 0.5, -L * 0.23, W + 0.03, 0.045, 0.24, { r: 0.018 });
@@ -954,7 +1009,8 @@ export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#
         e = ((i + 1) / n) * TAU,
         P2 = (q: number) => [Math.cos(q) * R, Math.sin(q) * R, 0],
         T = (q: number) => [0.5 + Math.cos(q) * 0.46, 0.5 + Math.sin(q) * 0.46];
-      b.quad([0, 0, 0], P2(a), P2(e), [0, 0, 0], [0.5, 0.5, ...T(a), ...T(e), 0.5, 0.5]);
+      /* the middle comes last: a quad takes its direction from the first corner and its two neighbors */
+      b.quad(P2(a), P2(e), [0, 0, 0], [0, 0, 0], [...T(a), ...T(e), 0.5, 0.5, 0.5, 0.5]);
     }
     b.pop();
     c.p.copy(b.world(0, 0, 0.05));

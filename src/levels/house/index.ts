@@ -11,7 +11,7 @@ import { DAYS, GY, HouseV, Light, part, U, Z } from './plan';
 import type { Ctx, Part } from './plan';
 import { FAMS, makiPapers } from './papers';
 import { back, front, outside, porch, walls } from './shell';
-import { hall, kitchen, living } from './down';
+import { hall, kitchen, living, pictures } from './down';
 import { music, sauna, washroom } from './right';
 import { bedroom, kids, landing } from './up';
 import { showroom } from './showroom';
@@ -150,6 +150,7 @@ export function house(v: HouseV): World {
         hall(c);
         lightIn(c, 'down');
       }),
+      stairs: part(w, () => pictures(c)),
       piano: part(w, () => {
         music(c);
         lightIn(c, 'piano');
@@ -171,9 +172,9 @@ export function house(v: HouseV): World {
     };
     /* under the lamps nobody sees the last of the sky throw a shadow: then only the walls keep it out */
     if (d.light === 'evening') for (const p of Object.values(R)) p.g.traverse((m) => (m.castShadow = false));
-    const show = (p: Part, on: boolean) => {
+    const show = (p: Part, on: boolean, lit = on) => {
       p.g.visible = on;
-      for (const l of p.lights) l.noPool = !on;
+      for (const l of p.lights) l.noPool = !lit;
     };
     o.rooms = { ...R, ...F };
     const sunny = (w.env.sun?.i ?? 0) > 1;
@@ -188,21 +189,39 @@ export function house(v: HouseV): World {
         out = z > 4.25 || z < -4.25 || Math.abs(x) > 5.05,
         high = y > 2.5,
         up = !out && (high || (y > 1.2 && x > 0.95 && x < 2 && z > -2.7 && z < 3.6)),
-        /* the stairwell joins the floors */
-        down = out || !high || (x > 0 && x < 2.3 && z > -2.7 && z < 3.6),
+        t = Math.tan((cam.fov * PI) / 360),
+        /* the stairwell joins the floors: from upstairs you see the hall if any ray of the picture goes down through it, and through the door before it */
+        well = () => {
+          if (y < U + 0.15) return x > -0.95 && x < 1.95;
+          const gate = x < -0.9 ? [-0.9, -0.35, 0.75] : x > 1.9 ? [1.9, -3.85, -2.75] : null;
+          if (x > 1.9 && !open('bed')) return false;
+          for (let i = 0; i < 36; i++) {
+            const px = 1.1 + (i % 3) * 0.35,
+              pz = -2.25 + Math.floor(i / 3) * 0.386;
+            if (gate) {
+              const at = z + ((pz - z) * (gate[0] - x)) / (px - x);
+              if (at < gate[1] || at > gate[2]) continue;
+            }
+            ray.set(px - x, U - y, pz - z).applyQuaternion(turn.copy(cam.quaternion).invert());
+            if (ray.z < 0 && Math.abs(ray.x) < 0.25 - ray.z * t * cam.aspect && Math.abs(ray.y) < 0.25 - ray.z * t) return true;
+          }
+          return false;
+        },
+        down = out || !high || well(),
         low = !high || out;
-      show(R.down, down);
+      /* whether its lamps count depends on where you are, not on where you look: otherwise the landing would go dark when you turn your head */
+      show(R.down, down, out || !high || (x > -0.95 && x < 1.95));
+      R.stairs.g.visible = out || x < 1.9 || (high ? open('bed') : open('piano') || open('wash'));
       /* from the kitchen you never see the piano, nor from the living room the washroom */
-      show(R.piano, low && (out ? z > 0 : (x > 1.9 && z > 0.4) || (open('piano') && z > -0.2)));
+      show(R.piano, down && (out ? z > 0 : (low && x > 1.9 && z > 0.4) || (open('piano') && z > -0.2)));
       show(R.bath, low && (out ? z < 0 || (x > 5 && z < 4) : (x > 1.9 && z < 0.4) || (open('wash') && (x > -0.9 || z < -0.2))));
       show(R.up, up && (x < 1.9 || open('bed')));
       show(R.bed, up && (x > 1.9 || open('bed')));
-      for (const k of ['piano', 'wash', 'sauna']) D[k].g.visible = low;
-      D.bed.g.visible = up;
+      for (const k of ['piano', 'wash', 'sauna']) D[k].g.visible = k === 'sauna' ? low : down;
+      D.bed.g.visible = up || (low && x > -0.9 && x < 1.9);
       /* the lamps in the street light the street: in here they would only take the place of one of ours */
       for (const l of [...(o.streetLamps as LightDef[]), o.extraLamp?.light]) if (l) l.noPool = !out;
       // ---- does any corner of the picture look towards the road, or towards the back yard?
-      const t = Math.tan((cam.fov * PI) / 360);
       let far = -9,
         near = 9;
       for (const i of [-1, 1])
@@ -246,7 +265,8 @@ export function house(v: HouseV): World {
   return w;
 }
 /* one hook for all houses there will ever be: it asks the one you are in what can be seen from here */
-const ray = new THREE.Vector3();
+const ray = new THREE.Vector3(),
+  turn = new THREE.Quaternion();
 E.late.push(() => {
   const w = E.world;
   if (w?.name === 'house' && w.obj.see) w.obj.see(E.cam);
