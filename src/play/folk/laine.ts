@@ -1,4 +1,4 @@
-// NORA LAINE, 33, writes, prints and folds the Marrow Current; ARLO, 11, her son, carries it. Gil Arsenault has meant to ask her something for four
+// NORA LAINE, 33, writes, prints and folds the Marrow Current; ARLO, 10, her son, carries it. Gil Arsenault has meant to ask her something for four
 // years. She knows what. She will not help him.
 import { denim, plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
@@ -145,7 +145,7 @@ neighbours(
     look: {
       name: 'Arlo',
       h: 1.4,
-      age: 11,
+      age: 10,
       skin: '#f0c8ae',
       blush: '#d98470',
       eye: '#5f7f5a',

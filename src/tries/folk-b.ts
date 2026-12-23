@@ -147,6 +147,10 @@ async function story(s: Dir) {
         o.start?.();
       },
     });
+  /* what is overheard hangs in the air and is no subtitle */
+  const u = ui as unknown as { heard?: (text: string, ...x: unknown[]) => unknown },
+    heard = u.heard?.bind(ui);
+  if (heard) u.heard = (text, ...x) => (console.log(`LAB ~ ${text}`), heard(text, ...x));
   for (const pick of q.get('pick') === 'all' ? [0, 1, 2, 3] : [+(q.get('pick') || 0)])
     for (const g of groups) {
       clean(pick);
@@ -156,6 +160,12 @@ async function story(s: Dir) {
         const f = await street(s, d, [0, -12, 0], g, v || (d === 'satdusk' ? 'empty' : undefined));
         await s.fadeIn(0.1);
         for (const i of g) await listen(s, f.get(i));
+        /* and then they stand about for a while, near enough to hear what is not meant for them */
+        for (const i of g)
+          if (TOWN[i].here && f.get(i)) {
+            goTo(s, f.get(i)!, 3.2);
+            await s.wait(11);
+          }
         await s.wait(0.4);
       }
       console.log(`LAB -- ${JSON.stringify({ fav: season.fav, flags: season.flags, found: season.found })}`);

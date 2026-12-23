@@ -101,7 +101,7 @@ const mon = async (t: Telling) => {
     [kid, 'How much is one lamp?'],
     ['brandt', 'What size?', { to: kid }],
     [kid, 'Porch.'],
-    ['brandt', 'Eleven cents a night.', { to: kid }],
+    ['brandt', 'Twelve cents a night.', { to: kid }],
     [kid, "That's not much."],
     ['brandt', 'Not for *one* night.', { to: kid, after: 0.5 }],
   );
