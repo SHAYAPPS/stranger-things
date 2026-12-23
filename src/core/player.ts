@@ -350,14 +350,11 @@ export class Player {
       }
     }
     this.blockU?.(p);
+    if (this.edge(px, pz)) this.vel.multiplyScalar(0.8);
     const g = w.phys.ground(p.x, p.z, p.y);
     if (g - p.y > 0.5) {
       p.x = px;
       p.z = pz;
-    } else if (p.y - g > 2.2 && !w.noAuto) {
-      p.x = px;
-      p.z = pz;
-      this.vel.set(0, 0, 0);
     } else p.y = damp(p.y, g, g > p.y ? 18 : 12, dt);
     const rv = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, 1e-4);
     if (rv < 9) this.walked += rv * dt;
@@ -404,6 +401,20 @@ export class Player {
       T.torch.target.position.lerp(v.copy(T.torch.position).addScaledVector(d, 8), 1 - Math.exp(-14 * dt));
     }
   }
+  /** nobody walks off anything higher than they are: along the edge, or not at all. Where they were a moment ago is px, pz */
+  private edge(px: number, pz: number) {
+    const p = this.pos,
+      w = E.world!,
+      deep = (x: number, z: number) => p.y - w.phys.ground(x, z, p.y + 0.15) > 1.3;
+    if (w.noAuto || !deep(p.x, p.z)) return false;
+    if (!deep(p.x, pz)) p.z = pz;
+    else if (!deep(px, p.z)) p.x = px;
+    else {
+      p.x = px;
+      p.z = pz;
+    }
+    return true;
+  }
   /** getting past a chair, and round the edge of a door that was missed by a hand's breadth: when you push and get nowhere, and there is a way */
   private squeeze(dt: number, m: number, want: number, got: number, ang: number, tall: number) {
     const ph = E.world!.phys,
@@ -444,11 +455,14 @@ export class Player {
       sp = m * (run ? 5.2 : 2.6);
     g.speed = damp(g.speed, sp, 7, dt);
     if (m > 0.05) this.yaw = dampA(this.yaw, ang, 9, dt);
-    const p = this.pos;
+    const p = this.pos,
+      px = p.x,
+      pz = p.z;
     p.x += Math.sin(this.yaw) * g.speed * dt;
     p.z += Math.cos(this.yaw) * g.speed * dt;
     w.phys.resolve(p, 0.17, 0.4, 0.3);
     this.blockU?.(p);
+    if (this.edge(px, pz)) g.speed *= 0.8;
     p.y = damp(p.y, w.phys.ground(p.x, p.z, p.y + 0.15), 16, dt);
     g.yaw = this.yaw;
     g.update(dt, true);
@@ -530,6 +544,14 @@ export class Player {
       } else if (lost > 0.3) b.v = damp(b.v, Math.sign(b.v) * rv, 9, dt);
     }
     this.blockU?.(p);
+    if (!this.air && this.edge(px, pz)) {
+      if (!this.bumpT) {
+        this.bumpT = 0.5;
+        this.wob = 1;
+        this.onWheels?.('bump', clamp(sp / 8.4));
+      }
+      b.v *= 0.5;
+    }
     const g = w.phys.ground(p.x, p.z, p.y + 0.1),
       gf = w.phys.ground(p.x + Math.sin(b.yaw) * 0.5, p.z + Math.cos(b.yaw) * 0.5, p.y + 0.3);
     if (this.air) {

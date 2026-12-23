@@ -305,6 +305,8 @@ export class Dir {
     if (on !== E.player.light) E.player.toggle(on);
   }
   play(a: Actor) {
+    /* a playthrough in a hurry is here before they have finished walking in */
+    if (this.fast) a.finish();
     /* somebody has come back to an afternoon they had left: they stand where they stood */
     void this.deeds;
     const b = this.back;
