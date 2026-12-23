@@ -84,7 +84,7 @@ await each(
         }
         await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: +(process.env.WAIT || 60) * 1000 });
         const r = await p.evaluate(
-          ([when]) =>
+          ([when, limit]) =>
             new Promise((res) => {
               const E = window.__g.E,
                 D = window.__g.dir,
@@ -114,7 +114,7 @@ await each(
                 )
                   at = E.t;
                 const left = mini ? (at === null ? 99 : more - (E.t - at)) : when - (d?.t ?? 1e9);
-                if (left <= 0 || !d || performance.now() - T0 > 90000) {
+                if (left <= 0 || !d || performance.now() - T0 > limit) {
                   E.ff = 1;
                   E.draw = true;
                   for (let k = 0; k < 24; k++) E.pool.update(E.world, E.cam.position, E.shot && E.cine ? E.aim : E.player.focus(), 0.05, E.t);
@@ -131,7 +131,7 @@ await each(
               };
               go();
             }),
-          [when],
+          [when, +(process.env.WAIT || 90) * 1000],
         );
         if (!ui) await p.addStyleTag({ content: '.ui{visibility:hidden!important}' });
         await p.waitForTimeout(ui ? 350 : 60);
