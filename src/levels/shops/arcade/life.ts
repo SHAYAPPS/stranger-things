@@ -183,7 +183,7 @@ export function arcadeLife(s: Dir, day: string, o: LifeO = {}): ArcadeLife {
       else if (n >= 8000)
         await L.say({
           june: 'And who’s cleaning all those?',
-          toby: 'That’s more than *I* weigh. That’s more than *anybody*.',
+          toby: 'That’s more than I weigh. That’s more than *anybody*.',
           dez: 'We’re going to need the big pan.',
           any: 'That’s a lot of supper.',
         });
