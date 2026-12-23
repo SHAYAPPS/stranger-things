@@ -585,10 +585,11 @@ export class Sound extends Syn {
   lips(who: string) {
     return this.talk.mouth(who);
   }
-  /** the game stands still: the world goes quiet, sentences stop where they are, the score is only in the next room. The buttons can still be heard */
+  /** quieten the world while paused */
   mute(on: boolean) {
     this.muted = on;
     this.talk.pause(on);
+    /* the world goes quiet, sentences stop where they are, the score is only in the next room. The buttons can still be heard */
     if (this.c) this.mix.levels(on, 0.08);
   }
   close() {

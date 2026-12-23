@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import type { Noise, NoiseO } from './sound/emit';
 import { Phys } from './phys';
 import { Builder } from '../gfx/builder';
 import { U } from '../gfx/materials';
 import type { SkyDef } from '../gfx/sky';
-import type { Noise, NoiseO } from './sound/emit';
 import { clamp, damp, rng } from './util';
 export interface LightDef {
   p: THREE.Vector3;

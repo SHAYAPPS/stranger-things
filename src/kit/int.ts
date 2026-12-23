@@ -811,18 +811,17 @@ export const tvset = (w: World, p: P, on = true) => {
       t.offset.set(Math.random(), Math.random());
     });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    w.sound('tv', b.world(0.3, 0.3, 0.2), 'The television, when there is nothing on', { loop: 'tv', on: () => l!.on });
   }
   b.use(ch(), '#a8a8a0');
   b.bar(-0.05, 0.68, -0.05, -0.3, 1.1, -0.08, 0.004, 4);
   b.bar(0.05, 0.68, -0.05, 0.26, 1.12, -0.08, 0.004, 4);
   b.solid(0, 0, 0, 0.82, 0.7, 0.45, { nocam: true });
+  if (on) w.sound('tv', b.world(0.3, 0.3, 0.2), 'The television, when there is nothing on', { loop: 'tv', on: () => l!.on });
   b.pop();
   return l;
 };
 export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#3a2a1c') =>
   at(w, p, (b) => {
-    w.sound('clock', b.world(0, 0, 0.05), 'A clock on the wall', { loop: 'clock', v: 0.8, pitch: 0.9 + 0.7 * (0.3 - R) });
     const t = paint('clk' + hr + '_' + mn, 256, 256, (g, a) => {
       const c = a / 2;
       g.fillStyle = '#efe6cf';
@@ -849,6 +848,7 @@ export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#
       }
     });
     b.use(pt(), col);
+    w.sound('clock', b.world(0, 0, 0.05), 'A clock on the wall', { loop: 'clock', v: 0.8, pitch: 0.9 + 0.7 * (0.3 - R) });
     b.push().rx(PI / 2);
     b.cyl(0, 0, 0, R + 0.02, R + 0.015, 0.045, 28);
     b.pop();
