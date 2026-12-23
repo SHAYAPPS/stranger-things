@@ -1,5 +1,6 @@
 // Every named place in Old Marrow that does not belong to one building, and forty places where somebody put something down for a minute.
-import { PI } from '../../core/util';
+import type * as THREE from 'three';
+import { PI, V } from '../../core/util';
 import type { Town } from './common';
 import { UP } from './lindqvist';
 import { HOMES } from './street';
@@ -8,7 +9,9 @@ export interface Keep {
   n: string;
   where: string;
   /** what part of the town a player has to be in to see it */
-  at: 'lindqvist' | 'upstairs' | 'north' | 'shops' | 'lyric' | 'school' | 'green' | 'church';
+  at: 'lindqvist' | 'upstairs' | 'north' | 'shops' | 'lyric' | 'school' | 'green' | 'church' | 'shore';
+  /** the same place as the mark */
+  p: THREE.Vector3;
 }
 export function places(T: Town) {
   const { w } = T;
@@ -34,7 +37,7 @@ function keeps(T: Town) {
     g = (x: number, z: number) => w.phys.height(x, z),
     K = (at: Keep['at'], where: string, x: number, h: number, z: number, yaw = 0) => {
       const n = 'keep' + (all.length + 1);
-      all.push({ n, where, at });
+      all.push({ n, where, at, p: V(x, h, z) });
       w.mark(n, x, z, yaw, h);
     },
     // a place on somebody's porch: x along the front from the middle, z out from the wall
@@ -50,23 +53,23 @@ function keeps(T: Town) {
   K('lindqvist', 'the parlour table', -12.14, y + 0.5, -28.78, 0.4);
   K('lindqvist', 'the kitchen table, beside the pie', -12.02, y + 0.75, -23.44, 0);
   K('lindqvist', 'the sixth stair', -14.38, y + 6 * ((UP - y) / 14), -27.18, PI / 2);
-  K('lindqvist', 'beside the dog’s bowl', -18.5, g(-18.5, -26.8), -26.8, -PI / 2);
+  K('lindqvist', 'beside the dog’s bowl', -18.5, g(-18.5, -26.8) - 0.022, -26.8, -PI / 2);
   /* upstairs */
-  K('upstairs', 'the sill of the landing window', -8.64, UP + 0.46, -25.38, -PI / 2);
+  K('upstairs', 'the sill of the landing window', -8.6, UP + 0.5, -25.8, -PI / 2);
   K('upstairs', 'the night table in the children’s room', -10.94, UP + 0.6, -30.08, 0);
   K('upstairs', 'the foot of Inga’s bed', -9.95, UP + 0.548, -28.66, 0);
   K('upstairs', 'the lid in the bathroom', -17.02, UP + 0.43, -30.0, 0.3);
   /* the top of the street */
   K('north', 'the top of the mailbox', -5.12, 1.35, -32.3, PI / 2);
-  K('north', 'the foot of the town sign', 4.85, g(4.85, -47.45), -47.45, PI);
+  K('north', 'the foot of the town sign', 4.85, g(4.85, -47.45) - 0.015, -47.45, PI);
   P('north', 'the Virtanens’ porch', 0, homes[0].doorX + 1.25, homes[0].base, 5.0);
-  K('north', 'the chest of drawers on the curb', 4.72, 1.05, -24.12, 0.4);
+  K('north', 'the chest of drawers on the curb', 4.8, 1.05, -24.08, 0.4);
   K('north', 'the crates on the curb', -4.86, 0.82, -14.98, -0.3);
   P('north', 'the Aho sisters’ porch, between the chairs', 1, homes[1].doorX - 0.2, homes[1].base, 5.3);
-  K('north', 'the grass by the pram', -5.95, g(-5.95, -8.2), -8.2, PI / 2);
+  K('north', 'the grass by the pram', -5.95, g(-5.95, -8.2) - 0.02, -8.2, PI / 2);
   /* the shops */
   K('shops', 'Halvorsen’s bench, beside the checkers', -8.95, 0.642, 8.88, PI / 2);
-  K('shops', 'the lid of the milk can', -8.98, 0.88, 13.0, PI / 2);
+  K('shops', 'the lid of the milk can', -8.95, 0.873, 13.0, PI / 2);
   K('shops', 'the bench outside the barber’s', -8.97, 0.642, 19.3, PI / 2);
   K('shops', 'the island of the gas pump', -6.5, 0.17, 9.95, PI / 2);
   K('shops', 'the mattress on the curb', -5.0, 0.57, 11.35, 0.2);
@@ -92,7 +95,7 @@ function keeps(T: Town) {
   K('school', 'a desk in the middle', 12.7, y + 0.65, -3.12, -PI / 2);
   K('school', 'a desk at the front', 14.3, y + 0.65, -0.7, -PI / 2);
   K('school', 'Miss Aalto’s desk', 16.8, y + 0.76, -3.2, -PI / 2);
-  K('school', 'under the swings', 6.7, g(6.7, -5.6), -5.6, PI / 2);
+  K('school', 'under the swings', 6.7, g(6.7, -5.6) - 0.02, -5.6, PI / 2);
   /* the green and the houses round it */
   K('green', 'the rim of the trough', 2.6 - 0.56, 0.46, 24.6 - 0.56, -PI * 0.75);
   K('green', 'a bench on the green', -3.57, 0.482, 26.42, PI / 2);

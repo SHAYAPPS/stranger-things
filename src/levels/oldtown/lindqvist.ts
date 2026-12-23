@@ -479,7 +479,7 @@ function downstairs(T: Town) {
       [0.175, 0.045],
       [0.13, 0],
       [0.001, 0],
-    ],
+    ].reverse(),
     20,
   );
   b.use(matt(), '#c8904c');
@@ -648,7 +648,7 @@ function upstairs(T: Town) {
       [0.075, 0.018],
       [0.05, 0.002],
       [0.001, 0],
-    ],
+    ].reverse(),
     16,
   );
   b.lathe(
@@ -694,7 +694,7 @@ function upstairs(T: Town) {
       [0.17, 0.012],
       [0.175, 0.004],
       [0.001, 0],
-    ],
+    ].reverse(),
     20,
   );
   b.use(matt(), '#2a2420');

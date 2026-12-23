@@ -167,7 +167,7 @@ const dressForm = (b: Builder, x: number, y: number, z: number, a: number, col: 
         [0.17, 0.015],
         [0.175, 0],
         [0.001, 0],
-      ],
+      ].reverse(),
       18,
     );
   }
@@ -323,7 +323,7 @@ export function shops(T: Town) {
           [0.15 - i * 0.02, 0.01],
           [0.155 - i * 0.02, 0],
           [0.001, 0],
-        ],
+        ].reverse(),
         16,
       );
       b.pop();
@@ -1085,7 +1085,7 @@ export function families(T: Town) {
         [0.175, 0.3],
         [0.13, 0],
         [0.001, 0],
-      ],
+      ].reverse(),
       16,
     );
     b.pop();

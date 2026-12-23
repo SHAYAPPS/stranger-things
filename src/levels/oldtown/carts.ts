@@ -143,7 +143,7 @@ export function thing(b: Builder, k: string, x: number, y: number, z: number, ya
         [0.35, 0.3],
         [0.29, 0],
         [0.001, 0],
-      ],
+      ].reverse(),
       18,
     );
   } else if (k === 'stove') {
@@ -201,7 +201,7 @@ export function thing(b: Builder, k: string, x: number, y: number, z: number, ya
         [0.27, 0.26],
         [0.21, 0],
         [0.001, 0],
-      ],
+      ].reverse(),
       14,
     );
     b.use(cloth(), c);

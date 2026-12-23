@@ -21,6 +21,7 @@ import { school } from './school';
 import { broom, families, HOMES, lyric, shops, things } from './street';
 export type { OldV } from './common';
 export { still, person, gaze, otherWay, standAll, restless, find } from './people';
+export type { Person } from './people';
 export { thirtySix, soul } from './thirtysix';
 export { oldtownLife } from './life';
 /** Old Marrow. The road comes down from the north (-z). The church is at the bottom of the street (+z). */
@@ -127,14 +128,14 @@ function trough(T: Town) {
     0,
     z,
     [
-      [0.001, 0.1],
-      [0.66, 0.1],
-      [0.7, 0.42],
-      [0.72, 0.46],
-      [0.86, 0.46],
-      [0.88, 0.42],
-      [0.85, 0.02],
       [0.9, -0.05],
+      [0.85, 0.02],
+      [0.88, 0.42],
+      [0.86, 0.46],
+      [0.72, 0.46],
+      [0.7, 0.42],
+      [0.66, 0.1],
+      [0.001, 0.1],
     ],
     22,
   );
