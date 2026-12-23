@@ -5,9 +5,10 @@
 // After that only the one thing in your hand is drawn, and the game behind it is not. A hundred things cost what three do.
 import { E } from '../core/engine';
 import { A } from '../core/audio';
-import * as records from '../core/songs';
+import { SONGS, words } from '../core/songs';
 import { progress } from '../story/director';
 import { FINDS, object, ofKind, picture, type Find, type Kind } from '../play/finds';
+import { LAMP_STEPS } from '../play/finds/lamp';
 import { saveSeason, season } from '../play/state';
 import { album, lose, rename, type Picture } from '../play/album';
 import { been, homeOf, MAT, PLACES, shortName, type Place } from '../play/places';
@@ -193,24 +194,19 @@ function tally(at: At): string {
 }
 
 // ---------------------------------------------------------------- the cassette player
-interface Words {
-  t: number;
-  d?: number;
-  line: string;
-}
 /** what is on, and it stays on while you look at other things */
 class Deck {
   f: Find | null = null;
   len = 1;
-  words: Words[] = [];
+  words: { t: number; d?: number; line: string }[] = [];
   private t0 = 0;
-  private tune: any = null;
+  private tune: { stop(k?: number): void; pos?(): number } | null = null;
+  /** the score that was playing before somebody's voice was put on */
   private back = '';
-  private timer = 0;
   get pos() {
     if (!this.f) return 0;
-    const p = typeof this.tune?.pos === 'function' ? this.tune.pos() : undefined;
-    return clamp(Number.isFinite(p) ? p : performance.now() / 1000 - this.t0, 0, this.len);
+    /* without any sound the reels turn all the same */
+    return clamp(A.c && this.tune?.pos ? this.tune.pos() : performance.now() / 1000 - this.t0, 0, this.len);
   }
   /** which line is being sung: -1 before the first */
   get line() {
@@ -221,50 +217,36 @@ class Deck {
   }
   play(f: Find) {
     this.stop(0.15);
-    const S: any = f.song ? records.SONGS[f.song] : null;
-    if (!S && !f.rec) return false;
     A.unlock();
     this.f = f;
     this.t0 = performance.now() / 1000 + 0.35;
     if (f.rec) {
+      /* a song makes the score step back by itself, a voice does not */
       this.len = f.rec.len;
       this.words = f.rec.words;
-      this.hush();
+      this.back ||= A.playing;
+      A.music(null, 0.8);
       this.tune = f.rec.play?.() ?? null;
     } else {
-      this.len = (records as any).seconds?.(S) ?? (S.b ?? 0.5) * (S.beats ?? 60);
-      this.words = (records as any).words?.(f.song) ?? [];
-      this.tune = A.song(f.song!, { v: 0.8, medium: 'tape', end: () => this.f === f && this.stop(0) } as any);
-      /* the newer score makes room for a song by itself */
-      if (typeof this.tune?.pos !== 'function') this.hush();
-      else if (Number.isFinite(this.tune.len)) this.len = this.tune.len;
+      const t = A.song(f.song!, { v: 0.8, medium: 'tape', again: false, end: () => this.f === f && this.stop(0) });
+      this.tune = t;
+      this.len = t.len;
+      this.words = words(f.song!);
     }
     snd('play');
-    return true;
-  }
-  private hush() {
-    clearTimeout(this.timer);
-    this.back ||= A.cue?.n || '';
-    A.music(null, 0.8);
   }
   stop(fade = 0.25) {
     if (!this.f) return;
     this.f = null;
     this.words = [];
-    try {
-      this.tune?.stop?.(fade);
-    } catch {
-      /* it has stopped by itself */
-    }
+    this.tune?.stop(fade);
     this.tune = null;
-    if (this.back) {
-      const n = this.back;
-      this.timer = window.setTimeout(() => {
+    if (this.back)
+      setTimeout(() => {
         if (this.f) return;
+        if (!A.playing) A.music(this.back, 2);
         this.back = '';
-        if (!A.cue) A.music(n, 2);
       }, 900);
-    }
   }
   step() {
     if (this.f && this.pos >= this.len - 0.05) this.stop(0.1);
@@ -588,7 +570,7 @@ class Shoebox {
       else this.art(e, b, (g) => D.pencil(g, [[4, 3], [b.w - 4, 4], [b.w - 5, b.h - 4], [5, b.h - 3], [4, 3]], 1.2, D.PENCIL, t.i + 3), 0, 0.8); // prettier-ignore
       add(e);
     }
-    /* Gerald, eight times, on the rim */
+    /* Duane, eight times, on the rim */
     for (const t of of('rim')) {
       const R = P.rim,
         b = { x: R.x + t.i * R.step, y: R.y, w: R.s, h: R.s },
@@ -1036,9 +1018,9 @@ class Shoebox {
       inlayH = 92 * u,
       w = Math.min(B.w * 0.9, (B.h - inlayH - 12) * 1.57),
       hh = w / 1.57,
-      S: any = f.song ? records.SONGS[f.song] : null,
+      S = f.song ? SONGS[f.song] : null,
       seed = seedOf(f.id) % 997,
-      by = S?.by ? `${S.by}${S.year ? ', ' + S.year : ''}` : '',
+      by = S ? `${S.by}, ${S.year}` : '',
       d = w * 0.43,
       hubD = w * D.REEL.hub;
     const cass = h('div', { class: 'cassette' });
@@ -1093,7 +1075,7 @@ class Shoebox {
       const i = mine ? this.deck.line : -1;
       if (i === shown) return;
       shown = i;
-      const W = mine ? this.deck.words : f.rec?.words || wordsOf(f);
+      const W = mine ? this.deck.words : wordsOf(f);
       const at = mine ? i : 0;
       lines[0].textContent = W[at - 1]?.line ?? '';
       lines[1].textContent = W[at]?.line ?? (mine && !W.length ? 'No words on this one.' : '');
@@ -1186,7 +1168,7 @@ class Shoebox {
     c.className = 'mid leaf';
     q.el.append(c);
     this.say(f.name, f.text, [f.where ? `Found ${f.where}.` : null, tied(f)]);
-    if (f.kind === 'lamp' && f.at) q.does = [{ key: 'use', label: 'Show it on the map', run: () => this.unfold(f) }];
+    if (f.kind === 'lamp' && lampAt(f)) q.does = [{ key: 'use', label: 'Show it on the map', run: () => this.unfold(f) }];
   }
   private picture(q: Held) {
     const p = q.t.p!,
@@ -1486,7 +1468,7 @@ class Shoebox {
   }
 }
 /** the words of a song, if the record knows them */
-const wordsOf = (f: Find): Words[] => (f.song && (records as any).words?.(f.song)) || [];
+const wordsOf = (f: Find) => f.rec?.words ?? (f.song && SONGS[f.song] ? words(f.song) : []);
 /** beside a belonging: somebody you have talked to, and what they know */
 function tied(f: Find): HTMLElement | null {
   if (!f.tie) return null;
@@ -1495,6 +1477,8 @@ function tied(f: Find): HTMLElement | null {
 }
 const NAMES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'],
   EPWORDS = (p: Picture) => (p.id.startsWith('own.') ? 'I took this one.' : p.ep ? `Episode ${NAMES[p.ep] || p.ep}.` : '');
+/** where a lamp without moths stood */
+const lampAt = (f: Find) => f.at ?? LAMP_STEPS.find((l) => l.ep === f.ep)?.at;
 /** what June has on her map */
 function MAPPED(lamp?: Find) {
   const by = new Map<string, string[]>();
@@ -1505,7 +1489,10 @@ function MAPPED(lamp?: Find) {
   return {
     been: (p: Place) => been(p.id),
     names: (p: Place) => (p.id === 'h2' ? ['me', ...(by.get(p.id) || [])] : by.get(p.id) || []),
-    lamps: ofKind('lamp').filter((f) => got(f) && f.at).map((f) => ({ x: f.at![0], z: f.at![1], on: f === lamp })), // prettier-ignore
+    lamps: ofKind('lamp').flatMap((f) => {
+      const p = got(f) && lampAt(f);
+      return p ? [{ x: p[0], z: p[1], on: f === lamp }] : [];
+    }),
   };
 }
 
@@ -1696,12 +1683,10 @@ class MapSheet {
         easing: 'cubic-bezier(.2,.8,.3,1)',
       });
     }
+    const p = lamp && lampAt(lamp);
     if (at) this.to(at);
-    else if (lamp?.at) {
-      const [x, y] = [
-        foot({ x: lamp.at[0], z: lamp.at[1], look: 'booth' } as Place).x,
-        foot({ x: lamp.at[0], z: lamp.at[1], look: 'booth' } as Place).y,
-      ];
+    else if (p) {
+      const { x, y } = foot({ x: p[0], z: p[1], look: 'booth' } as Place);
       this.view.scrollTo({ left: x * k - vw / 2, top: y * k - vh / 2 });
     } else if (phone) this.view.scrollTo({ left: (w - vw) * 0.42, top: (hh - vh) * 0.6 });
   }

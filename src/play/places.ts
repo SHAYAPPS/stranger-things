@@ -3,7 +3,7 @@
 // to whoever lives there. src/ui/map.ts draws it. The same table knows what to write under a photograph: "The pier, Monday".
 import { E } from '../core/engine';
 import { progress } from '../story/director';
-import { TOWN } from './folk';
+import { TOWN } from './folk/who';
 import { saveSeason, season } from './state';
 import { clamp, lerp } from '../core/util';
 /** how it is drawn: a shop front, a house with a gable, or something of its own */

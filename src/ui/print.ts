@@ -348,6 +348,10 @@ export class Print {
   seed: number;
   private file: Promise<Finished> | null = null;
   private done: Finished | null = null;
+  /** counts the files up: only the newest one is shown */
+  private no = 0;
+  /** still in the bath: nobody sees the finished one yet */
+  private wet = false;
   private first: HTMLCanvasElement;
   private input: HTMLInputElement | null = null;
   constructor(
@@ -378,28 +382,35 @@ export class Print {
   }
   /** the real thing, as a file */
   finish(): Promise<Finished> {
-    return (this.file ??= finish(this.src, { cap: this.cap, date: this.date, seed: this.seed }).then(async (f) => {
+    if (this.file) return this.file;
+    const n = ++this.no;
+    return (this.file = finish(this.src, { cap: this.cap, date: this.date, seed: this.seed }).then(async (f) => {
+      if (n !== this.no) return f;
+      this.done = f;
       this.img.src = f.url;
       await this.img.decode?.().catch(() => 0);
-      this.done = f;
-      if (!this.img.parentNode) this.el.prepend(this.img);
-      this.first.remove();
+      if (!this.wet) this.show();
       return f;
     }));
   }
-  /** two and a half seconds: a pale sheet, then brown, then everything. `tick` is for the sound of it */
-  async develop(sec = 2.5, still = false) {
-    const { el, src, seed } = this,
+  private show() {
+    if (!this.img.parentNode) this.el.prepend(this.img);
+    this.first.remove();
+  }
+  /** two and a half seconds: a pale sheet, then brown, then everything, and at the end somebody sticks a strip of tape on it. `taped`: that moment, for its sound */
+  async develop(sec = 2.5, still = false, taped?: () => void) {
+    const { el, src } = this,
+      { edge, pw, ph } = PRINT,
       w = this.first.width,
       pic = document.createElement('canvas'),
       veil = document.createElement('i');
-    const { edge, pw, ph } = PRINT;
     pic.width = Math.round((pw * w) / PRINT.w);
     pic.height = Math.round((ph * w) / PRINT.w);
     const g = pic.getContext('2d')!,
       s = Math.max(pic.width / src.width, pic.height / src.height),
       iw = pic.width / s,
       ih = pic.height / s;
+    g.imageSmoothingQuality = 'high';
     g.drawImage(src, (src.width - iw) / 2, (src.height - ih) / 2, iw, ih, 0, 0, pic.width, pic.height);
     pic.className = 'pic';
     veil.className = 'veil';
@@ -411,16 +422,38 @@ export class Print {
         height: (ph / PRINT.h) * 100 + '%',
         animationDuration: sec + 's',
       });
+    this.wet = true;
     el.append(pic, veil);
-    el.classList.add('wet');
+    /* the file is made while it develops, so that a click on "Save" finds it ready */
     const file = this.finish();
-    await later(still ? 300 : sec * 1000, 0);
-    /* and now somebody sticks a strip of tape on it and writes where it was */
+    await later(still ? 250 : sec * 1000, 0);
+    if (this.cap) {
+      const k = w / PRINT.w,
+        [c, q] = canvas(this.first.width, this.first.height),
+        t = tapeOn(q, this.cap, this.seed);
+      q.scale(k, k);
+      strip(q, this.cap, this.seed);
+      c.className = 'proof';
+      c.style.transformOrigin = `${(t.x / PRINT.w) * 100}% ${(t.y / PRINT.h) * 100}%`;
+      el.append(c);
+      taped?.();
+      if (!still)
+        await c
+          .animate?.(
+            [
+              { transform: 'scale(1.16) rotate(1.5deg)', opacity: 0.4 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 150, easing: 'ease-in' },
+          )
+          .finished.catch(() => 0);
+      setTimeout(() => c.remove(), 900);
+    }
     const f = await file;
-    el.classList.remove('wet');
+    this.wet = false;
+    this.show();
     pic.remove();
     veil.remove();
-    void seed;
     return f;
   }
   /** the tape can be written on */
@@ -485,7 +518,8 @@ export class Print {
   }
   private say(t: string) {
     this.cap = t;
-    this.file = this.done = null;
+    this.file = null;
+    this.done = null;
     this.img.alt = t ? `A photograph. On the tape: ${t}` : 'A photograph';
     this.o.edit?.(t);
     const b = this.el.querySelector<HTMLElement>('.write');

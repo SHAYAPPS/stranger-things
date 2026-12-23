@@ -53,7 +53,8 @@ export function over(cls: string, label: string, f: (a: Asked) => void, o: { sti
   el.focus({ preventScroll: true });
   let held: Way | null = null,
     wait = 0,
-    over = false;
+    over = false,
+    bad = 0;
   const way = (dt: number): Way | null => {
     const i = E.input;
     for (const w of WAYS)
@@ -83,12 +84,19 @@ export function over(cls: string, label: string, f: (a: Asked) => void, o: { sti
     /* the cross of a pad says "up" and "talk" at once, and only "up" is meant */
     if (hit.has('up')) hit.delete('talk');
     E.input.hit.clear();
-    f({ hit, way: w, dt });
+    try {
+      f({ hit, way: w, dt });
+      bad = 0;
+    } catch (e) {
+      /* a sheet that has broken must never be a wall: after the third time it goes away */
+      console.error(e);
+      if (++bad > 2) me.close();
+    }
   };
   E.hooks.unshift(step);
   let done!: () => void;
   const gone = new Promise<void>((r) => (done = r));
-  return {
+  const me: Over = {
     el,
     gone,
     walking,
@@ -113,6 +121,7 @@ export function over(cls: string, label: string, f: (a: Asked) => void, o: { sti
       done();
     },
   };
+  return me;
 }
 /** the name of a key, a button, or nothing on a phone */
 export const cap = (a: Act | string) => (thumb() ? '' : ui.keycap(a));

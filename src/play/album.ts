@@ -1,11 +1,11 @@
 // The album: pictures of the player's own game. Three kinds of them, and they come back as "previously", in the credits and in June's shoebox.
 //   3.wren-at-the-door    a scene asked for it: `s.snap('wren-at-the-door')`
 //   3.~three-bearings.1   the photographer took it, quietly: one to three a scene, while the cutscene cameras hold still on somebody
-//   own.17                the player took it with the camera (src/play/camera.ts)
+//   own.17                the player took it with the camera (src/play/camera.ts, from the pause menu or with V)
 // There is room for 24 at 640 x 480, about 60 kB each. The quiet ones are forgotten first, the player's own ones last.
 // Every picture is a line of its own in the browser's storage, so keeping one more never writes the other 23 again, and nothing in here ever touches another key.
 import * as THREE from 'three';
-import { E, store } from '../core/engine';
+import { E, settings, store } from '../core/engine';
 import { Post } from '../core/post';
 import { ui } from '../ui/ui';
 import { Dir, progress } from '../story/director';
@@ -77,8 +77,9 @@ class Pic implements Picture {
     return s;
   }
 }
-const isOwn = (p: Picture) => p.id.startsWith('own.'),
-  isQuiet = (p: Picture) => p.id.includes('.~');
+/** did the player take it? */
+export const isOwn = (p: Picture) => p.id.startsWith('own.');
+const isQuiet = (p: Picture) => p.id.includes('.~');
 let all: Pic[] = [],
   whose = '';
 /** the pictures of whoever is playing, in the order of the story */
@@ -87,7 +88,13 @@ const sort = () => {
   all.sort((a, b) => a.n - b.n);
   album.splice(0, 1e9, ...all.filter((p) => (p.by || '') === whose));
 };
-const list = () => store.set('album', { v: 2, p: all.filter((p) => !p.loose) });
+const list = () => {
+  /* in a full storage, writing the list can itself throw a picture out: then it has to be written again */
+  for (let n = -1; n !== all.length;) {
+    n = all.length;
+    store.set('album', { v: 2, p: all.filter((p) => !p.loose) });
+  }
+};
 /** several people play on this computer: from now on, the album is this one's. All albums share the 24 places */
 export function openAlbum(who = '') {
   whose = who;
@@ -147,7 +154,7 @@ export function makeRoom() {
   list();
   return true;
 }
-(store as any).room ??= makeRoom;
+store.room ??= makeRoom;
 /** the next picture of the player's own would push out the oldest of them */
 export const full = () => all.length >= SIZE.room && all.every(isOwn);
 function add(p: Pic, src: string) {
@@ -219,6 +226,8 @@ const now = (k = 5) => {
   return m ? +m[1] * 1000 + +m[2] * 10 + k : (progress.ep || 0) * 1000 + (progress.sc || 0) * 10 + k;
 };
 const sceneName = () => (dir?.label || '').replace(/^[\d.]+\s*/, '');
+/** the scene that is running: its id, and its name for a caption */
+export const scene = () => ({ id: dir?.id || undefined, name: dir?.id ? sceneName() : undefined });
 /** one of the player's own, from the camera or a photo booth. The first 40 letters of `cap` are what June writes on it */
 export async function own(c: HTMLCanvasElement, cap = ''): Promise<Picture> {
   const b = await jpeg(c.width === SIZE.w && c.height === SIZE.h ? c : crop(c)),
@@ -246,8 +255,15 @@ export const named = (id: string) => album.find((p) => p.id === id);
 
 // ---------------------------------------------------------------- developing a picture of any size
 let lab: Post | null = null;
-/** the world as it stands, `w` by `h`, whatever the size of the window. Call it when a picture has just been drawn. Null if it cannot be done here */
-export async function expose(w: number, h: number, o: { cam?: THREE.PerspectiveCamera; keep?: boolean } = {}): Promise<HTMLCanvasElement | null> {
+/**
+ * The world as it stands, `w` by `h`, whatever the size of the window. Call it when a picture has just been drawn. Null if it cannot be done here.
+ * `cam`: another eye than the game's. `p`: other effects than the game's. `fine`: smooth edges, also where the game does without. `keep`: another one follows soon
+ */
+export async function expose(
+  w: number,
+  h: number,
+  o: { cam?: THREE.PerspectiveCamera; keep?: boolean; fine?: boolean; p?: Partial<Post['p']> } = {},
+): Promise<HTMLCanvasElement | null> {
   const W = E.world,
     R = E.r;
   if (!W || !R || !E.post) return null;
@@ -265,12 +281,12 @@ export async function expose(w: number, h: number, o: { cam?: THREE.PerspectiveC
   let buf: Uint8Array;
   try {
     const P = (lab ??= new Post(R));
-    P.useAO = E.post.useAO;
-    P.msaa = E.post.msaa;
+    P.useAO = o.fine || E.post.useAO;
+    P.msaa = o.fine ? Math.max(4, E.post.msaa) : E.post.msaa;
     P.bright = E.post.bright;
     P.zone = E.post.zone;
     P.size(w, h);
-    P.p = { ...E.post.p, grain: E.post.p.grain * 0.35 };
+    P.p = { ...E.post.p, grain: E.post.p.grain * 0.35, ...o.p };
     /* the last pass goes to the screen; here it goes on paper */
     try {
       R.setRenderTarget = (t: any, ...a: any[]) => (set as any).call(R, t ?? out, ...a);
@@ -542,4 +558,13 @@ queueMicrotask(() => {
     develop();
     dir = d;
   });
+  /* June's map: a house is drawn once you have been there. It needs the neighbors, and they need the director */
+  void import('./places').then((m) => E.late.push(m.watchPlaces));
+});
+/** V: the camera (src/play/camera.ts), whenever somebody could also open the pause menu */
+addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
+  if (!dir || dir.dead || dir.fast || !E.world || E.paused || ui.menu || ui.blockPause || ui.docOpen || ui.fadeV > 0.4) return;
+  if (Object.values(settings.keys).some((k) => k.includes('KeyV'))) return;
+  void import('./camera').then((m) => m.openCamera());
 });
