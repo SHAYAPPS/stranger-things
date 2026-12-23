@@ -347,7 +347,7 @@ export function basket(w: World, later = false) {
   b.bar(0, 0.62, -0.185, 0, 0.86, -0.2, 0.021, 14);
   b.bar(0, 0.72, -0.2, 0.02, 0.5, -0.75, 0.017, 12);
   /* in it: a scarf, a recorder with a leather strap, a microphone, and the tape on top */
-  const sc = knit('#d8a03c', '#8c3a2a', 4);
+  const sc = knit('#3d5064', '#b09c74', 4);
   b.use(sc);
   b.surf(
     34,

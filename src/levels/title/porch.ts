@@ -32,6 +32,11 @@ export const HOME: Env = {
   post: { exposure: 1.02, bloom: 0.66, sat: 1.06, contrast: 1.06, shadow: '#727c98', high: '#9a8868', vig: 0.5 },
 };
 export const BULB = V(0, 1.98, 0.3);
+/** how strong the lamp is, all round and downward */
+const AMP = 4.6,
+  BEAM = 8;
+/** the other side of the lake */
+const FAR = V(-186, 1.1, 89);
 export function porch(w: World) {
   const b = w.b;
   w.env = HOME;
@@ -63,14 +68,15 @@ export function porch(w: World) {
   );
   b.pic(0, 0, 0, 0.32, 0.16);
   b.pop();
-  const posts = [-7.4, -5.2, -3, -1.5, 0.35, 2.4, 4.6, 7];
+  /* one post is missing on this side of the steps: it would stand in the middle of the name */
+  const posts = [-8.6, -6, -3.4, 3.6, 5.8];
   for (const x of posts) {
     b.use(wht, '#efe8d6');
     b.box(x, -0.02, 2.16, 0.13, 2.5, 0.13);
     b.box(x, 2.34, 2.16, 0.22, 0.1, 0.22);
   }
   for (let i = 0; i < posts.length - 1; i++) {
-    if (i === 3) continue;
+    if (i === 2) continue;
     const a = posts[i],
       c = posts[i + 1];
     b.box((a + c) / 2, 0.76, 2.16, c - a, 0.06, 0.08);
@@ -210,9 +216,10 @@ export function porch(w: World) {
     h.position.set(lx, ly, lz + 0.02);
     w.scene.add(h);
   }
-  const l = w.light(lx, ly - 0.08, lz + 0.22, '#ffb468', 15, 12, { tag: 'home', pri: 3 }),
-    l2 = w.light(lx - 0.1, ly + 0.1, lz + 0.5, '#ffb468', 2.4, 7, { tag: 'home', pri: 2 });
-  w.key = { p: V(lx, ly - 0.01, lz + 0.03), t: V(lx - 0.35, 0, lz + 0.75), c: '#ffb468', i: 18, ang: 1.28, r: 10 };
+  /* sixty watts are not much: they reach as far as the steps, and everything else is evening. The name needs that */
+  const l = w.light(lx, ly - 0.08, lz + 0.22, '#ffb468', AMP, 5.4, { tag: 'home', pri: 3 }),
+    l2 = w.light(lx - 0.1, ly + 0.1, lz + 0.5, '#ffb468', 0.8, 3.4, { tag: 'home', pri: 2 });
+  w.key = { p: V(lx, ly - 0.01, lz + 0.03), t: V(lx - 0.35, 0, lz + 0.75), c: '#ffb468', i: BEAM, ang: 1.28, r: 6 };
   /** 0 dark, about .15 a wire that is only warm, 1 burning */
   w.obj.burn = (k: number) => {
     const f = Math.max(0, (k - 0.2) / 0.8),
@@ -228,10 +235,10 @@ export function porch(w: World) {
     core.visible = f > 0.01;
     h1.material.opacity = 0.62 * f + 0.05 * k;
     h2.material.opacity = 0.2 * f;
-    l.i = 15 * f + 0.02 * k;
-    l2.i = 2.4 * f;
+    l.i = AMP * f + 0.02 * k;
+    l2.i = 0.8 * f;
     l.on = l2.on = k > 0.001;
-    if (w.key) w.key.i = 18 * f;
+    if (w.key) w.key.i = BEAM * f;
   };
   w.obj.burn(1);
   w.obj.soft = [h1, h2];
@@ -252,10 +259,17 @@ export function porch(w: World) {
     7,
     { m: mat('asphalt', { bump: 0.45 }), y: 0.03 },
   );
-  const lk = lake(420, 260, { deep: '#070d1a', sky: '#16203c', low: '#3a3450', glit: '#6a4a50', chop: 0.35, lamps: [] }) as any;
+  const lk = lake(420, 260, { deep: '#070d1a', sky: '#16203c', low: '#3a3450', glit: '#6a4a50', chop: 0.35, lamps: [[FAR.x, FAR.y, FAR.z, 1.5, 0.8, 0.34]] }) as any;
   lk.position.set(-60, -1.6, 20 + 130);
   w.scene.add(lk);
   X.hills(w, 260, 22, '#0b1226', -2.4, 0.9, -3, 5);
+  /* and over there somebody else has left one on */
+  const f1 = halo('#ffc06a', 1.5, 1),
+    f2 = halo('#ff9a48', 6, 0.3);
+  for (const h of [f1, f2]) {
+    h.position.copy(FAR);
+    w.scene.add(h);
+  }
   const fl = new Flora(w);
   fl.maple(-13, 7.5, { h: 8, seed: 3 });
   fl.maple(-27, 6, { h: 9, seed: 6 });

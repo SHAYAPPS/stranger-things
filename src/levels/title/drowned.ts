@@ -244,9 +244,9 @@ export function drowned(w: World) {
         g.strokeRect(9, 9, W - 18, H - 18);
         g.save();
         g.fillStyle = near ? '#22303a' : 'rgba(60,76,80,.35)';
-        g.translate(W * 0.5, H * 0.46);
+        g.translate(W * 0.5, H * (near ? 0.4 : 0.48));
         g.rotate(n === 'Wren' ? -0.03 : 0.015);
-        fit(g, n, 0, 0, W * 0.76, n === 'Wren' ? 118 : 104, F.mk);
+        fit(g, n, 0, 0, W * 0.76, n === 'Wren' ? 102 : near ? 96 : 104, F.mk);
         g.restore();
         /* before you can read you find your place by the picture */
         if (n === 'Wren') {

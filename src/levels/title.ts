@@ -238,11 +238,13 @@ export class TitleFilm {
     });
     const tops: THREE.Vector3[] = o.tops,
       hop: number[][] = [];
-    tops.forEach((p, i) => {
-      const t = 7.7 + i * 0.52;
-      hop.push([t - 0.09, p.x + 0.02, p.y + 0.06, p.z + 0.02]);
-      hop.push([t + 0.1, p.x - 0.03, p.y + 0.05, p.z]);
-      if (i < 5) hop.push([t + 0.3, p.x + BOX.dx * 0.5, p.y + 0.2 + 0.08 * Math.sin(i * 2), p.z + 0.12 * Math.sin(i * 1.7)]);
+    /* it is always at the box we are reading. There is nothing to look at on the dark one, so it passes that by */
+    tops.slice(0, 6).forEach((p, i) => {
+      const t = [7.75, 8.45, 9.1, 9.8, 10.35, 10.95][i];
+      if (i === 3) return void hop.push([t, p.x + 0.3, p.y + 0.52, p.z + 0.5]);
+      hop.push([t - 0.1, p.x + 0.12, p.y + 0.07, p.z + 0.1]);
+      hop.push([t + 0.12, p.x - 0.02, p.y + 0.06, p.z + 0.03]);
+      hop.push([t + 0.34, p.x + BOX.dx * 0.5, p.y + 0.3 + 0.07 * Math.sin(i * 2), p.z + 0.3 + 0.12 * Math.sin(i * 1.7)]);
     });
     this.cuts.push({
       n: 'boxes',
@@ -257,7 +259,7 @@ export class TitleFilm {
         [10.8, 10.6, 1.4, 36.95, -5, 1.2, 35.95, 9.5, 0],
       ]),
       hero: inPlace(new Track(hop)),
-      size: 0.05,
+      size: 0.075,
       each: (t) => {
         wt.at(t);
         lamp(t);
@@ -782,29 +784,28 @@ export class TitleFilm {
   /** the last light: how much of it is left, and how many of its moths */
   power = 1;
   company = 1;
-  /** the last picture is built round the name: the camera stands where the bulb falls exactly on the i */
+  /**
+   * The last picture is built round the name: wherever the dot of the i is, there hangs the bulb. We always stand in the same place on the porch, and the
+   * lens is shifted until the two meet. A narrow window gets a wider lens: that way we stay under the roof.
+   */
   private stand(t: number) {
     const c = E.cam,
       d = this.dot,
-      f = 30,
+      f = c.aspect < 1 ? 58 : 30,
       up = 2 * Math.tan((f * PI) / 360),
       D = 0.1055 / (d.h * up),
-      s = this.still ? 0 : settings.shake * 0.012 * D;
-    c.fov = f;
-    c.updateProjectionMatrix();
-    /* the porch turns a little round the lamp, and the lamp does not move */
-    const a = 0.05 + (0.02 * Math.sin((t - HIT.name) * 0.35 + 0.4) * s) / (0.012 * D),
-      fw = V(-Math.cos(a), 0, Math.sin(a) * 0.4).normalize(),
+      /* the porch turns a little round the lamp, and the lamp does not move */
+      s = this.still ? 0 : settings.shake * 0.06 * Math.sin((t - HIT.name) * 0.35 + 0.4),
+      fw = V(-1, 0, 0.02).normalize(),
       ri = V(-fw.z, 0, fw.x);
-    c.position
-      .copy(BULB)
-      .addScaledVector(fw, -D)
-      .addScaledVector(ri, -d.x * up * D);
-    c.position.y -= d.y * up * D;
+    c.fov = f;
+    c.position.set(BULB.x + D, BULB.y + 0.04, BULB.z + (c.aspect < 1 ? 0.62 : 0.4) + s);
     c.up.set(0, 1, 0);
-    E.aim.copy(c.position).add(fw);
-    c.lookAt(E.aim);
+    c.lookAt(c.position.x + fw.x, c.position.y, c.position.z + fw.z);
     c.updateMatrixWorld();
+    const l = BULB.clone().sub(c.position),
+      z = l.dot(fw) * up;
+    c.setViewOffset(c.aspect * 1000, 1000, (l.dot(ri) / z - d.x) * 1000, (d.y - l.y / z) * 1000, c.aspect * 1000, 1000);
     E.aim.copy(BULB);
   }
   /** out of one light into the next: that is how a moth goes through a night, and how one picture follows another in here */
@@ -878,10 +879,10 @@ export class TitleFilm {
     cam.fov = Math.min(100, (Math.atan(Math.tan((k[6] * PI) / 360) * (cam.aspect < 1.5 ? Math.pow(1.5 / cam.aspect, 0.75) : 1)) * 360) / PI);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    if (c.n === 'home' && (t >= HIT.name || this.kind === 'later' || this.kind === 'home')) this.stand(t);
     /* words beside the picture: what matters moves over. In a narrow window it moves up */
     const W = cam.aspect * 1000;
-    if (this.beside && c.n !== 'home')
+    if (c.n === 'home' && (t >= HIT.name || this.kind === 'later' || this.kind === 'home')) this.stand(t);
+    else if (this.beside)
       cam.setViewOffset(W, 1000, cam.aspect > 1.1 ? -W * 0.17 * this.beside : 0, cam.aspect > 1.1 ? 0 : 190 * this.beside, W, 1000);
     else if (cam.view) cam.clearViewOffset();
     const d = c.dof,
@@ -927,5 +928,7 @@ export function title(kind: TitleFilm['kind'] = 'full'): World {
   const f = new TitleFilm(kind),
     w = f.film.w;
   w.obj.film = f;
+  /* the lens goes back to the middle for whoever comes next */
+  w.disposables.push({ dispose: () => E.cam.clearViewOffset() });
   return w;
 }

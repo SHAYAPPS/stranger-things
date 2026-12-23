@@ -238,7 +238,7 @@ export function vista(w: World, later = false) {
   const l1 = w.light(0, 4.2, 4.6, '#ffd9a0', 40, 15, { tag: 'vista', mesh: [face, lit, blade] });
   w.light(-2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' });
   w.light(2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' });
-  w.light(0, 8.6, 2.4, '#ff8a48', 13, 9, { tag: 'vista' });
+  w.light(0, 8.6, 2.4, '#ffa868', 6, 9, { tag: 'vista' });
   for (const [x, y, z, s, o] of [
     [0, 4.05, 3, 9.5, 0.3],
     [-3.6, 3.1, 2.5, 5, 0.3],
