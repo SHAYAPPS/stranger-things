@@ -8,6 +8,7 @@ import { canvasTex } from '../gfx/textures';
 import { U, FOG_PARS } from '../gfx/materials';
 import { canvas, clamp, damp, dampA, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Actor } from '../actors/actor';
+import type { Ears } from '../play/noise';
 import { cone, halo } from '../gfx/fx';
 
 // ---- shared by everybody who is after you
@@ -128,8 +129,11 @@ class Fan {
 
 // ---- people
 export type Mood = 'calm' | 'curious' | 'look' | 'come' | 'back';
-/** what they say: while nothing is wrong, when they notice something, on the way there, when they are sure, on the way back, when they find you */
-export type Lines = Partial<Record<Mood | 'found', string[]>>;
+/**
+ * What they say: while nothing is wrong, when they notice something, on the way there (`heard` instead, if a noise brought them), once they
+ * are `there`, when they are sure, on the way back, and when they have found you
+ */
+export type Lines = Partial<Record<Mood | 'heard' | 'there' | 'found', string[]>>;
 export interface WatcherO {
   range?: number;
   /** half the angle of what they see, in radians */
@@ -143,8 +147,14 @@ export interface WatcherO {
   name?: string;
   /** seconds between two calm lines */
   every?: number;
+  /** seconds they look round where they saw or heard something (4) */
+  stay?: number;
+  /** where they think a noise came from, if they have an idea of their own: a bark comes from the doghouse */
+  thinks?: (p: THREE.Vector3) => THREE.Vector3;
   /** nobody is an enemy: being found is a kind word and a walk back to the last gate */
   kind?: boolean;
+  /** the moment they find you, before a word is said: somebody can duck out of sight */
+  onFound?: () => void;
 }
 /** somebody with a flashlight. They see what their light touches, no more and no less, and they hear you run */
 export class Watcher {
@@ -181,6 +191,7 @@ export class Watcher {
   private blind = 0;
   private knows: THREE.Vector3 | null = null;
   private was = false;
+  private sound = false;
   private draw = 0;
   private count: Record<string, number> = {};
   private calmT: number;
@@ -206,11 +217,12 @@ export class Watcher {
       this.fan = new Fan(s.w, this.col, this.range, this.ang);
       this.lamp = s.w.light(a.pos.x, a.pos.y + 1.2, a.pos.z, this.col, 11, 6.5, { pri: 1.5 });
     }
-    const tick: any = (dt: number) => this.tick(dt);
+    const tick: Ears = (dt: number) => this.tick(dt);
     /* `noise` asks every hook of the scene whether it has ears, so nobody goes on listening after a failed try has been cleared away */
-    tick.hear = (p: THREE.Vector3, reach: number) => {
-      if (Math.hypot(p.x - a.pos.x, p.z - a.pos.z) < reach) this.hear(p);
+    tick.hear = (p, reach, _kind, by) => {
+      if (by !== a && Math.hypot(p.x - a.pos.x, p.z - a.pos.z) < reach) this.hear(p, true);
     };
+    tick.eyes = this;
     const unhook = s.hook(tick);
     this.off = () => {
       this.on = false;
@@ -225,11 +237,13 @@ export class Watcher {
     hideMarks(s);
   }
   /** something over there: they turn at once and go to see what it is */
-  hear(p: THREE.Vector3) {
-    if (!this.on || this.blind > 0 || this.s.failT) return;
+  hear(p: THREE.Vector3, noise = false) {
+    if (!this.on || this.blind > 0 || this.s.failT || this.asleep) return;
     if (this.mood === 'come' && this.saw < 1) return;
+    if (noise && this.o.thinks) p = this.o.thinks(p);
     const far = this.at.distanceTo(p) > 1.5;
     this.at.copy(p);
+    this.sound = noise;
     if (this.mood === 'calm' || this.mood === 'back' || this.mood === 'curious') {
       this.m = Math.max(this.m, 0.4);
       if (this.mood !== 'curious') this.set('curious');
@@ -259,14 +273,14 @@ export class Watcher {
     this.go = this.there = 0;
     this.stop();
     if (m === 'curious') this.wait = 1.5;
-    this.say(m);
+    this.say(m === 'look' && this.sound && this.lines.heard ? 'heard' : m);
   }
   /** stand still. Whoever sent them somewhere is told that they got there, the next time they are sent */
   private stop() {
     const a = this.a as Actor;
     if (a.path) a.path = [];
   }
-  private say(k: Mood | 'found', wait = false) {
+  private say(k: keyof Lines, wait = false) {
     const l = this.lines[k],
       s = this.s,
       id = (this.a as Actor).id;
@@ -316,10 +330,12 @@ export class Watcher {
     this.seen = d > 0;
     if (d) {
       const off = Math.abs(wrapA(Math.atan2(P.pos.x - p.x, P.pos.z - p.z) - a.yaw - this.yawOff)) / this.ang,
-        T = clamp(0.6 + (d - 2) * 0.4, 0.35, 4) * (P.crouch ? 2.2 : 1) * lerp(1, 1.8, smooth(0.5, 1, off)) * (s.easy ? 1.8 : 1);
+        T =
+          clamp(0.6 + (d - 2) * 0.4, 0.35, 4) * (P.crouch ? 2.2 : P.noise > 0.9 ? 0.65 : 1) * lerp(1, 1.8, smooth(0.5, 1, off)) * (s.easy ? 1.8 : 1);
       this.m = Math.min(1, this.m + dt / T);
       this.at.copy(P.pos);
       this.saw = 0;
+      this.sound = false;
     } else {
       this.saw += dt;
       if (this.saw > 0.5) this.m = Math.max(0, this.m - dt * (this.mood === 'calm' ? 0.35 : 0.16));
@@ -362,11 +378,12 @@ export class Watcher {
           this.go = 1.2;
           this.walk(this.at, 1.4);
         }
-        if (far < 1.3 || this.t > 9 || (this.t > 1.5 && !moves && this.still > 1)) {
+        if (far < 1.3 || this.t > 25 || (this.t > 1.5 && !moves && this.still > 1)) {
           this.there = 0.001;
           this.stop();
+          this.say('there');
         }
-      } else if ((this.there += dt) > 4.2) this.set('back');
+      } else if ((this.there += dt) > (this.o.stay ?? 4)) this.set('back');
       if (d && d < 1.3) this.found();
       return;
     }
@@ -393,7 +410,7 @@ export class Watcher {
     // back to where they were
     if (this.m > 0.45 && this.saw < 0.5) return this.set('curious');
     const h = this.home;
-    if (!h || Math.hypot(h.p.x - p.x, h.p.z - p.z) < 0.5 || this.t > 12) {
+    if (!h || Math.hypot(h.p.x - p.x, h.p.z - p.z) < 0.5 || this.t > 30) {
       if (h) a.face?.(h.yaw);
       a.lookAt?.(null);
       this.set('calm');
@@ -418,6 +435,7 @@ export class Watcher {
       this.t = this.go = 0;
       return;
     }
+    this.o.onFound?.();
     if (this.o.onCaught) return this.o.onCaught();
     if (!this.o.kind) return s.fail('seen');
     s.fail('kind', async () => {
@@ -463,10 +481,10 @@ export class Watcher {
 }
 let BUSY_N = 0;
 const WHO = new WeakMap<object, Watcher>();
-/** the watcher behind somebody, if there is one */
-export const watcherOf = (a: object) => WHO.get(a);
-/** walk an actor round and round. They stop while they are busy with something they have noticed */
-export function patrol(s: Dir, a: Actor, pts: THREE.Vector3[], o: { v?: number; wait?: number; look?: boolean; from?: number } = {}) {
+/** everybody with a flashlight who is about in this scene right now */
+export const watchers = (s: Dir) => s.hooks.map((h) => (h as Ears).eyes as Watcher).filter(Boolean);
+/** walk an actor round and round, `wait` seconds at each place (or one number for each). They stop while they are busy with something they have noticed */
+export function patrol(s: Dir, a: Actor, pts: THREE.Vector3[], o: { v?: number; wait?: number | number[]; look?: boolean; from?: number } = {}) {
   let i = o.from ?? 0,
     w = 0;
   const v = () => (o.v ?? 1.15) * (s.easy ? 0.8 : 1);
@@ -479,14 +497,72 @@ export function patrol(s: Dir, a: Actor, pts: THREE.Vector3[], o: { v?: number; 
       if (o.look !== false) a.faceT = null;
       return;
     }
-    w = o.wait ?? 1.6;
     i = (i + 1) % pts.length;
+    w = typeof o.wait === 'object' ? o.wait[i % o.wait.length] : (o.wait ?? 1.6);
     s.bg(a.walk(pts[i], v()));
   });
   s.bg(a.walk(pts[i % pts.length], v()));
   return a;
 }
 export const beamHalo = () => halo('#ffe9c0', 0.8, 0.8);
+/**
+ * Somebody beside you says when: "Now" as soon as nobody's light can reach you and nobody is on the way, "Wait" when that is over.
+ * Meant for the easier way (`if (s.easy) sayWhen(...)`), and for people who do not see the light very well
+ */
+export function sayWhen(s: Dir, who: string, ws: Watcher[], o: { now?: string[]; wait?: string[] } = {}) {
+  const now = o.now || ['*Now*.', 'Go on. Now.', 'Now, now.'],
+    stop = o.wait || ['Wait.', 'Not yet.', 'Down.'];
+  let clear = false,
+    t = 0,
+    quiet = 0,
+    n = 0;
+  return s.hook((dt) => {
+    if (E.cine || s.modal || s.failT) return;
+    const P = E.player.pos;
+    quiet -= dt;
+    const ok = ws.every((W) => {
+      if (!W.on || W.asleep) return true;
+      const p = W.a.pos,
+        dx = P.x - p.x,
+        dz = P.z - p.z,
+        d = Math.hypot(dx, dz),
+        off = Math.abs(wrapA(Math.atan2(dx, dz) - W.a.yaw));
+      if (d > W.range + 3) return true;
+      return (W.mood === 'calm' || W.mood === 'look') && d > 2.5 && off > 1.75;
+    });
+    t = ok === clear ? 0 : t + dt;
+    if (t < 0.35 || quiet > 0) return;
+    clear = ok;
+    quiet = 2.2;
+    const l = clear ? now : stop;
+    s.bark(who, l[n++ % l.length], { whisper: true, pri: 2 });
+  });
+}
+/** somebody who comes along keeps low when you do, and tucks in beside you, out of the light, when you hide */
+export function tuck(s: Dir, a: Actor, ws: Watcher[]) {
+  const q = V();
+  return s.hook((dt) => {
+    const P = E.player;
+    if (!P.a || E.cine || s.failT) return;
+    a.an.crouch = Math.max(P.a.an.crouch, P.hidden ? 1 : 0);
+    if (!P.hidden) return;
+    /* on the far side of you, seen from whoever is nearest */
+    let d = 99;
+    q.set(Math.sin(P.yaw + 1.6), 0, Math.cos(P.yaw + 1.6));
+    for (const W of ws) {
+      const g = W.a.pos.distanceTo(P.pos);
+      if (W.on && g < d && g > 0.1) {
+        d = g;
+        q.copy(P.pos).sub(W.a.pos).setY(0).normalize();
+      }
+    }
+    q.multiplyScalar(0.62).add(P.pos);
+    if (Math.hypot(q.x - a.pos.x, q.z - a.pos.z) > 0.25 && s.w.phys.sees(V(P.pos.x, P.pos.y + 0.6, P.pos.z), V(q.x, q.y + 0.6, q.z))) {
+      a.pos.x = damp(a.pos.x, q.x, 3, dt);
+      a.pos.z = damp(a.pos.z, q.z, 3, dt);
+    }
+  });
+}
 
 // ---- places to hide
 let markTex: THREE.Texture | null = null;

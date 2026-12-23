@@ -5,3 +5,84 @@
 .indark .edge {
   visibility: hidden;
 }
+/* the tapes June has with her: strips of tape with her writing on them */
+.deck {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--edge) + 44px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+  z-index: 5;
+  transition: opacity 0.4s;
+}
+.deck.dim {
+  opacity: 0.5;
+}
+.cine .deck,
+.quiet .deck,
+.mining .deck,
+.menued .deck,
+.holding .deck,
+.indark .deck {
+  opacity: 0;
+  pointer-events: none;
+}
+.deck .lb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 13px 3px 9px;
+  background: #efe6cb;
+  color: #1f3f7a;
+  font:
+    400 15px/1.25 'Permanent Marker',
+    cursive;
+  opacity: 0.55;
+  transform: rotate(-0.5deg) scale(0.92);
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(0 0, 1% 0, 99.2% 3%, 100% 22%, 99.3% 48%, 100% 74%, 99.2% 100%, 0.8% 97%, 0 72%, 0.8% 46%, 0 20%);
+  pointer-events: auto;
+}
+.deck .lb:nth-child(even) {
+  transform: rotate(0.6deg) scale(0.92);
+}
+.deck .lb.on {
+  opacity: 1;
+  transform: none;
+}
+.deck .lb i {
+  font: 800 12px/1 Overpass;
+  color: #8c7a55;
+}
+.deck .lb b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 0;
+  background: #c8553d;
+}
+.deck .lb.count b {
+  background: #d9a032;
+}
+.deck .lb.run span {
+  color: #a8322a;
+}
+.deck .lb.out::after {
+  content: 'out there';
+  font: 700 11px/1 Overpass;
+  color: #6a5a3c;
+}
+@media (max-width: 760px) {
+  .deck .lb {
+    font-size: 13px;
+    padding: 6px 11px 5px 8px;
+  }
+}

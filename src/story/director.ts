@@ -40,7 +40,7 @@ export interface Episode {
   /** "Next time": one or two lines from the episode after this one */
   next?: { who: string; text: string }[];
 }
-type P3 = THREE.Vector3 | number[] | string;
+export type P3 = THREE.Vector3 | number[] | string;
 /** who, what, how */
 export type Said = [who: string, text: string, how?: any];
 /** one stretch of a dangerous place, about half a minute long: somewhere to start again, and what happens from there */
@@ -52,12 +52,12 @@ export interface Step {
   yaw?: number;
   /** n counts the tries at this step, from 0. Keep long talk and papers for n === 0 */
   run: (n: number) => Promise<void>;
-  /** what somebody says when a try starts again here, in turn. Wins over the list for the whole place */
-  say?: Said[];
+  /** what somebody says when a try starts again here, in turn (or two people, a line each). Wins over the list for the whole place */
+  say?: (Said | Said[])[];
 }
 export interface StepsO {
-  /** one short line after every failed try, in turn */
-  say?: Said[];
+  /** one short thing said after every failed try, in turn: a line, or a line and an answer */
+  say?: (Said | Said[])[];
   /** what a friend offers after two failures at the same step. `then` is said when the offer is taken */
   friend?: { who: string; ask: string; yes?: string; no?: string; then?: Said; radio?: boolean };
 }
@@ -984,7 +984,7 @@ export class Dir {
             if (n) {
               this.later(0.1, () => ui.fade(0, 0.6));
               const l = st.say ? st.say[(n - 1) % st.say.length] : o.say?.[said++ % o.say.length];
-              if (l && !offered) this.later(0.7, () => this.bark(l[0], l[1], l[2]));
+              if (l && !offered) this.later(0.7, () => this.bg(this.lines(...((Array.isArray(l[0]) ? l : [l]) as Said[]))));
               if (n > 2) this.later(4, () => this.tooHard());
               offered = false;
             }
