@@ -187,9 +187,9 @@ const SOUNDS: [number, number, string, string, number][] = [
   [0.47, 0.34, '#e8b84a', 'pie case, B flat', 1],
   [0.66, 0.17, '#c8402c', 'speaker 31', 1],
   [0.86, 0.32, '#3f7f86', 'gravel, truck, gone', -1],
-  [0.36, 0.555, '#d9682b', 'HOME (stairs, no. 9)', 1],
+  [0.285, 0.555, '#d9682b', 'HOME (stairs, no. 9)', 1],
   [0.17, 0.545, '#e8b84a', 'two doors, no talking', 1],
-  [0.63, 0.56, '#3f7f86', "Mr. Koski's gate", 1],
+  [0.51, 0.56, '#3f7f86', "Mr. Koski's gate", 1],
   [0.52, 0.76, '#c8402c', 'under the pier', 1],
   [0.24, 0.8, '#e8b84a', 'loon. 5:10. worth it', 1],
   [0.78, 0.76, '#d9682b', 'ice, thinking', 1],
@@ -244,7 +244,7 @@ function shoreMap(g: G, w: number, h: number) {
   for (let i = 0; i < 10; i++) {
     const x = w * (0.13 + i * 0.075),
       y = h * 0.548,
-      ours = i === 3;
+      ours = i === 2;
     if (ours) crayon(g, x - 8, y - 9, 17, 13, '#6a9a80', { lw: 4, n: 5 });
     stroke(
       g,
@@ -515,7 +515,7 @@ export const makiPapers = (): Sheet =>
       S.add('lamps', 96, 140, (g, w, h) => {
         ground(g, w, h, '#f3f0e2', { lines: 15, margin: 14, seed: 6 });
         hand(g, 'STREET LAMPS', 18, 14, 10.5, { k: 'child', max: 74 });
-        ['Wed   10', 'Thur  10', 'Fri   10', 'Sat   10', 'Sun   10', 'Mon   11'].forEach((t, i) =>
+        ['Tues  10', 'Wed   10', 'Thur  10', 'Fri   10', 'Sat   10', 'Sun   11'].forEach((t, i) =>
           hand(g, t, 20, 33 + i * 15, 12, { k: 'child', col: i === 5 ? '#c8402c' : '#2f5aa0', seed: i }),
         );
         for (const q of [112, 116])
@@ -901,6 +901,49 @@ export const makiPapers = (): Sheet =>
           hand(g, t, 11 + ((i * 7) % 5) * 22.4, 28 + i * 10, 7.6, { k: 'marker', max: 21 }),
         );
         hand(g, 'locker 212: kick it', 9, 81, 8.6, { k: 'marker' });
+      });
+      S.add('handles', 132, 96, (g, w, h) => {
+        ground(g, w, h, '#e8d8a8', { seed: 31 });
+        hand(g, 'CHANNEL 14', 10, 20, 14, { k: 'marker' });
+        [
+          ['June', 'Needle'],
+          ['Dez', 'Statistics'],
+          ['Toby', 'Frog Nine'],
+        ].forEach(([a, b], i) => {
+          hand(g, a, 10, 41 + i * 16, 11.5, { k: 'marker', col: '#3f7f86' });
+          hand(g, b, 50, 41 + i * 16, 11.5, { k: 'marker' });
+        });
+        hand(g, '(he is nine. he insists)', 10, 89, 7.6, { k: 'marker', col: '#6a5a4a', max: w - 18 });
+      });
+      S.add('frogname', 84, 40, (g, w, h) => {
+        ground(g, w, h, '#f4f0dc', { seed: 3 });
+        hand(g, 'BISCUIT', w / 2, 18, 15, { k: 'child', align: 'center', max: w - 8 });
+        hand(g, 'BACK IN MAY', w / 2, 33, 9.5, { k: 'child', align: 'center', max: w - 10 });
+      });
+      S.add('pattern', 128, 104, (g, w, h) => {
+        ground(g, w, h, '#e6d3a4', { folds: 2, seed: 8 });
+        g.strokeStyle = '#6a4a2a';
+        g.lineWidth = 1.2;
+        g.setLineDash([5, 4]);
+        g.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const a = (i / 24) * 1.9 - 0.35,
+            r = 74 * (0.84 + 0.2 * Math.cos(a * 2) - 0.1 * Math.sin(a * 5));
+          g.lineTo(16 + Math.cos(a) * r, 84 - Math.sin(a) * r * 0.86);
+        }
+        g.lineTo(16, 84);
+        g.closePath();
+        g.stroke();
+        g.setLineDash([]);
+        hand(g, 'moth, left wing', 22, 62, 10.5, { k: 'pen' });
+        hand(g, 'Toby, age 7', 22, 76, 10.5, { k: 'pen' });
+        hand(g, 'ask him: what color eye?', 10, 98, 8.4, { k: 'pen', max: w - 18 });
+      });
+      S.add('kept', 92, 62, (g, w, h) => {
+        ground(g, w, h, '#f4e9b8', { seed: 14 });
+        hand(g, 'TOBY', 9, 18, 15, { k: 'caps' });
+        hand(g, '350, 20 min.', 9, 34, 11.5, { k: 'caps', max: 78 });
+        hand(g, "IT'S STILL GOOD.", 9, 50, 11.5, { k: 'caps', max: 78 });
       });
       S.add('blank', 24, 24, (g, w, h) => ground(g, w, h, '#efe7d2'));
     },

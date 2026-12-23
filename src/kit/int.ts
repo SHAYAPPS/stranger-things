@@ -9,6 +9,7 @@ import { E } from '../core/engine';
 import { lerp, PI, rng, TAU, V } from '../core/util';
 import type { World, LightDef } from '../core/world';
 import { at, blk, ch, fab, lit, P, pt, wood } from './base';
+import { pillow } from './rest';
 export * from './door';
 export * from './hide';
 export * from './home';
@@ -489,7 +490,9 @@ export const fridge = (w: World, p: P, col = '#d8c47a', o: { bare?: boolean } = 
     }
     b.solid(0, 0, 0, 0.76, 1.7, 0.66, { nocam: true });
   });
-export const stove = (w: World, p: P, o: { bare?: boolean } = {}) =>
+/** `bare`: without the red pan. `clock`: [hours, minutes] on the dial in the back panel; then you get the clock back and can set it */
+export const stove = (w: World, p: P, o: { bare?: boolean; clock?: [number, number] } = {}): Clock | undefined => {
+  let c: Clock | undefined;
   at(w, p, (b) => {
     b.use(mat(null, { rough: 0.3, key: 'fridge' }), '#d8c47a');
     b.box(0, 0.05, 0, 0.74, 0.86, 0.6, { r: 0.02 });
@@ -510,48 +513,95 @@ export const stove = (w: World, p: P, o: { bare?: boolean } = {}) =>
     b.use(ch(), '#c8c4b8');
     b.box(0, 0.73, 0.335, 0.58, 0.022, 0.03, { r: 0.008 });
     for (let i = 0; i < 5; i++) {
+      if (o.clock && i === 2) continue;
       b.push()
         .t(-0.26 + i * 0.13, 0.99, -0.235)
         .rx(PI / 2);
       b.cyl(0, 0, 0, 0.022, 0.02, 0.02, 10);
       b.pop();
     }
+    if (o.clock) c = clock(w, [0, 1.004, -0.262, 0], o.clock[0], o.clock[1], 0.058, '#b8b4a8');
     if (!o.bare) {
       b.use(pt(), '#8c2f24');
       b.cyl(-0.18, 0.925, 0.13, 0.09, 0.105, 0.13, 16);
     }
     b.solid(0, 0, 0, 0.74, 1, 0.6, { nocam: true });
   });
-export const bed = (w: World, p: P, o: { W?: number; c?: string; c2?: string; frame?: string; tidy?: boolean } = {}) =>
+  return c;
+};
+/**
+ * `under`: there is room below it, for a shoe box or for somebody who does not want to be found.
+ * `slept`: the cover is thrown back and the pillow has a dent. From W 1.2 on it has two pillows; `turn`: the cover is turned down on one side (1 = +x)
+ */
+export const bed = (
+  w: World,
+  p: P,
+  o: { W?: number; c?: string; c2?: string; frame?: string; tidy?: boolean; under?: boolean; slept?: boolean; turn?: number } = {},
+) =>
   at(w, p, (b) => {
     const W = o.W ?? 0.98,
-      L = 1.98;
+      L = 1.98,
+      two = W >= 1.2;
     b.use(wood(), o.frame || '#8a5a34');
-    b.box(0, 0.15, 0, W + 0.06, 0.18, L);
+    b.box(0, o.under ? 0.245 : 0.15, 0, W + 0.06, o.under ? 0.085 : 0.18, L);
     b.box(0, 0, -L / 2 - 0.02, W + 0.1, 0.95, 0.06, { r: 0.02 });
     b.box(0, 0, L / 2 + 0.02, W + 0.1, 0.55, 0.05, { r: 0.02 });
     b.use(fab(), '#e8e0cc');
     b.box(0, 0.3, 0, W, 0.18, L - 0.04, { r: 0.05 });
     b.use(mat('curtain', { bump: 0.5, rough: 1 }), o.c || '#5a7a8a');
-    b.surf(
-      12,
-      14,
-      (u, v) => {
-        const x = (u - 0.5) * (W + 0.22),
-          e = Math.abs(u - 0.5) * 2,
-          z = lerp(-L * 0.2, L / 2 - 0.02, v);
-        return [x, 0.515 + 0.02 * Math.sin(u * 9 + v * 5) + (o.tidy ? 0 : 0.03 * Math.sin(v * 11 + u * 4)) - (e > 0.88 ? (e - 0.88) * 2.2 : 0), z];
-      },
-      { flip: true, us: 1, vs: 1.4 },
-    );
-    b.use(fab(), o.c2 || '#d8cfb8');
-    b.box(0, 0.5, -L * 0.23, W + 0.03, 0.045, 0.24, { r: 0.018 });
-    b.use(fab(), '#f0e9d8');
-    b.push()
-      .t(0, 0.49, -L * 0.37)
-      .rx(-0.12);
-    b.box(0, 0, 0, W * 0.72, 0.13, 0.4, { r: 0.06 });
-    b.pop();
+    if (o.slept)
+      /* pushed down and over to the wall side by somebody who got up in a hurry */
+      b.surf(
+        18,
+        16,
+        (u, v) => {
+          const x = (u - 0.5) * (W + 0.2),
+            e = Math.abs(u - 0.5) * 2,
+            q = 1 - Math.abs(v - 0.18) * 3,
+            z = lerp(-L * 0.02 - 0.24 * u, L / 2 - 0.02, v);
+          return [
+            x,
+            0.52 + 0.075 * Math.max(0, q) * (0.6 + 0.4 * Math.sin(u * 14)) + 0.028 * Math.sin(v * 13 + u * 7) - (e > 0.88 ? (e - 0.88) * 2.4 : 0),
+            z,
+          ];
+        },
+        { flip: true, us: 1, vs: 1.4 },
+      );
+    else
+      b.surf(
+        12,
+        14,
+        (u, v) => {
+          const x = (u - 0.5) * (W + 0.22),
+            e = Math.abs(u - 0.5) * 2,
+            z = lerp(-L * 0.2, L / 2 - 0.02, v);
+          return [x, 0.515 + 0.02 * Math.sin(u * 9 + v * 5) + (o.tidy ? 0 : 0.03 * Math.sin(v * 11 + u * 4)) - (e > 0.88 ? (e - 0.88) * 2.2 : 0), z];
+        },
+        { flip: true, us: 1, vs: 1.4 },
+      );
+    if (!o.slept) {
+      b.use(fab(), o.c2 || '#d8cfb8');
+      b.box(0, 0.5, -L * 0.23, W + 0.03, 0.045, 0.24, { r: 0.018 });
+      if (o.turn) {
+        /* a triangle of cover folded back: somebody is expected */
+        const s = Math.sign(o.turn);
+        b.push()
+          .t(s * W * 0.27, 0.552, -L * 0.13)
+          .ry(s * 0.42);
+        b.box(0, 0, 0, W * 0.44, 0.03, 0.36, { r: 0.014 });
+        b.pop();
+      }
+    }
+    if (o.slept) pillow(b, 0.05, 0.49, -L * 0.37, 0.12, { c: '#f0e9d8', W: W * 0.7, D: 0.42, dent: 1 });
+    else if (two) for (const s of [1, -1]) pillow(b, s * W * 0.245, 0.49, -L * 0.37, 0, { c: '#f0e9d8', W: W * 0.45, D: 0.42 });
+    else {
+      b.use(fab(), '#f0e9d8');
+      b.push()
+        .t(0, 0.49, -L * 0.37)
+        .rx(-0.12);
+      b.box(0, 0, 0, W * 0.72, 0.13, 0.4, { r: 0.06 });
+      b.pop();
+    }
     b.solid(0, 0, 0, W + 0.1, 0.5, L + 0.1, { nocam: true });
   });
 export const dresser = (w: World, p: P, W = 1, n = 3, col = '#9a6a3e', H = 0.85) =>
@@ -686,7 +736,8 @@ export const deskphone = (w: World, p: P, col = '#1c1a18') =>
     b.cyl(0, 0, 0, 0.042, 0.042, 0.008, 18);
     b.pop();
   });
-export const tvset = (w: World, p: P, on = true) => {
+/** a set on four legs. `tex`: what is on, from `tube()` in play/tv.ts; without it there is snow. The light you get back is the picture too: `l.on = false` turns it off */
+export const tvset = (w: World, p: P, on = true, o: { tex?: THREE.Texture } = {}) => {
   const b = w.b;
   let l: LightDef | null = null;
   b.push().t(p[0], p[1], p[2]).ry(p[3]);
@@ -706,22 +757,29 @@ export const tvset = (w: World, p: P, on = true) => {
   b.box(0.31, 0.2, 0.228, 0.11, 0.16, 0.006);
   const q = new Builder();
   q.M.copy(b.M);
-  const t = paint('tvstatic', 128, 96, (g, a, h) => {
-    for (let i = 0; i < a * h * 0.4; i++) {
-      const v = Math.random() * 255;
-      g.fillStyle = `rgb(${v * 0.85},${v * 0.95},${v})`;
-      g.fillRect(Math.random() * a, Math.random() * h, 2, 1.4);
-    }
-  });
-  q.use(on ? glow('#cfe4ff', 1.5, { map: t }) : mat(null, { rough: 0.08, metal: 0.2, env: 2 }), on ? '#ffffff' : '#1c2422');
+  const t =
+    o.tex ||
+    paint('tvstatic', 128, 96, (g, a, h) => {
+      for (let i = 0; i < a * h * 0.4; i++) {
+        const v = Math.random() * 255;
+        g.fillStyle = `rgb(${v * 0.85},${v * 0.95},${v})`;
+        g.fillRect(Math.random() * a, Math.random() * h, 2, 1.4);
+      }
+    });
+  q.use(
+    on ? glow('#cfe4ff', o.tex ? 1.25 : 1.5, { map: t }) : mat(null, { rough: 0.08, metal: 0.2, env: 2, key: 'dark tube' }),
+    on ? '#ffffff' : '#1c2422',
+  );
   q.pic(-0.08, 0.4, 0.236, 0.52, 0.39);
   const g = q.build(w.scene);
   if (on) {
     l = w.light(-0.05, 0.45, 0.8, '#a8c8ff', 7, 5, { fl: 'tv', mesh: g.children as any, tag: 'tv' });
-    w.ups.push(() => {
-      t.offset.set(Math.random(), Math.random());
-    });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (!o.tex) {
+      w.ups.push(() => {
+        t.offset.set(Math.random(), Math.random());
+      });
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    }
   }
   b.use(ch(), '#a8a8a0');
   b.bar(-0.05, 0.68, -0.05, -0.3, 1.1, -0.08, 0.004, 4);
@@ -730,49 +788,80 @@ export const tvset = (w: World, p: P, on = true) => {
   b.pop();
   return l;
 };
-export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#3a2a1c') =>
+const dialplate = (g: CanvasRenderingContext2D, a: number, hr: number, mn: number) => {
+  const c = a / 2;
+  g.fillStyle = '#efe6cf';
+  g.fillRect(0, 0, a, a);
+  g.fillStyle = '#231c14';
+  for (let i = 1; i <= 12; i++) {
+    const q = (i / 12) * TAU;
+    g.font = '800 30px Overpass';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(i), c + Math.sin(q) * 92, c - Math.cos(q) * 92 + 3);
+  }
+  g.strokeStyle = '#231c14';
+  g.lineCap = 'round';
+  for (const [q, l, lw] of [
+    [((hr % 12) + mn / 60) / 12, 54, 10],
+    [mn / 60, 82, 6],
+  ]) {
+    g.lineWidth = lw;
+    g.beginPath();
+    g.moveTo(c, c);
+    g.lineTo(c + Math.sin(q * TAU) * l, c - Math.cos(q * TAU) * l);
+    g.stroke();
+  }
+};
+export interface Clock {
+  h: number;
+  m: number;
+  /** where it is */ p: THREE.Vector3;
+  /** put the hands somewhere else; minutes may run past 60 or below 0 */
+  set(h: number, m: number): void;
+}
+let clocks = 0;
+export const clock = (w: World, p: P, hr: number, mn: number, R = 0.15, col = '#3a2a1c'): Clock => {
+  const c: Clock = { h: hr, m: mn, p: new THREE.Vector3(), set() {} };
   at(w, p, (b) => {
-    const t = paint('clk' + hr + '_' + mn, 256, 256, (g, a) => {
-      const c = a / 2;
-      g.fillStyle = '#efe6cf';
-      g.fillRect(0, 0, a, a);
-      g.fillStyle = '#231c14';
-      for (let i = 1; i <= 12; i++) {
-        const q = (i / 12) * TAU;
-        g.font = '800 30px Overpass';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText(String(i), c + Math.sin(q) * 92, c - Math.cos(q) * 92 + 3);
-      }
-      g.strokeStyle = '#231c14';
-      g.lineCap = 'round';
-      for (const [q, l, lw] of [
-        [((hr % 12) + mn / 60) / 12, 54, 10],
-        [mn / 60, 82, 6],
-      ]) {
-        g.lineWidth = lw;
-        g.beginPath();
-        g.moveTo(c, c);
-        g.lineTo(c + Math.sin(q * TAU) * l, c - Math.cos(q * TAU) * l);
-        g.stroke();
-      }
-    });
+    const t = paint('clk' + hr + '_' + mn, 256, 256, (g, a) => dialplate(g, a, hr, mn)),
+      M = mat(null, { map: t, rough: 0.35, key: 'clk ' + ++clocks });
     b.use(pt(), col);
     b.push().rx(PI / 2);
-    b.cyl(0, 0, 0, R + 0.02, R + 0.015, 0.045, 28);
+    b.cyl(0, 0, 0, R + R * 0.13, R + R * 0.1, 0.045, 28);
     b.pop();
-    b.use(mat(null, { map: t, rough: 0.35, key: 'clk' + t.uuid }));
-    b.push().t(0, 0, 0.047);
-    b.surf(28, 1, (u, v) => [Math.sin(u * TAU) * R * v, Math.cos(u * TAU) * R * v, 0], { flip: false });
+    b.use(M);
+    b.push().t(0, 0, 0.0465);
+    const n = 28;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU,
+        e = ((i + 1) / n) * TAU,
+        P2 = (q: number) => [Math.cos(q) * R, Math.sin(q) * R, 0],
+        T = (q: number) => [0.5 + Math.cos(q) * 0.46, 0.5 + Math.sin(q) * 0.46];
+      b.quad([0, 0, 0], P2(a), P2(e), [0, 0, 0], [0.5, 0.5, ...T(a), ...T(e), 0.5, 0.5]);
+    }
     b.pop();
-    b.quad(
-      [-R * 0.7, -R * 0.7, 0.048],
-      [R * 0.7, -R * 0.7, 0.048],
-      [R * 0.7, R * 0.7, 0.048],
-      [-R * 0.7, R * 0.7, 0.048],
-      [0.15, 0.15, 0.85, 0.15, 0.85, 0.85, 0.15, 0.85],
-    );
+    c.p.copy(b.world(0, 0, 0.05));
+    let own: CanvasRenderingContext2D | null = null;
+    c.set = (h, m) => {
+      const q = ((((h * 60 + m) % 720) + 720) % 720) | 0;
+      c.h = Math.floor(q / 60);
+      c.m = q % 60;
+      if (!own) {
+        const cv = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }),
+          tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
+        own = cv.getContext('2d')!;
+        (M as any).map = tx;
+        M.needsUpdate = true;
+      }
+      dialplate(own, 256, c.h, c.m);
+      (M as any).map.needsUpdate = true;
+    };
   });
+  return c;
+};
 export const plate = (b: Builder, x: number, y: number, z: number, col = '#efe8d6') => {
   b.use(mat(null, { rough: 0.25, key: 'china' }), col);
   b.lathe(

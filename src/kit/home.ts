@@ -541,10 +541,15 @@ export interface Piano {
   /** middle of the keys */ p: THREE.Vector3;
   /** 0 = lid down, 1 = up */ lid(k: number): void;
   up: number;
-  /** key i of the eight in the middle, for hands and lights */ key(i: number): THREE.Vector3;
+  /** key i of the eight that have a strip of tape, 0 to 7 */ key(i: number): THREE.Vector3;
+  /** push one of the eight down, or let it go */ press(i: number, down?: boolean): void;
+  /** what the eight are: G sharp, A, B, C, D, E, F, G in the middle of the keyboard */ midi: number[];
 }
-/** an upright. The lid is down until somebody lifts it */
-export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: boolean } = {}): Piano => {
+/**
+ * An upright. The lid is down until somebody lifts it, and then eight keys can be played.
+ * `tape`: a number on a strip of tape for each of the eight, stuck there for somebody who cannot read music
+ */
+export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: boolean; tape?: boolean } = {}): Piano => {
   const col = o.col || '#6a3a22',
     W = 1.46,
     L = new Builder(),
@@ -575,17 +580,62 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
     K.M.copy(b.M);
     L.M.identity();
   });
-  /* the keys: only there while the lid is up */
-  K.cast = false;
-  K.use(gloss(), '#efe6d0');
+  /* the keys: only there while the lid is up. White key 0 is the lowest A; the eight are number 28 to 34 and the black one before them */
   const X0 = -0.62,
-    kw = 1.24 / 52;
-  K.box(0, 0.67, 0.165, 1.24, 0.022, 0.15, { r: 0.004 });
+    kw = 1.24 / 52,
+    black = (i: number) => [1, 0, 1, 1, 0, 1, 1][i % 7],
+    white = (b: Builder, i: number) => {
+      b.use(gloss(), '#efe6d0');
+      b.box(X0 + (i + 0.5) * kw, 0.67, 0.165, kw - 0.0012, 0.022, 0.15, { r: 0.0024 });
+    },
+    sharp = (b: Builder, i: number) => {
+      b.use(blk(), '#16130f');
+      b.box(X0 + (i + 1) * kw, 0.69, 0.135, 0.0125, 0.013, 0.088, { r: 0.002 });
+    };
+  K.cast = false;
   K.use(blk(), '#16130f');
-  for (let i = 1; i < 52; i++) K.box(X0 + i * kw, 0.6915, 0.165, 0.0012, 0.0008, 0.15);
-  for (let i = 0; i < 52; i++)
-    if ([1, 1, 0, 1, 1, 1, 0][(i + 5) % 7] && i < 51) K.box(X0 + (i + 1) * kw, 0.69, 0.135, 0.0125, 0.013, 0.088, { r: 0.002 });
-  const keys = K.build(w.scene);
+  K.box(0, 0.664, 0.165, 1.24, 0.006, 0.15);
+  for (let i = 0; i < 52; i++) {
+    if (i < 28 || i > 34) white(K, i);
+    if (black(i) && i < 51 && i !== 27) sharp(K, i);
+  }
+  const lidded = new THREE.Group();
+  lidded.add(K.build());
+  const tape =
+    o.tape &&
+    mat(null, {
+      rough: 0.9,
+      key: 'piano tape',
+      map: paint('pianotape', 256, 32, (g) => {
+        g.fillStyle = '#e8dcb4';
+        g.fillRect(0, 0, 256, 32);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = `700 25px ${F.mk}`;
+        g.fillStyle = '#3a4458';
+        for (let i = 0; i < 8; i++) g.fillText(String(i + 1), i * 32 + 16, 18);
+      }),
+    });
+  const keys = Array.from({ length: 8 }, (_, i) => {
+    const b = new Builder(),
+      g = new THREE.Group();
+    b.cast = false;
+    b.M.copy(K.M);
+    if (i) white(b, 27 + i);
+    else sharp(b, 27);
+    if (tape) {
+      b.use(tape);
+      b.push()
+        .t(X0 + (i ? 27.5 + i : 28) * kw, i ? 0.6926 : 0.7034, i ? 0.222 : 0.16)
+        .rx(-PI / 2);
+      b.pic(0, 0, 0, i ? 0.0165 : 0.0105, i ? 0.0165 : 0.0125, i / 8, 0, (i + 1) / 8, 1);
+      b.pop();
+    }
+    g.add(b.build());
+    lidded.add(g);
+    return { g, k: 0, to: 0 };
+  });
+  w.scene.add(lidded);
   /* the lid, hinged at the back of the keys */
   L.use(mat('wood', { rough: 0.35 }), shade(col, 1.08));
   L.cast = false;
@@ -623,14 +673,24 @@ export const piano = (w: World, p: P, o: { col?: string; name?: string; open?: b
     lid(q) {
       r.up = q;
     },
-    key: (i) => K.world(X0 + (22.5 + i) * kw, 0.7, 0.2),
+    key: (i) => K.world(X0 + (i ? 27.5 + i : 28) * kw, i ? 0.692 : 0.703, i ? 0.215 : 0.16),
+    press(i, down = true) {
+      if (keys[i]) keys[i].to = down ? 1 : 0;
+    },
+    midi: [68, 69, 71, 72, 74, 76, 77, 79],
   };
   const set = () => {
     H.rotation.x = -k * 1.75;
-    keys.visible = k > 0.02;
+    lidded.visible = k > 0.02;
   };
   set();
   w.ups.push((dt) => {
+    for (const q of keys)
+      if (q.k !== q.to) {
+        q.k = damp(q.k, q.to, q.to ? 42 : 18, dt);
+        if (Math.abs(q.k - q.to) < 0.01) q.k = q.to;
+        q.g.position.y = -0.009 * q.k;
+      }
     if (Math.abs(k - r.up) < 0.001) return;
     k = damp(k, r.up, 6, dt);
     if (Math.abs(k - r.up) < 0.002) k = r.up;
