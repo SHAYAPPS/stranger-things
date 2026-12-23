@@ -736,7 +736,23 @@ async function boot() {
   };
   addEventListener('error', (e) => remember(e.error || e.message));
   addEventListener('unhandledrejection', (e) => remember(e.reason));
-  (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES, tape: { swap, shelf, ahead, reach, finish } };
+  /** the test player */
+  const helper = () => import('./bot').then((m) => m.bot(() => dir));
+  /* for tests. `helper`: from here on somebody plays by themselves, in a game that knows nothing of it (menus, cards between the episodes) */
+  (window as any).__g = {
+    E,
+    ui,
+    play,
+    title,
+    progress,
+    settings,
+    A,
+    V,
+    dir: () => dir,
+    EPISODES,
+    tape: { swap, shelf, ahead, reach, finish },
+    helper,
+  };
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
     leave();
@@ -752,8 +768,7 @@ async function boot() {
   addEventListener('pointerdown', wake);
   addEventListener('keydown', wake);
   if (BOT) {
-    const { bot } = await import('./bot');
-    bot(() => dir);
+    await helper();
     L.done();
     if (TRY) attempt(TRY);
     else play(+(q.get('ep') || 1), q.get('sc') || 0);
