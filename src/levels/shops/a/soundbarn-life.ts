@@ -51,14 +51,14 @@ const tape =
 /** the shoebox on the counter */
 const LOCAL = (when: Day3): Card[] => [
   { art: tape('#1f5c46', '#e8d8a0', 'Consolidated Pep Band', 'Quills Up', 'live, gym, 3 windows'), under: 'Brass. So much brass.' },
-  { art: tape('#c8482c', '#f8ecd0', 'Kyle L.', 'Songs From My Truck', 'Vol. 1'), under: 'There is no Vol. 2. We talked.' },
+  { art: tape('#2c4a6c', '#f8ecd0', 'Kyle L.', 'Songs From My Truck', 'Vol. 1'), under: 'There is no Vol. 2. We talked.' },
   { art: tape('#e8e0cc', '#2a3a6a', 'Helmi Aho', 'Reads the Weather', '1979'), under: '' },
   { art: tape('#e8e0cc', '#6a2a3a', 'Lempi Aho', 'Reads the Weather', '1979'), under: 'A different 1979.' },
   when === 'mon'
-    ? { art: tape('#e9e3d2', '#1f5c46', 'T. Maki', 'Song About a Frog', 'one side only'), under: '40¢. He asked for fifty.' }
+    ? { art: tape('#c8382c', '#fdf3dc', 'T. Maki', 'Song About a Frog', 'other side: (Again)'), under: '40¢. He asked for fifty.' }
     : when === 'wed'
-      ? { art: tape('#e9e3d2', '#1f5c46', 'T. Maki', 'Song About a Frog', 'one side only'), under: 'Not for sale.' }
-      : { art: tape('#e9e3d2', '#1f5c46', 'T. Maki', 'Song About a Frog', 'SOLD OUT. He’s making more.'), under: '75¢. It’s called demand.' },
+      ? { art: tape('#c8382c', '#fdf3dc', 'T. Maki', 'Song About a Frog', 'other side: (Again)'), under: 'Not for sale.' }
+      : { art: tape('#c8382c', '#fdf3dc', 'T. Maki', 'Song About a Frog', 'SOLD OUT. He’s making more.'), under: '75¢. It’s called demand.' },
   {
     art: tape('#d8b050', '#3a1c10', 'Mrs. H. Nyholm', 'Kindly Remove Your Hats', 'at the Vista organ'),
     under: 'Taped during a matinee. You can hear the popcorn.',

@@ -2537,7 +2537,7 @@ export function hardware(w: World, l: Lot, v: When) {
       S_.clunk(at.switch, 1.3);
       if (!on) snd(at.switch, 0.4, (d, t) => A.nz(d, t + 0.02, 0.05, 0.5, { k: 'white', ty: 'highpass', f: 4000 }));
       hum?.stop(0.3);
-      hum = on ? A.loop('lamp', { p: S.at(BX, 1.9, -11), v: 0.5 }) : null;
+      hum = on ? A.loop('hum', { p: S.at(BX, 1.9, -11), v: 0.5 }) : null;
     },
   };
   w.disposables.push({ dispose: () => hum?.stop(0.1) });
