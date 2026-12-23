@@ -46,7 +46,7 @@ export function fourth(c: Ctx) {
       const toby = FOUR_PLAN[i] === 11;
       T.at(b, x - (toby && !mon ? -0.14 : 0), 0, z, PI / 2 + (toby ? 0 : r.r(-0.05, 0.05)), () => {
         T.smallChair(b, seat[(i * 3) % 5]);
-        b.solid(0, 0, 0, 0.32, 0.47, 0.32, { nocam: true });
+        b.solid(0, 0, -0.04, 0.32, 0.47, 0.3, { nocam: true });
       });
       if (toby) return;
       /* paper, scissors, the shape a leaf leaves behind */

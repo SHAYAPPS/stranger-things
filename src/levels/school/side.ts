@@ -12,7 +12,7 @@ export function sides<T extends string>(s: Dir, place: string, not: T[] = []) {
     /** what the one who is played says the n-th time. After the last line: nothing */
     async say(l: Lines, n = 0) {
       const t = l[who()]?.[n];
-      if (t) await s.say(who(), t);
+      if (t) await s.say(who(), t, { pri: 1 });
     },
     /** one thing. `times`: how often you can do it before it has nothing more to give */
     add(n: T, at: number[], label: string, f: (k: number) => Promise<void> | void, times = 1, e: { r?: number; hold?: number } = {}) {

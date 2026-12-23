@@ -4,19 +4,47 @@ import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { PI } from '../../core/util';
 import type { Actor } from '../../actors/actor';
-import { CAST, folk } from '../../actors/cast';
+import { knit, LOCALS, plain, VOICE } from '../../actors/cast';
+import { WORK } from '../../actors/work';
 import type { Dir } from '../../story/director';
 import { sides } from '../school/side';
 import { BOOK, type Case, CASES } from './cases';
 /** the names of everything here, for `not` */
 export type MuseumThing = 'school' | 'rope' | 'lake' | 'book' | 'type' | 'till' | 'photo' | 'map' | 'ham';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** Mrs. Kivela, behind her desk. Until her own looks are here she borrows some */
+/* what she looks and sounds like until src/play/folk says so itself */
+LOCALS.kivela ??= {
+  name: 'Mrs. Kivela',
+  age: 79,
+  seed: 7913,
+  h: 1.48,
+  lod: 0.7,
+  fem: 0.75,
+  build: 0.98,
+  sh: 0.9,
+  skin: '#ecc8b2',
+  blush: '#d08a7a',
+  eye: '#6a8a96',
+  brow: '#d8d4ca',
+  nose: 1.12,
+  jaw: 0.92,
+  lips: '#b8605a',
+  hair: { s: 'bun', c: '#eceae4', c2: '#d8d5cc' },
+  glasses: { c: '#8a5a3a' },
+  top: { p: plain('#33405a'), fit: 0.35, collar: 'crew', collarC: '#e8e0cc', hem: -0.05 },
+  jacket: { p: knit('#6e5a3c', '#54432c', '#6e5a3c'), sp: plain('#6e5a3c'), fit: 1.25, open: 0.44, collar: 'none', hem: -0.22, edge: '#54432c' },
+  skirt: { p: plain('#33405a'), len: 0.27, flare: 0.05 },
+  pants: { p: plain('#b8a890', 0.1), fit: 0.05 },
+  shoes: { c: '#4a3428', t: 'shoe' },
+};
+VOICE.kivela ??= { n: 'Mrs. Kivela', c: '#d8c8d8', p: 0.86 };
+/** Mrs. Kivela, at her typewriter */
 export function museumStaff(s: Dir, o: { not?: string[]; at?: string } = {}) {
   const r: Record<string, Actor> = {};
   if (!o.not?.includes('kivela')) {
-    const a = (r.kivela = s.actor('kivela', o.at || 'kivela', undefined, CAST.kivela || { ...folk(77, 86), name: 'Mrs. Kivela', age: 79, h: 1.5 }));
+    const a = (r.kivela = s.actor('kivela', o.at || 'kivela'));
     if (!o.at) {
+      a.busy(WORK.type ? 'type' : 'write');
       a.an.mode = 'sit';
       a.an.seat = 0.5;
       a.ground = false;
@@ -448,11 +476,14 @@ export function museumRound(s: Dir, a: Actor, o: { from?: number; to?: number; s
       const h = w.obj.duster as THREE.Group,
         nail = { p: h.position.clone(), r: h.rotation.clone(), up: h.parent! },
         H = a.look.h;
+      a.busy(null);
       a.ground = true;
       a.an.mode = 'loco';
+      /* the stick in her fist, the feathers in front of it */
+      a.drop('R');
       a.B.bones.haR.add(h);
-      h.position.set(0, -0.052 * H, 0.012 * H);
-      h.rotation.set(-1.35, 0, 0);
+      h.quaternion.setFromUnitVectors(V(0, -1, 0), V(0, -0.8, 0.6).normalize());
+      h.position.set(0.009 * H + 0.011, -0.04 * H, 0).sub(V(0, -0.05, 0.03).applyQuaternion(h.quaternion));
       for (let i = o.from ?? 1; on && i <= (o.to ?? 8); i++) {
         const m = 'dust-' + i;
         if (!w.marks[m]) break;
@@ -460,14 +491,14 @@ export function museumRound(s: Dir, a: Actor, o: { from?: number; to?: number; s
         if (!on) break;
         const p = w.at(m),
           y = w.marks[m][3],
-          c = V(p.x + Math.sin(y) * 0.62, p.y + 1.12, p.z + Math.cos(y) * 0.62);
+          c = V(p.x + Math.sin(y) * 0.4, p.y + 0.68 * H, p.z + Math.cos(y) * 0.4);
         a.face(y);
         let t = 0;
         const stop = s.hook((dt) => {
           t += dt;
           a.an.reach.R = V(c.x + Math.cos(y) * 0.2 * Math.sin(t * 5.2), c.y + 0.05 * Math.sin(t * 10.4), c.z - Math.sin(y) * 0.2 * Math.sin(t * 5.2));
         });
-        if (words[i]) s.bark(a.id, words[i]);
+        if (words[i]) s.bark(a.id, words[i], { pri: 0 });
         for (let k = 0; on && k < 4; k++) {
           A.sfx('cloth', { p: c, v: 0.3 });
           await s.wait(0.6);

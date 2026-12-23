@@ -151,7 +151,8 @@ export function woodChair(b: Builder, col = '#9a6a3c', solid = true) {
   b.push().t(0, 0.66, -0.225).rx(-0.17);
   b.box(0, 0, 0, 0.38, 0.22, 0.018, { r: 0.008 });
   b.pop();
-  if (solid) b.solid(0, 0, 0, 0.4, 0.9, 0.42, { nocam: true });
+  /* it ends under the knees: whoever sits on it finds the table in front of them, not their own chair */
+  if (solid) b.solid(0, 0, -0.08, 0.4, 0.9, 0.4, { nocam: true });
 }
 /** a run of tall lockers against a wall at -z. `n` of them, .3 wide, 1.72 high. `open`: which ones stand open and how far */
 export function lockers(

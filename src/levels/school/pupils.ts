@@ -22,10 +22,11 @@ const cord =
     g.fillStyle = 'rgba(0,0,0,.13)';
     for (let x = 0; x < w; x += 13) g.fillRect(x, 0, 5, h);
   };
+/** the front of something whose sleeves look different */
+const withSleeves = (front: Painter, sl: Painter): Painter => Object.assign(front, { sl });
 /** a sweatshirt with something ironed on at the front */
-const print =
-  (c: string, f: (g: CanvasRenderingContext2D, r: number) => void): Painter =>
-  (g, w, h, r) => {
+const print = (c: string, f: (g: CanvasRenderingContext2D, r: number) => void): Painter =>
+  withSleeves((g, w, h, r) => {
     plain(c)(g, w, h, r);
     g.save();
     g.translate(w / 2, h * 0.42);
@@ -33,7 +34,7 @@ const print =
     g.restore();
     g.fillStyle = 'rgba(0,0,0,.16)';
     g.fillRect(0, h * 0.94, w, h * 0.06);
-  };
+  }, plain(c));
 const rainbow = (g: CanvasRenderingContext2D, r: number) => {
   ['#c8402c', '#e8a03a', '#f0d860', '#5a9a5a', '#4a78a8'].forEach((c, i) => {
     g.strokeStyle = c;
@@ -73,9 +74,8 @@ const snowmobile = (g: CanvasRenderingContext2D, r: number) => {
   g.fillText('ENOUGH', 0, r * 0.45);
 };
 /** dungarees over something striped */
-const bib =
-  (under: Painter, c: string): Painter =>
-  (g, w, h, r) => {
+const bib = (under: Painter, c: string): Painter =>
+  withSleeves((g, w, h, r) => {
     under(g, w, h, r);
     g.save();
     g.beginPath();
@@ -97,7 +97,7 @@ const bib =
       g.arc(w * x, h * 0.33, 8, 0, TAU);
       g.fill();
     }
-  };
+  }, under);
 /** a quilted vest */
 const quilt =
   (c: string): Painter =>
@@ -140,9 +140,10 @@ interface Q {
 }
 const JEAN = denim('#3f587c'),
   FADED = denim('#6a86a8');
-/** how a child is put together: detail is low, because there are twenty of them (see Crew) */
+/** how a child is put together: not too fine, because there are twenty of them */
 const kid = (seed: number, age: number, q: Q): Look => {
-  const [s, c] = q.hair.split(' ') as [string, HC];
+  const [s, c] = q.hair.split(' ') as [string, HC],
+    sp: Painter = q.sl || (q.top as any).sl || q.top;
   return {
     age,
     seed,
@@ -160,8 +161,8 @@ const kid = (seed: number, age: number, q: Q): Look => {
     hair: { s, c: HAIR[c] },
     glasses: q.gl ? { c: q.gl, round: seed % 2 === 0 } : undefined,
     ribbon: q.ribbon,
-    top: { p: q.top, sp: q.sl || q.top, fit: q.fit ?? 0.55, collar: q.col || 'crew', collarC: q.cc || '#e8e0cc', hem: -0.01 },
-    jacket: q.vest ? { p: quilt(q.vest), sp: q.sl || q.top, fit: 0.5, open: 0.36, collar: 'stand', collarC: q.vest, hem: 0.06 } : undefined,
+    top: { p: q.top, sp, fit: q.fit ?? 0.55, collar: q.col || 'crew', collarC: q.cc || '#e8e0cc', hem: -0.01 },
+    jacket: q.vest ? { p: quilt(q.vest), sp, fit: 0.5, open: 0.36, collar: 'stand', collarC: q.vest, hem: 0.06 } : undefined,
     pants: { p: q.pants || JEAN, fit: 0.4 },
     shoes: { c: ['#e8e2d2', '#34506e', '#8a4a2c', '#b8412f', '#5a4a3a'][seed % 5], t: seed % 3 ? 'sneaker' : 'boot' },
   };

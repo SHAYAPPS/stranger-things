@@ -40,7 +40,7 @@ export function schoolLife(
     strip = q.strip as Strip | undefined,
     mon = q.day === 'mon',
     { add, say, who, turn, off } = sides<SchoolThing>(s, 'school', o.not),
-    child = (id: string, t: string) => (kids.get(id) ? s.say(id, t) : Promise.resolve());
+    child = (id: string, t: string) => (kids.get(id) ? s.say(id, t, { pri: 1 }) : Promise.resolve());
   // ---- the corridor
   add(
     'fountain',
@@ -306,7 +306,7 @@ export function schoolLife(
     if (M) {
       M.lookAt(a);
       const n = ({ dez: 'Desmond.', june: 'June.', toby: 'Yes, honey. We know.', wren: 'Hello, Wren.' } as Record<string, string>)[who()];
-      if (n) await s.say('ollila', n);
+      if (n) await s.say('ollila', n, { pri: 1 });
       await say({ dez: ["Yes, ma'am."], june: ['Sorry.'] });
       M.lookAt(null);
     }

@@ -57,7 +57,7 @@ export function sixth(c: Ctx) {
       T.at(b, x, 0, z, -PI / 2, () => {
         T.desk(b, i + 2);
         b.solid(0, 0, 0.42, 0.6, 0.72, 0.42, { nocam: true });
-        b.solid(0, 0, 0, 0.36, 0.5, 0.36, { nocam: true });
+        b.solid(0, 0, -0.05, 0.36, 0.5, 0.34, { nocam: true });
       });
     });
     /* the board runs the whole width of the front wall */
