@@ -652,6 +652,24 @@ export function worn(
   }
   b.surf(nu, nv, (u, v) => [-X + u * X * 2, 0.017, -v * Z], { us: X * 2, vs: Z, shade: (u, v) => f(-X + u * X * 2, -v * Z) });
 }
+/** a floor of single tiles, `n` metres wide or a little less. `f` says what color each one is. `edge`: the row along the walls */
+export function checks(b: Builder, S: Shop, n: number, f: (i: number, j: number, x: number, z: number, edge: boolean) => THREE.Color, y = 0.017) {
+  const X = S.W / 2 - 0.22,
+    Z = S.D - 0.22,
+    nu = Math.ceil((X * 2) / n),
+    nv = Math.ceil(Z / n),
+    u = (X * 2) / nu,
+    v = Z / nv;
+  b.use(mat(null, { rough: 0.42, key: 'checks' }));
+  for (let j = 0; j < nv; j++)
+    for (let i = 0; i < nu; i++) {
+      const x = -X + i * u,
+        z = -j * v;
+      b.tint.copy(f(i, j, x + u / 2, z - v / 2, !i || !j || i === nu - 1 || j === nv - 1));
+      b.quad([x, y, z], [x + u, y, z], [x + u, y, z - v], [x, y, z - v]);
+    }
+  b.col('#ffffff');
+}
 /** how worn it is near a line from a to b: 0 far away, 1 on it */
 export const path = (x: number, z: number, a: [number, number], b: [number, number], r = 0.6) => {
   const dx = b[0] - a[0],

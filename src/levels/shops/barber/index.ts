@@ -6,7 +6,7 @@ import { glow, mat } from '../../../gfx/materials';
 import { missing } from '../../../kit/signs';
 import { PI, rng, TAU, V } from '../../../core/util';
 import type { Lot, Shop, When } from '../shell';
-import { glaze, hoop, M, part, path, shop, till, view, worn, type Till } from '../common-b';
+import { checks, glaze, hoop, M, part, path, shop, till, view, type Till } from '../common-b';
 import { mirrors, type Mirrors } from './glass';
 import { paper, view as fromOutside } from './paper';
 import { bottles, chair, combs, fish, hair, pole, wireless, type Chair } from './parts';
@@ -99,20 +99,16 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     const d = Math.hypot(x - CX, z - cz);
     return Math.max(0, 1 - Math.abs(d - 0.72) / 0.34);
   };
-  worn(
-    b,
-    S,
-    mat('tile'),
-    '#e2d9c0',
-    (x, z) => 0.98 - 0.16 * Math.max(ring(x, z, C1), ring(x, z, C2)) - 0.1 * path(x, z, [1.9, -0.2], [0.6, -7.2], 0.6),
-    0.31,
-    (x, z) => {
-      const i = Math.round((x + 9) / 0.31),
-        j = Math.round((z + 19) / 0.31),
-        edge = Math.abs(x) > HW - 0.42 || z < BZ + 0.42 || z > -0.5;
-      return edge ? '#4a6a58' : i % 2 && j % 2 ? '#56786a' : '#e6dfc8';
-    },
-  );
+  const c0 = new THREE.Color(),
+    worn0 = new THREE.Color('#b9b29c');
+  checks(b, S, 0.31, (i, j, x, z, edge) => {
+    const k = Math.max(ring(x, z, C1), ring(x, z, C2)),
+      p = path(x, z, [1.9, -0.2], [0.5, -7.2], 0.62);
+    /* the one by the door is from a kitchen in Skandia. It was only until Friday */
+    if (i === 17 && j === 3) return c0.set('#9a4a34');
+    c0.set(edge ? '#2f5244' : (i + j) % 2 ? '#3f6656' : '#ddd3b8');
+    return c0.lerp(worn0, 0.62 * k + 0.3 * p).multiplyScalar(1 - 0.12 * p);
+  });
   /* white tiles to the elbow, a green line, then paint */
   b.use(mat('tile'), '#eee9da');
   for (const s of [1, -1]) b.box(s * (HW - 0.008), 0, -4.4, 0.016, 1.02, 8.6);
@@ -384,7 +380,7 @@ function waiting(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   b.push()
     .t(HW - 0.02, 0, -4.35)
     .ry(-PI / 2);
-  /* here x runs from the window to the back, and z into the room */
+  /* here x runs towards the window, and z into the room */
   const len = 3.74;
   b.use(M.wood(), '#5a3018');
   b.box(0, 1.03, 0.028, len + 0.1, 0.05, 0.05);
@@ -507,7 +503,8 @@ function waiting(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   X.move = (d) => one.position.set((d ? 5 : 6) * s8 - 3.5 * s8, 0, (d ? 3 : 2) * s8 - 3.5 * s8);
   X.move(false);
   X.checkers = S.at(HW - 0.55, 0.75, -4.39);
-  /* hats, and a coat nobody has come back for */
+  hats(b);
+  /* one hat that is his, and a coat nobody has come back for */
   b.push()
     .t(HW - 0.03, 1.62, -6.95)
     .ry(-PI / 2);
@@ -572,6 +569,140 @@ function waiting(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   b.use(M.cloth(), '#2a1c10');
   b.cyl(0, 0.012, 0, 0.0965, 0.095, 0.025, 20, { cap: false });
   b.pop();
+  b.pop();
+}
+/** thirty-four years of people who walked out feeling lighter */
+function hats(b: Builder) {
+  const P = paper(),
+    n = 8,
+    gap = 0.31;
+  b.push()
+    .t(HW - 0.018, 2.4, -5.62)
+    .ry(-PI / 2);
+  b.use(M.wood(), '#6a3f22');
+  b.box(0, 0, 0.012, n * gap + 0.1, 0.13, 0.024, { r: 0.006 });
+  P.pic(b, 'hats', 0, 0.033, 0.0255, n * gap);
+  const dome = (R: number, H: number, c: string, seg = 16) => {
+    b.use(M.cloth(), c);
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [R, 0],
+        [R * 0.99, H * 0.36],
+        [R * 0.84, H * 0.72],
+        [R * 0.5, H * 0.94],
+        [0, H],
+      ],
+      seg,
+    );
+  };
+  /** half a disc, sticking out in front */
+  const peak = (R: number, c: string, len = 0.075) => {
+    b.use(M.cloth(), c);
+    b.surf(
+      10,
+      1,
+      (u, v) => {
+        const a = PI * (0.12 + 0.76 * u);
+        return [Math.cos(a) * R * (1 + v * 0.06), 0.012 - v * 0.018, Math.sin(a) * R + v * Math.sin(PI * u) * len];
+      },
+      { flip: true },
+    );
+    b.surf(10, 1, (u, v) => {
+      const a = PI * (0.12 + 0.76 * u);
+      return [Math.cos(a) * R * (1 + v * 0.06), 0.006 - v * 0.018, Math.sin(a) * R + v * Math.sin(PI * u) * len];
+    });
+  };
+  const felt = (c: string, band: string, brim: number) => {
+    b.use(M.cloth(), c);
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [brim, 0.004],
+        [brim * 0.8, 0.0],
+        [0.098, 0.006],
+        [0.092, 0.07],
+        [0.07, 0.112],
+        [0.03, 0.098],
+        [0, 0.092],
+      ],
+      20,
+    );
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [0, 0.002],
+        [0.09, -0.002],
+        [brim * 0.8, -0.006],
+        [brim, 0.002],
+      ],
+      20,
+    );
+    b.use(M.cloth(), band);
+    b.cyl(0, 0.008, 0, 0.0995, 0.0965, 0.026, 20, { cap: false });
+  };
+  const knit = (c: string, c2: string, pom: string) => {
+    dome(0.096, 0.17, c);
+    b.use(M.cloth(), c2);
+    b.cyl(0, 0, 0, 0.103, 0.101, 0.05, 16, { cap: false });
+    b.use(M.cloth(), pom);
+    b.sphere(0, 0.185, 0, 0.034, 0.034, 0.034, 9, 7);
+  };
+  const row: (() => void)[] = [
+    () => felt('#4a4640', '#1c1a18', 0.155),
+    () => (
+      dome(0.1, 0.115, '#a8342a'),
+      peak(0.1, '#a8342a'),
+      b.use(M.cloth(), '#c8b89a'),
+      [1, -1].forEach((q) => b.box(q * 0.101, -0.055, -0.01, 0.012, 0.085, 0.09, { r: 0.005 }))
+    ),
+    () => felt('#e2cf9a', '#24406a', 0.175),
+    () => (
+      dome(0.1, 0.12, '#d8d4c4'),
+      peak(0.1, '#2f4a7a', 0.06),
+      b.use(M.cloth(), '#2f4a7a'),
+      b.cyl(0, 0.004, 0, 0.1035, 0.1025, 0.03, 16, { cap: false })
+    ),
+    () => knit('#d8842a', '#f0e4c8', '#f0e4c8'),
+    () => knit('#d8842a', '#f0e4c8', '#f0e4c8'),
+    () => (
+      b.use(M.cloth(), '#f2f0e8'),
+      b.lathe(
+        0,
+        0.03,
+        0,
+        [
+          [0.1, 0],
+          [0.128, 0.03],
+          [0.125, 0.05],
+          [0, 0.062],
+        ],
+        20,
+      ),
+      b.use(M.dark(), '#1c2230'),
+      b.cyl(0, 0, 0, 0.101, 0.101, 0.036, 20, { cap: false }),
+      peak(0.1, '#14161c', 0.05)
+    ),
+  ];
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * gap;
+    b.use(M.chrome(), '#c8a85a');
+    b.bar(x, 0.0, 0.02, x, -0.012, 0.075, 0.005, 6);
+    b.sphere(x, -0.01, 0.078, 0.009, 0.009, 0.009, 7, 5);
+    if (!row[i]) continue;
+    b.push()
+      .t(x, -0.075, 0.075)
+      .rz((i % 3) * 0.05 - 0.05)
+      .rx(0.95);
+    row[i]();
+    b.pop();
+  }
   b.pop();
 }
 // ---- the back: the fish, the radio, what the year is for

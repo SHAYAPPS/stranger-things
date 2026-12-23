@@ -508,6 +508,24 @@ export const wireless = (d: Day): Pt =>
   d === 'wed'
     ? card(['Leave it on.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true })
     : card(['Off before the ninth,', 'please. T. R.'], { bg: '#f4ecd2', fg: '#8c2f24', tape: true });
+/** over the hooks: when it was left here, and by whom. From left to right as one reads it */
+const hats: Pt = (g, w, h) => {
+  g.fillStyle = '#e8dcb8';
+  g.fillRect(0, 0, w, h);
+  [
+    '1952. Whose?',
+    '1958. Saw a deer',
+    '1961. In March!',
+    '1967. Ore dock',
+    '1969. Reino A.',
+    '1970. Reino A.',
+    '1974. The Navy',
+    '1980. Reino has it',
+  ].forEach((t, i) => {
+    g.fillStyle = i === 7 ? '#8c2f24' : '#24406a';
+    fit(g, t, (w * (i + 0.5)) / 8, h * 0.54, w * 0.115, h * 0.9, F.mk);
+  });
+};
 export const paper = () =>
   sheet('barber', 1024, 2048, () => {
     const L: Cell[] = [
@@ -530,6 +548,7 @@ export const paper = () =>
       ['towels', 180, 60, card(['Hot towels. No charge.'], { bg: '#f4f1e6', fg: '#8c2f24', tape: true })],
       ['credit', 170, 66, card(['No credit.', 'Reino knows why.'], { bg: '#f4f1e6', fg: '#8c2f24' })],
       ['sheet', 90, 120, story(0)],
+      ['hats', 1000, 26, hats],
       ['label0', 48, 40, card(['BAY RUM'], { bg: '#efe2c0', fg: '#7a2a1c', font: F.cap, rim: '#7a2a1c' })],
       ['label1', 48, 40, card(['TONIC', 'No. 2'], { bg: '#e8e8d8', fg: '#1f4a3a', font: F.ov, wt: 800, rim: '#1f4a3a' })],
       ['label2', 48, 40, card(['LILAC', '& PINE'], { bg: '#e8dcea', fg: '#4a2a5a', font: F.cap })],
