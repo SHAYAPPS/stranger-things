@@ -19,14 +19,14 @@ const BOOK: [string, string][][] = [
   [
     ['Jun 3', 'Box kite. Took my hat.'],
     ['Jun 4', 'Box kite, other hat. Same.'],
-    ['Jun 11', 'Balsa gliders, two dozen. Each flew once.'],
+    ['Jun 12', 'Balsa gliders, two dozen. Each flew once.'],
     ['Jul 4', 'Tin horn. Neighbors wrote.'],
     ['Jul 5', 'Tin horn. Neighbors came by. Nice people.'],
     ['Jul 19', 'Bubbles. Four bottles. No notes.'],
   ],
   [
     ['Aug 2', 'Jump rope. 14. Sat down.'],
-    ['Aug 11', 'Walkie-talkies. Good as far as the pier.'],
+    ['Aug 10', 'Walkie-talkies. Good as far as the pier.'],
     ['Aug 12', 'Walkie-talkies, with T. Good as far as he can run.'],
     ['Sep 2', 'Puzzle, 1,000 pieces. Had 999. Wrote to them.'],
     ['Sep 24', 'They sent one piece. It is sky. Mine is cow.'],
