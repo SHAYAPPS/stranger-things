@@ -90,6 +90,7 @@ w.ups.push(() => lf.follow(E.cam));
 
 `kind`: `leaf` (its own colors, and a gust now and then: `U.uGust` 0 to 1 for sound and anything else that should feel it), `rain` (with splashes, rings on
 puddles and on the lake, drops on every `shopglass` and `glassdark` near the camera, `U.uRain`), `silt`, `dot`. Everything in the air is lit by the sky, the sun and the four nearest lamps.
+In the town it rains on Wednesday (`town('day', 'wed')`): `w.obj.rain.on = false` ends it.
 
 `new Moths(n, { size, glow, c })`, then `.centres(points, howManyEach)`: near they have wings with an eye spot, far off they are sparks that never get
 smaller than the eye can hold. `path: [Vector3, ...]` lets them stream along a line.
