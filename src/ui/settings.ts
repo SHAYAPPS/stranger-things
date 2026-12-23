@@ -281,6 +281,17 @@ const PAGE: Record<Page, () => (HTMLElement | null)[]> = {
         [true, 'on'],
         [false, 'off'],
       ]),
+      'tape' in E.post
+        ? keys(
+            'tape',
+            'Old tape',
+            [
+              [false, 'off'],
+              [true, 'on'],
+            ],
+            { note: 'As if somebody had recorded it off television.' },
+          )
+        : null,
       document.fullscreenEnabled
         ? row(
             'Full screen',
