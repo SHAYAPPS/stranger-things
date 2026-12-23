@@ -549,6 +549,8 @@ interface Ring {
   tilt: number;
   ph: number;
   y0: number;
+  /** the step it was over a moment ago, while it rolls home */
+  over: number;
   hits: number;
   slot: number;
 }
@@ -733,6 +735,7 @@ export class RingToss extends Stage<Tossed> {
       tilt: 0,
       ph: 0,
       y0: 0,
+      over: 0,
       hits: 0,
       slot,
     };
@@ -997,6 +1000,7 @@ export class RingToss extends Stage<Tossed> {
           this.came = true;
           r.st = 'roll';
           r.t = 0;
+          r.over = 0;
           r.p0.copy(r.p);
           return;
         }
@@ -1031,8 +1035,9 @@ export class RingToss extends Stage<Tossed> {
       r.p.z = lerp(r.p0.z, upright() ? 0.5 : 0.54, e);
       r.p.x = lerp(r.p0.x, lane, smooth(0, 0.8, e)) + 0.012 * Math.sin(q * 14);
       const f = this.floor(r.p) + RI + RT * 2;
-      /* down the steps, one after the other */
-      if (y0 && f < y0 - 0.01 && z0 !== r.p.z) this.tok(0.34, 0.8 + Math.random() * 0.2);
+      /* down the steps, one after the other, with one knock for each */
+      if (r.over && f < r.over - 0.01) this.tok(0.34, 0.8 + Math.random() * 0.2);
+      r.over = f;
       r.y0 = damp(y0 || r.p.y, f, 13, dt);
       if (Math.abs(r.y0 - f) < 0.004) r.y0 = f;
       r.p.y = r.y0;
