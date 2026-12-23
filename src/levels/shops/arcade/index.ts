@@ -9,7 +9,7 @@ import { glowsOf } from '../../../kit/glows';
 import { board } from '../../../kit/signs';
 import { PI, V } from '../../../core/util';
 import { FRONT as STREET, lit as after, type Lot, type Shop, type When } from '../shell';
-import { kind, M, view, woken } from '../common-b';
+import { kind, M, view, woken, shots, type Shots } from '../common-b';
 import { machines, type Cab } from './cabs';
 import { claw, type Claw } from './claw';
 import { booth, canoe, champs, envelope, ground, paper, rules, view as fromOutside } from './paper';
@@ -18,6 +18,8 @@ import { BACK, FRONT, H, room, type RoomObj } from './room';
 export { arcadeLife } from './life';
 /** everything a scene can get hold of, in `w.obj.arcade.obj` */
 export interface ArcadeObj extends RoomObj {
+  /** camera places that have been looked at with people on the marks: `[from, look]`, good with fov 36 to 58 */
+  shots: Shots;
   /** how it looks on a day of the week. The street has done this for its own day */
   dress(day: string): void;
   /** the same eight as in `w.obj.arc.cabs`, four on the left from the door on, four on the right */
@@ -193,6 +195,56 @@ export function arcade(w: World, l: Lot, v: When, day: string = w.obj.day) {
     X.moon.card(k === 'wed');
     X.claw.day(k === 'mon' ? 0 : k === 'wed' ? 1 : 2);
   };
+  X.shots = shots(S, {
+    room: [
+      [0.4, 1.5, -0.5],
+      [-0.3, 1.35, -8],
+    ],
+    booth: [
+      [-0.9, 1.5, -8.0],
+      [-3.0, 1.45, -12],
+    ],
+    curtis: [
+      [-3.05, 1.5, -10.1],
+      [-4.5, 1.42, -11.7],
+    ],
+    prizes: [
+      [0.4, 1.5, -9.6],
+      [0.3, 1.3, -12.7],
+    ],
+    names: [
+      [-1.3, 1.5, -10.0],
+      [-2.1, 1.6, -12.7],
+    ],
+    moon: [
+      [1.9, 1.45, -9.4],
+      [4.6, 1.0, -11.7],
+    ],
+    snacks: [
+      [2.7, 1.45, -5.0],
+      [5.4, 1.15, -6.3],
+    ],
+    left: [
+      [-1.2, 1.5, -2.2],
+      [-5.4, 1.3, -4.6],
+    ],
+    right: [
+      [1.2, 1.5, -2.2],
+      [5.4, 1.3, -4.6],
+    ],
+    claw: [
+      [-1.4, 1.45, -1.0],
+      [-3.0, 1.25, -1.2],
+    ],
+    pinball: [
+      [1.75, 1.6, -1.6],
+      [3.3, 0.95, -1.25],
+    ],
+    back: [
+      [0, 1.6, -11.0],
+      [0.2, 1.3, 0],
+    ],
+  });
   X.dress(day);
   Object.assign(S.obj, X);
   /* the names the night of the lanterns knows them by */

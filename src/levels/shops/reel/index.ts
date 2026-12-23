@@ -9,7 +9,7 @@ import { missing } from '../../../kit/signs';
 import { PI, rng, type RNG } from '../../../core/util';
 import { fav } from '../../../play/state';
 import { lit as after, type Lot, type Shop, type When } from '../shell';
-import { card, glaze, hoop, kind, M, part, path, shop, till, view, woken, worn, type Sheet, type Till } from '../common-b';
+import { card, glaze, hoop, kind, M, part, path, shop, till, view, woken, worn, type Sheet, type Till, shots, type Shots } from '../common-b';
 import { cover, SPINE } from './covers';
 import { onShelf, type ShelfId } from './films';
 import { loanTag, paper, PICK, SPINES, TODAY, view as fromOutside } from './paper';
@@ -17,6 +17,8 @@ import { beads, popper, snail, telly } from './parts';
 export { reelLife } from './life';
 /** everything a scene can get hold of, in `w.obj.reel.obj` */
 export interface ReelObj {
+  /** camera places that have been looked at with people on the marks: `[from, look]`, good with fov 36 to 58 */
+  shots: Shots;
   /** how it looks on a day of the week. The street has done this for its own day. `wally`: has her father written on the tag? */
   dress(day: string, wally?: boolean): void;
   /** the prompts of the ten shelves: where they are and which shelf it is */
@@ -92,6 +94,44 @@ export function reel(w: World, l: Lot, v: When, day?: string) {
     X.popcorn.on(k !== 'wed' && lit);
     X.tv.show(!lit ? 'reel.off' : k === 'wed' ? 'fish' : 'reel');
   };
+  X.shots = shots(S, {
+    room: [
+      [-2.5, 1.5, -0.7],
+      [0.4, 1.15, -6],
+    ],
+    counter: [
+      [0.1, 1.55, -2.5],
+      [-2.9, 1.2, -3.85],
+    ],
+    tina: [
+      [-2.2, 1.5, -2.95],
+      [-3.62, 1.4, -3.75],
+    ],
+    customer: [
+      [-3.75, 1.7, -4.75],
+      [-1.95, 1.15, -3.5],
+    ],
+    wall: [
+      [1.7, 1.45, -2.0],
+      [4, 1.25, -4.6],
+    ],
+    middle: [
+      [-1.3, 1.5, -2.2],
+      [1.0, 0.9, -4.4],
+    ],
+    popcorn: [
+      [-1.7, 1.4, -2.9],
+      [-3.7, 0.85, -1.0],
+    ],
+    chairs: [
+      [1.2, 1.5, -3.1],
+      [2.7, 0.55, -0.6],
+    ],
+    window: [
+      [1.2, 1.4, 1.7],
+      [1.1, 0.95, -0.4],
+    ],
+  });
   X.dress(day ?? w.obj.day);
   woken(w, (on) => {
     X.popcorn.on(on);
@@ -294,7 +334,7 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: ReelObj) {
   const low: Rack = { H: 1.26, faces: [0.92, 0.62], backs: [0.32], shoes: false };
   put('car', 0.94, -3.42, -PI / 2, 11, low);
   put('true', 0.94, -4.81, -PI / 2, 12, low);
-  for (const z of [-3.42, -4.81]) rack(b, 0.96, z, PI / 2, null, 13 + z, { H: 1.26, faces: [], backs: [0.92, 0.62, 0.32], shoes: false });
+  for (const z of [-3.42, -4.81]) rack(b, 0.96, z, PI / 2, null, 13 + z, { H: 1.26, faces: [], backs: [0.92, 0.62, 0.32] });
   b.solid(0.95, 0, -4.115, 0.52, 1.26, 2.78, { nocam: true });
   same(b, 1.09, 1.36, -4.115);
   pick(b);

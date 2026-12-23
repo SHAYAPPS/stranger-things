@@ -8,7 +8,7 @@ import * as I from '../../../kit/int';
 import { missing, paint } from '../../../kit/signs';
 import { PI, rng, TAU } from '../../../core/util';
 import { lit as after, type Lot, type Shop, type When } from '../shell';
-import { card, checks, glaze, kind, M, part, path, shop, till, view, woken, type Till } from '../common-b';
+import { card, checks, glaze, kind, M, part, path, shop, till, view, woken, type Till, shots, type Shots } from '../common-b';
 import { KITS } from './kits';
 import { DOOR, front as facade, LANTERN, paper, SOUTH, view as fromOutside, walkies } from './paper';
 import { street, type Street } from './street';
@@ -17,6 +17,8 @@ import { track, train, type Train } from './train';
 export { hobbyLife } from './life';
 /** everything a scene can get hold of, in `w.obj.hobby.obj` */
 export interface HobbyObj {
+  /** camera places that have been looked at with people on the marks: `[from, look]`, good with fov 36 to 58 */
+  shots: Shots;
   /** how it looks on a day of the week. The street has done this for its own day */
   dress(day: string): void;
   train: Train;
@@ -99,6 +101,45 @@ export function hobby(w: World, l: Lot, v: When, day?: string) {
     X.train.k = k === 'mon' ? 1 : k === 'wed' ? 0.3 : 1.15;
     X.gliders.lie(k === 'sat' && !down.includes('train') ? [...down, 'train'] : down);
   };
+  X.shots = shots(S, {
+    room: [
+      [2.5, 1.5, -0.8],
+      [-0.6, 1.25, -6],
+    ],
+    counter: [
+      [0.9, 1.55, -4.0],
+      [2.5, 1.2, -6.6],
+    ],
+    onni: [
+      [1.75, 1.5, -5.6],
+      [2.5, 1.4, -6.95],
+    ],
+    customer: [
+      [1.7, 1.65, -7.6],
+      [2.75, 1.1, -5.2],
+    ],
+    bench: [
+      [2.4, 1.6, -6.7],
+      [2.0, 1.05, -8.6],
+    ],
+    table: [
+      [0.1, 1.5, -1.2],
+      [0.05, 0.7, -3.2],
+    ],
+    wall: [
+      [-1.2, 1.5, -3.4],
+      [-4.0, 1.25, -3.2],
+    ],
+    ships: [
+      [1.5, 1.5, -2.6],
+      [4, 1.3, -4.0],
+    ],
+    window: [
+      [-1.2, 1.4, 1.9],
+      [-1.3, 0.95, -0.4],
+    ],
+  });
+  X.shots.street = [X.street.eye, X.street.far];
   X.dress(day ?? w.obj.day);
   if (!lit) X.train.set(0, true);
   X.street.on(lit);

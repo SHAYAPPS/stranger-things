@@ -16,6 +16,12 @@ export type G = CanvasRenderingContext2D;
 export type Pt = (g: G, w: number, h: number) => void;
 /** the afternoon a shop is visited on */
 export type Day = 'mon' | 'wed' | 'sat';
+/** where a camera can stand in a shop, and what it looks at */
+export type Shots = Record<string, [THREE.Vector3, THREE.Vector3]>;
+/** from numbers in the shop's own coordinates */
+export const shots = (S: Shop, o: Record<string, [Pt3, Pt3]>): Shots =>
+  Object.fromEntries(Object.entries(o).map(([k, [a, b]]) => [k, [S.at(...a), S.at(...b)]]));
+type Pt3 = [number, number, number];
 /** the town has eight days and a shop has three: before, while everybody is out looking for Toby, and after */
 export const kind = (d?: string): Day => (!d || d === 'mon' ? 'mon' : d === 'sat' || d === 'sun' || d === 'week' ? 'sat' : 'wed');
 /** [name, width, height, painter] */

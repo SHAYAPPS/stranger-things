@@ -219,6 +219,39 @@ export function barberLife(s: Dir, day: string, o: LifeO = {}): BarberLife {
     },
     { r: 1.35 },
   );
+  /* ---- the mugs. Whoever looks long enough sees that four of them are clean */
+  L.side(
+    'mugs',
+    X.mugs.clone().add(V(0, -0.2, 0)),
+    'Look at the mugs',
+    async () => {
+      if (quick(s)) return s.wait(0.05);
+      await s.cut(async () => {
+        s.shot({
+          from: S.at(-1.35, 1.95, 1.25 - S.D),
+          to: S.at(-0.78, 2.08, 0.85 - S.D),
+          look: X.mugs,
+          lookTo: X.mugs.clone().add(S.at(0.4, 0, 0).sub(S.at(0, 0, 0))),
+          fov: 40,
+          dur: 7,
+          ease: 'io',
+          dof: 0.7,
+          range: 0.6,
+        });
+        await s.wait(2.6);
+        await L.say({
+          june: when === 'wed' ? 'Somebody has to be the one who washes them.' : 'He washed the ones on the end.',
+          toby: 'Which one is *mine?*',
+          dez: 'Dust on twenty of them. I counted.',
+          vic: '“Other Lund.”',
+          wren: 'That’s Da’s. He’s *washed* it.',
+          any: 'Four of them are clean.',
+        });
+        await s.wait(1.4);
+      });
+    },
+    { r: 1.5 },
+  );
   /* ---- October */
   L.side('calendar', X.cal, 'Look at the calendar', () => leaf(s, [calendar(day)], 480, 640), { r: 1.2 });
   /* ---- the board */

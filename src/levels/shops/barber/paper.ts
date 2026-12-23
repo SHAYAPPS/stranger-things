@@ -615,6 +615,23 @@ export const firsts: Pt = (g, w, h) => {
     g.restore();
   });
 };
+/** the shaving mugs from his father's time, six in a row. The four on the right-hand end belong to people who did not come back */
+export const MUGS = [
+  ['D. Hale', 'A. Kivela', 'W. Pelto', 'U. Rinne', 'H. Lund', 'E. Calloway'],
+  ['O. Brandt', 'R. Aho', 'S. Moen', 'Other Lund', 'T. Koski', 'W. Tunstall'],
+  ['A. Peltier', 'Rev. Pascoe', 'W. Ormsby', 'Dr. Aalto', 'G. Kangas', 'E. Koski'],
+  ['V. Laine', 'J. Rautio', 'Mr. Holmquist', 'Guest', 'Guest, chipped', 'J. Beaudry'],
+];
+const names =
+  (row: number): Pt =>
+  (g, w, h) => {
+    g.fillStyle = '#3a2214';
+    g.fillRect(0, 0, w, h);
+    MUGS[row].forEach((n, i) => {
+      g.fillStyle = i === 5 ? '#f2cf7a' : '#c79c4c';
+      fit(g, n, (w * (i + 0.5)) / 6, h * 0.54, w * 0.15, h * 0.86, F.cap);
+    });
+  };
 export const paper = () =>
   sheet('barber', 1024, 2048, () => {
     const L: Cell[] = [
@@ -623,6 +640,8 @@ export const paper = () =>
       ['thermo', 96, 340, thermo],
       ['team', 280, 210, team],
       ['firsts', 380, 290, firsts],
+      ...MUGS.map((_, i): Cell => ['mugs' + i, 660, 21, names(i)]),
+      ['rinse', 330, 54, card(['Rinse your own. I do the four on the end.', 'T. R.'], { bg: '#f4f1e6', fg: '#24406a', seed: 24 })],
       ['plank', 330, 96, plank('mon')],
       ['clock', 170, 170, clock('mon')],
       ['fish', 230, 76, label(0)],

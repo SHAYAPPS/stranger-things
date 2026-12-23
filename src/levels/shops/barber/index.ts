@@ -6,13 +6,15 @@ import { glow, mat } from '../../../gfx/materials';
 import { missing } from '../../../kit/signs';
 import { PI, rng, TAU, V } from '../../../core/util';
 import { lit as after, type Lot, type Shop, type When } from '../shell';
-import { card, checks, glaze, hoop, kind, M, part, path, shop, till, view, woken, type Till } from '../common-b';
+import { card, checks, glaze, hoop, kind, M, part, path, shop, till, view, woken, type Till, shots, type Shots } from '../common-b';
 import { mirrors, type Mirrors } from './glass';
 import { calendar, clock, DOOR, label, note, paper, plank, story, told, view as fromOutside, wireless as wish } from './paper';
 import { bottles, chair, combs, fish, hair, pole, wireless, type Chair } from './parts';
 export { barberLife } from './life';
 /** everything a scene can get hold of, in `w.obj.barber.obj` */
 export interface BarberObj {
+  /** camera places that have been looked at with people on the marks: `[from, look]`, good with fov 36 to 58 */
+  shots: Shots;
   /** how it looks on a day of the week. The street has done this for its own day */
   dress(day: string): void;
   chairs: [Chair, Chair];
@@ -28,6 +30,8 @@ export interface BarberObj {
   /** play the move that Koski has been thinking about since August */
   move(done: boolean): void;
   team: THREE.Vector3;
+  /** the rack with the shaving mugs, four of them washed */
+  mugs: THREE.Vector3;
   /** the frame with everybody's first curl */
   firsts: THREE.Vector3;
   page: THREE.Vector3;
@@ -111,6 +115,40 @@ export function barber(w: World, l: Lot, v: When, day?: string) {
     X.move(k === 'sat');
     X.plank(k !== 'sat');
   };
+  X.shots = shots(S, {
+    room: [
+      [1.9, 1.5, -0.9],
+      [-0.9, 1.2, -6],
+    ],
+    toivo: [
+      [-0.5, 1.5, -1.95],
+      [-2.42, 1.4, -2.87],
+    ],
+    chair: [
+      [0.25, 1.35, -2.2],
+      [-1.62, 1.1, -2.75],
+    ],
+    mirror: [
+      [0.3, 1.5, -3.9],
+      [-3.2, 1.5, -4.0],
+    ],
+    seats: [
+      [0.4, 1.4, -4.4],
+      [3.1, 0.8, -4.4],
+    ],
+    back: [
+      [0.1, 1.5, -5.4],
+      [0, 1.6, -8.7],
+    ],
+    desk: [
+      [-0.9, 1.5, -6.1],
+      [-1.7, 1.2, -8.6],
+    ],
+    window: [
+      [-0.9, 1.4, 1.7],
+      [-1.0, 0.95, -0.4],
+    ],
+  });
   X.dress(day ?? w.obj.day);
   woken(w, (on) => X.pole.on(on));
   Object.assign(S.obj, X);
@@ -837,6 +875,57 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   P.pic(b, 'firsts', 0, -0.235, 0.0255, 0.635);
   b.pop();
   X.firsts = S.at(0.42, 1.42, BZ + 0.25);
+  /* everybody had a mug of his own here once */
+  X.mugs = S.at(-1.02, 2.12, BZ + 0.1);
+  {
+    const MW = 1.08,
+      cw = MW / 6,
+      ch = 0.166,
+      D = 0.12;
+    b.push().t(-1.02, 1.79, z);
+    b.use(M.wood(), '#4a2c18');
+    b.box(0, -0.01, 0.006, MW + 0.03, ch * 4 + 0.05, 0.012);
+    for (let i = 0; i <= 6; i++) b.box(-MW / 2 + i * cw, 0, D / 2, 0.012, ch * 4, D);
+    for (let j = 0; j <= 4; j++) b.box(0, j * ch - 0.008, D / 2 + 0.004, MW + 0.03, 0.014, D + 0.012);
+    for (let j = 0; j < 4; j++) {
+      b.use(M.wood(), '#3a2214');
+      b.box(0, j * ch - 0.026, D + 0.006, MW + 0.03, 0.036, 0.012);
+      P.pic(b, 'mugs' + (3 - j), 0, j * ch - 0.008, D + 0.0128, MW + 0.01);
+    }
+    b.use(M.wood(), '#5a3820');
+    b.box(0, ch * 4 + 0.006, D / 2 + 0.01, MW + 0.09, 0.03, D + 0.05, { r: 0.006 });
+    const r = rng(1949);
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 6; i++) {
+        const own = i === 5,
+          x = -MW / 2 + (i + 0.5) * cw + (own ? -0.008 : r.r(-0.016, 0.004)),
+          y = j * ch - 0.001,
+          c = own ? '#fbf8ee' : r.pick(['#c9bd9c', '#bfb394', '#d2c4a0', '#b8b09a', '#c4a98a']);
+        b.use(M.shiny(), c);
+        b.cyl(x, y, 0.066, 0.04, 0.043, 0.088, 16);
+        hoop(b, x + 0.047, y + 0.045, 0.066, 0.022, 0.006, 12, 5);
+        b.use(M.dark(), own ? '#8a8474' : '#4a4234');
+        b.push().t(x, y + 0.0885, 0.066);
+        b.cyl(0, 0, 0, 0.036, 0.036, 0.0008, 14);
+        b.pop();
+        if (own || r() < 0.3) {
+          /* a gold line round it: these he still washes */
+          b.use(M.shiny(), own ? '#e0b04a' : '#a88a4a');
+          b.cyl(x, y + 0.07, 0.066, 0.0436, 0.0438, 0.006, 16);
+        }
+        if (own && j < 3) {
+          /* and the brush is dry */
+          b.use(M.wood(), '#8a5a30');
+          b.push()
+            .t(x - 0.012, y + 0.06, 0.062)
+            .rz(0.34);
+          b.cyl(0, 0, 0, 0.007, 0.009, 0.062, 8);
+          b.pop();
+        }
+      }
+    P.pic(b, 'rinse', 0, -0.062, 0.012, 0.44);
+    b.pop();
+  }
   /* towels in a steamer. On the bad day they stand on the desk, with a thermos */
   b.push().t(dx - 0.42, 0.975, dz - 0.02);
   b.use(M.chrome(), '#d4d8d8');

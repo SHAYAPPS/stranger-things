@@ -312,11 +312,11 @@ export function street(S: Shop, b: Builder, P: Sheet, L: THREE.Object3D, x: numb
       const [a, c] = g(X, Z);
       odd.position.set(a, 0.0062, c);
     }
-    Q.lamp.copy(wd(X, 0.06, Z));
+    Q.lamp.copy(wd(X, 0.088, Z));
     /* from over the road, and closer */
     const k = Z > 0 ? 1 : -1;
     Q.near[0].copy(wd(X - 9, 0.1, Z + k * 7));
-    Q.near[1].copy(wd(X - 6, 0.082, Z + k * 5));
+    Q.near[1].copy(wd(X - 7.6, 0.092, Z + k * 5.9));
     ten = d === 'sat';
     light();
     boy.visible = d === 'mon';
