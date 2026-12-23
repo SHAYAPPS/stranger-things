@@ -49,7 +49,7 @@ export const EP3: Episode = {
           await D("On a *cereal box*. It's still true.", { e: 'smirk' });
           s.two(dez, june, { side: 1, dur: 9 });
           await D(
-            "A radio with a normal aerial hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
+            "A radio with a normal antenna hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
             { to: june, g: 'point' },
           );
           s.close(june, { ang: -0.4, dur: 6 });
@@ -83,7 +83,7 @@ export const EP3: Episode = {
               h: 1.5,
               f: () => {
                 chat(s, [
-                  ['dez', 'Aluminium. Perfect. This is a sixty-cent antenna.'],
+                  ['dez', 'Aluminum. Perfect. This is a sixty-cent antenna.'],
                   ['vic', 'That was a forty-dollar *jacket*.'],
                 ]);
               },
@@ -157,7 +157,7 @@ export const EP3: Episode = {
           await s.wait(1.6);
           await s.say('vic', 'That was the *desk lamp!*', { to: wren, name: 'Vic' });
           s.close(wren, { ang: 0.3, d: 0.95, dur: 5 });
-          await W("Sorry. Papa says I'm a hazard to stemware.", { e: 'smirk' });
+          await W("Sorry. Da says I'm a hazard to stemware.", { e: 'smirk' });
           s.close(june, { ang: 0.4, d: 0.95, dur: 7 });
           june.expr('smirk');
           await J("If that's what it does to a light bulb...", { to: wren, after: 0.6 });

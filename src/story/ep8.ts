@@ -827,7 +827,7 @@ export const EP8: Episode = {
           s.close(wren, { ang: -0.25, d: 0.96, dur: 6 });
           wren.expr('happy');
           await W('It wants two, anyway. I was always too *small* for the low part.', { to: vale, after: 0.5 });
-          await W('Papa did the low part.', { sad: true, after: 0.6 });
+          await W('Da did the low part.', { sad: true, after: 0.6 });
         });
         s.play(wren);
         s.pov('wren', "Eleven. The bell-ringer's daughter.");
@@ -913,7 +913,7 @@ export const EP8: Episode = {
           papa.an.mode = 'loco';
           papa.expr('surprised');
           await s.wait(1.2);
-          await W('Papa?', { sad: true, after: 1 });
+          await W('Da?', { sad: true, after: 1 });
           s.close(papa, { ang: 0.25, d: 1.05, dur: 9, push: 0.25 });
           papa.lookAt(wren);
           papa.expr('happy');
@@ -934,7 +934,7 @@ export const EP8: Episode = {
           letGo(s, papa, { n: 60, big: 1.7 });
           await s.wait(3.6);
           s.close(wren, { ang: 0.25, d: 0.95, dur: 6 });
-          await W('Goodnight, Papa.', { whisper: true, sad: true, after: 1.2 });
+          await W('Goodnight, Da.', { whisper: true, sad: true, after: 1.2 });
           // June and her mother
           june.put(0.35, w.phys.height(0.35, 25.4), 25.4, 0.8);
           june.lookAt(mom);
@@ -1392,7 +1392,7 @@ export const EP8: Episode = {
           await s.say('vic', 'You can turn your lights off now. Go back to bed, Marrow.', { radio: true, name: 'The kitchen radio', after: 0.5 });
         });
         s.play(ray);
-        s.pov('ray', "Forty-one. Everybody's home.");
+        s.pov('ray', "Thirty-nine. Everybody's home.");
         await s.all(
           [
             {
@@ -1451,7 +1451,7 @@ export const EP8: Episode = {
             range: 0.4,
           });
           await s.wait(2.2);
-          await R("Kettle's on.", { sad: true, after: 1 });
+          await R("Coffee's on.", { sad: true, after: 1 });
           ray.face(PI);
           A.sfx('moth', { p: rest, v: 0.9 });
           s.shot({ from: V(0.2, 1.65, 6.6), to: V(0.35, 1.6, 6.0), look: V(0.5, 1.55, 2.4), fov: 42, dur: 9, dof: 0.2, range: 4 });
