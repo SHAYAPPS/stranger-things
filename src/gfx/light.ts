@@ -39,6 +39,11 @@ export class LightPool {
   private by: LightDef | null = null;
   private byV = 0;
   private tick = 0;
+  private hid = 0;
+  /** what stands in the light of that lamp, when it hangs over a street: people, cars, posts, boxes. Not the ground and not the houses */
+  private cast = new THREE.Group();
+  private castDue = 0;
+  private hooked = false;
   constructor(n: number, sh: number) {
     mirror.may = n >= 6;
     for (let i = 0; i < n; i++) {
@@ -67,6 +72,15 @@ export class LightPool {
     }
     this.torch.color.set('#ffe9c4');
     this.key.shadow.radius = 2.4;
+    /* its shadow is only wanted near the lamp. Without this every house down the street would be drawn into it */
+    const ks = this.key.shadow as any,
+      was = ks.updateMatrices;
+    ks.updateMatrices = (l: THREE.SpotLight) => {
+      const r = l.distance;
+      if (this.by) l.distance = Math.min(r, 8);
+      was.call(ks, l);
+      l.distance = r;
+    };
     this.g.add(this.sun, this.sun.target, this.hemi, this.feet.g, this.breath.mesh, this.shafts.mesh);
   }
   apply(w: World) {
@@ -109,6 +123,7 @@ export class LightPool {
     this.own.fill(null);
     this.by = null;
     this.byV = 0;
+    this.hook();
     this.feet.apply(w, this.pts.length <= 4);
     this.breath.apply(w);
     mirror.apply(w);
@@ -133,11 +148,19 @@ export class LightPool {
     const y = E.player && E.player.mode !== 'none' && !E.cine ? E.player.pos.y : w.phys.ground(foc.x, foc.z, foc.y);
     let to: LightDef | null = null,
       m = 1e9;
+    /* a lamp behind a wall lights somebody else */
+    const seen = (l: LightDef) => {
+      const o = tmp.x.set(foc.x, y + 1.5, foc.z),
+        D = tmp.y.subVectors(l.p, o),
+        n = D.length();
+      return n < 0.6 || w.phys.ray(o, D.divideScalar(n), n - 0.35) > n - 0.4;
+    };
+    this.hid = this.by && !seen(this.by) ? this.hid + dt : 0;
     for (const l of w.lights) {
       if (l.v < 0.3 || l.noPool || l.key === false || l.p.y - y < 1.9 || l.p.y - y > l.r * 0.8) continue;
       if (!l.key && !l.mesh && !l.halo && !l.moths) continue;
       const d = Math.hypot(l.p.x - foc.x, l.p.z - foc.z) - (l === this.by ? 1.6 : 0);
-      if (d < l.r * 0.62 && d < m) {
+      if (d < l.r * 0.62 && d < m && (l === this.by ? this.hid < 0.8 : seen(l))) {
         m = d;
         to = l;
       }
@@ -158,6 +181,7 @@ export class LightPool {
           k.penumbra = 0.75;
           k.decay = 1.8;
           k.shadow.needsUpdate = true;
+          this.castDue = 0;
         }
       }
     } else if (to) this.byV = Math.min(1, this.byV + dt * 3.2);
@@ -165,6 +189,49 @@ export class LightPool {
     this.key.intensity = l ? l.i * l.v * this.byV * (1 - this.spill(w)) : 0;
     /* thirty shadows a second are plenty */
     if (l && ++this.tick % 2 === 0) this.key.shadow.needsUpdate = true;
+    if (l && this.tick > this.castDue) {
+      this.castDue = this.tick + 60;
+      if (w.env.interior) this.cast.children = [];
+      else this.short(w, l, w.zoneAt(l.p)?.interior ? 12 : 4);
+    }
+  }
+  /** a street has a hundred things in it that would all be drawn once more. A shadow under a lamp needs ten of them */
+  private short(w: World, l: LightDef, walls: number) {
+    const big =
+        /^(asphalt|concrete|leaves|grass|dirt|pebbles|sand|silt|line|brick|siding|shingle|stone|carpet|ceiling|plaster|damp|parquet|lino|tile|floral|stripes|panel|lens|wpaint|sign|bark|birch|leaf|curtain|shopglass|glassdark)/,
+      c: THREE.Object3D[] = [],
+      s = new THREE.Sphere(),
+      who = new Set(w.actors.map((a) => a.root as THREE.Object3D));
+    const go = (o: THREE.Object3D) => {
+      if (!o.visible) return;
+      if (who.has(o)) {
+        if (o.position.distanceTo(l.p) < 11) c.push(o);
+        return;
+      }
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.castShadow && !(m as any).isInstancedMesh) {
+        const g = m.geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        s.copy(g.boundingSphere!).applyMatrix4(m.matrixWorld);
+        if (s.center.distanceTo(l.p) < s.radius + 7.5 && (s.radius < walls || !big.test((m.material as any)?.name || '')))
+          c.push(m.children.length ? Object.assign(Object.create(m), { children: [] }) : m);
+      }
+      for (const k of o.children) go(k);
+    };
+    go(w.scene);
+    this.cast.children = c;
+  }
+  private hook() {
+    if (this.hooked || !E.r) return;
+    this.hooked = true;
+    const m = E.r.shadowMap as any,
+      draw = m.render;
+    m.render = (lights: THREE.Light[], scene: THREE.Scene, cam: THREE.Camera) => {
+      const k = this.key;
+      if (!this.by || !this.cast.children.length || !lights.includes(k)) return draw.call(m, lights, scene, cam);
+      draw.call(m, lights.filter((l) => l !== k), scene, cam); // prettier-ignore
+      draw.call(m, [k], this.cast, cam);
+    };
   }
   /** what the lamp that throws the shadow still sends everywhere, also behind things */
   private spill(w: World) {

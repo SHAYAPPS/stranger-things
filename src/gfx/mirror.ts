@@ -49,14 +49,17 @@ class Mirror {
     const e = this.w?.env;
     return this.may && !!e && !e.deep && (this.y !== null || (e.wet ?? 0) > 0.22);
   }
-  /** is it the lake that is looked at, or the street? One picture can only have one water */
-  private lake(w: World, cam: THREE.Camera) {
+  /** is it the lake that is looked at, or the street? One picture can only have one water. Far off, the sky in the water is enough */
+  private lake(w: World, cam: THREE.PerspectiveCamera) {
     if (this.y === null) return false;
-    if ((w.env.wet ?? 0) <= 0.22) return true;
     cam.getWorldPosition(p);
     cam.getWorldDirection(d);
-    const l = Math.hypot(d.x, d.z) || 1;
-    for (const k of [3, 8, 15, 24]) if (w.phys.height(p.x + (d.x / l) * k, p.z + (d.z / l) * k) < this.y - 0.15) return true;
+    const a = Math.atan2(d.x, d.z),
+      h = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect),
+      wet = (w.env.wet ?? 0) > 0.22;
+    for (const q of [0, -0.45, 0.45, -0.9, 0.9])
+      for (const k of wet ? [3, 8, 15, 24] : [4, 9, 16, 26, 40, 60])
+        if (w.phys.height(p.x + Math.sin(a + q * h) * k, p.z + Math.cos(a + q * h) * k) < this.y - 0.15) return true;
     return false;
   }
   private look(w: World) {
@@ -102,6 +105,11 @@ class Mirror {
       U.uMk.value = 0;
       return;
     }
+    const lake = this.lake(w, cam);
+    if (!lake && (w.env.wet ?? 0) <= 0.22) {
+      U.uMk.value = 0;
+      return;
+    }
     const now = U.uTime.value;
     if (now < this.due - 5) this.due = this.scan = 0;
     if (now >= this.scan) {
@@ -122,7 +130,7 @@ class Mirror {
         magFilter: THREE.LinearFilter,
       });
     }
-    const want = this.lake(w, cam)
+    const want = lake
         ? this.y!
         : (E.player && E.player.mode !== 'none' && !E.cine ? E.player.pos.y : w.phys.ground(E.aim.x, E.aim.z, E.aim.y)) + 0.02,
       eye = cam.getWorldPosition(p),
