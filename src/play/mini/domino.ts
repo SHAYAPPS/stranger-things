@@ -987,11 +987,41 @@ export class Domino extends Mini<DominoR> {
       // prettier-ignore
       line(g, [[x, y], [x + Math.cos(a) * L * 0.5 - Math.sin(a) * 3, y + Math.sin(a) * L * 0.5 + Math.cos(a) * 3], [x + Math.cos(a) * L, y + Math.sin(a) * L]], 2.6, c);
     g.save();
-    g.translate(W - 26, H - 8);
-    oval(g, -70, 2, 170, 26, 'rgba(20,9,5,.42)');
+    g.translate(W - 58, H - 8);
+    /* a car blanket, put down for him. He is on it, mostly */
+    g.save();
+    g.beginPath();
+    // prettier-ignore
+    [[-176, 16], [-132, -36], [-40, -44], [70, -46], [70, 16]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.shadowColor = 'rgba(20,9,5,.5)';
+    g.shadowBlur = 12;
+    g.fillStyle = '#6d2f27';
+    g.fill();
+    g.shadowColor = 'transparent';
+    g.save();
+    g.clip();
+    for (let i = -8; i < 6; i++) {
+      const x = i * 46;
+      line(g, [[x - 34, 20], [x + 14, -50]], 13, 'rgba(38,66,54,.8)', false); // prettier-ignore
+      line(g, [[x - 12, 20], [x + 34, -50]], 2.4, 'rgba(226,210,170,.75)', false); // prettier-ignore
+    }
+    for (const [y, w, c] of [
+      [-34, 7, 'rgba(38,66,54,.7)'],
+      [-22, 1.8, 'rgba(226,210,170,.7)'],
+      [-8, 10, 'rgba(38,66,54,.7)'],
+      [6, 2.4, 'rgba(226,210,170,.7)'],
+    ] as [number, number, string][])
+      line(g, [[-190, y + 5], [80, y - 3]], w, c, false); // prettier-ignore
+    g.restore();
+    g.lineWidth = 3;
+    g.strokeStyle = ink;
+    g.stroke();
+    for (let i = 0; i < 9; i++) line(g, [[-176 + i * 5.2, 14 - i * 6], [-190 + i * 5.2, 12 - i * 6 + r.r(-2, 3)]], 2.4, '#d9c79c', false); // prettier-ignore
+    g.restore();
     /* the tail. It lies on the floor until he meets somebody */
     g.save();
-    g.translate(-72, -26);
+    g.translate(-66, -22);
     g.rotate(this.tail * 0.42);
     const sp = (t: number): P2 => [-t * 196, -Math.sin(t * 2.6) * 26 + t * 24],
       w = (t: number) => 21 * Math.sin(Math.PI * Math.min(1, 0.32 + t * 0.62)) + 2,
@@ -1012,23 +1042,27 @@ export class Domino extends Mini<DominoR> {
       );
     }
     g.restore();
-    /* what it is fastened to */
-    const R: P2[] = Array.from({ length: 19 }, (_, i): P2 => {
-      const a = (-i / 19) * TAU;
-      return [Math.cos(a) * 92 + 6, Math.sin(a) * 78 - 26];
-    });
-    rag(R, 13, '#a87a46');
-    for (let i = 0; i < 60; i++) {
+    /* what it is fastened to: a back that goes out of the picture, a haunch, and a foot that has been put away for the night */
+    const br = 1 + 0.014 * Math.sin(this.t * 1.55);
+    g.scale(1, br);
+    // prettier-ignore
+    rag([[-70, -6], [-78, -34], [-70, -62], [-52, -86], [-26, -103], [6, -113], [40, -117], [80, -116], [80, 0], [30, 2], [-30, 2]], 9, '#a87a46');
+    for (let i = 0; i < 46; i++) {
+      const x = r.r(-62, 60),
+        top = -112 + Math.max(0, -x - 10) * 0.75 + r.r(4, 34);
+      lock(x, top, r.r(2.75, 3.15), r.r(16, 30), r.pick(['#4a3626', '#5a4330', '#3f2d20', '#6b4a2c']));
+    }
+    // prettier-ignore
+    rag([[-46, -4], [8, -22], [58, -20], [70, -6], [62, 5], [-30, 6]], 4, '#e6d9be');
+    for (const x of [48, 58]) line(g, [[x, -15], [x + 6, -6], [x + 5, 2]], 2.4, '#8a765a'); // prettier-ignore
+    // prettier-ignore
+    rag([[-62, -14], [-68, -40], [-54, -68], [-24, -82], [10, -76], [32, -54], [32, -28], [12, -10], [-24, -2]], 7, '#b98a54');
+    for (let i = 0; i < 44; i++) {
       const a = r() * TAU,
-        q = Math.sqrt(r()) * 0.82,
-        y = Math.sin(a) * 78 * q - 26;
-      lock(
-        Math.cos(a) * 92 * q + 6,
-        y,
-        r.r(1.9, 2.7),
-        r.r(13, 26),
-        r.pick(y < -52 ? ['#5a4330', '#4a3626', '#7a5836'] : ['#c99a64', '#8a6238', '#dcb27a']),
-      );
+        q = Math.sqrt(r()) * 0.74,
+        x = Math.cos(a) * 48 * q - 18,
+        y = Math.sin(a) * 37 * q - 42;
+      lock(x, y, 2.5 - (x + 18) * 0.012, r.r(12, 22), r.pick(['#c99a64', '#8a6238', '#dcb27a', '#a87a46']));
     }
     g.restore();
   }

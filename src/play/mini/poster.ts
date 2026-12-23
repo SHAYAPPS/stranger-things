@@ -5,7 +5,7 @@ import { A } from '../../core/audio';
 import type { Loop } from '../../core/sound';
 import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import { ASPECT, drawPoster, grip, stick, type PosterState, type Strip } from './h1-poster';
-import { palmHand, pinchHand, sleeve, SLEEVE } from './h1-hands';
+import { bentSleeve, palmHand, pinchHand, SLEEVE } from './h1-hands';
 import { SHOPS, type Mood, type Shop } from './h1-windows';
 import { blob, box, dot, finger, FONT, Hand, helpFor, layer, line, oval, play, room, SKIN, snd, tape, type G, type P2 } from './h1-kit';
 export { drawPoster, hangPoster, posterArt, posterMesh, posterTex, somePoster } from './h1-poster';
@@ -47,6 +47,8 @@ export interface PosterO {
   onDone?: (st: PosterState) => void;
 }
 const HH = 0.5 / ASPECT;
+/** how long a sleeve has to be to leave the picture from anywhere */
+const LONG = 2300;
 /** the corners, in the order in which a sensible person would do them */
 const ORDER: P2[] = [
   [-1, -1],
@@ -140,7 +142,7 @@ export class Poster extends Mini<PosterState> {
     this.view = { k, x: P.x + P.w / 2 - 500 * k, y: P.y + P.h - 700 * k };
     this.T = r.up ? [512, 752] : [958, 520];
     const w = o.where === false ? null : o.where || this.shop.where;
-    this.ask = w && (r.up ? [310 + (w[0] - 0.5) * 150, 376 + (w[1] - 0.42) * 200] : [P.x + w[0] * P.w, P.y + w[1] * P.h]);
+    this.ask = w && (r.up ? [310 + (w[0] - 0.5) * 130, 408 + (w[1] - 0.42) * 160] : [P.x + w[0] * P.w, P.y + w[1] * P.h]);
     this.x = this.tx = r.up ? 300 : 470;
     this.y = this.ty = r.up ? 560 : 470;
     this.rx = this.x + this.pw / 2;
@@ -288,8 +290,8 @@ export class Poster extends Mini<PosterState> {
       flat = s !== 'air' && s !== 'off' && s !== 'look' && !(s === 'slip' && this.k < 0.4);
     this.lift = damp(this.lift, s === 'air' ? 1 : 0, 26, dt);
     this.z = damp(this.z, s === 'look' ? 1 : 1.07, 3.2, dt);
-    this.palm = damp(this.palm, flat ? 1 : 0, flat ? 17 : 9, dt);
-    this.pinch = damp(this.pinch, s === 'air' ? 1 : 0, 14, dt);
+    this.pinch = damp(this.pinch, s === 'air' ? 1 : 0, 15, dt);
+    this.palm = damp(this.palm, flat && this.pinch < 0.3 ? 1 : 0, flat ? 19 : 9, dt);
     this.mate = damp(this.mate, s === 'air' ? 0.35 : s === 'off' || s === 'look' ? 0 : 1, 7, dt);
     if (this.lump) {
       this.lump.v += 1900 * dt;
@@ -844,10 +846,16 @@ export class Poster extends Mini<PosterState> {
   /** what is written on the glass, in gold leaf. It stands out of the way of the paper */
   private letters(g: G) {
     const { P, shop } = this,
-      { up, px } = this.r,
-      side = up ? 0.5 : (this.ask ? this.ask[0] - P.x : P.w * 0.4) < P.w * 0.5 ? 0.765 : 0.235,
-      X = P.w * side,
-      M = up ? 520 : 410;
+      { W, up, px } = this.r,
+      /* the picture is a little too near while they work: what is left of it on both sides of the paper */
+      x0 = Math.max(P.x, W / 2 - W / 2.14) - P.x + 14,
+      x1 = W / 2 + W / 2.14 - P.x - 14,
+      at = this.ask ? this.ask[0] - P.x : P.w * 0.38,
+      half = this.pw * 0.56,
+      left = at - half - x0,
+      right = x1 - at - half,
+      X = up ? P.w / 2 : right > left ? x1 - right / 2 : x0 + left / 2,
+      M = up ? 520 : Math.min(430, Math.max(left, right));
     g.textBaseline = 'alphabetic';
     let z = up ? 62 : 64;
     g.font = `400 ${z}px ${FONT.cap}`;
@@ -876,7 +884,9 @@ export class Poster extends Mini<PosterState> {
       g.restore();
       u += w;
     }
-    const s = px(17);
+    let s = px(17);
+    g.font = `600 ${s}px ${FONT.ov}`;
+    if (!up) s = Math.min(s, (s * M) / g.measureText(shop.line).width);
     g.font = `600 ${s}px ${FONT.ov}`;
     g.textAlign = 'center';
     g.lineWidth = 5;
@@ -958,11 +968,18 @@ export class Poster extends Mini<PosterState> {
       },
       L = this.at(-0.49, -HH + 0.02),
       q = 1 - this.pinch,
-      air = this.pinch > 0.02;
+      air = this.pinch > 0.02,
+      /* her elbows are out of the picture, below. An arm always points at its own */
+      ER: P2 = [W + (up ? 150 : 260), H + 230],
+      EL: P2 = [-(up ? 150 : 260), H + 230],
+      arm = (x: number, y: number) => clamp(Math.atan2(ER[1] - y, ER[0] - x) - 0.07, 0.2, 1.25),
+      lx = lerp(L[0], EL[0], q * 0.9),
+      ly = lerp(L[1], EL[1], q * 0.9),
+      la = clamp(Math.atan2(EL[1] - ly, EL[0] - lx) - PI + 0.07, -1.25, -0.2);
     /* two hands at the upper corners */
     if (air) {
-      pose(L[0] - q * 200, L[1] + q * 420, -0.62, hs, () => pinchHand(g, 'behind', { s: skin, sleeve: S, open: q }), -1);
-      if (st === 'air') pose(this.rx, this.ry, 0.62, hs, () => pinchHand(g, 'behind', { s: skin, sleeve: S }));
+      pose(lx, ly, la, hs, () => pinchHand(g, 'behind', { s: skin, open: q }), -1);
+      if (st === 'air') pose(this.rx, this.ry, arm(this.rx, this.ry), hs, () => pinchHand(g, 'behind', { s: skin }));
     }
     g.save();
     g.translate(this.x + jx * 1.3, this.y + jy * 1.3);
@@ -972,7 +989,7 @@ export class Poster extends Mini<PosterState> {
     drawPoster(g, { strips: this.strips }, pw, { curl: this.curl, lift: this.lift, art: this.o.art });
     if (st === 'air' || this.gust > 0.05) this.ripple(g);
     g.restore();
-    if (air) pose(L[0] - q * 200, L[1] + q * 420, -0.62, hs, () => pinchHand(g, 'front', { s: skin, sleeve: S, open: q }), -1);
+    if (air) pose(lx, ly, la, hs, () => pinchHand(g, 'front', { s: skin, sleeve: S, open: q, len: LONG }), -1);
     /* the friend with the roll */
     if (this.mate > 0.01) {
       const [x, y] = this.T,
@@ -994,22 +1011,20 @@ export class Poster extends Mini<PosterState> {
     }
     /* the palm that holds it */
     if (this.palm > 0.01) {
-      const c = this.at(-0.1, 0.42),
+      const c = this.at(-0.08, 0.5),
         k = 1 - this.palm;
-      pose(c[0] - k * 330 + jx, c[1] + k * 380 + jy, this.a * 0.6 + 0.12 - k * 0.3, hs * (1 + k * 0.12), () =>
-        palmHand(g, { s: skin, sleeve: S, press: 1 - k + this.gust * 0.35 }),
+      pose(c[0] - k * 420 + jx, c[1] + k * 560 + jy, this.a * 0.6 + 0.12 - k * 0.3, hs * (1 + k * 0.12), () =>
+        palmHand(g, { s: skin, sleeve: S, press: 1 - k + this.gust * 0.35, len: 1500 }),
       );
     }
     /* the tape, and the hand that has it */
-    if (st === 'air') pose(this.rx, this.ry, 0.62, hs, () => pinchHand(g, 'front', { s: skin, sleeve: S }));
+    if (st === 'air') pose(this.rx, this.ry, arm(this.rx, this.ry), hs, () => pinchHand(g, 'front', { s: skin, sleeve: S, len: LONG }));
     else {
-      const ox = out * 420,
-        oy = out * 330,
-        rot = up ? 0.85 : 0.6,
-        rub = st === 'rub',
-        x = this.rx + ox,
-        y = this.ry + oy;
-      if (!rub) pose(x, y, rot, hs, () => pinchHand(g, 'behind', { s: skin, sleeve: S }));
+      const rub = st === 'rub',
+        x = lerp(this.rx, ER[0], out),
+        y = lerp(this.ry, ER[1], out),
+        rot = arm(this.rx, this.ry);
+      if (!rub) pose(x, y, rot, hs, () => pinchHand(g, 'behind', { s: skin }));
       const w = pw * 0.088;
       if (st === 'strip') tape(g, this.sx, this.sy, this.len, w, this.sa, Math.round(this.len), { a: 0.6 });
       else if ((st === 'roll' || st === 'pull') && this.len > 3) {
@@ -1038,7 +1053,7 @@ export class Poster extends Mini<PosterState> {
         if (!k) tape(g, (a + x) / 2, (b + y) / 2, Math.hypot(x - a, y - b), w, Math.atan2(y - b, x - a), 4, { a: 0.6 });
         else tape(g, x - Math.cos(0.5) * this.len * 0.45, y - Math.sin(0.5) * this.len * 0.45, this.len, w, 0.5, Math.round(this.len), { a: 0.6 });
       } else if (st === 'ball') this.crumple(g, x - 4, y + 4, clamp(this.len / pw / 0.6, 0.3, 1), this.k * 9);
-      pose(x, y, rot, hs, () => pinchHand(g, 'front', { s: skin, sleeve: S, open: rub ? 0.15 : 0 }));
+      pose(x, y, rot, hs, () => pinchHand(g, 'front', { s: skin, sleeve: S, open: rub ? 0.15 : 0, len: LONG }));
     }
     if (this.lump) this.crumple(g, this.lump.x, this.lump.y, this.lump.s, this.lump.a);
     g.restore();
@@ -1152,16 +1167,30 @@ export class Poster extends Mini<PosterState> {
     this.tapT += E.dt;
     if (come <= 0.01) return;
     const s = this.shop.skin,
+      { P } = this,
+      { up } = this.r,
       k = this.hs * 1.15,
       hit = Math.exp(-this.tapT * 16),
+      /* she leans in from the side, over her own goods: a shoulder that stays where it is, and an elbow that finds its place */
+      S0: P2 = up ? [P.w + 160, P.h * 0.82] : [P.x + P.w + 150, P.y + P.h * 0.7],
       [x0, y0] = this.drawn >= 1 && this.st !== 'air' && !this.asked ? [ax, ay] : along(this.drawn),
-      x = x0 + (1 - come) * 210,
-      y = y0 + (1 - come) * 330 + (this.drawn >= 1 ? 6 : 0) - hit * 3;
+      x = lerp(S0[0] + 120, x0, come),
+      y = lerp(S0[1] - 40, y0, come) + (this.drawn >= 1 ? 6 : 0) - hit * 3,
+      dx = S0[0] - x,
+      dy = S0[1] - y,
+      D = Math.max(1, Math.hypot(dx, dy)),
+      far = Math.max(1, D / (1500 * k)),
+      fore = 1000 * k * far,
+      over = 560 * k * far,
+      turn = Math.atan2(dy, dx) + Math.acos(clamp((fore * fore + D * D - over * over) / (2 * fore * D), -1, 1)) - 1.044;
     g.save();
     g.translate(x, y);
+    g.rotate(turn);
     g.scale(k, k);
     /* the hand is a little away from the glass, and in the shade; only the fingertip touches */
-    sleeve(g, [196, 330], [320, 262], [560, 700], [330, 760], this.shop.sleeve, 12);
+    const c0 = Math.cos(turn) / k,
+      s0 = Math.sin(turn) / k;
+    bentSleeve(g, [196, 330], [320, 262], [503 * far, 865 * far], [dx * c0 + dy * s0, dy * c0 - dx * s0], 104, this.shop.sleeve);
     for (const [a, b, d] of [
       [120, 196, 0],
       [164, 176, 1],

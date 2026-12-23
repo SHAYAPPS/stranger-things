@@ -70,7 +70,7 @@ const PIPS: [number, number][][] = [
 ];
 const BODY: [string, string][] = [
   ['#2a2522', '#f2e6cc'],
-  ['#f0e4c8', '#2c2420'],
+  ['#dacdb0', '#2c2420'],
   ['#a93a2b', '#f6e8cc'],
   ['#33705c', '#f2e6cc'],
   ['#c58f52', '#33231a'],
@@ -516,7 +516,7 @@ export function board(o: { from: number[]; to: number[]; top: number; rise: numb
               x = (v - 0.5) * 2 * w;
             return [x, 0.075 + up + 0.045 * e * e + 0.006 * (x / 0.1) * (x / 0.1), z];
           },
-          { flip: k > 0 },
+          { flip: k < 0 },
         );
       deck(-1, 0);
       b.use(mat(null, { rough: 0.98, key: 'griptape' }), '#26282c');
@@ -735,7 +735,7 @@ export function bell(o: { spool: number[]; drop: number; nail: number[]; bell?: 
     build(l, _e, dir) {
       line = l;
       out = dir.clone();
-      if (!o.bell) B.addScaledVector(out, 0.024).add(V(0, -0.14, 0));
+      if (!o.bell) B.addScaledVector(out, 0.046).add(V(out.z * 0.014, -0.14, -out.x * 0.014));
       const b = new Builder();
       b.use(mat('wood', { rough: 0.7 }), '#d3a768');
       // prettier-ignore
@@ -761,11 +761,13 @@ export function bell(o: { spool: number[]; drop: number; nail: number[]; bell?: 
       /* the spring it hangs on */
       const sp: number[][] = [];
       for (let i = 0; i <= 60; i++) {
-        const k = i / 60;
+        const k = i / 60,
+          /* its upper end is bent round the nail */
+          e = smooth(0.55, 1, k);
         sp.push([
-          B.x + Math.cos(k * TAU * 6) * 0.007 * (1 - k * 0.5),
-          lerp(B.y + 0.004, N.y - 0.012, k),
-          B.z + Math.sin(k * TAU * 6) * 0.007 * (1 - k * 0.5),
+          lerp(B.x, N.x, e) + Math.cos(k * TAU * 6) * 0.007 * (1 - k * 0.5),
+          lerp(B.y + 0.004, N.y - 0.004, k),
+          lerp(B.z, N.z, e) + Math.sin(k * TAU * 6) * 0.007 * (1 - k * 0.5),
         ]);
       }
       n.tube(sp, 0.0011, 4, false);

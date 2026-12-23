@@ -464,7 +464,7 @@ export function posterArt(g: G, w: number, h: number) {
   g.restore();
   g.fillStyle = TONER;
   g.save();
-  g.translate(190, 362);
+  g.translate(190, 357);
   g.rotate(-0.012);
   word(g, 'Toby Maki, 9', 0, 0, 330, 45, FONT.pen);
   g.restore();
@@ -480,9 +480,9 @@ export function posterArt(g: G, w: number, h: number) {
     word(g, t, 0, 0, 344, px, font, wt);
     g.restore();
   };
-  strip('Hockey sweater, no. 14', 399, 0.008, 23.5, FONT.type, 700);
+  strip('Hockey sweater, no. 14', 402, 0.008, 23.5, FONT.type, 700);
   g.save();
-  g.translate(190, 429);
+  g.translate(190, 432);
   g.rotate(-0.016);
   word(g, "Small for nine. Don't tell him.", 0, 0, 338, 22, FONT.pen);
   g.restore();

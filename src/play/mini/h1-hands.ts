@@ -54,7 +54,7 @@ export function sleeve(g: G, a: P2, b: P2, c: P2, d: P2, s: Sleeve, bulge = 14) 
   for (let i = 1; i < 13; i++) {
     const p = mid(a, b, i / 13, bulge * 0.9),
       q = mid(d, c, i / 13);
-    line(g, [p, mid(p, q, s.rib ? Math.min(1, 38 / L) : i % 4 ? 0.12 : 0.5)], s.rib ? 3 : 2, 'rgba(0,0,0,.2)', false);
+    line(g, [p, mid(p, q, Math.min(0.6, (s.rib ? 38 : i % 4 ? 40 : 160) / L))], s.rib ? 3 : 2, 'rgba(0,0,0,.2)', false);
   }
   /* the side away from the light */
   g.beginPath();
@@ -70,6 +70,90 @@ export function sleeve(g: G, a: P2, b: P2, c: P2, d: P2, s: Sleeve, bulge = 14) 
   g.lineWidth = 4;
   g.lineJoin = 'round';
   g.strokeStyle = s.ink || '#1a1510';
+  g.stroke();
+  g.restore();
+}
+/** a whole arm in its sleeve: the corners of the cuff, the elbow, the shoulder (which is out of the picture), and half its width there */
+export function bentSleeve(g: G, a: P2, b: P2, e: P2, s: P2, w: number, S: Sleeve) {
+  const un = (x: number, y: number): P2 => {
+      const l = Math.hypot(x, y) || 1;
+      return [x / l, y / l];
+    },
+    m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    half = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2,
+    u = un(e[0] - m[0], e[1] - m[1]),
+    v = un(s[0] - e[0], s[1] - e[1]),
+    /* which side of the arm b is on */
+    k = Math.sign((b[0] - m[0]) * -u[1] + (b[1] - m[1]) * u[0]) || 1,
+    n1: P2 = [-u[1] * k, u[0] * k],
+    n2: P2 = [-v[1] * k, v[0] * k],
+    nb = un(n1[0] + n2[0], n1[1] + n2[1]),
+    wide = w / Math.max(0.6, nb[0] * n1[0] + nb[1] * n1[1]),
+    at = (p: P2, n: P2, d: number): P2 => [p[0] + n[0] * d, p[1] + n[1] * d],
+    mid = (p: P2, q: P2, t = 0.5): P2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t],
+    side = (d: number): P2[] => [
+      d > 0 ? b : a,
+      at(mid(m, e, 0.42), n1, d * (half + w) * 0.5),
+      at(mid(m, e, 0.8), n1, d * w * 0.96),
+      at(e, nb, d * wide),
+      at(mid(e, s, 0.22), n2, d * w),
+      at(s, n2, d * w * 1.2),
+    ],
+    cuff = at(mid(a, b), u, -12),
+    path = () => {
+      g.beginPath();
+      g.moveTo(...a);
+      g.quadraticCurveTo(...cuff, ...b);
+      spline(g, side(1), false, false);
+      const q = side(-1).reverse();
+      g.lineTo(...q[0]);
+      spline(g, q, false, false);
+      g.closePath();
+    };
+  g.save();
+  path();
+  g.fillStyle = S.c;
+  g.fill();
+  g.save();
+  g.clip();
+  /* the side away from the light, folds where it bends, and the edge of the cuff */
+  g.beginPath();
+  spline(g, side(1));
+  const q = side(1)
+    .map((p, i) => at(p, i < 3 ? n1 : i > 3 ? n2 : nb, -w * (0.34 + 0.1 * i)))
+    .reverse();
+  g.lineTo(...q[0]);
+  spline(g, q, false, false);
+  g.closePath();
+  g.fillStyle = 'rgba(12,8,24,.2)';
+  g.fill();
+  /* cloth gathers on the inner side of the elbow */
+  const turn = Math.sign(u[0] * v[1] - u[1] * v[0]) * k || 1,
+    inner = at(e, nb, turn * wide * 0.96);
+  for (const [f, d] of [
+    [-0.5, 0.9],
+    [0, 1.25],
+    [0.5, 0.8],
+  ])
+    line(
+      g,
+      [inner, at(at(e, u, f * w * 0.7), nb, turn * w * (0.6 - 0.5 * d)), at(at(e, u, f * w * 1.5), nb, turn * w * (0.5 - d))],
+      3,
+      'rgba(0,0,0,.24)',
+    );
+  for (let i = 1; i < 11; i++) {
+    const c = mid(a, b, i / 11);
+    line(g, [at(c, u, -8), at(c, u, S.rib ? 34 : i % 4 ? 34 : 130)], S.rib ? 3 : 2, 'rgba(0,0,0,.2)', false);
+  }
+  (S.stripes || []).forEach((c, i) => {
+    const o = 44 + i * 21;
+    line(g, [at(at(m, u, o), n1, -w * 1.3), at(m, u, o + 8), at(at(m, u, o), n1, w * 1.3)], i % 2 ? 15 : 13, c);
+  });
+  g.restore();
+  path();
+  g.lineWidth = 4;
+  g.lineJoin = 'round';
+  g.strokeStyle = S.ink || '#1a1510';
   g.stroke();
   g.restore();
 }
@@ -176,9 +260,13 @@ export function fanHand(g: G, layer: 'behind' | 'front', o: { s?: Skin; sleeve?:
 }
 /**
  * Finger and thumb around an edge, the arm going off to the right (mirror it with g.scale(-1, 1)). The origin is the pinch.
- * Draw 'behind' (the finger), then the thing, then 'front' (the thumb and the hand).
+ * Draw 'behind' (the finger), then the thing, then 'front' (the thumb and the hand). `len` = how long the sleeve is: it has to leave the picture.
  */
-export function pinchHand(g: G, layer: 'behind' | 'front', o: { s?: Skin; sleeve?: Sleeve; open?: number; dirt?: number; nail?: number } = {}) {
+export function pinchHand(
+  g: G,
+  layer: 'behind' | 'front',
+  o: { s?: Skin; sleeve?: Sleeve; open?: number; dirt?: number; nail?: number; len?: number } = {},
+) {
   const s = o.s || SKIN.june,
     k = o.open || 0;
   if (layer === 'behind') {
@@ -219,13 +307,15 @@ export function pinchHand(g: G, layer: 'behind' | 'front', o: { s?: Skin; sleeve
   g.strokeStyle = s.ink;
   g.stroke();
   if (o.dirt) dirt(g, 3, 7, 60, -40, 220, 120);
-  sleeve(g, [330, 146], [330, -72], [620, -96], [620, 200], S, 18);
+  const L = o.len ?? 290;
+  sleeve(g, [330, 146], [330, -72], [330 + L, -72 - L * 0.05 - 10], [330 + L, 146 + L * 0.09 + 28], S, 18);
 }
 /**
  * A left hand laid flat on something, seen from outside: the back of it, five nails, the arm going off to the lower left.
  * The origin is the middle of the palm; it is about 400 high from the wrist to the longest finger. `press` = how hard: the fingers spread.
+ * `len` = how long the sleeve is.
  */
-export function palmHand(g: G, o: { s?: Skin; sleeve?: Sleeve; press?: number } = {}) {
+export function palmHand(g: G, o: { s?: Skin; sleeve?: Sleeve; press?: number; len?: number } = {}) {
   const s = o.s || SKIN.june,
     p = o.press ?? 1,
     f = (a: number) => a * (0.8 + 0.2 * p);
@@ -255,6 +345,8 @@ export function palmHand(g: G, o: { s?: Skin; sleeve?: Sleeve; press?: number } 
     line(g, [[x * 0.98, y + 26], [x * 0.7 + 1, y + 82]], 3, s.sh);
   }
   g.restore();
-  sleeve(g, [-66, 150], [72, 142], [-70, 620], [-330, 520], o.sleeve || SLEEVE.june, -18);
+  const L = o.len ?? 470,
+    w = 106 + L * 0.07;
+  sleeve(g, [-66, 150], [72, 142], [3 - L * 0.43 + w * 0.9, 146 + L * 0.9 + w * 0.43], [3 - L * 0.43 - w * 0.9, 146 + L * 0.9 - w * 0.43], o.sleeve || SLEEVE.june, -18); // prettier-ignore
   g.restore();
 }

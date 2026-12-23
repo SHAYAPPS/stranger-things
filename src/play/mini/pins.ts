@@ -366,8 +366,9 @@ export function countyMap(g: G, L = 20) {
   g.restore();
   t('N', 842, 36, 1);
   if (!big) {
-    t('COUNTY ROAD MAP', 742, 566, 0.95, '#3a2f24', 0, `800 ${L * 0.92}px ${FONT.ov}`);
-    t('Sheet 14', 742, 590, 0.8);
+    /* on the left, because the right corner is where the wind takes hold, and where a mug will stand */
+    t('COUNTY ROAD MAP', 140, 552, 0.95, '#3a2f24', 0, `800 ${L * 0.92}px ${FONT.ov}`);
+    t('Sheet 14', 140, 575, 0.8);
   }
   g.fillStyle = '#3a2f24';
   for (let i = 0; i < 4; i++) {
@@ -1177,12 +1178,20 @@ export class Pins extends Mini<PinsR> {
     g.save();
     g.translate(x, y);
     g.scale(1, 0.62);
-    for (let i = 0; i < 5; i++) {
+    oval(g, 0, 0, 46, 46, 'rgba(120,76,34,.07)');
+    for (let i = 0; i < 6; i++) {
       g.beginPath();
-      g.arc(r.r(-1, 1), r.r(-1, 1), 47 + i * 0.9, r() * 2, r() * 2 + 4.9);
-      g.lineWidth = r.r(1, 3.4);
-      g.strokeStyle = `rgba(104,62,24,${r.r(0.14, 0.34)})`;
+      g.arc(r.r(-1, 1), r.r(-1, 1), 46.5 + i * 0.9, r() * 2, r() * 2 + 4.9);
+      g.lineWidth = r.r(1.4, 4);
+      g.strokeStyle = `rgba(92,52,18,${r.r(0.2, 0.42)})`;
       g.stroke();
+    }
+    /* and two drops, because it was full */
+    for (const [a, d, q] of [
+      [0.5, 61, 4.4],
+      [0.72, 70, 2.6],
+    ]) {
+      oval(g, Math.cos(a) * d, Math.sin(a) * d, q, q * 1.3, 'rgba(92,52,18,.4)');
     }
     g.restore();
   }
@@ -1314,14 +1323,14 @@ export class Pins extends Mini<PinsR> {
           g.translate(x, y);
           g.rotate(rot);
           g.scale(z, z);
-          pinchHand(g, l, { s: sk, sleeve: sl, open });
+          pinchHand(g, l, { s: sk, sleeve: sl, open, len: 1900 });
           g.restore();
           if (l === 'behind') f();
         }
       };
     if (hold) {
       const [x, y] = this.to(this.ax, this.ay - (33 + 20 * this.lift) * s);
-      at(x, y, 0.62, 0.62, () => {
+      at(x, y, this.r.up ? 0.3 : 0.72, 0.62, () => {
         g.save();
         this.onMap(g);
         this.pin(g, this.ax, this.ay, COLORS[this.i % COLORS.length], 0, this.lift, s);

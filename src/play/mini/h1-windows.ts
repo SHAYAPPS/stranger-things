@@ -1,9 +1,9 @@
 // Eight shop windows on Main Street, seen from the pavement: what stands in them, who is behind the glass, and the one small thing that happens there.
 // Each is painted in a space of 1000 by 700 that is laid over the pane so that it fills it; the floor of the window is at y = 640.
 import { A } from '../../core/audio';
-import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
+import { canvas, clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import type { Sleeve } from './h1-hands';
-import { blob, box, dot, FONT, line, oval, play, SKIN, type G, type P2, type Skin } from './h1-kit';
+import { blob, box, dot, FONT, line, oval, play, type G, type P2, type Skin } from './h1-kit';
 /** what a window knows about the poster in front of it */
 export interface Mood {
   t: number;
@@ -126,14 +126,15 @@ function face(
   x: number,
   y: number,
   k: number,
-  o: { skin: Skin; hair: (g: G) => void; over?: (g: G) => void; mouth: number; look: P2; blink?: number },
+  o: { skin: Skin; hair: (g: G) => void; over?: (g: G) => void; wear?: (g: G) => void; mouth: number; look: P2; blink?: number },
 ) {
   const s = o.skin;
   g.save();
   g.translate(x, y);
   g.scale(k, k);
   o.hair(g);
-  S(g, [[-54, 118], [-48, 70], [48, 70], [54, 118], [130, 150], [150, 220], [-150, 220], [-130, 150]], s.sh, 3.4); // prettier-ignore
+  Q(g, [[-31, 60], [-36, 136], [36, 136], [31, 60]], s.sh, 3.4); // prettier-ignore
+  o.wear?.(g);
   S(g, [[-58, -50], [-66, 0], [-56, 48], [-26, 84], [0, 92], [26, 84], [56, 48], [66, 0], [58, -50], [0, -78]], s.c, 3.6); // prettier-ignore
   for (const q of [-1, 1]) {
     oval(g, q * 25, -4, 13, 9 * (1 - (o.blink ?? 0)) + 0.6, '#fbf4e6');
@@ -191,6 +192,53 @@ const CLOCKS: [number, number, number, number, number, string][] = [
   [676, 310, 28, 3, 3.73, '#4a2d1a'],
   [930, 340, 32, 1, 3.74, '#7a4a28'],
 ];
+let fog: [HTMLCanvasElement, G] | null = null;
+/** breath on cold glass, 1600 by 700 from -300, 150. A sleeve goes round in it `wipe` (0 to 1) of the way; `gone` = how far it has closed again */
+function mist(x: number, y: number, wipe: number, gone: number, on: number) {
+  const [c, g] = (fog ??= canvas(480, 210)),
+    k = 0.3;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, 480, 210);
+  const q = g.createLinearGradient(0, 18, 0, 153);
+  q.addColorStop(0, 'rgba(226,234,230,0)');
+  q.addColorStop(0.4, 'rgba(226,234,230,.34)');
+  q.addColorStop(1, 'rgba(226,234,230,.56)');
+  g.fillStyle = q;
+  g.fillRect(0, 0, 480, 210);
+  if (wipe <= 0 || gone >= 1) return c;
+  g.globalCompositeOperation = 'destination-out';
+  /* twice round, from the middle outwards: her elbow, her cuff, a few drops that she has pushed along */
+  const n = Math.ceil(26 * wipe);
+  for (let i = 0; i < n; i++) {
+    const a = i * 0.49 + 0.6,
+      R = 22 + i * 2.5,
+      X = (x + 300 + Math.cos(a) * R * 0.94) * k,
+      Y = (y - 150 + Math.sin(a) * R * 1.12) * k,
+      z = (58 + 6 * Math.sin(i * 2.3)) * k,
+      d = g.createRadialGradient(X, Y, z * 0.3, X, Y, z),
+      o = 0.62 * (1 - gone);
+    d.addColorStop(0, `rgba(0,0,0,${o})`);
+    d.addColorStop(0.72, `rgba(0,0,0,${o * 0.7})`);
+    d.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = d;
+    g.fillRect(X - z, Y - z, z * 2, z * 2);
+  }
+  if (wipe >= 1) {
+    const r = rng(6);
+    g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const X = (x + 300 + r.r(-90, 90)) * k,
+        L = r.r(24, 90) * k * clamp((on - 0.9) * 0.45 - i * 0.12);
+      g.strokeStyle = `rgba(0,0,0,${0.5 * (1 - gone)})`;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(X, (y - 150 + 96) * k);
+      g.lineTo(X + 0.6, (y - 150 + 96) * k + L);
+      g.stroke();
+    }
+  }
+  return c;
+}
 /** a small street, as a camera sees it: two children, a white sheet of paper, and what stands behind them */
 function camera(g: G, w: number, h: number, t: number, tall: number) {
   const s = Math.sin;
@@ -306,6 +354,16 @@ export const SHOPS: Record<string, Shop> = {
             S(g, [[-74, 10], [-80, -46], [-44, -90], [0, -100], [44, -90], [80, -46], [74, 10], [0, 40]], '#8c3a24', 3.4); // prettier-ignore
             S(g, [[-30, -92], [-34, -126], [0, -142], [34, -126], [30, -92]], '#a8472e', 3.4); // prettier-ignore
           },
+          wear: (g) => {
+            S(g, [[-196, 420], [-190, 210], [-150, 148], [-70, 122], [-34, 118], [0, 150], [34, 118], [70, 122], [150, 148], [190, 210], [196, 420]], '#8fb0a8', 3.4); // prettier-ignore
+            for (const q of [-1, 1]) {
+              Q(g, [[q * 33, 104], [q * 78, 124], [q * 60, 160], [q * 4, 152]], '#f4ead0', 3); // prettier-ignore
+              line(g, [[q * 104, 134], [q * 92, 200], [q * 88, 300]], 30, INK); // prettier-ignore
+              line(g, [[q * 104, 134], [q * 92, 200], [q * 88, 300]], 24, '#f4ead0'); // prettier-ignore
+            }
+            Q(g, [[-104, 232], [104, 232], [120, 420], [-120, 420]], '#f4ead0', 3); // prettier-ignore
+            line(g, [[64, 214], [70, 262]], 7, '#d9a02c', false); // prettier-ignore
+          },
           over: (g) => {
             for (const q of [-1, 1]) {
               S(g, [[q * 6, -12], [q * 26, -20], [q * 52, -24], [q * 46, 8], [q * 24, 14], [q * 9, 8]], 'rgba(220,240,238,.18)', 4); // prettier-ignore
@@ -317,29 +375,7 @@ export const SHOPS: Record<string, Shop> = {
         g.restore();
       }
       /* the mist, with her window in it */
-      const q = g.createLinearGradient(0, 210, 0, 660);
-      q.addColorStop(0, 'rgba(226,234,230,0)');
-      q.addColorStop(0.4, 'rgba(226,234,230,.34)');
-      q.addColorStop(1, 'rgba(226,234,230,.56)');
-      g.save();
-      g.beginPath();
-      g.rect(-300, 150, 1600, 700);
-      if (wipe > 0 && gone < 1) {
-        const n = 26,
-          k = wipe * (1 - gone * 0.7);
-        for (let i = 0; i <= n; i++) {
-          const a = -(i / n) * TAU,
-            r = 1 + 0.07 * s(i * 2.3) + 0.05 * s(i * 4.1);
-          const X = fx + Math.cos(a) * 104 * r * k,
-            Y = fy + 14 + Math.sin(a) * 112 * r * k;
-          if (i) g.lineTo(X, Y);
-          else g.moveTo(X, Y);
-        }
-      }
-      g.clip('evenodd');
-      g.fillStyle = q;
-      g.fillRect(-300, 150, 1600, 700);
-      g.restore();
+      g.drawImage(mist(fx, fy + 12, wipe, gone, m.on), -300, 150, 1600, 700);
       const r = rng(8);
       for (let i = 0; i < 12; i++) {
         const x = r() * 1000,
@@ -678,6 +714,8 @@ export const SHOPS: Record<string, Shop> = {
       }
       boards(g, '#3a2a3a');
       /* a diver made of cardboard. He has had this job since June */
+      g.save();
+      g.translate(-262, 0);
       under(g, 380, 664, 110);
       S(g, [[300, 660], [316, 470], [290, 380], [330, 300], [430, 300], [470, 380], [444, 470], [460, 660]], '#c9823a', 3.6); // prettier-ignore
       dot(g, 380, 236, 82, '#d9a94a');
@@ -690,6 +728,7 @@ export const SHOPS: Record<string, Shop> = {
       for (const q of [-1, 1]) dot(g, 380 + q * 17, 232, 5, '#e9dfc8');
       line(g, [[364, 256], [380, 264], [398, 254]], 4, '#e9dfc8'); // prettier-ignore
       R(g, 330, 318, 100, 60, '#8a4f24', 12, 3);
+      g.restore();
       /* a camera that looks at the street, and a television that shows it: see yourself, free */
       line(g, [[600, 660], [632, 540], [664, 660]], 6, '#14110f', false); // prettier-ignore
       line(g, [[632, 540], [634, 664]], 6, '#14110f', false); // prettier-ignore
@@ -755,7 +794,7 @@ export const SHOPS: Record<string, Shop> = {
     ink: '#f6d28a',
     skin: OLD,
     sleeve: { c: '#b8862f', ink: '#3b2a0e' },
-    where: [0.5, 0.38],
+    where: [0.61, 0.39],
     paint(g) {
       shop(g, '#3d6a7a', '#7a4a2c', [[300, 50, '#c8502f'], [700, 50, '#c8502f']]); // prettier-ignore
       /* kites */
@@ -927,6 +966,7 @@ export const SHOPS: Record<string, Shop> = {
         look: on < 0 ? [0, 0] : look,
         /* until something moves in front of the window he is asleep */
         blink: on < 0 ? 1 : Math.abs((on % 3.1) - 2.8) < 0.07 ? 1 : 0,
+        wear: (g) => S(g, [[-58, 104], [-30, 92], [30, 92], [58, 104], [52, 128], [0, 140], [-52, 128]], '#f6f3ea', 3), // prettier-ignore
         hair: (g) => S(g, [[-66, 0], [-70, -52], [-30, -88], [30, -88], [70, -52], [66, 0], [0, -20]], '#6b5a48', 3), // prettier-ignore
         over: (g) => {
           // prettier-ignore
@@ -1016,4 +1056,3 @@ export const SHOPS: Record<string, Shop> = {
     when: 2,
   },
 };
-export const DEZ_SKIN = SKIN.dez;

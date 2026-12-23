@@ -58,7 +58,7 @@ export class Sleeper {
       const f = unit(add(flow, n, -dotp(flow, n))),
         q = unit([f[1] * n[2] - f[2] * n[1], f[2] * n[0] - f[0] * n[2], f[0] * n[1] - f[1] * n[0]]),
         sway = r.r(-0.32, 0.32);
-      b.col(new THREE.Color(c).multiplyScalar(r.r(0.8, 1.14)));
+      b.col(new THREE.Color(c).multiplyScalar(r.r(0.88, 1.1)));
       const a = add(p, n, -R * 0.7),
         m = add(add(add(p, f, L * 0.42), n, L * lift), q, sway * L * 0.35),
         e = add(add(add(p, f, L), n, L * lift * 0.35), q, sway * L);
@@ -92,12 +92,12 @@ export class Sleeper {
     b.use(fur, TAN[1]);
     b.surf(20, 22, (u, v) => at(u * TAU, v).p, { closed: true, shade: (u) => (Math.cos(u * TAU) < -0.3 ? 0.8 : 1) });
     const tone = (up: number, v: number) => (up > 0.55 + 0.3 * Math.abs(v - 0.42) ? DARK : up < -0.25 || v > 0.9 ? CREAM : TAN);
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 1050; i++) {
       const v = r() * 0.99,
         a = r.r(-2.05, 2.05),
-        o = at(a, v, 0.97);
+        o = at(a, v, 0.98);
       // prettier-ignore
-      lock(b, o.p, o.n, [o.f[0], o.f[1] - 0.5 * Math.abs(Math.sin(a)), o.f[2]], r.r(0.026, 0.044), r.r(0.0052, 0.0082), r.pick(tone(Math.cos(a) + r.r(-0.14, 0.14), v)));
+      lock(b, o.p, o.n, [o.f[0], o.f[1] - 0.6 * Math.abs(Math.sin(a)), o.f[2]], r.r(0.03, 0.052), r.r(0.0032, 0.0054), r.pick(tone(Math.cos(a) + r.r(-0.14, 0.14), v)), 0.09);
     }
     /* haunch and hind foot, on this side */
     const ell = (c: V3, R: V3, n: number, col: (y: number) => string[], flow: V3, L = 0.032) => {
@@ -109,11 +109,11 @@ export class Sleeper {
           q = Math.sqrt(1 - e * e),
           d: V3 = [Math.cos(a) * q, e, Math.sin(a) * q],
           p: V3 = [c[0] + d[0] * R[0] * 0.97, Math.max(0.003, c[1] + d[1] * R[1] * 0.97), c[2] + d[2] * R[2] * 0.97];
-        lock(b, p, unit([d[0] / R[0], d[1] / R[1], d[2] / R[2]]), flow, L * r.r(0.75, 1.2), r.r(0.005, 0.0078), r.pick(col(e)));
+        lock(b, p, unit([d[0] / R[0], d[1] / R[1], d[2] / R[2]]), flow, L * r.r(0.85, 1.35), r.r(0.0032, 0.0052), r.pick(col(e)), 0.08);
       }
     };
-    ell([0.106, 0.052, -0.008], [0.058, 0.05, 0.048], 150, (y) => (y > 0.82 ? DARK : TAN), [0.75, -0.6, 0.1]);
-    ell([-0.1, 0.05, -0.022], [0.044, 0.044, 0.036], 90, (y) => (y < -0.2 ? CREAM : TAN), [0.8, -0.55, 0.2]);
+    ell([0.106, 0.05, -0.006], [0.06, 0.047, 0.046], 330, (y) => (y > 0.7 ? DARK : TAN), [0.75, -0.6, 0.1]);
+    ell([-0.1, 0.05, -0.022], [0.044, 0.044, 0.036], 190, (y) => (y < -0.2 ? CREAM : TAN), [0.8, -0.55, 0.2]);
     b.build(this.body);
     this.root.add(this.body);
     /* legs that can run while the rest of him sleeps */
@@ -249,26 +249,37 @@ export class Sleeper {
       this.ball.visible = false;
       this.head.add(this.ball);
     }
-    /* ears that hang */
+    /* ears that hang: they begin broad, stand up a little, and then they have had enough */
     for (const s of [1, -1]) {
       const g = new THREE.Group(),
-        q = new Builder();
+        q = new Builder(),
+        /* the middle of it, from the skull to the tip, and which way it is broad */
+        // prettier-ignore
+        M = new THREE.CatmullRomCurve3([[0, 0, 0], [0.0125, 0.0085, 0.004], [0.0225, -0.002, 0.0095], [0.0255, -0.021, 0.013], [0.0235, -0.0405, 0.0155]].map((p) => new THREE.Vector3(...(p as V3)))),
+        W: V3 = unit([0.66, -0.1, -0.74]),
+        N: V3 = unit([0.72, 0.16, 0.66]),
+        half = (v: number) => (v < 0.45 ? lerp(0.0135, 0.0185, smooth(0, 0.45, v)) : 0.0185 * Math.sqrt(Math.max(0, 1 - ((v - 0.45) / 0.56) ** 2.4))),
+        flap = (u: number, v: number, o: number): V3 => {
+          M.getPoint(clamp(v), C);
+          const k = (u - 0.5) * 2 * half(v),
+            /* it is a little hollow, as a leaf is */
+            c = o + 0.0035 * (1 - (2 * u - 1) ** 2) * (0.4 + v);
+          return [s * (C.x + W[0] * k + N[0] * c), C.y + W[1] * k + N[1] * c, C.z + W[2] * k + N[2] * c];
+        };
       q.use(fur, DARK[1]);
-      const flap = (o: number) => (u: number, v: number) => {
-        const w = 0.034 * Math.pow(Math.sin(clamp(0.3 + v * 0.66) * PI), 0.8);
-        return [s * (0.013 * Math.sin(v * 2.1) + o * 0.7 + 0.003 * Math.sin(u * PI)), -0.052 * v * v - 0.004 * v, (u - 0.5) * w + 0.012 * v];
-      };
-      q.surf(8, 8, flap(0.0026), { flip: s < 0 });
-      q.surf(8, 8, flap(-0.0026), { flip: s > 0 });
-      for (let i = 0; i < 34; i++) {
-        const u = r.r(0.12, 0.88),
-          v = r.r(0, 0.86),
-          p = flap(0.0026)(u, v) as V3;
-        lock(q, p, [s, 0.2, 0], [0, -1, (u - 0.5) * 0.7], r.r(0.013, 0.021), 0.0036, r.pick(DARK), 0.1);
+      q.surf(10, 12, (u, v) => flap(u, v, 0.0016), { flip: s > 0 });
+      q.col('#8a6a52');
+      q.surf(10, 12, (u, v) => flap(u, v, -0.0016), { flip: s < 0 });
+      for (let i = 0; i < 120; i++) {
+        const u = r.r(0.05, 0.95),
+          v = r.r(0, 0.9),
+          p = flap(u, v, 0.0014),
+          e = flap(u, Math.min(1, v + 0.08), 0.0014);
+        // prettier-ignore
+        lock(q, p, [s * N[0], N[1], N[2]], [e[0] - p[0], e[1] - p[1] - 0.001, e[2] - p[2]], r.r(0.011, 0.018), r.r(0.0022, 0.0034), r.pick(DARK), 0.07);
       }
       q.build(g);
-      g.position.set(s * 0.036, 0.0235, -0.006);
-      g.rotation.y = s * -0.28;
+      g.position.set(s * 0.0255, 0.0285, -0.008);
       this.head.add(g);
       this.ears.push(g);
     }
@@ -358,7 +369,7 @@ export class Sleeper {
       p.rotation.x = 0.03 * dream * Math.max(0, s(t * 14 + i * 2.3 + 1));
     });
     this.ears.forEach(
-      (e, i) => (e.rotation.z = (i ? -1 : 1) * (0.05 + 0.45 * dream * Math.max(0, s(t * 9 + i * 2)) * smooth(0.3, 0.9, s(t * 1.9 + i)))),
+      (e, i) => (e.rotation.z = (i ? -1 : 1) * (0.02 + 0.3 * dream * Math.max(0, s(t * 9 + i * 2)) * smooth(0.3, 0.9, s(t * 1.9 + i)))),
     );
   }
 }

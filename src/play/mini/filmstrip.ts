@@ -136,7 +136,8 @@ export class Filmstrip extends Mini<FilmstripR> {
   private K: { x: number; y: number; r: number };
   private lens: P2;
   private D: { x: number; y: number; w: number; h: number };
-  private T: { x: number; y: number; w: number };
+  /** where the words stand: `b` = the lower edge. They grow upwards, over the shoulders of the class, never over a face */
+  private T: { x: number; b: number; w: number };
   private motes: { x: number; y: number; s: number; p: number }[] = [];
   private botT = 0;
   constructor(private o: FilmstripO = {}) {
@@ -155,7 +156,7 @@ export class Filmstrip extends Mini<FilmstripR> {
     this.K = r.up ? { x: 446, y: 806, r: 74 } : { x: 902, y: 556, r: 64 };
     this.lens = r.up ? [330, 668] : [748, 470];
     this.D = r.up ? { x: 14, y: 742, w: 262, h: 176 } : { x: 26, y: 560, w: 232, h: 128 };
-    this.T = r.up ? { x: 22, y: 612, w: 576 } : { x: 276, y: 604, w: 446 };
+    this.T = r.up ? { x: 22, b: 612, w: 576 } : { x: 272, b: 688, w: 452 };
     const R = rng(7),
       n = r.up ? 6 : 7;
     /* the class, from behind: whoever sits in front of you is always the tallest */
@@ -699,8 +700,8 @@ export class Filmstrip extends Mini<FilmstripR> {
   private words(g: G) {
     if (this.o.words === false || this.mode === 'lead') return;
     const { up, px } = this.r,
-      { x, y, w } = this.T,
-      z = px(up ? 27 : 25),
+      { x, b, w } = this.T,
+      z = px(up ? 25 : 23.5),
       s = this.list[this.li].say,
       D = this.long(this.li),
       k = this.mode === 'say' ? clamp(this.lt / (D * 0.84)) : 1;
@@ -709,9 +710,10 @@ export class Filmstrip extends Mini<FilmstripR> {
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
     const L = lines(g, s, w - 34),
-      h = L.length * z * 1.28 + 26,
+      h = L.length * z * 1.26 + 22,
+      y = b - h,
       n = Math.ceil(s.length * k + 0.2);
-    box(g, x, y, w, Math.max(h, z * 1.28 + 26), 8);
+    box(g, x, y, Math.max(...L.map((l) => g.measureText(l).width)) + 34, h, 8);
     g.fillStyle = 'rgba(8,10,14,.74)';
     g.fill();
     let at = 0;
@@ -723,7 +725,7 @@ export class Filmstrip extends Mini<FilmstripR> {
           sag = this.runsDown(this.li) ? Math.max(0, at / s.length - 0.55) * 14 : 0;
         g.globalAlpha = a;
         g.fillStyle = '#f6ead0';
-        if (a > 0) g.fillText(q, X + sag * 0.5, y + 14 + z * 0.86 + i * z * 1.28 + sag);
+        if (a > 0) g.fillText(q, X + sag * 0.5, y + 11 + z * 0.88 + i * z * 1.26 + sag);
         X += g.measureText(q + ' ').width + sag * 0.5;
         at += q.length + 1;
       }
