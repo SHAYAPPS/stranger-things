@@ -214,7 +214,9 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         q = w.headPos(),
         D = q.clone().sub(p).setY(0).normalize(),
         /* past the ear of whoever listens, on the side from which one sees the other's face */
-        ear = [1, -1].find((x) => !post(s, V(p.x - D.x * 0.75 + D.z * x * 0.44, p.y + 0.08, p.z - D.z * 0.75 - D.x * x * 0.44), q));
+        ear = stalled(s, to)
+          ? undefined
+          : [1, -1].find((x) => !post(s, V(p.x - D.x * 0.75 + D.z * x * 0.44, p.y + 0.08, p.z - D.z * 0.75 - D.x * x * 0.44), q));
       if (side) s.two(a, m, { side, d: 1.9, dur: 16, fov: 36 });
       else if (k % 3 === 2 || w === to || !ear) close(w, { dur: 16, push: 0.12 });
       else s.over(to, w, { s: ear, dur: 16, d: 0.75 });
@@ -318,6 +320,9 @@ function post(s: Dir, from: THREE.Vector3, at: THREE.Vector3) {
     return c.y1 > y - 0.4 && c.y0 < y + 0.15 && Math.hypot(from.x + dx * t - c.x, from.z + dz * t - c.z) < r + 0.06 + 0.16 * t;
   });
 }
+/** behind whoever keeps a stall hangs a cloth, and the director would put the camera into it or behind it */
+const stalled = (s: Dir, a: Actor) =>
+  Object.keys(s.w.marks).some((k) => k.endsWith('.keep') && s.w.marks[k.slice(0, -4) + 'line1'] && s.w.at(k).distanceTo(a.pos) < 0.8);
 /** where the director's `close` puts the camera */
 const lens = (s: Dir, w: Actor, ang: number, d: number) => {
   const y = s.gaze(w) + ang;

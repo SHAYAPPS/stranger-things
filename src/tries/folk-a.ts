@@ -191,21 +191,21 @@ async function day(s: Dir) {
 }
 /**
  * ?try=folk-a-story&id=koski: one story through all its days, in the town. &v=empty: in a bare room, which takes no time.
- * &id=all&pick=all: everybody, once with every answer. What is said is written to the console.
+ * &id=all&pick=all: everybody, once with every answer, in the bare room unless &v=town. What is said is written to the console.
  */
 async function story(s: Dir) {
   log(s);
   answers(s);
   const ids = list('id', ['koski']),
     groups = ids[0] === 'all' ? GROUPS : [ids],
-    v = q.get('v') || (ids[0] === 'all' ? 'empty' : undefined);
+    v = q.get('v') === 'town' ? undefined : q.get('v') || (ids[0] === 'all' ? 'empty' : undefined);
   for (const pick of q.get('pick') === 'all' ? [0, 1, 2] : [+(q.get('pick') || 0)])
     for (const g of groups) {
       clean(pick);
       for (const d of list('day', DAYS) as Day[]) {
         if (!g.some((i) => TOWN[i]?.days[d])) continue;
         console.log(`LAB == ${g[0]} ${d} ${pick}`);
-        const f = await street(s, d, [0, -12, 0], g, v || (d === 'satdusk' ? 'empty' : undefined));
+        const f = await street(s, d, [0, -12, 0], g, v);
         await s.fadeIn(0.1);
         for (const i of g) await listen(s, f.get(i));
         if (d === 'wed' && g.includes('wally') && season.flags['pelto.can']) {
