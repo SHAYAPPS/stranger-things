@@ -224,4 +224,6 @@ export interface Cart {
   sky: number[];
   /** what it says over the table of champions */
   best: string;
+  /** out of order: no light behind the sign, nothing on the glass */
+  dead?: boolean;
 }

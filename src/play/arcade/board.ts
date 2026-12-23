@@ -20,7 +20,40 @@ export interface House {
   name: string;
   fx: (n: string, r?: number, v?: number) => void;
   voice: (i: number, f: number, v: number) => void;
+  /** something has happened that somebody might like to say something about */
   ev: (n: string, k?: number) => void;
+  /** a button, and no money in it: is there another quarter? It comes back as `coin` and then `begin` */
+  pay?: () => void;
+  /** knows how it goes already: no page to read before the first game */
+  known?: boolean;
+}
+/** what is inside a machine, as far as the cabinet has to know */
+export interface Works {
+  /** which page it is on, and since how many ticks */
+  page: string;
+  t: number;
+  /** what it shows, after `draw` */
+  scr: Screen;
+  pal: Uint32Array;
+  /** somebody is playing, for real */
+  live: boolean;
+  /** it has had its quarter, and that was that */
+  done: boolean;
+  /** how fast and how loud the tune wants to go */
+  pace: number;
+  music: number;
+  /** the best score of this visit; has the last page been seen */
+  top: number;
+  saw: boolean;
+  /** a quarter has fallen in; start */
+  coin(): void;
+  begin(): void;
+  tick(p: Pad): void;
+  draw(): Screen;
+  /** whoever was here is leaving */
+  hurry(): void;
+  /** what a pretend player would do now */
+  think(k: number): Pad;
 }
 export type Page = 'title' | 'how' | 'demo' | 'table' | 'read' | 'play' | 'over' | 'sign' | 'after';
 /** how long each page stays up while nobody plays, in ticks */
@@ -32,7 +65,7 @@ const SHOW: [Page, number][] = [
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.+-!?~';
 export const MAKER = 'KORPELA & DAUGHTER 1982';
-export class Board {
+export class Board implements Works {
   page: Page = 'title';
   /** ticks on this page */
   t = 0;
@@ -68,6 +101,7 @@ export class Board {
     seed = 1,
   ) {
     this.n = seed;
+    this.read = !!house.known;
     this.scr = this.own = new Screen(cart.W, cart.H);
     this.pal = inks(cart.ink);
     /* a quiet wall to write on, in the colours of the game */
@@ -106,7 +140,8 @@ export class Board {
     this.house.fx('coin');
     if (!this.live && this.page !== 'title') this.go('title');
   }
-  private begin() {
+  begin() {
+    if (this.live || this.coins < 1) return;
     this.coins--;
     this.mine = -1;
     if (!this.read) {
@@ -137,9 +172,12 @@ export class Board {
       case 'how':
       case 'demo':
       case 'table': {
-        if (press && this.coins > 0 && t > 8) {
-          this.begin();
-          break;
+        if (press && t > 8) {
+          if (this.coins > 0) {
+            this.begin();
+            break;
+          }
+          this.house.pay?.();
         }
         const i = SHOW.findIndex((x) => x[0] === this.page);
         if (this.page === 'demo') {
@@ -184,7 +222,7 @@ export class Board {
         break;
       case 'after':
         if (this.one) this.done ||= t > 200 || (press && t > 40);
-        else if (press && t > 20 && this.coins > 0) this.begin();
+        else if (press && t > 20) this.coins > 0 ? this.begin() : this.house.pay?.();
         else if (t > 900) this.go('title');
         break;
     }
@@ -234,6 +272,14 @@ export class Board {
     if (this.page === 'over' || this.page === 'sign')
       if (this.last > 0 && this.house.place(this.last) >= 0) this.house.sign(this.house.name, this.last);
     this.page = 'after';
+  }
+  think(k: number): Pad {
+    const p = pad(),
+      t = this.t;
+    if (this.page === 'play') return this.game!.think(k);
+    /* everywhere else it reads for a moment and then presses. It signs with the letters that are there */
+    p.a = t > (this.page === 'read' ? 150 : 70) && t % 24 < 5;
+    return p;
   }
   // ---- the pictures
   draw() {
@@ -294,7 +340,7 @@ export class Board {
         this.table(s);
         if (this.page === 'after') {
           if (this.one) s.text('THAT WAS THE QUARTER', m, c.H - 17, dim, { mid: true });
-          else if (blink) s.text(this.coins ? 'PRESS TO GO AGAIN' : 'INSERT COIN', m, c.H - 17, hot, { mid: true });
+          else if (blink) s.text(this.coins || this.house.pay ? 'PRESS TO GO AGAIN' : 'INSERT COIN', m, c.H - 17, hot, { mid: true });
         } else if (blink) s.text(ask, m, c.H - 17, hot, { mid: true });
     }
     return s;
