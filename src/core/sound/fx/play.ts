@@ -328,6 +328,28 @@ export const PLAY: Table = {
     true,
   ],
   /* the bell on a bicycle: each of them has a note, see `who` in A.sfx */
+  /* one spoke, by hand: the card bends, holds, and lets go. Once you have heard it you know it in the dark */
+  flap: [
+    -29,
+    0.08,
+    (S, d, t, r) => {
+      S.rub(
+        d,
+        t,
+        [
+          [0, 46 * r],
+          [0.14, 70 * r],
+          [0.24, 38 * r],
+        ],
+        0.12,
+        { body: [[640, 5, 1]], a: 0.05 },
+      );
+      S.knock(d, t + 0.26, 'card', 400 * r, 0.9);
+      S.nz(d, t + 0.26, 0.014, 0.5, { f: 2900 * r, q: 1.1 });
+      S.knock(d, t + 0.272, 'card', 520 * r, 0.3);
+      S.knock(d, t + 0.3, 'wood', 640 * r, 0.12);
+    },
+  ],
   bikebell: [
     -26,
     0.12,

@@ -192,7 +192,7 @@ export class Dir {
     const w = make();
     this.w = w;
     E.setWorld(w);
-    E.player.onStep = (r, p) => A.step(w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8, shod(E.player.a));
     A.amb(w.env.amb || 'night');
     this.levels++;
     for (const f of Dir.opened) f(this);
@@ -228,7 +228,7 @@ export class Dir {
     a.lookAt(null);
     a.root.visible = true;
     a.add(this.w).put(p.x, p.y, p.z, yaw ?? this.yawOf(at));
-    a.stepSnd = (r, q) => A.step(this.w.foot(q), r * 0.7, q, 0.5);
+    a.stepSnd = (r, q) => A.step(this.w.foot(q), r * 0.7, q, 0.5, shod(a));
     return a;
   }
   get(id: string): Actor | undefined {
@@ -246,7 +246,7 @@ export class Dir {
   }
   play(a: Actor) {
     E.player.is(a);
-    E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    E.player.onStep = (r, p) => A.step(this.w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8, shod(E.player.a));
     return a;
   }
   pov(id: string, line: string) {
@@ -1198,3 +1198,5 @@ export function settle(all: Episode[]) {
       if (S.id === progress.at) ((progress.ep = P.n), (progress.sc = i));
     });
 }
+/** what somebody has on their feet: every shoe has its own step (core/sound/steps.ts) */
+const shod = (a?: Actor | null) => ({ who: a?.id, shoe: (a?.look?.shoes?.t ?? 'sneaker') as any });

@@ -33,6 +33,17 @@ const drops = (S: Loom, n: number, lo: number, hi: number, v: number, dur = 0.06
     S.bub(S.out, t, lo * Math.pow(hi / lo, u), v * (0.2 + 0.8 * Math.pow(S.rand(), 2)), dur * (1.4 - u));
   });
 
+/** a stiff card against `n` spokes a round, eighteen to a turn; the bent one hits it lower and harder, and the one after it hardly at all */
+const flaps = (S: Loom, n: number, v = 1) =>
+  S.even(n, 0.07, (t, i) => {
+    const q = i % 18,
+      k = v * (q === 7 ? 1.5 : q === 8 ? 0.3 : 0.86 + 0.28 * S.rand()),
+      f = q === 7 ? 0.68 : 0.97 + 0.06 * S.rand();
+    S.knock(S.out, t, 'card', 420 * f, 0.5 * k);
+    S.nz(S.out, t, 0.011, 0.3 * k, { f: 3000 * f, q: 1.1 });
+    if (q === 7) S.knock(S.out, t + 0.004, 'wood', 640, 0.16 * v);
+  });
+
 export const LOOPS: Record<string, Recipe> = {
   // ---- these keep the loudness they had
   wind: {
@@ -239,6 +250,50 @@ export const LOOPS: Record<string, Recipe> = {
       S.tone('sine', 1231, 0.0085, [0.17, 0.95]);
       S.tone('sine', 1238, 0.0065, [0.5, 0.9]);
       S.hiss('pink', 'bandpass', 1230, 24, 0.09, [0.33, 0.8]);
+    },
+  },
+  /* it runs: a wet finger on the edge of a glass, and somebody who does not mean it kindly */
+  lampglass: {
+    L: 6,
+    lv: -27,
+    f: (S) => {
+      const g = S.gain(S.out, 1);
+      S.wander(g.gain, 0.5, 1, 26);
+      for (const [f, v, s] of [
+        [616, 0.1, 5.5],
+        [623, 0.085, 3.2],
+        [924, 0.045, 7.1],
+        [1236, 0.06, 6.3],
+        [1247, 0.05, 4.7],
+        [1860, 0.02, 9],
+      ])
+        S.tone('sine', f, v, [s, 0.35], g);
+      S.hiss('white', 'bandpass', 1240, 26, 0.32, [11, 0.7], g);
+      S.hiss('white', 'bandpass', 3400, 7, 0.018, [11, 0.9], g);
+    },
+  },
+  /* a drinking glass that has heard its own note: C two octaves above the middle, one above Wren's. Two tones close together, because no glass is quite round */
+  glassring: {
+    L: 5,
+    lv: -25,
+    f: (S) => {
+      S.tone('sine', 1046.5, 0.1, [0.8, 0.12]);
+      S.tone('sine', 1049.1, 0.055);
+      S.tone('sine', 2460, 0.012, [2.6, 0.5]);
+      S.tone('sine', 4312, 0.004, [2.6, 0.7]);
+    },
+  },
+  /* and now it walks: its foot chatters on the board, in small fits */
+  glasswalk: {
+    L: 4,
+    lv: -29,
+    f: (S) => {
+      const at: number[] = [];
+      for (let t = 0.05; t < 3.9; t += S.rand(0.022, 0.05) + (S.rand() < 0.07 ? S.rand(0.08, 0.3) : 0)) at.push(t);
+      S.each(at, (t, i) => {
+        S.knock(S.out, t, 'glass', i % 3 ? 1980 : 1620, S.rand(0.08, 0.3), { cut: 0.02 });
+        if (i % 2) S.knock(S.out, t, 'wood', 520, S.rand(0.03, 0.12));
+      });
     },
   },
   whir: {
@@ -695,6 +750,31 @@ export const LOOPS: Record<string, Recipe> = {
     },
   },
   tapehiss: { L: 6, lv: -38, f: (S) => (S.hiss('white', 'highpass', 2600, 0.4, 0.05), void S.hiss('pink', 'bandpass', 800, 0.4, 0.02)) },
+  /* a hand on the microphone, and its cable */
+  handling: {
+    L: 3,
+    lv: -30,
+    f: (S) => {
+      const g = S.gain(S.out, 1);
+      S.wander(g.gain, 0.3, 1, 18);
+      S.hiss('brown', 'lowpass', 240, 0.7, 0.5, null, g);
+      S.hiss('pink', 'bandpass', 900, 1.2, 0.1, [7, 0.7], g);
+      S.each(9, (t) => S.knock(S.out, t, 'plastic', S.rand(380, 760), S.rand(0.05, 0.2), { cut: 0.03 }));
+      S.each(3, (t) =>
+        S.rub(
+          S.out,
+          t,
+          [
+            [0, 60],
+            [0.2, 95],
+            [0.34, 50],
+          ],
+          0.06,
+          { body: [[820, 5, 1]] },
+        ),
+      );
+    },
+  },
   mimeo: {
     L: 3,
     lv: -30,
@@ -909,10 +989,69 @@ export const LOOPS: Record<string, Recipe> = {
     },
   },
   /* a baseball card on a clothespin. Whoever has it is always sold as a wreck afterwards */
-  spokes: {
+  /* THE CARD IN TOBY'S SPOKES. Eighteen spokes a turn, and one of them is bent: tr-r-r-tock. Nobody else's bicycle does that. Slow, middling and fast are three
+     pictures of the same card, because a card that is hit more often does not get smaller. rate 1 is 24 spokes a second, 3.5 m/s */
+  spokes: { L: 1.5, lv: -30, gears: { 0.36: 'spokes0', 1: 'spokes', 2.4: 'spokes2' }, f: (S) => flaps(S, 36) },
+  spokes0: { L: 4.5, lv: -31, f: (S) => flaps(S, 36, 1.3) },
+  spokes2: { L: 1.25, lv: -29.5, f: (S) => flaps(S, 72, 0.8) },
+  // ---- tires, at 5 metres a second. rate and loudness follow the wheel by themselves (wheels.ts)
+  tireroad: {
+    L: 3,
+    lv: -37,
+    f: (S) => {
+      S.hiss('pink', 'bandpass', 540, 0.8, 0.13, [3.7, 0.2]);
+      S.hiss('white', 'bandpass', 2600, 1.4, 0.022, [12.3, 0.5]);
+      S.tone('triangle', 164, 0.012, [7.3, 0.5]);
+      S.even(9, 0.6, (t) => S.knock(S.out, t, 'soft', S.rand(210, 330), 0.1));
+    },
+  },
+  tiregravel: {
+    L: 3,
+    lv: -32,
+    f: (S) => {
+      S.hiss('pink', 'bandpass', 1150, 0.7, 0.07, [9, 0.6]);
+      S.each(120, (t) => S.spikes(S.out, t, 0.05, 5, S.rand(0.12, 0.5), { f: S.rand(900, 3600), q: 1.6, ms: 4 }));
+      S.each(14, (t) => S.knock(S.out, t, 'stone', S.rand(900, 2100), 0.22, { cut: 0.02 }));
+    },
+  },
+  /* two wheels over every board */
+  tireplanks: {
     L: 1.5,
-    lv: -30,
-    f: (S) => S.even(36, 0.05, (t) => (S.knock(S.out, t, 'card', 420, 0.5), S.nz(S.out, t, 0.012, 0.3, { f: 3000, q: 1.1 }))),
+    lv: -31,
+    f: (S) =>
+      S.even(20, 0.22, (t, i) => {
+        S.knock(S.out, t, 'wood', [168, 205, 150, 188][i % 4], 0.5);
+        S.knock(S.out, t + 0.034, 'wood', [240, 280, 214, 262][i % 4], 0.26);
+        if (i % 7 === 3) S.knock(S.out, t + 0.012, 'steel', 1300, 0.05, { cut: 0.03 });
+      }),
+  },
+  tiregrass: {
+    L: 3,
+    lv: -37,
+    f: (S) => {
+      S.hiss('white', 'bandpass', 3300, 0.8, 0.05, [6.7, 0.7]);
+      S.hiss('pink', 'bandpass', 420, 0.8, 0.07, [4.3, 0.5]);
+      S.each(40, (t) => S.nz(S.out, t, 0.05, 0.06, { ty: 'highpass', f: 4200, q: 0.6, a: 0.015 }));
+    },
+  },
+  tirewet: {
+    L: 3,
+    lv: -34,
+    f: (S) => {
+      S.hiss('white', 'highpass', 2300, 0.6, 0.034, [5.3, 0.3]);
+      S.hiss('pink', 'bandpass', 760, 0.8, 0.07, [3, 0.3]);
+      S.each(34, (t) => S.bub(S.out, t, S.rand(700, 2300), 0.045, 0.035));
+    },
+  },
+  /* only while somebody pushes */
+  chain: {
+    L: 2,
+    lv: -39,
+    f: (S) => {
+      S.even(46, 0.12, (t, i) => S.knock(S.out, t, 'steel', i % 2 ? 2300 : 2750, 0.05, { cut: 0.014 }));
+      S.even(4, 0.1, (t) => S.knock(S.out, t, 'steel', 760, 0.05, { cut: 0.06 }));
+      S.hiss('pink', 'bandpass', 900, 2, 0.02, [2, 0.6]);
+    },
   },
   // ---- the air of a place
   /* nothing at all, as it sounds in a room */

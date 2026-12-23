@@ -14,7 +14,9 @@ const INSTEAD: Record<string, (a: any[]) => unknown> = {
   lips: () => [0, 0],
   say: (a) => (Number.isFinite(a[2]) ? a[2] : 1),
   ...Object.fromEntries(['body', 'beat', 'finish', 'hit', 'five', 'previously', 'reach'].map((k) => [k, () => 0])),
-  ...Object.fromEntries(['song', 'opening', 'eight', 'radio', 'porches'].map((k) => [k, () => nothing])),
+  ...Object.fromEntries(
+    ['song', 'opening', 'eight', 'radio', 'porches', 'counting', 'phone', 'glass', 'playback', 'headphones'].map((k) => [k, () => nothing]),
+  ),
 };
 /** these are asked hundreds of times a second, from inside, with numbers that have been looked at already */
 const INSIDE = new Set(['constructor', 'node', 'now', 'glide', 'place', 'voiceOut']);

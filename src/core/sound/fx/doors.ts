@@ -108,6 +108,25 @@ export const DOORS: Table = {
       );
     },
   ],
+  /* a hand on something made of steel, or of wood: a railing, a post, the lid of a mailbox */
+  metal: [
+    -31,
+    0.12,
+    (S, d, t, r) => {
+      S.knock(d, t, 'steel', 720 * r, 0.6, { cut: 0.3 });
+      S.knock(d, t + 0.004, 'steel', 1690 * r, 0.2, { cut: 0.12 });
+      S.knock(d, t, 'soft', 240 * r, 0.24);
+    },
+  ],
+  wood: [
+    -31,
+    0.1,
+    (S, d, t, r) => {
+      S.knock(d, t, 'wood', 310 * r, 0.8);
+      S.knock(d, t + 0.006, 'wood', 720 * r, 0.22);
+      S.knock(d, t, 'soft', 170 * r, 0.3);
+    },
+  ],
   knock: [
     -26,
     0.15,

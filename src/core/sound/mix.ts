@@ -22,7 +22,7 @@ export const PLAN = {
 };
 /** small signals leave the desk this much louder than they came: other people's sounds are written against this number, so it stays */
 export const THROUGH = 4.2;
-export type Bus = 'sfx' | 'amb' | 'voice' | 'music' | 'musicRev' | 'ui' | 'hall' | 'room';
+export type Bus = 'sfx' | 'amb' | 'own' | 'voice' | 'music' | 'musicRev' | 'ui' | 'hall' | 'room';
 /** makes room: [what is turned down, to this while somebody talks, to that otherwise, how many seconds it waits after the last word, to this after something loud] */
 export type Duck = { p: AudioParam; lo: number; up: number; after: number; bang: number; now: number };
 
@@ -105,6 +105,8 @@ export class Desk {
     this.roomBack = g(this.lp);
     this.duck(this.roomBack.gain, 0.8, 1, 0.3, 1);
     this.bus.voice = g(world);
+    /* what you hear of yourself, and in the headphones: whatever is between you and the world is not in front of it */
+    this.bus.own = g(world);
     /* buttons go past the compressors: these need a third of a second before they let the first sound of all through, and that is the snap of the switch */
     this.bus.ui = g(g(post, Math.pow(10, THROUGH / 20) / 0.9));
     // ---- the big room, which effects and music share
@@ -150,10 +152,12 @@ export class Desk {
         p.setTargetAtTime(v, t, q);
       },
       w = shut ? 0 : settings.sfx;
-    to(this.bus.sfx.gain, w);
-    to(this.bus.amb.gain, w * 0.85);
-    to(this.bus.hall.gain, w);
-    to(this.bus.room.gain, w);
+    const far = w * (1 - 0.68 * this.back);
+    to(this.bus.sfx.gain, far);
+    to(this.bus.amb.gain, far * 0.85);
+    to(this.bus.hall.gain, far);
+    to(this.bus.room.gain, far);
+    to(this.bus.own.gain, w);
     to(this.bus.voice.gain, shut ? 0 : settings.voice * VOICE_UP);
     to(this.bus.ui.gain, settings.sfx);
     const m = settings.music * 0.8 * (shut ? 0.4 : 1);
@@ -180,9 +184,16 @@ export class Desk {
     to(this.day.gain, s.night ? 0 : 1);
     to(this.night.gain, s.night ? 1 : 0);
   }
+  private back = 0;
+  /** 0 to 1: she has her headphones on. The world is ten decibels away, and dull */
+  aside(k: number) {
+    if (Math.abs(k - this.back) < 0.004) return;
+    this.back = k < 0.01 ? 0 : k;
+    this.levels(this.shut, 0.05);
+  }
   /** 0: in the air, 1: under water, or in a place where sounds do not come through */
   water(k: number) {
-    const f = 20000 * Math.pow(1150 / 20000, Math.sqrt(k));
+    const f = Math.min(20000 * Math.pow(1150 / 20000, Math.sqrt(k)), 20000 * Math.pow(0.06, this.back));
     this.lp.frequency.value = f;
     this.hallLp.frequency.value = f;
   }

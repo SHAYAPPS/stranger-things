@@ -111,6 +111,19 @@ export const HOUSE: Table = {
       }
     },
   ],
+  /* a clean note has got into it: one crack that runs all the way round, and then it is two pieces */
+  glasscrack: [
+    -23,
+    0.25,
+    (S, d, t, r, R) => {
+      S.knock(d, t, 'glass', 2300 * r, 1, { cut: 0.05 });
+      S.nz(d, t, 0.02, 0.8, { ty: 'highpass', f: 3800 * r, q: 0.7 });
+      for (let i = 0; i < 9; i++) S.knock(d, t + 0.02 + 0.13 * Math.pow(R(), 1.4), 'glass', (2600 + 3000 * R()) * r, 0.3 * R(), { cut: 0.02 });
+      S.knock(d, t + 0.3, 'glass', 1500 * r, 0.6, { cut: 0.07 });
+      S.knock(d, t + 0.36, 'glass', 1900 * r, 0.5, { cut: 0.09 });
+      S.knock(d, t + 0.44, 'glass', 1720 * r, 0.24, { cut: 0.09 });
+    },
+  ],
   cup: [
     -36,
     0.05,

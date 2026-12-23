@@ -3,7 +3,10 @@ import { clamp, damp, lerp } from './util';
 import { E, settings } from './engine';
 import type { World } from './world';
 import { Air, PLACES, SAME } from './sound/air';
+import { Counting, type CountO } from './sound/count';
 import { Devices } from './sound/device';
+import { door, Phone, type DoorKind, type DoorWhat } from './sound/doors';
+import { Ears, Playback, type Take } from './sound/ears';
 import { air, behind, Near } from './sound/emit';
 import { Going, type Loop, type LoopO } from './sound/going';
 import { Oven } from './sound/loom';
@@ -12,6 +15,9 @@ import { FX } from './sound/fx';
 import { Desk, type Bus } from './sound/mix';
 import { outside } from './sound/places';
 import { Rooms } from './sound/rooms';
+import { Glass, type GlassO } from './sound/glass';
+import { LampSound } from './sound/lamp';
+import { furnish } from './sound/things';
 import { BELLS, hz, OWN_NOTE, Syn, type Node_ } from './sound/syn';
 import { floorOf, step, type Shoe } from './sound/steps';
 import { STEPTRIM, TRIM } from './sound/trims';
@@ -19,9 +25,15 @@ import { Talk, type SayO } from './sound/talk';
 import type { BodyNoise } from './sound/voice';
 import { keep, player, snap } from './sound/wake';
 import { Walls } from './sound/walls';
+import { WheelSound } from './sound/wheels';
+import { Words } from './sound/words';
 export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
 export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
 export type { SayO } from './sound/talk';
+export { spell, utter, type Counting, type CountO } from './sound/count';
+export type { Take, Playback } from './sound/ears';
+export type { Glass, GlassO } from './sound/glass';
+export type { DoorKind, DoorWhat, Phone } from './sound/doors';
 /* Everything you hear is synthesised. This file is the sound system; what it plays is in src/core/sound/, the music in score.ts. */
 type O = {
   p?: THREE.Vector3;
@@ -33,6 +45,7 @@ type O = {
   /** nothing above so many hertz */ dull?: number;
   /** so many seconds from now */ late?: number;
   /** whose it is, for things that have a note for each of them */ who?: string;
+  /** it comes off a cassette: a roof, a rumble less, a little dirt */ tape?: boolean;
 };
 export type { Loop } from './sound/going';
 export type { Noise, NoiseO } from './sound/emit';
@@ -165,7 +178,10 @@ export class Sound extends Syn {
   frame(dt: number, cam: THREE.Camera, deep: boolean) {
     const c = this.c;
     this.talk.frame(dt);
+    for (const x of this.live) (x as any).dead || (x as any).on === false ? this.live.delete(x) : x.step(dt);
+    this.words.frame(dt);
     if (!c) return;
+    this.dev.tidy(c.currentTime);
     const L = c.listener,
       p = this.head.copy(cam.position),
       m = cam.matrixWorld.elements;
@@ -181,11 +197,14 @@ export class Sound extends Syn {
       L.upZ.value = m[6];
     } else (L as any).setPosition?.(p.x, p.y, p.z);
     this.dv = damp(this.dv, deep ? 1 : 0, 3, dt);
-    this.mix.water(this.dv);
+    this.mix.water(Math.max(this.dv, 0.8 * this.lamp.inside));
     if (this.talk.loud) this.said = c.currentTime;
     this.mix.makeRoom(this.said, this.banged);
     this.seq();
     this.room?.tick();
+    this.lamp.frame(dt, p);
+    this.ears.frame(dt, cam);
+    this.wheels.frame(dt);
     this.around(dt, p);
     this.near.frame(dt, p);
   }
@@ -193,7 +212,9 @@ export class Sound extends Syn {
   /** what goes on in this place, and in front of its door */
   private around(dt: number, ear: THREE.Vector3) {
     const t = this.c!.currentTime,
-      quiet = this.muted || t < this.said + 1 || t < this.banged || this.hushed > 0.3;
+      quiet = this.muted || t < this.said + 1 || t < this.banged || this.lamp.hush > 0.3;
+    this.here.hush(this.lamp.hush);
+    this.beyond.hush(this.lamp.hush);
     this.here.tick(t, ear, quiet);
     this.beyond.tick(t, ear, quiet);
     if ((this.look -= dt) > 0) return;
@@ -220,13 +241,13 @@ export class Sound extends Syn {
       if (dull > 9000) dull = undefined;
     }
     g.gain.value = v;
-    let last: Node_ = g;
+    let last: Node_ = o.tape ? this.tape(g) : g;
     if (dull && dull < 17000) {
       const f = this.c!.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = dull;
       f.Q.value = 0.5;
-      g.connect(f);
+      last.connect(f);
       last = f;
     }
     if (o.p) {
@@ -265,9 +286,10 @@ export class Sound extends Syn {
    * An unknown name makes a small tick and is reported once
    */
   sfx(n: string, o: O = {}) {
-    const c = this.c;
+    const c = this.c,
+      x = FX[n];
+    if (x) this.words.heard(n, x[0], o.v, o.p);
     if (!c || c.state !== 'running') return;
-    const x = FX[n];
     if (!x) {
       this.unknown('effect', n);
       if (n !== 'click') this.sfx('click', o);
@@ -277,9 +299,12 @@ export class Sound extends Syn {
     if (n === 'bikebell' && o.who && OWN_NOTE[o.who]) r = hz(OWN_NOTE[o.who]) / hz(OWN_NOTE.june);
     /* every find plays the next of the five notes */
     if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
-    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1),
+    /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
+    if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
+    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1),
       t = c.currentTime + 0.005 + Math.max(0, o.late ?? 0),
       d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
+    if (n === 'ring') this.held = d;
     /* bells, scares and crashes: for a moment nothing else matters */
     if (x[3] && v > 0.4) this.banged = c.currentTime + 0.8;
     /* what has very many parts is worked out once, and is one source from then on */
@@ -297,6 +322,65 @@ export class Sound extends Syn {
     }
     x[2](this, d, t, r, this.r);
   }
+  private held?: Node_;
+  /** somebody has picked it up: the bell of the telephone stops at once */
+  cut(_n = 'ring') {
+    const g = (this.held as GainNode | undefined)?.gain;
+    if (g) this.glide(g, 0, 0.03);
+  }
+  /** what a cassette does to it. Gives back where it comes out */
+  tape(from: Node_): Node_ {
+    const c = this.c!,
+      f = (type: BiquadFilterType, hz: number, q: number, db = 0) => {
+        const x = c.createBiquadFilter();
+        x.type = type;
+        x.frequency.value = hz;
+        x.Q.value = q;
+        x.gain.value = db;
+        return x;
+      },
+      a = f('highpass', 170, 0.7),
+      b = f('peaking', 1300, 0.8, 4),
+      d = f('lowpass', 4600, 0.6);
+    from.connect(a);
+    a.connect(b);
+    b.connect(d);
+    return d;
+  }
+  /**
+   * A door does something: `A.door('screen', 'shut', p)`. Kinds: wood heavy metal glass screen sauna shop car truck cupboard locker fridge gate hatch garage;
+   * what: open shut rattle (locked) thump (somebody is behind it) burst
+   */
+  door(kind: DoorKind | string, what: DoorWhat = 'open', p?: THREE.Vector3, v = 1, r = 1) {
+    door(this, kind, what, p, v, r);
+  }
+  /** a telephone rings, two seconds on and four off, until somebody `pick()`s it up or whoever calls gives up (`stop()`). `times`: after so many rings; `each(n)`: at every ring */
+  phone(p?: THREE.Vector3, o: { v?: number; r?: number; ref?: number; times?: number; each?: (n: number) => void } = {}): Phone {
+    const x = new Phone(this, { p, ...o });
+    this.live.add(x);
+    return x;
+  }
+  /** a drinking glass that hears its own note: `const g = A.glass({ p }); g.sing(0.9, 0)` while somebody holds it. `g.k` is how far it swings, `g.crack()` */
+  glass(o: GlassO = {}): Glass {
+    const x = new Glass(this, o);
+    this.live.add(x);
+    return x;
+  }
+  /** what the headphones hear: aim, label, focus, needle, take(sec). See sound/ears.ts */ readonly ears = new Ears(this);
+  /** June puts them on, or takes them off: the world steps back, and what she points at comes near */
+  headphones(on: boolean): Ears {
+    this.ears.set(on);
+    return this.ears;
+  }
+  /** a take is played back, out of a cassette recorder at `p` */
+  playback(t: Take, o: { p?: THREE.Vector3; v?: number; ref?: number; again?: boolean } = {}): Playback {
+    const x = new Playback(this, t, o);
+    this.live.add(x);
+    return x;
+  }
+  /** the bicycle you sit on: sound/wheels.ts */ readonly wheels = new WheelSound(this);
+  /** words for sounds: sound/words.ts */ readonly words = new Words(this);
+  /** who puts them on the glass. The interface sets this */ captions: (text: string, p?: THREE.Vector3) => void = () => {};
   /** the next find rings with the next of the five notes. An episode begins with the first */ finds = 0;
   /** everything there is, by name: for tests and for the sandbox. fx: how loud each is meant to be, and whether everything else steps back for it */
   get names() {
@@ -359,6 +443,7 @@ export class Sound extends Syn {
       return;
     }
     const w = E.world as World | undefined;
+    if (w) furnish(w);
     n = outside(SAME[n] ?? n, w);
     if (!PLACES[n]) {
       this.unknown('place', n);
@@ -367,7 +452,7 @@ export class Sound extends Syn {
     const p = PLACES[n],
       out = p.out || !w || p.room === 'none' ? '' : outside('', w);
     if (n === this.here.name && out === this.beyond.name) return;
-    this.here.set(n);
+    this.here.set(n, 0.9, -99, w && new Set(w.sounds.map((x) => x.loop)));
     /* through a wall only the loudest of it is left */
     this.beyond.set(out, 0.9, -43);
     this.room?.set(p.room);
@@ -376,7 +461,7 @@ export class Sound extends Syn {
   get spot() {
     return this.here.name;
   }
-  /** 0 to 1: how much everything that lives holds its breath, because something walks among the lamps that is no lamp */ protected hushed = 0;
+  /** the thing that stands like a street lamp and is none: sound/lamp.ts */ readonly lamp = new LampSound(this);
   /**
    * Something happens somewhere around you, nobody knows where: `lv` is how loud it arrives (LUFS), `far` how far away it sounds in metres.
    * `@cough`, `@sneeze`, `@laugh` ... is somebody you do not see
@@ -401,6 +486,18 @@ export class Sound extends Syn {
     this.said = Math.max(this.said, this.c.currentTime + dur);
     this.mix.makeRoom(this.said, this.banged);
   }
+  /**
+   * Somebody small counts, out of a loudspeaker: `const c = A.counting(4006, { p, v: 0.4 })`. `c.n`, `c.text` ("Four thousand and six."), `c.amp` for a needle
+   * (all of them without any sound as well), `c.breakOff()` stops in the middle of the next number, `c.stop()` at once. `loses: true` gets it wrong on purpose
+   */
+  counting(from: number, o: CountO = {}): Counting {
+    const c = new Counting(this, from, o);
+    this.live.add(c);
+    return c;
+  }
+  /** what has a clock of its own and goes on without any sound: whoever counts, a telephone, a glass, a tape */ private live = new Set<{
+    step(dt: number): void;
+  }>();
   // ---- voices, see sound/voice.ts
   get speaks() {
     return !!this.c && this.c.state === 'running' && settings.voice >= 0.02 && !this.muted;

@@ -206,6 +206,10 @@ export function streetLamp(
   G.halo(l, bp, 2.1, o.col || '#ffae5c', 0.85);
   G.cone(l, bp, 0.2, 1.9, h - 0.4, o.col || '#ffb868', 0.15);
   G.pool(l, [0, w.phys.ground(bp.x, bp.z, y + 0.4) + 0.03 - y, 0.71], 7.5, o.col || '#ffac55', 0.24);
+  /* you can tell a real one with your eyes shut: something always taps on it. The other one hums three hertz too high, and nothing does */
+  w.sound('streetlamp', bp, 'A street lamp', { loop: 'streetlamp', on: () => l.on && !!l.moths });
+  w.sound('moth', bp, 'Moths on a street lamp', { every: [2, 11], r: 14, on: () => l.on && !!l.moths });
+  w.sound('wronglamp', bp, 'A street lamp. Nothing taps on it', { loop: 'lamp', v: 0.7, on: () => l.on && !l.moths });
   b.pop();
   return l;
 }
@@ -1160,6 +1164,7 @@ export function booth(w: World, x: number, z: number, yaw: number, lit = true, y
   b.solid(0, 0, -0.42, 0.95, 2.3, 0.1);
   for (const q of [1, -1]) b.solid(q * 0.45, 0, 0, 0.08, 2.3, 0.95);
   const p = b.world(0, 0, 0);
+  w.sound('tube', l.p, 'The light in the telephone booth', { loop: 'tube', v: 0.7, pitch: 1.06, on: () => l.on });
   w.obj.phone = b.world(0, 1.35, -0.3);
   w.obj.phonebook = b.world(0.27, 0.85, -0.3);
   b.pop();
@@ -1231,6 +1236,7 @@ export function laundry(w: World, x0: number, z0: number, x1: number, z1: number
     }
     X += W + r.r(0.1, 0.35);
   }
+  w.sound('awning', b.world(L / 2, 1.2, 0), 'Sheets on the line', { every: [6, 21], v: 0.6, pitch: 1.35 });
   b.pop();
 }
 export function leafpile(w: World, x: number, z: number, r = 0.9) {
@@ -1339,6 +1345,7 @@ export function dock(w: World, x: number, z: number, yaw: number, L: number, W =
     for (const s of [1, -1]) b.cyl(s * (W / 2 - 0.05), -4, i * 2.4 + 0.1, 0.085, 0.08, 4 + y + (i % 2 ? 0.05 : 0.6), 8);
   for (const s of [1, -1]) b.box(s * (W / 2 - 0.12), y - 0.2, L / 2, 0.08, 0.15, L);
   b.solid(0, -4, L / 2, W, 4 + y, L);
+  w.sound('pier', b.world(0, 0, L * 0.7), 'The posts of the pier', { every: [7, 24], v: 0.7 });
   b.pop();
 }
 export const hills = (w: World, R: number, h: number, col: string, a0 = 0, a1 = TAU, y = -1, seed = 3) => {

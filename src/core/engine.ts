@@ -64,6 +64,10 @@ export const settings = store.get('settings', {
   stay: 1,
   /** words for the sounds that matter: [a bell, behind you] */
   captions: false,
+  /** somebody sleeps next door: quiet things louder, loud things softer, no deep notes */
+  night: false,
+  /** both ears get everything */
+  mono: false,
   /** how much the camera breathes, 0 to 1 */
   sway: 1,
   /** danger is shown by a pattern as well as by colour */

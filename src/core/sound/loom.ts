@@ -142,6 +142,10 @@ export type Recipe = {
   /** what w.sound() multiplies by, so that v 1 is standing right beside the thing */ near?: number;
   /** dull things need fewer samples */ sr?: number;
   /** played once, not round and round: a bell */ once?: boolean;
+  /** what is made of single strokes would shrink when it goes faster: at these rates another picture of the same thing takes over */ gears?: Record<
+    number,
+    string
+  >;
   f: (S: Loom) => void;
 };
 type Cake = { b: AudioBuffer | null; wait: ((b: AudioBuffer) => void)[]; at: number };

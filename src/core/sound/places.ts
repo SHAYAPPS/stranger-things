@@ -27,6 +27,38 @@ export function rains(w: World): boolean {
   }
   return x;
 }
+/**
+ * Rooms by the level they are in and the name of their zone, or by the zone alone, or by the level alone (`police.`). Only used where the level itself says
+ * no more than `house` or `town`; what a scene asks for with `A.amb(...)` stays what it is
+ */
+const ROOM: Record<string, string> = {
+  'loft.garage': 'garage',
+  'loft.loft': 'loft',
+  'whitlock.': 'whitlock',
+  'police.': 'police',
+  'lanes.': 'lanes',
+  'school.six': 'classroom',
+  'school.four': 'classroom',
+  'cinema.lyric': 'lyric',
+  'cinema.vista': 'cinema',
+  booth: 'booth',
+  'drivein.bar': 'diner',
+  heron: 'diner',
+  bakery: 'diner',
+  hardware: 'hardware',
+  peltier: 'clocks',
+  hobby: 'hobby',
+  reel: 'video',
+  arcade: 'arcade',
+  lanes: 'lanes',
+  vista: 'cinema',
+  soundbarn: 'records',
+  'soundbarn.booth': 'booth',
+  barber: 'barber',
+  hall: 'hall',
+};
+/** what the level says about itself without having thought about it */
+const PLAIN = new Set(['', 'house', 'town', 'none']);
 const TOWN: Record<Hour, string> = { dawn: 'dawn', day: 'town', noon: 'noon', dusk: 'dusk', night: 'night' },
   SHORE: Record<Hour, string> = { dawn: 'shoredawn', day: 'shore', noon: 'shore', dusk: 'shore', night: 'shorenight' };
 /** what is in front of the door, for levels that are all indoors */
@@ -47,7 +79,13 @@ const DOOR: Record<string, Record<Hour, string> | string> = {
 /** the name of a place at this hour and in this weather. `''` asks for what is outside */
 export function outside(n: string, w?: World): string {
   if (!w?.env) return n;
-  const h = hourOf(w.env);
+  const h = hourOf(w.env),
+    z = w.here;
+  /* the engine has just walked into a zone and says what the level told it */
+  if (n && z?.interior && PLAIN.has(n) && (z.amb === n || w.env.amb === n)) {
+    const q = ROOM[`${w.name}.${z.n}`] ?? ROOM[z.n] ?? ROOM[`${w.name}.`];
+    if (q && PLACES[q]) n = q;
+  } else if (n === 'house' && w.env.amb === n && ROOM[`${w.name}.`]) n = ROOM[`${w.name}.`];
   if (!n) {
     const own = w.env.amb ?? '';
     if (PLACES[own]?.out) return outside(own, w);

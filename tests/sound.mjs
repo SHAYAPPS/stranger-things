@@ -1,7 +1,8 @@
 // Listens to the whole sound system on a clock that runs as fast as it can, and holds it to the level plan in src/core/sound/mix.ts.
 //   node tests/sound.mjs                    everything
-//   node tests/sound.mjs moments            one part: fx loops places steps voices moments names marks
+//   node tests/sound.mjs moments            one part: fx loops places steps voices moments names
 //   node tests/sound.mjs fx till,ding       one part, only these
+//   node tests/sound.mjs marks              builds every level: what is looking for a mark that is not there? (only when asked for: it takes minutes)
 //   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
 //   WAV=folder                              also writes what it heard, to look at or to listen to
 // Numbers are LUFS over the loudest 0.4 seconds. "small" is what is left of it on a loudspeaker that has nothing below 250 Hz.
@@ -20,8 +21,23 @@ const want = (p) => !part || part === p,
 /** every .ts file of the game */
 const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.ts') ? [join(d, f)] : []));
 
-const lib = await import('./lib.mjs'),
-  p = await lib.open('try=silence', { view: { viewport: { width: 320, height: 180 } } });
+const lib = await import('./lib.mjs');
+if (part === 'marks') {
+  /* builds every level there is (once each, or in every version with MARKS=all) and lists the noises that look for a mark which is not there */
+  const m = await lib.open('try=marks' + (process.env.MARKS ? '&all=1' : ''), { view: { viewport: { width: 320, height: 180 } } });
+  await m.waitForFunction(() => window.__marks?.done, null, { timeout: 280000 });
+  const r = await m.evaluate(() => window.__marks);
+  for (const [l, x] of Object.entries(r.levels)) {
+    say(`${l}: ${x.n} things make a noise of their own`);
+    for (const q of x.miss) no(`${l}: ${q}`);
+  }
+  for (const x of m.errs || []) no(x);
+  await m.close();
+  await lib.finish();
+  say(bad.length ? `\n${bad.length} things to look at` : '\nevery mark is there');
+  process.exit(bad.length ? 1 : 0);
+}
+const p = await lib.open('try=silence', { view: { viewport: { width: 320, height: 180 } } });
 await p.waitForFunction(() => window.__g?.A && window.__g?.E, null, { timeout: 60000 });
 const e = await (await import('./ear.mjs')).ear(p),
   N = await p.evaluate(() => window.__g.A.names);

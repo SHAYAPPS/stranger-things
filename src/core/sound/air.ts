@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import type { Sound } from '../sound';
 import type { RoomName } from './rooms';
 import { LOOPS } from './loops';
+import { ALIVE } from './lamp';
 import { LOOPTRIM } from './trims';
 
 export type Place = {
@@ -367,6 +368,8 @@ export const airOf = (p?: Place) => words(p?.air).map(([n, lv, w]) => ({ n, lv: 
 export const nowOf = (p?: Place) => words(p?.now).map(([n, lv, far, lo, hi]) => ({ n, lv: +lv, far: +far, lo: +(lo ?? 1), hi: +(hi ?? lo ?? 1) }));
 /** what a wall leaves of the outside: this much quieter, and nothing above so many hertz */
 const WALL: [number, number] = [-13, 750];
+/** something walks among the lamps that is no lamp: what is alive stops, the wind only steps back */
+const HUSH = { alive: -42, rest: -6 };
 type Row = { s: AudioBufferSourceNode[]; g: GainNode[]; v: number; wide: boolean; dead?: boolean };
 /** the sounds of one place. `set` moves over to another one: what both have goes on, only louder or softer */
 export class Air {
@@ -392,6 +395,17 @@ export class Air {
         g.gain.setTargetAtTime(r.v, this.from[i], 0.8);
       });
   }
+  private still = 0;
+  /** 0 to 1: everything that lives holds its breath. One after the other, and in the same order they begin again */
+  hush(k: number) {
+    if (Math.abs(k - this.still) < 0.02 && !(k < 0.01 && this.still > 0)) return;
+    this.still = k < 0.01 ? 0 : k;
+    let i = 0;
+    for (const [n, r] of this.rows) for (const g of r.g) this.S.glide(g.gain, r.v * this.quiet(n), 0.25 + 0.3 * (i++ % 3));
+  }
+  private quiet(n: string) {
+    return this.still ? db((ALIVE.has(n) ? HUSH.alive : HUSH.rest) * this.still) : 1;
+  }
   /** quieter and duller, 0 to 1 */
   behind(k: number, sec = 0.35) {
     if (Math.abs(k - this.wall) < 0.01) return;
@@ -400,10 +414,10 @@ export class Air {
     this.S.glide(this.g.gain, db(WALL[0] * k), sec);
     this.S.glide(this.lp.frequency, 20000 * Math.pow(WALL[1] / 20000, Math.sqrt(k)), sec);
   }
-  /** `least`: loops that would be softer than this are left out. `k`: about how many seconds it takes */
-  set(name: string, k = 0.9, least = -99) {
+  /** `least`: loops that would be softer than this are left out, and so is what the level does by itself (`own`). `k`: about how many seconds it takes */
+  set(name: string, k = 0.9, least = -99, own?: Set<string | undefined>) {
     const p = PLACES[name],
-      l = airOf(p).filter((b) => b.lv >= least);
+      l = airOf(p).filter((b) => b.lv >= least && !own?.has(b.n));
     if (name === this.name && l.length === this.rows.size) return;
     if (name !== this.name) this.next = Math.max(this.next, (this.S.c?.currentTime ?? 0) + this.S.rand(3, 0.6 * (p?.gap ?? HILL)[1]));
     this.name = name;
@@ -413,7 +427,7 @@ export class Air {
         v = db(b.lv - (LOOPS[b.n]?.lv ?? -30)) * (LOOPTRIM[b.n] ?? 1);
       if (r) {
         r.v = v;
-        for (const g of r.g) this.S.glide(g.gain, v, k);
+        for (const g of r.g) this.S.glide(g.gain, v * this.quiet(b.n), k);
       } else this.begin(b.n, v, b.wide, k);
     }
   }
@@ -447,7 +461,7 @@ export class Air {
         /* a wide thing is the same loop twice, from two places in it: what the left ear hears comes to the right one some seconds later */
         const t = c.currentTime,
           late = this.from[i] > t;
-        g.gain.setTargetAtTime(r.v, late ? this.from[i] : t, late ? 0.8 : k);
+        g.gain.setTargetAtTime(r.v * this.quiet(n), late ? this.from[i] : t, late ? 0.8 : k);
         s.connect(g);
         g.connect(two ? this.pans[i] : this.lp);
         s.start(c.currentTime, (at + i * 0.41 * b.duration) % b.duration);
