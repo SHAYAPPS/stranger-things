@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AIR, FOG_PARS, U } from './materials';
-import { canvasTex } from './textures';
+import { canvasTex, LEAF } from './textures';
 import { canvas, clamp, rng, TAU } from '../core/util';
 import { E } from '../core/engine';
 let _halo: THREE.Texture, _soft: THREE.Texture, _pool: THREE.Texture;
@@ -103,7 +103,8 @@ export function cone(color: any, r: number, h: number, i = 0.35, r0 = 0.08) {
   return q;
 }
 /** the outline of a leaf that has dried and curled: 1 at the edge */
-const DRY = `float dry(vec2 p,float s){float a=abs(atan(p.x,p.y+.12)),r=length(p+vec2(0.,.12));float R=max(max(1.-1.05*a,(1.-1.2*abs(a-.95))*.92),max((1.-abs(a-1.95))*.72,.42));return r/(R*.52*(.9+.1*sin(a*8.+s*9.)));}`;
+const DRY = `${LEAF}float dry(vec2 p,float s){if(abs(p.x)<.013&&p.y<-.05&&p.y>-.5)return .4;return leaf((p+vec2(0.,.09))/.55,s);}
+float vein(vec2 p){p.y+=.09;float a=abs(atan(p.x,p.y));return smoothstep(.022,.004,length(p)*min(min(a,abs(a-.93)),abs(a-1.86)));}`;
 const LEAFY = `vec3 leafCol(vec4 r){vec3 c=r.x<.3?vec3(.50,.19,.05):r.x<.6?vec3(.58,.33,.08):r.x<.85?vec3(.42,.13,.045):vec3(.30,.19,.09);return c*(.75+.5*r.y);}`;
 type Follow = { follow(c: THREE.Vector3 | THREE.Object3D): void };
 /**
@@ -163,7 +164,7 @@ export function motes(
     fragmentShader: `varying vec2 vU;varying vec4 vR;varying vec3 vWP,vL;varying float vF;uniform vec3 uC;uniform float uOp,uTime;${FOG_PARS}${DRY}${LEAFY}
      void main(){vec2 q=vU-.5;float a;vec3 c=uC;
      #ifdef LEAF
-      float z=dry(q,vR.w);a=step(z,1.);c=leafCol(vR)*(.7+.3*z)*vL*.36;
+      float z=dry(q,vR.w);a=step(z,1.);c=leafCol(vR)*(.7+.3*z)*(1.-.28*vein(q))*vL*.36;
      #elif defined(RAIN)
       a=(1.-abs(q.x)*1.6)*smoothstep(.5,.1,abs(q.y));c*=.16+vL*.30;
      #else
@@ -367,14 +368,21 @@ export class Moths {
         else{float a=t*(2.2+3.*aR.x)*(aR.w>.5?1.:-1.)+aR.y*40.;float R=.10+.42*aR.z*(.7+.3*sin(t*1.7+aR.x*20.));p=aC+vec3(sin(a)*R,.16*sin(t*(3.+2.*aR.y)+aR.z*30.)+.08*sin(a*2.7),cos(a*1.13)*R);}return p;}
        void main(){vec3 p=pos(uTime),q=pos(uTime+.03);vec3 f=normalize(q-p+vec3(0.,1e-4,1e-4)),s=normalize(cross(vec3(0,1,0),f)),u=cross(f,s);float ph=uTime*(26.+14.*aR.y)+aR.x*50.,fl=sin(ph)*1.05;float ax=abs(position.x),ds=length(p-cameraPosition);vec3 l=s*position.x*cos(fl)+u*ax*sin(fl)-f*position.z;float z=uSz*(.6+.8*aR.w)*mix(.46,1.05,smoothstep(.8,7.,ds));
         float S=2.1*z*projectionMatrix[1][1]/(ds*uPx*2.);vFar=smoothstep(11.,5.,S);z*=max(1.,(3.1+1.6*aR.w)/S);l=mix(l,vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.z*1.4,vFar);
-        vec3 h=p-aC;float e=uPath>.5?1.:.34+.24/(.10+dot(h,h)*1.6);vB=e*mix(1.,(.35+1.5*pow(.5+.5*sin(ph*.37+aR.z*9.),2.))*(1.4+uGl),vFar);
+        vec3 h=p-aC;float e=uPath>.5?1.:.34+.24/(.10+dot(h,h)*1.6);vB=mix(min(e,1.15)*.72,e*(.35+1.5*pow(.5+.5*sin(ph*.37+aR.z*9.),2.))*(1.4+uGl),vFar);
         vA=step(aR.x*.999,uOn);vR=aR.z;vQ=vec2(ax,position.z);vWP=p+l*z;gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.);if(aR.x>uOn)gl_Position=vec4(2.,2.,2.,1.);}`,
       fragmentShader: `varying float vA,vFar,vB,vR;varying vec2 vQ;varying vec3 vWP;uniform vec3 uCo;uniform float uGl;${FOG_PARS}
-       /* a forewing, a hindwing and a small furry body, with a dark hem and one eye spot */
-       void main(){vec3 tone=uCo*mix(vec3(1.),vec3(.78,.66,.52),smoothstep(.55,.9,vR));vec2 q=vQ-vec2(.5,-.27),a=vec2(q.x*.92+q.y*-.39,q.x*.39+q.y*.92)/vec2(.56,.255);float f=1.-dot(a,a);vec2 b=(vQ-vec2(.33,.2))/vec2(.35,.36);float h=1.-dot(b,b),m=max(f,h),bo=1.-dot(vQ/vec2(.085,.34),vQ/vec2(.085,.34));float al=1.;
-        vec3 c=tone*(.5+.5*smoothstep(0.,.28,m));c*=1.-.32*smoothstep(.1,.0,abs(f-.42))-.4*smoothstep(.022,.012,length(vQ-vec2(.62,-.3))-.045);c=mix(c,tone*vec3(.62,.5,.36),step(m,bo)*.8);
-        if(vFar>.5){al=smoothstep(1.,.15,length(vQ/vec2(1.05,.72)));c=tone;}else if(max(m,bo)<0.)discard;
-        c*=vB*(1.+uGl*1.5);gl_FragColor=vec4(uGl>0.?c:fogApply(c,vWP),al);}`,
+       float ed(vec2 p,vec2 a,vec2 b){vec2 e=normalize(b-a),d=p-a;return d.x*e.y-d.y*e.x;}
+       /* a moth, not a butterfly: long front wings swept back, small ones behind them, a thick coat, combs for feelers; bands, a dark hem and an eye on every wing */
+       void main(){vec2 q=vec2(vQ.x,-vQ.y);vec3 tone=uCo*(vR<.55?vec3(1.):vR<.82?vec3(.80,.66,.50):vec3(.62,.58,.56)),c;float al=1.;
+        if(vFar>.5){al=smoothstep(1.,.15,length(vQ/vec2(1.05,.72)));c=tone;}
+        else{float o=ed(q,vec2(1.03,.40),vec2(.74,-.26))+.010*sin(q.y*38.),f=min(min(ed(q,vec2(.03,.17),vec2(1.03,.40))+.055*sin(q.x*3.1),o),ed(q,vec2(.74,-.26),vec2(.03,-.12))+.02*sin(q.x*4.));
+         vec2 k=(q-vec2(.34,-.30))/vec2(.38,.35);float h=(1.-dot(k,k)+.07*sin(atan(k.y,k.x)*12.))*.18,y=(q.y+.10)/.44,w=.105*sqrt(max(0.,1.-y*y))*(1.-.30*smoothstep(.05,-.5,q.y)),b=abs(y)<1.?w+.008*sin(q.y*150.+q.x*80.)-q.x:-1.;
+         float t=(q.y-.28)/.34,x=.02+.26*t*t,an=t>0.&&t<1.?max(step(abs(q.x-x),.012),step(abs(q.x-x),.055*(1.-t))*step(.45,fract(q.y*34.))):0.;
+         if(max(max(f,h),max(b,an-.5))<0.)discard;
+         if(f>0.){float r=length(q-vec2(.56,.11));c=tone*(.70+.45*smoothstep(0.,.5,q.x))*(1.-.45*smoothstep(.045,.02,o))*(1.-.30*smoothstep(.022,.010,abs(o-.13-.012*sin(q.y*30.))))*(1.-.34*smoothstep(.026,.012,abs(o-.33-.02*sin(q.y*21.))));c*=r<.075?(r>.052?.36:r>.022?1.25:.22):1.;c*=.8+.2*smoothstep(0.,.03,f);}
+         else{float r=length(q-vec2(.40,-.34));c=tone*.80*(1.-.42*smoothstep(.040,.018,h))*(1.-.28*smoothstep(.018,.008,abs(h-.075)));c*=r<.060?(r>.040?.40:r>.018?1.2:.25):1.;c*=1.-.35*smoothstep(-.07,.0,f);}
+         if(b>0.)c=tone*vec3(.66,.52,.38)*(.72+.38*sin(q.y*46.)*step(q.y,-.02)*.5+.5*b/max(w,.02));else if(an>.5&&f<0.)c=tone*vec3(.50,.40,.30);}
+        c*=vB*(1.+uGl*mix(.4,1.5,vFar));gl_FragColor=vec4(uGl>0.?c:fogApply(c,vWP),al);}`,
     });
     this.mesh = new THREE.Mesh(g, this.m);
     this.mesh.frustumCulled = false;

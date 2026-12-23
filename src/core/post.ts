@@ -215,7 +215,7 @@ export class Post {
     c+=texture2D(tB,u).rgb*uB+vec3(1.,.22,.05)*dot(texture2D(tH,u).rgb,LU)*uHa;if(uRay>0.)c+=texture2D(tS,u).rgb;
     c=max(uMx*c,0.);{float a=max(c.r,max(c.g,c.b)),s=(a-min(c.r,min(c.g,c.b)))/max(a,1e-4);c*=1.-uDen*s*s;}
     c=tone(max(c*uE+uFl,0.));
-    float l=dot(c,LU);c=mix(vec3(l),c,uSat*1.16*(1.-uMono));c=mix(c,c*uSh*2.,(1.-smoothstep(0.,.55,l))*.8);c=mix(c,1.-(1.-c)*(1.-uHi)*2.,smoothstep(.35,1.,l)*.5);
+    float l=dot(c,LU),sk=uSat*1.16*(1.-uMono);{float a=max(c.r,max(c.g,c.b)),s=(a-min(c.r,min(c.g,c.b)))/max(a,1e-4);sk=sk>1.?1.+(sk-1.)*(1.-s*s):sk;}c=mix(vec3(l),c,sk);c=mix(c,c*uSh*2.,(1.-smoothstep(0.,.55,l))*.8);c=mix(c,1.-(1.-c)*(1.-uHi)*2.,smoothstep(.35,1.,l)*.5);
     c=max(c,0.);l=max(dot(c,LU),1e-5);c*=l<.18?pow(l/.18,uCon*1.14-1.):((l-.18)*uCon+.18)/l;c=c*uGain+uLift*(1.-c);
     c*=1.-uVig*smoothstep(.12,.72,r2*1.35);c=pow(max(c,0.),vec3(1./(2.2*uBr)));
     if(uTp>0.){c*=1.-uTp*.10*(.5-.5*cos(vUv.y*min(uR.y*.5,240.)*6.2831));c=mix(c,c*.90+vec3(.030,.030,.038),uTp);float d=step(.90,hz(vec2(floor(u.x*60.+fr*7.),floor(vUv.y*240.)+fr)))*tb;c=mix(c,vec3(.72,.74,.78),d*.7);c+=tb*.05;}

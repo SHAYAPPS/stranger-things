@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+/* a maple leaf with its stalk down: below 1 inside, 1 at the edge */
+export const LEAF = /* glsl */ `float leaf(vec2 p,float s){float a=abs(atan(p.x,p.y)),r=length(p);
+ float R=max(1.-1.45*a,max(.76-1.3*abs(a-.30),max(.94-1.41*abs(a-.93),max(.66-abs(a-.66),.68-1.1*abs(a-1.20)))));R=max(R,max(.60-.66*abs(a-1.86),.40-.10*step(2.5,a)));return r/(R*(.95+.05*sin(a*7.+s*6.)));}
+`;
 /** GPU texture synthesis: every surface in the game is a small GLSL recipe rendered once into albedo / normal / ORM maps. */
 const LIB = /* glsl */ `
 precision highp float;
@@ -10,9 +14,7 @@ float fb(vec2 u,vec2 n,int o){float a=.5,s=0.,t=0.;for(int i=0;i<7;i++){if(i>=o)
 float fb(vec2 u,float n,int o){return fb(u,vec2(n),o);}
 vec3 wo(vec2 u,vec2 n){vec2 p=u*n,i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=mod(i+g,n),o=vec2(h1(c),h1(c+17.));float d=length(g+o-f);if(d<a){b=a;a=d;id=h1(c+31.);}else if(d<b)b=d;}return vec3(a,b,id);}
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
-/* a maple leaf with its stalk down: below 1 inside, 1 at the edge */
-float leaf(vec2 p,float s){float a=abs(atan(p.x,p.y)),r=length(p);float R=max(max(1.-1.15*a,(1.-1.25*abs(a-.95))*.94),max((1.-1.05*abs(a-1.95))*.70,.40));R*=.93+.07*abs(sin(a*9.+s*6.));return r/R;}
-struct S{vec3 c;float h;float r;float m;};
+${LEAF}struct S{vec3 c;float h;float r;float m;};
 `;
 const MAIN = /* glsl */ `
 void main(){vec2 u=vUv;S s=surf(u);
@@ -26,10 +28,10 @@ type Recipe = { tile: number; bump: number; g: string; res?: number };
 export const RECIPES: Record<string, Recipe> = {
   asphalt: {
     tile: 4,
-    bump: 1,
-    g: `vec3 a=wo(u,vec2(300.)),a2=wo(u+.31,vec2(150.));float b=fb(u,4.,5),f=fb(u,90.,3),g=h1(floor(u*1024.));float st=ss(.55,.15,a.x)*step(.35,a.z),s2=ss(.42,.12,a2.x)*step(.80,a2.z);
+    bump: 0.42,
+    g: `vec3 a=wo(u,vec2(330.)),a2=wo(u+.31,vec2(170.));float b=fb(u,4.,5),f=fb(u,90.,3),g=h1(floor(u*1024.));float st=ss(.55,.15,a.x)*step(.35,a.z),s2=ss(.46,.16,a2.x)*step(.74,a2.z);
    vec3 cw=wo(u+.03*vec2(fb(u,11.,4),fb(u+.4,11.,4)),vec2(3.));float cr=ss(.008,.0,cw.y-cw.x)*ss(.50,.66,fb(u+.31,4.,3));
-   vec3 c=vec3(.062,.062,.065)*(.70+.60*b)*(.86+.28*f);c+=st*(.010+.045*a.z*a.z)+s2*vec3(.055,.052,.047)*a2.z;c*=.88+.24*g;c*=1.-.7*cr;return S(c,.14*st+.20*s2+.14*f-.8*cr,.92-.14*b,0.);`,
+   vec3 c=vec3(.060,.060,.064)*(.70+.60*b)*(.84+.32*f);c+=st*(.006+.060*a.z*a.z)*mix(vec3(1.),vec3(1.12,1.,.84),fract(a.z*37.))+s2*vec3(.090,.085,.076)*a2.z*(.5+.8*fract(a2.z*53.));c*=.86+.28*g;c*=1.-.7*cr;return S(c,.14*st+.16*s2+.14*f-1.3*cr,.92-.14*b,0.);`,
   },
   concrete: {
     tile: 3,
@@ -47,7 +49,7 @@ export const RECIPES: Record<string, Recipe> = {
     tile: 1.6,
     bump: 2.2,
     g: `float n=10.,y=u.y*n,b=fract(y),id=mod(floor(y),n);float gr=fb(u+vec2(0.,id*.13),vec2(4.,90.),4),d=fb(u,6.,5);float jx=fract(u.x*1.+h1(vec2(id,1.)));float j=ss(.0,.004,abs(jx-.5));float sh=ss(0.,.10,b);
-   float peel=ss(.70,.725,fb(u+.17,vec2(9.,26.),5));vec3 c=vec3(.86)*(.86+.2*gr)*(.84+.24*d);c=mix(c,vec3(.36,.31,.26)*(.7+.5*gr),peel*.55);c*=.42+.58*sh;c*=.55+.45*j;return S(c,(1.-b)*.9+gr*.10*(1.-peel*.5),.72+.12*d,0.);`,
+   float peel=ss(.735,.76,fb(u+.17,vec2(9.,26.),5)+.10*(b-.5));vec3 c=vec3(.86)*(.86+.2*gr)*(.84+.24*d);c=mix(c,vec3(.40,.35,.30)*(.7+.5*gr),peel*.5);c*=.42+.58*sh;c*=.55+.45*j;return S(c,(1.-b)*.9+gr*.10*(1.-peel*.5),.72+.12*d,0.);`,
   },
   board: {
     tile: 2,
@@ -97,21 +99,26 @@ export const RECIPES: Record<string, Recipe> = {
   },
   grass: {
     tile: 5,
-    bump: 1.6,
-    g: `float a=fb(u,vec2(130.,70.),3),b=fb(u,5.,5),d=fb(u+.4,24.,4);vec3 c=mix(vec3(.045,.058,.018),vec3(.155,.155,.052),a);c=mix(c,vec3(.23,.175,.075)*(.5+.7*a),ss(.42,.75,b)*.75);c=mix(c,vec3(.08,.05,.03),ss(.62,.75,d)*.5);float h=a*.6+d*.3;
-   for(int i=0;i<3;i++){float k=float(i),n=31.+k*7.;vec2 q=(u+.02*vec2(fb(u+k*.2,vec2(6.),2),fb(u+.4+k*.3,vec2(6.),2)))*n+k*3.7,ci=mod(floor(q),n),f=fract(q)-.5;float r=h1(ci+k*9.),e=h1(ci+k*9.+4.);if(r>.16+.10*b)continue;
-    float t=e*6.2831;f=mat2(cos(t),-sin(t),sin(t),cos(t))*(f-(vec2(fract(r*77.),e)-.5)*.2)/(.27+.1*e);f.y+=.14;float z=leaf(f,e),m=ss(1.05,.95,z);c=mix(c,mix(vec3(.30,.13,.045),vec3(.44,.27,.075),fract(r*137.))*(.6+.5*a)*(.75+.3*z),m*.92);h=mix(h,.75+.15*z,m);}
+    bump: 0.4,
+    g: `float b=fb(u,5.,5),d=fb(u+.4,24.,4),e0=fb(u,vec2(120.),3);vec3 dry=vec3(.25,.205,.095),gre=vec3(.090,.118,.036);float yel=ss(.40,.72,b);vec3 c=mix(gre,dry,yel*.8)*(.30+.42*e0);float h=.1*e0;
+   for(int i=0;i<18;i++){float k=float(i),n=36.+mod(k*7.,13.);vec2 q=u*n+vec2(k*3.71,k*7.13),ci=mod(floor(q),n),f=fract(q)-.5;float r=h1(ci+k*9.),e=h1(ci+k*9.+4.),v=h1(ci+k*9.+8.);
+    float t=(r-.5)*1.9+(fb(u+.2,vec2(3.),2)-.5)*2.4;f-=(vec2(e,v)-.5)*.35;f=mat2(cos(t),-sin(t),sin(t),cos(t))*f;f.x+=(e-.5)*1.1*(f.y+.4)*(f.y+.4);float w=.085*(.6+.7*v)*clamp((.42-f.y)*2.,0.,1.),m=ss(w,w*.45,abs(f.x))*step(abs(f.y),.42);
+    vec3 l=mix(gre,dry,clamp(yel*.9+(v-.5)*.6,0.,1.))*(.52+.030*k)*(.62+.75*(f.y+.42));c=mix(c,l,m);h=mix(h,.2+.02*k+.2*(1.-abs(f.x)/max(w,1e-3)),m);}
+   c=mix(c,vec3(.085,.058,.034),ss(.62,.78,d)*.55);
+   for(int i=0;i<3;i++){float k=float(i),n=31.+k*7.;vec2 q=(u+.02*vec2(fb(u+k*.2,vec2(6.),2),fb(u+.4+k*.3,vec2(6.),2)))*n+k*3.7,ci=mod(floor(q),n),f=fract(q)-.5;float r=h1(ci+k*9.),e=h1(ci+k*9.+4.);if(r>.12+.10*b)continue;
+    float t=e*6.2831;f=mat2(cos(t),-sin(t),sin(t),cos(t))*(f-(vec2(fract(r*77.),e)-.5)*.2)/(.27+.1*e);f.y+=.14;float z=leaf(f,e),m=ss(1.05,.95,z);c=mix(c*(1.-.4*ss(1.4,1.,z)),mix(vec3(.25,.115,.045),vec3(.40,.25,.085),fract(r*137.))*(.62+.3*z),m*.94);h=mix(h,.9+.1*z,m);}
    return S(c,h,.95,0.);`,
   },
   leaves: {
     tile: 3.5,
-    bump: 1.4,
-    g: `float d=fb(u,36.,4);vec3 c=vec3(.075,.048,.028)*(.6+.8*d);float h=.08*d,ro=.95;
-   for(int i=0;i<10;i++){float k=float(i),n=21.+mod(k*5.,9.);vec2 wp=.045*vec2(fb(u+k*.17,vec2(5.),3),fb(u+.5+k*.29,vec2(5.),3)),q=(u+wp)*n+vec2(k*3.37,k*5.61),ci=mod(floor(q),n),f=fract(q)-.5;float a=h1(ci+k*7.),b=h1(ci+k*7.+3.),e=h1(ci+k*7.+5.);if(b<.12)continue;
-    f-=(vec2(a,e)-.5)*.24;float t=fract(a*7.3+e)*6.2831,s=.31+.13*e;f=mat2(cos(t),-sin(t),sin(t),cos(t))*f/s;f.y+=.14;float z=leaf(f,e);if(z>1.5)continue;float m=ss(1.03,.95,z);
-    vec3 l=b<.34?vec3(.185,.095,.042):b<.56?vec3(.37,.125,.034):b<.80?vec3(.46,.195,.045):vec3(.50,.315,.080);
-    float rib=ss(.045,.0,abs(f.x))+.6*ss(.04,.0,abs(abs(f.x)-(f.y+.28)*.80))*step(-.28,f.y);l*=(.72+.42*fb(u+k*.13,64.,2))*(.82+.24*z)*(1.-.20*min(rib,1.))*(.58+.048*k);
-    c=mix(c*(1.-.45*ss(1.4,1.,z)),l,m);h=mix(h,.14+.06*k+.09*z*z-.03*rib,m);ro=mix(ro,.74,m);}
+    bump: 0.62,
+    g: `float d=fb(u,36.,4);vec3 c=vec3(.070,.046,.028)*(.6+.8*d);float h=.08*d,ro=.95;
+   for(int i=0;i<11;i++){float k=float(i),n=20.+mod(k*5.,9.);vec2 wp=.045*vec2(fb(u+k*.17,vec2(5.),3),fb(u+.5+k*.29,vec2(5.),3)),q=(u+wp)*n+vec2(k*3.37,k*5.61),ci=mod(floor(q),n),f=fract(q)-.5;float a=h1(ci+k*7.),b=h1(ci+k*7.+3.),e=h1(ci+k*7.+5.),o=h1(ci+k*7.+11.);if(b<.10)continue;
+    f-=(vec2(a,e)-.5)*.24;float t=fract(a*7.3+e)*6.2831,s=.27+.18*e*e;f=mat2(cos(t),-sin(t),sin(t),cos(t))*f/s;f.x*=1.+.5*step(.7,o)*(f.y+.3);float z;
+    if(o<.15){vec2 v=vec2(f.x*1.9,f.y)*1.35;z=length(v)/max(.30,.82-.30*v.y*abs(v.y));}else{f.y+=.14;z=leaf(f,e);}if(z>1.5)continue;float m=ss(1.03,.95,z);
+    vec3 l=o<.15?mix(vec3(.40,.27,.080),vec3(.25,.155,.060),b):b<.46?vec3(.165,.094,.050):b<.66?vec3(.27,.125,.050):b<.84?vec3(.36,.165,.052):vec3(.33,.085,.038);
+    float rib=ss(.045,.0,abs(f.x))+.6*ss(.04,.0,abs(abs(f.x)-(f.y+.28)*.80))*step(-.28,f.y);l*=(.70+.46*fb(u+k*.13,64.,2))*(.80+.26*z)*(1.-.18*min(rib,1.))*(.50+.050*k);
+    c=mix(c*(1.-.45*ss(1.45,1.,z)),l,m);h=mix(h,.14+.05*k+.16*z*z*(.4+e)-.04*rib,m);ro=mix(ro,.74,m);}
    return S(c,h,ro,0.);`,
   },
   dirt: {
