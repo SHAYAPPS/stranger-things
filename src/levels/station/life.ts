@@ -90,7 +90,7 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
           "...Grape. I can't fix this one.",
         ],
         vic: ['Bert has the key. Bert says there is no key.', 'Orange. You get used to it.', "It's how I know I'm home."],
-        wren: ['It fell out! Do you just *keep* it?', "It's orange. What flavor is orange?", 'I like that it chooses.'],
+        wren: ['We had one at the store. That one *listened*.', "Orange is a color. What's the *flavor*?", 'I like that it decides.'],
         toby: ['Orange!', 'ORANGE!', "It's always orange. Dad says don't tell anybody.", 'GRAPE! IT CHANGED!'],
         '*': ['Orange.', 'And that one is orange too.', 'I see.'],
       });
@@ -268,7 +268,7 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
           await remarks(s, {
             vic: ['Harju and the Pelicans. Side two, track one.', 'Bert says I wore out the first copy.'],
             june: ["Dad's got this one. Dad's got it on *eight-track*."],
-            wren: ['There is a man in there, singing about a pier.'],
+            wren: ['He sings about the pier, but he means a *girl*.'],
           })();
         },
         { id: 'station needle', r: 1.2 },
@@ -341,7 +341,7 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
           await remarks(s, {
             june: ["It's not plugged in. It's not plugged in to *anything*."],
             dez: ["It's the field. The whole room is full of radio. The tube just *notices*."],
-            wren: ["Oh. It's like me. It just knows what's in the room."],
+            wren: ["It wakes up when there's music about. I know the *feeling*."],
             vic: ['I read by that one when Bert forgets the electric bill.'],
             toby: ['*LASER.*'],
           })();
@@ -380,8 +380,8 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
               ['june', "She doesn't work here. She *lives* here."],
             ],
             dez: [
-              ['dez', 'The alarm is set for 11:40.'],
-              ['dez', '...At night.'],
+              ['dez', 'The alarm is set for ten to twelve.'],
+              ['dez', '...At *night*.'],
             ],
             wren: [['wren', "It's a good place. You can hear the whole house from here."]],
             toby: [['toby', 'Can I have one of these? At home? Behind something?']],

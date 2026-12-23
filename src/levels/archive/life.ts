@@ -299,7 +299,7 @@ export function archiveLife(s: Dir) {
       ada: ['First ticket I ever wrote was for this one. It was to my *mother*.', 'She paid it, too. She made me *watch*.'],
       june: ['It took my penny. It took my penny and *nothing happened*.', 'So it still works.'],
       dez: ['Expired. Since 1968. That is one *big* ticket.'],
-      wren: ['What is it for?', 'You had to pay for standing *still?*'],
+      wren: ['You had to pay for standing *still?*', 'I would have walked.'],
       '*': ['It took the penny. Of course it did.'],
     });
     add(

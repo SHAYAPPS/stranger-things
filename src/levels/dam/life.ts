@@ -172,7 +172,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
     const talk = say({
       dez: ["That's *his* phone. It's right down the hall.", 'Four rings. "Never picks up." It says so on the list.'],
       june: ['It rings in the next room. You can *hear* him not picking up.'],
-      wren: ['How does it know which room?', 'Maybe he is shy.'],
+      wren: ['You can hear it through the wall. So can *he*.', 'Maybe he is shy.'],
       '*': ['No answer.'],
     });
     add(
@@ -606,7 +606,7 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
         dez: ["Thirteen-ten. It's *Vic*. They listen to Vic down here."],
         june: ["That's Vic's station! Under all this *rock*."],
         vic: ['They have me on in the *dam*.', "I'm not crying. It's damp down here."],
-        wren: ["It's her. She's in here too."],
+        wren: ["It's Vic! Does she know they *listen*?"],
         '*': ['Thirteen-ten. Good.'],
       });
     off.push(stop);
