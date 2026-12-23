@@ -222,7 +222,8 @@ export function barberLife(s: Dir, day: string, o: LifeO = {}): BarberLife {
   /* ---- the mugs. Whoever looks long enough sees that four of them are clean */
   L.side(
     'mugs',
-    X.mugs.clone().add(V(0, -0.2, 0)),
+    /* at the left end of the rack: right below it is the radio */
+    S.at(-1.58, 1.9, -S.D + 0.55),
     'Look at the mugs',
     async () => {
       if (quick(s)) return s.wait(0.05);

@@ -216,7 +216,7 @@ function inside(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   })();
   X.hair('about');
   /* the broom that made the heap */
-  b.push().t(-0.95, 0, -8.6).rx(-0.05).rz(0.06);
+  b.push().t(-1.66, 0, -8.6).rx(-0.05).rz(-0.05);
   b.use(M.wood(), '#c89a5a');
   b.cyl(0, 0.1, 0, 0.012, 0.012, 1.25, 8);
   b.box(0, 0.06, 0, 0.3, 0.05, 0.05);
@@ -840,10 +840,11 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
   X.till = till(w, S, b, L, dx + 0.32, 0.975, dz, PI, '#3a4a3c');
   P.pic(b, 'prices', dx - 0.05, 1.86, z + 0.012, 0.6);
   b.use(M.wood(), '#6a3f22');
-  b.box(dx + 0.42 + 0.66, 1.18, z + 0.13, 0.62, 0.03, 0.26);
+  const rx = -1.02;
+  b.box(rx, 1.18, z + 0.13, 0.62, 0.03, 0.26);
   for (const s of [1, -1]) {
     b.push()
-      .t(dx + 1.08 + s * 0.24, 1.18, z)
+      .t(rx + s * 0.24, 1.18, z)
       .ry(-PI / 2);
     b.prism(
       [
@@ -856,10 +857,10 @@ function backWall(w: World, b: Builder, S: Shop, L: THREE.Group, X: BarberObj) {
     );
     b.pop();
   }
-  const dial = wireless(b, P, dx + 1.08, 1.21, z + 0.13, 0.08);
-  S.light(dx + 1.12, 1.39, z + 0.26, '#ffdf9a', 1, 1, { noPool: true, mesh: { material: dial } as any });
-  X.radio = S.at(dx + 1.08, 1.4, z + 0.3);
-  P.pic(b, 'wireless', dx + 1.08, 1.14, z + 0.263, 0.19);
+  const dial = wireless(b, P, rx, 1.21, z + 0.13, 0.08);
+  S.light(rx + 0.04, 1.39, z + 0.26, '#ffdf9a', 1, 1, { noPool: true, mesh: { material: dial } as any });
+  X.radio = S.at(rx, 1.4, z + 0.3);
+  P.pic(b, 'wireless', rx, 1.14, z + 0.263, 0.19);
   /* the nine of 1958, on the wall beside the way up */
   b.push()
     .t(HW - 0.02, 1.86, -7.75)
