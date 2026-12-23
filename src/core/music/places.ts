@@ -26,7 +26,9 @@ export const PLACES: Record<string, Cue> = {
       C: 'd5:2 b4 g4:3 | e5:2 c#5 a4:3 | f#5:3 e5:3 | d5:6 | b4:2 d5 g5:3 | e5:2 c#5 a4:3 | d5:6 | -:6',
       Z: 'b4:2 d5 g5:3 | e5:2 c#5 a4:3 | d5:6 | -:6',
     },
-    seats: { guitar: [1], pizz: [0.9], whistle: [1.1], hits: [0.45, 0.35], glock: [0.4], recorder: [0.5] },
+    seats: { guitar: [0.57], pizz: [0.36], whistle: [1.3], hits: [1.25, 0.35], glock: [0.75], recorder: [1.2] },
+    v: 0.6,
+    arc: { A: 0.9, A2: 0.95, B: 1.1, A3: 1.05, Z: 0.85 },
     bar: (b) => {
       const V = voice(b.c, 62, 4),
         R = low(b.c.b, 38);
@@ -62,7 +64,9 @@ export const PLACES: Record<string, Cue> = {
       B: 'f5:2 e5 d5 | c5:3 - | d5:2 c5 bb4 | a4:3 - | bb4 d5 g5 f5 | a5:2 f5 d5 | b4:1.5 d5:.5 g5:2 | e5:3 -',
       Z: 'd5 c5 bb4 e5 | f5:4 | -:4',
     },
-    seats: { tines: [1], bass: [0.9], hits: [0.6, 0.3, 0.2], glock: [0.4], pad: [0.4] },
+    seats: { tines: [1], bass: [0.42], hits: [0.7, 0.3, 0.2], glock: [1.3], pad: [0.5] },
+    v: 0.7,
+    arc: { A: 0.92, B: 1.08, C: 0.9, A3: 1.08 },
     bar: (b) => {
       const V = voice(b.c, 58, 4);
       if (b.sec === 'Z' && b.n) {
@@ -110,7 +114,9 @@ export const PLACES: Record<string, Cue> = {
       B: 'g5 bb5 a5 g5 | f#5:2 d5:2 | g5 f5 eb5 d5 | e5:3 - | eb5 g5 bb5 g5 | f5:2 d5:2 | c5 d5 eb5 a4 | bb4:3 -',
       Z: 'c5 d5 eb5 a4 | bb4:3 - | -:4',
     },
-    seats: { recorder: [1, 0.3], pizz: [0.9, -0.1], glock: [0.55, -0.4], hits: [0.5, -0.3, 0.5], bass: [0.7] },
+    seats: { recorder: [1.2, 0.3], pizz: [0.42, -0.1], glock: [1.4, -0.4], hits: [1.5, -0.3, 0.5] },
+    v: 0.78,
+    arc: { A: 0.95, A2: 1.05 },
     bar: (b) => {
       const V = voice(b.c, 58, 3);
       /* they started together */
@@ -144,7 +150,9 @@ export const PLACES: Record<string, Cue> = {
       C: 'e4:2 c5:2 | b4:2 g4:2 | a4 g4 f4 a4 | g4:4',
       Z: 'a4 g4 f4 a4 | g4:4 | -:4',
     },
-    seats: { guitar: [1.2, -0.25, 0.6], pad: [0.45], bass: [0.7], hits: [0.6, 0.4, 0.3], whistle: [0.4, 0.5, 0.9] },
+    seats: { guitar: [1.2, -0.25, 0.6], pad: [0.53], bass: [0.41], hits: [1.1, 0.4, 0.3], whistle: [1.05, 0.5, 0.9] },
+    v: 0.7,
+    arc: { A: 0.85, B: 1, A2: 1, C: 1.12, Z: 0.85 },
     tremble: { guitar: [4.6, 0.62] },
     bar: (b) => {
       if (b.all % 3 === 0) b.hit('wind', 0, 0.32, 0.8 + b.r() * 0.4);
@@ -171,7 +179,8 @@ export const PLACES: Record<string, Cue> = {
       B: 'ab5:2 g5 f5 | e5:2 c5:2 | f5 g5 ab5 f5 | e5:3 - | f5 ab5 db6 ab5 | c6:2 ab5:2 | d5 f5 bb5 ab5 | g5:3 -',
       Z: 'f5 ab5 g5 bb5 | ab5:4 | -:4',
     },
-    seats: { celesta: [1.2, 0.1, 0.25], glock: [0.5, 0.2, 0.3], reed: [0.5], hits: [0.4, -0.5, 0.3], pizz: [0.4] },
+    seats: { celesta: [1.2, 0.1, 0.25], glock: [1.6, 0.2, 0.3], reed: [0.5], hits: [1.6, -0.5, 0.3] },
+    v: 0.8,
     wobble: 1.8,
     /* it runs down towards the end of the visit, and at the very end it hardly moves */
     slow: (b) => (b.sec === 'Z' ? 1.5 + b.n * 0.4 : b.sec === 'A' && b.turn > 1 ? 1 + (b.n / 8) ** 2 * 0.5 : 1),
@@ -204,9 +213,9 @@ export const PLACES: Record<string, Cue> = {
       A: 'c#5:1.5 d5:.5 c#5 a4 | a#4:1.5 c#5:.5 f#4:2 | d#4:1.5 f#4:.5 a4 b4 | g#4:3 e4 | c#5:1.5 d5:.5 e5 c#5 | b4 d5:.5 b4:.5 g#4:2 | a4 c#5 f#4 g#4 | a4:3 -',
       B: 'f#5:1.5 e5:.5 d5 f#4 | f5:1.5 d5:.5 b4 a4 | c#5 e5 c#5 a4 | a#4:3 f#4 | b4 d#5 f#5 d#5 | b4 a4 f#4 d#4 | e4 g#4 b4 d5 | b4:3 -',
     },
-    seats: { organ: [1.3, 0, 0.9], pedal: [0.6], bell: [0.4], hits: [0.7], strings: [0.5], horn: [0.7, 0], oo: [0.35] },
+    seats: { organ: [1, 0, 0.9], pedal: [0.35], bell: [0.4], hits: [0.7], strings: [0.5], horn: [0.7, 0] },
     tremble: { strings: [11, 0.9] },
-    layers: layers(1.4),
+    layers: layers(),
     wobble: 3.2,
     lid: 640,
     bar: (b) => {
@@ -237,7 +246,9 @@ export const PLACES: Record<string, Cue> = {
       B: 'c5:2 ab4 c5 | eb5:3 c5 | bb4:2 g4 bb4 | e4:3 - | a4 c5 eb5 c5 | a4:2 f4:2 | bb4 d5 f5 ab5 | g5 f5 d5:2',
       Z: 'c5 ab4 f4 d4 | eb4:3 eb5 | -:4',
     },
-    seats: { tines: [1], bass: [1], hits: [0.6, 0.25], glock: [0.4], whistle: [0.4], pizz: [0.5] },
+    seats: { tines: [1], bass: [0.43], hits: [1.1, 0.25], glock: [1], whistle: [1.1] },
+    v: 0.7,
+    arc: { A: 0.95, B: 1.05, A3: 1.08 },
     bar: (b) => {
       const last = b.sec === 'Z' && b.n === 1;
       if (b.sec === 'Z' && b.n === 2) return;
@@ -284,7 +295,9 @@ export const PLACES: Record<string, Cue> = {
       B: 'db5:2 - ab5 | gb5:2 - eb5 | -:4 | -:4 | db5:2 - ab5 | gb5:2 - eb5 | d5:4 | -:4',
       Z: 'gb5 f5 eb5 c5 | db5:4 | -:4',
     },
-    seats: { organ: [0.8, -0.2, 0.2], tines: [0.9, 0.2], bass: [0.8], hits: [0.45, 0.3], glock: [0.35] },
+    seats: { organ: [1.5, -0.2, 0.2], tines: [1.35, 0.2], bass: [0.42], hits: [1.4, 0.3], glock: [1.1] },
+    v: 0.73,
+    arc: { A: 0.92, B: 1, A3: 1.06 },
     bar: (b) => {
       if (b.sec === 'Z' && b.n) {
         if (b.n === 1) voice(b.c, 61, 4).forEach((m) => b.play('organ', 0, m, 7, 0.5));
@@ -316,7 +329,7 @@ export const PLACES: Record<string, Cue> = {
       A: 'c5:.5 - g4:.5 eb4 - | d4:.5 eb4:.5 g4:2 - | c5:.5 - ab4:.5 f4 - | b3:.5 d4:.5 g4:2 - | c5:.5 - g4:.5 eb5 - | c5:.5 bb4:.5 ab4:2 - | f4:.5 ab4:.5 c5:.5 ab4:.5 f4 - | d4:.5 f4:.5 b4:2 -',
       B: 'f5 - ab4 - | eb5 - g4 - | f5:.5 eb5:.5 c5 ab4 - | g4:3 - | c5 - eb5 - | bb4 - g4 - | a4:.5 c5:.5 f#5 d5 - | b4:3 -',
     },
-    seats: { pizz: [1.2], bass: [0.5], hits: [0.6, 0.3], strings: [0.5, 0, 0.5], oo: [0.5], celesta: [0.5], horn: [0.6, 0], bell: [0.4] },
+    seats: { pizz: [0.42], hits: [0.9, 0.3], strings: [1.4, 0, 0.5], oo: [1.35], celesta: [1], horn: [2, 0] },
     tremble: { strings: [11, 0.5] },
     /* the first layer is the music itself: it is there while nobody looks. The second is the held breath, the third the wings */
     layers: [
@@ -359,7 +372,9 @@ export const PLACES: Record<string, Cue> = {
     rest: [50, 90],
     ch: { A: 'Em | C | Am | Em', B: 'G | D | C | B7', Z: 'C | Em | Em' },
     tune: { A: 'e4:3 b4:2 | a4:3 g4:2 | e4:2 a4 g4:2 | f#4:5', B: 'b4:3 d5:2 | a4:3 f#4:2 | g4:2 e4 c4:2 | d#4:5', Z: 'g4:3 a4:2 | b4:5 | -:5' },
-    seats: { strings: [0.8, 0], hits: [0.6, 0.4, 0.6], bass: [0.7], horn: [0.6], pedal: [0.5], oo: [0.5] },
+    seats: { strings: [0.67, 0], hits: [0.8, 0.4, 0.6], bass: [0.4], horn: [0.85], pedal: [0.3], oo: [0.5] },
+    v: 0.66,
+    arc: { A: 0.9, A2: 1, B: 1.08, Z: 0.85 },
     bar: (b) => {
       if (b.sec !== 'Z' || !b.n) {
         b.hit('iron', 0, 0.6, 1);

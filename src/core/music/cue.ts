@@ -1,5 +1,6 @@
 // How the score is played: a cue is a few bars of chords and tune (cues.ts) and a function that says who plays what in one bar.
-// The stage writes one bar at a time, a little differently each time round, and hangs the notes on the clock a third of a second ahead.
+// The stage writes one bar at a time, a little differently each time round, and hangs the notes on the clock two and a half seconds ahead:
+// a level can be built meanwhile without a hole in the music. When the plan changes, what hangs there after the change is taken down again.
 import { hitTake, take, type Hit, type Inst } from './bank';
 import { bars, dice, line, type Chord, type Note } from './theory';
 /** a player's chair: how loud, where between left (-1) and right (1), how much of the hall */
@@ -371,6 +372,14 @@ export class Stage {
   }
   /** nothing is played from this moment on; what sounds rings out */
   cut(t: number) {
+    this.hung = this.hung.filter((h) => {
+      if (h.t < t - 0.013) return true;
+      h.s.onended = null;
+      h.s.stop();
+      h.s.disconnect();
+      h.g.disconnect();
+      return false;
+    });
     this.q = this.q.filter((e) => e.t < t - 0.013);
     this.lines = this.lines.filter((l) => l[0] < t - 0.001);
   }
@@ -418,17 +427,17 @@ export class Stage {
       this.at = now + 0.05;
     }
     while (this.state !== 'over' && this.at < now + look) this.write();
+    if (this.hung.length > 40) this.hung = this.hung.filter((h) => h.t > now - 0.1);
     if (!this.q.length) return;
+    /* what is due soon goes up now; of the rest a few in every frame. Layers decide at the last moment whether they are there at all: danger must not come late */
     let n = 0;
     const later: Ev[] = [];
     for (const e of this.q)
-      if (e.t > now + look || n > 14) later.push(e);
-      else {
-        n++;
-        if (e.t > now - 0.25) this.sound(e, now);
-      }
+      if (e.t > now + (e.l ? 0.35 : look) || (e.t > now + 0.4 && ++n > 8)) later.push(e);
+      else if (e.t > now - 0.25) this.sound(e, now);
     this.q = later;
   }
+  private hung: { t: number; s: AudioBufferSourceNode; g: GainNode }[] = [];
   private sound(e: Ev, now: number) {
     const c = this.c;
     if (!c || !this.mix || (e.l && this.layer(e.l) < 0.004)) return;
@@ -467,5 +476,6 @@ export class Stage {
       }
     }
     s.onended = () => g.disconnect();
+    this.hung.push({ t, s, g });
   }
 }

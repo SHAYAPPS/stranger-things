@@ -43,9 +43,13 @@ export interface Opening {
 }
 /** cues that are really a song in your ears */
 const RECORDS: Record<string, { song: string; form: string; v: number }> = {
-  waltz: { song: 'elias', form: 'A W A E', v: 0.7 },
-  credits: { song: 'linnea', form: 'C V C T', v: 0.95 },
+  waltz: { song: 'elias', form: 'A W A E', v: 1.1 },
+  credits: { song: 'linnea', form: 'C V C T', v: 1.7 },
 };
+/** hits that stay in the key of the bells, whatever is playing */
+const HOME: HitName[] = ['home', 'ask', 'answer'];
+/** seconds of music that hang ready: nothing in the game may block for longer than that */
+const AHEAD = 2.5;
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 export class Score extends Sound implements Studio {
   /** every cue there is, by name */
@@ -64,13 +68,17 @@ export class Score extends Sound implements Studio {
   private extra: Stage | null = null;
   private ear = new THREE.Vector3();
   private clock = 0;
-  private gap = 0.03;
   private hot = 0;
   private watch = 0;
   private watched = 0;
   private hole = 0;
   private aloud = true;
   private seed = 0;
+  constructor() {
+    super();
+    /* the orchestra tunes up while somebody reads the title. Test players and single scenes only fetch what they use */
+    if (!/[?&](bot|lab|view|try)=/.test(location.search)) setTimeout(() => this.warm(), 1200);
+  }
   // ---- for the players in music/
   /** the clock of everything musical, in seconds */
   now() {
@@ -148,8 +156,7 @@ export class Score extends Sound implements Studio {
   }
   /** record the usual instruments in the background, a little at a time, the ones for the title first */
   warm() {
-    void need(Object.keys(TITLES.opening.seats), false);
-    void need(['pizz', 'horn', 'glock', 'pedal', 'guitar'], false);
+    void need([...Object.keys(CUES.title.seats), ...Object.keys(TITLES.opening.seats), 'pizz', 'pedal', 'glock'], false);
   }
   /**
    * The score. `A.music('sad')` changes at the next bar line, `A.music(null, 2)` dies away over two seconds, `A.music('dread', { at: 'now' })` does not wait.
@@ -163,7 +170,7 @@ export class Score extends Sound implements Studio {
       return;
     }
     if (n && !this.CUES[n] && !RECORDS[n]) {
-      console.warn('[porchlight] no cue called', n);
+      console.warn('[music] no cue called', n);
       n = null;
     }
     if (n && this.playing === n && !this.waiting) return void this.on?.wake();
@@ -239,7 +246,8 @@ export class Score extends Sound implements Studio {
   }
   /**
    * Something happens, and the score says so in the key it is playing in: 'fright' and 'caught' at once, 'found', 'safe' and 'home' on the next beat.
-   * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'home' belongs to episode eight. Returns the seconds until it is heard
+   * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'home' belongs to episode eight, and so do its two halves: 'ask' stops before the last note,
+   * 'answer' is the last note. Returns the seconds until it is heard
    */
   hit(k: HitName, v = 1): number {
     const h = HITS[k];
@@ -247,7 +255,7 @@ export class Score extends Sound implements Studio {
     const now = this.now(),
       s = this.on && this.on.state === 'play' ? this.on : null,
       t = h.when === 'beat' && s ? s.line(now, 'beat') : now + 0.02,
-      key = s && k !== 'home' ? chord(s.cue.key).r : 9,
+      key = s && !HOME.includes(k) ? chord(s.cue.key).r : 9,
       up = mod(key - 9 + 6, 12) - 6;
     const go = (t: number) => {
       const x = this.strokes();
@@ -257,7 +265,7 @@ export class Score extends Sound implements Studio {
     const l = [...new Set(h.notes.map((x) => x[0] as string)), 'hits'];
     if (ready(l)) go(t);
     else void need(l).then(() => this.now() - now < 0.6 && go(this.now() + 0.02));
-    if (h.when === 'now') this.hole = now + h.len * 0.6;
+    if (h.when === 'now' && k !== 'answer') this.hole = now + h.len * 0.6;
     return t - now;
   }
   /** a stage without a cue, for single notes */
@@ -421,9 +429,6 @@ export class Score extends Sound implements Studio {
     const now = c.currentTime,
       dt = clamp(now - this.clock, 0, 0.5);
     this.clock = now;
-    /* look a third of a second ahead, and further when the game is slow */
-    this.gap = Math.max(dt, this.gap * 0.97);
-    const look = clamp(this.gap * 2.4, 0.32, 1.3);
     // ---- danger
     this.watched = Math.max(this.watch, this.watched - dt * 2);
     this.watch = 0;
@@ -449,9 +454,9 @@ export class Score extends Sound implements Studio {
         this.side.now = k;
       }
     }
-    this.on?.tick(now, look, this.hot);
-    for (const s of this.old) s.tick(now, look, this.hot);
-    this.extra?.tick(now, look, 1);
+    this.on?.tick(now, AHEAD, this.hot);
+    for (const s of this.old) s.tick(now, AHEAD, this.hot);
+    this.extra?.tick(now, AHEAD, 1);
     if (this.on?.done(now)) this.on = null;
     if (this.old.length) this.old = this.old.filter((s) => !s.done(now));
     if (now > this.swept + 20) {

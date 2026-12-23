@@ -51,6 +51,8 @@ export interface Tune extends Loop {
   line(): string;
   /** seconds until its next bar line */
   bar(): number;
+  /** seconds until the line with these words is sung, or one note of it (-1: its last syllable). 0 if that is over */
+  until(words: string, note?: number): number;
   /** 1.2 is a little faster. A machine in the arcade gets faster and not higher */
   speed(x: number): Tune;
   /** machines only: the tune falls over its own feet. It begins again after `rest` seconds, or never */
@@ -121,7 +123,8 @@ export const load = (id: string, by?: string, form?: string) =>
   Promise.all([...new Set((form ?? SONGS[id].form).split(' '))].map((p) => want(id, p, by).p)).then(() => {});
 /** what is on the shelf, in seconds of music */
 export const stock = () => [...shelf.values()].filter((x) => x.v).reduce((a, x) => a + x.sec, 0);
-const LOOK = 0.6;
+/** a part hangs on the clock this long before it begins: long enough to build a level in the meantime */
+const LOOK = 2.6;
 export class Recorded implements Tune {
   readonly len: number;
   readonly S: Song;
@@ -210,6 +213,16 @@ export class Recorded implements Tune {
     let l = '';
     for (const x of this.lines) if (p > x.t - 0.25 && p < x.t + x.d + 0.9) l = x.line;
     return l;
+  }
+  until(text: string, note = 0) {
+    const p = this.posAt(this.H.now()),
+      q = this.o.again && p > 0 ? p % this.len : p;
+    for (const more of this.o.again ? [0, this.len] : [0])
+      for (const l of this.lines) {
+        const t = l.at.at(note)! + more;
+        if (t > q && l.line.includes(text)) return (t - q) / this.m.r + (this.going ? 0 : Math.max(0, this.first - this.H.now()));
+      }
+    return 0;
   }
   bar() {
     const L = (this.S.beats * 60) / this.S.bpm,
@@ -338,7 +351,7 @@ export class Recorded implements Tune {
     this.over(k * 1.5);
   }
   near(x: number, y: number, z: number) {
-    if (!this.on || !this.going) return 0;
+    if (!this.on || !this.going || this.posAt(this.H.now()) < -0.05) return 0;
     return hear(this.o.p, this.o.ref ?? 2.4, x, y, z) * Math.min(1, this.v * 1.25);
   }
 }

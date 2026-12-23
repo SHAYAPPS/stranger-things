@@ -33,15 +33,15 @@ const roll = (b: Bar, who: Inst, mid: number, pat: number[], v = 1, step = 0.5) 
     b.play(who, i * step, V[k % V.length] + 12 * Math.floor(k / V.length), step * 2.4, v * (i ? 0.82 : 1));
   });
 // ---- the lamplighter
-/** three layers over any cue in four: a heart, wings, and the light that is wrong. `u`: how many beats one step of half a second is */
+/** layers over any cue in four: a heart (and later twice as fast), wings, and the light that is wrong. `u`: how many beats one step of half a second is */
 export const danger = (b: Bar, u = 1, root = 9) => {
   const N = Math.round(b.beats / u),
     A = low(root, 45);
   for (let i = 0; i < N; i++) {
     const q = i * u,
       s = i % 4;
-    if (s === 0) b.hit('heart', q, 1, 1, 1);
-    if (b.heat > 0.5 && s === 2) b.hit('heart', q, 0.7, 1.05, 1);
+    if (s === 0) b.hit('heart', q, 2.2, 1, 1);
+    if (s === 2) b.hit('heart', q, 1.6, 1.05, 4);
     if (i % 2) b.hit('tick', q, 1.3, 0.9 + (i % 3) * 0.12, 2);
     b.hit('low', q, s ? 0.42 : 0.9, s ? 1.5 : 1, 3);
     if (i % 2 === 0) b.hit('tom', q + u / 2, 0.26, 1.3, 3);
@@ -72,6 +72,7 @@ export const layers = (k = 1): [number, number, number][] => [
   [0.1, 0.45, 0.9 * k],
   [0.35, 0.7, k],
   [0.6, 1, k],
+  [0.45, 0.6, 0.9 * k],
 ];
 export const CUES: Record<string, Cue> = {
   // ---- the theme, on the porch
@@ -98,6 +99,7 @@ export const CUES: Record<string, Cue> = {
     },
     seats: { felt: [0.8], celesta: [1.1], strings: [1.1], pad: [0.65], bass: [0.48], reed: [1.1], oo: [0.7] },
     arc: { Q: 0.85, A: 0.8, B: 0.95, C: 1.15, D: 0.85, A2: 0.85, B2: 1, D2: 0.75, Z: 0.7 },
+    v: 1.25,
     bar: (b) => {
       if (b.sec === 'Q') {
         if (!b.n) for (const m of [45, 52, 57]) b.play('pad', 0, m, 12, 1);
@@ -139,7 +141,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'a4 c5 a4 | b4:2 d5 | c5:3 | -:3',
     },
     seats: { felt: [0.8], celesta: [1.1], pizz: [0.38], reed: [1.5], strings: [0.7], hits: [1] },
-    v: 0.58,
+    v: 0.69,
     arc: { A: 0.9, A2: 1, B: 1.05, A3: 1.1, C: 1, Z: 0.85 },
     bar: (b) => {
       root(b, 'pizz', 36, 1);
@@ -171,7 +173,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'bb4:2 e5:2 | c5:4',
     },
     seats: { celesta: [1.6], glock: [1.4, 0.5], pad: [0.58], oo: [0.8], felt: [0.8], strings: [0.7], bell: [0.75] },
-    v: 0.58,
+    v: 0.67,
     arc: { A: 0.75, B: 0.95, A2: 0.9, C: 1.25, Z: 0.8 },
     bar: (b) => {
       hold(b, 'pad', 57, 4, 0.8);
@@ -205,7 +207,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'g4 f4 e4 | c#4:2 e4 | d4:3 | -:3',
     },
     seats: { felt: [1.1], reed: [0.8], strings: [0.65], oo: [0.56], celesta: [1] },
-    v: 0.62,
+    v: 0.68,
     arc: { A: 0.9, B: 1, A2: 0.95, C: 1.15, Z: 0.85 },
     bar: (b) => {
       const V = voice(b.c, 55, 3),
@@ -247,7 +249,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'b4 d5 g5 | e5:2 c#5 | d5:3 | -:3',
     },
     seats: { felt: [0.9], celesta: [1.1], reed: [0.7], strings: [1.2], glock: [0.9], bass: [0.44], choir: [0.6], horn: [0.7], hits: [0.7] },
-    v: 0.6,
+    v: 0.66,
     arc: { A: 0.8, B: 0.9, A2: 1, C: 1.15, Z: 0.8 },
     bar: (b) => {
       const big = b.sec === 'C' || (b.sec === 'A' && b.turn > 1);
@@ -290,17 +292,18 @@ export const CUES: Record<string, Cue> = {
       Z: 'a4:2 e5 | d5:2 b4 | a4:3 | -:3 | -:3',
     },
     seats: {
-      strings: [1],
-      choir: [0.6],
-      bell: [0.55],
-      horn: [0.6],
+      strings: [1.6],
+      choir: [0.95],
+      bell: [1.3],
+      horn: [1.15],
       felt: [0.7],
       reed: [0.6],
-      bass: [0.9],
+      bass: [0.6],
       celesta: [0.6],
-      glock: [0.35],
+      glock: [1.1],
       hits: [0.7],
     },
+    v: 1.1,
     bar: (b) => {
       const k = { A: 0.7, B: 0.82, C: 1, H: 1, Z: 0.9 }[b.sec] ?? 1,
         home = b.sec === 'H' || b.sec === 'Z';
@@ -342,7 +345,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'c5 a4 f#4 d#4 | e4:3 b5 | -:4',
     },
     seats: { pizz: [0.5], reed: [1.5, 0.3], celesta: [1.3, 0.45], felt: [0.7], hits: [1.3, -0.35], strings: [0.55] },
-    v: 0.6,
+    v: 0.74,
     arc: { A: 0.9, A2: 0.95, B: 1.05, C: 0.95, A3: 1.1 },
     bar: (b) => {
       const R = low(b.c.b, 40),
@@ -406,8 +409,8 @@ export const CUES: Record<string, Cue> = {
     ch: { A: 'Dm9 | Bbmaj7/D | Gm/D | Dm | Asus', B: 'Fmaj7/D | Dm | Eb/D | Dm | Dm', Z: 'Eb/D | Dm | Dm' },
     seats: { pedal: [0.4], oo: [0.7], celesta: [1.2], bell: [1.4, 0, 1], pad: [0.6], strings: [0.55], horn: [0.75, 0], hits: [0.8] },
     tremble: { strings: [11, 0.9] },
-    v: 0.62,
-    layers: layers(1.5),
+    v: 0.74,
+    layers: layers(1.25),
     wobble: 1.6,
     bar: (b) => {
       if (b.sec === 'Z' && b.n === 2) return;
@@ -475,7 +478,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'g4:2 e4 c#4 | b3:4 | -:4',
     },
     seats: { guitar: [1.5, -0.2, 0.45], pad: [0.53], bass: [0.5], horn: [0.55], strings: [0.58], hits: [1.2] },
-    v: 0.64,
+    v: 0.7,
     arc: { A: 0.9, B: 1.05, A2: 1, C: 1.1, Z: 0.85 },
     tremble: { guitar: [5.2, 0.45] },
     bar: (b) => {

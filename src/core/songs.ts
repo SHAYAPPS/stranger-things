@@ -74,6 +74,8 @@ export interface Line {
   t: number;
   d: number;
   line: string;
+  /** when each of its notes begins, one for every syllable */
+  at: number[];
 }
 /** the words of a song and when they are sung: for a cassette player, a lyric sheet, a caption */
 export function words(id: string, form = SONGS[id].form): Line[] {
@@ -95,9 +97,9 @@ export function words(id: string, form = SONGS[id].form): Line[] {
       let n = 0;
       for (const [i, l] of w.split('/').entries()) {
         const k = (ph.split('/')[i] ?? '').trim().split(/\s+/).length,
-          from = Math.max(0, t + at[n][0] * q);
-        n += k;
-        o.push({ t: from, d: t + at[n - 1][1] * q - from, line: l.trim() });
+          from = Math.max(0, t + at[n][0] * q),
+          notes = at.slice(n, (n += k));
+        o.push({ t: from, d: t + notes[k - 1][1] * q - from, line: l.trim(), at: notes.map((x) => t + x[0] * q) });
       }
     }
     t += ch.split('|').length * s.beats * q;

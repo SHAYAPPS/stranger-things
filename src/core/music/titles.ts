@@ -74,16 +74,16 @@ const lastTwo = (b: Bar) => {
   }
 };
 const SEATS: Cue['seats'] = {
-  pad: [1.2],
-  strings: [1],
-  choir: [0.6],
-  bell: [0.9],
-  horn: [0.6],
+  pad: [0.8],
+  strings: [1.5],
+  choir: [0.85],
+  bell: [1.5],
+  horn: [1.05],
   felt: [1],
-  celesta: [1],
-  bass: [1],
+  celesta: [1.35],
+  bass: [0.66],
   oo: [0.6],
-  hits: [0.8, 0],
+  hits: [0.9, 0],
 };
 const C4 = { ch: 'Am | F | C/G | E', tune: 'a4:2 e5 | d5:2 b4 | c5:3 | a5 e6 d6' };
 export const TITLES: Record<string, Cue> = {
@@ -93,6 +93,7 @@ export const TITLES: Record<string, Cue> = {
     key: 'Am',
     form: 'I Q A B C X',
     once: true,
+    v: 1.35,
     ch: { I: 'Am | Am', Q: 'Am | Am | Am | Am', A: 'Am | G | C | E', B: 'F | C/E | Dm | E7', C: C4.ch, X: 'Am | Am | Am' },
     tune: { Q: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', A: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', B: 'c5:2 g5 | f5:2 d5 | e5:3 | -:3', C: C4.tune },
     seats: SEATS,
@@ -130,6 +131,7 @@ export const TITLES: Record<string, Cue> = {
     key: 'Am',
     form: 'I C X',
     once: true,
+    v: 1.25,
     ch: { I: 'Am', C: C4.ch, X: 'Am | Am | Am' },
     tune: { C: C4.tune },
     seats: SEATS,
@@ -150,6 +152,7 @@ export const TITLES: Record<string, Cue> = {
     key: 'Am',
     form: 'X',
     once: true,
+    v: 1.35,
     ch: { X: 'Am | Am | Am' },
     seats: SEATS,
     bar: (b) => {
@@ -168,7 +171,8 @@ export const TITLES: Record<string, Cue> = {
     form: 'A',
     once: true,
     ch: { A: 'Am | Am | Am | Am | Am' },
-    seats: { pedal: [0.8], bell: [0.9], horn: [0.6, 0], celesta: [0.7], hits: [0.7, 0], strings: [0.6] },
+    v: 1.3,
+    seats: { pedal: [0.4], bell: [1.8], horn: [1.6, 0], celesta: [1.4], hits: [0.7, 0], strings: [1.4] },
     tremble: { strings: [11, 0.9] },
     bar: (b) => {
       const W = [57, 64, 62, 59, 58],
@@ -197,7 +201,8 @@ export const TITLES: Record<string, Cue> = {
       A: 'a4:3 | g4:2 c5 | c5:2 a4 | c5:3 | a4:2 c5 | e5:2 c5 | d5:3 | -:3',
       B: 'e5:3 | d5:2 b4 | c5:2 a4 | g4:3 | f4:2 a4 | c5:2 a4 | c5:3 | b4:3',
     },
-    seats: { felt: [0.9], pad: [0.8], celesta: [0.35], oo: [0.35] },
+    seats: { felt: [0.95], pad: [0.6], celesta: [0.9], oo: [0.6] },
+    v: 0.9,
     bar: (b) => {
       const V = voice(b.c, 58, 3);
       hold(b, 'pad', 55, 3, 0.7);
@@ -237,7 +242,7 @@ const half = (t?: Record<string, string>) =>
     Object.entries(t).map(([k, s]) => [k, s.replace(/([a-g][#b]?\d|-)(?::([\d.]+))?/g, (_, n: string, d?: string) => `${n}:${(d ? +d : 1) / 2}`)]),
   );
 /** hits: what the score says when something happens. Written for the key of A, moved to the key of the cue that is running */
-export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'home' | 'wrong';
+export type HitName = 'fright' | 'caught' | 'found' | 'safe' | 'home' | 'ask' | 'answer' | 'wrong';
 type Stroke = [who: Inst, t: number, m: number, d: number, v: number];
 export const HITS: Record<
   HitName,
@@ -317,6 +322,39 @@ export const HITS: Record<
       ...[45, 57, 61, 64].map((m): Stroke => ['felt', 2.7, m, 4, 0.7]),
       ['bass', 2.7, 45, 3, 1.1],
       ...[69, 73, 76].map((m): Stroke => ['oo', 2.7, m, 3.2, 0.9]),
+    ],
+  },
+  /* the same phrase as far as the last note but one, and there it stays: for a hand that is already on the light switch */
+  ask: {
+    when: 'beat',
+    len: 12,
+    notes: [
+      ...[69, 76, 74, 71].flatMap((m, i): Stroke[] => {
+        const t = [0, 1.25, 1.9, 3.1][i],
+          d = [1.2, 0.6, 1.2, 8][i];
+        return [
+          ['felt', t, m, d + 1, 1.1],
+          ['celesta', t, m + 12, d + 1, 0.7],
+          ['strings', t, m, d, i === 3 ? 0.75 : 0.6],
+        ];
+      }),
+      ...[52, 64, 68].map((m): Stroke => ['pad', 3.1, m, 8, 0.7]),
+      ['bass', 3.1, 40, 4, 0.8],
+    ],
+  },
+  /* and the note that has been missing all season, with everybody under it */
+  answer: {
+    when: 'now',
+    len: 7,
+    notes: [
+      ['bell', 0, 69, 6, 1.2],
+      ['bell', 0, 57, 7, 0.8],
+      ['celesta', 0, 81, 4, 1.2],
+      ...[45, 57, 61, 64, 69].map((m, i): Stroke => ['felt', 0.03 * i, m, 6, 1]),
+      ...[57, 64, 69, 73].map((m): Stroke => ['strings', 0, m, 4.5, 0.85]),
+      ...[61, 64, 69].map((m): Stroke => ['oo', 0, m, 4.5, 0.9]),
+      ...[45, 57, 61].map((m): Stroke => ['pad', 0, m, 5, 0.8]),
+      ['bass', 0, 33, 4, 1],
     ],
   },
   /* the lamplighter's signature, small and far away: Wren's five bells with a last note that is not right */

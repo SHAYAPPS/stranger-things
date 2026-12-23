@@ -343,11 +343,11 @@ const HITS: Partial<Record<Hit, [number, (d: Desk, to: AudioNode, t: number, l: 
       s.connect(d.filter('lowpass', 900, 0, to));
       o.frequency.setValueAtTime(96, t);
       o.frequency.exponentialRampToValueAtTime(48, t + 0.24);
-      d.env(g, t, 0.004, 1.2, 0, 0.17, 1, 0.1);
+      d.env(g, t, 0.004, 1, 0, 0.17, 1, 0.1);
       d.drum('thud', t, 0.5, to, 0.8);
       /* what a small speaker can hear of it: the skin */
-      d.drum('tom', t, 0.42, to, 2.3);
-      d.drum('brush', t, 0.14, to, 0.6);
+      d.drum('tom', t, 1, to, 2.3);
+      d.drum('brush', t, 0.2, to, 0.6);
     },
   ],
   /** two knocks, bent hard so that a phone still knocks */
@@ -367,12 +367,12 @@ const HITS: Partial<Record<Hit, [number, (d: Desk, to: AudioNode, t: number, l: 
         o.frequency.exponentialRampToValueAtTime(f, t + q + 0.05);
         d.env(g, t + q, 0.004, v, 0, 0.06, 0.3, 0.04);
         for (const [m, k] of [
-          [4.6, 0.5],
-          [7.1, 0.24],
+          [4.6, 1.3],
+          [7.1, 0.7],
         ]) {
           const h = d.gain(0, to);
           d.osc('sine', f * m, t + q, 0.3, h);
-          d.env(h, t + q, 0.003, v * k, 0, 0.045, 0.2, 0.03);
+          d.env(h, t + q, 0.003, v * k, 0, 0.055, 0.2, 0.03);
         }
       }
     },

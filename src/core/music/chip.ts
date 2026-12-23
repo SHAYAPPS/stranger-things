@@ -250,6 +250,9 @@ export class Machine implements Tune {
   line() {
     return '';
   }
+  until() {
+    return 0;
+  }
   bar() {
     return ((this.bar_ - (this.i % this.bar_)) * 15) / (this.S.bpm * this.tempo);
   }
