@@ -50,23 +50,25 @@ async function spokes(s: Dir) {
   if (wet) b.lay();
   const c = spokeCard(s.w, b, num('n', 25), { wet: wet ? 1 : 0, on: wet });
   await s.fadeIn(0.2);
-  s.bg(s.shot({ ...c.view(), dur: 9999 }));
-  await s.wait(0.8);
-  if (!wet) {
-    await c.clip();
-    await s.wait(0.6);
-    let t = 0;
-    /* a stand under it: the wheel turns, the bicycle stays */
-    const off = s.hook((dt) => {
-      t += dt;
-      b.wr.rotation.x += ((t < 3 ? 0.35 : t < 6 ? 0.35 + (t - 3) * 1.2 : Math.max(0, 3.95 - (t - 6) * 1.1)) * dt) / 0.255;
-    });
-    await s.wait(10);
-    off();
-  }
-  await c.flap();
-  await s.say('ada', wet ? "It's *his*." : 'Trrrr.');
-  await s.wait(s.fast ? 0.1 : 9999);
+  await s.cut(async () => {
+    s.bg(s.shot({ ...c.view(), dur: 9999 }));
+    await s.wait(0.8);
+    if (!wet) {
+      await c.clip();
+      await s.wait(0.6);
+      let t = 0;
+      /* a stand under it: the wheel turns, the bicycle stays */
+      const off = s.hook((dt) => {
+        t += dt;
+        b.wr.rotation.x += ((t < 3 ? 0.35 : t < 6 ? 0.35 + (t - 3) * 1.2 : Math.max(0, 3.95 - (t - 6) * 1.1)) * dt) / 0.255;
+      });
+      await s.wait(10);
+      off();
+    }
+    await c.flap();
+    await s.say('ada', wet ? "It's *his*." : 'Trrrr.');
+    await s.wait(s.fast ? 0.1 : 9999);
+  });
 }
 /** &part=stand or run for one half of it. &last=1 to put down the very last one, &n=12 how many, &hard=1 */
 async function domino(s: Dir) {
@@ -143,18 +145,28 @@ async function poster(s: Dir) {
   await s.fadeIn(0.2);
   const st = q.has('look')
     ? somePoster(num('look', 1))
-    : await s.mini(new Poster({ at: q.get('at') || 'heron', torn: num('torn', 0), wind: num('wind', 1), strips: num('strips', 4) }));
+    : await s.mini(
+        new Poster({
+          at: q.get('at') || 'heron',
+          sign: q.get('sign') || undefined,
+          torn: num('torn', 0),
+          wind: num('wind', 1),
+          strips: num('strips', 4),
+        }),
+      );
   await s.say('june', st.straight ? 'Straight.' : `It's ${Math.abs(st.tilt)} degrees *something*.`);
   /* on a board, on the day it was put up and on three days after it; and one that somebody else has done */
   const b = new Builder();
-  b.use(mat('wood', { rough: 0.7 }), '#6d4a30');
-  b.box(0, 0.7, -0.03, 3, 1.5, 0.04);
+  b.use(mat('wood', { rough: 0.7 }), '#c9a77c');
+  b.box(0, 1.0, -0.03, 2.9, 0.9, 0.04);
   b.build(s.w.scene);
   for (let d = 0; d < 4; d++) hangPoster(s.w, [-1.15 + d * 0.45, 1.5, 0], 0, st, { day: d });
   /* somebody has taken it down */
   hangPoster(s.w, [0.68, 1.5, 0], 0, st, { day: 3 }).take();
   hangPoster(s.w, [1.15, 1.5, 0], 0, somePoster(3), { day: 1 });
-  s.bg(s.shot({ from: [0, 1.5, 2.2], look: [0, 1.46, 0], fov: 46, dur: 9999 }));
-  await s.wait(s.fast ? 0.1 : 9999);
+  await s.cut(async () => {
+    s.bg(s.shot({ from: [0, 1.46, 2.1], look: [0, 1.46, 0], fov: 38, dur: 9999 }));
+    await s.wait(s.fast ? 0.1 : 9999);
+  });
 }
 export const tries = { cards, hockeycard, spokes, domino, pins, filmstrip, beeps, poster };

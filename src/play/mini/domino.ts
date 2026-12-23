@@ -72,6 +72,9 @@ interface Block {
   y: number;
   k: number;
   gone: number;
+  /** the other hand: how high it is, and how far it has let go */
+  h: number;
+  o: number;
 }
 const COL: [string, string, string, string][] = [
   ['#2e2926', '#3d3632', '#1f1b19', '#f2e6cc'],
@@ -159,7 +162,7 @@ export class Domino extends Mini<DominoR> {
     this.placed = 0;
     for (let i = 1; i <= 3; i++) {
       const s = this.slots[i * 3 - 1] + PITCH / 2;
-      this.stops.push({ x: s, y: this.tiles.length >= i * 3 ? 0 : 3, k: i - 1, gone: 0 });
+      this.stops.push({ x: s, y: this.tiles.length >= i * 3 ? 0 : 3, k: i - 1, gone: 0, h: 4, o: 0 });
     }
     const [c, g] = canvas(2, 2);
     void g;
@@ -280,13 +283,21 @@ export class Domino extends Mini<DominoR> {
       const k = this.stops.indexOf(s),
         due = (this.free()[0] ?? 13) >= (k + 1) * 3 && !this.tiles.some((t) => t.up || t.slide !== undefined || Math.abs(t.th) > CRIT);
       if (this.phase === 'done') {
+        /* and away with them again, from the last one back */
         s.gone = Math.max(0, s.gone + dt);
-        const q = clamp((s.gone - 0.35 - (2 - k) * 0.26) / 0.3);
+        const q = clamp((s.gone - 0.4 - (2 - k) * 0.27) / 0.34),
+          c = clamp((s.gone - 0.12 - (2 - k) * 0.27) / 0.28);
         if (q > 0 && s.y === 0) snd.pup();
-        s.y = q * q * 3.4;
+        s.y = q * q * 3.8;
+        s.h = q ? s.y : 3.4 * (1 - c) ** 2;
+        s.o = 1 - c;
       } else if (due && s.y > 0) {
-        s.y = Math.max(0, s.y - dt * 9);
+        s.h = s.y = Math.max(0, s.y - dt * (1.7 + s.y * 5));
+        s.o = 0;
         if (!s.y) snd.pup();
+      } else if (!s.y && s.h < 4) {
+        s.o = Math.min(1, s.o + dt * 7);
+        if (s.o > 0.6) s.h += dt * (1.5 + s.h * 7);
       }
     }
     this.dream(dt);
@@ -909,7 +920,15 @@ export class Domino extends Mini<DominoR> {
       if (s.y > 2.95) continue;
       const c: [string, string, string] =
         s.k === 0 ? ['#e08a92', '#f0a9ae', '#b9626c'] : s.k === 1 ? ['#5f8fa8', '#7fadc4', '#416b80'] : ['#d9b44a', '#ecca6a', '#a98630'];
-      L.push({ x: s.x, f: () => void this.brick(g, s.x, s.y, 0, 0, 0, 0.18, 0.3, 0.44, c, 2.2) });
+      L.push({
+        x: s.x,
+        f: () => {
+          const there = s.h < 3.4;
+          if (there) this.other(g, s, 'behind');
+          this.brick(g, s.x, s.y, 0, 0, 0, 0.18, 0.3, 0.44, c, 2.2);
+          if (there) this.other(g, s, 'front');
+        },
+      });
     }
     if (held) {
       const lean = clamp(this.vx * 0.05, -0.12, 0.12) + (this.hy <= 0 ? 0 : Math.sin(this.t * 3.1) * 0.012);
@@ -956,6 +975,20 @@ export class Domino extends Mini<DominoR> {
     at([near[0] + 6 * s, near[1] - 4 * s], () =>
       pinchHand(g, 'front', { s: SKIN[who], sleeve: SLEEVE[who], open: this.openK, dirt: who === 'toby' ? 0.8 : 0 }),
     );
+  }
+  /** the other hand of the same person has the erasers */
+  private other(g: G, b: Block, layer: 'behind' | 'front') {
+    const who = this.o.who || 'june',
+      front = layer === 'front',
+      p = this.p(b.x, b.h + 0.36, front ? 0.15 : -0.15),
+      q = this.p(b.x, b.h + 1.36, 0),
+      s = Math.hypot(p[0] - q[0], p[1] - q[1]) / 215;
+    g.save();
+    g.translate(p[0] - (front ? 5 * s : 0), p[1]);
+    g.rotate(this.r.up ? 1.24 : 1.12);
+    g.scale(-s, s);
+    pinchHand(g, layer, { s: SKIN[who], sleeve: SLEEVE[who], open: b.o, dirt: who === 'toby' ? 0.8 : 0, len: 900 });
+    g.restore();
   }
   /** the dog sleeps in the corner of the picture. You see the end of him that is awake */
   private tailDraw(g: G) {

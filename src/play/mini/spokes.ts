@@ -60,7 +60,31 @@ export function clothespin(b: Builder, wet = false) {
   // prettier-ignore
   for (const s of [1, -1]) b.tube([[s * 0.0052, -0.026, s * 0.0043], [s * 0.0112, -0.014, s * 0.0052], [s * 0.0112, -0.012, -s * 0.0052]], 0.0009, 5);
 }
-/** hockey card number `n` (1 to 30) in the back wheel of a bicycle */
+/**
+ * Every wheel comes with a plain card between two spokes, which would be one too many here. It is part of one mesh with the tire, so its corners go into
+ * the hub, where nobody sees them: nothing else in a wheel has a corner halfway between the hub and the rim.
+ */
+function plain(bike: Bike, on: boolean) {
+  for (const w of [bike.wr, bike.wf])
+    w.traverse((m) => {
+      const p = (m as THREE.Mesh).geometry?.attributes.position as THREE.BufferAttribute | undefined;
+      if (!p) return;
+      const u = m.userData as { card?: [number, number, number, number][] };
+      if (on) for (const [i, x, y, z] of u.card || []) p.setXYZ(i, x, y, z);
+      else if (!u.card) {
+        u.card = [];
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i),
+            y = p.getY(i),
+            z = p.getZ(i);
+          if (Math.abs(x) < 0.01 && Math.abs(y - 0.115) < 0.055 && Math.abs(z - 0.03) < 0.04) (u.card.push([i, x, y, z]), p.setXYZ(i, 0, 0, 0));
+        }
+      } else return;
+      if (on) delete u.card;
+      p.needsUpdate = true;
+    });
+}
+/** a hockey card in the back wheel of a bicycle. `n` is the number on its back */
 export function spokeCard(w: World, bike: Bike, n: number, o: SpokeO = {}): SpokeCard {
   const side = o.side ?? 1,
     wet = o.wet ?? 0,
@@ -70,13 +94,7 @@ export function spokeCard(w: World, bike: Bike, n: number, o: SpokeO = {}): Spok
     card = cardModel(n, { wet, bend: wet ? 0.3 : 0.05 }),
     REST = V(side * 0.044, 0.272, -0.28),
     LEAN = 0.5;
-  /* the plain card that every wheel comes with would be one too many here: it is the smallest thing in the wheel */
-  for (const q of [bike.wr, bike.wf]) {
-    const m = (q.children as THREE.Mesh[])
-      .filter((c) => c.isMesh)
-      .sort((a, b) => a.geometry.attributes.position.count - b.geometry.attributes.position.count);
-    if (m.length > 2 && m[0].geometry.attributes.position.count < 60) m[0].visible = false;
-  }
+  plain(bike, false);
   card.rotation.y = (side * PI) / 2;
   hinge.add(card);
   obj.add(hinge);
@@ -219,6 +237,7 @@ export function spokeCard(w: World, bike: Bike, n: number, o: SpokeO = {}): Spok
         end();
         c.on = false;
         obj.removeFromParent();
+        plain(bike, true);
         const i = w.ups.indexOf(step);
         if (i >= 0) w.ups.splice(i, 1);
       },
