@@ -56,12 +56,18 @@ export interface Step {
   run: (n: number) => Promise<void>;
   /** what somebody says when a try starts again here, in turn (or two people, a line each). Wins over the list for the whole place */
   say?: (Said | Said[])[];
+  /** what to do here, in plain words, for whoever has not got any nearer for forty seconds. In turn; without it they hear `say` */
+  tip?: (Said | Said[])[];
+  /** only the last step needs it: puts everybody where they are when it has been done, for whoever was let through */
+  end?: () => void;
 }
 export interface StepsO {
   /** one short thing said after every failed try, in turn: a line, or a line and an answer */
   say?: (Said | Said[])[];
   /** what a friend offers after two failures at the same step. `then` is said when the offer is taken */
   friend?: { who: string; ask: string; yes?: string; no?: string; then?: Said; radio?: boolean };
+  /** what they say after five, when they offer to go on with the story */
+  past?: Said;
 }
 /** what the act of a chase asks for right now, so that a test player can answer it as well as it is able to (tests/danger.mjs) */
 export interface Cue {
@@ -1067,14 +1073,21 @@ export class Dir {
     let k = Math.max(0, FROM ? list.findIndex((l) => l.id === FROM) : 0),
       fresh = true,
       said = 0,
-      offered = false;
-    const jumped = k > 0;
+      offered = false,
+      jumped = k > 0;
+    /** the next short thing somebody has to say about this step */
+    const word = (st: Step, n: number, own = st.say) => {
+      const l = own ? own[n % own.length] : o.say?.[said++ % o.say.length];
+      return l && ((Array.isArray(l[0]) ? l : [l]) as Said[]);
+    };
+    let tips = 0;
     try {
       while (k < list.length) {
         const st = list[k],
           n = tries[k];
         this.stepAt = st.id;
-        let off = () => {};
+        let off = () => {},
+          idle = () => {};
         try {
           if (fresh) {
             const at = typeof st.at === 'function' ? st.at() : st.at,
@@ -1088,32 +1101,85 @@ export class Dir {
               P.cp = 0.1;
               P.vel.set(0, 0, 0);
             }
-            fresh = false;
+            fresh = jumped = false;
             if (n) {
               this.later(0.1, () => ui.fade(0, 0.6));
-              const l = st.say ? st.say[(n - 1) % st.say.length] : o.say?.[said++ % o.say.length];
-              if (l && !offered) this.later(0.7, () => this.bg(this.lines(...((Array.isArray(l[0]) ? l : [l]) as Said[]))));
+              const l = !offered && word(st, n - 1);
+              if (l) this.later(0.7, () => this.bg(this.lines(...l)));
               if (n > 2) this.later(4, () => this.tooHard());
-              offered = false;
-            }
+            } else if (offered) this.later(0.1, () => ui.fade(0, 0.6));
+            offered = false;
           }
           if (!n) off = this.clumsy();
+          idle = this.standing(() => word(st, tips++, st.tip || st.say));
           await st.run(n);
           off();
+          idle();
+          tips = 0;
           k++;
         } catch (e) {
+          idle();
           if (!(e instanceof Fail) || this.dead) throw e;
           fresh = true;
           tries[k]++;
           await this.again(clean);
           /* twice in the same place: somebody offers to make it easier, in the dark, where nothing can happen meanwhile */
           if (tries[k] === 2 && !this.easy) offered = await this.offer(o.friend);
+          /* five times: nobody has to do this. The story goes on where the next step begins */
+          if (tries[k] > 4 && (tries[k] - 5) % 3 === 0 && (k + 1 < list.length || st.end) && (await this.past(o.past))) {
+            offered = jumped = true;
+            if (++k === list.length) {
+              st.end!();
+              ui.fade(0, 0.6);
+            }
+          }
         }
       }
     } finally {
       this.stealth = false;
       this.easy = false;
       this.stepAt = '';
+    }
+  }
+  /** nobody has got any nearer for forty seconds: somebody says the next thing they know about this place, and after a while the one after that */
+  private standing(word: () => Said[] | null | undefined | false) {
+    let best = 1e9,
+      goal = '',
+      to: THREE.Vector3 | null = null,
+      t = 0;
+    return this.hook((dt) => {
+      const w = this.want,
+        p = (w?.p ? (typeof w.p === 'function' ? w.p() : w.p) : null) as THREE.Vector3 | null,
+        q = E.player.pos,
+        d = p ? Math.hypot(p.x - q.x, p.z - q.z) : 0;
+      if (E.cine || this.modal || this.failT || this.fast || ui.docOpen) return;
+      if (goal !== this.goalText || d < best - 2 || (p && (!to || to.distanceTo(p) > 3))) {
+        goal = this.goalText;
+        to = p?.clone() || null;
+        best = d;
+        t = 0;
+      }
+      if ((t += dt) < 40 || this.line) return;
+      t = -5;
+      const l = word();
+      if (l) this.bg(this.lines(...l.map(([a, b, h]) => [a, b, { ...h, pri: 1 }] as Said)));
+    });
+  }
+  /** nobody is made to do the same half minute for ever: go on with the story, or once more. Whoever says nothing goes on */
+  private async past(l?: Said) {
+    if (this.fast) return false;
+    ui.root.classList.add('indark');
+    try {
+      if (l) await this.say(...l);
+      let t = 0;
+      const off = this.hook((dt) => {
+        if ((t += dt) > 14) ui.chosen?.(0);
+      });
+      const i = await pick(this, ['Go on with the story', 'Once more']);
+      off();
+      return i === 0;
+    } finally {
+      ui.root.classList.remove('indark');
     }
   }
   /** a friend asks whether they should make it easier. Without a friend it just gets easier. True if somebody has said something */
@@ -1241,6 +1307,7 @@ export class Dir {
         const p = head();
         if (b === 'notice') A.sfx('bulbping', { p, v: 0.7, ref: 7 });
         else if (b === 'count' && n) A.sfx('lamptap', { p, v: 1, ref: 8, r: 0.94 + 0.06 * n });
+        else if (b === 'heed' && n) /* somebody counts, and it taps along, under its breath */ A.sfx('lamptap', { p, v: 0.4, ref: 6, r: 0.8 });
         else if (b === 'peer') A.sfx('strain', { p, v: 0.8, ref: 5 });
         else if (b === 'fold') A.sfx('lamplose', { p, v: 1, ref: 10 });
         else if (b === 'trip') {

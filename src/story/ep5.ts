@@ -171,6 +171,10 @@ export const EP5: Episode = {
           [
             {
               id: 'locker',
+              tip: [
+                ['dez', 'They talk, I walk. They stop, I *stop*.', { whisper: true }],
+                ['june', 'Can you get behind something?', { radio: true, whisper: true }],
+              ],
               at: 'entry',
               run: async (n) => {
                 if (!n) {
@@ -226,6 +230,7 @@ export const EP5: Episode = {
             },
             {
               id: 'breaker',
+              tip: [['dez', 'Listen for the *yawn*. Nobody sees anything in a yawn.', { whisper: true }]],
               at: 'locker',
               yaw: 0,
               run: async (n) => {
@@ -243,6 +248,7 @@ export const EP5: Episode = {
             },
             {
               id: 'office',
+              tip: [['dez', "Vale's door. It isn't locked any more.", { whisper: true }]],
               at: 'breaker',
               yaw: 0,
               run: async (n) => {
@@ -321,6 +327,7 @@ export const EP5: Episode = {
             },
             {
               id: 'lift',
+              tip: [['june', 'Put my deck down, far away from the *elevator*. Then walk.', { radio: true, whisper: true }]],
               at: 'office',
               yaw: 0,
               run: async (n) => {
@@ -379,6 +386,7 @@ export const EP5: Episode = {
                 A.sfx('bleep', { v: 0.7 });
                 A.sfx('powerup', { v: 0.5 });
               },
+              end: () => {},
             },
           ],
           {
@@ -398,6 +406,7 @@ export const EP5: Episode = {
               no: 'Not yet',
               then: ['june', "It's ringing. One of them has to get it.", { radio: true, whisper: true }],
             },
+            past: ['june', "I'll just keep calling them. *Walk*, Dez.", { radio: true, whisper: true }],
           },
         );
         s.stealth = false;
@@ -668,6 +677,7 @@ export const EP5: Episode = {
         }, [
           {
             id: 'hand',
+            tip: [['wren', 'June. Your *hand*.', { e: 'worried' }]],
             at: [-1.6, 0, -6.2],
             yaw: PI,
             run: async (n) => {
@@ -689,6 +699,7 @@ export const EP5: Episode = {
               await h.go('Get out of the shaft', 'door', 1.9);
               h.off();
             },
+            end: () => {},
             say: [
               ['june', "She can't run like I can.", { whisper: true }],
               ['wren', "I'm only slow. I'm not *stopping*.", { e: 'worried' }],
@@ -773,6 +784,7 @@ export const EP5: Episode = {
           [
             {
               id: 'chain',
+              tip: [['wren', 'June. Your *hand*.', { e: 'worried' }]],
               at: [-22.6, 0, 0],
               yaw: PI / 2,
               run: async (n) => {
@@ -789,6 +801,7 @@ export const EP5: Episode = {
             },
             {
               id: 'gate',
+              tip: [['wren', 'June. Your *hand*.', { e: 'worried' }]],
               at: [-5.2, 0, 0],
               yaw: PI / 2,
               run: async () => {
@@ -797,6 +810,7 @@ export const EP5: Episode = {
                 chain?.off();
                 gap.off();
               },
+              end: () => {},
             },
           ],
           {
@@ -806,6 +820,7 @@ export const EP5: Episode = {
               ['wren', "I've got your hand. I shan't let go.", { e: 'worried' }],
             ],
             friend: { who: 'wren', ask: 'Shall we both just run as fast as *I* can?', yes: "Yes. Let's", no: 'We nearly had it' },
+            past: ['wren', "Shut your eyes. I've got hold of you.", { e: 'worried' }],
           },
         );
         const L = s.lamp!;

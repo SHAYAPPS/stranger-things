@@ -579,6 +579,7 @@ export const EP3: Episode = {
         }, [
           {
             id: 'winch',
+            tip: [['ray', "The cable's still on the sign. Get to the *lever*.", { whisper: true }]],
             at: [DX.x, DX.y, 6.6],
             yaw: PI,
             run: async (n) => {
@@ -613,6 +614,11 @@ export const EP3: Episode = {
               E.shake = 0.5;
               s.lamp!.trip(2.2);
               s.stealth = false;
+            },
+            end: () => {
+              s.hunter({ at: [-9.4, -6.8], yaw: PI, state: 'hunt' }).trip(2.2);
+              s.stealth = false;
+              A.sfx('horn', { v: 1 });
             },
             say: [
               ['ray', 'It takes *steps*. So give it something to step on.', { whisper: true }],

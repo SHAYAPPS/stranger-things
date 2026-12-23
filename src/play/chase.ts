@@ -10,7 +10,7 @@ import type { Lamplighter } from '../actors/creatures';
 import type { Inter, World } from '../core/world';
 import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
-import { board } from '../kit/signs';
+import { board, lantern } from '../kit/signs';
 import { lampAt, mothsAt } from '../story/kit';
 import { runs } from '../story/stealth';
 const hyp = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -820,6 +820,8 @@ export interface Door {
   r?: number;
   /** how long it holds once you are in it */
   stay?: number;
+  /** false: there is a lamp to be seen there already. Otherwise a paper lantern with a candle in it is hung up */
+  paper?: boolean;
 }
 export interface DoorsO {
   L: Lamplighter;
@@ -832,7 +834,7 @@ export interface DoorsO {
   /** where the thing goes back to when it has lost you: this many metres back along the way */
   back?: number;
   /** a child who looks backwards tells you what it does. Each list in turn */
-  say?: { near?: Said[]; looks?: Said[]; turns?: Said[]; fails?: Said[]; puff?: Said[]; go?: Said[] };
+  say?: { near?: Said[]; looks?: Said[]; turns?: Said[]; fails?: Said[]; puff?: Said[] };
   goal?: string;
   /** in the light of number k; the lamp of k has gone out */
   on?: (what: 'in' | 'out', k: number) => void;
@@ -856,14 +858,14 @@ export async function doorways(s: Dir, o: DoorsO) {
         q = d.lamp ? s.pt(d.lamp).clone() : V(at.x, at.y + 2.7, at.z),
         l = lampAt(w, q, '#ffcf8c', 34, 9, 0.9, 2.2),
         m = mothsAt(w, [q], 12, 0.055),
-        disc = pool(w, at, r);
-      return { at, r, l, m, disc, t: -1, on: true, k: 1, stay: d.stay ?? 8, p: at };
+        disc = pool(w, at, r),
+        shade = d.paper === false ? null : paperLantern(w, q);
+      return { at, r, l, m, disc, shade, t: -1, on: true, k: 1, stay: d.stay ?? 8, p: at };
     });
   let k = Math.max(0, (o.from ?? 0) - 1),
     inside = -1,
     breath = 1,
-    puff = false,
-    went = 0;
+    puff = false;
   const circles = lit.map((d) => ({
     p: d.at,
     r: d.r,
@@ -895,6 +897,7 @@ export async function doorways(s: Dir, o: DoorsO) {
         if (!d.on) {
           d.k = damp(d.k, 0, 9, dt);
           d.disc.set(d.k);
+          d.shade?.(d.k);
           return;
         }
         if (i === inside && d.t < 0) {
@@ -915,6 +918,7 @@ export async function doorways(s: Dir, o: DoorsO) {
         const fl = left < 1.5 && settings.flash ? (Math.sin(d.t * 47) * Math.sin(d.t * 19) > 0.1 ? 0.25 : 1) : left < 1.5 ? left / 1.5 : 1;
         d.l.i = 34 * fl;
         (d.l.h.material as any).opacity = 0.9 * fl;
+        d.shade?.(fl);
         d.disc.set(0.35 + 0.65 * fl);
         if ((left <= 0 && !calm(s)) || (i !== inside && hyp(d.at, u) > d.r + 7)) {
           quench(d);
@@ -946,7 +950,6 @@ export async function doorways(s: Dir, o: DoorsO) {
         L.walkV = 1.9;
         L.leave(s.up(b.at.x + Math.sin(a) * R, b.at.z + Math.cos(a) * R, 0));
         tell(o.say?.turns, 1);
-        went = E.t;
       } else if (inside >= 0 && L.beat === 'count' && L.beatT > 0.4 && L.beatT < 0.5) tell(o.say?.looks, 0.6);
       else if (L.state === 'hunt' && inside < 0 && hyp(L.pos, u) < 5) tell(o.say?.near, 0);
     }),
@@ -975,7 +978,6 @@ export async function doorways(s: Dir, o: DoorsO) {
     s.cue = null;
     P.maxV = max;
     L.pace = f0;
-    void went;
   }
   return {
     lit,
@@ -984,14 +986,33 @@ export async function doorways(s: Dir, o: DoorsO) {
       L.moths = L.moths.filter((m) => !circles.includes(m as any));
       lit.forEach((d) => {
         quench(d, false);
+        d.shade?.(0);
         d.disc.off();
       });
     },
   };
 }
+/** a paper lantern on a short wire, with a candle in it. Gives back how bright it is, 0 to 1 */
+function paperLantern(w: World, at: THREE.Vector3) {
+  const pts = [0.06, 0.11, 0.165, 0.21, 0.23, 0.235, 0.23, 0.21, 0.165, 0.11, 0.06].map((r, i) => new THREE.Vector2(r, -0.26 + 0.052 * i)),
+    m = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), new THREE.MeshBasicMaterial({ map: lantern(), side: THREE.DoubleSide })),
+    rim = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.5, 4), new THREE.MeshBasicMaterial({ color: '#0e0c0a' })),
+    c0 = new THREE.Color('#ffffff'),
+    t0 = Math.random() * 9;
+  m.position.copy(at);
+  rim.position.set(0, 0.5, 0);
+  m.add(rim);
+  w.scene.add(m);
+  let k = 1;
+  w.ups.push(() => {
+    m.material.color.copy(c0).multiplyScalar(0.06 + 1.75 * k);
+    m.rotation.z = 0.05 * Math.sin(E.t * 1.3 + t0);
+  });
+  return (n: number) => (k = n);
+}
 /** a round patch of light on the ground: as far as the lamp reaches, and no further. The light is the truth */
 function pool(w: World, at: THREE.Vector3, r: number, c = '#ffcb84') {
-  const g = new THREE.CircleGeometry(r, 44).rotateX(-PI / 2),
+  const g = new THREE.RingGeometry(0.01, r, 44, 7).rotateX(-PI / 2),
     p = g.attributes.position as THREE.BufferAttribute,
     k = new Float32Array(p.count * 3),
     col = new THREE.Color(c);
@@ -1116,7 +1137,7 @@ export function stepForStep(s: Dir, o: StepsO) {
       if (st.d < gap + light.r) {
         const a = Math.atan2(L.pos.x - light.p.x, L.pos.z - light.p.z);
         L.path = [s.up(L.pos.x + Math.sin(a) * 2, L.pos.z + Math.cos(a) * 2, 0)];
-        L.walkV = 1.7;
+        L.walkV = 2.4;
       } else L.path = [];
       L.hotT = 0.2;
       return;
@@ -1147,6 +1168,8 @@ export interface Post {
   /** real ones have moths, always */
   real: boolean;
   on: boolean;
+  /** how near is too near, for one that is not real (2.3 m) */
+  r?: number;
 }
 /**
  * Only the lamps that have moths. Go to the real one: the others go dark, and in its light nothing can happen to you. A lamp without moths
@@ -1166,7 +1189,7 @@ export async function realLamp(s: Dir, L: Lamplighter | null, posts: Post[], o: 
   if (L) L.moths = [...L.moths.filter((m) => m.on), circle];
   const off = s.hook(() => {
     if (E.cine || s.failT) return;
-    for (const q of posts) if (!q.real && q.on && hyp(q.p, P.pos) < 2.3) s.fail('light');
+    for (const q of posts) if (!q.real && q.on && hyp(q.p, P.pos) < (q.r ?? 2.3)) s.fail('light');
   });
   let pick: Post | null = null,
     look = 0;

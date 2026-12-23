@@ -510,6 +510,10 @@ export const EP2: Episode = {
           [
             {
               id: 'hedge',
+              tip: [
+                ['wren', 'Down low, and wait. *Then* through, when his light goes.', { whisper: true }],
+                ['wren', "He only sees what's in his light.", { whisper: true }],
+              ],
               at: 'makiback',
               run: async (n) => {
                 if (!n) {
@@ -564,6 +568,10 @@ export const EP2: Episode = {
             },
             {
               id: 'washing',
+              tip: [
+                ['wren', 'From one dark bit to the next. Low.', { whisper: true }],
+                ['wren', "Hide, let him go by, and then we're behind *him*.", { whisper: true }],
+              ],
               at: [-37.5, 17.9],
               yaw: -2.2,
               run: async (n) => {
@@ -606,6 +614,7 @@ export const EP2: Episode = {
             },
             {
               id: 'alley',
+              tip: [['wren', 'Put your machine on the ground and walk away from it.', { whisper: true }]],
               at: [-49.2, 11.6],
               yaw: PI,
               run: async (n) => {
@@ -663,6 +672,7 @@ export const EP2: Episode = {
                 });
                 await s.go('Get past Mr. Ostrander', [-62.6, 7], 1.8);
               },
+              end: () => {},
             },
           ],
           {
@@ -685,6 +695,7 @@ export const EP2: Episode = {
               no: "I've nearly got it",
               then: ['wren', 'Do as I say, then. Da always did.', { whisper: true }],
             },
+            past: ['wren', "Shut your eyes. I'll tell you when we're through.", { whisper: true }],
           },
         );
         await s.cut(async () => {

@@ -86,3 +86,79 @@
     padding: 6px 11px 5px 8px;
   }
 }
+/* the key that gets somebody out of a chair: in the middle, and it wants to be pressed again and again */
+.getup {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 19px;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.5s;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  z-index: 6;
+}
+.getup.v {
+  opacity: 1;
+}
+.getup kbd {
+  display: grid;
+  place-items: center;
+  min-width: 84px;
+  height: 84px;
+  padding: 0 14px;
+  font-size: 34px;
+  border-radius: 50%;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.6);
+  outline: 7px solid rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+}
+.getup::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 42px;
+  width: 106px;
+  height: 106px;
+  margin: -53px;
+  border-radius: 50%;
+  background: conic-gradient(#ffc56a calc(var(--k, 0) * 360deg), transparent 0);
+  mask: radial-gradient(circle, transparent 45px, #000 46px);
+}
+:is(.cine, .quiet, .menued, .holding) .getup {
+  opacity: 0;
+}
+/* "Let go": it stays, and it is friendly */
+.letgo {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--edge) + 96px);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 9px 22px 9px 10px;
+  border-radius: 16px;
+  font-weight: 600;
+  font-size: 23px;
+  background: rgba(8, 16, 17, 0.7);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.6s;
+  z-index: 5;
+}
+.letgo.v {
+  opacity: 1;
+}
+.letgo kbd {
+  font-size: 22px;
+  min-width: 44px;
+  height: 44px;
+}
+:is(.cine, .quiet, .menued, .mining, .holding) > .letgo {
+  opacity: 0;
+}

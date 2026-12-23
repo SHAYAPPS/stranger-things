@@ -103,17 +103,17 @@ export function when(s: Dir, f: () => boolean, cb: () => void) {
   return off;
 }
 export const near = (p: THREE.Vector3, r: number) => () => Math.hypot(E.player.pos.x - p.x, E.player.pos.z - p.z) < r;
-/** say things in order, in the background, while the player is moving */
-export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7) {
-  s.bg(
-    (async () => {
-      for (const [i, t, o] of ls) {
-        await s.until(() => !E.cine);
-        await s.say(i, t, o || {});
-        await s.wait(gap);
-      }
-    })(),
-  );
+/** say things in order, in the background, while the player is moving. `await chat(...)` waits for the last word */
+export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): PromiseLike<void> {
+  const p = (async () => {
+    for (const [i, t, o] of ls) {
+      await s.until(() => !E.cine);
+      await s.say(i, t, o || {});
+      await s.wait(gap);
+    }
+  })();
+  s.bg(p);
+  return p;
 }
 /** ease a number over time without blocking */
 export function glide(s: Dir, d: number, f: (k: number) => void) {

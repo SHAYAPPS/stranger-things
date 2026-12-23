@@ -453,6 +453,10 @@ export const EP4: Episode = {
           [
             {
               id: 'street',
+              tip: [
+                ['toby', 'It stands, and then it walks. Go when it *stands*.', { whisper: true }],
+                ['toby', 'Low is good. Behind things is better.', { whisper: true }],
+              ],
               at: 'yardL',
               run: async (n) => {
                 if (!n) {
@@ -514,6 +518,7 @@ export const EP4: Episode = {
             },
             {
               id: 'school',
+              tip: [['toby', 'Schools put the important things at the *front*.', { whisper: true }]],
               at: 'schoolin',
               yaw: PI / 2,
               run: async (n) => {
@@ -564,6 +569,7 @@ export const EP4: Episode = {
             },
             {
               id: 'bell',
+              tip: [['toby', 'The back door. Push the books away.', { whisper: true }]],
               at: [15.6, w.phys.ground(15.6, -2.4, 1.5), -2.4],
               yaw: -1.6,
               run: async (n) => {
@@ -589,6 +595,7 @@ export const EP4: Episode = {
             },
             {
               id: 'back',
+              tip: [['toby', 'It hates bells. I have a *bell*.', { whisper: true }]],
               at: 'schoolrear',
               yaw: -PI / 2,
               run: async (n) => {
@@ -610,6 +617,7 @@ export const EP4: Episode = {
                 await s.go('Ring it out of the way. Then run for the church', 'sideR', 1.6);
                 await s.go('Run for the church', 'green', 3.2);
               },
+              end: () => {},
               say: [
                 ['toby', 'Once is close. Three times is *far*.', { whisper: true }],
                 ['toby', 'Ring. Wait. Ring. Wait. *Ring*. Like church.', { whisper: true }],

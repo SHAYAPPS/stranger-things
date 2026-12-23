@@ -5,18 +5,12 @@
 // runs   holds Run and goes straight for the goal. Must be caught nearly always
 // cares  crouches, waits for the light to go, hides, uses what it has been given. Must get through in at least eight of ten tries
 // person reacts late, walks more than it crouches, does the act of a chase a little too early or too late. At most three tries on average
-// stands does nothing at all. Somebody has to say or show something within 50 seconds
+// novice has never played anything: goes straight for the goal, learns nothing, says yes to whoever offers help. Must get to the end, always
+// stands stops dead as soon as it gets dangerous. Somebody has to say or show something within 50 seconds
 import { fileURLToPath } from 'url';
+const ALL = 'runs,cares,person,novice,stands';
 /** the places: where, and which players make sense there */
-export const PLACES = {
-  2.2: 'runs,cares,person,stands',
-  3.3: 'runs,cares,person,stands',
-  4.2: 'runs,cares,person,stands',
-  '5.0': 'runs,cares,person,stands',
-  5.3: 'runs,cares,person,stands',
-  6.1: 'runs,cares,person,stands',
-  8.5: 'runs,cares,person,stands',
-};
+export const PLACES = { 2.2: ALL, 3.3: ALL, 4.2: ALL, '5.0': ALL, 5.3: ALL, 6.1: ALL, 8.5: ALL };
 /* runs inside the page (or anywhere the game's own objects are): puts window.__danger there */
 export function players() {
   const g = window.__g,
@@ -84,6 +78,8 @@ export function players() {
       side = 1.7;
     const late = how === 'person' ? 0.25 + R() * 0.35 : 0.12,
       care = how === 'person' ? 0.25 + R() * 0.5 : 0.8;
+    /* these two run, and see nothing coming */
+    const blind = how === 'runs' || how === 'novice';
     const go = (q, run) => {
       const u = P.pos;
       plan -= 1 / 30;
@@ -143,24 +139,24 @@ export function players() {
         used = wait = 0;
         i.down.delete('act');
         hold = 0;
-        look = 0.3 + R() * (how === 'runs' ? 1.5 : 5);
+        look = 0.3 + R() * (blind ? 1.5 : 5);
       }
       if (st !== last) {
         last = st;
         out.steps[st] ??= 0;
         used = wait = 0;
-        look = 0.3 + R() * (how === 'runs' ? 1.5 : 7);
+        look = 0.3 + R() * (blind ? 1.5 : 7);
       }
       if (g.ui.docOpen) i.hit.add('use');
       if (g.ui.chosen && g.ui.root.classList.contains('indark')) g.ui.chosen(how === 'runs' ? 1 : 0);
       const on = !E.cine && !d.failT && P.mode !== 'none' && !(P.frozen && !P.hidden) && !d.modal;
       if (E.cine) i.down.add('skip');
       else i.down.delete('skip');
-      if (w?.k === 'mini' && how !== 'stands') w.auto?.();
+      if (w?.k === 'mini' && !(how === 'stands' && d.stepAt)) w.auto?.();
       if (!on) {
         i.virt = { x: 0, y: 0 };
         i.down.delete('run');
-      } else if (how === 'stands') {
+      } else if (how === 'stands' && d.stepAt) {
         i.virt = { x: 0, y: 0 };
         stood += dt;
         if (out.help || stood > (o.stand || 90)) break;
@@ -172,15 +168,15 @@ export function players() {
         i.down.delete('run');
         /* everybody looks round first, for as long as nothing happens */
         if ((look -= dt) > 0 && !W.some((e) => e.mood !== 'calm') && !(L && L.state === 'hunt')) {
-          duck(how !== 'runs' && !!W.length);
+          duck(!blind && !!W.length);
           await o.step(dt);
           continue;
         }
         /* the act of a chase: a cue the helper gives, answered as well as this player can */
-        d.cue?.play(how, R, dt);
+        d.cue?.play(blind ? 'runs' : how, R, dt);
         const aim = d.cue?.to || goal,
           ease = !!d.cue?.slow;
-        if (how === 'runs') {
+        if (blind) {
           duck(false);
           if (P.hidden) i.hit.add('use');
           else if (aim) {
@@ -353,6 +349,10 @@ export function table(rs) {
     if (how === 'runs' && free > l.length / 10) bad.push(`${k}: running straight through worked ${free} times out of ${l.length}`);
     if (how === 'cares' && rate < 0.8) bad.push(`${k}: care is rewarded in only ${(rate * 100).toFixed(0)}% of tries`);
     if (how === 'person' && 1 + fails / Math.max(1, steps) > 3) bad.push(`${k}: ${(1 + fails / steps).toFixed(1)} tries a step`);
+    if (how === 'novice') {
+      const most = Math.max(...l.flatMap((r) => Object.values(r.steps)));
+      if (most > 5) bad.push(`${k}: caught ${most} times in the same place`);
+    }
     if (how !== 'runs' && done < l.length) bad.push(`${k}: ${l.length - done} of ${l.length} never got through`);
   }
   return bad;
@@ -364,7 +364,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const at of where.split(',')) {
     const p = await open('q=low&bot=1&only=1&ep=9', { view: { width: 480, height: 270 } });
     await p.evaluate(`(${players})()`);
-    for (const how of (process.env.HOW || PLACES[at] || 'runs,cares,person,stands').split(','))
+    for (const how of (process.env.HOW || PLACES[at] || ALL).split(','))
       for (let seed = 1; seed <= (how === 'stands' ? Math.min(2, +n) : +n); seed++)
         rs.push(
           await p.evaluate(
