@@ -453,7 +453,7 @@ export class Bearing extends Mini<number> {
     this.car.rate(1 + 0.03 * Math.sin(this.t * 2));
     this.miss = Math.max(0, this.miss - dt);
     if ((E.input.hit.has('use') || (this.click && !E.input.locked)) && !this.ended) {
-      if (a < 0.085) {
+      if (a < 0.1) {
         this.mark = this.deg(E.player.cy);
         A.sfx('bell', { v: 0.35, r: 1.5 });
         this.win(this.mark, 1.2);
@@ -541,7 +541,7 @@ export class Bearing extends Mini<number> {
         ? `${this.name}: ${this.mark} degrees`
         : this.miss > 0
           ? 'Too loud. Keep swinging.'
-          : Math.abs(this.d) < 0.12
+          : Math.abs(this.d) < 0.1
             ? 'There. That is the quiet spot.'
             : 'Find the quiet spot',
       272,
@@ -787,7 +787,7 @@ export class Tuner extends Mini<void> {
     }
     this.hiss.vol(0.13 * (1 - 0.82 * this.prox * (0.4 + 0.6 * this.k)), 0.06);
     this.car.vol(0.07 * this.prox, 0.06);
-    this.car.rate(1 + (this.f - this.tf) * 0.012);
+    this.car.rate(clamp(1 + (this.f - this.tf) * 0.012, 0.4, 2));
     (this.o.others || []).forEach(([q, s], n) => {
       if (Math.abs(this.f - q) < 6 && !this.said.has(n) && !this.ended) {
         this.said.add(n);
@@ -938,7 +938,32 @@ export class Tuner extends Mini<void> {
             ? '\u00b7'
             : q.pick(['-', '~', '_']);
     g.fillStyle = `rgba(255,236,196,${0.15 + 0.85 * this.prox})`;
-    g.fillText(s, 370, 364);
+    // long messages: smaller, on as many lines as they need, never past the window
+    const plain = s.replace(/\*/g, '');
+    let size = 38,
+      rows: string[] = [plain];
+    if (g.measureText(plain).width > 620) {
+      for (size = 27; size >= 17; size -= 2) {
+        g.font = `400 ${size}px ${CAP}`;
+        const T2 = T.replace(/\*/g, '').split(' ');
+        rows = [];
+        let at = 0,
+          from = 0,
+          len = 0;
+        for (const w of T2) {
+          const next = len ? len + 1 + w.length : w.length;
+          if (len && g.measureText(T.replace(/\*/g, '').slice(from, from + next)).width > 620) {
+            rows.push(plain.slice(from, from + len));
+            from += len + 1;
+            len = w.length;
+          } else len = next;
+          at += w.length + 1;
+        }
+        rows.push(plain.slice(from));
+        if (rows.length * size * 1.2 < 104) break;
+      }
+    }
+    rows.forEach((row, n) => g.fillText(row, 370, 364 - (rows.length - 1 - n) * size * 1.2));
     g.restore();
     const kx = 812,
       ky = 312;

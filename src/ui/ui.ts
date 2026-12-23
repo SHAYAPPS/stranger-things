@@ -6,28 +6,11 @@ import { A } from '../core/audio';
 import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
 import type { Find } from '../play/finds';
-type Kid = Node | string | null | undefined | false;
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, a: Record<string, any> = {}, ...k: (Kid | Kid[])[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const n in a) {
-    const v = a[n];
-    if (n === 'class') e.className = v;
-    else if (n === 'html') e.innerHTML = v;
-    else if (n.startsWith('on') && typeof v === 'function') (e as any)[n.toLowerCase()] = v;
-    else if (v === true) e.setAttribute(n, '');
-    else if (v !== false && v != null) e.setAttribute(n, String(v));
-  }
-  for (const c of k.flat()) if (c || c === '') e.append(c as any);
-  return e;
-}
-const MOTH =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="wl" d="M12 11C8 4 2 4 2 8c0 4 5 5 10 4zM12 13c-5 0-7 3-5 6 2 2 5-1 5-6z" fill="#f7ecd6"/><path class="wr" d="M12 11c4-7 10-7 10-3 0 4-5 5-10 4zM12 13c5 0 7 3 5 6-2 2-5-1-5-6z" fill="#f7ecd6"/><path d="M12 8v9" stroke="#8a744c" stroke-width="2" stroke-linecap="round"/></svg>';
-const fmt = (s: string) =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/\*(.+?)\*/g, '<i>$1</i>');
-export type Menu = { el: HTMLElement; back?: () => void };
+import { h, fmt, plain, MOTH } from './dom';
+export { h };
+export type Menu = { el: HTMLElement; back?: () => void; /** which line had the focus when another page was opened on top */ at?: number };
+/** the sounds of the glass itself: the pause menu closes every other bus */
+const snd = (n: string, o: any = {}) => A.sfx(n, { bus: (A as any).bus?.ui ? undefined : 'music', ...o });
 class UI {
   root!: HTMLElement;
   private q: Record<string, HTMLElement> = {};
@@ -85,10 +68,17 @@ class UI {
     this.q.doc.addEventListener('click', () => this.closeDoc());
     E.hooks.push((dt) => this.step(dt));
   }
+  /** put what `settings` says into effect */
   apply() {
-    document.documentElement.style.setProperty('--sub', String(settings.subs));
+    const root = document.documentElement;
+    root.style.setProperty('--sub', String(settings.subs));
+    root.dataset.plate = settings.plate;
+    root.classList.toggle('pattern', settings.pattern);
     E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
+    if (E.pool) E.pool.steady = !settings.flash;
     A.levels();
+    /* a slider moved in the pause menu must not wake the world */
+    if (E.paused) A.mute(true);
     A.sysVoice = (settings as any).spoken === true;
     if (E.post) {
       E.post.p.grain = settings.grain ? 0.05 : 0;
@@ -106,6 +96,11 @@ class UI {
     this.root.classList.toggle('cine', on);
   }
   fade(v: number, dur = 0.6, color = '#020506') {
+    /* somebody who wants no flashes gets no cut to white, and nothing quicker than this */
+    if (!settings.flash) {
+      if (dur) dur = Math.max(0.6, dur);
+      if (new THREE.Color(color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.4) color = '#020506';
+    }
     this.fadeV = v;
     const f = this.q.fade;
     f.style.background = color;
@@ -113,7 +108,7 @@ class UI {
     f.style.opacity = String(v);
   }
   sub(name: string, color: string, text: string) {
-    this.q.sub.innerHTML = (name ? `<b style="color:${color}">${name}</b>` : '') + fmt(text);
+    this.q.sub.innerHTML = `<span>${name ? `<b style="color:${color}">${name}</b>` : ''}${fmt(text)}</span>`;
     this.set('sub', true);
   }
   subOff() {
@@ -130,7 +125,7 @@ class UI {
     this.set('goal', false);
     setTimeout(() => {
       if (this.goalText === t) {
-        g.textContent = t;
+        g.innerHTML = `<span>${fmt(t)}</span>`;
         this.set('goal', true);
       }
     }, 260);
@@ -158,7 +153,7 @@ class UI {
     this.q.hint.innerHTML = rows
       .map(
         ([k, l]) =>
-          `<span>${l} ${k
+          `<span>${fmt(l)} ${k
             .split('+')
             .map((x) => this.keycap(x))
             .join('')}</span>`,
@@ -195,9 +190,20 @@ class UI {
   noteOff() {
     this.set('note', false);
   }
+  private skipK = 0;
+  private skipT = 0;
   skipRing(k: number) {
-    this.set('ring', k > 0);
+    this.skipK = k;
+    this.set('ring', k > 0 || this.skipT > 0);
     (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
+  }
+  /** somebody presses something while people are talking: say how to get past it */
+  private skipHint(dt: number) {
+    const i = E.input;
+    if (!E.cine || !this.root.classList.contains('quiet') || this.blockPause) this.skipT = 0;
+    else if (i.hit.size || i.mouse.down) this.skipT = 2.5;
+    else this.skipT = Math.max(0, this.skipT - dt);
+    this.set('ring', this.skipK > 0 || this.skipT > 0);
   }
   saved() {
     this.set('save', true);
@@ -210,8 +216,15 @@ class UI {
     e.setProperty('--ex', (1 - x) * 100 + '%');
     e.setProperty('--ey', y * 100 + '%');
   }
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use') {
-    const el = this.q.prompt;
+  /** the prompt on the glass wants a key that stays down: on a phone a resting finger does it */
+  private held = false;
+  /** how wide and high the words of the prompt really are */
+  private pw = [0, 0];
+  /** `hold`: this one has to be held, and how far it is (0 to 1) */
+  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use', o: { hold?: number } | number = {}) {
+    const el = this.q.prompt,
+      hold = typeof o === 'number' ? o : o.hold;
+    this.held = !!p && hold !== undefined;
     if (!p) {
       this.set('prompt', false);
       return;
@@ -221,16 +234,24 @@ class UI {
       this.set('prompt', false);
       return;
     }
-    const key = act + label + E.input.dev;
+    const key = act + label + E.input.dev + (hold !== undefined);
     if (el.dataset.k !== key) {
       el.dataset.k = key;
-      el.innerHTML = this.keycap(act) + `<span>${label}</span>`;
+      el.innerHTML = (hold !== undefined ? '<em>Hold</em>' : '') + this.keycap(act) + `<span>${fmt(label)}</span>`;
+      el.classList.remove('l');
+      this.pw = [el.offsetWidth, el.offsetHeight];
     }
+    el.style.setProperty('--k', String(hold || 0));
     const w = innerWidth,
       hh = innerHeight,
-      x = clamp((v.x * 0.5 + 0.5) * w, 90, w - 200),
-      y = clamp((-v.y * 0.5 + 0.5) * hh, 70, hh - 130);
-    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-22px,-50%)`;
+      [pw, ph] = this.pw,
+      px = (v.x * 0.5 + 0.5) * w,
+      /* it opens to the right of its point, and to the left where there is no room */
+      left = px - 24 + pw > w - 12 && px > w / 2,
+      x = clamp(left ? px + 24 - pw : px - 24, 12, Math.max(12, w - 12 - pw)),
+      y = clamp((-v.y * 0.5 + 0.5) * hh, 12 + ph / 2, hh - 12 - ph / 2 - (this.touchOn ? 118 : 60));
+    el.classList.toggle('l', left);
+    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(0,-50%)`;
     this.set('prompt', true);
   }
   /**
@@ -264,13 +285,16 @@ class UI {
     }
     if (this.air.length) this.air = this.air.filter((a) => a.n < a.t);
   }
-  doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; body: string[] }): Promise<void> {
+  /** a paper to read. `date` stands on top (in a newspaper: beside its name), `sign` at the bottom right */
+  doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; sign?: string; body: string[] }): Promise<void> {
     const d = this.q.doc;
     d.innerHTML = '';
     const a = h('article', { class: o.kind });
     if (o.kind === 'news') a.append(h('h5', {}, 'Marrow Current', h('span', {}, o.date || '')));
-    if (o.title) a.append(h('h4', {}, o.title));
+    else if (o.date) a.append(h('time', { html: fmt(o.date) }));
+    if (o.title) a.append(h('h4', { html: fmt(o.title) }));
     for (const b of o.body) a.append(h('p', { html: fmt(b) }));
+    if (o.sign) a.append(h('p', { class: 'sign', html: fmt(o.sign) }));
     d.append(a, h('div', { class: 'close', html: this.keycap('use') + ' Put it down' }));
     this.set('doc', true);
     d.classList.add('on');
@@ -328,6 +352,7 @@ class UI {
     return new Promise((res) => {
       this.chosen = (i) => {
         this.choose(null);
+        this.relock();
         res(i);
       };
       opts.forEach((o, i) =>
@@ -400,36 +425,57 @@ class UI {
   private wdev = '';
   // ---- menus
   open(m: Menu, replace = false) {
-    if (this.menu && !replace) this.stack.push(this.menu);
+    if (this.menu && !replace) {
+      this.menu.at = this.items().indexOf(document.activeElement as HTMLElement);
+      this.stack.push(this.menu);
+    }
     this.menu = m;
     const q = this.q.menu;
     q.innerHTML = '';
     q.append(m.el);
     q.hidden = false;
+    q.classList.remove('bye');
     q.classList.add('on');
     this.root.classList.add('menued');
     E.input.unlock();
-    const f = m.el.querySelector<HTMLElement>('[data-first]') || m.el.querySelector<HTMLElement>('button');
+    const f = this.items()[m.at ?? -1] || m.el.querySelector<HTMLElement>('[data-first]') || m.el.querySelector<HTMLElement>('button');
     if (!isTouch()) f?.focus({ preventScroll: true });
+  }
+  /** back to the game: the mouse belongs to the view again */
+  relock() {
+    const i = E.input as any;
+    if (i.relock) i.relock();
+    else if (!isTouch() && this.root && !location.search.includes('bot')) {
+      i.wantLock = true;
+      if (!i.locked) i.lock();
+    }
+  }
+  /** everything in the open menu that can have the focus, from top to bottom */
+  private items() {
+    return this.menu ? [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter((e) => e.offsetParent !== null) : [];
   }
   back() {
     const m = this.menu;
     if (this.stack.length) {
-      A.sfx('ui', { r: 0.8 });
+      snd('ui', { r: 0.8 });
       this.menu = null;
-      const p = this.stack.pop()!;
-      this.menu = null;
-      this.open(p);
+      this.open(this.stack.pop()!);
     } else m?.back?.();
   }
-  close() {
+  /** `slow`: seconds it takes to fade away */
+  close(slow = 0) {
     this.menu = null;
     this.stack = [];
     const q = this.q.menu;
-    q.hidden = true;
-    q.innerHTML = '';
     q.classList.remove('on');
     this.root.classList.remove('menued');
+    if (slow && !q.hidden) {
+      q.style.setProperty('--bye', slow + 's');
+      q.classList.add('bye');
+      return;
+    }
+    q.hidden = true;
+    q.innerHTML = '';
   }
   btn(label: string, f: () => void, o: any = {}) {
     return h(
@@ -438,10 +484,10 @@ class UI {
         type: 'button',
         onclick: () => {
           A.unlock();
-          A.sfx('uiok');
+          snd('uiok');
           f();
         },
-        onpointerenter: () => A.sfx('ui'),
+        onpointerenter: () => snd('ui'),
         ...o,
       },
       label,
@@ -450,14 +496,17 @@ class UI {
   }
   private step(dt: number) {
     const i = E.input;
-    if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
-    if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
-    if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
+    if (!this.menu && !E.paused) {
+      if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
+      if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
+      if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
+      this.skipHint(dt);
+    }
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
     this.edgeT = 0;
     if (this.menu) {
-      const fs = [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter((e) => e.offsetParent !== null);
+      const fs = this.items();
       const a = document.activeElement as HTMLElement;
       const k = fs.indexOf(a);
       const mv = (d: number) => {
@@ -465,19 +514,21 @@ class UI {
         const n = fs[(k + d + fs.length) % fs.length];
         n.focus();
         n.scrollIntoView({ block: 'nearest' });
-        A.sfx('ui');
+        snd('ui');
       };
-      const rg = a?.tagName === 'INPUT';
-      if (i.hit.has('down') || (i.hit.has('right') && !rg)) mv(1);
-      if (i.hit.has('up') || (i.hit.has('left') && !rg)) mv(-1);
-      if (rg && (i.hit.has('left') || i.hit.has('right'))) {
+      const rg = a?.tagName === 'INPUT',
+        /* what a button of the menu presses in turn ("Show me the way") is for the game and stays */
+        hit = new Set(i.hit);
+      i.hit.clear();
+      if (hit.has('down') || (hit.has('right') && !rg)) mv(1);
+      if (hit.has('up') || (hit.has('left') && !rg)) mv(-1);
+      if (rg && (hit.has('left') || hit.has('right'))) {
         const r = a as HTMLInputElement;
-        r.value = String(+r.value + (i.hit.has('right') ? 1 : -1) * (+r.step || 1));
+        r.value = String(+r.value + (hit.has('right') ? 1 : -1) * (+r.step || 1));
         r.dispatchEvent(new Event('input'));
       }
-      if (i.hit.has('use') && k >= 0) a.click();
-      else if (i.hit.has('pause')) this.back();
-      i.hit.clear();
+      if (hit.has('use') && k >= 0) a.click();
+      else if (hit.has('pause')) this.back();
       return;
     }
     this.hang(dt);
@@ -702,6 +753,23 @@ class UI {
       rx = e.clientX;
       ry = e.clientY;
     };
+    // a finger that lies still counts as holding the button
+    let still = 0;
+    const lift = (e: PointerEvent) => {
+      if (e.pointerId !== rid) return;
+      clearTimeout(still);
+      i.release('use');
+    };
+    R.addEventListener('pointercancel', lift);
+    R.addEventListener('pointerdown', () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (rid < 0 || moved >= 8 || !this.held) return;
+        moved = 99; // not a tap any more
+        i.press('use');
+      }, 250);
+    });
+    R.addEventListener('pointerup', lift);
     R.onpointerup = (e) => {
       if (e.pointerId === rid) {
         rid = -1;
@@ -786,6 +854,7 @@ class UI {
       let t = 0;
       const H = d.offsetHeight + innerHeight;
       const f = (dt: number) => {
+        if (E.paused) return;
         t += dt * (held || E.input.down.has('use') || E.input.down.has('skip') ? 5 : 1);
         d.style.transform = `translateY(${(-H * t) / dur}px)`;
         if (t >= dur) {
