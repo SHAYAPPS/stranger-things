@@ -11,7 +11,7 @@ import { oneMoth } from '../../story/kit';
 import { ui } from '../../ui/ui';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
-import { snd } from './bench';
+import { on, snd } from './bench';
 type At = THREE.Vector3 | number[] | string;
 export interface HoldStillOpts {
   /** who comes, looks and reads */
@@ -106,6 +106,7 @@ export class HoldStill {
   private caught = false;
   private looks = 0;
   private kick = 0;
+  private push = 0;
   private tick = 0;
   private beat = 0;
   private tt = -1;
@@ -377,8 +378,9 @@ export class HoldStill {
         .addScaledVector(this.r, 0.7)
         .setY(this.hp.y + 0.85);
     this.st = 'moth';
-    this.eyes = 'her';
     const m = (this.moth = oneMoth(w, p0, 0.62));
+    /* he follows it with his eyes, all the way to her nose */
+    this.eyes = m.g.position;
     A.sfx('moth', { v: 0.7, p: p0 });
     const g = this.hp.clone().addScaledVector(this.f, 0.34);
     this.view = 'face';
@@ -399,6 +401,7 @@ export class HoldStill {
       ),
     );
     this.mothOn = 'nose';
+    this.eyes = 'her';
     m.fly = false;
     m.h.visible = false;
     o.onMoth?.();
@@ -413,6 +416,7 @@ export class HoldStill {
     this.mothOn = 'air';
     m.fly = true;
     m.h.visible = true;
+    if (!lost) this.eyes = m.g.position;
     if (lost) {
       this.achoo(0.35);
       this.out.sneezed = true;
@@ -559,14 +563,15 @@ export class HoldStill {
         calm = this.held || free ? 0.5 : 1,
         tired = 1 + 0.6 * smooth(5, 45, this.t),
         a =
-          (free ? -1.2 : 1.5 * hard) * this.x +
-          (noise2(this.t * 0.8, 3.3) - 0.5) * 5.2 * tired * calm * hard +
-          (noise2(this.t * 3.1, 9.1) - 0.5) * 3 * calm * hard +
-          this.kick * hard +
-          stick * 5;
+          (free ? -1.2 : 1.9 * hard) * this.x +
+          (noise2(this.t * 0.8, 3.3) - 0.5) * 7 * tired * calm * hard +
+          (noise2(this.t * 3.1, 9.1) - 0.5) * 4 * calm * hard +
+          this.kick * hard;
       this.v = (this.v + a * dt) * Math.exp(-1.4 * dt);
-      if (px) this.v *= Math.exp(-dt * 6);
-      this.x += this.v * dt + clamp(px, -60, 60) * 0.0032;
+      /* the other muscles hold on while she corrects it */
+      this.push = damp(this.push, stick, 14, dt);
+      if (px || Math.abs(this.push) > 0.12) this.v *= Math.exp(-dt * 6);
+      this.x += this.v * dt + clamp(px, -60, 60) * 0.0032 + this.push * 1.15 * dt;
       if (Math.abs(this.x) > 1.08) {
         this.x = Math.sign(this.x) * 1.08;
         this.v *= -0.3;
@@ -583,7 +588,7 @@ export class HoldStill {
     this.held = want && this.gasp <= 0 && this.air > 0;
     if (this.held) {
       if (!was) {
-        A.nz(A.node({ v: 0.5, p: this.hp }), 0, 0.28, 0.1, { k: 'pink', f: 1500, to: 2300, q: 0.8, a: 0.12 });
+        on({ p: this.hp }, (d, t) => A.nz(d, t, 0.28, 0.11, { k: 'pink', f: 1500, to: 2300, q: 0.8, a: 0.12 }));
         this.holdT = 0;
       }
       this.holdT += dt;
@@ -599,14 +604,15 @@ export class HoldStill {
       if (was && this.live) {
         const k = clamp(0.16 + this.holdT * 0.1);
         this.fog = Math.min(1, this.fog + k);
-        A.nz(A.node({ v: 0.6, p: this.hp }), 0, 0.3 + this.holdT * 0.07, 0.06 + 0.07 * k, { k: 'pink', f: 1100, to: 600, q: 0.7, a: 0.08 });
+        const len = 0.3 + this.holdT * 0.07;
+        on({ p: this.hp }, (d, t) => A.nz(d, t, len, 0.07 + 0.1 * k, { k: 'pink', f: 1100, to: 600, q: 0.7, a: 0.08 }));
         this.cyc = 0.5;
       }
       this.air = Math.min(1, this.air + dt / 1.7);
       const c0 = this.cyc;
       this.cyc = (this.cyc + dt / 2.7) % 1;
       if (c0 < 0.55 && this.cyc >= 0.55 && this.live)
-        A.nz(A.node({ v: 0.3, p: this.hp }), 0, 0.7, 0.05, { k: 'pink', f: 900, to: 600, q: 0.7, a: 0.2 });
+        on({ p: this.hp }, (d, t) => A.nz(d, t, 0.7, 0.045, { k: 'pink', f: 900, to: 600, q: 0.7, a: 0.2 }));
       if (this.cyc > 0.55 && this.cyc < 0.85) this.fog = Math.min(1, this.fog + dt * 0.62);
     }
     this.fog *= Math.exp(-dt * 0.62);
@@ -732,6 +738,9 @@ export class HoldStill {
     this.out.rang++;
     if (this.o.bell === false) snd.squeak({ v: 1.1, len: 0.2, r: 0.7 });
     else ting(0.55, this.hp);
+    /* she catches it */
+    this.x *= 0.72;
+    this.v = -Math.sign(this.x) * 1.5;
     if (this.st !== 'come') this.alarm = 1.3;
     this.sus += (this.st === 'come' ? 0.15 : 0.42) * (this.o.hard ?? 1);
     this.o.onRing?.(this.out.rang);
@@ -753,15 +762,18 @@ export class HoldStill {
     }
   }
   private ah(k: number) {
-    A.nz(A.node({ v: k, p: this.hp }), 0, 0.42, 0.22, { k: 'pink', f: 900, to: 2600, q: 1.1, a: 0.3 });
-    A.osc(A.node({ v: k * 0.5, p: this.hp }), 0.1, 420, 0.26, 0.09, { to: 640, a: 0.16, w: 'triangle' });
+    on({ v: k, p: this.hp }, (d, t, v) => {
+      A.nz(d, t, 0.42, 0.24 * v, { k: 'pink', f: 900, to: 2600, q: 1.1, a: 0.3 });
+      A.osc(d, t + 0.1, 420, 0.26, 0.05 * v, { to: 640, a: 0.16, w: 'triangle' });
+    });
   }
   private achoo(k: number) {
     this.sn = { t: 0, k };
-    const d = A.node({ v: 0.5 + k, p: this.hp, rev: 0.3 });
-    A.nz(d, 0, 0.05, 0.5, { ty: 'highpass', f: 2600 });
-    A.nz(d, 0.045, 0.16 + 0.22 * k, 0.55, { k: 'pink', f: 2900, to: 700, q: 0.8 });
-    A.osc(d, 0.03, 760, 0.16 + 0.12 * k, 0.16, { to: 330, w: 'triangle' });
+    on({ v: 0.5 + 0.5 * k, p: this.hp, rev: 0.3 }, (d, t, v) => {
+      A.nz(d, t, 0.05, 0.5 * v, { ty: 'highpass', f: 2600 });
+      A.nz(d, t + 0.045, 0.16 + 0.22 * k, 0.6 * v, { k: 'pink', f: 2900, to: 700, q: 0.8 });
+      A.osc(d, t + 0.03, 760, 0.16 + 0.12 * k, 0.17 * v, { to: 330, w: 'triangle' });
+    });
     this.fog = 1;
     if (this.bell)
       for (const q of k > 0.5 ? [0.05, 0.19, 0.31, 0.44] : [0.06]) this.s.bg(this.s.wait(q).then(() => ting(k > 0.5 ? 0.9 - q : 0.4, this.hp)));
@@ -1029,15 +1041,16 @@ function cloud() {
 }
 /** struck once with a small thing */
 function ting(v: number, p: THREE.Vector3) {
-  const d = A.node({ v, p, ref: 3, rev: 0.45 });
-  for (const [f, k, t] of [
-    [1, 0.3, 1.6],
-    [2.02, 0.16, 1.1],
-    [2.94, 0.13, 0.7],
-    [4.4, 0.08, 0.35],
-  ])
-    A.osc(d, 0, 1320 * f, t * (0.5 + 0.5 * v), k, { w: 'sine', a: 0.002 });
-  A.nz(d, 0, 0.012, 0.2, { f: 5200, q: 0.8 });
+  on({ v, p, ref: 3, rev: 0.45 }, (d, t, v) => {
+    for (const [f, k, l] of [
+      [1, 0.3, 1.6],
+      [2.02, 0.16, 1.1],
+      [2.94, 0.13, 0.7],
+      [4.4, 0.08, 0.35],
+    ])
+      A.osc(d, t, 1320 * f, l * (0.5 + 0.5 * v), k * v, { w: 'sine', a: 0.002 });
+    A.nz(d, t, 0.012, 0.2 * v, { f: 5200, q: 0.8 });
+  });
 }
 /** what a teacher rings when it is over. The grip is at 0, 0, 0; the clapper is a thing of its own */
 function schoolBell() {

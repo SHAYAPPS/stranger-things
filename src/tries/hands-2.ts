@@ -112,12 +112,12 @@ async function speakerpost(s: Dir) {
   s.play(s.actor('ray', 'start'));
   s.torch();
   await s.fadeIn(0.3);
-  const q = whisperers(s, FIELD, [4, 17, 28, FIELD.length - 1], {
+  const q = whisperers(s, FIELD, [4, 28, FIELD.length - 1], {
     build: true,
     goal: 'Find the one that sings',
     onFind: async (k) => {
-      const t = ['Toby?', "That's him. ...That's *him*.", 'Keep singing, bud. I can hear you.', ''][k];
-      if (t) await s.say('ray', t, { whisper: k < 2 });
+      const t = ['Toby?', "That's him. ...That's *him*.", 'Keep singing, bud. I can hear you.'][k];
+      await s.say('ray', t, { whisper: k < 2 });
     },
   });
   (window as any).__mini = q;

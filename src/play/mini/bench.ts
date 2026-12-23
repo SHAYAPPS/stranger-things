@@ -1,5 +1,6 @@
 // The workbench that the small hands-on games share: how big the picture is, what a hand is doing (mouse, keys, pad or thumb),
 // ink, paper and wood, and the noises of small things. The games themselves are one file each.
+import type { Vector3 } from 'three';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { ui } from '../../ui/ui';
@@ -603,10 +604,11 @@ export function moth(g: G, x: number, y: number, s = 1, rot = 0, open = 1, col =
   g.restore();
 }
 // ---- the sounds of small things. All of them are silent until the player has touched the page
-type Sn = { v?: number; r?: number; rev?: number };
-const on = (o: Sn, f: (d: AudioNode, t: number, v: number, r: number) => void) => {
+type Sn = { v?: number; r?: number; rev?: number; p?: Vector3; ref?: number };
+/** a noise of your own: `f` gets where it goes, when, how loud and how high. With `p` it comes from a place in the scene */
+export const on = (o: Sn, f: (d: AudioNode, t: number, v: number, r: number) => void) => {
   const c = A.c;
-  if (c && c.state === 'running') f(A.node({ v: 1, rev: o.rev ?? 0.06 }), c.currentTime + 0.004, o.v ?? 1, o.r ?? 1);
+  if (c && c.state === 'running') f(A.node({ v: 1, rev: o.rev ?? 0.06, p: o.p, ref: o.ref }), c.currentTime + 0.004, o.v ?? 1, o.r ?? 1);
 };
 export const snd = {
   /** a wire over a corner, a bead, a small catch */
