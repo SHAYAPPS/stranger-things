@@ -81,6 +81,8 @@ export class Sound {
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
   protected dip: GainNode[] = [];
+  /** what steps back in the music while somebody talks: [what it goes to, what it comes back to] */
+  protected duck: [AudioParam, number, number][] = [];
   protected steps = 0;
   want: { amb?: string; music?: string } = {};
   off = false;
@@ -117,21 +119,23 @@ export class Sound {
     this.lp.type = 'lowpass';
     this.lp.frequency.value = 20000;
     this.lp.connect(this.out);
-    for (const k of ['sfx', 'amb', 'music', 'voice']) {
+    this.rev = c.createConvolver();
+    this.rev.buffer = this.impulse(3.4, 2.6);
+    this.revIn = c.createGain();
+    this.revIn.connect(this.rev);
+    for (const k of ['sfx', 'amb', 'voice']) {
       const g = c.createGain(),
-        to = k === 'music' || k === 'voice' ? this.out : this.lp;
+        to = k === 'voice' ? this.out : this.lp;
       this.bus[k] = g;
-      if (k === 'music' || k === 'amb') {
+      if (k === 'amb') {
         const d = c.createGain();
         g.connect(d);
         d.connect(to);
         this.dip.push(d);
       } else g.connect(to);
     }
-    this.rev = c.createConvolver();
-    this.rev.buffer = this.impulse(3.4, 2.6);
-    this.revIn = c.createGain();
-    this.revIn.connect(this.rev);
+    this.bus.music = this.musicBus(this.out);
+    this.bus.musicRev = this.musicBus(this.revIn);
     const rg = c.createGain();
     rg.gain.value = 0.55;
     this.rev.connect(rg);
@@ -168,9 +172,26 @@ export class Sound {
       this.music(m);
     }
   }
+  /** Music leaves twice, dry and through the reverb. Both ways sit behind the slider (zero is silence) and both step back for speech. */
+  private musicBus(to: Node_) {
+    const c = this.c!,
+      g = c.createGain(),
+      eq = c.createBiquadFilter(),
+      d = c.createGain();
+    /* most of the dip is taken out of the middle, where voices live */
+    eq.type = 'peaking';
+    eq.frequency.value = 950;
+    eq.Q.value = 0.45;
+    eq.gain.value = 0;
+    g.connect(eq);
+    eq.connect(d);
+    d.connect(to);
+    this.duck.push([eq.gain, -5, 0], [d.gain, 0.82, 1]);
+    return g;
+  }
   levels() {
     if (!this.c) return;
-    this.bus.music.gain.value = settings.music * 0.8;
+    this.bus.music.gain.value = this.bus.musicRev.gain.value = settings.music * 0.8;
     this.bus.sfx.gain.value = settings.sfx;
     this.bus.amb.gain.value = settings.sfx * 0.85;
     this.bus.voice.gain.value = settings.voice * VOICE_UP;
@@ -235,7 +256,7 @@ export class Sound {
       const s = c.createGain();
       s.gain.value = o.rev;
       last.connect(s);
-      s.connect(this.revIn);
+      s.connect(o.bus === 'music' ? this.bus.musicRev : this.revIn);
     }
     return g;
   }
@@ -511,13 +532,30 @@ export class Sound {
       }
       case 'bell': {
         const d = D(0.9);
-        this.bellAt(d, t, 196 * r, 0.75, 7.5);
+        /* A, the home note of the score; at r 0.5, the church bell, an A an octave above the deep one */
+        this.bellAt(d, t, 220 * r, 0.75, 7.5);
         break;
       }
       case 'deepbell': {
         const d = D(1);
-        this.bellAt(d, t, 82 * r, 1, 11);
-        this.osc(d, t, 41 * r, 7, 0.7, { a: 0.03 });
+        /* the same A, two octaves down. Most of what you hear of it are its upper partials: a small speaker has nothing below 150 Hz */
+        for (const [m, a, k] of [
+          [1, 0.7, 1],
+          [2, 0.62, 0.72],
+          [2.38, 0.24, 0.5],
+          [3, 0.22, 0.42],
+          [4, 0.66, 0.42],
+          [5.02, 0.24, 0.26],
+          [6.04, 0.3, 0.22],
+          [8.1, 0.2, 0.15],
+          [10.9, 0.09, 0.08],
+        ])
+          for (const [q, b] of [
+            [1, 0.3],
+            [1.0016, 0.2],
+          ])
+            this.osc(d, t, 55 * r * m * q, 11 * k, a * b, { a: m < 3 ? 0.012 : 0.004 });
+        this.nz(d, t, 0.09, 0.3, { f: 420 * r, q: 0.8 });
         break;
       }
       case 'handbell': {
@@ -1064,8 +1102,19 @@ export class Sound {
   /** the score lives in score.ts, which builds on this class */
   music(_n: string | null, _fade = 1.6) {}
   protected seq() {}
+  /** the music makes room for a line of `dur` seconds, and stays back until nobody has said anything for two and a half seconds: it must not pump between lines */
+  protected stepBack(dur: number) {
+    if (!this.c) return;
+    const q = this.c.currentTime;
+    for (const [p, lo, up] of this.duck) {
+      p.cancelScheduledValues(q);
+      p.setTargetAtTime(lo, q, 0.12);
+      p.setTargetAtTime(up, q + dur + 2.5, 0.5);
+    }
+  }
   // ---- murmured voices: vowels only, pitched to the speaker
   say(p: number, text: string, dur: number, o: { radio?: boolean; whisper?: boolean; pos?: THREE.Vector3; sad?: boolean } = {}) {
+    if (settings.voice >= 0.02) this.stepBack(dur);
     if (this.sysVoice && 'speechSynthesis' in window) {
       try {
         const u = new SpeechSynthesisUtterance(text.replace(/[*_]/g, ''));
