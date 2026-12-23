@@ -42,9 +42,11 @@ export interface Body {
   /** the name of the haircut in cast.ts */
   cut: string;
   streak?: string;
+  /** in the hair */
+  ribbon?: string;
   hat?: [kind: string, c: string, band: string];
   coat: string;
-  /** what you see of a shirt or a pattern: 'open' down the middle, 'rings' around, 'yoke' at the shoulders */
+  /** what you see of a shirt or a pattern: 'open' down the middle, 'rings' around, 'yoke' at the shoulders, 'edge' at the collar and along the buttons */
   trim?: [kind: string, c: string];
   legs: string;
   shoes?: string;
@@ -288,7 +290,8 @@ export class Above implements Works {
   }
   // ---- the room
   /** which of the sixteen comes nearest */
-  private ink(c: string) {
+  /** the nearest of the sixteen. `cloth`: anything but the color of skin, or a light brown coat looks like none at all */
+  private ink(c: string, cloth = false) {
     const q = inks([c])[0],
       r = q & 255,
       g = (q >> 8) & 255,
@@ -296,6 +299,7 @@ export class Above implements Works {
     let n = 0,
       best = 1e9;
     for (let i = 1; i < 16; i++) {
+      if (cloth && i === 11) continue;
       const a = this.full[i],
         d = ((a & 255) - r) ** 2 * 0.35 + (((a >> 8) & 255) - g) ** 2 * 0.5 + (((a >> 16) & 255) - b) ** 2 * 0.2;
       if (d < best) ((best = d), (n = i));
@@ -572,12 +576,12 @@ export class Above implements Works {
       x = 12,
       feet = h,
       tall = Math.round(b.h * this.k * 0.86 * 1.08),
-      col = (c: string, own: number) => (b.me ? own : this.ink(c)),
+      col = (c: string, own: number, cloth = false) => (b.me ? own : this.ink(c, cloth)),
       S = col(b.skin, 11),
       A = b.me && b.hat ? this.ink(b.hair) : col(b.hair, 12),
-      C = b.me ? 13 : this.ink(this.loud(b.coat, 165)),
-      L = col(b.legs, 14),
-      R = b.trim ? this.ink(b.trim[1]) : C,
+      C = b.me ? 13 : this.ink(this.loud(b.coat, 165), true),
+      L = col(b.legs, 14, true),
+      R = b.trim ? this.ink(b.trim[1], true) : C,
       Z = b.shoes ? this.ink(b.shoes) : 1,
       leg = Math.round(tall * (b.long ? 0.24 : 0.3)),
       head = 9,
@@ -606,6 +610,7 @@ export class Above implements Works {
       if (b.trim[0] === 'yoke') (s.rect(bx, ty + 1, bw, 1, R), s.rect(bx, ty + 3, bw, 1, 10));
       if (b.trim[0] === 'rings') (s.rect(bx, ty, bw, 1, R), view === 'back' && b.back ? 0 : s.rect(bx, ty + 3, bw, 2, R));
       if (b.trim[0] === 'open' && front) s.rect(x - 2, ty, 3, th, R);
+      if (b.trim[0] === 'edge') (s.rect(bx, ty, bw, 1, R), front && s.rect(x - 1, ty, 1, th, R));
     }
     if (view === 'back' && b.back) {
       if (/^\d+$/.test(b.back)) s.tiny(b.back, x - 4, ty + 2, this.ink(b.trim?.[1] ?? '#000000'));
@@ -663,7 +668,12 @@ export class Above implements Works {
       if (cut === 'big') (s.rect(hx - 1, top + 1, 11, 2, A), b.streak && s.rect(back ? hx + 6 : hx + 1, top, 2, back ? fall : 4, this.ink(b.streak)));
       if (cut === 'bun') s.disc(x - 0.5, top - 2, 2.6, A);
       if (cut === 'pony' && !front) s.rect(back ? x - 1 : x - 1 - f * 5, top + 3, 2, 8, A);
-      if (cut === 'braids') for (const e of [-5, 3]) s.rect(x + e, top + 6, 2, 8, A);
+      /* looped up, and tied beside the ear */
+      if (cut === 'braids')
+        for (const e of sideways ? [-1] : [-7, 4]) {
+          s.rect(x + e, top + 4, 3, 5, A);
+          if (b.ribbon) s.rect(x + e, top + 4, 3, 1, this.ink(b.ribbon));
+        }
     }
     if (b.hat) {
       const c = b.me ? 12 : this.ink(b.hat[1]),

@@ -14,7 +14,7 @@ const WEAR: Record<string, Partial<Body>> = {
   ray: { coat: '#a8322a', trim: ['open', '#8c8577'], legs: '#5a5040' },
   ada: { coat: '#5a4a34', trim: ['open', '#b9aa86'], legs: '#3b3a34' },
   gil: { coat: '#5a4a34', trim: ['open', '#b9aa86'], legs: '#3b3a34' },
-  wren: { coat: '#27384f', legs: '#8d8578', long: true },
+  wren: { coat: '#d8c8a8', trim: ['edge', '#b83038'], ribbon: '#b83038', legs: '#5f5146', shoes: '#3a2418', long: true },
   posy: { coat: '#c8502f', legs: '#3c5478' },
 };
 function bodyOf(a: any): Body {
@@ -32,6 +32,7 @@ function bodyOf(a: any): Body {
     skin: l.skin ?? '#e0b090',
     hair: l.hair?.c ?? '#5a3d24',
     cut: l.hair?.s ?? 'short',
+    ribbon: l.ribbon,
     hat: l.hat ? [l.hat.s, l.hat.c, l.hat.c2 ?? l.hat.c] : undefined,
     coat: c,
     legs: '#4a4640',
