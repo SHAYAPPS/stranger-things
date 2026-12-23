@@ -425,7 +425,7 @@ export class HockeyCard extends Mini<HockeyCardR> {
       this.gumT += dt;
       for (const q of [1.75, 2.25, 2.8, 3.3]) if (a < q && this.gumT >= q) (snd.crunch(q < 2 ? 1 : 0.55), (this.shake = 0.12));
     }
-    if (this.gone >= 0 && this.goneT > (this.bot ? 0 : 1.5) && !this.ended) {
+    if (this.gone >= 0 && this.goneT > 1.5 && !this.ended) {
       const card = cardOf(this.c[this.gone].n);
       this.win(
         { n: card.n, card, looked: [...this.looked], read: [...this.read], flips: this.flips, gum: this.gumGone, secs: Math.round(this.secs) },
@@ -442,13 +442,24 @@ export class HockeyCard extends Mini<HockeyCardR> {
     const n = this.c[this.gone].n;
     this.o.onPick?.(n, cardOf(n));
   }
-  /** the test player looks at two, turns one over, and takes it */
+  /** the test player looks at two, turns one over, reads it, and takes it */
   private play(dt: number) {
-    this.botT += dt;
-    const a = this.botT;
+    const was = this.botT,
+      a = (this.botT += dt),
+      at = (t: number) => was < t && a >= t;
     if (this.sel < 0) this.pick(0);
-    else if (this.flips === 0 && a > 0.4) (this.pick(Math.min(1, this.c.length - 1)), this.turn());
-    else if (a > 0.9) this.pull = Math.min(1, this.pull + dt * 2);
+    if (at(1.5)) this.pick(Math.min(1, this.c.length - 1));
+    if (at(2.6) && !this.flips) this.turn();
+    if (a > 5.8) this.pull = Math.min(1, this.pull + dt * 1.1);
+  }
+  /** a sentence for somebody who does not know what to do now */
+  hint() {
+    return this.flips ? 'Pull one of them out of his hand.' : 'There is something on the back, too.';
+  }
+  /** the next right place, in units of the canvas: x, y and how big it is */
+  spot(): [number, number, number] | null {
+    const c = this.c[this.sel < 0 ? this.c.length >> 1 : this.sel];
+    return this.gone >= 0 ? null : [c.x, c.y, c.k * 0.62];
   }
   draw(g: G) {
     const { W, H, up } = this.r,

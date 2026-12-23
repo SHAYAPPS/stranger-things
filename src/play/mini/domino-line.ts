@@ -1069,6 +1069,9 @@ class Push {
   auto() {
     this.bot = 1;
   }
+  hint() {
+    return 'Keep pushing until it goes over.';
+  }
   stop() {
     E.hooks = E.hooks.filter((h) => h !== this.fn);
     ui.mini(null);
@@ -1077,7 +1080,7 @@ class Push {
     if (E.paused) return;
     this.t += dt;
     const on = this.held || E.input.down.has('use') || !!this.bot;
-    if (on) this.k = Math.min(1, this.k + dt * (this.bot ? 9 : this.k < 0.3 ? 1.15 : 0.62));
+    if (on) this.k = Math.min(1, this.k + dt * (this.k < 0.3 ? 1.15 : 0.62));
     else {
       if (this.was && this.k > 0.32) {
         /* not this time */

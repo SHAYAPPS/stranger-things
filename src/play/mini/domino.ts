@@ -240,6 +240,15 @@ export class Domino extends Mini<DominoR> {
     this.start0 = null;
     this.air = 0;
   }
+  /** a sentence for somebody who does not know what to do now */
+  hint() {
+    if (this.fell > 2) return 'Slower. They can feel the floor.';
+    return this.touched ? 'Leave a little more room between them.' : 'Straight down, slowly, and hold still until it stands.';
+  }
+  /** the next right place, in units of the canvas: x, y and how big it is */
+  spot(): [number, number, number] | null {
+    return this.phase === 'done' ? null : [...this.p(this.next(), 0, 0), 46];
+  }
   private busy() {
     return this.tiles.some((t) => t.up || (t.age >= 0 && (Math.abs(t.th) > 0.02 || Math.abs(t.om) > 0.1)));
   }
@@ -276,7 +285,7 @@ export class Domino extends Mini<DominoR> {
     }
     if (this.phase === 'fetch') {
       /* up, over to the box, and back with the next one */
-      const k = clamp(this.ph / (this.bot ? 0.05 : 0.62)),
+      const k = clamp(this.ph / 0.62),
         x1 = this.next() + (this.r.up ? 0.5 : 0.55);
       this.tx = x1;
       this.ty = 2.05;
@@ -357,7 +366,7 @@ export class Domino extends Mini<DominoR> {
     }
     const calm = this.hy <= 0 && Math.abs(this.vx) < 0.3;
     this.still = calm ? this.still + dt : 0;
-    const go = this.hy <= 0.001 && (this.still > (this.bot ? 0 : 0.3) || ((h.up || (h.hit && i.dev !== 'touch')) && Math.abs(this.vx) < 1.2));
+    const go = this.hy <= 0.001 && (this.still > 0.3 || ((h.up || (h.hit && i.dev !== 'touch')) && Math.abs(this.vx) < 1.2));
     if (go) this.letGo(hard);
   }
   /** the one in the hand meets the others */
@@ -492,7 +501,7 @@ export class Domino extends Mini<DominoR> {
     const f = this.tiles.filter((t) => Math.abs(t.th) > CRIT * 1.25 && !t.up),
       moving = this.tiles.some((t) => !t.up && Math.abs(t.om) > 0.35);
     this.down = f.length && !moving ? this.down + dt : 0;
-    if (this.down > (this.bot ? 0 : 0.55)) {
+    if (this.down > 0.55) {
       this.fell += f.length;
       this.o.onFall?.(f.length);
       f.forEach((t, i) => (t.up = 0.001 + i * 0.0001));
@@ -503,7 +512,7 @@ export class Domino extends Mini<DominoR> {
     let gone = false;
     for (const t of this.tiles)
       if (t.up) {
-        t.up += dt * (this.bot ? 30 : 2.1);
+        t.up += dt * 2.1;
         if (t.up > 1) gone = true;
       }
     if (gone) this.tiles = this.tiles.filter((t) => t.up <= 1);
@@ -707,10 +716,10 @@ export class Domino extends Mini<DominoR> {
       /* the ends of boards, with two nails */
       const e = r.r(-9, 5);
       line(g, [this.p(e, 0, z0), this.p(e, 0, z1)], 2.2, 'rgba(38,20,10,.7)', false);
-      for (const s of [-0.12, 0.12]) for (const v of [0.25, 0.7]) this.spot(g, e + s, z0 + v * 0.92, 0.035, 'rgba(30,18,12,.8)');
+      for (const s of [-0.12, 0.12]) for (const v of [0.25, 0.7]) this.stain(g, e + s, z0 + v * 0.92, 0.035, 'rgba(30,18,12,.8)');
       if (r() < 0.55) {
         const kx = r.r(-6, 4);
-        for (let j = 3; j > 0; j--) this.spot(g, kx, z0 + 0.45, 0.07 * j, `rgba(60,32,14,${0.2 + 0.1 * (3 - j)})`);
+        for (let j = 3; j > 0; j--) this.stain(g, kx, z0 + 0.45, 0.07 * j, `rgba(60,32,14,${0.2 + 0.1 * (3 - j)})`);
       }
     }
     /* the far wall and what the row has already climbed */
@@ -828,7 +837,7 @@ export class Domino extends Mini<DominoR> {
     g.fillStyle = v;
     g.fillRect(0, 0, W, H);
   }
-  private spot(g: G, x: number, z: number, R: number, c: string) {
+  private stain(g: G, x: number, z: number, R: number, c: string) {
     g.fillStyle = c;
     g.beginPath();
     for (let i = 0; i < 10; i++) g.lineTo(...this.p(x + Math.cos((i * TAU) / 10) * R * 1.4, 0, z + Math.sin((i * TAU) / 10) * R));

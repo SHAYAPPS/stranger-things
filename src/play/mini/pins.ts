@@ -41,6 +41,8 @@ export interface Witness {
   r?: number;
   /** what she sketches there: a porch with yellow glass, a lamp on a crooked hook, a back door, a bare bulb, or a lamp with nothing under it */
   sketch?: 'porch' | 'hook' | 'door' | 'bulb' | 'none';
+  /** for somebody who does not find it */
+  hint?: string;
 }
 export interface PinsO {
   people?: Witness[];
@@ -79,6 +81,7 @@ export const FIVE: Witness[] = [
     from: [420, 300],
     to: [486, 398],
     sketch: 'porch',
+    hint: 'The second buoy is off the end of the pier.',
   },
   {
     who: 'Lempi Aho',
@@ -89,6 +92,7 @@ export const FIVE: Witness[] = [
     to: [330, 500],
     r: 74,
     sketch: 'hook',
+    hint: 'Old Marrow is the part of the lake that has streets in it.',
   },
   {
     who: 'Fern',
@@ -99,6 +103,7 @@ export const FIVE: Witness[] = [
     to: [508, 140],
     r: 50,
     sketch: 'door',
+    hint: 'The Blue Heron is on Main Street. The back door is behind it.',
   },
   {
     who: 'Otto Brandt',
@@ -109,6 +114,7 @@ export const FIVE: Witness[] = [
     to: [70, 404],
     r: 70,
     sketch: 'bulb',
+    hint: 'The dam is the long wall on the left.',
   },
   {
     who: 'Posy Dunn, 6',
@@ -118,6 +124,7 @@ export const FIVE: Witness[] = [
     to: [566, 300],
     r: 50,
     sketch: 'none',
+    hint: 'Follow Old Road 9 down to the water.',
   },
 ];
 /** what there is on the map, for a pin that is somewhere else */
@@ -321,10 +328,10 @@ export function countyMap(g: G, L = 20) {
     g.restore();
   };
   const big = L > 26;
-  t('Marrow', big ? 350 : 380, big ? 104 : 108, 1.7, '#3a2f24', 0, `400 ${L * 1.55}px ${FONT.cap}`);
+  t('Marrow', big ? 350 : 322, big ? 104 : 104, 1.7, '#3a2f24', 0, `400 ${L * 1.55}px ${FONT.cap}`);
   t('Police', big ? 170 : 172, 106, 1);
   t('Town hall', big ? 690 : 664, 104, 1);
-  t('Blue Heron', big ? 470 : 482, big ? 68 : 124, 1, '#a8321e');
+  t('Blue Heron', big ? 470 : 494, big ? 68 : 122, 1, '#a8321e');
   // prettier-ignore
   if (big) line(g, [[502, 90], [507, 130]], 2, '#a8321e', false);
   t('Swings', big ? 226 : 252, big ? 256 : 254, 1);
@@ -512,7 +519,8 @@ export class Pins extends Mini<PinsR> {
   private saw = false;
   private cup: { x: number; y: number; up: number; held: boolean; on: boolean };
   private home: P2;
-  private rings: P2[] = [];
+  /** the first one is older than this search */
+  private rings: P2[] = [[214, 66]];
   private fell: { x: number; y: number; t: number; c: string } | null = null;
   private pageT = 1;
   private bg!: HTMLCanvasElement;
@@ -599,12 +607,12 @@ export class Pins extends Mini<PinsR> {
   }
   step(dt: number) {
     const h = this.hand,
-      touch = E.input.dev === 'touch';
-    this.k += dt * (this.bot ? 12 : 1);
+      touch = E.input.dev === 'touch' && !this.bot;
+    this.k += dt;
     if (this.st !== 'end') this.secs += dt;
     if (this.bot) this.robot(dt);
     else h.step(dt);
-    this.pageT = Math.min(1, this.pageT + dt * (this.bot ? 20 : 2.6));
+    this.pageT = Math.min(1, this.pageT + dt * 2.6);
     for (const p of this.pins) p.t += dt;
     if (this.fell && (this.fell.t += dt) > 1.6) this.fell = null;
     this.air(dt);
@@ -709,7 +717,7 @@ export class Pins extends Mini<PinsR> {
         this.lift = 1.6;
       }
     } else if (this.st === 'rule') {
-      const was = this.k - dt * (this.bot ? 12 : 1);
+      const was = this.k - dt;
       if (was < 0.12 && this.k >= 0.12) snd.rub(1.2, 3200);
       if (was < 0.5 && this.k >= 0.5) snd.rub(0.8, 2400);
       if (this.k > (w.then ? 1.75 : 1.3)) {
@@ -720,7 +728,7 @@ export class Pins extends Mini<PinsR> {
           this.o.onLines?.();
           for (let j = 0; j < this.pins.length; j++) this.pins[j].t = -0.06 * j;
           this.chord();
-          this.win({ right: this.firsts, wrong: this.wrong, held: Math.round(this.heldT * 10) / 10, secs: Math.round(this.secs) }, 2.2);
+          this.win({ right: this.firsts, wrong: this.wrong, held: Math.round(this.heldT * 10) / 10, secs: Math.round(this.secs) }, 3.1);
         } else this.page();
       }
     }
@@ -759,9 +767,35 @@ export class Pins extends Mini<PinsR> {
       this.gust = damp(this.gust, this.blow === 'held' ? 0.3 : 0.12, 1.5, dt);
     }
     const c = this.cup;
+    if (this.st === 'end' && this.k > 0.95) {
+      if (c.on) {
+        /* she takes her coffee with her. What it leaves is a ring round nothing at all */
+        this.rings.push(this.un(c.x, c.y + 37));
+        c.on = false;
+        c.held = true;
+        snd.set(0.5);
+      }
+      if (c.held && c.up > 0.6) {
+        const v = 200 + (this.k - 0.95) * 900;
+        c.x += dt * v * (this.r.up ? 0.7 : 0.95);
+        c.y += dt * v * (this.r.up ? 0.75 : 0.35);
+      }
+    }
     c.up = damp(c.up, c.held ? 1 : 0, 14, dt);
     if (this.gull < 0 && Math.random() < dt * 0.12) this.gull = 0;
     if (this.gull >= 0 && (this.gull += dt * 0.42) > 1) this.gull = -1;
+  }
+  /** a sentence for somebody who does not know what to do now */
+  hint() {
+    if (this.st === 'wind') return this.cup.held ? 'Put it down on the corner that lifts.' : 'The mug is heavy enough to hold the corner down.';
+    return this.ppl[this.i].hint ?? 'Read what they said, then look for it on the map.';
+  }
+  /** the next right place, in units of the canvas: x, y and how big it is */
+  spot(): [number, number, number] | null {
+    if (this.st === 'wind') return this.cup.held ? [...this.to(800, 520), 60] : [this.cup.x, this.cup.y, 70];
+    if (this.st !== 'hold') return null;
+    const w = this.ppl[this.i];
+    return [...this.to(w.to[0], w.to[1]), (w.r ?? 46) * this.m.s];
   }
   /** from the corner that lifts */
   private off(x: number, y: number): P2 {
@@ -776,11 +810,12 @@ export class Pins extends Mini<PinsR> {
     if (this.st === 'wind') {
       const c = this.cup;
       if (!c.held) {
+        if (this.windT < 1.6 || !h.glide(c.x, c.y, 900, dt)) return;
         c.held = true;
-        h.to(c.x, c.y);
+        snd.set(0.4);
       } else {
         const [a, b] = this.to(800, 520);
-        if (h.glide(a, b, 2600, dt)) {
+        if (h.glide(a, b, 620, dt)) {
           c.x = a;
           c.y = b;
           c.up = 1;
@@ -791,8 +826,9 @@ export class Pins extends Mini<PinsR> {
     } else if (this.st === 'hold') {
       const w = this.ppl[this.i],
         [a, b] = this.to(w.to[0], w.to[1]);
-      E.input.dev = E.input.dev === 'touch' ? 'kb' : E.input.dev;
-      if (h.glide(a, b, 2600, dt) && Math.hypot(this.ax - w.to[0], this.ay - w.to[1]) < 20) h.hit = true;
+      /* first it reads what she wrote */
+      if (this.k < 0.7 + w.said.length * 0.012) return;
+      if (h.glide(a, b, 760, dt) && Math.hypot(this.ax - w.to[0], this.ay - w.to[1]) < 20) h.hit = true;
     }
   }
 
@@ -1291,10 +1327,11 @@ export class Pins extends Mini<PinsR> {
         this.pin(g, this.ax, this.ay, COLORS[this.i % COLORS.length], 0, this.lift, s);
         g.restore();
       });
-    } else if (this.st === 'wind') {
+    } else if (this.cup.held) {
       const c = this.cup;
-      if (c.held) at(c.x + 44, c.y - 14 - c.up * 12, 0.35, 0.8, () => this.cupDraw(g));
-      else at(this.hand.x + 8, this.hand.y - 4, 0.5, 0.66, () => 0, 0.55);
+      at(c.x + 44, c.y - 14 - c.up * 12, 0.35, 0.8, () => this.cupDraw(g));
+    } else if (this.st === 'wind') {
+      at(this.hand.x + 8, this.hand.y - 4, 0.5, 0.66, () => 0, 0.55);
     }
     g.restore();
   }

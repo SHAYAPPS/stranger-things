@@ -41,7 +41,7 @@ const C = {
 const W = 800,
   H = 600;
 /** flat colour from a wide brush: solid, a little dry at its ends */
-const fill = (g: G, c: string) => {
+const fill = (g: G, c: string | CanvasGradient) => {
   g.fillStyle = c;
   g.fill();
 };
@@ -383,6 +383,44 @@ function valley(g: G, plan: boolean) {
   dot(g, 508, 330, 7, C.coral);
 }
 /** the new street, with everybody in it who should be */
+function lamp(g: G, x: number, y: number, s: number, late: boolean, moths: boolean) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  const cone = (c: string | CanvasGradient) => {
+    g.beginPath();
+    g.moveTo(-74, -306);
+    g.lineTo(-22, -306);
+    g.lineTo(66, 26);
+    g.lineTo(-168, 26);
+    g.closePath();
+    fill(g, c);
+  };
+  cone(late ? '#4d5a78' : '#a88a68');
+  const q = g.createLinearGradient(0, -310, 0, 40);
+  q.addColorStop(0, 'rgba(255,214,120,.75)');
+  q.addColorStop(1, 'rgba(255,214,120,.12)');
+  cone(q);
+  oval(g, -51, 26, 117, 20, 'rgba(255,220,130,.5)');
+  // prettier-ignore
+  line(g, [[0, 0], [0, -280], [-8, -324], [-48, -332]], 9, C.ink);
+  // prettier-ignore
+  poly(g, [[-88, -306], [-62, -336], [-36, -336], [-10, -306]], C.deep);
+  oval(g, -49, -304, 26, 8, '#fff0b8');
+  // prettier-ignore
+  poly(g, [[-14, 0], [-10, -26], [10, -26], [14, 0]], C.ink);
+  // prettier-ignore
+  if (moths) for (const [mx, my, a] of [[-96, -270, 0.5], [-20, -258, -0.4], [-62, -236, 0.1], [-110, -318, 1], [14, -322, -0.8], [-40, -276, 2.6]]) {
+    g.save();
+    g.translate(mx, my);
+    g.rotate(a);
+    // prettier-ignore
+    for (const k of [-1, 1]) poly(g, [[0, 3], [k * 13, -8], [k * 11, 6], [k * 3, 7]], C.white);
+    oval(g, 0, 2, 2, 6, C.brown);
+    g.restore();
+  }
+  g.restore();
+}
 function street(g: G, late: boolean, o: Look) {
   back(g, late ? '#22335a' : '#3a4f78', late ? '#3d4f74' : '#d98a5c');
   const r = rng(4);
@@ -405,37 +443,13 @@ function street(g: G, late: boolean, o: Look) {
   poly(g, [[-10, 420], [810, 420], [810, 456], [-10, 456]], late ? '#5b6780' : '#b9ab94');
   // prettier-ignore
   for (let i = 0; i < 6; i++) poly(g, [[40 + i * 140, 522], [108 + i * 140, 522], [100 + i * 140, 534], [32 + i * 140, 534]], late ? '#8e94a0' : C.cream);
+  /* one more, down at the corner. Real ones always have moths */
+  lamp(g, 762, 452, 0.42, late, true);
   const X = 520,
     G0 = 470;
-  if (!o.tall) {
-    /* the lamp. It is only a lamp */
-    const q = g.createLinearGradient(0, 160, 0, G0 + 40);
-    q.addColorStop(0, 'rgba(255,214,120,.75)');
-    q.addColorStop(1, 'rgba(255,214,120,.12)');
-    // prettier-ignore
-    poly(g, [[X - 74, 164], [X - 22, 164], [X + 66, G0 + 26], [X - 168, G0 + 26]], '#000');
-    g.fillStyle = q;
-    g.save();
-    g.globalCompositeOperation = 'source-over';
-    g.restore();
-    g.beginPath();
-    g.moveTo(X - 74, 164);
-    g.lineTo(X - 22, 164);
-    g.lineTo(X + 66, G0 + 26);
-    g.lineTo(X - 168, G0 + 26);
-    g.closePath();
-    fill(g, late ? '#4d5a78' : '#a88a68');
-    g.fillStyle = q;
-    g.fill();
-    oval(g, X - 51, G0 + 26, 117, 20, 'rgba(255,220,130,.5)');
-    // prettier-ignore
-    line(g, [[X, G0], [X, 190], [X - 8, 146], [X - 48, 138]], 9, C.ink);
-    // prettier-ignore
-    poly(g, [[X - 88, 164], [X - 62, 134], [X - 36, 134], [X - 10, 164]], C.deep);
-    oval(g, X - 49, 166, 26, 8, '#fff0b8');
-    // prettier-ignore
-    poly(g, [[X - 14, G0], [X - 10, G0 - 26], [X + 10, G0 - 26], [X + 14, G0]], C.ink);
-  } else visitor(g, X, G0);
+  /* it is only a lamp. But look what has gone from it, once he has been */
+  if (!o.tall) lamp(g, X, G0, 1, late, !o.gone);
+  else visitor(g, X, G0);
   /* a family out for the evening air */
   const at = o.tall,
     up: P2 | undefined = at ? [0.95, -1] : undefined;
@@ -929,8 +943,7 @@ export const STRIP: Slide[] = [
       for (let i = 0; i < 6; i++) house(g, 82 + i * 127, 372, 1.05, P[i % 3][0], P[i % 3][1], { porch: true });
       // prettier-ignore
       poly(g, [[-10, 372], [810, 372], [810, 404], [-10, 404]], '#8d8b80');
-      // prettier-ignore
-      for (let i = 0; i < 9; i++) g.fillStyle = C.cream;
+      g.fillStyle = C.cream;
       for (let i = 0; i < 10; i++) g.fillRect(20 + i * 84, 386, 40, 5);
       // prettier-ignore
       land(g, [[-20, 404], [820, 404]], C.olive);
@@ -995,7 +1008,7 @@ export const STRIP: Slide[] = [
         r: [-0.06, 0.16],
         look: [-0.7, -0.3],
       });
-      text(g, 'Thank you!', 640, 96, 58, C.coral, `400 PX ${FONT.cap}`, -0.05);
+      text(g, 'Thank you!', 604, 96, 56, C.coral, `400 PX ${FONT.cap}`, -0.05);
     },
   },
   {

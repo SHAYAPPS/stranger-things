@@ -218,7 +218,7 @@ export class Filmstrip extends Mini<FilmstripR> {
     this.parts = 0;
     const t = this.list[i].say;
     this.o.onLine?.(i, t);
-    if (!this.bot && !this.runsDown(i)) A.say(0.84, t, this.long(i) - 0.3, { radio: true });
+    if (!this.runsDown(i)) A.say(0.84, t, this.long(i) - 0.3, { radio: true });
   }
   /** is this the sentence in which the tape gets tired? */
   private runsDown = (i: number) => this.seen < 2 && i === TALL - 1;
@@ -237,7 +237,7 @@ export class Filmstrip extends Mini<FilmstripR> {
     const p = P[this.parts];
     if (!p || this.lt < p[0] * D) return;
     this.parts++;
-    if (!this.bot) A.say(p[2], p[1], p[3], { radio: true });
+    A.say(p[2], p[1], p[3], { radio: true });
   }
   private beep(k = 1) {
     this.beepT = 0;
@@ -368,9 +368,8 @@ export class Filmstrip extends Mini<FilmstripR> {
       reach = this.r.up ? 104 : 88;
     if (this.bot) {
       this.botT += dt;
-      if (this.goal < this.want && this.botT > 0.1) (this.turn(1), (this.botT = 0));
-      else if (this.seen === 1 && this.tallT > 0.3) (this.turn(-1), (this.botT = -0.2));
-      else if (this.goal < this.want) return;
+      if (this.goal < this.want && this.botT > 0.45 && this.beepT > 0.35) (this.turn(1), (this.botT = 0));
+      else if (this.seen === 1 && this.tallT > 2) (this.turn(-1), (this.botT = -1.2));
     } else {
       const sx = Math.abs(i.mx) > 0.5 ? Math.sign(i.mx) : Math.abs(i.my) > 0.6 ? Math.sign(i.my) : 0;
       if (sx && sx !== this.stick) this.turn(sx);
@@ -398,12 +397,10 @@ export class Filmstrip extends Mini<FilmstripR> {
     const p = this.pull,
       to = this.goal + Math.sign(p) * Math.min(0.4, Math.abs(p) * 0.16 + Math.max(0, Math.abs(p) - 0.55) * 0.55) + this.bump * 0.05;
     this.bump = damp(this.bump, 0, 12, dt);
-    if (this.bot) this.pos = to;
-    else
-      for (let k = 0; k < 3; k++) {
-        this.v += ((to - this.pos) * 560 - this.v * 33) * (dt / 3);
-        this.pos += (this.v * dt) / 3;
-      }
+    for (let k = 0; k < 3; k++) {
+      this.v += ((to - this.pos) * 560 - this.v * 33) * (dt / 3);
+      this.pos += (this.v * dt) / 3;
+    }
     this.open = damp(this.open, Math.abs(this.v) > 0.6 || this.grab ? 0 : 1, 7, dt);
     if (this.seen === 0 && Math.abs(this.pos - TALL) < 0.12) {
       this.seen = 1;
@@ -436,7 +433,7 @@ export class Filmstrip extends Mini<FilmstripR> {
     }
     this.secs += dt;
     this.knob(dt);
-    this.tape(this.bot ? dt * 9 : dt);
+    this.tape(dt);
     /* the class notices. One after the other they turn round */
     const miss = this.want - this.goal;
     this.late = miss > 0 && this.beepT > 0.2 ? this.late + dt : Math.max(0, this.late - dt * 4);
@@ -454,6 +451,14 @@ export class Filmstrip extends Mini<FilmstripR> {
         t = this.seen === 1 ? 0 : clamp((this.late - 1.3 - o * 3.4) * 3);
       k.turn = damp(k.turn, t, 9, dt);
     });
+  }
+  /** a sentence for somebody who does not know what to do now */
+  hint() {
+    return this.seen === 1 ? 'Turn it back.' : this.want > this.goal ? 'It has beeped. Turn the knob.' : 'Turn the knob when it beeps.';
+  }
+  /** the next right place, in units of the canvas: x, y and how big it is */
+  spot(): [number, number, number] | null {
+    return this.ended ? null : [this.K.x, this.K.y, this.K.r + 16];
   }
   // ---- pictures
   private key(i: number) {
