@@ -35,10 +35,10 @@ import {
   type G,
   type HandLook,
   type P2,
+  pinch,
 } from './workbench';
-import { pinch } from './stoveclock';
 /** Lorraine Whitlock's birthday, until somebody decides on another one: she turns forty in 1986 */
-export const MOMS_DAY: [number, number, number] = [11, 9, 46];
+export const MOMS_DAY: [number, number, number] = [10, 9, 46];
 export interface TagOut {
   /** wrong combinations before the right one */
   tries: number;
@@ -137,6 +137,8 @@ export class NameTag extends Bench<TagOut> {
   private sign = 0;
   private right = false;
   private dip = 0;
+  /** where the dial was a moment ago */
+  private stood = 0;
   /** the test player is on his way back from this number */
   private away = -1;
   private dust: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
@@ -148,7 +150,7 @@ export class NameTag extends Bench<TagOut> {
   private h: HandLook;
   constructor(public o: TagOpts = {}) {
     super([WIDE.W, WIDE.H], [TALL.W, TALL.H]);
-    this.code = o.code ?? MOMS_DAY;
+    this.code = (o.code ?? MOMS_DAY).map((n) => ((n % 60) + 60) % 60) as [number, number, number];
     const w = o.who ?? 'dez';
     this.h = typeof w === 'string' ? HANDS[w] || HANDS.dez : w;
     this.warp = 4;
@@ -271,8 +273,7 @@ export class NameTag extends Bench<TagOut> {
   private dialing(dt: number) {
     const L = this.L,
       c = L.c as P2,
-      lv = L.lever as P2,
-      p0 = this.p;
+      lv = L.lever as P2;
     if (this.ptr) this.grabbed = this.near(c[0], c[1], L.R + 34);
     if (!this.hold) this.grabbed = false;
     /* a hand on the dial, the stick going round, or left and right */
@@ -286,12 +287,13 @@ export class NameTag extends Bench<TagOut> {
       this.keyT += dt;
       if (this.keyT > 0.36) this.turn(this.ax * lerp(9, 34, smooth(0.3, 1.8, this.keyT)) * dt);
     } else this.keyT = 0;
-    const still = Math.abs(this.p - p0) < 0.02;
+    const still = Math.abs(this.p - this.stood) < 0.02;
     if (still) {
       this.rest += dt;
       if (!this.grabbed && Math.abs(this.ax) < 0.45) this.p = damp(this.p, Math.round(this.p), 18, dt);
       if (this.rest > 0.22 && this.rev < 4.5 && this.dir) this.cand = Math.round(this.p);
     } else this.rest = 0;
+    this.stood = this.p;
     /* the handle */
     const lift = this.tap && (!this.ptr || (this.on(lv[0] - 58, lv[1] - 92, 116, 184) && !this.grabbed));
     if (lift) this.lift();

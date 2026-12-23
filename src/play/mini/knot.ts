@@ -32,8 +32,8 @@ import {
   type HandLook,
   type P2,
   type P3,
+  pinch,
 } from './workbench';
-import { pinch } from './stoveclock';
 export interface KnotOut {
   secs: number;
   /** how often it fell apart because he pulled too early */

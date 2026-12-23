@@ -1238,3 +1238,159 @@ export class Spring {
   }
 }
 void damp;
+/** a finger with a bend in it */
+const bent = (g: G, p: P2[], w: number, c: string) => {
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = tone(c, -0.76);
+  g.lineWidth = w + 5;
+  through(g, p);
+  g.stroke();
+  g.strokeStyle = c;
+  g.lineWidth = w;
+  through(g, p);
+  g.stroke();
+  g.strokeStyle = tone(c, 0.26);
+  g.globalAlpha = 0.5;
+  g.lineWidth = w * 0.26;
+  through(
+    g,
+    p.map((q) => [q[0] - w * 0.16, q[1] - w * 0.2] as P2),
+  );
+  g.stroke();
+  g.globalAlpha = 1;
+};
+const nail = (g: G, q: P2, b: number, c: string, k: number) => {
+  g.save();
+  g.translate(q[0], q[1]);
+  g.rotate(b + PI);
+  g.fillStyle = tone(c, 0.38);
+  g.strokeStyle = 'rgba(80,36,20,.5)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(2 * k, 0, 8 * k, 9.5 * k, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.restore();
+};
+/** a sleeve from the wrist to wherever the arm comes from, `d` is its direction */
+function sleeveTo(g: G, wr: P2, d: number, from: P2, h: HandLook) {
+  const k = h.size ?? 1,
+    n = Math.hypot(from[0] - wr[0], from[1] - wr[1]) + 60;
+  g.save();
+  g.translate(wr[0], wr[1]);
+  g.rotate(d);
+  const sl = h.sleeve || '#4a4034',
+    s0 = 44 * k;
+  line(g, [0, -s0], [n, -s0 * 1.4], [n, s0 * 1.4], [0, s0]);
+  g.closePath();
+  g.fillStyle = grad(g, 0, -s0, 0, s0, [0, tone(sl, 0.14)], [0.5, sl], [1, tone(sl, -0.45)]);
+  g.fill();
+  if (h.check) {
+    g.save();
+    g.clip();
+    g.globalAlpha = 0.62;
+    g.fillStyle = h.check;
+    for (let q = 6; q < n; q += 46 * k) g.fillRect(q, -s0 * 1.5, 23 * k, s0 * 3);
+    for (const q of [-46, 0, 46]) g.fillRect(0, q * k - 10 * k, n, 21 * k);
+    g.restore();
+  }
+  g.strokeStyle = tone(sl, -0.78);
+  g.lineWidth = 3;
+  g.stroke();
+  g.restore();
+}
+/** thumb and finger closed on something of radius `r` at (x, y), turned by `a`; the arm comes from `from` */
+export function pinch(g: G, x: number, y: number, a: number, r: number, h: HandLook, from: P2) {
+  const c = h.c,
+    k = h.size ?? 1,
+    d = Math.atan2(from[1] - y, from[0] - x),
+    pt = (b: number, l: number): P2 => [x + Math.cos(b) * l, y + Math.sin(b) * l],
+    palm = pt(d, 168 * k);
+  sleeveTo(g, pt(d, 226 * k), d, from, h);
+  /* the three fingers that are not needed */
+  for (const [o, l, w] of [
+    [0.5, 78, 25],
+    [0.36, 86, 27],
+    [0.2, 92, 28],
+  ])
+    bent(g, [pt(d + o * 0.62, 176 * k), pt(d + o + 0.1, 122 * k), pt(d + o * 1.5, l * k)], w * k, c);
+  /* back of the hand */
+  through(
+    g,
+    [
+      pt(d - 0.34, 118 * k),
+      pt(d + 0.02, 106 * k),
+      pt(d + 0.36, 122 * k),
+      pt(d + 0.27, 190 * k),
+      pt(d + 0.19, 236 * k),
+      pt(d - 0.19, 236 * k),
+      pt(d - 0.29, 186 * k),
+    ],
+    true,
+  );
+  g.fillStyle = grad(g, palm[0] - 60, palm[1] - 60, palm[0] + 60, palm[1] + 60, [0, tone(c, 0.14)], [0.5, c], [1, tone(c, -0.3)]);
+  g.fill();
+  g.strokeStyle = tone(c, -0.76);
+  g.lineWidth = 2.6;
+  g.stroke();
+  /* finger over the top, thumb from below */
+  const f = pt(d - 1.28 + a * 0.8, r + 10 * k),
+    th = pt(d + 1.5 + a * 0.8, r + 10 * k);
+  bent(g, [pt(d - 0.24, 150 * k), pt(d - 0.62, 104 * k), pt(d - 0.98 + a * 0.3, 70 * k), f], 28 * k, c);
+  bent(g, [pt(d + 0.24, 170 * k), pt(d + 0.62, 108 * k), pt(d + 1.02 + a * 0.3, 74 * k), th], 31 * k, c);
+  nail(g, f, d - 1.28 + a * 0.8, c, k);
+  nail(g, th, d + 1.5 + a * 0.8, c, k);
+}
+/** one finger, pointing at (x, y) or pressing it (`k` 0..1); the arm comes from `from` */
+export function poke(g: G, x: number, y: number, h: HandLook, from: P2, k = 0) {
+  const c = h.c,
+    s = h.size ?? 1,
+    d = Math.atan2(from[1] - y, from[0] - x),
+    pt = (b: number, l: number): P2 => [x + Math.cos(b) * l, y + Math.sin(b) * l],
+    m = pt(d, 150 * s);
+  sleeveTo(g, pt(d + 0.03, 204 * s), d, from, h);
+  /* thumb, held back */
+  bent(g, [pt(d - 0.3, 186 * s), pt(d - 0.44, 142 * s), pt(d - 0.4, 108 * s)], 29 * s, c);
+  through(
+    g,
+    [
+      pt(d - 0.24, 116 * s),
+      pt(d + 0.02, 100 * s),
+      pt(d + 0.36, 106 * s),
+      pt(d + 0.44, 140 * s),
+      pt(d + 0.24, 212 * s),
+      pt(d - 0.18, 212 * s),
+      pt(d - 0.27, 160 * s),
+    ],
+    true,
+  );
+  g.fillStyle = grad(g, m[0] - 60, m[1] - 60, m[0] + 60, m[1] + 60, [0, tone(c, 0.14)], [0.5, c], [1, tone(c, -0.3)]);
+  g.fill();
+  g.strokeStyle = tone(c, -0.76);
+  g.lineWidth = 2.6;
+  g.stroke();
+  /* three fingers folded in */
+  for (const [b, l, w] of [
+    [0.62, 128, 25],
+    [0.46, 112, 27],
+    [0.27, 103, 28],
+  ])
+    bent(g, [pt(d + b * 0.86, (l + 30) * s), pt(d + b, l * s), pt(d + b * 1.24, (l + 12) * s)], w * s, c);
+  /* and the one that does the work */
+  const tip = pt(d + 0.02, 9 * s);
+  bent(g, [pt(d - 0.02, 138 * s), pt(d - 0.1 - k * 0.05, 78 * s), pt(d - 0.08, 42 * s), tip], 28 * s, c);
+  nail(g, pt(d + 0.02, 11 * s), d, c, s);
+}
+/** words in a box */
+export function wrap(g: G, s: string, x: number, y: number, w: number, lh: number) {
+  let l = '';
+  for (const q of s.split(' ')) {
+    if (l && g.measureText(l + ' ' + q).width > w) {
+      g.fillText(l, x, y);
+      y += lh;
+      l = q;
+    } else l = l ? l + ' ' + q : q;
+  }
+  g.fillText(l, x, y);
+  return y;
+}

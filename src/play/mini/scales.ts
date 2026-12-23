@@ -33,8 +33,8 @@ import {
   type G,
   type HandLook,
   type P2,
+  pinch,
 } from './workbench';
-import { pinch } from './stoveclock';
 export interface ScalesOut {
   secs: number;
   /** stamps that went on straight, and the others */

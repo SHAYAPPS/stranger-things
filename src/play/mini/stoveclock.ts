@@ -34,6 +34,8 @@ import {
   type G,
   type HandLook,
   type P2,
+  pinch,
+  wrap,
 } from './workbench';
 export interface ClockOut {
   /** one hour back, or eleven hours forward, which comes to the same */
@@ -718,116 +720,3 @@ export class StoveClock extends Bench<ClockOut> {
     pinch(g, x + off * 0.62, y + dy + off * 0.8, tw - 0.5, r + 3 + lift * 7, this.h, L.from as P2);
   }
 }
-/** thumb and first finger on either side of something round, seen from above */
-export function pinch(g: G, x: number, y: number, a: number, r: number, h: HandLook, from: P2) {
-  const c = h.c,
-    k = h.size ?? 1,
-    d = Math.atan2(from[1] - y, from[0] - x),
-    pt = (b: number, l: number): P2 => [x + Math.cos(b) * l, y + Math.sin(b) * l],
-    bend = (p: P2[], w: number) => {
-      g.lineCap = g.lineJoin = 'round';
-      g.strokeStyle = tone(c, -0.76);
-      g.lineWidth = w + 5;
-      through(g, p);
-      g.stroke();
-      g.strokeStyle = c;
-      g.lineWidth = w;
-      through(g, p);
-      g.stroke();
-      g.strokeStyle = tone(c, 0.26);
-      g.globalAlpha = 0.5;
-      g.lineWidth = w * 0.26;
-      through(
-        g,
-        p.map((q) => [q[0] - w * 0.16, q[1] - w * 0.2] as P2),
-      );
-      g.stroke();
-      g.globalAlpha = 1;
-    },
-    palm = pt(d, 168 * k),
-    wr = pt(d, 226 * k),
-    n = Math.hypot(from[0] - wr[0], from[1] - wr[1]) + 60;
-  /* sleeve */
-  g.save();
-  g.translate(wr[0], wr[1]);
-  g.rotate(d);
-  const sl = h.sleeve || '#4a4034',
-    s0 = 44 * k;
-  line(g, [0, -s0], [n, -s0 * 1.4], [n, s0 * 1.4], [0, s0]);
-  g.closePath();
-  g.fillStyle = grad(g, 0, -s0, 0, s0, [0, tone(sl, 0.14)], [0.5, sl], [1, tone(sl, -0.45)]);
-  g.fill();
-  if (h.check) {
-    g.save();
-    g.clip();
-    g.globalAlpha = 0.62;
-    g.fillStyle = h.check;
-    for (let q = 6; q < n; q += 46 * k) g.fillRect(q, -s0 * 1.5, 23 * k, s0 * 3);
-    for (const q of [-46, 0, 46]) g.fillRect(0, q * k - 10 * k, n, 21 * k);
-    g.restore();
-  }
-  g.strokeStyle = tone(sl, -0.78);
-  g.lineWidth = 3;
-  g.stroke();
-  g.restore();
-  /* the three fingers that are not needed */
-  for (const [o, l, w] of [
-    [0.5, 78, 25],
-    [0.36, 86, 27],
-    [0.2, 92, 28],
-  ])
-    bend([pt(d + o * 0.62, 176 * k), pt(d + o + 0.1, 122 * k), pt(d + o * 1.5, l * k)], w * k);
-  /* back of the hand */
-  const e: P2[] = [
-    pt(d - 0.34, 118 * k),
-    pt(d + 0.02, 106 * k),
-    pt(d + 0.36, 122 * k),
-    pt(d + 0.27, 190 * k),
-    pt(d + 0.19, 236 * k),
-    pt(d - 0.19, 236 * k),
-    pt(d - 0.29, 186 * k),
-  ];
-  through(g, e, true);
-  g.fillStyle = grad(g, palm[0] - 60, palm[1] - 60, palm[0] + 60, palm[1] + 60, [0, tone(c, 0.14)], [0.5, c], [1, tone(c, -0.3)]);
-  g.fill();
-  g.strokeStyle = tone(c, -0.76);
-  g.lineWidth = 2.6;
-  g.stroke();
-  /* finger over the top, thumb from below */
-  const f = pt(d - 1.28 + a * 0.8, r + 10 * k),
-    th = pt(d + 1.5 + a * 0.8, r + 10 * k);
-  bend([pt(d - 0.24, 150 * k), pt(d - 0.62, 104 * k), pt(d - 0.98 + a * 0.3, 70 * k), f], 28 * k);
-  bend([pt(d + 0.24, 170 * k), pt(d + 0.62, 108 * k), pt(d + 1.02 + a * 0.3, 74 * k), th], 31 * k);
-  /* nails */
-  for (const [q, b] of [
-    [f, d - 1.28 + a * 0.8],
-    [th, d + 1.5 + a * 0.8],
-  ] as [P2, number][]) {
-    g.save();
-    g.translate(q[0], q[1]);
-    g.rotate(b + PI);
-    g.fillStyle = tone(c, 0.38);
-    g.strokeStyle = 'rgba(80,36,20,.5)';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.ellipse(2 * k, 0, 8 * k, 9.5 * k, 0, 0, TAU);
-    g.fill();
-    g.stroke();
-    g.restore();
-  }
-}
-/** words in a box */
-export function wrap(g: G, s: string, x: number, y: number, w: number, lh: number) {
-  let l = '';
-  for (const q of s.split(' ')) {
-    if (l && g.measureText(l + ' ' + q).width > w) {
-      g.fillText(l, x, y);
-      y += lh;
-      l = q;
-    } else l = l ? l + ' ' + q : q;
-  }
-  g.fillText(l, x, y);
-  return y;
-}
-void PM;
-void screwHead;
