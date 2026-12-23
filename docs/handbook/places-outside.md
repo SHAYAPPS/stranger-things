@@ -1,94 +1,213 @@
 # Places outside: the town, the shore, and the outside kit
 
-| File | What it holds |
-|---|---|
-| `src/levels/town.ts` | `town(v)`: Main Street, Shoreline Road, yards, alley, pier, station hill, arcade, festival. Also `HOUSES` and `tower(w, x, z, H)` |
-| `src/levels/shore.ts` | `shore(v)`: Old County Road 9 running into the lake, and the same road in the fog |
-| `src/levels/index.ts` | `LEVELS`, the list the lab page (`?lab=town:dusk`) uses. A new level needs one line here |
-| `src/kit/ext.ts` (`import * as X`) | ground, roads, lamps, poles, houses, shops, fences, dock, far hills |
-| `src/kit/signs.ts`, `flora.ts`, `cars.ts` | anything with letters on it; trees, hedges, grass, leaves; parked cars |
-| `src/gfx/builder.ts` | `Builder`: every shape goes through it, and it does the merging |
-
 Metres. In town **+Z is the lake and −Z is the hill**. Yaw 0 faces +Z, `PI` faces −Z, `PI / 2` faces +X. Facing the hill, +X is on your right.
 
-## The town
+| File | What it holds |
+|---|---|
+| `src/levels/town/` | the town. `index.ts` lists the parts, `plan.ts` has every number (lots, houses, lamps, paths, height of the ground) |
+| `src/levels/festival.ts` | Lantern Night, laid over Main Street |
+| `src/levels/shops/` | one file for each front. `index.ts` holds `LOTS`, who stands where |
+| `src/levels/shore.ts` | Old County Road 9 running into the lake |
+| `src/kit/ext.ts` (`X`) | ground, roads, lamps, poles, houses, shop fronts, fences, docks, far hills |
+| `src/kit/street.ts` | what stands about in 1986: meters, newspaper box, soda machine, mailbox, crates, bicycles, notices, chalk, flags |
+| `src/kit/displays.ts` | what each trade puts in its window, and the front page of the day behind any glass |
+| `src/kit/landmarks.ts`, `harbour.ts` | church, school, clinic, water tower, plow, telescope, ore dock; tug, bandstand, fish table |
+| `src/kit/signs.ts` | lettering. `cut()` puts it on a shared sheet, so a hundred signs cost one draw call |
+| `src/kit/glows.ts` | everything that shines, and the moths, in six draw calls for a whole level |
 
-| Variant | Light | Used by |
+Try it: `?try=town&v=day-wed&at=clinic` (walk about, everything can be touched), `touch`, `telescope`, `lights`, `lamps`, `posters`; the first lines of `src/tries/street.ts` say how. `?lab=town:day-mon` is the free camera.
+
+## Opening it
+
+`town(hour, day?)`, or both in one word: `town('day-wed')`.
+
+| Hour | | Without a day it is |
 |---|---|---|
-| `dusk` | shops and street lamps off, some windows and the Makis' porch on | 1.2, 3.1 |
-| `night` | shops, neon, street lamps and every second porch on | 2.2, 3.2 |
-| `fest` | night, plus 210 lanterns, five stalls, a stage; three fewer parked cars | 6.0, 6.1 |
-| `late` | like `night`, with a red horizon | no scene |
-| `final` | every lamp and window off, a strong moon | no scene |
+| `day` | sun low over the lake, long shadows, half past three in the afternoon | `mon` |
+| `dusk` | the sun is gone, a few windows are lit, the street lamps are not yet | `mon` |
+| `night` | street lamps, shops, neon, porches | `tue` |
+| `fest` | Lantern Night, before the scene begins. `fest-week` is the second one, a week later | `fri` |
+| `late` | a quarter to midnight and after; most windows are dark | `sat` |
+| `final` | five past one: every lamp is dark, and each one can be switched on by name | `sun` |
 
-The colours are in `ENV` at the top of the file. The lake, the hills and the mist take theirs from `v === 'dusk' ? … : …` near the end of `town()`.
+The day changes more than the light. **mon** no posters, the ladder and one end of the banner, apples in front of the paper. **wed** overcast, wet, posters on the poles, shop windows still empty. **thu fri** posters everywhere.
+**sat** rain gone, lanterns taken down, posters until somebody takes them away, then only tape. **week** the county's first lamp since 1979 far out where the old road goes under (its name is `road9`).
+`w.obj.day` says which day was built. The front page in the newspaper box and in the window of the paper comes from `src/kit/current.ts`.
 
-**From the hill to the lake** (z). The ground is flat at 0 from z −34 to 50. It rises 2.2 m by z −62 and falls 1.9 m between z 50 and 60.
+## Where things are
+
+**From the hill to the lake** (z). Flat at 0 from z −34 to 50. Behind that the old ski hill rises to 20.4 m at the overlook. Ask `w.phys.height(x, z)` before you put anything on it.
 
 | z | |
 |---|---|
-| −84 to −34 | hill: pines, birches, maples. Station (−84, −48), its door on the +X side, car park x −79 to −66, z −47 to −37, mast (−100, −58) |
-| −33.2 to −20.2 | north shops, fronts at z −20.2 facing the lake. Town Hall's front is z −21 |
-| −20.2 to −16.8 | north pavement, y 0.14. Benches z −18.6, bins z −17.4, both only at x −50, −10, 26, 48 |
-| −16.6 to −7.4 | **Main Street**, centre z −12, x −66 to 84. Parked cars at z −15.2 and −9 |
-| −7.2 to −3.8 | south pavement, y 0.14 |
-| −3.8 to 5.9 | south shops, fronts at z −3.8 facing the hill |
-| 4.5 to 9.5 | alley, gravel. Nine dumpsters at z 6.2, x = −52 + 13.4 i |
-| 10 | board fence x −56 to 34. Gaps at x −49.5 (`gateW`) and −32. Open ground east of x 34 |
-| 11 to 22 | back yards. Hedges at x −39 (gap z 14.4 to 17.2), −2.5, 16.5, 35.5, 54.5; boards at x −21; picket fence x −57.6 |
-| 22 to 32 | houses, porches from z 30. Front step z 33.6, mailboxes z 33.4, poles z 32.8 every 34 m |
-| 33.8 to 35.6 | pavement, y 0.1. Street lamps at z 36 |
-| 36.5 to 43.5 | **Shoreline Road**, centre z 40, x −120 to 150 |
-| 45.6 to 49.4 | promenade, y 0.1. Benches z 48.4, phone booth (60, 44.9), railing z 49.8 |
-| 51 | invisible wall, except on the pier. Water starts about z 55.5, at y −1.15 |
-| 49.6 to 75.6 | **pier**, x 10.7 to 13.3, y 0.12, with a bench at (11.2, 66) |
+| −93 to −36 | the hill: path of 118 steps from the arch at (25.3, −22) to the **overlook** (0, −88), water tower (44, −68), Windrow the plow (57, −62), what is left of the rope tow (−14, −36) |
+| −33 to −20.2 | north shops, their fronts at −20.2, looking at the lake |
+| −20.2 to −16.8 | hill-side sidewalk, y 0.14. People walk at z −17.6, doors are at −19.4 |
+| −16.6 to −7.4 | **Main Street**, middle z −12, x −62 to 80 |
+| −7.2 to −3.8 | lake-side sidewalk, y 0.14. People walk at z −6.2, doors are at −4.6. All **ten** street lamps stand here, x = −62 + 14.2 i, z −6.98 (`LAMPS`) |
+| −3.8 to 5.9 | south shops, fronts at −3.8, looking at the hill |
+| 4.5 to 9.5 | the alley; back doors, dumpsters, stairs. Board fence at z 10, gaps at x −49.5 and −32 |
+| 11 to 32 | gardens, then the ten houses |
+| 33.8 to 35.6 | sidewalk, y 0.1; mailboxes, ten more lamps |
+| 36.5 to 43.5 | **Shoreline Road**, middle z 40, x −120 to 150 |
+| 45.6 to 49.4 | promenade, y 0.1; railing at 49.8 |
+| 49.6 to 75.6 | the **pier**, x 12, y 0.12. West of it Captain Lund's dock and the tug, east of it the bandstand (29.5, 53.5) and the beach |
 
-Two cross streets join them, z −84 to 40: **Third** at x −66 and **Church** at x 84, 6.6 wide. The names are only in the code (`third`, `church`). The player is kept
-inside x −104 to 134, z −70 to 76.5. The town sign is at (126, 31.6).
+**West end**, Third Street (x −66): Maki Towing exactly on the axis of Main Street, front at x −76; the church (−84, −27) with the hole in its tower; police (−56, −41); WMRW (−84, −48).
+**East end**, School Street (x 84): school, front door at (93, −12); clinic (95, −47); town square with the stone (72.6, −27); lot with the boat (8.6, −25); park (59 to 80, −3 to 20); beyond the last houses the screen of the drive-in, closed for the season.
+The player is kept inside x −104 to 134, z −93 to 76.5.
 
-**Main Street, north side.** Built by `S(x, 1, {…})`, which is `X.shop(w, x, -20.2, 0, …)`. Seen from the road, the list runs left to right.
+**Shops**, seen from the road. `*` can be entered (their own pages say how), `open` means somebody stands behind the counter on some day.
 
-| x from, to | What | Door x | x from, to | What | Door x |
+| North, left to right | x | door x | South, right to left | x | door x |
 |---|---|---|---|---|---|
-| −58.5, −49.5 | Lund's Drugs | −50.8 | 13.5, 22.5 | Marrow Current (newspaper) | 21.3 dusk, 14.8 night |
-| −49.1, −40.1 | Kivela's Hardware | −41.4 | 22.5, 28.2 | *open gap* | |
-| −39.9, −28.9 | **Blue Heron**, one floor | −30.2 | 28.2, 39.8 | **Quarter Moon** arcade, 13 deep, you can walk in | 32.8 to 35.2 |
-| −28.2, −20.2 | Peltier & Son, watches | −21.5 | 39.8, 43.1 | *open gap* | |
-| −18, 4 | **The Vista**, 22 wide, marquee to z −18 | −9.4 to −4.6 | 43.1, 47.7 | Pine Star five & dime (overlaps the hall by 0.7) | 46.5 dusk, 44.4 night |
-| 4, 13.5 | *open lot* | | 47, 65 | **Town Hall**, 18 wide, steps to z −19.2. *Open lot* from here to 80 | 56 |
+| `drugs` Lund's Drugs | −54 | −50.75 | `bank` Superior Savings | −54 | −57.25 |
+| `hardware` Kivela's * | −44.6 | −41.35 | `roses` Rose's * | −44 | −41.75 |
+| `heron` Blue Heron * | −34.4 | −30.15 | `soundbarn` Sound Barn * | −35.4 | −32.15 |
+| `peltier` Peltier & Son * | −24.2 | −21.45 | `cleaners` Ideal Cleaners | −26 | −23.25 |
+| `vista` the picture house * | −7 | −7.8 | `lanes` Marrow Lanes | −16 | −20.25 |
+| `current` the newspaper | 18 | 21.25 | `barber` Toivo's * | −5.4 | −7.65 |
+| `arcade` Quarter Moon * | 34 | 34 | `reel` The Reel Thing * | 3.4 | 6 |
+| `pinestar` five and dime | 44.5 | 43.45 | `hobby` The Hobby Horse * | 12.6 | 15.65 |
+| `hall` the town hall | 56 | 56 | `bakery` Bay Bakery | 22 | 18.95 |
+| | | | `dentist` `loan` `vets` | 31.4 · 41 · 50.6 | 28.35 · 44.05 · 53.65 |
 
-**South side.** Built by `S(x, -1, {…})`, yaw `PI`. Seen from the road, the list runs right to left. The ways through to the alley are the gaps: 2 m at x −48.5, 1.6 m at −9.7, 1 m or less at the others.
+**Houses**, all at z 26, looking at the lake. `w.obj.houses[i]`, front step = mark `house<i>`.
 
-| x from, to | What | Door x | x from, to | What | Door x |
-|---|---|---|---|---|---|
-| −58.5, −49.5 | Superior Savings | −57.3 | −0.9, 7.7 | North Star Realty | 0.4 |
-| −47.5, −40.5 | Rose's, flowers | −41.8 | 8.3, 16.9 | The Hobby Horse | 15.7 |
-| −39.9, −30.9 | Sound Barn | −32.2 | 17.7, 26.3 | Bay Bakery | 19 |
-| −30, −22 | Ideal Cleaners | −23.3 dusk, −28.8 night | 27.1, 35.7 | Dr. Aalto, dentist | 28.4 |
-| −21.5, −10.5 | Marrow Lanes, one floor | −20.3 | 36.7, 45.3 | Lake Loan | 44.1 |
-| −8.9, −1.9 | Toivo's, barber | −7.7 dusk, −3.2 night | 46.3, 54.9 | Marrow Veterans’ Hall, one floor. *Open lot* from here to 80 | 53.7 |
+| i | x | No. | | what you know them by |
+|---|---|---|---|---|
+| 0 | −84 | 102 | Helmi and Lempi Aho | two chairs that look away from each other, a sauna, wood for three winters |
+| 1 | −48 | 108 | the Dunns (box: Halvorsen, taped over) | Duane, a paddling pool full of leaves |
+| 2 | −30 | **114** | the Makis | a ramp made of a door, two pairs of waders on the step, the porch lamp that is always on |
+| 3 | −12 | 120 | the Whitlocks | boxes from Detroit, an antenna no shop ever sold |
+| 4 | 7 | 126 | the Peltiers | a sundial, gravel raked into a clock |
+| 5 | 26 | 132 | Mr. Koski | seven shovels by size |
+| 6 | 45 | 138 | Mr. Brandt | a lamp for everything, none of them ever on: **dark in every version** until the last night, then 22 of them |
+| 7 | 64 | 144 | Nora Laine and Arlo | a dish for listening to the sky, with socks on it |
+| 8 | 102 | 150 | the Ruiz family | half of the house is yellow |
+| 9 | 121 | 156 | Mayor Hale | the lawn, the flag, and the Senator in the drive |
 
-**The houses** all stand at z 26 and face the lake: `HOUSES[i]`, marks `house0` to `house9` on their front steps, return values in `w.obj.houses[i]`.
+## Marks
 
-| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| x | −84 | −48 | −30 | −12 | 7 | 26 | 45 | 64 | 102 | 121 |
-| Name | Aho | Dunn | **Maki** | Whitlock | Peltier | Koski | Brandt | Laine | Ruiz | Hale |
-| Number | 102 | 108 | 114 | 120 | 126 | 132 | 138 | 144 | 150 | 156 |
+Every one is there in every hour unless it says otherwise. `(y)` = how high.
 
-Houses 1, 5 and 9 have one floor and are 10 wide; the rest have two and are 9 wide. 0, 4, 6 and 8 have a drive with a car at x + 6.6.
+**Main Street** `marquee` · `bench1` −47, `bench2` −13, `bench3` 29 (bus), `bench4` 51, each with two seats `.a` `.b` (yaw 0: you sit with your back to the shops) · `busstop` · `meter1` to `meter4` · `chalk` (Posy's chalk horse) · `newsbox` · `postbox` · `phone` ·
+`soda` · `horse` · `stand` (not at the festival) · `ladder` (only by day and at dusk) · `pole1` `pole2` `pole3` · `noticeboard` · `bank.side` · `bakery.step` · `hobby.step` · `<lot>.door` for all twenty-one, also `vista.door`, `hall.door`, `vfw.door` = `vets.door` · `hall` (56, −17) · `extralamp` (when there is one)
+**West** `garage` `garage.ladder` `forecourt` `pump` · `church` `bellfund` · `police` · `station` `stationback`
+**East** `school` `school.cross` `schoolsign` · `clinic` (1.2) · `memorial` · `boatlot` · `park` `playground` `swings` `carousel` `sturgeon`
+**Hill** `overlook` `overlook.bench` `overlook.rail` (20.56) · `watertower` (12.9) · `plow` (9.4) · `tow`
+**Houses and gardens** `house0` to `house9` · `maki` `makistep` `makiback` `makiroad` `ridestart` · `sauna` `duane` `antenna.yard` `sundial` `senator` · `yardA` `yardB` `gateW` `alley` `alleyW` · `bottlebank`
+**Lake** `pierfoot` `pier` (12, 73) `pierend` (12, 74.6) · `lund` `fishtable` · `bandstand` (0.7) · `stone51`
+**Arcade** `arcdoor` `arcin` `arcmid` `arcback`
 
-**Marks** (x, z): `maki` −31.4, 34.6 · `makistep` −31.4, 33.6 · `makiroad` −29, 38 · `makiback` −30, 20.4 · `ridestart` 128, 41.5 · `yardA` −36, 15.8 · `yardB` −48, 16 ·
-`gateW` −49.5, 9.6 · `alley` −49.5, 7 · `alleyW` −60, 7 · `hall` 56, −17 · `pierfoot` 12, 47 · `pier` 12, 73 · `station` −77, −46 · `stationback` −90.2, −44.4 ·
-`arcdoor` 34, −18.2 · `arcin` 34, −22.4 · `arcmid` 34, −26.2 · `arcback` 34, −30. Festival only: `remote` −50, −12.6 · `stage` 60, −12 · `westend` −61, −12.
+**Things to find** lie on `spot1` to `spot32`, a mark each, on the ground, a table or a lid, and look along its yaw. All can be reached on foot by a child.
 
-**Hiding places** (`w.hides`): laundry (−45.4, 18.9) (−43.7, 18.9) (2.1, 16.5) (4, 16.5) (6, 16.5); crouching (−51.4, 12) (−36.2, 18.8) (−50.3, 6.3) (−36.9, 6.3) (−55.8, 6.2).
+| | | | |
+|---|---|---|---|
+| 1 overlook, behind the carved bench | 9 Ray's yard, between two tarps | 17 bandstand | 25 paddling pool |
+| 2 under the water tower | 10 floor of the booth on Main Street | 18 Captain Lund's table | 26 sundial |
+| 3 behind the heap of sand by the plow | 11 floor of the booth by the lake | 19 end of the pier | 27 under the boat for sale |
+| 4 hut of the rope tow | 12 on the newspaper box | 20 the stranded raft | 28 bicycle rack at the school |
+| 5 foot of the path | 13 behind the horse on a spring | 21 beach, by the fire ring | 29 on the stone from 1951 |
+| 6 church steps | 14 behind the stone on the square | 22 beside the bottle bank | 30 under the town sign |
+| 7 back door of the station | 15 the mouth of the sturgeon | 23 lid of a dumpster | 31 west end of the promenade |
+| 8 car seat at the garage | 16 merry-go-round | 24 the empty doghouse | 32 behind the town hall |
 
-**`w.obj`**: `houses`, `maki`, `lamps` (13: ten on Shoreline Road, three up Third), `main` (the 9 on Main Street, x = −57 + 15.6 i, north and south in turn), `moths`,
-`arc.cabs[i]` `{ l, p, n }`, `arc.breaker`, and at the festival `lanterns`, `lanternPos`, `lanternL`. **Light tags** for `w.setLights(tag, on)`: `street`, `porch`, `win`, `shop`, `cab`, `tower`, `lantern`.
+`w.obj.bottles` are 28 empty bottles, the same places every day: `{ p, at, left, take(), put() }`. `take()` makes one disappear; nobody counts them yet, that is for whoever writes the errand.
 
-**Scenes hold these spots by number**, so moving things there breaks them: the road in front of the Makis' (x −32 to −22, z 34 to 42); yards and alley from x −66 to −28, z 5 to 24;
-Shoreline Road end to end; Main Street during the festival, and the arcade floor; the hall steps; the pier's end. `grep -n "town(" src/story/*.ts` finds the scenes.
+## Things to touch
+
+```ts
+import { townLife } from '../levels/town/touch';
+const life = townLife(s, { skip: ['phonebook'], pay: (cents, what) => purse(cents) }); // once, when the player may walk about
+life.off('horse');  life.off();  life.times('soda');  life.ids();
+```
+
+About fifty things answer, each with words for whoever is played, for the day, and for whoever is there with them (somebody who is absent never speaks). The second time is different, after that only the thing itself moves.
+Their prompts are called `town.<id>`, so a scene can take one over with `skip` and an `s.side` of its own.
+`mail phone phoneshore phonebook horse soda newsbox noticeboard honestbox sock busstop someday bottlebank chalk hopscotch fountain tire swing slide carousel sturgeon memorial nest watertower plow belfry lostbox pump telescope plate
+overlook.bench gauge stone51 fishtable bandstand pierend sundial sauna doghouse bench2 bench4`, and `<lot>.window` for `drugs current bank cleaners dentist loan vets roses lanes bakery pinestar`.
+While Toby is missing, June does not play: no slide, no ride. Duane is not in the list: he belongs to the hidden things.
+
+- **Words** are in the table `WORDS`: `june`, `june.mon`, `june.gone` (Tuesday to Friday), `june.back`, one day `june.wed`; with `/2` for the second time. `['me', …]` is whoever is played.
+- **Sitting down, riding**: `await perch(s, { on, at, h, yaw, mode, hands, keys, step })` from `town/perch.ts`; `still(p, yaw)` when the thing does not move.
+- **The telescope**: `await lookThrough(s, { secs: 60, first: 'home' })` gives back what was in the lens: `pier oredock church garage home antenna tug bandstand school watertower drivein yellow station vista oldmarrow farshore`, `road9` a week later, and `extra`, the lamp without moths.
+  Nobody says a word about that one. `w.obj.telescope.seen` remembers it.
+
+## Lights by name
+
+```ts
+const L = w.obj.lights as Lights;                 // src/levels/town/lights.ts
+L.on('maki', 2);  L.on('114');  L.off('drugs');   // a house comes on porch first, then window by window
+await s.wait(L.wave('main', { from: june.pos })); // the nearest first; gives back the seconds it takes
+L.ids('house');  L.where('lamp.3');  L.is('oven');  L.all('138');
+```
+
+| Kind | Ids |
+|---|---|
+| `house` | `102` to `156`, also `house0` to `house9` and the family: `aho dunn maki whitlock koski brandt laine ruiz hale` (`peltier` is the shop) |
+| `porch` | `porch.aho` …, also `porch0` to `porch9`: the porch lamp alone |
+| `shop` | every lot, and `garage` (also `maki.garage`, `loft`) |
+| `main` `shore` `third` | `lamp.1` to `lamp.10` from west to east; `shore.1` to `shore.10`; `third.1` to `third.3`, `police`, `station` (also `wmrw`) |
+| `place` | `church school clinic clinic.door screen` (also `pelto`, `drivein`) `dock` (`lund.dock`) `bandstand clock blinker soda watertower plow` (`windrow`), and on the last night `oven` (`bakery.oven`) `lightbar` (`gil`, `cruiser`) |
+
+In `final` everything is built and dark, and moths come to each lamp a few seconds after it goes on. The whole town can be seen from `overlook` and from `pierend`.
+At dusk nothing is lit yet: `L.wave('main', { gap: 0.5 })` is the moment when the lamps come on along the street. `w.obj.lamps` (Shoreline Road and Third) and `w.obj.main` are still there for scenes that switch them all.
+
+**Real street lamps have moths, always.** `X.streetLamp` brings them. For any other lamp, in any level: `honest(w, l)`, or `honest(w, l, bulb, { size, c })` with a halo, from `src/kit/glows.ts`. Far away the moths become one flickering dot.
+**The lamp without moths** is `w.obj.extraLamp` (`{ light, p, top, yaw, by, follow, moth? }`), at the place that `src/play/finds/lamp.ts` gives for that hour and day, or null. It is never lit by day. In `final` it is bent and dark, with a moth asleep on the glass.
+
+## Posters
+
+`w.obj.posters.at('heron').put()` hangs Toby's face in that window with four strips of tape, `.take()` leaves only the tape. Ids: every lot, `pole1` to `pole3`, `noticeboard`. Each has `up`, `p`, `yaw` and `stand`, the place in front of it. On Monday there are none and the object is undefined.
+On Saturday they hang until they are taken: a scene at noon starts with all of them up.
+
+## What moves by itself
+
+`w.obj.life`: three cars and the bus. `hush()` sends them away, `hush(false)` lets them come back, `bus()` calls the bus, `traffic = true` starts them where they do not drive by themselves (dusk). They stop for people, and never drive during a cut.
+Animals, children and people come from `src/play/folk.ts`. `w.obj.steam`, `swing.push(k)`, `horse.push(k)`, `tire.push(k)`, `carousel`, `postbox.flap`, `gauge`, `clock`, `haleflag`, `schoolflag` are there for a scene that wants to use one.
+
+## Lantern Night
+
+250 lanterns with the names of forty drowned houses (`DROWNED`), over the street and in a row before the town hall; in that row one hook is empty, where Calloway's would hang (mark `calloway`, `w.obj.gap`). `w.obj.lanternsOf('Maki')` gives the numbers of all with that name.
+The lane from z −13.5 to −10.5 stays free from one end to the other. Stage set by this file, people by `lanternNight()`.
+
+| Stall | x, z | Marks |
+|---|---|---|
+| `cider` | −42, −14.9 | `.keep .line1 .line2`, `cider.bench` |
+| `pasties` | −30, −9 | `.keep .line1 .line2` |
+| `rings` | −14, −15 | `.keep .line1 .line2`, `rings.toss` |
+| `donuts` | 2, −9 | `.keep .line1 .line2` |
+| `lanterns` | 16, −15 | `.keep .line1 .line2` |
+| `boats` | 30.5, −9 | `.keep .line1 .line2`, `boats.tub` (`w.obj.tub`) |
+| photo booth | −25.7, −19.7 | `photobooth`, `photobooth.in` (`w.obj.photobooth`, `w.obj.photoslot`) |
+| the film of 1951 on the wall of the town hall | 50.6, −20 | `projector.keep` `projector.plug` `film.chair1` to `4` (`w.obj.film.show(k)`, `.run`) |
+| stage | 68, −12 | `stage` `stage.mic` `stage.stool` (0.8) `stage.steps` `bale1` `bale2` `scales` `scales.keep` |
+
+Also `barrier` `westend` `darkend` (where the light stops) · `fire1` to `fire3` · `doorway1` to `4` (lit shop doors) · `remote` (Vic's table) · `row` (under the lanterns before the hall).
+
+## What stands in each window
+
+| | |
+|---|---|
+| drugs | three glass globes, a mortar as big as a bucket, "Flu shots Thursday / be brave" |
+| current | a map with a pin in it, this week's front pages on a line, today's on an easel |
+| bank | the vault, the rates, a toaster for every new account: "Limit one per family (yes, Urho)" |
+| cleaners | shirts, and dress No. 288, waiting since June 1979 |
+| dentist | the tooth, and a brush for it |
+| loan | watches on a card, an accordion, an outboard motor, one ring that is not for sale |
+| vets | the fish fry, a folded flag, bowling 1961, a cup for the longest speech |
+| roses | buckets, ribbon, a bittersweet wreath, "Asters / the last ones" |
+| bakery | pasties, donuts on a tree of pegs, the cake for Friday: pier, lake and one bell |
+| lanes | pins, league nights, "Shoes 35¢ / leave one of yours" |
+| pinestar | masks at 79¢, "one size fits one" |
+
+The rest belong to the shops one can enter.
+
+## Scenes hold these places
+
+Moving things here breaks a scene; `grep -n "town(" src/story/*.ts` finds them. The road before the Makis' (x −32 to −22, z 33 to 43) · gardens and alley from x −66 to −28, z 5 to 24, with the ten hiding places in `w.hides` · Shoreline Road from end to end ·
+the bend at (−66, −34) to (−72, −41) · the steps of the hall · the last six meters of the pier · Main Street at the festival, lane, table and stage · the floor of the arcade.
 
 ## The shore
 
@@ -126,35 +245,41 @@ A scene opens it with `const w = await s.level(() => shore('gold'))`. After `w.b
 
 ```ts
 X.strip(w, pts, width, { m, col, y, step, crown, off, edge });   X.dashes(w, pts, { w, len, gap, col, off, y });
-X.streetLamp(w, x, z, yaw, { on, tag, h, i, y, moths, fl, dead, col });   // the head hangs 0.71 m out along its own +z. moths: false is the wrong lamp
-const p = X.pole(w, x, z, yaw, 8.4);   X.wires(w, pls[i], pls[i + 1], 1.1);
-X.house(w, x, 26, 0, { w, d, fl, col, trim, roof, axis, porch, door, lit, seed, chim, num, tag, porchOn, shut, ruin, pumpkin, open, swing });
-// returns { light, bulb, door, step, front, doorX, base, y }: h.light.on = true, h.step is where a caller stands
-S(12.6, -1, { name: 'The Hobby Horse', sub: 'toys & models', w: 8.6, bg: '#8c2f24', aw: ['#e8b84a', '#8c2f24'] });
-// X.shop options: w, d 9, name, sub, bg, fg, aw [stripe, stripe], brick, wall, fl, lit, neon [text, colour], goods 'box' | 'round' | 'pumpkin', seed, tag, font
-// open: true builds only the front (piers, upper wall, sign, awning): no body, window, door or collider behind it
-X.window_(b, w, x, y, z, W, H, { lit, trim, tag, shut });   X.door_(b, x, y, z, col, { glass, lit, w, h, trim });   // a picture of a door
-X.boards(w, pts, 1.75, col);   X.picket(w, pts, { h });   X.guardrail(w, pts);   X.barricade(b, x, y, z, yaw, 'Road closed');
-X.shed(w, x, z, yaw, { w, d, h, col });   X.laundry(w, x0, z0, x1, z1, seed);   X.leafpile(w, x, z, r);   X.booth(w, x, z, yaw, lit);
-X.bench(b, x, y, z, yaw);   X.bin(b, x, y, z);   X.hydrant(b, x, y, z);   X.mailbox(b, x, y, z, yaw, 'Maki', flag);   X.pumpkin(b, x, y, z, r);
-X.dock(w, x, z, yaw, length, width, y);   X.boat(b, x, y, z, yaw, col);   X.hills(w, 330, 30, '#5a4a6a', -1.5, 1.5, -2, 3);   // distance, height, colour, from and to angle, y, seed
-board(b, x, y, z, w, h, 'Marrow', { sub, bg, fg, font: F.cap, frame: null, lit });   poster(b, x, y, z, w, h, missing());   neon('Tapes', '#58c8ff');
-parkedCar(b, 'wagon', '#8a4a34', x, 0.03, z, yaw, { lit, tail });   // sedan wagon pickup wrecker cruiser van hatch. Faces +z
-w.hide(x, z, yaw, true);                                           // somewhere to hide; true means crouching
-const l = w.light(x, y, z, '#ffb868', 13, 6, { tag: 'lantern', fl: 'fire' });   // colour, strength, reach. fl: tube fire dying tv pulse
+X.soil(w, [x0, z0, x1, z1], step, layers, y0);          // several kinds of ground in one sheet: { m, f: (x, z) => above 0 where it lies, tint }
+const l = X.streetLamp(w, x, z, yaw, { on, tag, h, i, y, fl, dead, col });   // the head hangs 0.71 m out along its own +z. Moths come by themselves
+X.house(w, x, 26, 0, { w, d, fl, col, trim, roof, axis, porch, door, lit, seed, chim, num, tag, porchOn, shut, ruin, pumpkin, open, swing, asleep, rooms });
+// returns { light, bulb, door, step, front, doorX, base, y }. asleep: has everything that shines, but starts dark. rooms: windows of one room share a lamp
+X.shop(w, x, z, yaw, { name, sub, w, d, bg, fg, aw, brick, wall, fl, lit, neon, show, glass, card, asleep, day, side, open });
+// everything in it hangs on out.light; `show` is a name from SHOWS in displays.ts; side 1 = the door is on its left
+X.back(w, …);  X.booth(w, x, z, yaw, lit);  X.window_ X.door_ X.bench X.bin X.hydrant X.mailbox X.picket X.boards X.shed X.laundry X.leafpile X.pumpkin X.dock X.boat X.guardrail X.barricade X.pole X.wires X.hills
+const c = cut('key', 400, 120, (g, w, h) => {…});  stick(b, c, x, y, z, w, h);  lay(b, c, x, y, z, w, d);   // letters on the shared sheet: on a wall, on the ground
+glowsOf(w).panel(l, b, '#ffd28a', 1.6, (q) => q.pic(0, 1, 0, 1, 1.4), { off: 0.1, cut: c });               // something that shines with light l
+frontPage(day);   frontPage(day, true);                                                                      // today's paper, whole or folded
+const g = part(w, x, y, z, yaw, (b) => {…});                                                                 // a thing with a mesh of its own, because it moves
+small(b, () => {…});                                                                                         // no shadows: for everything smaller than a bucket
 ```
+
+**To add a window**: write a painter in `displays.ts` (floor y 0, glass z 0, back wall −z; `s.W s.H s.D` is the room), name it in `SHOWS`, use the name as `show`.
+**To add a light with a name**: `L.add('id', 'place', [l], point)` where it is built. **A mark**: `w.mark(name, x, z, yaw, y)` with map coordinates.
+
+## Speed: what we expect of each other
+
+Budget from any point of the town with nobody in it: 350 draw calls, 400,000 triangles at high, open in under two seconds.
+
+- **The town does**: everything small and painted is one material (`wpaint`), all lettering lies on shared sheets, all glass, lamps, halos, pools and moths are six meshes, street furniture throws no shadow, the hill is thinned where nobody can see it.
+- **The town asks of `core/world.ts` and `gfx/builder.ts`**: one merged mesh for each map square that throws the shadows, whatever its materials (today each material throws its own); roughness as a number per vertex, so that painted things with different shine can share a material;
+  a sun shadow that reaches further than 26 m by day, or fades out softly there.
+- **The town asks of `flora.ts` and `cars.ts`**: `fl.maple(...)`, `parkedCar(...)` stay as they are, trees and parked cars become instances. A plate on the rear only, white on blue, MICHIGAN.
+- **Nobody** gives a small thing a material, a `glow()` or a texture of its own.
 
 ## Traps
 
 - **Every new material is at least one draw call per map square**, and one more if it throws a shadow. Reuse `mat('brick')` with another colour: colour is free, a new `key`, texture or `glow()` is not.
-- `glow()` makes a new material each time, so its light can dim it. A lit window with a `tag` is its own mesh; without one it is merged and can never be switched off.
-- A lamp's bulb, halo, cone and ground pool are four separate objects, and they are drawn even while the lamp is off.
-- Only 4 lights are real at any moment at low, 5 at medium, 6 at high (`LightPool` picks the ones that matter most). They cast no shadows and shine through walls.
-- `mat()` and `paint()` remember by key: the first caller's options win. `board()`'s key is text, `sub`, colours and shape, not the font.
+- `glow()` makes a new material each time. Outdoors use `glowsOf(w).panel(l, …)`: it follows its light by itself, and costs nothing.
+- Only 4 lights are real at any moment at low, 5 at medium, 6 at high (`LightPool` picks the ones that matter most). They shine through walls.
+- `mat()`, `paint()` and `cut()` remember by key: the first caller's options win.
 - `w.mark()` without a y takes the top of whatever is there, roofs included. Pass y under cover.
 - `w.light`, `w.hide`, `b.solid`, `b.world` and every kit function that takes `b` first follow the builder's current position. Call the ones that take `w` first,
   and `w.mark` and `w.phys.box`, with map coordinates and outside any `push`.
-- `X.shop` leaves 0.55 m between its front wall and its body; it shows from the side where a shop has no neighbour. Its `seed` picks the door's side after the lit windows,
-  so `lit` can move the door: that is why four shops have two door positions above.
-- Drawn but not solid: the Vista's front piers, the hall's steps and columns, and the last 0.65 m of every shop's back.
-- `env.interior` is set for a whole level. It moves the camera closer in, and `town` does not set it, so the arcade uses the outdoor camera.
+- `b.merged()` empties the builder. Take what you need from `b.gs` before.
+- `env.interior` is set for a whole level. `town` does not set it, so the arcade uses the outdoor camera.
