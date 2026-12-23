@@ -67,7 +67,7 @@ const MOON: Record<Day, Voice> = {
   sat: {
     june: 'Somebody has been here with a dog.',
     toby: 'He had to stand on *something*. So he stood on the Moon.',
-    dez: 'First dog.',
+    dez: 'Dog hair. On the *Moon*.',
     any: 'It’s smaller than I remember.',
   },
 };
