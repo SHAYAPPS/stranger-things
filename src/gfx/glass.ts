@@ -10,8 +10,16 @@ import { AIR, FOG_PARS, NOISE, U } from './materials';
  */
 export const ROOM = /* glsl */ `
 vec3 pal_(float r){return r<.2?vec3(.74,.55,.30):r<.4?vec3(.46,.54,.40):r<.6?vec3(.66,.44,.38):r<.8?vec3(.40,.48,.56):vec3(.76,.68,.52);}
-vec3 goods_(vec2 q,float n){vec2 s=vec2(.17,.36),i=floor(q/s),f=fract(q/s);float r=ph_(i+n*7.),h=.35+.55*ph_(i+n*3.+9.),w=.30+.16*ph_(i+n+21.);vec3 c=pal_(ph_(i*1.7+n))*(.5+.9*r);if(r>.8)c=vec3(.85,.80,.66);
+/* the wall of a shop, q in meters from its floor: shelves up to the ceiling, or a low shelf with pictures over it, or things on hangers with boxes below */
+vec3 shelf_(vec2 q,float n,vec2 s){vec2 i=floor(q/s),f=fract(q/s);float r=ph_(i+n*7.),h=.35+.55*ph_(i+n*3.+9.),w=.28+.18*ph_(i+n+21.);vec3 c=mix(pal_(ph_(i*1.7+n)),pal_(ph_(vec2(n,3.3))),.45)*(.5+.9*r);if(r>.8)c=vec3(.85,.80,.66);
  float in_=step(abs(f.x-.5),w)*step(f.y,h);c=mix(vec3(.17,.11,.07),c*(.75+.4*step(abs(f.y-h*.55),h*.16)),in_);return mix(c,vec3(.40,.26,.15),step(.93,f.y));}
+vec3 goods_(vec2 q,float n){float v=ph_(vec2(n,6.1)),z=ph_(vec2(n,2.9));vec3 wall=pal_(ph_(vec2(n,1.3)))*(.80+.10*step(.5,fract(q.x*3.)));vec2 s=vec2(.12+.16*z,.28+.20*fract(z*7.));
+ if(v<.4)return shelf_(q,n,s);
+ if(v<.72){if(q.y<1.22)return shelf_(q,n,vec2(s.x*1.3,.40));float w=.62+.3*z,i=floor(q.x/w);vec2 f=vec2(q.x-(i+.5)*w,q.y-1.72);float r=ph_(vec2(i,n));vec2 b=vec2(.14+.10*r,.20-.06*r),a=abs(f)-b;
+  if(max(a.x,a.y)<.022)return max(a.x,a.y)<0.?mix(pal_(fract(r*5.3)),vec3(.86,.80,.66),step(.0,sin(f.y*40.+r*9.)*.5+f.x*6.))*.9:vec3(.24,.15,.09);return wall;}
+ float w=.17+.09*z,i=floor(q.x/w),f=abs(fract(q.x/w)-.5),r=ph_(vec2(i,n+5.)),y=1.94-q.y,len=.55+.5*r;if(abs(y)<.018)return vec3(.55,.50,.42);
+ if(y>0.&&y<len&&f<.14+.30*smoothstep(.02,.20,y)-.10*smoothstep(.2,.45,y)+.08*smoothstep(.45,1.,y))return pal_(ph_(vec2(i*1.7,n)))*(.55+.55*r)*(.75+.35*cos(f*14.));
+ if(q.y<.5){vec2 g=vec2(.46,.25),e=floor(q/g),k=fract(q/g);float o=ph_(e+n);return mix(vec3(.12,.09,.07),mix(vec3(.46,.34,.21),pal_(o),.4*step(.6,o)),step(.04,min(min(k.x,1.-k.x)*1.8,min(k.y,1.-k.y))));}return wall;}
 vec3 roomAt(vec2 at,vec2 size,vec3 look,float n,float shop,vec3 lamp){
  float a=ph_(vec2(n,1.3)),b=ph_(vec2(n,4.7)),e=ph_(vec2(n,9.1));vec3 d=look;d.z=max(d.z,.05);
  float D=mix(2.6+1.2*a,4.+1.4*a,shop),W=size.x*.5+mix(.5+.9*b,.35,shop),cx=size.x*.5+(b-.5)*.7*(1.-shop),y0=mix(-.82,-.42,shop),y1=max(size.y+.32,y0+2.5);
@@ -158,7 +166,7 @@ export function paperLantern(
         float h=exp(-pow((y-.36)/.30,2.))*(.35+.65*pow(nv,1.5))*(.86+.22*fib);vec3 fire=mix(vec3(.80,.17,.03),mix(vec3(1.,.50,.13),vec3(1.,.86,.55),smoothstep(.45,.95,h)),smoothstep(.02,.5,h));
         vec3 c=pa*fire*(.30+1.75*h)*(1.-.45*rib)*vK*uC*ink;
         /* and the light that falls on it from outside */
-        c+=pa*ink*(vL*.30+uSunC*(.12+.5*max(dot(N,uSunDir),0.))*.3)*(.75+.25*fib)*(1.-.25*rib);gl_FragColor=vec4(mix(fogApply(c,vWP),c,.12),1.);}`,
+        c+=mix(pa,vec3(.86,.80,.68),.38)*ink*(vL*.42+uSunC*(.26+.62*max(dot(N,uSunDir),0.))*.32)*(.93+.07*fib)*(1.-.22*rib)*(.86+.14*nv);gl_FragColor=vec4(mix(fogApply(c,vWP),c,.12),1.);}`,
     },
     o.i ?? 1.5,
   );
