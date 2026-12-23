@@ -703,12 +703,16 @@ input[type='range'] {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  container-type: size;
 }
+/* the name is about nine letters' width long: it is sized by the spine, so that it always fits above the stripes */
 .spine b {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+  white-space: nowrap;
+  margin-bottom: 15cqh;
   font:
-    400 clamp(34px, 5vw, 62px)/1 Caprasimo,
+    400 min(62px, 8.3cqh, 58cqw)/1 Caprasimo,
     Georgia,
     serif;
 }
@@ -1162,6 +1166,8 @@ input[type='range'] {
   .spine b {
     writing-mode: initial;
     transform: none;
+    margin: 0 16% 0 0;
+    font-size: min(40px, 8cqw);
   }
   .spine::after {
     top: 0;
