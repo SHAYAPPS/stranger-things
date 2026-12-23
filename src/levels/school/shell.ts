@@ -172,14 +172,18 @@ export class Shell {
     return this;
   }
 }
-/** all self-opening doors of a level. Whoever looks for a way there goes through them, also while they are shut */
+/**
+ * all self-opening doors of a level. Whoever looks for a way there goes through them, also while they are shut. And while one stands open its
+ * leaf is in the way of the camera (which would otherwise look at a board from behind), but of nobody else: people could be caught behind it
+ */
 const selfs = new WeakMap<object, SelfDoor[]>();
 function ways(w: World, d: SelfDoor) {
   const P = w.phys,
     was = selfs.get(P);
   if (was) return void was.push(d);
   const l = [d],
-    path = P.path;
+    path = P.path,
+    ray = P.ray;
   selfs.set(P, l);
   P.path = (...a) => {
     const shut = l.filter((q) => q.auto && !q.col.off);
@@ -188,6 +192,15 @@ function ways(w: World, d: SelfDoor) {
       return path.apply(P, a);
     } finally {
       for (const q of shut) q.col.off = false;
+    }
+  };
+  P.ray = (from, dir, max, cam) => {
+    if (!cam) return ray.call(P, from, dir, max);
+    for (const q of l) q.board.off = !!q.col.nocam || q.a < 1.2;
+    try {
+      return ray.call(P, from, dir, max, true);
+    } finally {
+      for (const q of l) q.board.off = true;
     }
   };
 }
@@ -201,6 +214,8 @@ export class SelfDoor {
   a = 0;
   t = 0;
   col: Col;
+  /** where the leaf stands when it is open. Only the camera ever meets it */
+  board: Col;
   /** opens for people. Switch it off to keep it as it is */
   auto = true;
   /** who counts, besides the player. Default: everybody in the level */
@@ -236,6 +251,10 @@ export class SelfDoor {
     w.scene.add(this.g);
     this.p = this.mid = new THREE.Vector3(x, y + 1, z);
     this.col = w.phys.box(x, z, W, 0.1, y, y + H, yaw);
+    const T = yaw + 1.65 * (o.dir ?? 1);
+    this.board = w.phys.box(x + ((Math.cos(T) - Math.cos(yaw)) * W) / 2, z - ((Math.sin(T) - Math.sin(yaw)) * W) / 2, W, 0.05, y, y + H, T, {
+      off: true,
+    });
     ways(w, this);
     w.ups.push((dt) => {
       if (this.auto && this.n-- < 0) {
@@ -249,14 +268,14 @@ export class SelfDoor {
   }
   /**
    * somebody at the door? Whoever is being played counts also while the camera is so close that nobody draws them, or it would shut in their face.
-   * And behind them it stays open until the camera has come through as well
+   * And behind them it stays open until the camera is out of its way as well
    */
   private look() {
     const near = this.o.near ?? 1.25,
       me = E.player?.a;
     for (const a of this.who ? this.who() : this.w.actors) {
       const q = a.pos || a.root?.position,
-        R = near + (!this.t ? 0 : a === me ? 1.2 : 0.35);
+        R = near + (!this.t ? 0 : a === me ? 1.7 : 0.35);
       if (q && (a === me || a.root?.visible !== false) && Math.abs(q.y - this.g.position.y) < 1.2 && Math.hypot(q.x - this.p.x, q.z - this.p.z) < R) {
         if (!this.t) this.open();
         return;
