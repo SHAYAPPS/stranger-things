@@ -44,6 +44,13 @@ export interface Find {
   at?: [x: number, z: number];
   /** tapes with a voice on them instead of a song: how long, what is said when, and how to start it */
   rec?: { len: number; words: { t: number; d?: number; line: string }[]; play?: () => { stop(fade?: number): void } | null };
+  // ---- how it is held up (`show`) and left lying about (`drop`)
+  /** something flat: how tall `art` really is, in metres. Its `model` is then only for shelves, and `art` is what one holds */
+  h?: number;
+  /** how it is held up: the middle of the part to look at and how tall that part is (a walking stick is not held whole), and how it is turned */
+  grip?: { at?: [x: number, y: number, z: number]; tall?: number; rx?: number; ry?: number };
+  /** the sound it makes in the hand */
+  hear?: () => void;
 }
 export const FINDS = new Map<string, Find>();
 export const define = (...l: Find[]) => l.forEach((f) => FINDS.set(f.id, f));

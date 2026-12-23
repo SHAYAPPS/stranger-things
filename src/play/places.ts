@@ -122,7 +122,7 @@ const byId = new Map<string, Place>();
 for (const p of PLACES) for (const k of [p.id, ...(p.is || [])]) byId.set(k, p);
 /** a place by its id, by the name of a level (`w.name`) or by a room in the town (`w.here.n`) */
 export const place = (id?: string | null) => (id ? (byId.get(id) ?? byId.get(id.split('.')[0])) : undefined);
-export const been = (id: string) => season.been.includes(id);
+export const been = (id: string) => (season.been ||= []).includes(id);
 /** June draws it on her map. It happens by itself; call it for a place that is only told about */
 export function visit(id: string) {
   const p = place(id);

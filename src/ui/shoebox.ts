@@ -70,10 +70,8 @@ interface Plan {
   row: Box;
 }
 const ROOM: Record<string, number> = { rim: 8, cloth: 36, tapes: 12 };
-/** how the finds themselves want to be held and heard; not every one of them says so (src/play/finds/finds.ts) */
-type Held3 = Find & { h?: number; grip?: { rx?: number; ry?: number }; hear?: () => void };
 /** something flat, with a picture on it: one reads it, and does not walk round it */
-const flat = (f: Held3) => !!f.art && (!f.model || !!f.h);
+const flat = (f: Find) => !!f.art && (!f.model || !!f.h);
 
 // ---------------------------------------------------------------- where everything lies
 function plan(vw: number, vh: number, tapes: number): Plan {
@@ -636,7 +634,7 @@ class Shoebox {
       f = t.f!,
       yaw = -0.5 + ((seedOf(f.id) % 100) / 100 - 0.5) * 0.9;
     /* a sheet of paper lies on its back: one looks straight at it */
-    thumb(f.id, () => object(f), flat(f) ? { yaw: yaw * 0.3, pitch: 0.12 } : { yaw: (f as Held3).grip?.ry ?? yaw, pitch: 0.98 }).then(
+    thumb(f.id, () => object(f), flat(f) ? { yaw: yaw * 0.3, pitch: 0.12 } : { yaw: f.grip?.ry ?? yaw, pitch: 0.98 }).then(
       (c) => {
         if (no !== this.no) return;
         const s = b.w * 1.04,
@@ -1014,7 +1012,7 @@ class Shoebox {
     this.say('Still out there', f.hint || 'Somewhere in Marrow. Keep your eyes open.');
   }
   private belonging(q: Held) {
-    const f = q.t.f! as Held3;
+    const f = q.t.f!;
     if (flat(f)) return this.card(q, whose(f));
     const B = this.P.thing,
       s = Math.min(B.w, B.h),
@@ -1148,7 +1146,7 @@ class Shoebox {
     } else this.deck.play(f);
   }
   private card(q: Held, facts?: Facts) {
-    const f = q.t.f! as Held3,
+    const f = q.t.f!,
       B = this.P.thing,
       ratio = f.ratio ?? 0.714,
       hh = Math.min(B.h - 8, (B.w - 20) / ratio),
