@@ -169,7 +169,8 @@ listed('555-0152', async (s, c) => {
 
 That is for good, and takes the place of whoever was there. `c` has `me` ('june'), `name` ('June Maki'), `day` ('mon' to 'sun', then 'week' for the Friday after), `time` ('ten past four'), `kind`,
 `own` ('0190': which telephone he is standing at), `n`, `say`, `pick`, `wait` and `click`. Lines from the far end go through the receiver by themselves, and never move the mouth of somebody in the room. A new voice: a line in `MINE` in `exchange.ts`, or a person in `folk/`.
-Then put the number on the page (`PAGE`), unless it is one that has to be found. Only 555-01 and two more.
+Then put the number on the page (`PAGE`), unless it is one that has to be found. Only 555-01 and two more. A third argument says how the line behaves, day by day:
+`listed('1986', f, (c) => (c.day === 'week' ? 4 : 'busy'))`: rings before somebody picks up, `'busy'`, `'none'` for nobody at home, or `null` for the usual.
 
 **Taken**: 0101 the time, 0102 the weather, 0105 Helmi Aho, 0106 Lempi Aho (each about the other), 0108 school, 0110 the mayor, 0114 and 911 the police, 0118 the drive-in, 0119 Second Reel, 0121 the Vista,
 0125 the hardware store, 0129 Maki Towing (Ray's machine, in his own voice), 0133 The Marrow Current, **0136 the notebook**, 0140 the bowling alley, 0142 the Makis (their machine: Toby), 0144 the Whitlocks, 0147 Mr. Koski, 0149 Otto Brandt,
@@ -180,8 +181,8 @@ nothing after it is long distance. 0190, 0191 and 0192 are the boxes themselves 
 - 0136 (`NOTEBOOK`) rings and rings until Saturday; then it is Rosalind Tierney's sister. `until` lets it be answered on any day.
 - On Sunday night (episode 8) many of them, the police and the dam too, only ring.
 - Fern answers at the pay telephone in her own diner. She can see you.
-- **A year is a number too**: 1951 to 1986, in every telephone. `listed('1955', async (s, c) => {...})` puts somebody there, `here: { '1986': 'busy' }` and `rang('1955')` work as with any other. Until somebody is there it is Bev:
-  "That isn't a number, hon. That's a year." The old exchange (0151) says to ask for the year from the third call on.
+- **A year is a number too**: 1951 to 1986, in every telephone. `listed('1955', async (s, c) => {...})` puts somebody there, and `here` and `rang('1955')` work as with any other. Until somebody is there it is Bev:
+  "That isn't a number, hon. That's a year." 1986 is busy. That is you. The old exchange (0151) says to ask for the year from the third call on.
 - Mrs. Ojala counts one person. Whoever has found her daughter's census form (`has('keep-1980')`) can tell her about it; that sets `recall.1980`.
 - Dial-a-Story is ten sentences, one a call, and goes on where it stopped (`tel.story`, 0 to 10).
 - **Any other number** gets somebody too: a man who is waiting for Karl, a small child with a dog, somebody up a ladder. They come in a fixed order, and a number stays the same person for the season.

@@ -569,7 +569,7 @@ export class LongWinch extends Bench<WinchOut> {
   }
   private caught() {
     this.go('walk');
-    this.knock(1);
+    this.knock(0.8);
     this.shiver = 1;
     this.promptT = 0;
     if (this.lets < 3) {
@@ -579,8 +579,8 @@ export class LongWinch extends Bench<WinchOut> {
       for (let i = 0; i < 9; i++) this.smoke.push({ x: this.rnd.r(-20, 20), y: this.rnd.r(-10, 10), t: -i * 0.05, r: this.rnd.r(8, 18) });
       snd(
         (d, t) => {
-          A.nz(d, t, 0.24, 0.5, { k: 'pink', f: 1500, to: 500, q: 1.4 });
-          A.osc(d, t, 82, 0.4, 1, { to: 34 });
+          A.nz(d, t, 0.24, 0.4, { k: 'pink', f: 1500, to: 500, q: 1.4 });
+          A.osc(d, t, 82, 0.4, 0.62, { to: 34 });
           A.osc(d, t + 0.04, 246, 0.5, 0.2, { w: 'sawtooth', to: 140 });
         },
         { rev: 0.25 },

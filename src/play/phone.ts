@@ -34,8 +34,11 @@ const digits = (n: string) => {
 };
 /** a number and what happens when somebody rings it. Lines are said through the receiver */
 export const NUMBERS: Record<string, Answer> = {};
+/** how the line behaves: rings before somebody picks up, 'busy', 'none' for nobody at home, null for the usual */
+type Line = (c: { me: string; day: When }) => LineWill | null;
+const LINES: Record<string, Line | undefined> = {};
 /** put somebody behind a number, for good. "555-0136", "5550136" and "0136" are the same number; "1951" to "1986" are years, and can be dialled too */
-export const listed = (n: string, f: Answer) => (NUMBERS[digits(n)] = f);
+export const listed = (n: string, f: Answer, line?: Line) => ((LINES[digits(n)] = line), (NUMBERS[digits(n)] = f));
 const FIRST: Record<string, Answer> = {};
 for (const [n, f] of PEOPLE) FIRST[digits(n)] = listed(n, f);
 /** the number in Rosalind's notebook */
@@ -295,12 +298,13 @@ export async function phone(s: Dir, o: PhoneOpts = {}): Promise<string> {
     if (n === '1') return [1, FAR_AWAY];
     const mustBe = n === want;
     let f: Answer | 'busy' | 'none' | undefined = here[n];
+    let k: LineWill | null = f ? null : (LINES[n]?.({ me: m.id, day }) ?? null);
     if (!f && !mustBe && own && last4(own) === last4(n)) return ['busy', null];
     f ??= NUMBERS[n];
-    let k: LineWill | null = null;
     /* a scene that puts somebody new behind a number means it, whatever day it is */
     if (f && f === FIRST[n]) k = manners(last4(n), { me: m.id, day, own });
-    if (!f) f = isYear(n) ? YEAR : stranger(n, dry);
+    /* this year is busy. That is you */
+    if (!f) f = n === '1986' ? 'busy' : isYear(n) ? YEAR : stranger(n, dry);
     if (typeof f === 'string') return mustBe ? [2, OPERATOR] : [f, null];
     if (typeof k === 'string') return mustBe ? [3, f] : [k, null];
     return [k ?? 2, f];

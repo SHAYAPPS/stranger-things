@@ -668,14 +668,14 @@ export class Telephone extends Bench<TelOut> {
       if (k < Math.ceil(was / STEP - 0.4) && this.pulse > 0) {
         this.pulse--;
         snd((d, t) => {
-          A.nz(d, t, 0.012, 0.52, { f: 2300, q: 2 });
-          A.osc(d, t, 420, 0.015, 0.18);
+          A.nz(d, t, 0.012, 0.72, { f: 2300, q: 2 });
+          A.osc(d, t, 420, 0.015, 0.25);
         });
       }
       if (this.turn <= 0) {
         this.mode = 'rest';
         this.gap = 0.05;
-        snd((d, t) => A.nz(d, t, 0.02, 0.42, { f: 1500, q: 1.5 }));
+        snd((d, t) => A.nz(d, t, 0.02, 0.58, { f: 1500, q: 1.5 }));
         if (this.gd > 0) this.digit(String(this.gd % 10));
       }
     }
@@ -685,15 +685,15 @@ export class Telephone extends Bench<TelOut> {
     this.sel = d;
     this.mode = m;
     this.pull = this.moved = this.turn = 0;
-    snd((q, t) => A.nz(q, t, 0.015, 0.25, { f: 1900, q: 2 }));
+    snd((q, t) => A.nz(q, t, 0.015, 0.34, { f: 1900, q: 2 }));
   }
   private wind(was: number, full: number) {
-    if (Math.floor(this.turn / 0.19) !== Math.floor(was / 0.19)) snd((d, t) => A.nz(d, t, 0.008, 0.24, { f: 3300, q: 3 }));
+    if (Math.floor(this.turn / 0.19) !== Math.floor(was / 0.19)) snd((d, t) => A.nz(d, t, 0.008, 0.34, { f: 3300, q: 3 }));
     if (this.turn >= full && was < full) {
       /* the stop */
       snd((d, t) => {
-        A.osc(d, t, 900, 0.03, 0.26, { w: 'triangle' });
-        A.nz(d, t, 0.02, 0.58, { f: 2600, q: 2 });
+        A.osc(d, t, 900, 0.03, 0.34, { w: 'triangle' });
+        A.nz(d, t, 0.02, 0.78, { f: 2600, q: 2 });
       });
       buzz(10, 0.4);
     }
@@ -751,11 +751,11 @@ export class Telephone extends Bench<TelOut> {
       tone_ = p === 'up' && !this.digits && this.mode === 'rest' && this.pt > 0.25 && (this.free || this.dimes < 2 || this.kind !== 'booth'),
       ring = p === 'ring' && this.ringK < 1.2,
       busy = p === 'busy' && this.pt % 1 < 0.5;
-    this.sTone.set(tone_ ? 0.05 : 0, 1, 0.01);
-    this.sRing.set(ring ? 0.055 : 0, 1, 0.015);
-    this.sBusy.set(busy ? 0.055 : 0, 1, 0.01);
+    this.sTone.set(tone_ ? 0.065 : 0, 1, 0.01);
+    this.sRing.set(ring ? 0.078 : 0, 1, 0.015);
+    this.sBusy.set(busy ? 0.075 : 0, 1, 0.01);
     this.sLine.set(p === 'down' ? 0 : 0.012);
-    this.sSpin.set(this.mode === 'back' ? 0.1 : 0, 1, 0.03);
+    this.sSpin.set(this.mode === 'back' ? 0.14 : 0, 1, 0.03);
     this.heard = tone_
       ? 'dial tone'
       : p === 'ring'
