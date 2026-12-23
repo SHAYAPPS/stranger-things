@@ -1,11 +1,11 @@
 # The season, scene by scene
 
-`PLAN.md` says what Moths Don’t Lie is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
+`PLAN.md` says what Goodnight, Marrow is. This file says what happens, in order, with everything the longer season adds. If the two disagree, this one is right.
 Scenes that already exist are listed by id and keep their words unless a line below says otherwise.
 
 ## What stays true
 
-- Moths Don’t Lie is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
+- Goodnight, Marrow is its own world: its own town, people, creature, rules, music and jokes. Nothing in it points at anybody else's film, series, game, song, brand or monster, not even as a wink. What feels familiar comes from *real life in 1986*
   and from the town itself. When a beat could remind somebody of a scene they have watched elsewhere, change the beat: that is why breakfast is about a pasty and not a toaster, and why the kids in the loft build dominoes and do not sit round a board game.
 - The rules of the lake never bend: it counts; one every October; warm lights lie; moths only come to real lights; it hates bells; don't sit down; there is an hour that happens twice.
 - **The lost do not come back alive.** Only Toby and Wren do. When the others can finally leave, they leave as moths, and each goes to a light it knows. Do not soften it and do not explain it out loud.
@@ -25,7 +25,7 @@ Scenes that already exist are listed by id and keep their words unless a line be
 ## How people talk
 
 - American English: flashlight, yard, parking lot, radio, harbor, antenna, aluminum, elevator, neighbor, honey. One exception on purpose: the Calloways are Cornish, like the miners who brought the pasty to the Upper Peninsula, so Wren and her father say
-  "I expect", "needn't" and "love". One line pays for it: "Papa's from Cornwall."
+  "I expect", "needn't" and "love". One line pays for it: "Da's from Cornwall."
 - At most 90 characters a line, and `*stress*` in at most one line in five, never twice in a row.
 - No real people, teams, brands, songs, shows or films. Invented ones sound like Marrow.
 
