@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
 import { Builder } from '../../gfx/builder';
-import { mat, glow, U, FOG_PARS } from '../../gfx/materials';
-import { halo, haloTex, Moths, pool } from '../../gfx/fx';
+import { mat, glow, U } from '../../gfx/materials';
+import { halo, Moths } from '../../gfx/fx';
 import { canvasTex } from '../../gfx/textures';
 import { paint, fit, F, age } from '../../kit/signs';
 import { C, canvas, lerp, PI, rng, TAU, V } from '../../core/util';
@@ -220,8 +220,7 @@ const knit = (a: string, c: string, stripe = 4) => {
   return mat(null, { map: t, rough: 0.95, key: 'title-knit' + a + c + stripe, fuzz: 0.5, side: THREE.DoubleSide });
 };
 export function basket(w: World) {
-  const b = w.b,
-    r = rng(14);
+  const b = w.b;
   w.env = BASKET;
   w.phys.height = () => 0;
   /* road, kerb and the dark of the lake behind */
@@ -281,7 +280,6 @@ export function basket(w: World) {
     W = 0.17,
     D = 0.125,
     k0 = 0.86,
-    R = 0.045,
     at = (u: number, k: number) => {
       /* once round a rectangle with round corners */
       const a = u * TAU,
@@ -291,7 +289,6 @@ export function basket(w: World) {
         q = 1 / Math.pow(Math.pow(Math.abs(cx), n) + Math.pow(Math.abs(cz), n), 1 / n);
       return [cx * q * W * k, cz * q * D * k];
     };
-  void R;
   b.use(chr, '#b9bcc0');
   for (const [f, rr] of [
     [0, 0.0022],
@@ -409,7 +406,6 @@ export function basket(w: World) {
   b.pop();
   b.pop();
   /* a leaf that came along for the ride */
-  void r;
   /* the lamp over it, and its moths */
   const lp = V(0.5, 2.95, 0.62);
   w.obj.lamp = lp;
@@ -732,8 +728,7 @@ export function bench(w: World) {
     ],
     28,
   );
-  const lp = b.world(0, 0.008, 0),
-    to = b.world(0, -0.4, 0);
+  const lp = b.world(0, 0.008, 0);
   b.pop();
   const bu = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), glow('#ffd49a', 10));
   bu.position.copy(lp);
@@ -741,7 +736,6 @@ export function bench(w: World) {
   const hl = halo('#ffc27a', 0.34, 0.75);
   hl.position.copy(lp);
   w.scene.add(hl);
-  void to;
   w.obj.lamp = lp;
   w.key = { p: lp.clone(), t: V(0.05, 0.04, -0.08), c: '#ffd09a', i: 1.5, ang: 0.95, r: 2.4 };
   w.light(-0.08, 0.3, 0.14, '#ffbe80', 0.1, 1.2, {});
@@ -763,7 +757,6 @@ export function booth(w: World) {
   const b = w.b;
   w.env = BOOTH;
   const brass = mat(null, { rough: 0.28, metal: 0.85, env: 1.3, key: 'title-brass' }),
-    blk = mat(null, { rough: 0.6, key: 'title-black' }),
     gloss = mat('wood', { rough: 0.5, bump: 0.35 });
   b.use(mat('panel', { rough: 0.6 }), '#8a5c38');
   b.box(-1.6, 0, -0.08, 2.2, 2.7, 0.08);
@@ -901,7 +894,6 @@ export function booth(w: World) {
       5,
       false,
     );
-  void blk;
   const lp = V(lx, ly, lz);
   const bu = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), glow('#ffc887', 10));
   bu.position.copy(lp);
@@ -918,7 +910,3 @@ export function booth(w: World) {
   w.scene.add(mo.mesh);
   w.obj.look = [0, 1.5, 1, 0, 1.4, 0];
 }
-void pool;
-void FOG_PARS;
-void lerp;
-void fit;

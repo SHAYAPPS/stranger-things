@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
-import { canvas, clamp, damp, PI, rng, smooth, TAU } from '../../core/util';
+import { canvas, clamp, PI, rng, smooth, TAU } from '../../core/util';
 
 /** outline of a wing in its own square, 0..1 both ways, root at the left */
 const FORE = [
@@ -385,4 +385,3 @@ export class Hero {
     this.g.rotation.z = bank;
   }
 }
-export const near = (a: number, b: number, k: number, dt: number) => damp(a, b, k, dt);

@@ -6,6 +6,7 @@ import type { World } from '../core/world';
 import { clamp, lerp, PI, smooth, V } from '../core/util';
 import { Film, Track, type Place } from './title/film';
 import { Hero } from './title/moth';
+import { halo } from '../gfx/fx';
 import { lakeside, DUSK, BOX, LAKE_Y } from './title/lake';
 import { basket, BASKET, bench, BENCH, booth, BOOTH } from './title/things';
 import { roadEnd, NIGHT, WATER } from './title/road';
@@ -28,8 +29,8 @@ export const HIT = {
   name: 34.2,
   end: 37.8,
 };
-/** the twelve-second version is the end of the long one, this much later */
-export const SHORT = { from: 1.8, plus: 23.4, end: 13.5 };
+/** the twelve-second version: a quick look across the water (it stands at `lead` in the film), and from `from` seconds on the end of the long one, this much later */
+export const SHORT = { from: 1.8, plus: 23.4, end: 13.5, lead: -10 };
 
 interface Cut {
   n: string;
@@ -50,6 +51,9 @@ interface Cut {
   focus?: (t: number) => number;
   /** how unsteady the flight of the camera is, in metres */
   shiver?: number;
+  /** the light it comes out of, and the one it flies into: a point in the place, or in the picture ([across, up] in halves of it) */
+  from?: THREE.Vector3 | number[];
+  into?: THREE.Vector3 | number[];
   /** what a player who wants less motion sees instead: one picture from each of these moments on */
   still: number[];
 }
@@ -82,23 +86,38 @@ export class TitleFilm {
   private o: number[] = [];
   /** where the dot of the i is on the screen: from the middle, in heights of the picture, and how tall the bulb has to be */
   dot = { x: 0.3, y: 0, h: 0.036 };
-  constructor() {
+  /** less motion: the camera stands still from one hit to the next */
+  still = false;
+  /** the light between two pictures */
+  private glare = halo('#ffd596', 1, 1);
+  /** `short`: only what the twelve seconds need */
+  constructor(public short = false) {
     const f = this.film;
     f.add('lake', DUSK, lakeside);
-    f.add('basket', BASKET, basket);
-    f.add('bench', BENCH, bench);
-    f.add('booth', BOOTH, booth);
-    f.add('road', NIGHT, roadEnd);
-    f.add('deep', DEEP, drowned);
+    if (!short) {
+      f.add('basket', BASKET, basket);
+      f.add('bench', BENCH, bench);
+      f.add('booth', BOOTH, booth);
+      f.add('road', NIGHT, roadEnd);
+      f.add('deep', DEEP, drowned);
+    }
     f.add('vista', RAIN, vista);
     f.add('home', HOME, porch);
     this.lake();
-    this.things();
-    this.under();
+    if (!short) {
+      this.things();
+      this.under();
+    }
     this.street();
     this.last();
-    f.w.scene.add(this.hero.g);
     this.hero.g.visible = false;
+    const m = this.glare.material;
+    m.depthTest = false;
+    m.fog = false;
+    this.glare.renderOrder = 90;
+    this.glare.visible = false;
+    this.glare.frustumCulled = false;
+    f.w.scene.add(this.hero.g, this.glare);
   }
   /** the first picture, and the mailboxes */
   private lake() {
@@ -112,7 +131,7 @@ export class TitleFilm {
       const order = ['Hale', 'Ruiz', 'Laine', 'Koski', 'Peltier'];
       for (const L of o.lamps) {
         const i = order.indexOf(L.name);
-        L.l.on = i >= 0 && t >= HIT.lamps[i];
+        L.l.on = i >= 0 && (t < 0 || t >= HIT.lamps[i]);
         L.far.visible = L.l.on && t < 7.8;
       }
     };
@@ -528,7 +547,7 @@ export class TitleFilm {
       f = 30,
       up = 2 * Math.tan((f * PI) / 360),
       D = 0.1055 / (d.h * up),
-      s = settings.shake * 0.012 * D;
+      s = this.still ? 0 : settings.shake * 0.012 * D;
     c.fov = f;
     c.updateProjectionMatrix();
     /* the porch turns a little round the lamp, and the lamp does not move */
@@ -546,6 +565,34 @@ export class TitleFilm {
     c.updateMatrixWorld();
     E.aim.copy(BULB);
   }
+  /** out of one light into the next: that is how a moth goes through a night, and how one picture follows another in here */
+  private shine(t: number, c: Cut) {
+    const g = this.glare,
+      a = (t - c.a) / 0.36,
+      b = 1 - (c.b - t) / 0.3,
+      on = c.from && a < 1 && a >= 0 ? (1 - a) * (1 - a) : 0,
+      off = c.into && b > 0 ? b * b * b : 0,
+      k = this.still ? 0 : Math.max(on, off) * (settings.flash ? 1 : 0.3),
+      p = off > on ? c.into : c.from;
+    g.visible = k > 0.002 && !!p;
+    if (!g.visible) return;
+    const cam = E.cam,
+      th = Math.tan((cam.fov * PI) / 360),
+      v = Array.isArray(p) ? V(p[0] * th * cam.aspect, p[1] * th, -1) : p!.clone().applyMatrix4(cam.matrixWorldInverse);
+    /* a light that is behind us shines in from the edge */
+    if (v.z > -0.05) v.z = -0.05;
+    v.multiplyScalar(-1 / v.z);
+    const m = Math.max(Math.abs(v.x) / (th * cam.aspect), Math.abs(v.y) / th);
+    if (m > 1.1) {
+      v.x *= 1.1 / m;
+      v.y *= 1.1 / m;
+    }
+    g.position.copy(v).applyMatrix4(cam.matrixWorld);
+    /* it grows until it is all there is */
+    g.scale.setScalar(th * (0.6 + 9 * k) * Math.max(1, cam.aspect));
+    g.material.opacity = Math.min(1, 0.25 + 1.5 * k) * Math.min(1, k * 8);
+    g.material.color.set('#ffd596').multiplyScalar(0.7 + 5 * k * k);
+  }
   /** everything as it is at `t` seconds */
   seek(t: number) {
     const f = this.film,
@@ -557,8 +604,14 @@ export class TitleFilm {
     this.cut = c;
     const p = f.show(c.place);
     c.each?.(t, p);
-    const k = c.cam.at(t, this.o),
-      s = (c.shiver ?? 0.01) * settings.shake;
+    /* for the camera and the moth, time may stand still */
+    let ct = t;
+    if (this.still) {
+      ct = c.still[0];
+      for (const x of c.still) if (x <= t) ct = x;
+    }
+    const k = c.cam.at(ct, this.o),
+      s = this.still ? 0 : (c.shiver ?? 0.01) * settings.shake;
     cam.position.set(
       k[0] + s * (Math.sin(t * 5.1) + 0.6 * Math.sin(t * 11.3 + 1)),
       k[1] + s * (Math.sin(t * 6.7 + 2) + 0.7 * Math.sin(t * 13.1)),
@@ -577,14 +630,15 @@ export class TitleFilm {
       q = E.post.p;
     q.dof = d?.[0] ?? 0;
     q.range = d?.[1] ?? 4;
-    q.focus = c.focus ? c.focus(t) : cam.position.distanceTo(E.aim);
+    q.focus = c.focus ? c.focus(ct) : cam.position.distanceTo(E.aim);
+    this.shine(t, c);
     const h = this.hero,
-      at = c.hero?.(t, cam) || null;
+      at = c.hero?.(ct, cam) || null;
     h.g.visible = !!at;
     if (at) {
       const e = 0.03,
-        n = c.hero!(t + e, cam) || at,
-        b = c.hero!(t - e, cam) || at,
+        n = c.hero!(ct + e, cam) || at,
+        b = c.hero!(ct - e, cam) || at,
         v = n
           .clone()
           .sub(b)
@@ -596,7 +650,7 @@ export class TitleFilm {
           .divideScalar(e * e),
         sp = v.length(),
         side = V(v.z, 0, -v.x).normalize(),
-        fl = c.fly ? c.fly(t) : 1;
+        fl = c.fly ? c.fly(ct) : 1;
       h.fly = fl;
       h.g.scale.setScalar(c.size ?? 0.045);
       /* a moth is never quite where it is going */
@@ -610,9 +664,9 @@ export class TitleFilm {
     if (fresh) f.settle();
   }
 }
-/** the level the titles play in. `w.obj.film` is the film: `film.seek(t)` shows any moment of it */
-export function title(): World {
-  const f = new TitleFilm(),
+/** the level the titles play in. `w.obj.film` is the film: `film.seek(t)` shows any moment of it. `short`: only the places of the twelve-second version */
+export function title(short = false): World {
+  const f = new TitleFilm(short),
     w = f.film.w;
   w.obj.film = f;
   return w;

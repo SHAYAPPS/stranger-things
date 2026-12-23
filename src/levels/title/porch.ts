@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
 import { mat, glow } from '../../gfx/materials';
-import { halo, haloTex, Moths } from '../../gfx/fx';
+import { halo, Moths } from '../../gfx/fx';
 import { lake } from '../../gfx/sky';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import { paint, fit, F } from '../../kit/signs';
-import { C, noise2, PI, TAU, V } from '../../core/util';
+import { C, noise2, PI, V } from '../../core/util';
 
 export const HOME: Env = {
   sky: {
@@ -35,7 +35,7 @@ export const BULB = V(0, 1.98, 0.3);
 export function porch(w: World) {
   const b = w.b;
   w.env = HOME;
-  w.phys.height = (x, z) => -0.55 - 0.012 * Math.max(0, z - 6) * Math.max(0, z - 6) * (z < 20 ? 1 : 0) - (z >= 20 ? 2.4 : 0) + 0 * x;
+  w.phys.height = (_x, z) => -0.55 - 0.012 * Math.max(0, z - 6) * Math.max(0, z - 6) * (z < 20 ? 1 : 0) - (z >= 20 ? 2.4 : 0);
   const wht = mat(null, { rough: 0.62, key: 'wpaint' });
   /* the wall runs along x and looks at +z. The deck is at y 0 */
   b.use(mat('siding'), '#a9b8a8');
@@ -213,10 +213,8 @@ export function porch(w: World) {
   const l = w.light(lx, ly - 0.08, lz + 0.22, '#ffb468', 15, 12, { tag: 'home', pri: 3 }),
     l2 = w.light(lx - 0.1, ly + 0.1, lz + 0.5, '#ffb468', 2.4, 7, { tag: 'home', pri: 2 });
   w.key = { p: V(lx, ly - 0.01, lz + 0.03), t: V(lx - 0.35, 0, lz + 0.75), c: '#ffb468', i: 18, ang: 1.28, r: 10 };
-  void haloTex;
   /** 0 dark, about .15 a wire that is only warm, 1 burning */
-  w.obj.burn = (k: number, dt = 9) => {
-    void dt;
+  w.obj.burn = (k: number) => {
     const f = Math.max(0, (k - 0.2) / 0.8),
       u = (glass.material as THREE.ShaderMaterial).uniforms;
     u.uK.value = f * f;
@@ -272,6 +270,5 @@ export function porch(w: World) {
   const mo = new Moths(16, { size: 0.03, glow: 0.45, c: '#ffe2b0' }).centres([BULB], 16);
   w.scene.add(mo.mesh);
   w.obj.moths = mo;
-  void TAU;
   w.obj.look = [5.6, 2, 1.4, 0, 1.9, 0.6];
 }

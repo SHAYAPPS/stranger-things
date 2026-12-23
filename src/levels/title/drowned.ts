@@ -1,11 +1,11 @@
 // Under the lake: the schoolroom, a sweater over the back of a chair, two pegs side by side, and the way up.
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
-import { mat, glow } from '../../gfx/materials';
+import { mat } from '../../gfx/materials';
 import { halo, motes, shafts } from '../../gfx/fx';
 import { waterCeiling } from '../../gfx/sky';
 import { paint, fit, F } from '../../kit/signs';
-import { C, canvas, clamp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
+import { canvas, clamp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
 import { canvasTex } from '../../gfx/textures';
 import { E } from '../../core/engine';
 
@@ -227,14 +227,14 @@ export function drowned(w: World) {
   b.use(old, '#6a5c42');
   b.box(0.2, py, pz + 0.012, 3.6, 0.16, 0.024, { r: 0.006 });
   const names: [number, string, string | null][] = [
-    [-1.2, 'Walter', 'cap'],
+    [-1.2, 'Nils', 'cap'],
     [-0.62, 'Inga', null],
     [0, 'Ada V.', null],
     [0.42, 'Wren', 'mitten'],
-    [1.02, 'Tauno', null],
+    [1.02, 'Martha', null],
     [1.6, 'Peter', null],
   ];
-  names.forEach(([x, n, what], i) => {
+  names.forEach(([x, n, what]) => {
     const near = n === 'Ada V.' || n === 'Wren',
       t = paint('title-peg' + n, 384, 190, (g, W, H) => {
         g.fillStyle = '#e6e2cc';
@@ -316,7 +316,6 @@ export function drowned(w: World) {
       b.use(mat('fabric'), '#4c5c54');
       b.sphere(x, py + 0.02, pz + 0.1, 0.1, 0.05, 0.1, 16, 8);
     }
-    void i;
   });
   /* one mitten on a cord. The cord was so that she would not lose them */
   const M = new THREE.Group();
@@ -410,8 +409,6 @@ export function drowned(w: World) {
   w.light(-0.7, 1.5, 1.9, '#bff4e4', 0.9, 2.2, {});
   w.light(0.2, 1.75, -2.75, '#c4f4e2', 1.3, 2.4, {});
   w.key = { p: V(-6.2, 4.6, 2.6), t: V(-0.8, 0.7, 0.9), c: '#c2fff0', i: 130, ang: 0.5, r: 16 };
-  void glow;
-  void C;
   w.obj.look = [0.2, 1.6, 3, -0.6, 1, 0];
 }
 function curveOf(k: number[][]) {

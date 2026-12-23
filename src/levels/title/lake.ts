@@ -1,7 +1,7 @@
 // Shoreline Road at dusk: from the lake, with five porches and one dark one; along the mailboxes; and June's bicycle under the lamp.
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
-import { mat, glow } from '../../gfx/materials';
+import { mat } from '../../gfx/materials';
 import { halo, mist } from '../../gfx/fx';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
@@ -285,7 +285,7 @@ export function lakeside(w: World) {
   for (let i = 0; i < 16; i++) fl.pine(-58 - r() * 52, 8 + r.r(-22, 20), { h: r.r(9, 18), seed: i + 60 });
   for (let i = 0; i < 9; i++) fl.pine(74 + r() * 34, 14 + r.r(-22, 14), { h: r.r(10, 17), seed: i + 90 });
   for (let i = 0; i < 26; i++) fl.bush(-60 + r() * 130, 47.6 + r.r(0, 3.4), { r: r.r(0.3, 0.8), seed: i });
-  fl.grass([-20, 33.4, 26, 37.2], 900, (x, z) => z > 36.35 || Math.abs(z - 34.7) < 0.9);
+  fl.grass([-20, 33.4, 26, 37.2], 900, (_x, z) => z > 36.35 || Math.abs(z - 34.7) < 0.9);
   fl.litter([-24, 33, 30, 44], 420);
   fl.done();
   X.hills(w, 210, 26, '#1b1f33', PI * 0.62, PI * 1.5, -2, 3);
@@ -296,6 +296,5 @@ export function lakeside(w: World) {
   const mi = mist(26, [-90, 62, 70, 96], LAKE_Y + 0.05, 15, '#6a5672', 0.16, 4);
   w.scene.add(mi);
   wt.mirror.not.push(mi);
-  void glow;
   w.obj.look = [60, 1, 100, 0, 1, 30];
 }

@@ -6,7 +6,7 @@ import { cone, halo, mist, motes, Moths } from '../../gfx/fx';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import { carBody } from '../../kit/cars';
-import { paint, fit, F, age } from '../../kit/signs';
+import { paint, F } from '../../kit/signs';
 import { C, fbm, noise2, PI, rng, smooth, V } from '../../core/util';
 import { E } from '../../core/engine';
 import { still } from './water';
@@ -141,8 +141,6 @@ export function roadEnd(w: World) {
   w.obj.name = V(T[0] + 1.0, 0.92, T[2] + 0.93);
   w.obj.mirrorAt = V(T[0] + 1.1, 1.25, T[2] + 0.96);
   b.pop();
-  void fit;
-  void age;
   /* its lamps: a beam you could walk on */
   const hz = T[2] + 2.74,
     hy = 0.93;

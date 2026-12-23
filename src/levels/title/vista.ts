@@ -5,7 +5,7 @@ import { Builder } from '../../gfx/builder';
 import { mat, glow } from '../../gfx/materials';
 import { halo, Moths, mist, pool } from '../../gfx/fx';
 import * as X from '../../kit/ext';
-import { neon, paint, F, fit } from '../../kit/signs';
+import { neon, paint, F } from '../../kit/signs';
 import { PI, rng, V } from '../../core/util';
 import { E } from '../../core/engine';
 import { wetRoad } from './water';
@@ -20,7 +20,7 @@ export const RAIN: Env = {
   amb: 'none',
   post: { exposure: 1.02, bloom: 0.62, sat: 1.1, contrast: 1.07, shadow: '#747494', high: '#9a8868', vig: 0.52 },
 };
-/** black letters that somebody put up from a ladder. There is only one M in the box, so the first one is a W upside down */
+/** black letters that somebody put up from a ladder. The box had no M left, so the first one is a W upside down */
 const letters = () =>
   paint('title-moths', 2048, 300, (g, W, H) => {
     const q = g.createLinearGradient(0, 0, 0, H);
@@ -230,19 +230,14 @@ export function vista(w: World) {
     }
   });
   /* one lamp down the street, honest */
-  const sl = X.streetLamp(w, 21, 6.4, PI, { on: true, tag: 'far' });
+  X.streetLamp(w, 21, 6.4, PI, { on: true, tag: 'far' });
   X.streetLamp(w, -24, 6.4, PI, { on: true, tag: 'far' });
-  void sl;
   X.hills(w, 160, 24, '#0c1222', 1.6, 4.7, -2, 4);
   /* light */
-  const l1 = w.light(0, 4.2, 4.6, '#ffd9a0', 40, 15, { tag: 'vista', mesh: [face, lit, blade] }),
-    l2 = w.light(-2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' }),
-    l3 = w.light(2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' }),
-    l4 = w.light(0, 8.6, 2.4, '#ff8a48', 13, 9, { tag: 'vista' });
-  void l1;
-  void l2;
-  void l3;
-  void l4;
+  const l1 = w.light(0, 4.2, 4.6, '#ffd9a0', 40, 15, { tag: 'vista', mesh: [face, lit, blade] });
+  w.light(-2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' });
+  w.light(2.6, 2.7, 2.2, '#ffc880', 24, 9, { tag: 'vista' });
+  w.light(0, 8.6, 2.4, '#ff8a48', 13, 9, { tag: 'vista' });
   for (const [x, y, z, s, o] of [
     [0, 4.05, 3, 9.5, 0.3],
     [-3.6, 3.1, 2.5, 5, 0.3],
@@ -278,6 +273,5 @@ export function vista(w: World) {
   w.scene.add(mo.mesh);
   w.obj.moths = mo;
   w.obj.count = (n: number) => (mo.m.uniforms.uOn.value = n / N);
-  void fit;
   w.obj.look = [0, 2, 14, 0, 3.6, 0];
 }

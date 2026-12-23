@@ -12,8 +12,7 @@ import { station } from '../levels/station';
 import { oldtown } from '../levels/oldtown';
 import { archive } from '../levels/archive';
 import { dam } from '../levels/dam';
-import { car, decal, sit, twin } from './kit';
-import { F, fit } from '../kit/signs';
+import { car, sit } from './kit';
 
 /** a line somebody really said */
 export interface Said {
@@ -75,7 +74,7 @@ export const FRAME: Record<number, Frame> = {
           ['gil', [-1.2, -4.6], 0.2],
         ],
         cam: [[6.4, 2.1, -15.5], [-1.4, 1.2, 4], 40],
-        set: (s, w, a) => {
+        set: (_s, w, a) => {
           car(w, 'cruiser', '#22312c', 4.6, -12.5, PI * 0.96);
           a.ada.lookAt(V(0, 0.6, 14));
           a.gil.lookAt(a.ada);
@@ -179,7 +178,7 @@ export const FRAME: Record<number, Frame> = {
       { at: 'on-the-line', who: 'ray', text: 'Where are the *moths*, Lin?' },
       { at: 'third-plate', who: 'ray', text: "And I think it *wasn't* her. And that's how it got her, too." },
     ],
-    note: "One antenna, sixty cents. One jacket, forty dollars. It works great.",
+    note: 'One antenna, sixty cents. One jacket, forty dollars. It works great.',
     next: [
       {
         who: 'toby',
@@ -348,10 +347,9 @@ export const FRAME: Record<number, Frame> = {
         scene: 'twenty-two-cents',
         level: () => town('day'),
         cast: [['toby', [-31.6, -17.2], PI]],
-        set: (s, w, a) => {
+        set: (s, _w, a) => {
           a.toby.lookAt(V(-31.6, 1.45, -18.5));
           s.shot({ from: s.up(-29.7, -15.4, 1.35), look: s.up(-31.8, -17.7, 1.25), fov: 40, dur: 60, dof: 0.5 });
-          void w;
         },
       },
       {
@@ -468,10 +466,6 @@ export const FRAME: Record<number, Frame> = {
     ],
   },
 };
-void twin;
-void decal;
-void F;
-void fit;
 /** names of the side stories (`advance('koski', 1)` in src/play/state.ts), as June would write them after "You helped" */
 export const HELPED: Record<string, string> = {
   koski: 'Mr. Koski',
