@@ -11,7 +11,7 @@ Look: a porch at night, a tape deck, marker on masking tape, paper. Never a pane
 | `src/ui/ui.ts`                                                  | the one object everybody calls (`ui`), menus and how the light walks through them                   |
 | `src/ui/prompt.ts`, `teach.ts`, `touch.ts`, `talk.ts`, `bar.ts` | words beside things, lessons, thumbs, everything that is said, the bar under a panel                |
 | `src/ui/picker.ts`, `src/play/tapes.ts`                         | the season as a tape, three tapes for three people, questions before something is lost              |
-| `tests/glass.mjs`, `tests/menus.mjs`                            | all of it gone through by a machine: without a browser, and with pictures                           |
+| `tests/glass.mjs`, `glass-shots.mjs`, `menus.mjs`               | all of it gone through by a machine: without a browser, painted without 3D, and with real pictures  |
 
 Try it: `?try=glass` (`&only=slip,answers`), `?try=bar`, `?try=jam`. The first screen is what the page opens with; `?clock=2026-10-26T01:26` for another hour.
 Without a browser and without waiting for a turn: `node tests/glass.mjs` (see "Check it" below).
@@ -131,7 +131,9 @@ A row for the settings: `fader(key, label, min, max, step)` or `keys(key, label,
 `node tests/glass.mjs` goes through everything that is not the story without a browser, in about six minutes, two ways at a time: first visit, coming back, from the beginning, three tapes, a browser that keeps nothing, pause, old scenes,
 a scene that breaks, after the finale, from one episode to the next, two people, talking, changed keys, a phone, and the ways of keyboard, pad and thumb. `node tests/glass.mjs tapes jam` for some of them. It says which line has the light and what happened.
 To try something of your own: `open()` in `tests/glass-page.mjs` gives a page with a real tree of elements, keys, fingers and a clock, and the game in `window.__g`. `__g.helper()` lets the test player take over at any moment.
-How things look needs a browser: `node tests/menus.mjs OUT desk phone upright small` takes pictures of every menu at 1280 x 720, 844 x 390, 390 x 844 and 360 x 640 and says what sticks out, lies under something or is too small for a finger. `SLOW=8` on a busy computer.
+How it looks, without the 3D part: `node tests/glass-shots.mjs OUT desk phone upright small` paints every state of the first screen, the menus and the settings in one page of a browser, and says what sticks out, lies under something or is too small for a finger
+(add `glass bar jam side` for the rest; one turn in the queue for all of it, a few minutes).
+How it looks in front of the real picture: `node tests/menus.mjs OUT desk phone upright small` takes pictures of every menu at 1280 x 720, 844 x 390, 390 x 844 and 360 x 640 and says what sticks out, lies under something or is too small for a finger. `SLOW=8` on a busy computer.
 `node tests/menus.mjs OUT words` reads every goal in the story: longer than six words, or one that does not name the thing. `node tests/ending.mjs OUT`: the last scene, the credits, the porch in the dark.
 
 **Whoever publishes the page** declares that it brings its own interface (capability `ui: { claims: "all" }`) and may offer files (`downloads`): without the first the viewer's own buttons lie on ours on a phone.
