@@ -27,7 +27,7 @@ export async function lanesVisit(s: Dir, o: { who?: string; v?: 'open' | 'league
   s.play(a);
   if (!s.get('dot')) {
     const d = s.actor('dot', 'dot');
-    d.do('write');
+    d.busy('write');
   }
   lanesLife(s);
   s.side('shoes', 'Ask for shoes', () => shoes(s), { r: 1.2, h: 1.1, id: 'lanes shoes' });
