@@ -120,11 +120,11 @@ export function players() {
     const helped = (what) => {
       if (!out.help && stood > 10) out.help = { what, sec: +stood.toFixed(0) };
     };
-    const theirs = () => eyes(d).flatMap((e) => Object.values(e.lines).flat());
+    const theirs = (n) => d.hooks.some((h) => h.eyes?.name === n) || /over the|radio/i.test(n || '');
     const said = g.ui.sub.bind(g.ui),
       shown = g.ui.hint.bind(g.ui);
     if (how === 'stands') {
-      g.ui.sub = (n, c, t) => (said(n, c, t), theirs().includes(t) || helped('says: ' + t));
+      g.ui.sub = (n, c, t) => (said(n, c, t), theirs(n) || helped('says: ' + t));
       g.ui.hint = (r, t) => (shown(r, t), helped('shows: ' + r.map((x) => x[1]).join(' / ')));
     }
     let t0 = E.t,
@@ -289,8 +289,8 @@ export function players() {
             } else go(spot.p, scared);
           } else if (act === 'go' && goal) {
             const chased = L && L.state === 'hunt';
-            duck(!chased && !!W.length && (how === 'cares' || R() < 0.7 || P.crouch));
-            go(goal, chased || (!W.length && !L));
+            duck(!chased && d.hooks.some((h) => h.eyes?.on) && (how === 'cares' || R() < 0.7 || P.crouch));
+            go(goal, chased || (!d.hooks.some((h) => h.eyes?.on) && !L));
             if (w.k === 'use' && hyp(goal, P.pos) < 1.3) (i.hit.add('use'), i.down.add('use'));
             if (w.k === 'reach' && E.world.hides.some((h) => hyp(h.p, goal) < 0.3) && hyp(goal, P.pos) < 0.9) i.hit.add('use');
           }

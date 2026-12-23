@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { E, settings } from '../core/engine';
 import { ui } from '../ui/ui';
 import type { World, LightDef } from '../core/world';
-import type { Dir } from './director';
+import type { Dir, P3, Said } from './director';
+import { A } from '../core/audio';
 import { canvasTex } from '../gfx/textures';
 import { U, FOG_PARS } from '../gfx/materials';
 import { canvas, clamp, damp, dampA, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Actor } from '../actors/actor';
+import { VOICE } from '../actors/cast';
 import type { Ears } from '../play/noise';
 import { cone, halo } from '../gfx/fx';
 
@@ -167,8 +169,10 @@ export class Watcher {
   eye: number;
   /** you are in their light right now */
   seen = false;
-  /** sees nothing: a yawn, a cup of coffee */
+  /** sees and hears nothing: they have nodded off, or somebody has them on the phone. For a moment only: `nod()` */
   asleep = false;
+  /** the light stays where it points, however long they stand there: in the middle of a talk */
+  steady = false;
   beam: THREE.Mesh | null = null;
   yawOff = 0;
   off: () => void;
@@ -178,6 +182,8 @@ export class Watcher {
   t = 0;
   /** where they last saw or heard something */
   at = V();
+  /** where they are going to look */
+  private aim = V(0, -99, 0);
   lines: Lines;
   private fan: Fan | null = null;
   private lamp: LightDef | null = null;
@@ -195,6 +201,7 @@ export class Watcher {
   private draw = 0;
   private count: Record<string, number> = {};
   private calmT: number;
+  private shut = 0;
   private vel = V();
   private last = V();
   private head = V();
@@ -236,13 +243,30 @@ export class Watcher {
     s.stealth = true;
     hideMarks(s);
   }
+  /**
+   * Eyes shut for a moment: a yawn, a swallow of coffee. The light sinks, it can be heard, and that is the time to go past, even in front of
+   * them. A noise ends it
+   */
+  nod(what: 'yawn' | 'swallow' | 'sneeze' = 'yawn', sec = 2.6) {
+    if (!this.on || this.asleep || this.mood !== 'calm') return;
+    const a = this.a as Actor;
+    this.asleep = true;
+    this.shut = sec;
+    a.do?.('cover');
+    /* the noises people make that are not talk */
+    (A as any).body?.(a.id, what, { p: a.pos });
+  }
   /** something over there: they turn at once and go to see what it is */
   hear(p: THREE.Vector3, noise = false) {
+    if (this.shut > 0) {
+      this.shut = 0;
+      this.asleep = false;
+    }
     if (!this.on || this.blind > 0 || this.s.failT || this.asleep) return;
     if (this.mood === 'come' && this.saw < 1) return;
     if (noise && this.o.thinks) p = this.o.thinks(p);
-    const far = this.at.distanceTo(p) > 1.5;
     this.at.copy(p);
+    const far = this.aim.distanceTo(p) > 1.5;
     this.sound = noise;
     if (this.mood === 'calm' || this.mood === 'back' || this.mood === 'curious') {
       this.m = Math.max(this.m, 0.4);
@@ -253,6 +277,10 @@ export class Watcher {
       this.go = this.there = 0;
       if (this.mood === 'come') this.set('look');
     }
+  }
+  /** what is written over their lines */
+  get name() {
+    return this.o.name || VOICE[(this.a as Actor).id]?.n || '';
   }
   /** is this spot in their light? How far away it is, or 0 */
   sees(q: THREE.Vector3) {
@@ -271,6 +299,7 @@ export class Watcher {
     this.mood = m;
     this.t = 0;
     this.go = this.there = 0;
+    this.aim.set(0, -99, 0);
     this.stop();
     if (m === 'curious') this.wait = 1.5;
     this.say(m === 'look' && this.sound && this.lines.heard ? 'heard' : m);
@@ -294,6 +323,7 @@ export class Watcher {
   }
   private walk(to: THREE.Vector3, v: number) {
     const a = this.a as Actor;
+    this.aim.copy(to);
     if (a.walk) this.s.bg(a.walk(to, v * (this.s.easy ? 0.75 : 1)));
   }
   private tick(dt: number) {
@@ -306,13 +336,16 @@ export class Watcher {
       paused = E.cine || P.mode === 'none' || !!s.modal || !!s.failT;
     this.t += dt;
     this.blind = Math.max(0, this.blind - dt);
+    if (this.shut > 0 && (this.shut -= dt) <= 0) this.asleep = false;
     // where the light points: it swings a little on the way, and sweeps slowly from side to side when they stand and look
     this.still = moves ? 0 : this.still + dt;
     const sweep =
       this.mood === 'calm'
         ? moves
           ? 0.13 * Math.sin(this.t * 1.9)
-          : 0.5 * Math.sin(this.still * 1.05) * smooth(0, 0.8, this.still)
+          : this.steady || this.asleep
+            ? 0
+            : 0.5 * Math.sin(this.still * 1.05) * smooth(0, 0.8, this.still)
         : this.mood === 'look' && !moves
           ? 0.62 * Math.sin(this.there * 1.5)
           : 0;
@@ -503,6 +536,96 @@ export function patrol(s: Dir, a: Actor, pts: THREE.Vector3[], o: { v?: number; 
   });
   s.bg(a.walk(pts[i % pts.length], v()));
   return a;
+}
+export interface RoundsO {
+  /** where the first one turns round, and where the first one stands to talk: [far, near] */
+  a: [P3, P3];
+  /** the same for the other */
+  b: [P3, P3];
+  /** what they say to each other: one of these every time they meet */
+  talk: Said[][];
+  /** what one of them says every time before they turn round: always the same words, because that is your warning */
+  end?: Said;
+  v?: number;
+  /** seconds at the far end (2.6). They yawn there */
+  wait?: number;
+  /** begin with the walk apart and not with the talk */
+  part?: boolean;
+  /** told what happens next, so that a scene can be cut to their rhythm */
+  on?: (what: 'talk' | 'part' | 'far') => void;
+}
+/**
+ * Two people on the same watch: they walk towards each other, talk for two lines, walk apart, yawn, and come back. While you hear them talk
+ * they look at each other; when they stop, they come. It can be learned without looking. If one of them has noticed something, both wait
+ */
+export function rounds(s: Dir, A1: Watcher, B1: Watcher, o: RoundsO) {
+  const both = [A1, B1],
+    who = both.map((W) => W.a as Actor),
+    pts = [o.a, o.b].map((l) => l.map((q) => s.pt(q))),
+    v = () => (o.v ?? 1.2) * (s.easy ? 0.8 : 1);
+  let ph: 'in' | 'talk' | 'out' | 'far' = o.part ? 'out' : 'in',
+    t = 0,
+    n = 0,
+    turn = 0,
+    sent = false;
+  const at = (i: number, k: number) => Math.hypot(who[i].pos.x - pts[i][k].x, who[i].pos.z - pts[i][k].z) < 0.35;
+  const to = (p: typeof ph) => {
+    ph = p;
+    t = 0;
+    sent = false;
+    for (const W of both) W.steady = p === 'talk';
+    if (p !== 'in') o.on?.(p === 'out' ? 'part' : p);
+  };
+  const st = {
+    get phase() {
+      return ph;
+    },
+    /** leave them where they are, or let them go on */
+    on: true,
+    /** the places can be changed at any time: [far, near] */
+    pts,
+  };
+  s.hook((dt) => {
+    if (!st.on || E.cine || s.modal || s.failT) return;
+    if (both.some((W) => W.on && !W.asleep && W.mood !== 'calm')) return void (sent = false);
+    t += dt;
+    if (ph === 'in' || ph === 'out') {
+      const k = ph === 'in' ? 1 : 0;
+      if (!sent || (t > 1 && who.some((a, i) => both[i].on && !both[i].asleep && !a.path.length && !at(i, k)))) {
+        sent = true;
+        t = 0;
+        who.forEach((a, i) => {
+          if (both[i].on && !both[i].asleep && !at(i, k)) s.bg(a.walk(pts[i][k], v()));
+        });
+      }
+      if (both.every((W, i) => !W.on || W.asleep || at(i, k))) to(ph === 'in' ? 'talk' : 'far');
+      return;
+    }
+    if (ph === 'talk') {
+      if (!sent) {
+        sent = true;
+        who.forEach((a, i) => both[i].on && !both[i].asleep && a.face(who[1 - i].pos));
+        const l = o.talk[n++ % o.talk.length] || [],
+          my = ++turn,
+          mine = () => my === turn && ph === 'talk' && both.every((W) => W.mood === 'calm');
+        s.bg(
+          (async () => {
+            await s.wait(0.5);
+            for (const [i, text, x] of o.end ? [...l, o.end] : l) if (mine()) await s.say(i, text, x || {});
+            await s.wait(o.end ? 0.9 : 0.7);
+            if (mine()) to('out');
+          })(),
+        );
+      }
+      return;
+    }
+    if (!sent) {
+      sent = true;
+      for (const W of both) W.nod('yawn', (o.wait ?? 2.6) - 0.3);
+    }
+    if (t > (o.wait ?? 2.6)) to('in');
+  });
+  return st;
 }
 export const beamHalo = () => halo('#ffe9c0', 0.8, 0.8);
 /**
