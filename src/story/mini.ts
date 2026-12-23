@@ -1145,7 +1145,17 @@ export class Wires extends Mini<void> {
   private keyT = 0;
   fixed = new Set<number>();
   hints = ['The power comes in on the left. It has to get out on the right.', 'Follow the bright copper to where it ends, and turn the tile there.'];
-  constructor(public o: { n?: number; seed: number; loads: string[]; source?: string; title?: string }) {
+  constructor(
+    public o: {
+      n?: number;
+      seed: number;
+      loads: string[];
+      source?: string;
+      title?: string;
+      /** one of the loads has just got its power, or lost it again: for somebody who calls it out */
+      on?: (load: string, lit: boolean) => void;
+    },
+  ) {
     super(940, 640);
     this.cls = 'dimmed';
     const n = (this.n = o.n ?? 5),
@@ -1258,13 +1268,15 @@ export class Wires extends Mini<void> {
   }
   private tap(c: number) {
     if (this.ended || !this.m[c]) return;
-    const b = this.loads.filter((l) => this.fed(l)).length;
+    const had = this.loads.map((l) => this.fed(l)),
+      b = had.filter(Boolean).length;
     this.rot[c] = (this.rot[c] + 1) % 4;
     this.a[c] -= this.rot[c] === 0 ? 4 : 0;
     this.moved++;
     A.sfx('switch', { v: 0.5, r: 0.95 + 0.1 * Math.random() });
     this.flow();
     const e = this.loads.filter((l) => this.fed(l)).length;
+    this.loads.forEach((l, i) => this.fed(l) !== had[i] && this.o.on?.(this.o.loads[i], !had[i]));
     if (e > b) {
       A.sfx('zap', { v: 0.5 });
       A.sfx('bell', { v: 0.18, r: 1 + e * 0.12 });

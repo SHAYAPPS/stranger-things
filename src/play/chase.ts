@@ -12,7 +12,7 @@ import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { board, lantern } from '../kit/signs';
 import { lampAt, mothsAt } from '../story/kit';
-import { runs } from '../story/stealth';
+import { regard, runs } from '../story/stealth';
 const hyp = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 /** nothing can go wrong for this player */
 const calm = (s: Dir) => s.fast || settings.story;
@@ -28,23 +28,6 @@ function teller(s: Dir) {
     at.set(l, n + 1);
     busy = 1.4 + text.length * 0.05;
     s.bark(who, text, { pri: 1, ...o });
-  };
-}
-/** turns the picture to what matters just now, unless somebody is looking round by themselves. `f` gives the place, or null for nothing */
-function regard(s: Dir, f: () => THREE.Vector3 | null) {
-  const P = E.player,
-    at = V();
-  let mine = false;
-  const off = s.hook(() => {
-    const q = E.cine || s.failT || E.input.lookIdle < 2.5 ? null : f();
-    if (q) P.camLock = at.copy(q);
-    else if (mine) P.camLock = null;
-    mine = !!q;
-  });
-  return () => {
-    off();
-    if (mine) P.camLock = null;
-    mine = false;
   };
 }
 /** the ring that shows how long a key has been held, on the glass of either version of `ui.prompt` */

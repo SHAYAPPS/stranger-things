@@ -9,7 +9,7 @@ import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
 import { pick } from '../play/talk';
-import { runs, threat } from './stealth';
+import { lookout, runs, threat } from './stealth';
 import '../play/danger.css';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
@@ -1331,6 +1331,7 @@ export class Dir {
       L.quiet = () => (P.a && P.a.speed < 0.15 ? 0.1 : P.crouch ? 0.5 : 1);
       L.lit = () => P.light;
     }
+    lookout(this);
     L.show(true);
     L.target = P.a?.root || null;
     L.safe = settings.story || this.fast;

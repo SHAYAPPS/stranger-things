@@ -3,17 +3,17 @@
 Fear in this game is made of waiting, of rules you have learned, and of somebody small whose hand you are holding. Never of being
 punished. Somebody who never plays games gets through every one of these places. Everything here serves that sentence.
 
-| File                      | What is in it                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `src/story/director.ts`   | `s.steps`, `s.attempt`, `s.fail`, `s.hunter`                                               |
-| `src/story/stealth.ts`    | `Watcher`, `patrol`, `rounds`, `sayWhen`, `tuck`, `hideMarks`, `runs`, `threat`            |
-| `src/actors/creatures.ts` | what the Lamplighter senses, wants and how fast it goes (how it moves belongs to `people`) |
-| `src/play/noise.ts`       | `noise`, `listen`, `ring`, `tool`, `carry`, `handbell`, `aloud`                            |
-| `src/play/deck.ts`        | June's tape deck: `deck`, `CLIPS`, `taped`, `tapes`                                        |
-| `src/play/chase.ts`       | nine acts for a chase                                                                      |
-| `src/play/traps.ts`       | `chairs` and `refuse`: two prompts that are the wrong thing to press                       |
-| `src/tries/danger.ts`     | each of them by itself, in a bare yard: see the end of this page                           |
-| `tests/danger.mjs`        | players who can be caught, and whether it is fair                                          |
+| File                      | What is in it                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/story/director.ts`   | `s.steps`, `s.attempt`, `s.fail`, `s.hunter`                                                         |
+| `src/story/stealth.ts`    | `Watcher`, `patrol`, `rounds`, `sayWhen`, `tuck`, `hideMarks`, `lookout`, `regard`, `runs`, `threat` |
+| `src/actors/creatures.ts` | what the Lamplighter senses, wants and how fast it goes (how it moves belongs to `people`)           |
+| `src/play/noise.ts`       | `noise`, `listen`, `ring`, `tool`, `carry`, `handbell`, `aloud`                                      |
+| `src/play/deck.ts`        | June's tape deck: `deck`, `CLIPS`, `taped`, `tapes`                                                  |
+| `src/play/chase.ts`       | nine acts for a chase                                                                                |
+| `src/play/traps.ts`       | `chairs` and `refuse`: two prompts that are the wrong thing to press                                 |
+| `src/tries/danger.ts`     | each of them by itself, in a bare yard: see the end of this page                                     |
+| `tests/danger.mjs`        | players who can be caught, and whether it is fair                                                    |
 
 ## The promises
 
@@ -84,7 +84,10 @@ patrol(s, a, [s.pt([-12, 1]), s.pt([12, 1])], { v: 1.1, wait: [3, 5] });
 - `W.nod('yawn')` shuts the eyes for 2.6 seconds, `W.asleep = true` for good, `W.steady = true` keeps the light still.
 - `rounds(s, A, B, {...})`: two of them talk, one says his line (`end`, always the same words: that is your warning), they walk apart, yawn, come back.
 - `sayWhen(s, 'dez', [W])`: somebody says "Now" and "Wait". For the easier way. `tuck(s, wren, [W])`: whoever follows you is never the one who is seen.
-- `hideMarks(s)` puts a small mark on every hiding place within 5 m. `Watcher` and `hunter` do that already.
+- `hideMarks(s)` puts a small mark on every hiding place within 5 m. `Watcher` does that already; in a chase there are no marks, because it sees you go in.
+- `lookout(s)`: while you hide, the picture turns to whoever is about, as soon as there is a line to them, unless you are looking round yourself. `Watcher` and
+  `hunter` do that already. `regard(s, () => place | null)` does the same for anything else that must be seen just now; it lets go when you give it null.
+- The light of a flashlight does not come through a wall into the room you are in.
 - Never a sign over anybody's head. What they do and say is enough.
 
 ## The Lamplighter
@@ -162,6 +165,19 @@ const no = refuse(s, { every: 9, slip: (k) => (rope = k), no: [['ray', 'No.']] }
   After twelve seconds a voice from home helps. Whoever does nothing is up again after half a minute. The chairs keep quiet while something is after you. `await sitDown(s, a, chair)` does it for a scene.
 - "Let go" stands there for as long as you like. Pressing it opens the hand, `slip` runs from 0 to 1, he catches it, "No." It comes back with other words, and it can never lose the scene.
 
+## Panels
+
+`src/story/mini.ts` holds the base class `Mini` and the older panels (`Rec Bearing Chart Tuner Wires Winch Hum Film Toll Hold Crayon`). Every one of them can help, and yours can, too:
+
+```ts
+hints = ['Hold it down while the needle stands in the green.', 'When it pulls back, let go and wait.'];  // one for every press of "Help"
+piece() { return [159, 112, 92]; }    // where the next right piece is: x, y and radius on the panel, or a place in the world. It glows for three seconds
+hand(dt) { this.held = this.T < 0.6; } // what a calm hand would do now. Called every frame after "Shall I?", slowly enough to watch
+```
+
+The bar under the panel (`src/ui/bar.ts`) gets all of it from `run()`. `auto()` stays what it was: the quick way for the test player. `new Wires({ on: (load, lit) => {} })` tells
+you what has just got its power or lost it. A panel never hands the sound engine a number that is not one: clamp what goes into `rate`.
+
 ## Is it fair?
 
 ```bash
@@ -176,4 +192,4 @@ A new place goes into `PLACES`. It is the only test here that can lose; the test
 
 ## Try it
 
-`?try=` `neighbors` (`&easy=1`, `&light=0`) `sailors` `deck` `lamplighter` (`&state=post`: the goal says what it is thinking) `handbell` `counting` `cable` `hand` `push` `doorways` `moths` `whiledark` (`&hide=1`) `chair` (`&n=2`) `letgo` (`&sec=20`) `noises` `winch` `signal`.
+`?try=` `neighbors` (`&easy=1`, `&light=0`) `sailors` `deck` `lamplighter` (`&state=post`: the goal says what it is thinking) `handbell` `counting` `cable` `hand` `push` `doorways` `moths` `whiledark` (`&hide=1`) `chair` (`&n=2`) `letgo` (`&sec=20`) `noises` `winch` `signal` `panels` (all of them, doing themselves; `&one=wires`, `&me=1` to play).

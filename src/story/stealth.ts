@@ -199,6 +199,9 @@ export class Watcher {
   private was = false;
   private sound = false;
   private draw = 0;
+  private wall = 0;
+  private open = 1;
+  private glow = 1;
   private count: Record<string, number> = {};
   private calmT: number;
   private shut = 0;
@@ -242,6 +245,7 @@ export class Watcher {
     WHO.set(a, this);
     s.stealth = true;
     hideMarks(s);
+    lookout(s);
   }
   /**
    * Eyes shut for a moment: a yawn, a swallow of coffee. The light sinks, it can be heard, and that is the time to go past, even in front of
@@ -506,8 +510,16 @@ export class Watcher {
       }
       const mid = Math.min(3.6, this.fan.far[RAYS >> 1] - 0.5);
       if (this.lamp) {
-        this.lamp.p.set(p.x + Math.sin(y) * Math.max(0.5, mid), p.y + 1.15, p.z + Math.cos(y) * Math.max(0.5, mid));
-        this.lamp.i = 10 * hot;
+        const q = this.lamp.p.set(p.x + Math.sin(y) * Math.max(0.5, mid), p.y + 1.15, p.z + Math.cos(y) * Math.max(0.5, mid));
+        /* a lamp knows nothing about walls: behind one it must not light up the room you are in */
+        if ((this.wall -= dt) <= 0) {
+          const F = this.s.w.phys,
+            u = E.player.pos;
+          this.wall = 0.12;
+          this.open = F.sees(q, E.cam.position) || F.sees(q, V(u.x, u.y + 1, u.z)) ? 1 : 0;
+        }
+        this.glow = damp(this.glow, this.open, 9, dt);
+        this.lamp.i = 10 * hot * this.glow;
       }
     }
   }
@@ -687,7 +699,56 @@ export function tuck(s: Dir, a: Actor, ws: Watcher[]) {
   });
 }
 
+/** turns the picture to what matters just now, unless somebody is looking round by themselves. `f` gives the place, or null for nothing */
+export function regard(s: Dir, f: () => THREE.Vector3 | null) {
+  const P = E.player,
+    at = V();
+  let mine = false;
+  const off = s.hook(() => {
+    const q = E.cine || s.failT || E.input.lookIdle < 2.5 ? null : f();
+    if (q) P.camLock = at.copy(q);
+    else if (mine) P.camLock = null;
+    mine = !!q;
+  });
+  return () => {
+    off();
+    if (mine) P.camLock = null;
+    mine = false;
+  };
+}
+
 // ---- places to hide
+/**
+ * While you hide, the picture turns to whoever is about, as long as there is a line to them: nobody should have to find out by themselves how to
+ * look round. In a place that says what kind it is (src/kit/hide.ts) it looks out of it while there is nobody to see. One for each scene
+ */
+export function lookout(s: Dir) {
+  if ((s.hooks as Ears[]).some((h) => h.lookout)) return;
+  const from = V(),
+    at = V(),
+    to = V();
+  regard(s, () => {
+    const h = E.player.hidden as (NonNullable<typeof E.player.hidden> & { kind?: string; eye?: THREE.Vector3 }) | null;
+    if (!h) return null;
+    if (h.eye) from.copy(h.eye);
+    else from.set(h.p.x, h.p.y + 1, h.p.z);
+    let d = 16,
+      any = false;
+    const look = (p: THREE.Vector3, eye: number) => {
+      const g = Math.hypot(p.x - from.x, p.z - from.z);
+      if (g > d || g < 0.4 || Math.abs(p.y - h.p.y) > 5 || !s.w.phys.sees(from, to.set(p.x, p.y + eye, p.z))) return;
+      d = g;
+      any = true;
+      at.copy(p);
+    };
+    for (const W of watchers(s)) if (W.on) look(W.a.pos, W.eye);
+    const L = s.lamp;
+    if (L?.vis && L.w === s.w) look(L.pos, 2.2);
+    if (any) return at;
+    return h.kind ? at.set(h.p.x + 3 * Math.sin(h.yaw), h.p.y, h.p.z + 3 * Math.cos(h.yaw)) : null;
+  });
+  (s.hooks[s.hooks.length - 1] as Ears).lookout = true;
+}
 let markTex: THREE.Texture | null = null;
 const tex = () => {
   if (markTex) return markTex;

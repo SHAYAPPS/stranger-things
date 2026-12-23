@@ -26,7 +26,11 @@ export interface NoiseO {
   by?: object;
 }
 /** who listens: a hook of a scene that carries ears (`Watcher` and `listen` make them) */
-export type Ears = ((dt: number) => void) & { hear?: (p: THREE.Vector3, reach: number, kind: Kind, by?: object) => void; eyes?: object };
+export type Ears = ((dt: number) => void) & {
+  hear?: (p: THREE.Vector3, reach: number, kind: Kind, by?: object) => void;
+  eyes?: object;
+  lookout?: boolean;
+};
 export const COL: Record<Kind, string> = { voice: '#bfe0ff', bell: '#ffd890', thing: '#f4ead2', count: '#cfe6c8' };
 /** somebody makes a noise at p that carries `reach` metres. Gives back whether it staggered the Lamplighter */
 export function noise(s: Dir, p: THREE.Vector3, reach: number, kind: Kind = 'thing', o: NoiseO = {}) {
