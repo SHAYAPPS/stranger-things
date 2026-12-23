@@ -230,12 +230,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
             : [['me', 'She left a line for the name. She just never wrote it in.']],
           toby: [['toby', 'Eight cups. Seven people. I counted *twice*.']],
           dez: [['dez', 'Eight cups, seven people. That’s not a mistake, that’s a decision.']],
-          '*': has('fern') ? [['fern', 'He never could hold still. Not for two whole seconds.']] : [],
-        }).then(() =>
-          has('fern') && ['june', 'toby', 'dez'].includes(E.player.a?.id || '')
-            ? tell(s, 'fern', 'He never could hold still. Not for two whole seconds.')
-            : undefined,
-        ),
+        }).then(() => remark(s, { '*': has('fern') ? [['fern', 'He never could hold still. Not for two whole seconds.']] : [] })),
       ),
     { again: true, r: 1.5, id: 'heron.photo' },
   );
