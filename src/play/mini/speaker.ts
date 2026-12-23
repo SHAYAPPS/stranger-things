@@ -1,9 +1,9 @@
-// RAY. A field of speakers on posts, no power anywhere, and one of them is singing. Nearer is louder; the needle on the nearest one shows it too.
+// RAY. A field of speakers on posts, no power anywhere, and one of them is counting, in a small voice. Nearer is louder; the needle on the nearest one
+// shows it too, and close by the words can be read. He has counted since Monday, and he never loses count.
 import * as THREE from 'three';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
-import { SONGS } from '../../core/songs';
-import { hz } from '../../core/sound';
+import { Murmur, mouthAt, plan, printFor, type Plan } from '../../core/sound/voice';
 import { clamp, damp, lerp, rng, smooth, wrapA, V, PI, TAU } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { halo } from '../../gfx/fx';
@@ -12,13 +12,14 @@ import { F, paint } from '../../kit/signs';
 import type { World } from '../../core/world';
 import type { Dir } from '../../story/director';
 import { cable } from '../../story/kit';
+import { ui, h as make } from '../../ui/ui';
 import { Needle, snd } from './bench';
 /** where a post stands: a place on the ground, or a place with a facing (the way the speaker looks), a row and a number */
 export type Post = THREE.Vector3 | number[] | { p: THREE.Vector3 | number[]; yaw?: number; row?: string; n?: number };
 /** something a wrong speaker says. With `row`, only a speaker in that row says it */
 export type Said = string | { t: string; row?: string };
 export interface WhisperOut {
-  /** the posts that sang, in the order in which they were found */
+  /** the posts that counted, in the order in which they were found */
   found: number[];
   /** how many silent ones he held to his ear on the way */
   wrong: number;
@@ -26,7 +27,11 @@ export interface WhisperOut {
   secs: number;
 }
 export interface WhisperOpts {
-  song?: string;
+  /** the number it begins with, and what is said for a number (`spell`; '' is a crackle in the line) */
+  from?: number;
+  say?: (n: number) => string;
+  /** whose small voice it is: an id from the cast */
+  voice?: string;
   /** loudness close by, and how far it carries (2 is faint, 5 can be heard all over the field) */
   v?: number;
   ref?: number;
@@ -45,17 +50,19 @@ export interface WhisperOpts {
   hide?: (i: number, gone: boolean) => void;
   /** he has listened to a wrong one, the n-th */
   onWrong?: (i: number, n: number) => void | Promise<void>;
-  /** he has found the one that sings, the k-th (from 0). The next one starts when this is over */
+  /** he has found the one that counts, the k-th (from 0). It goes on counting while he talks; the next one starts when this is over */
   onFind?: (k: number, i: number) => void | Promise<void>;
   /** he has been looking for this long without finding it (30, 60, 90 seconds) */
   onLost?: (secs: number) => void;
 }
 export interface Whispers {
   done: Promise<WhisperOut>;
-  /** 0..1, how strong the song is where the player stands */
+  /** 0..1, how strong the voice is where the player stands */
   readonly level: number;
-  /** the post that is singing now, or -1 */
+  /** the post that is counting now, or -1 */
   readonly real: number;
+  /** the number that is being said, or comes next */
+  readonly number: number;
   /** the post whose speaker is in his hand, or -1 */
   readonly holding: number;
   off(): void;
@@ -73,74 +80,100 @@ export const OLD_TALK: Said[] = [
   "Rain's coming. You'll see it on the screen first.",
   "Tonight's second feature is the first feature. The other can is empty.",
 ];
-/* Toby's song. The songbook has the proper recording ('frog'); this plain one is for a game whose songbook does not know it yet */
-const FROG =
-    '65 65 65 69 69 69 72 72 69 65 0 65 67 67 67 70 70 70 69 67 65 67 0 60 65 65 65 69 69 69 74 74 72 70 0 70 69 69 69 67 67 67 65 67 64 65 0 0'
-      .split(' ')
-      .map(Number),
-  BARS = [
-    [41, 60, 69],
-    [41, 60, 69],
-    [41, 60, 69],
-    [38, 62, 69],
-    [36, 58, 64],
-    [36, 58, 64],
-    [38, 62, 69],
-    [36, 58, 64],
-    [41, 60, 69],
-    [41, 60, 69],
-    [46, 62, 65],
-    [43, 58, 62],
-    [41, 60, 69],
-    [36, 58, 64],
-    [36, 58, 64],
-    [41, 60, 69],
-  ];
-interface Tune {
-  vol(v: number, t?: number): unknown;
-  stop(t?: number): void;
+// ---- the voice
+const ONES = 'zero one two three four five six seven eight nine ten - twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(
+    ' ',
+  ),
+  TENS = '- - twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+/** a number (up to 999,999) the way a boy says it. What comes after ten has no word: that number never appears in this game (names.md), and the answer is '' */
+export function spell(n: number): string {
+  const a = n % 100,
+    h = Math.floor(n / 100) % 10,
+    k = Math.floor(n / 1000);
+  if (a === 11 || k % 100 === 11) return '';
+  const l = a < 20 ? ONES[a] : TENS[Math.floor(a / 10)] + (a % 10 ? '-' + ONES[a % 10] : '');
+  return [k && spell(k) + ' thousand', h && ONES[h] + ' hundred', (a || !n) && (n > 99 ? 'and ' : '') + l]
+    .filter(Boolean)
+    .join(h && k ? ', ' : ' ')
+    .replace(', and', ' and');
 }
-/** what is sung, whoever sings it: `beat` is how long a beat lasts, `beats` how many there are before it begins again */
-function tuneOf(id: string) {
-  const S: any = SONGS[id];
-  if (!S && id !== 'frog') throw new Error('no song ' + id);
-  const beat: number = S ? (S.b ?? 60 / S.bpm) : 60 / 138,
-    beats: number = !S ? 54 : S.f ? S.beats : S.form.split(' ').reduce((a: number, p: string) => a + S.parts[p].ch.split('|').length * S.beats, 0);
-  const plain = (p: THREE.Vector3, v: number, ref: number, from: number): Tune & { step(): void } => {
+/**
+ * Somebody small who counts, out of a loudspeaker of four inches. It goes on without any sound as well: what is being said, and how loud it is at this
+ * moment, is known either way
+ */
+class Counting {
+  text = '';
+  /** 0..1, how loud it is at this moment */
+  amp = 0;
+  /** seconds since this number began, and how many have been said to the end */
+  t = 0;
+  done = 0;
+  /** there is a crackle in the line instead of a number */
+  crack = false;
+  private gap = 0.1;
+  private p: Plan | null = null;
+  private m: Murmur | null = null;
+  private to: { g: GainNode; into: AudioNode } | null = null;
+  private v = 1;
+  constructor(
+    public n: number,
+    private who: string,
+    private say: (n: number) => string,
+    private ref: number,
+    public at: THREE.Vector3,
+  ) {}
+  /** 0..1, how far it is with this number. 1 while it takes a breath */
+  get k() {
+    return this.p ? this.t / this.p.end : 1;
+  }
+  vol(v: number, t = 0.4) {
+    this.v = v;
+    if (this.to && A.c) this.to.g.gain.setTargetAtTime(v, A.c.currentTime, t);
+  }
+  private begin() {
     const c = A.c;
-    if (!c) return { vol: () => 0, stop: () => 0, step: () => 0 };
-    const d = A.node({ p, v, ref }) as GainNode;
-    let i = from,
-      next = c.currentTime + 0.1,
-      dead = false;
-    return {
-      vol: (x, t = 0.25) => d.gain.setTargetAtTime(x, c.currentTime, t),
-      stop: (t = 0.4) => {
-        dead = true;
-        d.gain.setTargetAtTime(0, c.currentTime, t);
-      },
-      step() {
-        if (dead || c.state !== 'running') return;
-        if (next < c.currentTime - 0.5) next = c.currentTime + 0.05;
-        for (; next < c.currentTime + 0.2; next += beat, i = (i + 1) % beats) {
-          const q = BARS[Math.floor(i / 3)],
-            m = FROG[i];
-          if (q) A.osc(d, next, hz(q[i % 3] + (i % 3 ? 0 : 12)), beat * 0.7, i % 3 ? 0.07 : 0.11, { w: 'square', a: 0.02 });
-          /* a small boy, a little behind the organ */
-          if (m)
-            A.osc(d, next + 0.03 + 0.02 * ((i * 7) % 3), hz(m + 12) * (1 + 0.006 * Math.sin(i * 2.3)), beat * (FROG[i + 1] ? 0.92 : 1.8), 0.34, {
-              w: 'triangle',
-              a: 0.05,
-              vib: 14,
-              vf: 5.5,
-              hold: true,
-            });
-        }
-      },
-    };
-  };
-  return { beat, beats, own: !S, plain };
+    this.text = this.say(this.n);
+    this.crack = !this.text;
+    this.t = 0;
+    this.p = plan(this.text || 'Four thousand.', 4, printFor(this.who), {});
+    if (!c || !A.speaks) return;
+    if (this.crack) return A.sfx('static', { p: this.at, v: 0.3 });
+    if (!this.to) {
+      /* paper, tin, and no bass at all */
+      const g = A.node({ p: this.at, v: this.v, ref: this.ref, bus: 'voice' }) as GainNode;
+      this.to = { g, into: A.gain(A.filt(A.filt(A.filt(g, 'lowpass', 3100, 0.8), 'peaking', 1750, 1.2, 8), 'highpass', 540, 0.8), 1.5) };
+    }
+    this.m = new Murmur(A, this.to.into, this.p, c.currentTime + 0.02);
+  }
+  step(dt: number) {
+    if (this.p) {
+      this.t += dt;
+      if (A.c) this.m?.tick(A.c.currentTime);
+      this.amp = this.crack ? 0.5 * Math.random() : mouthAt(this.p, this.t)[0];
+      if (this.t < this.p.end) return;
+      this.p = this.m = null;
+      this.done++;
+      this.n++;
+      /* a breath, and now and then a longer one */
+      this.gap = 0.42 + (this.n % 7 ? 0 : 0.5);
+    } else if ((this.gap -= dt) <= 0) this.begin();
+    this.amp *= Math.exp(-dt * 9);
+  }
+  /** it breaks off, wherever it is */
+  cut() {
+    if (A.c) this.m?.stop(A.c.currentTime, 0.008);
+    const g = this.to?.g;
+    if (g) setTimeout(() => g.disconnect(), 300);
+    this.m = this.to = null;
+  }
 }
+const pv = V();
+/** what can be made out from a distance: the end of it first, all of it close by */
+const tail = (t: string, k: number) => {
+  const w = t.match(/[^ -]+[ -]?/g) ?? [],
+    m = Math.max(1, Math.ceil(k * w.length));
+  return m < w.length ? '...' + w.slice(-m).join('') : t;
+};
 // ---- the thing itself
 const dialFace = () =>
   paint('whisper-dial', 256, 256, (g) => {
@@ -353,7 +386,7 @@ function dial() {
   };
 }
 /**
- * The search. `real` is the post that sings, or several, one after the other: each is found by listening to it, and then the next one starts further off.
+ * The search. `real` is the post that counts, or several, one after the other: each is found by listening to it, and then he goes on further off.
  * Walk up to a post and lift its speaker off the hook. Gives back a handle; wait for `done`.
  */
 export function whisperers(s: Dir, posts: Post[], real: number | number[], o: WhisperOpts = {}): Whispers {
@@ -372,9 +405,9 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     id = (i: number) => 'post' + i;
   let k = 0,
     now = way[0],
-    tune: (Tune & { step?(): void }) | null = null,
-    /* the song goes on where it was when it moves to another post */
-    beat = 0,
+    voice: Counting | null = null,
+    /* he goes on where he was when he is heard from another post */
+    num = o.from ?? 4006,
     clock = 0,
     level = 0,
     near = -1,
@@ -388,27 +421,59 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     crack = 0,
     ended: (v: WhisperOut) => void = () => 0;
   const side = E.player.side,
-    songId = o.song ?? 'frog',
-    S = tuneOf(songId);
+    loud = o.v ?? 1.1,
+    /* the words, in the air over the speaker they come from */
+    air = make('div', { class: 'heard' }),
+    seen = { k: 0, on: 0, text: '', cut: 0 };
+  air.style.opacity = '0';
+  air.style.color = '#dcffe2';
+  ui.root?.append(air);
   /* radium paint: enough to see a face by */
   const lit = w.light(0, 0, 0, '#a6ffb8', 0, 2.4);
   lit.p = lit.p.clone();
   w.scene.add(D.g, beacon);
   D.set(0, 0);
   beacon.visible = false;
-  /** how strong the song is at some place */
+  /** how strong the voice is at some place */
   const at = (p: THREE.Vector3) => {
-    if (now < 0 || !tune) return 0;
+    if (now < 0 || !voice) return 0;
     const d = Math.hypot(p.x - P[now].p.x, p.z - P[now].p.z);
     return 1 / (1 + Math.pow(d / 6.5, 1.7));
   };
-  const sing = () => {
+  const begin = () => {
     if (now < 0) return;
-    const q = P[now].p,
-      from = Math.floor(beat / S.beat) % S.beats,
-      ref = o.ref ?? 2.2;
-    tune = S.own ? S.plain(q, 0.001, ref, from) : A.song(songId, { p: q, v: 0.001, small: true, again: true, ref, from, medium: 'drivein' } as any);
-    tune.vol(o.v ?? 1.1, 0.5);
+    voice = new Counting(num, o.voice ?? 'toby', o.say ?? ((n) => (n % 23 === 1 ? '' : spell(n))), o.ref ?? 2.2, P[now].p);
+    voice.vol(loud);
+  };
+  /** he can be read as well: from nine metres on, and from further away for somebody who has looked for long */
+  const caption = (dt: number, p: THREE.Vector3) => {
+    const q = hand.g && hand.i === now ? hand.g.position : now >= 0 ? P[now].p : null,
+      R = 9 + 0.22 * Math.max(0, lost - 30),
+      d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 99;
+    if (voice && q && voice.text && voice.t < 0.1 && voice.k < 1) {
+      seen.k = hand.g && hand.i === now ? 1 : smooth(R, 2.2, d);
+      const t = voice.text,
+        u = tail(t[0].toUpperCase() + t.slice(1) + '.', seen.k);
+      if (u !== seen.text) air.textContent = seen.text = u;
+    }
+    const say = seen.cut > 0 || (voice && !voice.crack && seen.k > 0.01 && (voice.k < 1 || voice.amp > 0.02));
+    seen.cut -= dt;
+    seen.on = damp(seen.on, say ? 0.35 + 0.65 * seen.k : 0, say ? 14 : 7, dt);
+    air.style.opacity = seen.on.toFixed(3);
+    if (!q || seen.on < 0.01) return;
+    /* it stands at the edge when he looks the other way */
+    const W = innerWidth,
+      H = innerHeight,
+      c = pv.set(q.x, q.y + 0.3, q.z).applyMatrix4(E.cam.matrixWorldInverse),
+      back = c.z > -0.1,
+      side = c.x < 0 ? -W : W * 2,
+      v = pv.set(q.x, q.y + 0.3, q.z).project(E.cam),
+      size = (15 + 9 * seen.k) * (W > 900 ? 1.15 : 1),
+      m = Math.min(W / 2, 14 + air.offsetWidth / 2),
+      x = clamp(back ? side : (v.x * 0.5 + 0.5) * W, m, W - m),
+      y = clamp(back ? H * 0.42 : (-v.y * 0.5 + 0.5) * H, 50, H * 0.7);
+    air.style.fontSize = `calc(${size.toFixed(1)}px * var(--sub))`;
+    air.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
   };
   // ---- the speaker in his hand
   const hand = { i: -1, k: 0, to: 0, g: null as THREE.Object3D | null, t: V(), y: 0, f: 0, rope: null as { off(): void } | null };
@@ -498,13 +563,22 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       Pl.zoom = z * 0.66;
       await s.wait(0.55);
       if (right) {
-        tune?.vol((o.v ?? 1.1) * 1.5, 0.3);
-        await s.wait(1.9);
+        if (!voice) begin();
+        const c = voice!,
+          n = c.done;
+        c.vol(loud * 1.5, 0.3);
+        /* one number to the end, close to his ear */
+        if (!s.fast) await s.until(() => c.done > n);
+        await s.wait(0.5);
         res.found.push(i);
         await o.onFind?.(k, i);
-        /* it stops in the middle of a word, the way a small boy does */
-        tune?.stop(0.03);
-        tune = null;
+        /* and then it breaks off in the middle of a word */
+        if (!s.fast) await s.until(() => !c.crack && c.k > 0.4 && c.k < 0.7);
+        num = c.n;
+        if (seen.text) air.textContent = seen.text = seen.text.slice(0, Math.max(2, Math.round(seen.text.length * c.k))).trim() + '-';
+        seen.cut = 0.7;
+        c.cut();
+        voice = null;
         A.sfx('static', { p: P[i].p, v: 0.35 });
         jolt = 1;
         now = -1;
@@ -548,11 +622,12 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
   if (o.goal) s.goal(o.goal);
   const stop = s.hook((dt) => {
     clock += dt;
-    if (tune) ((beat += dt), tune.step?.());
-    else if (now >= 0 && !fin && !busy && (gap -= dt) <= 0) sing();
+    if (voice) voice.step(dt);
+    else if (now >= 0 && !fin && !busy && (gap -= dt) <= 0) begin();
     const p = E.player.pos;
     level = damp(level, at(p), 6, dt);
     pose(dt);
+    caption(dt, p);
     // ---- the nearest one wakes up
     let b = -1,
       m = 3.4;
@@ -573,10 +648,9 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     if (near >= 0) {
       const q = P[near],
         l = at(q.p),
-        /* it dances with the tune: a bump on every beat */
-        ph = tune ? (beat % S.beat) / S.beat : 1,
-        sway = tune ? 0.75 + 0.35 * Math.exp(-ph * 4) * (Math.floor(beat / S.beat) % 3 ? 0.7 : 1.2) : 0,
-        v = N.step(clamp(l * sway * 0.94 + jolt * 0.35 * Math.random() + 0.02 * Math.sin(clock * 31)), dt);
+        /* it nods with every word */
+        amp = voice ? voice.amp : 0,
+        v = N.step(clamp(l * (0.45 + 0.75 * amp) * 0.94 + jolt * 0.35 * Math.random() + 0.02 * Math.sin(clock * 31)), dt);
       if (hand.g && hand.i === near) {
         D.g.position.copy(hand.g.position);
         D.g.quaternion.copy(hand.g.quaternion);
@@ -584,7 +658,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         D.g.position.copy(q.p);
         D.g.rotation.set(0, q.yaw, 0);
         if (field) {
-          const sh = near === now && tune ? 0.03 * Math.exp(-ph * 5) : jolt * 0.03;
+          const sh = near === now && voice ? 0.03 * amp : jolt * 0.03;
           field.set(near, false, sh);
         }
       }
@@ -607,7 +681,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       for (const q of [30, 60, 90])
         if (lost > q && told < q) {
           told = q;
-          tune?.vol((o.v ?? 1.1) * (1 + q / 60), 2);
+          voice?.vol(loud * (1 + q / 60), 2);
           o.onLost?.(q);
         }
     }
@@ -622,7 +696,8 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     over = true;
     fin = true;
     stop();
-    tune?.stop(0.4);
+    voice?.cut();
+    air.remove();
     P.forEach((_, i) => w.unuse(id(i)));
     if (hand.g) {
       hand.g.removeFromParent();
@@ -661,6 +736,9 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     },
     get real() {
       return now;
+    },
+    get number() {
+      return voice ? voice.n : num;
     },
     get holding() {
       return hand.i;

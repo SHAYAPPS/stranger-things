@@ -114,9 +114,9 @@ async function speakerpost(s: Dir) {
   await s.fadeIn(0.3);
   const q = whisperers(s, FIELD, [4, 28, FIELD.length - 1], {
     build: true,
-    goal: 'Find the one that sings',
+    goal: 'Find the one that counts',
     onFind: async (k) => {
-      const t = ['Toby?', "That's him. ...That's *him*.", 'Keep singing, bud. I can hear you.'][k];
+      const t = ['Toby?', "He counts when he's scared.", "Keep counting, bud. I'm coming."][k];
       await s.say('ray', t, { whisper: k < 2 });
     },
   });
@@ -156,9 +156,9 @@ async function labels(s: Dir) {
   await bare(s, 'wren');
   const say: Record<string, string> = {
     pot: "That isn't a lunch pail. Oh, that is *not* a lunch pail.",
-    churn: 'Mam had one. We took turns, and I counted wrong on purpose.',
+    churn: 'Mam had one. My arm went before the butter came.',
     washer: 'It ate a sleeve once.',
-    pail: "Dad's had a dent just there.",
+    pail: "Da's had a dent just there.",
   };
   await told(s, await run(s, new Labels({ onRight: (id) => say[id] && s.bark('wren', say[id]) })));
 }
