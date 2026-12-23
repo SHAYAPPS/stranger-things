@@ -272,9 +272,10 @@ const lastClass: Draw = (g, w, h) => {
   g.fillRect(0, h * 0.86, w, h * 0.14);
   const R = h * 0.068,
     F_: Omit<Face, 'x' | 'y' | 'R'>[] = [
-      { hair: 'part', hc: '#a48c5e', coat: '#6a5a42', collar: '#e8dcc0', nose: [0.13, 0.26], mood: 0.6 },
-      { hair: 'crop', hc: '#5a3c24', coat: '#4a3f30', nose: [0.27, 0.34], mood: -0.2 },
+      /* Ada, and the ribbon */
       { hair: 'bow', hc: '#c4ac7c', coat: '#a89470', collar: '#efe4cc', nose: [0.11, 0.24], mood: 0.9 },
+      { hair: 'crop', hc: '#5a3c24', coat: '#4a3f30', nose: [0.27, 0.34], mood: -0.2 },
+      { hair: 'part', hc: '#a48c5e', coat: '#6a5a42', collar: '#e8dcc0', nose: [0.13, 0.26], mood: 0.6 },
       { hair: 'cap', hc: '#3a3022', coat: '#5c5038', nose: [0.2, 0.42], mood: 0 },
       { hair: 'bob', hc: '#4a3624', coat: '#8a7654', collar: '#e4d8bc', nose: [0.15, 0.3], mood: 0.3 },
       { hair: 'part', hc: '#2c2018', coat: '#54483a', collar: '#e4d8bc', nose: [0.21, 0.26], mood: 0.9 },
