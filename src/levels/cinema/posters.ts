@@ -26,7 +26,7 @@ export const FILMS: Film[] = [
   { id: 'step', title: 'Step Lively, Mrs. Ostrander', line: 'Her knees said no. Her shoes said otherwise.', y: 1959, say: 'She was seventy-one and did her own stairs.' },
   { id: 'rain', title: 'Rain by Supper', line: 'He forecast the weather. She hung out the wash.', y: 1963, say: 'He is wrong eleven times. Then he is right once, at the end, and it pours.' },
   { id: 'fourteen', title: 'The Boy Who Came In', line: 'Introducing T. Maki', y: 1986, say: 'The paint is still wet. Everything is still wet.' },
-  { id: 'hats', title: 'Kindly Remove Your Hats', line: 'The lady behind you has paid too.', y: 1952, say: 'Mrs. Pruitt made him put that up. She was the lady.' },
+  { id: 'hats', title: 'Kindly Remove Your Hats', line: 'The lady behind you has paid too.', y: 1936, say: 'Mrs. Nyholm made him put that up. She was the lady.' },
 ];
 const W = 340,
   H = 510;

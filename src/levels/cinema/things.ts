@@ -16,7 +16,7 @@ const paintM = () => mat(null, { rough: 0.6, key: 'cinpaint' }),
   iron = () => mat(null, { rough: 0.42, metal: 0.35, key: 'ciniron' }),
   wood = () => mat('wood', { rough: 0.55, bump: 0.5 }),
   plush = () => mat('fabric', { rough: 0.95, bump: 0.7 });
-/** middle of the organ on the floor, and the way Mrs. Pruitt looks when she plays: at the picture, over the top of it */
+/** middle of the organ on the floor, and the way Mrs. Nyholm looks when she plays: at the picture, over the top of it */
 export const ORGAN = { x: 3.35, z: 11.55, yaw: 0.62 };
 /** a small theatre organ, bought second-hand from a theater that burned down around it */
 export function organ(w: World, b: Builder, h: House, g: THREE.Object3D) {
@@ -144,7 +144,7 @@ const notesTex = () =>
     g.fillRect(0, 0, W, Hh);
     g.fillStyle = '#2a2420';
     fit(g, 'Kindly Remove Your Hats', W / 2, 26, W * 0.8, 24, F.cap);
-    fit(g, 'H. Pruitt', W * 0.85, 50, 80, 13, F.ov, 700);
+    fit(g, 'H. Nyholm', W * 0.85, 50, 80, 13, F.ov, 700);
     const r = rng(12);
     for (let s = 0; s < 4; s++) {
       const y = 76 + s * 54;

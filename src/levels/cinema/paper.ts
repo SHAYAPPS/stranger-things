@@ -494,7 +494,7 @@ const LOUD: [string, number, number][] = [
   ['ALWAYS hot in here', 21, 0],
   ['Tino R. 1986', 19, 0.1],
   ['Marisol R. HELPED (6)', 24, 0.06],
-  ['H. Pruitt, manager. One evening. Never again.', 17, -0.2],
+  ['Mr. Ormsby, manager. One evening. Never again.', 17, -0.2],
   ['E. Calloway 1946, thunder and bells', 18, -0.18],
   ['W. Tunstall, Sept 1952. Most instructive.', 15, -0.3],
   ['J. Beaudry, for the warm, winter 55', 17, 0.05],

@@ -349,7 +349,7 @@ const NOTTHIS: By = {
   dez: ['The label was perfectly clear.'],
 };
 const RECORD: By = {
-  june: ['Mrs. Pruitt at the organ. She is not messing around.'],
+  june: ['Mrs. Nyholm at the organ. She is not messing around.'],
   toby: ["It's a song about *hats*."],
   dez: ['Somebody has written LOUDER on the sleeve.'],
 };
