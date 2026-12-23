@@ -1,159 +1,214 @@
-# Townsfolk: who is in the street and how they get there
+# Townsfolk: who is in the street, what they say, and what a whole street does
 
-Everybody who is not one of the nine you play: neighbours, a crowd, somebody walking by, a guard. How they are made, dressed, moved and made to talk.
-The director's verbs are in `story.md`; this file is about the people.
-**Neighbours with a name, a place and something to say** go through `src/play/folk.ts` (`neighbours`, `populate`, `talker`), one file per person in `src/play/folk/`: see `systems.md`. What follows is what lies underneath.
-
-| File | What it holds |
-|---|---|
-| `src/actors/cast.ts` | `CAST` (13 main people), `LOCALS` (Posy, Mrs. Dunn, Mr. Koski), `folk(seed)` (anybody else), `VOICE` (name, colour, pitch), cloth painters |
-| `src/actors/character.ts` | `Look`, every field a person can have, and `buildCharacter(look)`: one skeleton, 6 to 10 skinned meshes |
-| `src/actors/actor.ts` | class `Actor`: place, walk, follow, face, look, hold; the things hands can hold |
-| `src/actors/anim.ts` | class `Anim` (`a.an`): poses, arms, gestures, faces, all worked out in code and blended |
-| `src/story/kit.ts`, `stealth.ts` | `crowd`, `chat`, `tag`, `sit`, `stand`, `twin`, `near`, `when`; `patrol`, `Watcher` |
-| `src/levels/oldtown.ts` | `still(…)`: one baked person. `crowd` is built on it |
-| `src/levels/town.ts` | the street: marks, shops, benches, stalls. It places no people; the scenes in `src/story/` do |
-
-## Two kinds of people
-
-| | Live | Baked |
-|---|---|---|
-| Made by | `s.actor(id, at, yaw?, look?)` | `crowd(s, [[x, z, yaw, seed, gesture?], …])` or `still(w, x, z, yaw, seed, era, look?, pose?)` |
-| Can | walk, talk, look, gesture, hold things | nothing: the pose is frozen into plain meshes. `crowd` turns and rocks each whole body a little |
-| In your way | no: the player walks straight through | yes: a 0.26 m cylinder. The camera ignores it |
-| Meshes, triangles | 6 to 10; `folk(i, 86, 0.5)` 18 to 23 thousand, `LOCALS` 20 to 31, `CAST` 35 to 45 | 6 to 10; 15 to 20 thousand (detail 0.42) |
-| Script | 0.01 to 0.03 ms a frame each | none each; one small loop for the crowd |
-
-Shadows draw most of those meshes a second time. Building one takes about 20 ms on the test machine. Lantern Night (6.0) has 11 live and 16 baked people: seen along the street at
-high they are 386 of 1,219 draw calls and 1.12 of 1.62 million triangles.
-
-## Dressing somebody
-
-`folk(seed, era = 86, lod = 0.62): Look` invents a person: the same seed is always the same person. In 86 one in six is a child of 7 to 13. Eras below 80 and
-below 65 have their own colours, and before 65 every woman wears a skirt; the drowned town uses them. `twin('guard', 44)` is a second one in the same clothes with another face (`CAST` ids only).
-
-Somebody with a name starts as a stranger and says what is different. Put the look in `LOCALS` and the voice in `VOICE`:
+Everybody who is not one of the people you play. In a scene in town one line brings all of them:
 
 ```ts
-dunn: {
-  ...folk(5011),
-  name: 'Mrs. Dunn', age: 34, h: 1.66, lod: 0.7, skin: '#c98f68', fem: 0.8, belly: 0, build: 1, seed: 5011,
-  hair: { s: 'pony', c: '#2a1e18' },
-  beard: undefined, stache: undefined, glasses: undefined, hat: undefined, // whatever the stranger had stays unless you say so
-} as any,
-// VOICE: subtitle name, subtitle colour, pitch (0.6 is Ray, 1 is Mom, 1.72 is Posy), and who that is, for the first two times
-dunn: { n: 'Mrs. Dunn', c: '#c9b8a0', p: 1.08, who: 'from next door' },
+const f = populate(s, 'wed'); // the neighbors of that day, the children, the animals, and what people say to each other
 ```
 
-| Field | Meaning |
-|---|---|
-| `h`, `age`, `hk` | metres. Under 14: a child's legs, neck and head size. `hk` overrides the head (share of the height) |
-| `build`, `belly`, `fem`, `sh`, `hip` | width 0.9 to 1.22; 0 to 0.05; 0 to 1; shoulders and hips around 1 |
-| `hair.s` | wave bob bobr mop afro braids big short crop side bald bun pony none; `c`, `c2` colours, `n` how much |
-| `hat.s` | beanie cap patrol. (`sou` is in the type, nothing is built for it) |
-| `top`, `jacket` | `p` painter for the body, `sp` for sleeves, `fit` 0 tight to 1 loose, `hem` where it ends: 1 is the neck, 0 the crotch, -0.42 the knees. `jacket.open` in radians each side |
-| `top.collar`, `jacket.collar` | crew shirt roll none; fur flat hood stand none. (`v` and `lapel` are in the type, nothing is built for them) |
-| `skirt`, `pants`, `shoes` | `skirt.len` share of the height. With a skirt, `pants` are the stockings. `shoes.t` sneaker shoe boot |
-| extras | `glasses scarf pack badge tie whistle gloves ribbon phones` |
-| `lod` | 1 is full detail. Below 0.9 the clothes are painted at 358 × 717 instead of 1024 × 2048. 0.12 is still 11,000 triangles: only cloth, skin and hair get simpler |
+| File                                             | What it holds                                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `src/play/folk/<name>.ts`                        | one person (or a couple): look, voice, where they are on which day, what they say, what their porch light says |
+| `src/play/folk.ts`                               | `populate`: how they get into the street. `spot seat rise shopAt indoors outdoors`                             |
+| `src/play/talk.ts`                               | `talker`: walking up to somebody. `converse`, `pick`, `leaveBy`                                                |
+| `src/play/folk/overheard.ts`                     | what two people say to each other when you pass: `PAIRS`; `aloud`, `voice`: words in the air                   |
+| `src/play/folk/children.ts`                      | the children who play; `fidget hop balance held hockey` for any child                                          |
+| `src/play/folk/pets.ts`, `src/actors/animals.ts` | Herring the cat, Admiral the dog, the porcupine, the gulls                                                     |
+| `src/play/folk/calls.ts`                         | `everyName`: Monday's ride home past ten porches                                                               |
+| `src/play/folk/evening.ts`                       | `goIn`: the street empties. `atWindows`: somebody at the windows                                               |
+| `src/play/folk/lantern.ts`                       | `lanternNight`: the whole town in one street                                                                   |
+| `src/play/folk/porch.ts`                         | `porchLights`: the last night                                                                                  |
+| `src/tries/townlife.ts`, `tests/town.mjs`        | each of these by itself, and the test                                                                          |
 
-A painter is `(g, w, h, r) => void` on a 2D canvas: body 1024 × 512, sleeve 512 × 256, leg 512 × 512. Ready ones: `plain stripes denim plaid knit jersey jerseySl shirt workJacket`.
-On a top the middle of the canvas is the chest. On a jacket it is the **spine**, and the front edges are left and right.
+Who somebody is, what they want and how they talk is in `folk/folk-a.md` and `folk/folk-b.md`.
 
-## Putting them in the street and moving them
+## Filling the street: `populate(s, day, options)`
+
+Days: `mon` after school, `tue` noon, `wed` dusk, `fri` Lantern Night, `sat` noon, `satdusk`, `week` (the Friday after). Whoever is near the player is there behind the fade, the others come one by one. Call it after
+`s.level` and `s.play`, and do not wait for it.
+
+| Option                                       |                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `not: ['fern']`                              | the scene uses them itself                                             |
+| `only: ['swede', 'dot']`                     | nobody else. Without children and animals, unless you add `life: true` |
+| `at: { koski: { at: 'bench2', do: 'sit' } }` | somewhere else than their file says, in this scene                     |
+| `from: 'heron.door'`                         | who is near this place comes first. Otherwise: who is near the player  |
+| `label: (n) => 'Interview ' + n.name`        | what the prompt says                                                   |
+| `more: [{ x, z, make }]`                     | your own people, in the same line                                      |
+
+What you get: `f.get('fern')` (there the moment you ask, even if she was still on the way), `f.take('fern')` (out of the street and into the scene: no job, no prompt, no path), `f.off(id)` (sends them home), `f.ready()`
+(until the last one has come), `f.kids`, `f.pets`, and `f.lost`: whoever has no place to stand. That is written to the console as well, with name and mark. Nobody is left out silently.
+
+People in a shop belong to the shop: they are not drawn and not moved while its inside is off. People on a path stop when you stand in their way or talk to them, and go on.
+A `Spot` is a place (`at`, a mark or `[x, z]`), what the hands do (`do`), and if they walk, `path`, `stop`, `speed`. `or` is where they stand while the level has no such mark. All of it: `src/play/folk/who.ts`.
+
+## Somebody new
 
 ```ts
-const fern = s.actor('fern', [-30, -8.3], PI);                              // an id in CAST or LOCALS
-const a = s.actor('st' + i, [x, z], PI / 2, folk(i, 86, 0.5));              // or any id you like, with a look
-crowd(s, [[-41, -13.0, PI, 11, 'point'], [-43.3, -13.1, PI - 0.3, 12]]);    // baked; the gesture is held for good
-
-s.bg((async () => {                                                         // up and down all evening (strollers, ep6.ts)
-  let k: number = d;
-  for (;;) {
-    await a.walk(V(x + k * 16, 0.03, z + (i % 3) - 1), 1.05);
-    if (s.dead || !a.root.parent) return;
-    await s.wait(1.5 + (i % 4));
-    k = k === d ? 0 : d;
-  }
-})());
-patrol(s, g1, [s.pt([-47.6, 19.8]), s.pt([-47.6, 12.2])], { v: 0.95, wait: 2.6 }); // to and fro between points
-tag(wren, june, 1.2, 0.5);        // follow at 1.2 m, a little to one side. wren.follow = null stops it
-sit(s, ada, 'chairC');  stand(ada);
-a.face(vic).lookAt(vic);          // body; head and eyes. lookAt(null) lets go
-a.expr('scared');  a.do('wave');  a.remove();
+neighbours({
+  id: 'swede',
+  name: 'Swede Ahlgren',
+  who: 'with the accordion',
+  job: 'One line for the shoebox.',
+  look: { ...folk(5204), name: 'Swede Ahlgren', age: 71, h: 1.78 },
+  c: '#b8c4d0',
+  p: 0.66,
+  pace: 0.9,
+  light: 'vets', // which lamp is his on the last night
+  days: { mon: { at: 'vets.door', do: 'accordion' } },
+  dress: ({ a }) => a.hold('mug', 'R'), // things that belong to him, once
+  talk: ({ day }) => (day === 'mon' ? { hail: 'You again.', after: ['Two chords. That is the whole song.'] } : null),
+});
 ```
 
-`walk(to, speed, nav)` finds a way over the collision map to one point, or follows a list of points as given. 1.05 is a stroll, 1.4 the default, 4 a run. The promise
-resolves on arrival, and also when another `walk`, a `put` or `remove` replaces it. Somebody blocked for 1.2 s jumps to the next corner of their path.
-Standing still they shift their weight, breathe and blink. That is all they do by themselves: there are no poses for sweeping, reading, eating or leaning.
+`talk` is asked again whenever something has changed (a flag, how far a side story has got, how often you have met), so it only has to say what is true now. `null` is a nod.
+`who` is three words at most, what June would whisper to a friend, never a secret. A crowd has none.
 
-## Making them talk
+## Talking to somebody: one press, one line
 
-`s.say(id, text, opts)` looks the voice up by `id` and moves the arms and mouth of the actor with that id, if there is one. During a cut the voice has no place; otherwise
-it comes from the speaker's head. Nobody has to be there at all: `{ radio: true, name: 'Mr. Koski, on line two' }`.
+Nobody stops you. The legs stay free, there are no black bars and no camera, and when you walk off they let you go.
 
-A conversation is a cut that the player starts. This is all of it (ep6.ts):
+They look up when you come near (two of them at a time, and they look away again), nod, follow you with their eyes, and go back to work. What they have to say, `Says`, in this order:
+
+|         |                                                                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hail`  | they speak first, once, when you come near                                                                                                                               |
+| `talks` | one for each time you talk to them. Up to three lines are said on the spot. Four and more, or a function, are a conversation with a camera: only for people with a story |
+| `after` | then one line each time, in order. This is all that most people have                                                                                                     |
+| `again` | the short form of the last thing, for whoever asks again half a minute later. In between there is no prompt                                                              |
+| `bye`   | when you walk off in the middle of it                                                                                                                                    |
+
+`small: true` keeps it on the spot, `false` always takes the camera. `talker(s, a, talks, { after, label, r })` does the same for anybody a scene has placed itself. `kept(a, s.t)`: is somebody being talked to?
+
+## Whose turn it is: `pri`
+
+One voice at a time. A smaller one never cuts off a bigger one; a bigger one lets the sentence finish, for three seconds at most.
+
+| `pri`           | Who                                        | If it has to wait                                                        |
+| --------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| 3               | the scene, `s.say`: it waits for the line  | never dropped                                                            |
+| 2               | a warning, a word about the goal: `s.bark` | speaks over 1 and 0 at once; dropped after 4 seconds                     |
+| 1               | somebody the player has asked              | dropped after 7.5 seconds                                                |
+| 1 and `patient` | friends who talk on the way: `chat`        | waits as long as it takes, and a line that was cut off early comes again |
+| 0               | the street, the radio                      | dropped after 4 seconds, and quiet while a cut plays                     |
+
+Only the line that is on the glass can take itself off. `start: () => …` in the options is called when a line is really said: put a gesture there, not before `s.say`.
+
+## What you overhear
+
+Two people talk, not to you. The words hang over their heads for whoever is near, once in a level, without a button, and they can be missed. Whoever stops and stares is noticed: they stop, somebody says your name, and they go on when you look away.
+Children on a street hear what is not meant for them, so that is where the best lines go. Add a pair to `PAIRS` in `overheard.ts`:
 
 ```ts
-const talk = async (a: Actor, f: () => Promise<void>) =>
-  s.cut(async () => {
-    a.face(vic); vic.face(a); vic.lookAt(a); a.lookAt(vic);
-    await s.wait(0.25);
-    await f();
-    a.lookAt(null); vic.lookAt(null);
-  });
-await s.all([
-  { at: [-41.2, -13.9], label: 'Interview Mr. Koski', r: 2, h: 1.1, f: () =>
-      talk(kos, async () => {
-        s.close(kos, { ang: 0.35, d: 1.1, dur: 22, push: 0.3 });
-        await Vi("Mr. Koski. You're on the air. What's Lantern Night about?", { to: kos });
-        await s.say('koski', 'I was born down there, you know. Second house past the church.', { e: 'neutral' });
-      }) },
-], (n) => (n === 2 ? 'Ask Main Street about its lights' : 'Ask somebody else'));
+'rose tierney': { days: ['wed'], r: 5, if: () => flag('…'), say: [['tierney', 'He asked for the same as last year.'], ['rose', "Then he'll get the same as last year."]] },
 ```
 
-Everything in `s.all` and `s.use` has to be done before the scene goes on. For something the player may ignore, use the world directly: `w.use('id', V(x, 1.4, z), 'Label', () => { … }, { r: 1.75 })`,
-and `w.unuse('id')` when it is over. The function is not waited for: start anything longer with `s.bg(…)`. Give it `obj: a.B.bones.head` and the prompt stays with a person who moves.
-Lines while the player walks: `chat(s, [['toby', 'It sounds like a robot with a cold.'], ['june', 'It sounds like October.']])`.
+`overheard(c, key, words, r)` does it for one level. `aloud(a, 'Posy! Lamps!')` is a call: their voice, and the words over the head. `voice(at, text, { p })` the same from a window. `hearing(s).hush = true`: the street is quiet, because something is happening.
+In a cut the air belongs to the scene: what `aloud` says there is seen, everything else is not.
 
-Whom the player has met and helped is saved: `met`, `fav`, `advance` in `src/play/state.ts` (see `systems.md`). `store` in `core/engine.ts` keeps things under `porchlight.<key>`.
+## Children
 
-## Who is where today
+Never still. `populate` brings those of the day: hockey against the wall of the bank and two who count at the school on Monday, nobody on Tuesday, on Wednesday two, each at a hand, and two crates with nobody between them, on Saturday
+the game again with an empty goal, and everybody on the Friday after.
 
-| Scene | People you never play |
-|---|---|
-| 1.2, 3.1, 3.2 town | nobody |
-| 2.0 shore | Gil; Vale |
-| 2.2 town, 5.0 dam | `guard` and `guard2`, on `patrol` with a `Watcher` |
-| 4.2, 8.3, 8.4 Old Marrow | Stills: `still`, eras 51 to 80 (`town35` in ep8.ts); Linnea |
-| 5.1 to 5.3, 7.2, 8.0, 8.3, 8.4 | Vale |
-| 6.0 Lantern Night | Fern at the pasties, Koski by the hardware store, the Dunns at the lanterns, three strollers (`folk` 51 53 57), 16 baked. The mayor is a voice |
-| 6.1 | Posy; four who run past and are removed (`folk` 60 61 63 64) |
-| 7.1 (1951) | two on the truck (`folk(71, 51, 0.5)` and 72), `navy` in the look `YOUNG`, Elias in the look `ELIAS` (both in ep7.ts) |
-| 8.2 | Posy, Koski, Fern and Gil ring in: `LINES` in ep8.ts. Nobody is built for them |
+| Call                                                      |                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hockey(s, { at, yaw, ids, goalie })`                     | a game that plays itself. Walk into the ball and you kick it, stand in the goal and you are in goal. `.shot(a)` lets somebody score, `.join(a)`, `.leave(a)` |
+| `held(s, kid, big, { side, pull, see })`                  | by the hand: pulls towards whatever is more interesting, skips to keep up                                                                                    |
+| `fidget(s, a)`, `hop(s, a, n)`, `balance(s, a, from, to)` | nobody of nine stands still; a jump; along a curb with the arms out                                                                                          |
 
-Main Street runs along x at z = -12, from -66 to 84. Pavements, 0.14 m up: z -20.2 to -16.8 (hill side) and -7.2 to -3.8 (lake side). The shop fronts are at z = -20.2 and -3.8; `S(x, side, { name })` in
-`town.ts` gives each its x. Benches at x -47, -7, 29, 51, z = -18.6. Lantern Night stalls: cider -42, pasties -30, ring toss -14, donuts 2, paper lanterns 16; `stage` 60.
+All of them give back how to stop it. `f.kids.take('denny')` takes a child out of the game and into the scene.
+
+## Animals
+
+**Herring** sleeps wherever the sun is, or the fire, and allows one stroke. **Admiral** has three legs, lies at Swede's feet, walks ten metres with you, sits down, and goes home. **The porcupine** lives under the back step of the Heron and does not care who is
+hiding there. **Gulls** mind their own business until somebody runs. A scene can have its own: `herring(s, at, { yaw, room, high })`, `admiral(s, at, { smell: 'toby' })`, `porcupine(s, at, yaw)`.
+
+## Evenings
+
+**Monday, the ride home.** `const c = everyName(s)` when the ride starts, in `beat-the-lamps`. On every porch of Shoreline Road somebody calls somebody in, about twenty metres ahead of the bicycles, and nobody says a word about it. At the Makis' nobody calls.
+`everyName(s, { again: true, pace: 2.6 })` is the Friday after: everybody is called in, and the last of them by Ray. Whoever the scene uses itself goes into `not`; their call still comes, from inside the house. `await c.done()`, `c.off()`.
+
+**Wednesday, when it gets late.** The street that was full on Monday empties: the far end first, the signs are turned, the shops go dark one after the other, and then the ten lamps come on over nobody.
+
+```ts
+const e = goIn(s, f, { stay: ['fern'] }); // 45 to 60 seconds; it goes on by itself while you walk
+await e.done; // or do not wait. e.left() says how many are still out
+atWindows(s); // Shoreline Road: at the windows of the houses with children somebody looks out, and steps back when they see who is coming
+```
+
+**Lantern Night.** The same function for both scenes; `hour` is what is different.
+
+```ts
+const n = lanternNight(s, { hour: 2, keep: [[52, -12, 3]] }); // 41 neighbors and up to 26 without a name; nobody stops where your camera stands
+await n.turn(); // everybody looks at the stage, each a moment later than the last, and is quiet. Posy looks the other way
+n.back();
+const r = n.run({ dark: () => x }); // the lights go out from the west: everybody for the nearest door that somebody holds open. Mr. Brandt stays
+await r.done; // about 35 seconds. r.left() counts
+```
+
+`n.folk` is what `populate` gives, `n.guests` the others, `n.asked` who has already spoken into the microphone. What people say to the microphone (Vic) and to somebody who sees a festival for the first time (Wren) is in their own file, under `fri`.
+The lane in the middle, z -13.5 to -10.5, belongs to whoever walks.
+
+**The last night.** Vic opens the lines, and the town puts its lamps on.
+
+```ts
+await s.level(() => town('final', 'sun'));
+await s.cut(async () => {
+  const p = A.porches();
+  await porchLights(s, { lit: (c, at) => p.add(c.id, at), all: () => p.record() });
+});
+```
+
+Posy is always first and Mr. Brandt always last. Who speaks in between is whoever the player has done something for, and at least Koski, Fern and Gil; everybody else puts a lamp on without a word, and the picture says whose it is. So it is as long as the player's
+own week: 105 seconds for somebody who spoke to nobody, 147 for somebody who helped everybody. The key opens each line; whoever does not press hears it all the same, and it cannot go wrong. `before` and `words` put other lines around it.
+What a neighbor says is `LIGHTS.<id>` in their file: `line(state)`, `call`, `then`, `known`, `order`. `callers()` is the list without the scene, `leftOn()` the names for the page "Left a light on" in the credits.
+
+## How people are made
+
+`src/actors/cast.ts` has `CAST` (the main people), `LOCALS` (everybody else with a name; `neighbours` puts them there), `VOICE`, and `folk(seed)`, who invents a person: the same number is always the same person. A look is data (`Look` in `character.ts`):
+start with a stranger and say what is different. `h` and `age` make the body (under 14: a child's), `build belly fem sh hip` its shape; `hair hat top jacket skirt pants shoes glasses scarf pack badge tie` what is on it. Clothes are painted: a painter is
+`(g, w, h, r) => void` on a canvas, and `plain stripes denim plaid knit shirt workJacket` are there. On a jacket the middle of the canvas is the spine, on a top the chest. Whatever the stranger had stays unless you say `hat: undefined`.
+
+```ts
+const a = s.actor('fern', [-30, -8.3], PI); // an id in CAST or LOCALS
+const b = s.actor('st4', [x, z], 0, folk(604, 86, 0.5)); // or any id you like, with a look
+await a.walk(
+  [
+    [x, z],
+    [x2, z2],
+  ],
+  1.05,
+); // 1.05 is a stroll, 1.4 the default, 4 a run
+a.busy('sweep');
+a.busy(null);
+a.face(b).lookAt(b);
+a.expr('worried');
+a.do('wave');
+a.remove();
+```
+
+`crowd(s, [[x, z, yaw, seed, gesture?], …])` puts people there who only stand. That is right for the drowned town and wrong for Main Street.
 
 ## Traps
 
-- The same `CAST` or `LOCALS` id twice is one body: the second `s.actor('fern', …)` moves the first. With a look of your own you get a new body, built from scratch every time.
-- `VOICE` has no entry: the line shows without a name. `LOCALS` or `CAST` has none and you gave no look: the scene stops with "no cast member".
-- A line cuts off the one before it, whoever is speaking, also from `chat` and `bark`.
-- `crowd` and `still` give back groups. To take one away: `g.visible = false; g.userData.col.off = true`, or the cylinder stays and people walk into nothing.
-- `s.level()` throws everybody away, and a failed `s.attempt` usually builds the level again. A loop of your own must check `s.dead` and `a.root.parent`, as above.
-- Bodies made with a look of your own, and the clothes of baked people, are not freed when the level goes: each new visit to 6.0 leaves 25 more geometries and 17 more textures behind.
-  `CAST` and `LOCALS` ids are built once and used again.
-- After a cut, `put()` people where play needs them: a skipped cut skips the time, not the code.
-- A prompt nearer than a story prompt takes the key press, and any prompt in reach hides "Hide". Keep people you can talk to a few metres from both.
-- The detail of a person does not follow the quality setting. Live people are drawn even when off screen (`frustumCulled = false`) and updated every frame however far away.
+- The same id twice is one body: the second `s.actor('fern', …)` moves the first. That is why a scene that uses Fern itself says `not: ['fern']`.
+- `s.level()` throws everybody away, and a failed `s.attempt` usually builds the level again: call `populate` again there. A loop of your own must check `s.dead` and `a.root.parent`.
+- A closed shop door is a wall for `phys.path`. People who go in walk to `<shop>.door` first.
+- Somebody who runs into a crowd needs `a.ground = false` and a time limit, or they are still running when the scene is over.
+- A line in `talk` may ask whether something has happened. It may never set it: `talk` is asked more often than it is heard. Set flags in a talk that is a function.
+- Two people with nearly the same pitch (closer than 0.03) should not stand side by side: with murmured voices nobody can tell who speaks.
+- Keep people two metres away from hiding places and from whatever the story needs.
 
-## Looking at them
+## Looking at them, and testing
 
 ```bash
-node tests/shots.mjs OUT a "view=cast&who=f11,f12,fern&cy=1.3&cd=4"                      # f12 is folk(12). LOCALS do not work here
-node tests/shots.mjs OUT a "view=cast&who=f12&pose=gesture:wave;expr:happy"              # any field of Anim
-node tests/shots.mjs OUT a "lab=town:dusk&at=-40,1.7,-9&look=-41,1.2,-14&cast=koski,-41.2,-15.9,0"   # id,x,z,yaw,mode,y; CAST and LOCALS
-node tests/sheet.mjs OUT fest "6.0@30,60,105,130"                                        # in play
-node tests/perf.mjs "6.0@128"                                                            # what they cost
+npx vite build && node tests/town.mjs            # every day: is everybody where they belong, reachable, and has something to say? In Node, no turn in the queue
+node tests/town.mjs wed talk                     # one day, one part: places, walk, talk
+node tests/town.mjs draw                         # what the people cost, in the browser, in one turn
+node tests/shots.mjs OUT a "try=folk&day=mon&at=-30,-12,1.57"   # the street on a day
 ```
+
+`?try=folk&day=wed` (`&who=&at=x,z,yaw&id=vera`), `smalltalk`, `animals`, `called` (`&again=1`), `evening`, `lantern&hour=2` (`&then=turn`, `&then=run`), `lastnight&known=none|some|all`.
+
+The test fails when somebody has no place, stands in a wall, cannot be reached, does not answer, says a line of more than 90 characters or two stressed lines in a row. What it only wants you to "look at" may be meant.

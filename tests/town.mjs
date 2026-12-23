@@ -189,7 +189,8 @@ async function day(d) {
           m = flat(a.pos, b.pos);
         if (b === P.a || m > 6 || Math.abs(a.pos.y - b.pos.y) > 1.6) continue;
         const k = [a.id, b.id].sort().join(' and ');
-        if (m < 0.4) close.set(k, (close.get(k) || 0) + 1);
+        /* shoulder to shoulder is still beside each other; a child by the hand comes closer than a grown-up */
+        if (m < 0.112 * (a.look.h + b.look.h)) close.set(k, (close.get(k) || 0) + 1);
         if (VOICE[a.id] && VOICE[b.id] && TOWN[a.id] && TOWN[b.id] && Math.abs(VOICE[a.id].p - VOICE[b.id].p) < 0.03 && m < (alike.get(k)?.[0] ?? 7)) alike.set(k, [m, VOICE[a.id].p, VOICE[b.id].p]); // prettier-ignore
       }
     }
@@ -227,33 +228,37 @@ async function day(d) {
       if (!a?.root.parent) continue;
       const r = TOWN[id].days[d].r ?? (String(TOWN[id].days[d].at).endsWith('.counter') ? 2.6 : 2),
         yaw = a.yaw;
-      /* somewhere in front of them where one can stand */
-      let best = null;
-      for (let k = 0; k < 24 && !best; k++) {
+      /* places in front of them, beside them and behind them where one can stand, with nothing in between. A player walks round somebody until it works */
+      const places = [];
+      for (let k = 0; k < 24 && places.length < 5; k++) {
         const e = yaw + (k % 12) * 0.52 * (k % 2 ? 1 : -1),
           m = k < 12 ? Math.min(1.45, r - 0.2) : r - 0.15,
           p = new V3(a.pos.x + Math.sin(e) * m, a.pos.y, a.pos.z + Math.cos(e) * m);
         p.y = w.phys.ground(p.x, p.z, a.pos.y + 0.5);
         q.copy(p);
         w.phys.resolve(q, 0.28, 1.2);
-        if (flat(q, p) < 0.03 && Math.abs(p.y - a.pos.y) < 1) best = p;
+        if (flat(q, p) < 0.03 && Math.abs(p.y - a.pos.y) < 1 && w.phys.sees(new V3(p.x, p.y + 1.4, p.z), new V3(a.pos.x, a.pos.y + 1.4, a.pos.z)))
+          places.push(p);
       }
-      if (!best) {
+      if (!places.length) {
         bad.push(`${id} has no room in front of them at ${at(a.pos)}`);
         continue;
       }
-      P.a.put(best.x, best.y, best.z, Math.atan2(a.pos.x - best.x, a.pos.z - best.z));
-      P.pos = P.a.root.position;
-      P.yaw = P.cy = P.a.yaw;
       const it = () => s.near?.obj && s.near.obj === a.B?.bones?.chest,
         n0 = said.length;
       let pressed = 0;
       const answered = () => said.length > n0 || E.cine;
-      await g.run(3.2, () => {
-        P.cy = Math.atan2(a.pos.x - P.pos.x, a.pos.z - P.pos.z);
-        if (it() && !answered() && pressed++ < 3) E.input.hit.add('use');
-        return answered();
-      }, DT); // prettier-ignore
+      for (const p of places) {
+        P.a.put(p.x, p.y, p.z, Math.atan2(a.pos.x - p.x, a.pos.z - p.z));
+        P.pos = P.a.root.position;
+        P.yaw = P.cy = P.a.yaw;
+        await g.run(p === places[0] ? 2.4 : 1.6, () => {
+          P.cy = Math.atan2(a.pos.x - P.pos.x, a.pos.z - P.pos.z);
+          if (it() && !answered() && pressed++ < 3) E.input.hit.add('use');
+          return answered();
+        }, DT); // prettier-ignore
+        if (answered() || (pressed && !TOWN[id].talk?.({ s, day: d, me: P.a.id, a }))) break;
+      }
       if (!answered()) {
         /* somebody who only nods has nothing to ask for */
         if (TOWN[id].talk?.({ s, day: d, me: P.a.id, a }))

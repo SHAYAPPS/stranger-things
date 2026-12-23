@@ -29,7 +29,8 @@ Release builds leave the sandbox, the lab and the character viewer out.
 ## Talking: `src/play/talk.ts`
 
 ```ts
-// somebody you can walk up to. One talk per conversation, in order; after the last one, a line without a camera change
+// somebody you can walk up to. One talk each time, in order; then one line of `after` each time. Up to three lines are said on the spot, and the
+// player keeps the legs; four and more, or a function, are a conversation with a camera
 talker(s, fern, [
   [['fern', 'Sit, sit. Pie?', { e: 'happy' }], ['me', "It's eight in the morning."], ['fern', 'So *small* pie.']],
   async () => { /* anything: cameras, choices, giving something */ },
@@ -42,6 +43,8 @@ await leaveBy(s, 'maki', 'Go home', { goal: 'Go home when you like', ask: 'Call 
 
 `'me'` in a line is whoever the player is. Cameras are chosen for you; write a function when a talk deserves its own.
 Choices show character. The answers must be things that person would say, and all of them must lead somewhere worth reading.
+
+**Whose turn it is.** `pri` 3 the scene (`s.say`), 2 a warning (`s.bark`), 1 somebody the player has asked and friends who talk on the way (`chat`), 0 the street and the radio. A smaller one never cuts off a bigger one. The table is in `townsfolk.md`.
 
 **Who is that again?** `VOICE[id].who` is three words at most, the way June would remind you: `'from the diner'`, `'the deputy'`, `'next door'`. The subtitle adds it to the name on somebody's first two lines, in the first two scenes they speak in
 ("Fern, from the diner"), and never again. Everybody in town who has a name has a `who`; the seven people you play do not need one after their first scene. It is what a player needs, not a job title and never a secret: Dr. Vale is "from the dam".
@@ -59,6 +62,7 @@ A prompt that nobody has to answer. The hint moth and the automated player leave
 `neighbours({...})` adds somebody to the town: look, voice, which days they are about and where, what their hands are doing, and what they say. `populate(s, 'wed')` puts everybody who is about that day
 into the level that is open, makes them talkable, and gives you `folk.get('fern')` when a scene wants to use one of them itself. Each person lives in `src/play/folk/<name>.ts`.
 `actor.busy('sweep')` gives anybody a long job for their hands (`sit`, `lean`, `read`, `wipe`, `tinker`, ...); it pauses while they walk or talk. `null` stops it.
+With them come the children, the animals and what people say to each other. The big evenings are functions of their own: `everyName` (Monday's ride home), `goIn` and `atWindows` (Wednesday), `lanternNight`, `porchLights`. All of it: `townsfolk.md`.
 
 ## Pictures from the player's own game: `src/play/album.ts`
 
