@@ -116,7 +116,7 @@ Everything in `s.all` and `s.use` has to be done before the scene goes on. For s
 and `w.unuse('id')` when it is over. The function is not waited for: start anything longer with `s.bg(…)`. Give it `obj: a.B.bones.head` and the prompt stays with a person who moves.
 Lines while the player walks: `chat(s, [['toby', 'It sounds like a robot with a cold.'], ['june', 'It sounds like October.']])`.
 
-Whom the player has met and helped is saved: `met`, `fav`, `setFav` in `src/play/state.ts` (see `systems.md`). `store` in `core/engine.ts` keeps things under `porchlight.<key>`.
+Whom the player has met and helped is saved: `met`, `fav`, `advance` in `src/play/state.ts` (see `systems.md`). `store` in `core/engine.ts` keeps things under `porchlight.<key>`.
 
 ## Who is where today
 
