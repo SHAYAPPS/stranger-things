@@ -491,7 +491,9 @@ export function museumRound(s: Dir, a: Actor, o: { from?: number; to?: number; s
       for (let i = o.from ?? 1; on && i <= (o.to ?? 8); i++) {
         const m = 'dust-' + i;
         if (!w.marks[m]) break;
-        await s.walk(a, m, { v: o.pace ?? 0.62 } as any);
+        /* all the way: her arm is not longer than anybody else's */
+        const q = w.phys.path(a.pos, w.at(m), 0.26, 12000);
+        await s.walk(a, [...(q ?? []).slice(1), w.at(m)], o.pace ?? 0.62);
         if (!on) break;
         const p = w.at(m),
           y = w.marks[m][3],
