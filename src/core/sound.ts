@@ -951,11 +951,12 @@ export class Sound {
       g: d,
       f: F,
       vol: (v, k = 0.25) => {
-        if (!dead) d.gain.setTargetAtTime(v, c.currentTime, k);
+        if (!dead && Number.isFinite(v)) d.gain.setTargetAtTime(v, c.currentTime, k);
         return L;
       },
       rate: (r) => {
-        if (!dead)
+        r = Math.max(0.05, r); // a value of zero or less would throw below and stop the picture
+        if (!dead && Number.isFinite(r))
           for (const s of src) {
             if (s instanceof AudioBufferSourceNode) s.playbackRate.setTargetAtTime(r, c.currentTime, 0.1);
             else if (s.frequency.value > 20) s.detune.setTargetAtTime(1200 * Math.log2(r), c.currentTime, 0.1);

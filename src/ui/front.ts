@@ -136,7 +136,7 @@ export interface Host {
   dark: boolean;
   /** 0 to 1: how much of the season has been seen. More moths */
   far: number;
-  /** one of Gerald's visits has been noticed */
+  /** Duane has been noticed somewhere */
   loon: boolean;
   switchText: string;
   greeting: string;
@@ -357,8 +357,8 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       A.sfx('moth', { v: 0.7 });
     },
     TOAST: () => once('toast', () => toast(w, until)),
-    LOON: () => once('loon', () => gerald(w, until)),
-    GERALD: () => once('loon', () => gerald(w, until)),
+    LOON: () => once('loon', () => duane(w, until)),
+    DUANE: () => once('loon', () => duane(w, until)),
     BISCUIT: () => once('dog', () => moose(w, until)),
     MOOSE: () => once('dog', () => moose(w, until)),
     BELL: () =>
@@ -582,8 +582,8 @@ function loon() {
   }
   return g;
 }
-/** LOON: Gerald belongs on somebody else's lawn */
-async function gerald(w: World, until: Until) {
+/** LOON: Duane belongs on somebody else's lawn */
+async function duane(w: World, until: Until) {
   const g = loon();
   g.scale.setScalar(1.15);
   g.rotation.y = Math.PI / 2;

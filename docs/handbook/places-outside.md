@@ -66,7 +66,7 @@ inside x −104 to 134, z −70 to 76.5. The town sign is at (126, 31.6).
 | −39.9, −30.9 | Sound Barn | −32.2 | 17.7, 26.3 | Bay Bakery | 19 |
 | −30, −22 | Ideal Cleaners | −23.3 dusk, −28.8 night | 27.1, 35.7 | Dr. Aalto, dentist | 28.4 |
 | −21.5, −10.5 | Marrow Lanes, one floor | −20.3 | 36.7, 45.3 | Lake Loan | 44.1 |
-| −8.9, −1.9 | Toivo's, barber | −7.7 dusk, −3.2 night | 46.3, 54.9 | VFW Post 1913, one floor. *Open lot* from here to 80 | 53.7 |
+| −8.9, −1.9 | Toivo's, barber | −7.7 dusk, −3.2 night | 46.3, 54.9 | Marrow Veterans’ Hall, one floor. *Open lot* from here to 80 | 53.7 |
 
 **The houses** all stand at z 26 and face the lake: `HOUSES[i]`, marks `house0` to `house9` on their front steps, return values in `w.obj.houses[i]`.
 

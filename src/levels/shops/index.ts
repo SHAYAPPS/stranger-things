@@ -45,7 +45,7 @@ export const LOTS: [id: string, x: number, side: 1 | -1, build: Build][] = [
   ['bakery', 22, -1, bakery],
   ['dentist', 31.4, -1, front({ name: 'Dr. Aalto', sub: 'dentist', w: 8.6, bg: '#5a6a5c' })],
   ['loan', 41, -1, front({ name: 'Lake Loan', w: 8.6, bg: '#4a3a2c', neon: ['Cash', '#ffd23a'] })],
-  ['vfw', 50.6, -1, front({ name: 'VFW Post 1913', w: 8.6, bg: '#23405a', fl: 1 })],
+  ['vfw', 50.6, -1, front({ name: 'Marrow Veterans’ Hall', w: 8.6, bg: '#23405a', fl: 1 })],
 ];
 export function mainStreet(w: World, v: When) {
   for (const [, x, side, build] of LOTS) build(w, { x, side }, v);

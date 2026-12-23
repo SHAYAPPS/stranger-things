@@ -956,7 +956,7 @@ export class Dir {
       }
     } else if (best) {
       const p = best.obj ? best.obj.getWorldPosition(V()) : best.p;
-      ui.prompt(p, best.label);
+      ui.prompt(p, best.label, 'use', best.hold ? clamp(this.hold / best.hold) : undefined);
       if (best.hold) {
         if (i.down.has('use')) {
           this.hold += dt;
