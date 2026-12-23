@@ -114,6 +114,8 @@ export class House {
   /** heads on one side: the picture is the wrong way round */
   skew = 0;
   boots = 1;
+  /** something enormous crosses the light: they all go down. It wears off by itself */
+  duck = 0;
   /** seats tipped up, for a house with nobody in it */
   up: number[] = [];
   private rows = [9, 8, 7];
@@ -212,6 +214,7 @@ export class House {
     const was = this.q;
     this.q += dt;
     const d = this.does;
+    this.duck = Math.max(0, this.duck - dt * 1.1);
     this.boots = damp(this.boots, d === 'down' && this.q > 0.7 ? 0 : 1, 7, dt);
     if (d && NOISE[d]) for (const [t, f] of NOISE[d]!) if (was < t && this.q >= t) f();
     if (!this.full) {
@@ -244,6 +247,7 @@ export class House {
         t.tilt = this.skew * (p.i % 3 ? 1 : -1) * (0.8 + 0.3 * p.r) * smooth(0.3 + p.r * 0.5, 0.8 + p.r * 0.5, this.q);
         t.dx = 0.2 * Math.sin(this.q * 1.6 + p.i);
       }
+      if (this.duck > 0.1) t.dy -= 0.5 * smooth(0.1, 0.4, this.duck);
       p.dx = damp(p.dx, t.dx, Math.abs(t.dx) > 1.5 ? 30 : v, dt);
       p.dy = damp(p.dy, t.dy, v, dt);
       p.tilt = damp(p.tilt, t.tilt + 0.012 * Math.sin(this.q * 1.3 + p.i * 2), 7, dt);
@@ -259,8 +263,8 @@ export class House {
   paint(g: G, x: number, y: number, w: number, h: number, l: number) {
     const u = Math.min(w / 600, h / 330);
     this.rows.forEach((n, row) => {
-      const s = u * [0.66, 0.86, 1.14][row],
-        Y = y + h * [0.775, 0.86, 0.975][row],
+      const s = u * [0.7, 0.9, 1.16][row],
+        Y = y + h * [0.75, 0.835, 0.94][row],
         col = ['#16100f', '#100b0b', '#0a0606'][row],
         R = 17 * s,
         rim = `rgba(214,220,255,${0.42 * l * [1, 0.7, 0.45][row]})`;
@@ -293,12 +297,33 @@ export class House {
         g.lineWidth = 1.2 * u;
         g.stroke();
         if (!this.full) {
+          /* from up here one sees the cushion behind its back. When it stands up, only the edge */
           const i = [0, 9, 17][row] + k,
-            q = this.up[i];
-          g.fillStyle = `rgb(${70 + 90 * l},${20 + 24 * l},${22 + 26 * l})`;
+            q = this.up[i],
+            top = Y + R * 0.95,
+            D = R * lerp(0.95, 0.14, q),
+            c = g.createLinearGradient(0, top - D, 0, top + 4);
+          c.addColorStop(0, `rgb(${96 + 110 * l},${28 + 34 * l},${30 + 34 * l})`);
+          c.addColorStop(1, `rgb(${44 + 40 * l},${12 + 10 * l},${14 + 12 * l})`);
+          g.fillStyle = c;
           g.beginPath();
-          g.roundRect(X - W * 0.86, Y + R * (0.86 - 0.85 * (1 - q)), W * 1.72, R * lerp(0.85, 0.12, q), W * 0.2);
+          g.moveTo(X - W * 0.9, top + 3);
+          g.quadraticCurveTo(X - W * 0.86, top - D, X - W * 0.6, top - D);
+          g.lineTo(X + W * 0.6, top - D);
+          g.quadraticCurveTo(X + W * 0.86, top - D, X + W * 0.9, top + 3);
           g.fill();
+          g.strokeStyle = `rgba(255,206,196,${0.34 * l})`;
+          g.stroke();
+          /* dust, thirty years of it */
+          const p = q * (1 - q) * 4;
+          if (p > 0.05) {
+            g.fillStyle = `rgba(232,222,206,${0.3 * p * l})`;
+            for (const d of [-0.5, 0.1, 0.6]) {
+              g.beginPath();
+              g.arc(X + d * W, top - R * (0.9 + 0.8 * q), R * (0.3 + 0.35 * q), 0, TAU);
+              g.fill();
+            }
+          }
         }
       }
     });
@@ -396,7 +421,7 @@ export class House {
       /* a face, in the light of the beam */
       const f = clamp(p.face);
       g.globalAlpha = f;
-      g.fillStyle = `rgb(${40 + 120 * l},${38 + 112 * l},${46 + 118 * l})`;
+      g.fillStyle = `rgb(${54 + 160 * l},${42 + 132 * l},${40 + 118 * l})`;
       g.beginPath();
       g.ellipse(0, R * 0.12, R * 0.68, R * 0.8, 0, 0, TAU);
       g.fill();

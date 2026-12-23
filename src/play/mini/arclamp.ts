@@ -412,7 +412,7 @@ export class ArcLamp extends Bench<ArcOut> {
           knob: { x: 336, y: 618, r: 62 },
           sw: { x: 104, y: 606, r: 74 },
           dial: [66, 268, 40],
-          snout: { x: 420, y: 412, r: 60 },
+          snout: { x: 412, y: 412, r: 60 },
           win: [252, 22, 190, 146],
           note: [14, 20, 222, 148],
           plate: [276, 224],
@@ -757,7 +757,7 @@ export class ArcLamp extends Bench<ArcOut> {
       /* the wall of the booth, and everybody who ever worked here */
       wood(g, this.W, this.H, { col: '#5b4a3a', dark: 'rgba(24,12,6,.34)', light: 'rgba(255,220,170,.07)', boards: t ? 8 : 7, seed: 21, ink: 2 });
       const nm: [string, number, number, number, number][] = t
-        ? [['Reino N. 1933', 30, 186, 17, -0.02]]
+        ? [['Reino N. 1933', 26, 188, 18, -0.02]]
         : [
             ['Reino N. 1933-51', 716, 378, 18, -0.02],
             ['Reino N. 1952-60', 712, 405, 18, 0.015],
@@ -766,7 +766,9 @@ export class ArcLamp extends Bench<ArcOut> {
             ['ALWAYS hot in here', 712, 498, 17, -0.02],
             ['Tino R. 1986', 770, 528, 18, -0.04],
           ];
-      for (const [s, x, y, px, r] of nm) words(g, s, x, y, { px, rot: r, col: 'rgba(16,10,8,.62)', font: CP, wt: 700 });
+      for (const [s, x, y, px, r] of nm)
+        (words(g, s, x + 1, y + 1.5, { px, rot: r, col: 'rgba(12,6,4,.8)', font: CP, wt: 700 }),
+          words(g, s, x, y, { px, rot: r, col: 'rgba(236,206,158,.72)', font: CP, wt: 700 }));
       // the lamphouse
       shadow(g, bx + bw / 2, by + bh - 4, bw * 0.56, 26, 0.6);
       const [sx, sy, sr] = [L.snout.x, L.snout.y, L.snout.r];
@@ -786,8 +788,9 @@ export class ArcLamp extends Bench<ArcOut> {
         );
       void sr;
       const pts: Pts = [
-        [bx + 26, by + bh],
-        [bx + 2, by + bh - 20],
+        [bx + 40, by + bh],
+        [bx + 12, by + bh - 7],
+        [bx + 1, by + bh - 32],
         [bx, by + bh * 0.5],
         [bx + 4, by + 70],
         [bx + 44, by + 16],
@@ -795,8 +798,10 @@ export class ArcLamp extends Bench<ArcOut> {
         [bx + bw - 44, by + 16],
         [bx + bw - 4, by + 70],
         [bx + bw, by + bh * 0.5],
-        [bx + bw - 2, by + bh - 20],
-        [bx + bw - 26, by + bh],
+        [bx + bw - 1, by + bh - 32],
+        [bx + bw - 12, by + bh - 7],
+        [bx + bw - 40, by + bh],
+        [bx + bw * 0.5, by + bh + 1],
       ];
       thing(g, pts, '#33433c', {
         w: 5,
@@ -977,13 +982,13 @@ export class ArcLamp extends Bench<ArcOut> {
                 p,
                 d < 0
                   ? [
-                      [x - gap - 24, y - 4],
+                      [x - gap - 18, y - 4],
                       [x - gap - 6, y - 4],
                       [x - gap, y],
                       [x - gap - 6, y + 4],
-                      [x - gap - 24, y + 4],
+                      [x - gap - 18, y + 4],
                     ]
-                  : box(x + gap, y - 6, 24, 12),
+                  : box(x + gap, y - 6, 18, 12),
                 '#4a3a34',
                 { w: 1.8, soft: false, col: '#23345c' },
               );
@@ -1001,15 +1006,15 @@ export class ArcLamp extends Bench<ArcOut> {
               );
             }
           },
-          X = [nw * 0.18, nw * 0.5, nw * 0.82];
+          X = [nw * 0.17, nw * 0.5, nw * 0.83];
         r(X[0], 1);
         st(X[0], 24, 9);
-        r(X[1], 8);
-        arrow(p, [X[1] - 12, y - 19], [X[1] - 34, y - 19], { head: 8, w: 2.4, col: RED });
-        arrow(p, [X[1] + 12, y - 19], [X[1] + 34, y - 19], { head: 8, w: 2.4, col: RED });
-        r(X[2], 10);
-        st(X[2], 11, 8);
-        for (const d of [-10, 10])
+        r(X[1], 7);
+        arrow(p, [X[1] - 9, y - 19], [X[1] - 28, y - 19], { head: 8, w: 2.4, col: RED });
+        arrow(p, [X[1] + 9, y - 19], [X[1] + 28, y - 19], { head: 8, w: 2.4, col: RED });
+        r(X[2], 8);
+        st(X[2], 10, 8);
+        for (const d of [-8, 8])
           ink(
             p,
             [
@@ -1336,17 +1341,26 @@ export class ArcLamp extends Bench<ArcOut> {
           w = bw * 0.066,
           s = (i - 2.5) * 0.3,
           H = 190,
-          q = g.createLinearGradient(0, by + 18, 0, by + 18 - H);
-        q.addColorStop(0, `rgba(220,224,255,${0.62 * l})`);
-        q.addColorStop(0.12, `rgba(200,206,255,${0.24 * l})`);
-        q.addColorStop(1, 'rgba(170,180,255,0)');
-        g.fillStyle = q;
-        g.beginPath();
-        g.moveTo(X, by + 20);
-        g.lineTo(X + w, by + 20);
-        g.lineTo(X + w * 1.6 + s * H, by - H);
-        g.lineTo(X - w * 0.6 + s * H, by - H);
-        g.fill();
+          y0 = by + (t ? 22 : 20) + Math.abs(i - 2.5) * 1.6;
+        for (const [k, al] of [
+          [0.35, 0.26],
+          [0.75, 0.16],
+          [1.25, 0.1],
+        ]) {
+          const q = g.createLinearGradient(0, y0, 0, y0 - H * (1.35 - k * 0.4));
+          q.addColorStop(0, `rgba(214,220,255,${al * l * (0.92 + 0.08 * Math.sin(this.t * 17 + i))})`);
+          q.addColorStop(0.3, `rgba(200,206,255,${al * 0.5 * l})`);
+          q.addColorStop(1, 'rgba(170,180,255,0)');
+          g.fillStyle = q;
+          g.beginPath();
+          g.moveTo(X + w * (0.5 - k * 0.42), y0);
+          g.lineTo(X + w * (0.5 + k * 0.42), y0);
+          g.lineTo(X + w * (0.5 + k * 1.1) + s * H, y0 - H);
+          g.lineTo(X + w * (0.5 - k * 1.1) + s * H, y0 - H);
+          g.fill();
+        }
+        g.fillStyle = `rgba(236,240,255,${0.75 * l})`;
+        g.fillRect(X + 3, y0 - 6, w - 6, 4);
       }
       /* the beam, and what drifts in it */
       if (this.sh > 0.02) {
@@ -1356,8 +1370,8 @@ export class ArcLamp extends Bench<ArcOut> {
           x1 = t ? this.W + 10 : wx,
           v = l * this.sh,
           q = g.createLinearGradient(x0, 0, x1 + 40, 0);
-        q.addColorStop(0, `rgba(236,238,255,${0.85 * v})`);
-        q.addColorStop(1, `rgba(200,206,255,${0.3 * v})`);
+        q.addColorStop(0, `rgba(236,238,255,${0.62 * v})`);
+        q.addColorStop(1, `rgba(200,206,255,${0.12 * v})`);
         g.fillStyle = q;
         g.beginPath();
         g.moveTo(x0, S.y - 26);
@@ -1390,7 +1404,7 @@ export class ArcLamp extends Bench<ArcOut> {
     const S = this.lay.snout,
       x = S.x + (this.tall ? 4 : 16),
       y = S.y,
-      a = lerp(-1.2, 0.7, this.sh),
+      a = lerp(-1.2, this.tall ? 0.1 : 0.7, this.sh),
       len = this.tall ? 60 : 74,
       hx = x + Math.sin(a) * len * 0.7,
       hy = y - Math.cos(a) * len;

@@ -9,8 +9,10 @@ import * as X from '../kit/ext';
 import { emptyRoom } from '../levels/empty';
 import { ui } from '../ui/ui';
 import { Aerial } from '../play/mini/aerial';
-import { ArcLamp } from '../play/mini/arclamp';
+import { Arc, ArcLamp } from '../play/mini/arclamp';
 import { whisperers, type Post } from '../play/mini/speaker';
+import { Slides } from '../play/mini/slides';
+import { Labels } from '../play/mini/labels';
 /** a room, somebody in it, and a note with what the game gave back */
 async function bare(s: Dir, who: string) {
   await s.level(() => emptyRoom('museum', 'day'));
@@ -126,4 +128,44 @@ async function arcout(s: Dir) {
   await bare(s, 'june');
   await told(s, await run(s, new ArcLamp({ mode: 'out', usher: true })));
 }
-export const tries = { aerial, speakerpost, arclamp, arcout };
+/** the box of slides, and an audience that obeys */
+async function slides(s: Dir) {
+  await bare(s, 'june');
+  const lines: Record<string, string> = { hats: 'They *did* it.', intermission: "Five minutes. That's all I need." };
+  const r = await run(s, new Slides({ need: 'hats', start: 'quiet', onShow: (id, ok) => (ok && lines[id] ? s.say('june', lines[id]) : undefined) }));
+  await told(s, r);
+}
+/** nobody is there, the lamp burns down, and one glass is still empty */
+async function slidelast(s: Dir) {
+  await bare(s, 'june');
+  const arc = new Arc(1.1).warm();
+  await told(s, await run(s, new Slides({ need: 'blank', start: 'thanks', house: 'full', boy: true, arc })));
+}
+/** the seats of the Vista get up */
+async function slideseats(s: Dir) {
+  await bare(s, 'june');
+  await told(s, await run(s, new Slides({ need: ['intermission', 'fire'], start: 'seats', house: 'seats' })));
+}
+/** four cards under the wrong things, and a mitten at the back */
+async function labels(s: Dir) {
+  await bare(s, 'wren');
+  const say: Record<string, string> = {
+    pot: "That isn't a lunch pail. Oh, that is *not* a lunch pail.",
+    churn: 'Mam had one. We took turns, and I counted wrong on purpose.',
+    washer: 'It ate a sleeve once.',
+    pail: "Dad's had a dent just there.",
+  };
+  await told(s, await run(s, new Labels({ onRight: (id) => say[id] && s.bark('wren', say[id]) })));
+}
+/** another case, and she has the other mitten in her pocket */
+async function labels2(s: Dir) {
+  await bare(s, 'wren');
+  await told(s, await run(s, new Labels({ things: ['warmer', 'tureen', 'banjo', 'spittoon'], plate: 'CASE 5. SUNDAYS', mitten: 'pair' })));
+}
+/** the rest of the attic */
+async function labels3(s: Dir) {
+  await bare(s, 'wren');
+  await told(s, await run(s, new Labels({ things: ['snowshoe', 'curler', 'beater', 'tongs'], plate: 'CASE 1. WINTER', mitten: false })));
+  await told(s, await run(s, new Labels({ things: ['trap', 'funnel', 'jack', 'trumpet'], plate: 'CASE 8. VARIOUS', mitten: false })));
+}
+export const tries = { aerial, speakerpost, arclamp, arcout, slides, slidelast, slideseats, labels, labels2, labels3 };

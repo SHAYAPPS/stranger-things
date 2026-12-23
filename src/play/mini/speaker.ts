@@ -54,7 +54,7 @@ export interface Whispers {
   done: Promise<WhisperOut>;
   /** 0..1, how strong the song is where the player stands */
   readonly level: number;
-    /** the post that is singing now, or -1 */
+  /** the post that is singing now, or -1 */
   readonly real: number;
   /** the post whose speaker is in his hand, or -1 */
   readonly holding: number;
@@ -425,13 +425,17 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     /* he holds it up on the left, where he, and we over his shoulder, can see the dial */
     const f = Math.atan2(P[i].p.x - a.pos.x, P[i].p.z - a.pos.z),
       H = a.look.h;
-    hand.t.set(a.pos.x + Math.sin(f) * 0.4 * (H / 1.8) + Math.cos(f) * 0.27, a.pos.y + H * 0.82, a.pos.z + Math.cos(f) * 0.4 * (H / 1.8) - Math.sin(f) * 0.27);
+    hand.t.set(
+      a.pos.x + Math.sin(f) * 0.4 * (H / 1.8) + Math.cos(f) * 0.27,
+      a.pos.y + H * 0.82,
+      a.pos.z + Math.cos(f) * 0.4 * (H / 1.8) - Math.sin(f) * 0.27,
+    );
     hand.f = f;
     hand.y = f + PI - 0.12;
     E.player.yaw = a.yaw = f;
     field?.set(i, true);
     o.hide?.(i, true);
-        const top = P[i].foot.clone().setY(P[i].foot.y + h + 0.05),
+    const top = P[i].foot.clone().setY(P[i].foot.y + h + 0.05),
       held = hand.g;
     hand.rope = cable(
       s,
@@ -466,7 +470,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         delete a.an.reach.L;
         a.lookAt(null);
       }
-            Pl.side = side;
+      Pl.side = side;
       field?.set(hand.i);
       o.hide?.(hand.i, false);
       snd.clunk({ v: 0.5, r: 1.1 });
@@ -586,13 +590,14 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       }
       D.set(v, on);
       lit.p.copy(D.g.position).add(V(Math.sin(D.g.rotation.y) * 0.16, 0.05, Math.cos(D.g.rotation.y) * 0.16));
-      lit.i = on * (0.5 + 1.1 * v);
+      lit.i = on * (0.28 + 0.5 * v);
       crack -= dt;
       if (crack < 0 && near !== now && !busy && m < 2.1) {
         crack = 1.6 + 3 * Math.random();
         jolt = Math.max(jolt, 0.4);
         A.sfx('zap', { p: q.p, v: 0.12, r: 0.6 + 0.5 * Math.random() });
-      }} else {
+      }
+    } else {
       D.set(0, on);
       lit.i = 0;
     }
@@ -627,7 +632,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
       field?.set(hand.i);
       o.hide?.(hand.i, false);
     }
-        E.player.side = side;
+    E.player.side = side;
     w.lights = w.lights.filter((l) => l !== lit);
     D.g.removeFromParent();
     beacon.removeFromParent();
@@ -654,7 +659,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
     get level() {
       return level;
     },
-        get real() {
+    get real() {
       return now;
     },
     get holding() {
