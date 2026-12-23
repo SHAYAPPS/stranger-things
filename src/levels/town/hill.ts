@@ -105,30 +105,30 @@ function overlook(T: Town) {
     g.arc(a / 2, a / 2, a / 2 - 10, 0, 7);
     g.stroke();
     /* canvas up is the hill behind you, down is the lake */
-    const P: [number, string][] = [
+    const P: [number, string, string?][] = [
       [90, 'the pier'],
       [128, 'ore dock'],
-      [160, 'church (no bell)'],
-      [52, 'Old Marrow, straight down'],
-      [18, 'school'],
+      [162, 'church', 'no bell'],
+      [50, 'Old Marrow', 'straight down'],
+      [16, 'school'],
       [-90, 'more hill'],
     ];
-    for (const [d, t] of P) {
+    for (const [d, t, u] of P) {
       g.save();
       g.translate(a / 2, a / 2);
       g.rotate((d * PI) / 180);
       g.beginPath();
-      g.moveTo(20, 0);
+      g.moveTo(30, 0);
       g.lineTo(130, 0);
       g.moveTo(130, 0);
       g.lineTo(120, -6);
       g.moveTo(130, 0);
       g.lineTo(120, 6);
       g.stroke();
-      if (d > 90 || d < -80) {
-        g.rotate(PI);
-        fit(g, t, -76, -11, 96, 17, F.cp, 700);
-      } else fit(g, t, 76, -11, 96, 17, F.cp, 700);
+      const k = d > 90 || d < -80 ? -1 : 1;
+      if (k < 0) g.rotate(PI);
+      fit(g, t, k * 78, -10, 88, 17, F.cp, 700);
+      if (u) fit(g, u, k * 76, 12, 80, 13, F.cp, 700);
       g.restore();
     }
     fit(g, 'You', a / 2, a / 2, 40, 22, F.cap);

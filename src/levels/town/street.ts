@@ -721,14 +721,15 @@ function parked(T: Town) {
     N = -15.4,
     S = -8.6;
   car(b, 'sedan', '#6a7a4a', -44.6, 0.03, S, PI / 2, '482 KTR');
-  car(b, 'wagon', '#8a4a34', 8.2, 0.03, N, -PI / 2, '207 MHB');
-  car(b, 'pickup', '#4a6a7a', 27.4, 0.03, S, PI / 2, '6395 DW');
+  /* Wally's: he stands at the front of it, (6.9, -15.6) */
+  car(b, 'wagon', '#8a4a34', 10.4, 0.03, N, -PI / 2, '207 MHB');
+  car(b, 'pickup', '#4a6a7a', 26.6, 0.03, S, PI / 2, '6395 DW');
   if (!fest) {
     car(b, 'hatch', '#d9a53a', -19.0, 0.03, S, PI / 2, '918 LGT');
-    car(b, 'sedan', '#7a2f2a', -28.4, 0.03, N, -PI / 2, '354 PFN');
+    car(b, 'sedan', '#7a2f2a', -27.4, 0.03, N, -PI / 2, '354 PFN');
     if (v !== 'late') cruiserAt(T, 47, 0.03, N, -PI / 2);
-    if (v !== 'late' && v !== 'final') car(b, 'van', '#d8d4c4', 44.2, 0.03, S, PI / 2, '770 HRV');
-    if (day === 'sat' || day === 'mon') car(b, 'wagon', '#5a7a6a', -54.4, 0.03, N, -PI / 2, '029 WBL');
+    if (v !== 'late' && v !== 'final') car(b, 'van', '#d8d4c4', 45.2, 0.03, S, PI / 2, '770 HRV');
+    if (day === 'sat' || day === 'mon') car(b, 'wagon', '#5a7a6a', -53.0, 0.03, N, -PI / 2, '029 WBL');
   }
   car(b, 'sedan', '#c8bfa4', 40, 0.03, 42.6, -PI / 2, '563 CKE');
   car(b, 'van', '#8a9a94', -96, 0.03, 42.6, -PI / 2, '840 TNS');

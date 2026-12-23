@@ -40,7 +40,7 @@ The day changes more than the light. **mon** no posters, the ladder and one end 
 
 | z | |
 |---|---|
-| −93 to −36 | the hill: path of 118 steps from the arch at (25.3, −22) to the **overlook** (0, −88), water tower (44, −68), Windrow the plow (57, −62), what is left of the rope tow (−14, −36) |
+| −93 to −36 | the hill: path of 115 steps (the sign counts them itself) from the arch at (25.3, −22) to the **overlook** (0, −88), water tower (44, −68), Windrow the plow (57, −62), what is left of the rope tow (−14, −36) |
 | −33 to −20.2 | north shops, their fronts at −20.2, looking at the lake |
 | −20.2 to −16.8 | hill-side sidewalk, y 0.14. People walk at z −17.6, doors are at −19.4 |
 | −16.6 to −7.4 | **Main Street**, middle z −12, x −62 to 80 |
@@ -257,6 +257,7 @@ const c = cut('key', 400, 120, (g, w, h) => {…});  stick(b, c, x, y, z, w, h);
 glowsOf(w).panel(l, b, '#ffd28a', 1.6, (q) => q.pic(0, 1, 0, 1, 1.4), { off: 0.1, cut: c });               // something that shines with light l
 frontPage(day);   frontPage(day, true);                                                                      // today's paper, whole or folded
 const g = part(w, x, y, z, yaw, (b) => {…});                                                                 // a thing with a mesh of its own, because it moves
+b.use(timber(), '#8a6a48');                                                                                  // posts, benches, crates: grain and no joints, one surface for the town. mat('plank') is a floor of boards
 small(b, () => {…});                                                                                         // no shadows: for everything smaller than a bucket
 shade(b, [[x, y, z, w, h, d], …], () => {…});                                                                // what is drawn throws none, these plain boxes throw one for it and are never seen
 lath(b, x, y, z, w, h, d, 'flrt');                                                                           // a box with only the sides that can be seen: front, back (k), left, right, top, bottom
@@ -281,6 +282,7 @@ Budget from any point of the town with nobody in it: 350 draw calls, 400,000 tri
 ## Traps
 
 - **Every new material is at least one draw call per map square**, and one more if it throws a shadow. Reuse `mat('brick')` with another colour: colour is free, a new `key`, texture or `glow()` is not.
+- A post is not a floor. `mat('plank')` on something tall and thin looks like bamboo: use `timber()`, with `{ rot: true }` on a tall box, so that the grain goes up.
 - `glow()` makes a new material each time. Outdoors use `glowsOf(w).panel(l, …)`: it follows its light by itself, and costs nothing.
 - Only 4 lights are real at any moment at low, 5 at medium, 6 at high (`LightPool` picks the ones that matter most). They shine through walls.
 - `mat()`, `paint()` and `cut()` remember by key: the first caller's options win.
