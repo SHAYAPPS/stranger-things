@@ -1640,7 +1640,7 @@ function disc(T: Town, k: string, x: number, y: number, z: number, R: number, gl
   }
   for (let i = 0; i < 24; i++) b.tri(c, p[i + 1], p[i]);
 }
-/** Somebody still sweeps. Come within eleven metres and it is leaning on the wall beside a neat heap, and has never moved */
+/** Somebody still sweeps. Come near and it is leaning on the wall beside a neat heap, and has never moved */
 export function broom(T: Town) {
   const { w } = T,
     lx = -8.95,

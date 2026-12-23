@@ -16,8 +16,8 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
     };
   /* a line that goes down further than the lake is deep */
   const boat = {
-    june: ["It's a paper boat. ...It's *dry*.", "There's a number on it. *Twenty-nine.*", 'Somebody down there is bored.'],
-    toby: ["It's a boat! It's *dry*!", "It's number twenty-nine. So there are *twenty-eight more*.", "I'm putting it back. It's not mine."],
+    june: ["It's a paper boat. ...It's *dry*.", "There's a number on it. Twenty-nine.", 'Somebody down there is bored.'],
+    toby: ["It's a boat! It's dry!", "It's number twenty-nine. So there are *twenty-eight more*.", "I'm putting it back. It's not mine."],
     ada: ['A paper boat. Dry as a bone.', 'Twenty-nine. My mother numbered things.', "I'm not writing that down."],
     any: ['A paper boat. It is quite dry.'],
   };
@@ -36,9 +36,9 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
     });
   /* what the lake gave back */
   const shelf = {
-    june: ['"Lamp. Was *on*." ...Okay, Walt.', 'He put it *back*. Who puts it back?'],
-    toby: ['Thirty-one golf balls. Nobody here even *golfs*.', 'Somebody is out there with no teeth.'],
-    ada: ["Walt. You're supposed to turn these *in*.", 'September twenty-eighth. He never said a word to me.'],
+    june: ['"Lamp. Was *on*." ...Okay, Walt.', 'He put it back. Who puts it back?'],
+    toby: ['Thirty-one golf balls. Nobody here even golfs.', 'Somebody is out there with no teeth.'],
+    ada: ["Walt. You're supposed to turn these in.", 'September twenty-eighth. He never said a word to me.'],
     any: ['One place on the shelf is empty.'],
   };
   put('found', ob.found, 'Look at the shelf', async () => {
@@ -60,7 +60,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
   });
   const rules = {
     june: ['Number five is new.', 'Four boats, one captain.'],
-    toby: ['"All of you. *The dog*." I like him.', 'Number five says what to do. Nobody ever says what to *do*.'],
+    toby: ['"All of you. The dog." I like him.', 'Number five says what to do. Nobody ever says what to *do*.'],
     ada: ['Number five. He never told me about number five.', 'He saw one, then. He just never said.'],
     any: ['Number five has been added later.'],
   };
@@ -80,7 +80,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
     await say(rules);
   });
   const notice = {
-    june: ['"They are not lost." ...Who *writes* that?', 'Until the work is done. It never says what the work is.'],
+    june: ['"They are not lost." ...Who writes that?', 'Until the work is done. It never says what the work is.'],
     ada: ['"They are not lost." Then what are they?', 'Until the work is done. That is not a *date*.'],
     any: ['They could have said it nicer.'],
   };
@@ -99,20 +99,20 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
     await say(notice);
   });
   const gauge = {
-    june: ["Three feet. It's supposed to say *twelve*.", "That red line's over my head. That's where the lake *goes*."],
-    toby: ["The red line's where the water's *supposed* to be. We'd all be swimming.", 'I would need two of me.'],
+    june: ["Three feet. It's supposed to say twelve.", "That red line's over my head. That's where the lake *goes*."],
+    toby: ["The red line's where the water's supposed to be. We'd all be swimming.", 'I would need two of me.'],
     ada: ['Twelve is the red line. We are at three.', 'Nine feet. My whole street is under there.'],
     any: ['Three feet. It ought to be twelve.'],
   };
   put('gauge', ob.gauge, 'Read the gauge', () => say(gauge), { r: 2.2 });
   const dates = {
-    june: ['October nineteenth. That was yesterday.', 'He paints where it stops. Every week it stops further *in*.'],
+    june: ['October nineteenth. That was yesterday.', 'He paints where it stops. Every week it stops further in.'],
     ada: ['Walt paints it every time. Seven since August.', 'It has never been this far down. Not once.'],
     any: ['Somebody paints a line every time it goes down.'],
   };
   put('dates', ob.dates, 'Read the road', () => say(dates), { r: 1.4 });
   const slow = {
-    toby: ['"Slow children." *Rude.*', "I'm not slow. I'm *careful*."],
+    toby: ['"Slow children." Rude.', "I'm not slow. I'm *careful*."],
     june: ['Slow, children. ...Thanks for the warning.', "Thirty-five years down there, and it's still nagging."],
     ada: ['I walked past that sign every day. I ran, mostly.', 'It never slowed me down one bit.'],
     any: ['It still means it.'],
@@ -120,14 +120,14 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
   put('slow', ob.slow, 'Read the sign', () => say(slow), { r: 2 });
   /* a gate with nothing on the other side */
   const shut = {
-    toby: ["You're supposed to *close* it. There could be cows.", 'There. Sorry, cows.'],
+    toby: ["You're supposed to close it. There could be cows.", 'There. Sorry, cows.'],
     june: ["It's a gate. In a lake. And I'm closing it.", 'I was raised right.'],
     ada: ["Virtanen's lower field. You always shut the gate.", 'There were cows. Nine of them.'],
     any: ['There. It should be shut.'],
   };
   const opened = {
     toby: ['Open. Whoever wants to come out, come *out*.', '...No? Okay.'],
-    june: ["What's on this side? Lake. And on *that* side? Lake.", 'Knock knock.'],
+    june: ["What's on this side? Lake. And on that side? Lake.", 'Knock knock.'],
     any: ['There is nothing on the other side but water.'],
   };
   if (ob.gate)
@@ -182,7 +182,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
         'Nobody has signed out.',
       ],
     });
-    await say({ ada: ['Twenty to six. I called them at half past *five*.', 'Everybody. That is what gets me.'], any: ['Nobody has signed out.'] });
+    await say({ ada: ['Twenty to six. I called them at half past five.', 'Everybody. That is what gets me.'], any: ['Nobody has signed out.'] });
   });
   put('slate', ob.slate, 'Read the slate', () =>
     say({ ada: ['Twenty-two feet, road. Thirty-one feet, *curb*.', 'Curb. You do not find a curb in a lake.'], any: ['Road. Then curb.'] }),
@@ -203,7 +203,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
     );
     put('mail', ob.mail?.p, 'Look at the mailbox', () =>
       say({
-        toby: ["That's *a lot* of mail. Somebody should really pick that up.", 'No stamps. You need stamps.'],
+        toby: ["That's a lot of mail. Somebody should really pick that up.", 'No stamps. You need stamps.'],
         ada: ['That is my name on it. That is my *old* name.', 'All of them. They are all to me.'],
         any: ['It does not close any more.'],
       }),

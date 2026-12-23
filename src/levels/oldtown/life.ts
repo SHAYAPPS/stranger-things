@@ -34,7 +34,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   /* the board: the only thing in town that is not packed */
   const notices = {
     toby: ['*Bring a chair.* No thank you.', 'It says it will not wait. It still says it.'],
-    june: ['The last truck was thirty-five years ago. It says it like it means *me*.', 'Somebody still wants their ladder back.'],
+    june: ['The last truck was thirty-five years ago. It says it like it means me.', 'Somebody still wants their ladder back.'],
     wren: ["That's *my* mitten. It isn't lost. It's only somewhere else.", 'It is a very good likeness of a mitten.'],
     any: ['Thirty-five years, and the pins have not rusted.'],
   };
@@ -57,7 +57,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   /* a bell under wool */
   const bell = {
     toby: ["They've put *wool* in it.", 'Somebody did all of them. The bicycles, too.'],
-    june: ["It's been tied up. Somebody *knitted* it a gag.", 'Not one bell on this street works. Not *one*.'],
+    june: ["It's been tied up. Somebody knitted it a gag.", 'Not one bell on this street works. Not one.'],
     wren: ["I didn't do that. I should never do that to a bell.", 'Poor thing.'],
     any: ['It has been tied up with wool.'],
   };
@@ -75,13 +75,13 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     moves: By[] = [
       { toby: ["I'm black, I guess. Your move."], june: ['Fine. Your move.'], any: ['Your move.'] },
       { toby: ["...I didn't see you do that."], june: ["...That wasn't there a second ago."], any: ['It has moved.'] },
-      { toby: ["You're *good*."], june: ["You've done this before."], any: ['Somebody has been practicing.'] },
+      { toby: ["You're good."], june: ["You've done this before."], any: ['Somebody has been practicing.'] },
       { toby: ["This is where Dad says he's letting me win."], june: ["I'm letting you win. That's what's happening."], any: ['Hm.'] },
     ];
   put('checkers', C?.p, 'Make a move', async () => {
     if (C.n >= 4 && C.answered) {
       ob.checkersAgain();
-      await say({ toby: ["That's a king. *Fine.* Same time tomorrow."], june: ['Kinged by a *bench*.'], any: ['That is a king. Good game.'] });
+      await say({ toby: ["That's a king. Fine. Same time tomorrow."], june: ['Kinged by a *bench*.'], any: ['That is a king. Good game.'] });
       return;
     }
     if (C.move()) {
@@ -90,13 +90,13 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     } else
       await say({
         toby: ["It isn't my turn. I'll look away. I'm not looking."],
-        june: ["Not my turn. I think it's *shy*."],
+        june: ["Not my turn. I think it's shy."],
         any: ['It is not my turn.'],
       });
   });
   /* the pump */
   const pump = {
-    toby: ['Twenty-six cents. *For now.*', 'I bet it comes out as lake.'],
+    toby: ['Twenty-six cents. For now.', 'I bet it comes out as lake.'],
     june: ['Twenty-six cents a gallon. Dad would cry.', 'Still twenty-six.'],
     any: ['Twenty-six cents a gallon. For now.'],
   };
@@ -109,8 +109,8 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   });
   /* the pram */
   const pram = {
-    toby: ["It's knitting.", "It's *still* just knitting."],
-    june: ["Please be knitting. ...It's knitting.", "Somebody's making a scarf. It goes up the *steps*."],
+    toby: ["It's knitting.", "It's still just knitting."],
+    june: ["Please be knitting. ...It's knitting.", "Somebody's making a scarf. It goes up the steps."],
     wren: ['Miss Aho is making it. She says it is for whoever asks.', 'Nobody ever does ask.'],
     any: ['It is only knitting.'],
   };
@@ -118,7 +118,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   /* the Virtanens' gutter */
   const gutter = {
     toby: ["It's dripping *up*.", 'Up. Up. Up.'],
-    june: ['The drip goes *up*.', "It's a gutter. It still thinks it's raining."],
+    june: ['The drip goes up.', "It's a gutter. It still thinks it's raining."],
     ada: ['My father was going to fix that gutter on the Monday.', 'He was. He had the ladder and everything.'],
     any: ['It drips the wrong way.'],
   };
@@ -165,9 +165,9 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     say({
       wren: [
         'Da painted the last line himself. He says the end of it can wait.',
-        "There's room for one more under him. He says he *measured* it wrong.",
+        "There's room for one more under him. He says he measured it wrong.",
       ],
-      toby: ['The last one has a beginning and a line. It has no *end*.', 'He never got to the other number.'],
+      toby: ['The last one has a beginning and a line. It has no end.', 'He never got to the other number.'],
       june: ['“And Wren, Sundays.” In the same paint.', 'He never filled in the last year.'],
       any: ['The last line has no end.'],
     }),
@@ -177,7 +177,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
       deep
         ? {
             toby: ['It goes *down*, and then it goes *up*.', "It's the same handwriting. The whole way."],
-            june: ['Down to nine. Then somebody starts again at *two*.', 'It stops at thirty-six.'],
+            june: ['Down to nine. Then somebody starts again at two.', 'It stops at thirty-six.'],
             wren: ["The top half is mine. I don't remember the rest.", "It's quite neat, though."],
             any: ['It goes down, and then it goes up again.'],
           }
@@ -229,7 +229,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   put('hymns', ob.hymns, 'Look at the numbers', () =>
     say({
       wren: ['Da chose them. He said a town should go out on something it can *sing*.', 'We did all three. Then we did the first one again.'],
-      june: ['Three songs. Nobody took the numbers down.', 'They left the *numbers*.'],
+      june: ['Three songs. Nobody took the numbers down.', 'They left the numbers.'],
       toby: ['Three numbers. I am not adding them up.', 'Okay, I added them up. It was nothing.'],
       any: ['Three numbers. They are still up.'],
     }),
@@ -238,8 +238,8 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   put('churchwall', V(3.5, 1.35, 31.2), 'Look over the wall', () =>
     say({
       wren: ['They went up in September. All sixty-one. Da wrote down who was next to whom.', 'So nobody should wake up beside a stranger, he said.'],
-      toby: ['They moved the *dead* people first.', 'That was nice of them. I guess.'],
-      june: ['Sixty-one squares where the grass is newer.', 'They took everybody. In *order*.'],
+      toby: ['They moved the dead people first.', 'That was nice of them. I guess.'],
+      june: ['Sixty-one squares where the grass is newer.', 'They took everybody. In order.'],
       any: ['Sixty-one places, and all of them empty.'],
     }),
   );
@@ -268,28 +268,28 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
       A.sfx('swish', { v: 0.35, r: 1.4, p: ob.spool.p });
       await s.wait(1.9);
       await say({
-        toby: ['Got one. ...Okay. Go back, then.', "They're kites. She has *kites* in there."],
+        toby: ['Got one. ...Okay. Go back, then.', "They're kites. She has kites in there."],
         june: ['It wants to be up there.', 'Same.'],
         any: ['It goes back up.'],
       });
     });
     put('ceiling', V(-12.2, y + 1.7, -23.95), 'Look up', () =>
       say({
-        toby: ['The chairs went up. The clothespins went *south*.', 'All of the chairs. Except this one.', '...Except this one.'],
-        june: ["Everything's on the ceiling. Everything but one *chair*.", 'I see you.'],
+        toby: ['The chairs went up. The clothespins went south.', 'All of the chairs. Except this one.', '...Except this one.'],
+        june: ["Everything's on the ceiling. Everything but one chair.", 'I see you.'],
         any: ['Everything has gone up. One chair has not.'],
       }),
     );
     put('oven', V(-16.6, y + 0.8, -23.7), 'Look in the oven', () =>
       say({
-        toby: ["There's somebody *in* there. ...Sorry.", "That isn't dinner. That's a *neighbor*."],
-        june: ['There is a fish in the oven. It lives there.', 'It has a *view*.'],
+        toby: ["There's somebody in there. ...Sorry.", "That isn't dinner. That's a *neighbor*."],
+        june: ['There is a fish in the oven. It lives there.', 'It has a view.'],
         any: ['Somebody lives there.'],
       }),
     );
     put('cage', V(-9.2, y + 1.35, -27.6), 'Look in the cage', () =>
       say({
-        toby: ["The door's open. They could just *go*.", 'I think they like having a door.'],
+        toby: ["The door's open. They could just go.", 'I think they like having a door.'],
         june: ["It's open. They know it's open.", 'Huh.'],
         any: ['The door is open. They stay.'],
       }),
@@ -297,8 +297,8 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     put('class', V(ob.board?.x - 1.3, y + 1.4, ob.board?.z), 'Watch the fish', () =>
       say(
         {
-          toby: ["They're having *school*. That's a joke. I just got it.", "One of them isn't paying attention. That one's me."],
-          june: ['Thirteen. In *rows*.', "They're better at it than my class."],
+          toby: ["They're having school. That's a joke. I just got it.", "One of them isn't paying attention. That one's me."],
+          june: ['Thirteen. In rows.', "They're better at it than my class."],
           any: ['Thirteen of them, in rows.'],
         },
         { whisper: true },
@@ -314,7 +314,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   } else {
     put('supper', V(-12.6, y + 1.2, -23.5), 'Look at the table', () =>
       say({
-        june: ["Four plates. With Mom, that's *us*.", "That's a *really* mean table."],
+        june: ["Four plates. With Mom, that's *us*.", "That's a really mean table."],
         wren: ['They had it at six. One could have set the bell by it.', 'He always left the crust.'],
         toby: ["It's laid for four.", 'Nobody sit down.'],
         any: ['It is laid for four.'],
@@ -322,7 +322,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     );
     put('heights', ob.heights, 'Look at the marks', () =>
       say({
-        june: ["It's one line. It's one line a *lot* of times.", "She's the same height as the doorknob, plus Toby."],
+        june: ["It's one line. It's one line a lot of times.", "She's the same height as the doorknob, plus Toby."],
         wren: ['I kept thinking it would be the pencil.', 'Ada has got rather far ahead.'],
         any: ['It is always the same line.'],
       }),
@@ -344,14 +344,14 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     A.sfx('bubble', { v: 0.4, r: 1.6 });
     await s.wait(1.7);
     await say({
-      toby: ['Hello, duck.', 'He wants to go *home*. Home is the ceiling.'],
+      toby: ['Hello, duck.', 'He wants to go home. Home is the ceiling.'],
       june: ['Hi. ...No, you go back up. I get it.', 'Same.'],
       any: ['It goes back up.'],
     });
   });
   put('mirror', ob.mirror, 'Look in the mirror', () =>
     say({
-      toby: ["It's *sunny* in there.", "I'm not in it. I waved and everything."],
+      toby: ["It's sunny in there.", "I'm not in it. I waved and everything."],
       june: ["That's this bathroom. That's not this *day*.", "I'm not in it yet."],
       wren: ['Tuesday morning. They were late.', 'They left the red towel. She was so cross.'],
       any: ['The sun is out in there.'],
@@ -389,15 +389,15 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     ob.boatsTurn();
     A.sfx('paper', { v: 0.4, r: 1.4 });
     await say({
-      toby: ['Thirty-five boats. I counted *twice*.', 'They all want to look out of the window. I get that.'],
-      june: ["They're all facing the window. They weren't *before*.", 'Hi.'],
+      toby: ['Thirty-five boats. I counted twice.', 'They all want to look out of the window. I get that.'],
+      june: ["They're all facing the window. They weren't before.", 'Hi.'],
       any: ['Thirty-five of them.'],
     });
   });
   /* the kennel */
   put('bowl', V(-18.45, w.phys.ground(-18.45, -27.35, 1) + 0.4, -27.35), 'Look at the bowl', () =>
     say({
-      toby: ["It's *full*. Somebody still thinks he's coming.", 'Good dog. Wherever you are.'],
+      toby: ["It's full. Somebody still thinks he's coming.", 'Good dog. Wherever you are.'],
       june: ['Somebody fills it up.', 'Every day, I bet.'],
       any: ['It is full.'],
     }),
@@ -420,7 +420,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     });
     await say({
       toby: ["Two hundred and fifty. That's thirty-six too many.", "I'm not signing it."],
-      june: ['Somebody left room.', "It's the *same pen*. All the way down."],
+      june: ['Somebody left room.', "It's the same pen. All the way down."],
       wren: ['Da signed for me. I was up the rope.', 'I expect they thought there would be more of us.'],
       any: ['Somebody has left room for more.'],
     });
@@ -431,7 +431,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     A.sfx('hum5', { v: 0.6, rev: 1.6 });
     await s.wait(3.6);
     await say({
-      toby: ['I only did the *first* one.', 'It knows the rest.'],
+      toby: ['I only did the first one.', 'It knows the rest.'],
       june: ['I pressed *one* key.', 'It knows the rest.'],
       wren: ['Miss Aalto taught it that. It has nobody else to practice on.', 'Still flat.'],
       any: ['It knows the rest by itself.'],
@@ -460,16 +460,16 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
         if (read || (id !== 'toby' && id !== 'june')) {
           await say({
             toby: ["I'm leaving it here. She might not be *done*.", "There's nothing in nineteen sixty-three. Nobody knew who to write to."],
-            june: ["Mine's open, too. ...I know what's in it.", "There's nothing in nineteen sixty-three. Nobody knew who to *write* to."],
+            june: ["Mine's open, too. ...I know what's in it.", "There's nothing in nineteen sixty-three. Nobody knew who to write to."],
             wren: ['Two hundred and fourteen. One each, even the babies.', 'He puts everything in the wrong hole. Always has.'],
-            ada: ['Mine was number ninety. I could just reach it.', 'Every year, and somebody has kept them *dry*.'],
+            ada: ['Mine was number ninety. I could just reach it.', 'Every year, and somebody has kept them dry.'],
             any: ['Every year has something in it. Except 1963.'],
           });
           return;
         }
         read = true;
         const T = id === 'toby';
-        await s.say(id, T ? 'Fifty-two. Fifty-three. Somebody put the *years* on.' : "They're from the lanterns. Every *year* of them.", {
+        await s.say(id, T ? 'Fifty-two. Fifty-three. Somebody put the *years* on.' : "They're from the lanterns. Every year of them.", {
           after: 0.3,
         });
         A.sfx('paper', { v: 0.5 });
@@ -508,7 +508,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
       });
       await say({
         toby: ["There's one line left. I'm going to stand over *there* now.", 'Nope.'],
-        june: ['Calloway. *Here.* ...Oh, Wren.', 'Up the hill, up the hill, up the hill. *Here*.'],
+        june: ['Calloway. *Here.* ...Oh, Wren.', 'Up the hill, up the hill, up the hill. Here.'],
         ada: ["That's my father's V. He made them like a gate.", 'He asked Elias twice. I was in the truck.'],
         wren: ["That's Da's writing. We weren't going, you see. Not till she was down.", 'He does a very good H.'],
         any: ['Nearly everybody was going the same way.'],
@@ -528,9 +528,9 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
         if (first) {
           first = false;
           await say({
-            toby: ['Standing up. I can do it standing up. *Halvorsen’s. Number, please.*'],
+            toby: ['Standing up. I can do it standing up. "Halvorsen’s. Number, please."'],
             june: ["Twelve lines. I'm not sitting on that."],
-            ada: ['Mrs. Halvorsen let me do this once. I rang the *school*.'],
+            ada: ['Mrs. Halvorsen let me do this once. I rang the school.'],
             any: ['Twelve lines.'],
           });
         }
@@ -547,7 +547,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
                       any: ['Nobody is at home.'],
                     },
               );
-            else if (hit) by({ toby: ['It *hates* that.'], june: ["That's right. *Leave*."], any: ['It cannot bear that.'] });
+            else if (hit) by({ toby: ['It *hates* that.'], june: ["That's right. Leave."], any: ['It cannot bear that.'] });
           },
         });
       },
@@ -556,10 +556,10 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     put('stove', S.stove, hour ? 'Smell the coffee' : 'Look at the chairs', () =>
       say(
         hour
-          ? { june: ["It's hot. Somebody made *coffee*.", 'Four chairs, one pot. Nobody pours.'], any: ['It is still hot.'] }
+          ? { june: ["It's hot. Somebody made coffee.", 'Four chairs, one pot. Nobody pours.'], any: ['It is still hot.'] }
           : {
-              toby: ['Four chairs. Like they all stopped talking when I came in.', "One of them's got a *cushion*. That's not fair."],
-              june: ["Four chairs in a circle. I'm not number *five*.", 'No.'],
+              toby: ['Four chairs. Like they all stopped talking when I came in.', "One of them's got a cushion. That's not fair."],
+              june: ["Four chairs in a circle. I'm not number five.", 'No.'],
               any: ['They look as though somebody has just stopped talking.'],
             },
       ),
@@ -567,7 +567,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     put('scale', S.scale, 'Read the scale', () =>
       say(
         hour
-          ? { june: ["Three ounces, and there's nothing on it.", 'Three ounces of *nothing*.'], any: ['Three ounces of nothing.'] }
+          ? { june: ["Three ounces, and there's nothing on it.", 'Three ounces of nothing.'], any: ['Three ounces of nothing.'] }
           : {
               toby: ['Snail. Three ounces.', 'Still three ounces.'],
               june: ["Somebody's weighing a snail.", 'Three ounces. Good for you.'],
@@ -578,8 +578,8 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     if (!hour)
       put('hats', S.hats ? V(S.hats.x, 1.2, S.hats.z) : undefined, 'Look up', () =>
         say({
-          toby: ["If there were people under those, they'd be really *tall*.", 'Eight hats. Nobody I know.'],
-          june: ["They're all the way up. They look like they're *swimming*.", 'Bye, hats.'],
+          toby: ["If there were people under those, they'd be really tall.", 'Eight hats. Nobody I know.'],
+          june: ["They're all the way up. They look like they're swimming.", 'Bye, hats.'],
           any: ['Eight hats, on their way out.'],
         }),
       );
