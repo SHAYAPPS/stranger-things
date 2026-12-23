@@ -21,7 +21,7 @@ import { beam } from './school/beam';
 import { hums } from './school/own';
 import { type Hole, Shell, type Skin } from './school/shell';
 import * as T from './school/stuff';
-export { CASES, FACES, WALL } from './museum/cases';
+export { CASES, FACES, MOVED, WALL } from './museum/cases';
 export type { Case } from './museum/cases';
 export { museumCards, museumLife, museumRound, museumStaff, readCard } from './museum/life';
 export function museum(v = 'thu') {
@@ -488,7 +488,7 @@ export function museum(v = 'thu') {
     mapHome: V(MAP.x - 0.17 * MAP.w, MAP.y - 0.095 * (MAP.w / art.ratio('map')), S0 - 0.012),
     archive: q.archive,
     photo: {
-      /** where a face hangs on the wall: 0 to 10, from left to right, back row first. 7 has no name */
+      /** where a face hangs on the wall: 0 to 12, from left to right, back row first. Number `MOVED` has no name */
       face: (i: number) => V(0.03, PHOTO.y + (0.5 - FACES[i].v) * pH, PHOTO.z - (FACES[i].u - 0.5) * pW),
       at: V(0.03, PHOTO.y, PHOTO.z),
       card: V(0.03, PHOTO.y - pH / 2 - 0.16, PHOTO.z),
@@ -508,6 +508,9 @@ export function museum(v = 'thu') {
       at: 'label',
       from: 'map',
       dustAt: 'dust-wren',
+      door: cls.door,
+      /** the one on the teacher's stool: it is gone from there as long as she holds one */
+      bell: cls.bell,
       others: cls.heads,
       /** from her nose to the glass */
       glass: 0.51,

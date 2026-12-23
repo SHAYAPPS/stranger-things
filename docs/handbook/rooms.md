@@ -118,7 +118,7 @@ s.play(s.actor('wren', 'girl')); // or walk her: 'case-door', w.obj.school.door.
 await s.mini(new HoldStill(s, { reader: vale, keeper: kivela, ...w.obj.hold }));
 ```
 
-`w.obj.hold` has where he comes from, where he reads, where the duster stands, the three heads that are plaster, the distance to the glass and the text of the card.
+`w.obj.hold` has where he comes from, where he reads, where Mrs. Kivela stands with the duster, the glass door for her, the handbell, the three heads that are plaster, the distance to the glass and the text of the card.
 A moth can sit on `w.obj.school.bell` or on her nose. The glass reflects whoever stands in front of it, the windows and the lamps; from inside you see out and hardly any reflection.
 
 ### `w.obj`
