@@ -447,8 +447,8 @@ function peek(g: G, w: number, h: number) {
 hidden(['hour-nobody-counts', 'by-the-door'], (s) => {
   const m = s.w.marks.junebed;
   if (s.w.name !== 'house' || !m) return;
-  const y = m[1] + 0.4,
-    g = stand(s.w, [-4.4, y, 3.36], PI, 1.02);
+  /* the pillow is at the end by the wall, and the quilt has to lie on the blanket that is there already */
+  const g = stand(s.w, [-4.4, m[1] + 0.475, 3.3], 0, 1);
   wear(g, quilt(1.16, 1.56, 0.115));
   spotted(s, 7, g, { r: 1.9 });
 });

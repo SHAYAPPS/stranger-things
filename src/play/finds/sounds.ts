@@ -9,6 +9,30 @@ export function snd(f: (d: To, t: number) => void, o: { rev?: number; p?: THREE.
   if (!A.c || A.c.state !== 'running') return;
   f(A.node({ rev: 0.25, ...o } as any), A.c.currentTime + 0.01);
 }
+/** the same down a telephone line: no bottom, no top, and the line itself is there for `len` seconds. Gives back how to end it early */
+export function downTheLine(f: (d: To, t: number) => void, len = 5, v = 1) {
+  if (!A.c || A.c.state !== 'running') return () => {};
+  const c = A.c,
+    t = c.currentTime + 0.01,
+    out = c.createGain(),
+    lo = c.createBiquadFilter(),
+    hi = c.createBiquadFilter();
+  lo.type = 'highpass';
+  lo.frequency.value = 330;
+  hi.type = 'lowpass';
+  hi.frequency.value = 2900;
+  out.gain.setValueAtTime(v, t);
+  lo.connect(hi)
+    .connect(out)
+    .connect(A.node({ rev: 0.06 } as any) as AudioNode);
+  A.nz(lo as any, t, len, 0.012, { f: 1500, q: 0.4, a: 0.2 });
+  f(lo, t + 0.25);
+  return (fade = 0.12) => out.gain.setTargetAtTime(0, c.currentTime, fade / 3);
+}
+/** it rings at the other end: two seconds, and then four of nothing */
+export const ringing = (d: To, t: number) => {
+  for (const f of [440, 480]) A.osc(d as any, t, f, 1.9, 0.05, { a: 0.01, hold: true });
+};
 /** Wren's five bells, as small as a music box. `off` is how wrong the last one is, in semitones; `skip` leaves out the ones that are not there */
 export const five = (o: { off?: number; up?: number; gap?: number; v?: number; p?: THREE.Vector3; flat?: number; big?: boolean; n?: number } = {}) =>
   snd(

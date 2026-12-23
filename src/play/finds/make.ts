@@ -16,7 +16,7 @@ const files = import.meta.glob<Record<string, any>>(
 const file = (n: string) => Object.entries(files).find(([k]) => k.endsWith('/' + n + '.ts'))?.[1];
 /** something exported by one of the files above, or undefined: `other('cards', 'cardArt')` */
 export const other = <T = any>(n: string, what: string) => file(n)?.[what] as T | undefined;
-const lazy = import.meta.glob<Record<string, any>>(['../mini/lantern.ts', '../mini/photobooth.ts', '../mini/telephone.ts', '../deck.ts']);
+const lazy = import.meta.glob<Record<string, any>>(['../mini/lantern.ts', '../mini/photobooth.ts', '../phone.ts', '../deck.ts']);
 /** the same for something bigger that is only needed when it comes to it: a whole file, or undefined where it does not exist yet */
 export const later = async (n: string) => Object.entries(lazy).find(([k]) => k.endsWith('/' + n + '.ts'))?.[1]();
 // ---------- writing

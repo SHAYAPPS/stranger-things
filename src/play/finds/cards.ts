@@ -9,7 +9,7 @@ import { TOWN, type Ctx } from '../folk/who';
 import type { Line, Talk } from '../talk';
 import { flag, has, keep, setFlag } from '../state';
 import { define, drop, FINDS, gain, object, type Find } from './finds';
-import { calm, everywhere, hidden, place, soon, type Place } from './hide';
+import { calm, everywhere, hidden, place, soon, under, type Place } from './hide';
 import { if_, lies } from './placed';
 import { other } from './make';
 import { surely } from './remember';
@@ -101,20 +101,21 @@ lies(
 );
 lies(
   card(9),
-  if_('sofa2', () => [-2.98, 3.4, -0.34, 0.9]),
+  /* from under the seat down, or it lies on the underside of the sofa */
+  if_('sofa2', (s) => [-2.98, s.w.marks.sofa2[1] + 0.06, -0.34, 0.9]),
   { ...flat, label: 'Look under the sofa' },
   'everything-beeps',
 );
 lies(
   card(14),
-  if_('sundial', (s) => [s.w.marks.sundial[0] + 0.03, 1.7, s.w.marks.sundial[2] + 0.04, 1]),
+  if_('sundial', (s) => (s.w.obj.sundial ? [s.w.obj.sundial.x + 0.05, 1.7, s.w.obj.sundial.z + 0.06, 1] : null)),
   { ...flat, rest: 1.6 },
   'three-gardens',
 );
 /* somebody honest has pinned it up */
 lies(
   card(26),
-  if_('noticeboard', (s) => [s.w.marks.noticeboard[0] + 0.42, 1.36, s.w.marks.noticeboard[2] - 0.62, 0]),
+  if_('noticeboard', (s) => (s.w.obj.noticeboard ? [s.w.obj.noticeboard.x + 0.34, 1.34, s.w.obj.noticeboard.z - 0.035, 0] : null)),
   { tilt: 0, label: 'Somebody has found something' },
   'three-bearings',
 );
@@ -373,7 +374,7 @@ hidden('facing-the-front', (s) => {
     /* the ones he did not leave at a corner fell out of his pocket at the gate */
     const x = m[0] + (flag('trail.' + n) ? o[0] : -0.9 - 0.25 * k++),
       z = m[2] + (flag('trail.' + n) ? o[2] : 0.7 + 0.2 * k);
-    drop(s, card(n), [x, w.phys.height(x, z), z], {
+    drop(s, card(n), [x, under(w, x, z, w.phys.height(x, z) + 0.7, 1) ?? w.phys.height(x, z), z], {
       yaw: 0.4 + n,
       tilt: -Math.PI / 2,
       then() {

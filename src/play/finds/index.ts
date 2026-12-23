@@ -10,3 +10,6 @@ import './lamps';
 import './loon';
 import './tapes';
 import './cards';
+import './years';
+import './chains';
+import './friday';

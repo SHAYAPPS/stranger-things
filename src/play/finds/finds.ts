@@ -207,7 +207,17 @@ export function drop(
   s: Dir,
   id: string,
   at: any,
-  o: { yaw?: number; tilt?: number; r?: number; label?: string; glint?: boolean; scale?: number; then?: () => void } = {},
+  o: {
+    yaw?: number;
+    tilt?: number;
+    r?: number;
+    label?: string;
+    glint?: boolean;
+    scale?: number;
+    /** what has to be moved out of the way before one can get at it */
+    first?: (s: Dir) => Promise<void>;
+    then?: () => void;
+  } = {},
 ) {
   const f = FINDS.get(id);
   if (!f) throw new Error('no find called ' + id);
@@ -243,10 +253,15 @@ export function drop(
       w.unuse('find ' + id);
       w.ups = w.ups.filter((u) => u !== tick);
       star.removeFromParent();
-      g.removeFromParent();
-      E.player.a?.do(c.y - E.player.pos.y < 0.55 ? 'low' : 'reach');
-      keep(id);
-      s.bg(show(s, f).then(() => o.then?.()));
+      const got = async () => {
+        await o.first?.(s);
+        g.removeFromParent();
+        E.player.a?.do(c.y - E.player.pos.y < 0.55 ? 'low' : 'reach');
+        keep(id);
+        await show(s, f);
+        o.then?.();
+      };
+      s.bg(got());
     },
     { r: o.r ?? 1.5 },
   );

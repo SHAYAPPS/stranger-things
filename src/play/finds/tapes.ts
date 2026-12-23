@@ -651,6 +651,6 @@ lies('tape-rain', by('junebed', -0.42, 0.12, -0.55), { ...flat(-Math.PI / 2, 0.5
 lies(
   'tape-toby',
   if_('postbox', () => [26.33, 1.9, -17.2]),
-  flat(0, 0.25),
+  { ...flat(0, 0.25), rest: 1.4 },
   'lantern-night-again',
 );

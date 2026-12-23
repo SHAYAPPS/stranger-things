@@ -1,13 +1,18 @@
 // Where the belongings of the thirty-six lie. One line for each: a mark of the level, or a place reckoned from what stands there. `thirtysix.ts` says it in
 // words (`where`), and the handbook has the table. A level that has none of these marks (an old one, or one that somebody is still building) hides nothing.
 import type { Dir } from '../../story/director';
+import { E } from '../../core/engine';
+import { A } from '../../core/audio';
 import { V } from '../../core/util';
 import { has } from '../state';
 import { drop, FINDS } from './finds';
 import { everywhere, place, under, type Place } from './hide';
-type How = NonNullable<Parameters<typeof drop>[3]> & {
+type How = Omit<NonNullable<Parameters<typeof drop>[3]>, 'then'> & {
   /** it lies on whatever is there: `y` only says from how high to look down, and how deep at most (metres) */
   rest?: boolean | number;
+  /** pressed flat between two things: how thick it still is, of what it was */
+  flat?: number;
+  then?: (s: Dir) => void;
 };
 type Where = string | ((s: Dir) => Place | null | undefined);
 /** every place, for whoever wants to walk from one to the next (src/tries/secrets.ts) */
@@ -133,9 +138,26 @@ const seat = (n: number, x: number, up: number, z: number) => (s: Dir) => {
   return p ? ([p.x + x, p.y + up, p.z + z] as Place) : null;
 };
 lies('keep-1962', seat(1962, 0.02, 0.5, 0.34), { yaw: 0.2, tilt: -1.2, r: 1.8 });
-lies('keep-1964', seat(1964, -0.02, 0.5, 0.36), { yaw: 0.7, r: 1.8 });
+lies('keep-1964', seat(1964, -0.02, 0.5, 0.36), { yaw: 0.7, tilt: -1.5, r: 1.8 });
 lies('keep-1966', (s) => place(s, 'lyric.screen'), { yaw: 0.4, tilt: -1.5 });
-lies('keep-1968', (s) => place(s, 'ribbon'), { label: 'Look behind the pumpkin' });
+/* the photograph hangs from one nail, and the end of a ribbon looks out from under it */
+lies(
+  'keep-1968',
+  (s) => (s.w.obj.pumpkin?.behind ? [s.w.obj.pumpkin.behind.x + 0.03, 1.462, s.w.obj.pumpkin.behind.z + 0.0055, Math.PI] : place(s, 'ribbon')),
+  {
+    label: 'Look behind the pumpkin',
+    flat: 0.35,
+    async first(s) {
+      const p = s.w.obj.pumpkin;
+      if (!p?.lift) return;
+      E.player.a?.do('reach');
+      A.sfx('creak', { v: 0.3 });
+      p.want = 1;
+      await s.wait(0.9);
+    },
+    then: (s) => void (s.w.obj.pumpkin && (s.w.obj.pumpkin.want = 0)),
+  },
+);
 // ---------------------------------------------------------------- Friday
 lies('keep-1952', (s) => (s.w.marks.gildesk && s.w.obj.table ? [s.w.obj.table.x + 0.16, s.w.obj.table.y, s.w.obj.table.z + 0.24, 0.4] : null), {});
 lies(
@@ -175,10 +197,16 @@ export function lay(s: Dir) {
   for (const l of LIES) {
     if (l.scene !== s.id || !FINDS.has(l.id) || has(l.id) || s.fast) continue;
     const p = place(s, typeof l.at === 'string' ? l.at : [], typeof l.at === 'string' ? null : l.at(s)),
-      { rest, ...how } = l.how;
+      { rest, flat, then, ...how } = l.how;
     if (!p) continue;
-    const y = rest ? (under(s.w, p[0], p[2], p[1], rest === true ? 0.6 : rest) ?? p[1]) : p[1];
-    drop(s, l.id, [p[0], y, p[2]], { yaw: p[3] ?? 0, ...how });
+    let y = p[1];
+    if (rest) {
+      /* not down the gap between two boards */
+      const top = (x: number, z: number) => under(s.w, p[0] + x, p[2] + z, p[1], rest === true ? 0.6 : rest);
+      y = top(0, 0) ?? top(0, 0.04) ?? top(0.04, 0) ?? top(0, -0.04) ?? top(-0.04, 0) ?? y;
+    }
+    const g = drop(s, l.id, [p[0], y, p[2]], { yaw: p[3] ?? 0, ...how, then: then && (() => then(s)) });
+    if (g && flat) g.scale.z = flat;
   }
 }
 everywhere(lay);

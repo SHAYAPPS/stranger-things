@@ -8,6 +8,7 @@ import type { Dir } from '../story/director';
 import { emptyRoom } from '../levels/empty';
 import { LEVELS } from '../levels/index';
 import { ui } from '../ui/ui';
+import { E } from '../core/engine';
 import { V } from '../core/util';
 import { FINDS, HIDDEN, object, ofKind, sheet, type Kind } from '../play/finds';
 const q = new URLSearchParams(location.search);
@@ -46,6 +47,7 @@ async function wall(s: Dir) {
   key.position.set(-2, 3.4, 3);
   key.target.position.set(0, 1.2, -3.2);
   w.scene.add(key, key.target);
+  E.cine = true;
   s.shot({ from: [0, 1.4, 0.2], look: [0, 1.4, -3.2], fov: +(q.get('fov') || 50), dur: 999, hand: 0 });
   const first = +(q.get('n') || 0),
     pages = Math.ceil(all.length / per);
