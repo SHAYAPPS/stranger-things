@@ -8,106 +8,996 @@ import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
-export class Cancel extends Error {} export class Fail extends Error {}
-export interface Want { k: 'reach' | 'use' | 'mini' | 'free'; p?: THREE.Vector3 | (() => THREE.Vector3); r?: number; id?: string; auto?: () => void; ride?: boolean }
-export interface Scene { name: string; who: string; run: (s: Dir) => Promise<void> }
-export interface Episode { n: number; title: string; date: string; blurb: string; scenes: Scene[] }
-type P3 = THREE.Vector3 | number[] | string; type ShotO = Parameters<typeof E.move>[0];
+export class Cancel extends Error {}
+export class Fail extends Error {}
+export interface Want {
+  k: 'reach' | 'use' | 'mini' | 'free';
+  p?: THREE.Vector3 | (() => THREE.Vector3);
+  r?: number;
+  id?: string;
+  auto?: () => void;
+  ride?: boolean;
+}
+export interface Scene {
+  name: string;
+  who: string;
+  run: (s: Dir) => Promise<void>;
+}
+export interface Episode {
+  n: number;
+  title: string;
+  date: string;
+  blurb: string;
+  scenes: Scene[];
+}
+type P3 = THREE.Vector3 | number[] | string;
+type ShotO = Parameters<typeof E.move>[0];
 /** One running scene. Every wait goes through here so a scene can be cancelled, failed, skipped or fast-forwarded. */
 const SKIN = new THREE.Color();
 export class Dir {
-  w!: World; rej = new Set<(e: any) => void>(); hooks: ((dt: number) => void)[] = []; loops: Loop[] = []; dead = false; skipping = false; cine = 0; want: Want | null = null; fast = false; modal = 0; hold = 0; t = 0; lamp: Lamplighter | null = null; stealth = false; lineDone: (() => void) | null = null; goalText = ''; talkers = new Set<Actor>(); private me: (dt: number) => void; fails = 0; prefix = ''; near: Inter | null = null; hintMoth: THREE.Object3D | null = null; failT = 0; beats = 0; onBeat: ((n: string) => void) | null = null; caughtBy = ''; label = '';
-  constructor() { this.me = (dt) => this.step(dt); E.hooks.push(this.me); }
-  end(e: any = new Cancel()) { if (this.dead) return; this.dead = true; for (const r of [...this.rej]) r(e); this.rej.clear(); E.hooks = E.hooks.filter((h) => h !== this.me); for (const l of this.loops) l.stop(0.5); this.loops = []; this.hooks = []; E.cine = false; E.shot = null; E.player.frozen = false; E.player.camLock = null; E.fovAdd = 0; E.ff = this.fast ? E.ff : 1; ui.clear(); A.hush(); A.tension = 0; }
-  private abort(e: any) { for (const r of [...this.rej]) r(e); this.rej.clear(); }
+  w!: World;
+  rej = new Set<(e: any) => void>();
+  hooks: ((dt: number) => void)[] = [];
+  loops: Loop[] = [];
+  dead = false;
+  skipping = false;
+  cine = 0;
+  want: Want | null = null;
+  fast = false;
+  modal = 0;
+  hold = 0;
+  t = 0;
+  lamp: Lamplighter | null = null;
+  stealth = false;
+  lineDone: (() => void) | null = null;
+  goalText = '';
+  talkers = new Set<Actor>();
+  private me: (dt: number) => void;
+  fails = 0;
+  prefix = '';
+  near: Inter | null = null;
+  hintMoth: THREE.Object3D | null = null;
+  failT = 0;
+  beats = 0;
+  onBeat: ((n: string) => void) | null = null;
+  caughtBy = '';
+  label = '';
+  constructor() {
+    this.me = (dt) => this.step(dt);
+    E.hooks.push(this.me);
+  }
+  end(e: any = new Cancel()) {
+    if (this.dead) return;
+    this.dead = true;
+    for (const r of [...this.rej]) r(e);
+    this.rej.clear();
+    E.hooks = E.hooks.filter((h) => h !== this.me);
+    for (const l of this.loops) l.stop(0.5);
+    this.loops = [];
+    this.hooks = [];
+    E.cine = false;
+    E.shot = null;
+    E.player.frozen = false;
+    E.player.camLock = null;
+    E.fovAdd = 0;
+    E.ff = this.fast ? E.ff : 1;
+    ui.clear();
+    A.hush();
+    A.tension = 0;
+  }
+  private abort(e: any) {
+    for (const r of [...this.rej]) r(e);
+    this.rej.clear();
+  }
   /** cancellable promise */
-  p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> { if (this.dead) { const z = Promise.reject(new Cancel()); z.catch(() => 0); return z as any; } const pr = new Promise<T>((res, rej) => { let off: any; const R = (e: any) => { off?.(); rej(e); }; this.rej.add(R); off = f((v) => { this.rej.delete(R); off?.(); res(v); }); }); pr.catch(() => 0); return pr; }
-  bg(p: Promise<any>) { p.catch((e) => { if (!(e instanceof Cancel) && !(e instanceof Fail)) console.error(e); }); }
-  hook(f: (dt: number) => void) { this.hooks.push(f); return () => { this.hooks = this.hooks.filter((h) => h !== f); }; }
-  async until(f: () => any, want?: Want): Promise<void> { if (want) this.want = want; try { await this.p<void>((res) => { let done = false; const off = this.hook(() => { if (!done && f()) { done = true; res(); } }); return off; }); } finally { if (want && this.want === want) this.want = null; } }
-  wait(s: number): Promise<void> { if (this.skipping) return this.p((r) => { const o = this.hook(() => r()); return o; }); if (this.fast) s = Math.min(s, 0.12); let t = 0; return this.p((res) => this.hook((dt) => { t += dt; if (t >= s || this.skipping) res(); })); }
+  p<T = void>(f: (res: (v: T) => void) => void | (() => void)): Promise<T> {
+    if (this.dead) {
+      const z = Promise.reject(new Cancel());
+      z.catch(() => 0);
+      return z as any;
+    }
+    const pr = new Promise<T>((res, rej) => {
+      let off: any;
+      const R = (e: any) => {
+        off?.();
+        rej(e);
+      };
+      this.rej.add(R);
+      off = f((v) => {
+        this.rej.delete(R);
+        off?.();
+        res(v);
+      });
+    });
+    pr.catch(() => 0);
+    return pr;
+  }
+  bg(p: Promise<any>) {
+    p.catch((e) => {
+      if (!(e instanceof Cancel) && !(e instanceof Fail)) console.error(e);
+    });
+  }
+  hook(f: (dt: number) => void) {
+    this.hooks.push(f);
+    return () => {
+      this.hooks = this.hooks.filter((h) => h !== f);
+    };
+  }
+  async until(f: () => any, want?: Want): Promise<void> {
+    if (want) this.want = want;
+    try {
+      await this.p<void>((res) => {
+        let done = false;
+        const off = this.hook(() => {
+          if (!done && f()) {
+            done = true;
+            res();
+          }
+        });
+        return off;
+      });
+    } finally {
+      if (want && this.want === want) this.want = null;
+    }
+  }
+  wait(s: number): Promise<void> {
+    if (this.skipping)
+      return this.p((r) => {
+        const o = this.hook(() => r());
+        return o;
+      });
+    if (this.fast) s = Math.min(s, 0.12);
+    let t = 0;
+    return this.p((res) =>
+      this.hook((dt) => {
+        t += dt;
+        if (t >= s || this.skipping) res();
+      }),
+    );
+  }
   // ---- world
   /** swap in a level. dispose the last one */
-  async level(make: () => World): Promise<World> { E.input.unlock; this.lamp = null; this.stealth = false; E.player.release(); const w = make(); this.w = w; E.setWorld(w); E.player.onStep = (r, p) => A.step(w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8); A.amb(w.env.amb || 'night'); await this.wait(0.01); return w; }
-  pt(p: P3): THREE.Vector3 { return typeof p === 'string' ? this.w.at(p) : Array.isArray(p) ? V(p[0], p.length > 2 ? p[1] : this.w.phys.ground(p[0], p[1], 99), p.length > 2 ? p[2] : p[1]) : p; }
-  /** a point h metres above whatever ground is at x,z */
-  up(x: number, z: number, h = 0) { return V(x, this.w.phys.ground(x, z, 60) + h, z); }
-  yawOf(p: P3) { return typeof p === 'string' ? this.w.marks[p][3] : 0; }
-  actor(id: string, at: P3, yaw?: number, look?: any): Actor { const p = this.pt(at); const a = new Actor(id, look); a.empty(); a.an.mode = 'loco'; a.an.expr = 'neutral'; a.an.hunch = 0; a.an.reach = {}; a.an.gesture = ''; a.an.crouch = 0; a.parentAct = null; a.follow = null; a.lookAt(null); a.root.visible = true; a.add(this.w).put(p.x, p.y, p.z, yaw ?? this.yawOf(at)); a.stepSnd = (r, q) => A.step(this.w.surf(q.x, q.z), r * 0.7, q, 0.5); return a; }
-  get(id: string): Actor | undefined { return this.w.actors.find((a: any) => a.id === id); }
-  play(a: Actor) { E.player.is(a); E.player.onStep = (r, p) => A.step(this.w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8); return a; }
-  pov(id: string, line: string) { const v = VOICE[id]; const L: any = { june: 'June', toby: 'Toby', dez: 'Dez', wren: 'Wren', ada: 'Ada', vic: 'Vic', ray: 'Ray', adakid: 'Ada, age 11', moose: 'Moose' }; ui.pov(L[id] || v.n, v.c, line); }
-  loop(n: string, o: any = {}) { const l = A.loop(n, o); this.loops.push(l); return l; }
-  /** send an actor somewhere; instant when the scene is being skipped */
-  walk(a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void }, to: P3 | THREE.Vector3[], v = 1.4, nav = true): Promise<void> { const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3); const pr = a.walk(q, v, nav); if (this.skipping) a.finish(); return this.p((res) => { pr.then(() => res()); }); }
-  lights(tag: string, on: boolean) { this.w.setLights(tag, on); }
-  // ---- talk
-  async say(id: string, text: string, o: { e?: Expr; g?: string; to?: Actor | THREE.Vector3; dur?: number; radio?: boolean; whisper?: boolean; keep?: boolean; name?: string; after?: number; sad?: boolean } = {}): Promise<void> {
-    const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 }; const g0 = this.get(id) as any, a = (g0?.an ? g0 : undefined) as Actor | undefined; if (a) { if (o.e) a.expr(o.e); if (o.g) a.do(o.g); if (o.to) a.lookAt(o.to); } if (this.skipping) return this.wait(0); this.lineDone?.(); const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2); ui.sub(o.name ?? v.n, v.c, text); A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad }); if (a) { a.an.talk = 1; this.talkers.add(a); }
-    let t = 0; const lim = this.fast ? 0.1 : d; try { await this.p<void>((res) => { let fin = false; const fn = () => { if (!fin) { fin = true; res(); } }; this.lineDone = fn; return this.hook((dt) => { if (ui.docOpen) return; t += dt; if (t >= lim || this.skipping || (this.cine > 0 && t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn(); }); }); } finally { if (a) { a.an.talk = 0; this.talkers.delete(a); } } if (t < d * 0.9) A.hush(); ui.subOff(); if (!this.skipping) await this.wait(o.after ?? 0.16);
+  async level(make: () => World): Promise<World> {
+    E.input.unlock;
+    this.lamp = null;
+    this.stealth = false;
+    E.player.release();
+    const w = make();
+    this.w = w;
+    E.setWorld(w);
+    E.player.onStep = (r, p) => A.step(w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    A.amb(w.env.amb || 'night');
+    await this.wait(0.01);
+    return w;
   }
-  async lines(...l: [string, string, any?][]) { for (const [i, t, o] of l) await this.say(i, t, o || {}); }
-  bark(id: string, text: string, o: any = {}) { this.bg(this.say(id, text, o)); }
+  pt(p: P3): THREE.Vector3 {
+    return typeof p === 'string'
+      ? this.w.at(p)
+      : Array.isArray(p)
+        ? V(p[0], p.length > 2 ? p[1] : this.w.phys.ground(p[0], p[1], 99), p.length > 2 ? p[2] : p[1])
+        : p;
+  }
+  /** a point h metres above whatever ground is at x,z */
+  up(x: number, z: number, h = 0) {
+    return V(x, this.w.phys.ground(x, z, 60) + h, z);
+  }
+  yawOf(p: P3) {
+    return typeof p === 'string' ? this.w.marks[p][3] : 0;
+  }
+  actor(id: string, at: P3, yaw?: number, look?: any): Actor {
+    const p = this.pt(at);
+    const a = new Actor(id, look);
+    a.empty();
+    a.an.mode = 'loco';
+    a.an.expr = 'neutral';
+    a.an.hunch = 0;
+    a.an.reach = {};
+    a.an.gesture = '';
+    a.an.crouch = 0;
+    a.parentAct = null;
+    a.follow = null;
+    a.lookAt(null);
+    a.root.visible = true;
+    a.add(this.w).put(p.x, p.y, p.z, yaw ?? this.yawOf(at));
+    a.stepSnd = (r, q) => A.step(this.w.surf(q.x, q.z), r * 0.7, q, 0.5);
+    return a;
+  }
+  get(id: string): Actor | undefined {
+    return this.w.actors.find((a: any) => a.id === id);
+  }
+  play(a: Actor) {
+    E.player.is(a);
+    E.player.onStep = (r, p) => A.step(this.w.surf(p.x, p.z), r, undefined, E.player.crouch ? 0.35 : 0.8);
+    return a;
+  }
+  pov(id: string, line: string) {
+    const v = VOICE[id];
+    const L: any = {
+      june: 'June',
+      toby: 'Toby',
+      dez: 'Dez',
+      wren: 'Wren',
+      ada: 'Ada',
+      vic: 'Vic',
+      ray: 'Ray',
+      adakid: 'Ada, age 11',
+      moose: 'Moose',
+    };
+    ui.pov(L[id] || v.n, v.c, line);
+  }
+  loop(n: string, o: any = {}) {
+    const l = A.loop(n, o);
+    this.loops.push(l);
+    return l;
+  }
+  /** send an actor somewhere; instant when the scene is being skipped */
+  walk(
+    a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void },
+    to: P3 | THREE.Vector3[],
+    v = 1.4,
+    nav = true,
+  ): Promise<void> {
+    const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3);
+    const pr = a.walk(q, v, nav);
+    if (this.skipping) a.finish();
+    return this.p((res) => {
+      pr.then(() => res());
+    });
+  }
+  lights(tag: string, on: boolean) {
+    this.w.setLights(tag, on);
+  }
+  // ---- talk
+  async say(
+    id: string,
+    text: string,
+    o: {
+      e?: Expr;
+      g?: string;
+      to?: Actor | THREE.Vector3;
+      dur?: number;
+      radio?: boolean;
+      whisper?: boolean;
+      keep?: boolean;
+      name?: string;
+      after?: number;
+      sad?: boolean;
+    } = {},
+  ): Promise<void> {
+    const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 };
+    const g0 = this.get(id) as any,
+      a = (g0?.an ? g0 : undefined) as Actor | undefined;
+    if (a) {
+      if (o.e) a.expr(o.e);
+      if (o.g) a.do(o.g);
+      if (o.to) a.lookAt(o.to);
+    }
+    if (this.skipping) return this.wait(0);
+    this.lineDone?.();
+    const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
+    ui.sub(o.name ?? v.n, v.c, text);
+    A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad });
+    if (a) {
+      a.an.talk = 1;
+      this.talkers.add(a);
+    }
+    let t = 0;
+    const lim = this.fast ? 0.1 : d;
+    try {
+      await this.p<void>((res) => {
+        let fin = false;
+        const fn = () => {
+          if (!fin) {
+            fin = true;
+            res();
+          }
+        };
+        this.lineDone = fn;
+        return this.hook((dt) => {
+          if (ui.docOpen) return;
+          t += dt;
+          if (t >= lim || this.skipping || (this.cine > 0 && t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn();
+        });
+      });
+    } finally {
+      if (a) {
+        a.an.talk = 0;
+        this.talkers.delete(a);
+      }
+    }
+    if (t < d * 0.9) A.hush();
+    ui.subOff();
+    if (!this.skipping) await this.wait(o.after ?? 0.16);
+  }
+  async lines(...l: [string, string, any?][]) {
+    for (const [i, t, o] of l) await this.say(i, t, o || {});
+  }
+  bark(id: string, text: string, o: any = {}) {
+    this.bg(this.say(id, text, o));
+  }
   // ---- cutscenes
   async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean } = {}) {
-    this.cine++; E.cine = true; if (o.bars !== false) ui.bars(true); ui.goal(''); ui.prompt(null); ui.povOff(); const P = E.player; P.vel.set(0, 0, 0); if (P.a) P.a.speed = 0; let h = 0; const canSkip = o.skip !== false; const off = this.hook((dt) => { if (!canSkip || this.skipping) return; const d = E.input.down.has('skip'); h = d ? h + dt : Math.max(0, h - dt * 3); ui.skipRing(clamp(h / 0.75)); if (h > 0.75) { this.skipping = true; ui.skipRing(0); ui.subOff(); A.hush(); ui.fade(1, 0.15); E.shot?.done(); this.lineDone?.(); for (const a of this.w?.actors || []) a.finish(); } });
-    try { await f(); } finally { off(); ui.skipRing(0); this.cine--; if (!this.cine) { E.cine = false; E.shot = null; E.pool.face.i = 0; ui.bars(false); ui.goal(this.goalText); P.curD = P.dist * 0.7; for (const a of this.talkers) if (a.an) a.an.talk = 0; } if (this.skipping && !this.cine) { this.skipping = false; if (!this.dead) ui.fade(0, 0.6); } }
+    this.cine++;
+    E.cine = true;
+    if (o.bars !== false) ui.bars(true);
+    ui.goal('');
+    ui.prompt(null);
+    ui.povOff();
+    const P = E.player;
+    P.vel.set(0, 0, 0);
+    if (P.a) P.a.speed = 0;
+    let h = 0;
+    const canSkip = o.skip !== false;
+    const off = this.hook((dt) => {
+      if (!canSkip || this.skipping) return;
+      const d = E.input.down.has('skip');
+      h = d ? h + dt : Math.max(0, h - dt * 3);
+      ui.skipRing(clamp(h / 0.75));
+      if (h > 0.75) {
+        this.skipping = true;
+        ui.skipRing(0);
+        ui.subOff();
+        A.hush();
+        ui.fade(1, 0.15);
+        E.shot?.done();
+        this.lineDone?.();
+        for (const a of this.w?.actors || []) a.finish();
+      }
+    });
+    try {
+      await f();
+    } finally {
+      off();
+      ui.skipRing(0);
+      this.cine--;
+      if (!this.cine) {
+        E.cine = false;
+        E.shot = null;
+        E.pool.face.i = 0;
+        ui.bars(false);
+        ui.goal(this.goalText);
+        P.curD = P.dist * 0.7;
+        for (const a of this.talkers) if (a.an) a.an.talk = 0;
+      }
+      if (this.skipping && !this.cine) {
+        this.skipping = false;
+        if (!this.dead) ui.fade(0, 0.6);
+      }
+    }
   }
-  shot(o: Partial<ShotO> & { from: any; look: any; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> { if (this.skipping) return this.wait(0); E.pool.face.i = 0; const q: any = { ...o }; for (const k of ['from', 'to', 'look', 'lookTo']) if (q[k] && typeof q[k] === 'string') q[k] = this.w.at(q[k]); if (o.glow) { const v = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x) as THREE.Vector3; this.lit(v(q.look), v(q.from), o.glow, 0.55); } return this.p((res) => { this.bg(E.move(q).then(() => res())); }); }
-  private clampCam(at: THREE.Vector3, c: THREE.Vector3) { const d = c.clone().sub(at), L = d.length(); d.normalize(); const f = this.w.phys.ray(at, d, L + 0.15, true); return at.clone().addScaledVector(d, Math.max(0.35, Math.min(L, f - 0.15))); }
+  shot(o: Partial<ShotO> & { from: any; look: any; /** soft light on whatever is being looked at */ glow?: number }): Promise<void> {
+    if (this.skipping) return this.wait(0);
+    E.pool.face.i = 0;
+    const q: any = { ...o };
+    for (const k of ['from', 'to', 'look', 'lookTo']) if (q[k] && typeof q[k] === 'string') q[k] = this.w.at(q[k]);
+    if (o.glow) {
+      const v = (x: any) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x) as THREE.Vector3;
+      this.lit(v(q.look), v(q.from), o.glow, 0.55);
+    }
+    return this.p((res) => {
+      this.bg(E.move(q).then(() => res()));
+    });
+  }
+  private clampCam(at: THREE.Vector3, c: THREE.Vector3) {
+    const d = c.clone().sub(at),
+      L = d.length();
+    d.normalize();
+    const f = this.w.phys.ray(at, d, L + 0.15, true);
+    return at.clone().addScaledVector(d, Math.max(0.35, Math.min(L, f - 0.15)));
+  }
   /** is anybody else standing in the way of this shot, or right where the camera would be? */
-  private blocked(from: THREE.Vector3, at: THREE.Vector3, but: Actor[]) { const dx = at.x - from.x, dz = at.z - from.z, L = Math.hypot(dx, dz) || 1; for (const o of this.w.actors as Actor[]) { if (but.includes(o) || !o.root.visible) continue; const h = o.headPos(); if (from.y > h.y + 0.34) continue; for (const q of [o.pos, h]) { const t = clamp(((q.x - from.x) * dx + (q.z - from.z) * dz) / (L * L), 0, Math.max(0, 1 - 0.3 / L)); if (Math.hypot(from.x + dx * t - q.x, from.z + dz * t - q.z) < (t * L < 0.5 ? 0.36 : 0.24)) return true; } } return false; }
+  private blocked(from: THREE.Vector3, at: THREE.Vector3, but: Actor[]) {
+    const dx = at.x - from.x,
+      dz = at.z - from.z,
+      L = Math.hypot(dx, dz) || 1;
+    for (const o of this.w.actors as Actor[]) {
+      if (but.includes(o) || !o.root.visible) continue;
+      const h = o.headPos();
+      if (from.y > h.y + 0.34) continue;
+      for (const q of [o.pos, h]) {
+        const t = clamp(((q.x - from.x) * dx + (q.z - from.z) * dz) / (L * L), 0, Math.max(0, 1 - 0.3 / L));
+        if (Math.hypot(from.x + dx * t - q.x, from.z + dz * t - q.z) < (t * L < 0.5 ? 0.36 : 0.24)) return true;
+      }
+    }
+    return false;
+  }
   /** the first of these camera spots with a clear view; the one that was asked for if none has */
-  private clear(at: THREE.Vector3, but: Actor[], spots: (() => THREE.Vector3)[], min: number, what: string) { const first = spots[0](); if (!this.blocked(first, at, but)) return first; for (const f of spots.slice(1)) { const c = f(); if (c.distanceTo(at) >= min && !this.blocked(c, at, but)) { (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} ${what}: moved`); return c; } } (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} ${what}: STILL BLOCKED`); return first; }
+  private clear(at: THREE.Vector3, but: Actor[], spots: (() => THREE.Vector3)[], min: number, what: string) {
+    const first = spots[0]();
+    if (!this.blocked(first, at, but)) return first;
+    for (const f of spots.slice(1)) {
+      const c = f();
+      if (c.distanceTo(at) >= min && !this.blocked(c, at, but)) {
+        (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} ${what}: moved`);
+        return c;
+      }
+    }
+    (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} ${what}: STILL BLOCKED`);
+    return first;
+  }
   /** close-up. ang: 0 = dead ahead of the face, + = their left side */
   /** where somebody's face is pointing: mostly their body, turned towards whatever they are looking at */
-  gaze(a: Actor) { const F = a.faceT as any, Y = F == null ? a.yaw : typeof F === 'number' ? F : Math.atan2(F.x - a.pos.x, F.z - a.pos.z), t = a.lookTgt; if (!t) return Y; const q = t instanceof Actor ? t.pos : t; const w = wrapA(Math.atan2(q.x - a.pos.x, q.z - a.pos.z) - Y); return Y + clamp(w, -1.2, 1.2) * 0.78; }
+  gaze(a: Actor) {
+    const F = a.faceT as any,
+      Y = F == null ? a.yaw : typeof F === 'number' ? F : Math.atan2(F.x - a.pos.x, F.z - a.pos.z),
+      t = a.lookTgt;
+    if (!t) return Y;
+    const q = t instanceof Actor ? t.pos : t;
+    const w = wrapA(Math.atan2(q.x - a.pos.x, q.z - a.pos.z) - Y);
+    return Y + clamp(w, -1.2, 1.2) * 0.78;
+  }
   /** a soft light just off the lens, so nobody's face is lost in a dark room */
   /** darker skin gets a stronger fill and very pale skin a softer one, the way a good camera crew would do it */
-  private skin(...a: Actor[]) { let k = 0; for (const q of a) { const c = SKIN.set(q.look.skin || '#e0b090'), l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; k = Math.max(k, lerp(2.3, 1, smooth(0.03, 0.3, l)) * lerp(1, 0.66, smooth(0.45, 0.75, l))); } return k; }
-  private lit(H: THREE.Vector3, from: THREE.Vector3, k = 1, d = 0.8) { const f = E.pool.face, D = from.clone().sub(H); D.y = 0; const L = D.length() || 1; D.multiplyScalar(1 / L); f.p.set(H.x + D.x * d + D.z * d * 0.62, H.y + 0.34, H.z + D.z * d - D.x * d * 0.62); f.i = 1.5 * k * E.pool.faceK; f.r = 2.6 + d * 1.2; }
+  private skin(...a: Actor[]) {
+    let k = 0;
+    for (const q of a) {
+      const c = SKIN.set(q.look.skin || '#e0b090'),
+        l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b;
+      k = Math.max(k, lerp(2.3, 1, smooth(0.03, 0.3, l)) * lerp(1, 0.66, smooth(0.45, 0.75, l)));
+    }
+    return k;
+  }
+  private lit(H: THREE.Vector3, from: THREE.Vector3, k = 1, d = 0.8) {
+    const f = E.pool.face,
+      D = from.clone().sub(H);
+    D.y = 0;
+    const L = D.length() || 1;
+    D.multiplyScalar(1 / L);
+    f.p.set(H.x + D.x * d + D.z * d * 0.62, H.y + 0.34, H.z + D.z * d - D.x * d * 0.62);
+    f.i = 1.5 * k * E.pool.faceK;
+    f.r = 2.6 + d * 1.2;
+  }
   /** hold somebody's head in frame when they nod, lean or straighten up, but never chase them when they walk off */
-  private steady(a: Actor) { const H = a.headPos().clone(), off = V(), q = V(); return { ride: () => { q.copy(a.headPos()).sub(H); if (q.length() < 0.42) off.lerp(q, 1 - Math.exp(-3.2 * E.dt)); return off; }, track: () => off }; }
-  close(a: Actor, o: { ang?: number; d?: number; h?: number; fov?: number; dur?: number; push?: number; dy?: number; range?: number } = {}) { const H = a.headPos(), g = o.ang ?? 0.42, gz = this.gaze(a), d = o.d ?? 1.05, spot = (k: number, m = d) => () => this.clampCam(H, V(H.x + Math.sin(gz + k) * m, H.y + (o.h ?? 0), H.z + Math.cos(gz + k) * m)); const from = this.clear(H, [a], [spot(g), spot(-g), spot(g * 0.35), spot(-g * 0.35), spot(g + Math.sign(g || 1) * 0.35), spot(-g - Math.sign(g || 1) * 0.35), spot(g, d * 0.72), spot(-g, d * 0.72)], d * 0.66, 'close ' + a.id), to = H.clone().lerp(from, 1 - (o.push ?? 0.1)), L = H.clone().setY(H.y - (o.dy ?? 0.045)); const r = this.shot({ from, to, look: L, fov: o.fov ?? 30, dur: o.dur ?? 6, ease: 'lin', dof: 1, range: o.range ?? 0.9, hand: 0.5, ...this.steady(a) }); this.lit(H, from, this.skin(a)); return r; }
+  private steady(a: Actor) {
+    const H = a.headPos().clone(),
+      off = V(),
+      q = V();
+    return {
+      ride: () => {
+        q.copy(a.headPos()).sub(H);
+        if (q.length() < 0.42) off.lerp(q, 1 - Math.exp(-3.2 * E.dt));
+        return off;
+      },
+      track: () => off,
+    };
+  }
+  close(a: Actor, o: { ang?: number; d?: number; h?: number; fov?: number; dur?: number; push?: number; dy?: number; range?: number } = {}) {
+    const H = a.headPos(),
+      g = o.ang ?? 0.42,
+      gz = this.gaze(a),
+      d = o.d ?? 1.05,
+      spot =
+        (k: number, m = d) =>
+        () =>
+          this.clampCam(H, V(H.x + Math.sin(gz + k) * m, H.y + (o.h ?? 0), H.z + Math.cos(gz + k) * m));
+    const from = this.clear(
+        H,
+        [a],
+        [
+          spot(g),
+          spot(-g),
+          spot(g * 0.35),
+          spot(-g * 0.35),
+          spot(g + Math.sign(g || 1) * 0.35),
+          spot(-g - Math.sign(g || 1) * 0.35),
+          spot(g, d * 0.72),
+          spot(-g, d * 0.72),
+        ],
+        d * 0.66,
+        'close ' + a.id,
+      ),
+      to = H.clone().lerp(from, 1 - (o.push ?? 0.1)),
+      L = H.clone().setY(H.y - (o.dy ?? 0.045));
+    const r = this.shot({
+      from,
+      to,
+      look: L,
+      fov: o.fov ?? 30,
+      dur: o.dur ?? 6,
+      ease: 'lin',
+      dof: 1,
+      range: o.range ?? 0.9,
+      hand: 0.5,
+      ...this.steady(a),
+    });
+    this.lit(H, from, this.skin(a));
+    return r;
+  }
   /** two people; side picks which side of the line */
-  two(a: Actor, b: Actor, o: { side?: number; d?: number; h?: number; fov?: number; dur?: number; slide?: number; dof?: number; tilt?: number } = {}) {
-    const p = a.headPos(), q = b.headPos(), m = p.clone().add(q).multiplyScalar(0.5), dx = q.x - p.x, dz = q.z - p.z, L = Math.hypot(dx, dz) || 1, s = o.side ?? 1, tl = o.tilt ?? 0.4, ct = Math.cos(tl), st = Math.sin(tl), fv = o.fov ?? 34; const k = Math.tan((fv * PI) / 360) * Math.max(1, E.cam.aspect), d = Math.max(o.d ?? 1.9, (L * ct * 0.5 + 0.36) / k + L * st * 0.5, (Math.abs(p.y - q.y) * 0.5 + 0.42) / (Math.tan((fv * PI) / 360) * 0.8));
-    const nx = (-dz / L) * s, nz = (dx / L) * s, ax = (-dx / L) * st + nx * ct, az = (-dz / L) * st + nz * ct; const c = V(m.x + ax * d, m.y + (o.h ?? 0.05), m.z + az * d); let from = this.clampCam(m, c), dA = from.distanceTo(m); const shut = this.blocked(from, m, [a, b]); if (dA < d * 0.8 || shut) { const c2 = V(m.x - (dx / L) * st * d + (dz / L) * s * ct * d, c.y, m.z - (dz / L) * st * d - (dx / L) * s * ct * d), f2 = this.clampCam(m, c2), d2 = f2.distanceTo(m), open = shut && d2 > d * 0.6 && !this.blocked(f2, m, [a, b]); if (shut) (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} two ${a.id}, ${b.id}: ${open ? 'moved' : 'STILL BLOCKED'}`); if (open || (d2 > dA + 0.3 && !shut)) { from = f2; dA = d2; } } const sl = dA < d * 0.95 ? 0.05 : (o.slide ?? 0.16), fv2 = clamp((Math.atan((Math.tan((fv * PI) / 360) * d) / Math.max(0.7, dA)) * 360) / PI, fv, 62); const R = this.shot({ from: from.clone().add(V((dx / L) * sl, 0, (dz / L) * sl)), to: from.clone().add(V((-dx / L) * sl, 0, (-dz / L) * sl)), look: m.clone().setY(m.y - 0.12), fov: fv2, dur: o.dur ?? 7, ease: 'lin', dof: o.dof ?? 0.7, range: 1.8 }); this.lit(m, from, 1.9 * Math.sqrt(this.skin(a, b)), 1.25); return R; }
+  two(
+    a: Actor,
+    b: Actor,
+    o: { side?: number; d?: number; h?: number; fov?: number; dur?: number; slide?: number; dof?: number; tilt?: number } = {},
+  ) {
+    const p = a.headPos(),
+      q = b.headPos(),
+      m = p.clone().add(q).multiplyScalar(0.5),
+      dx = q.x - p.x,
+      dz = q.z - p.z,
+      L = Math.hypot(dx, dz) || 1,
+      s = o.side ?? 1,
+      tl = o.tilt ?? 0.4,
+      ct = Math.cos(tl),
+      st = Math.sin(tl),
+      fv = o.fov ?? 34;
+    const k = Math.tan((fv * PI) / 360) * Math.max(1, E.cam.aspect),
+      d = Math.max(o.d ?? 1.9, (L * ct * 0.5 + 0.36) / k + L * st * 0.5, (Math.abs(p.y - q.y) * 0.5 + 0.42) / (Math.tan((fv * PI) / 360) * 0.8));
+    const nx = (-dz / L) * s,
+      nz = (dx / L) * s,
+      ax = (-dx / L) * st + nx * ct,
+      az = (-dz / L) * st + nz * ct;
+    const c = V(m.x + ax * d, m.y + (o.h ?? 0.05), m.z + az * d);
+    let from = this.clampCam(m, c),
+      dA = from.distanceTo(m);
+    const shut = this.blocked(from, m, [a, b]);
+    if (dA < d * 0.8 || shut) {
+      const c2 = V(m.x - (dx / L) * st * d + (dz / L) * s * ct * d, c.y, m.z - (dz / L) * st * d - (dx / L) * s * ct * d),
+        f2 = this.clampCam(m, c2),
+        d2 = f2.distanceTo(m),
+        open = shut && d2 > d * 0.6 && !this.blocked(f2, m, [a, b]);
+      if (shut) (globalThis as any).__cams?.push(`${this.label} t=${this.t.toFixed(1)} two ${a.id}, ${b.id}: ${open ? 'moved' : 'STILL BLOCKED'}`);
+      if (open || (d2 > dA + 0.3 && !shut)) {
+        from = f2;
+        dA = d2;
+      }
+    }
+    const sl = dA < d * 0.95 ? 0.05 : (o.slide ?? 0.16),
+      fv2 = clamp((Math.atan((Math.tan((fv * PI) / 360) * d) / Math.max(0.7, dA)) * 360) / PI, fv, 62);
+    const R = this.shot({
+      from: from.clone().add(V((dx / L) * sl, 0, (dz / L) * sl)),
+      to: from.clone().add(V((-dx / L) * sl, 0, (-dz / L) * sl)),
+      look: m.clone().setY(m.y - 0.12),
+      fov: fv2,
+      dur: o.dur ?? 7,
+      ease: 'lin',
+      dof: o.dof ?? 0.7,
+      range: 1.8,
+    });
+    this.lit(m, from, 1.9 * Math.sqrt(this.skin(a, b)), 1.25);
+    return R;
+  }
   /** over a's shoulder onto b */
-  over(a: Actor, b: Actor, o: { s?: number; fov?: number; dur?: number; d?: number; push?: number } = {}) { const p = a.headPos(), q = b.headPos(), D = q.clone().sub(p).setY(0), L = D.length() || 1; D.normalize(); let s = o.s ?? 1; const side = (k: number) => () => this.clampCam(p, p.clone().addScaledVector(D, -(o.d ?? 0.7)).add(V(D.z * k * 0.44, 0, -D.x * k * 0.44)).setY(p.y + 0.08)), one = side(s)(), from = this.clear(q, [a, b], [() => one, side(-s)], 0.5, 'over ' + a.id + ' to ' + b.id); if (from !== one) s = -s; const n = V(D.z * s, 0, -D.x * s), W = from.distanceTo(q); const R = this.shot({ from, to: from.clone().lerp(q, o.push ?? 0.05), look: q.clone().addScaledVector(n, -0.1).setY(q.y - 0.08), fov: o.fov ?? clamp((Math.atan(0.52 / W) * 360) / PI, 16, 34), dur: o.dur ?? 6, ease: 'lin', dof: 1, range: 0.9 + L * 0.12, ...this.steady(b) }); this.lit(q, from, this.skin(b)); return R; }
-  async fadeOut(d = 0.6) { ui.fade(1, this.fast ? 0 : d); await this.wait(d); } async fadeIn(d = 0.8) { if (!this.skipping) ui.fade(0, this.fast ? 0 : d); await this.wait(d * 0.4); }
-  async note(t: string, s = '', d = 3.2) { if (this.skipping) return; ui.note(t, s); await this.wait(d); ui.noteOff(); await this.wait(0.8); }
-  async title(ep: Episode) { ui.ept(ep.title, `Episode ${['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][ep.n]}. ${ep.date}`); A.sfx('bell', { v: 0.4 }); await this.wait(4); ui.eptOff(); await this.wait(0.8); }
+  over(a: Actor, b: Actor, o: { s?: number; fov?: number; dur?: number; d?: number; push?: number } = {}) {
+    const p = a.headPos(),
+      q = b.headPos(),
+      D = q.clone().sub(p).setY(0),
+      L = D.length() || 1;
+    D.normalize();
+    let s = o.s ?? 1;
+    const side = (k: number) => () =>
+        this.clampCam(
+          p,
+          p
+            .clone()
+            .addScaledVector(D, -(o.d ?? 0.7))
+            .add(V(D.z * k * 0.44, 0, -D.x * k * 0.44))
+            .setY(p.y + 0.08),
+        ),
+      one = side(s)(),
+      from = this.clear(q, [a, b], [() => one, side(-s)], 0.5, 'over ' + a.id + ' to ' + b.id);
+    if (from !== one) s = -s;
+    const n = V(D.z * s, 0, -D.x * s),
+      W = from.distanceTo(q);
+    const R = this.shot({
+      from,
+      to: from.clone().lerp(q, o.push ?? 0.05),
+      look: q
+        .clone()
+        .addScaledVector(n, -0.1)
+        .setY(q.y - 0.08),
+      fov: o.fov ?? clamp((Math.atan(0.52 / W) * 360) / PI, 16, 34),
+      dur: o.dur ?? 6,
+      ease: 'lin',
+      dof: 1,
+      range: 0.9 + L * 0.12,
+      ...this.steady(b),
+    });
+    this.lit(q, from, this.skin(b));
+    return R;
+  }
+  async fadeOut(d = 0.6) {
+    ui.fade(1, this.fast ? 0 : d);
+    await this.wait(d);
+  }
+  async fadeIn(d = 0.8) {
+    if (!this.skipping) ui.fade(0, this.fast ? 0 : d);
+    await this.wait(d * 0.4);
+  }
+  async note(t: string, s = '', d = 3.2) {
+    if (this.skipping) return;
+    ui.note(t, s);
+    await this.wait(d);
+    ui.noteOff();
+    await this.wait(0.8);
+  }
+  async title(ep: Episode) {
+    ui.ept(ep.title, `Episode ${['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][ep.n]}. ${ep.date}`);
+    A.sfx('bell', { v: 0.4 });
+    await this.wait(4);
+    ui.eptOff();
+    await this.wait(0.8);
+  }
   // ---- play
-  goal(t: string) { this.goalText = t; ui.goal(t); }
+  goal(t: string) {
+    this.goalText = t;
+    ui.goal(t);
+  }
   /** walk somewhere */
-  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean } = {}) { if (t !== null) this.goal(t); const f = typeof at === 'function' ? at : () => p, p = typeof at === 'function' ? V() : this.pt(at); await this.until(() => { const q = f(), u = E.player.pos; return Math.hypot(q.x - u.x, q.z - u.z) < r && Math.abs(q.y - u.y) < 2.4 && !E.cine; }, { k: 'reach', p: f, r, ride: o.ride }); }
+  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean } = {}) {
+    if (t !== null) this.goal(t);
+    const f = typeof at === 'function' ? at : () => p,
+      p = typeof at === 'function' ? V() : this.pt(at);
+    await this.until(
+      () => {
+        const q = f(),
+          u = E.player.pos;
+        return Math.hypot(q.x - u.x, q.z - u.z) < r && Math.abs(q.y - u.y) < 2.4 && !E.cine;
+      },
+      { k: 'reach', p: f, r, ride: o.ride },
+    );
+  }
   /** interact with something once */
-  async use(at: P3, label: string, o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string } = {}) { if (o.goal) this.goal(o.goal); const p = this.pt(at).clone(); if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += o.h ?? 1; const id = o.id || 'u' + label; try { await this.p<void>((res) => { this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold }); this.want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id }; return () => { this.want = null; }; }); } finally { if (!o.keep) this.w.unuse(id); } if (o.g !== '' && E.player.a) { E.player.a.do(o.g || (p.y - E.player.pos.y < 0.55 ? 'low' : 'reach')); } }
+  async use(at: P3, label: string, o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string } = {}) {
+    if (o.goal) this.goal(o.goal);
+    const p = this.pt(at).clone();
+    if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += o.h ?? 1;
+    const id = o.id || 'u' + label;
+    try {
+      await this.p<void>((res) => {
+        this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold });
+        this.want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
+        return () => {
+          this.want = null;
+        };
+      });
+    } finally {
+      if (!o.keep) this.w.unuse(id);
+    }
+    if (o.g !== '' && E.player.a) {
+      E.player.a.do(o.g || (p.y - E.player.pos.y < 0.55 ? 'low' : 'reach'));
+    }
+  }
   /** any order: use every one of these */
-  async all(items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[], goal?: (n: number) => string) { let n = items.length; const left = new Set(items.map((_, i) => i)); if (goal) this.goal(goal(n)); while (left.size) { const i = await this.p<number>((res) => { const ids: string[] = []; for (const k of left) { const it = items[k], p = this.pt(it.at).clone(); if (typeof it.at === 'string' || (Array.isArray(it.at) && it.at.length < 3)) p.y += it.h ?? 1; const id = 'all' + k; ids.push(id); this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7 }); } const u = E.player.pos; const best = [...left].map((k) => ({ k, p: this.w.inter.find((x) => x.id === 'all' + k)!.p })).sort((a, b) => a.p.distanceTo(u) - b.p.distanceTo(u))[0]; this.want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k }; return () => { ids.forEach((d) => this.w.unuse(d)); this.want = null; }; }); left.delete(i); n--; if (goal && n) this.goal(goal(n)); const it = items[i]; if (E.player.a) E.player.a.do('reach'); await it.f?.(); } }
-  async doc(o: Parameters<typeof ui.doc>[0]) { if (this.fast || this.skipping) return this.wait(0.05); E.player.frozen = true; this.modal++; try { await this.p<void>((res) => { ui.doc(o).then(() => res()); }); } finally { this.modal--; E.player.frozen = this.modal > 0; } }
-  async mini<T>(m: { run(): Promise<T>; auto(): void; stop(): void }): Promise<T> { this.modal++; const fz = E.player.frozen; E.player.frozen = true; const w: Want = { k: 'mini', auto: () => m.auto() }; this.want = w; E.player.vel.set(0, 0, 0); try { return await this.p<T>((res) => { m.run().then(res); }); } finally { m.stop(); this.modal--; E.player.frozen = fz; if (this.want === w) this.want = null; } }
+  async all(items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[], goal?: (n: number) => string) {
+    let n = items.length;
+    const left = new Set(items.map((_, i) => i));
+    if (goal) this.goal(goal(n));
+    while (left.size) {
+      const i = await this.p<number>((res) => {
+        const ids: string[] = [];
+        for (const k of left) {
+          const it = items[k],
+            p = this.pt(it.at).clone();
+          if (typeof it.at === 'string' || (Array.isArray(it.at) && it.at.length < 3)) p.y += it.h ?? 1;
+          const id = 'all' + k;
+          ids.push(id);
+          this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7 });
+        }
+        const u = E.player.pos;
+        const best = [...left]
+          .map((k) => ({ k, p: this.w.inter.find((x) => x.id === 'all' + k)!.p }))
+          .sort((a, b) => a.p.distanceTo(u) - b.p.distanceTo(u))[0];
+        this.want = { k: 'use', p: best.p, r: 1.2, id: 'all' + best.k };
+        return () => {
+          ids.forEach((d) => this.w.unuse(d));
+          this.want = null;
+        };
+      });
+      left.delete(i);
+      n--;
+      if (goal && n) this.goal(goal(n));
+      const it = items[i];
+      if (E.player.a) E.player.a.do('reach');
+      await it.f?.();
+    }
+  }
+  async doc(o: Parameters<typeof ui.doc>[0]) {
+    if (this.fast || this.skipping) return this.wait(0.05);
+    E.player.frozen = true;
+    this.modal++;
+    try {
+      await this.p<void>((res) => {
+        ui.doc(o).then(() => res());
+      });
+    } finally {
+      this.modal--;
+      E.player.frozen = this.modal > 0;
+    }
+  }
+  async mini<T>(m: { run(): Promise<T>; auto(): void; stop(): void }): Promise<T> {
+    this.modal++;
+    const fz = E.player.frozen;
+    E.player.frozen = true;
+    const w: Want = { k: 'mini', auto: () => m.auto() };
+    this.want = w;
+    E.player.vel.set(0, 0, 0);
+    try {
+      return await this.p<T>((res) => {
+        m.run().then(res);
+      });
+    } finally {
+      m.stop();
+      this.modal--;
+      E.player.frozen = fz;
+      if (this.want === w) this.want = null;
+    }
+  }
   // ---- danger
   /** run a dangerous stretch; being caught fades out and starts it again */
-  async attempt(f: (n: number) => Promise<void>) { for (let n = 0; ; n++) { try { await f(n); this.stealth = false; return; } catch (e) { if (!(e instanceof Fail) || this.dead) throw e; this.fails++; this.stealth = false; this.want = null; this.modal = 0; ui.goal(''); ui.mini(null); this.cine = 0; E.cine = false; E.shot = null; ui.bars(false); A.sfx('fail'); ui.fade(1, 0.35); await this.wait(1.5); E.player.frozen = false; this.failT = 0; if (n === 1 && !settings.story && !this.fast) ui.note('', ''); setTimeout(() => !this.dead && ui.fade(0, 0.7), 500); } } }
-  fail(why = '') { if (this.failT || this.dead || settings.story || this.fast) return; this.caughtBy = why; this.failT = 1; E.player.frozen = true; if (why === 'lamp' && this.lamp) { const L = this.lamp; L.reachK = 1; A.sfx('lamphunt', { v: 0.9 }); E.shake = 2; const a = E.player.a; if (a) { a.expr('scared'); a.do('cover'); } const h = L.head.getWorldPosition(V()); E.cine = true; const p = E.player.pos.clone(); this.bg(E.move({ from: E.cam.position.clone(), to: p.clone().add(V(Math.sin(L.yaw) * 0.5, 0.9, Math.cos(L.yaw) * 0.5)), look: h, lookTo: h, fov: 50, fovTo: 72, dur: 0.75, ease: 'in', hand: 3, dof: 0 })); setTimeout(() => { if (!this.dead) { ui.fade(1, 0.12, '#fff1d6'); setTimeout(() => this.abort(new Fail()), 220); } }, 700); } else { A.sfx('sting', { v: 0.7 }); E.shake = 0.6; setTimeout(() => this.abort(new Fail()), 420); } }
-  hunter(o: { at?: P3; yaw?: number; state?: Lamplighter['state']; run?: number; walk?: number; sight?: number; patrol?: P3[] } = {}) { let L = this.lamp; if (!L || L.w !== this.w) { L = new Lamplighter(this.w); this.w.ups.push((dt) => L!.update(dt)); this.lamp = L; L.onStep = (p) => { A.sfx('lampstep', { p, v: 1.1, ref: 5 }); const d = p.distanceTo(E.player.pos); if (d < 9) E.shake = Math.max(E.shake, 0.22 * (1 - d / 9)); }; L.onState = (s) => { const p = L!.pos.clone().setY(L!.pos.y + 2.5); if (s === 'hunt') { A.sfx('lamphunt', { p, v: 1.1, ref: 9 }); A.tension = 1; } else if (s === 'search') { A.sfx('lampwake', { p, v: 0.8, ref: 7 }); A.tension = 0.5; } else if (s === 'stun') A.sfx('lampstun', { p, v: 1, ref: 8 }); else A.tension = 0; }; L.onCatch = () => this.fail('lamp'); L.hidden = () => !!E.player.hidden; } L.show(true); L.target = E.player.a?.root || null; L.safe = settings.story || this.fast; L.runV = o.run ?? 3.9; L.walkV = o.walk ?? 1.5; L.sight = o.sight ?? 13; L.patrol = (o.patrol || []).map((p) => this.pt(p)); L.pi = 0; L.seeT = 0; L.heard = null; L.reachK = 0; L.stun = 0; if (o.at) { const p = this.pt(o.at); L.put(p.x, p.z, o.yaw ?? this.yawOf(o.at), p.y); } L.state = 'script'; L.set(o.state || 'post'); this.stealth = true; return L; }
+  async attempt(f: (n: number) => Promise<void>) {
+    for (let n = 0; ; n++) {
+      try {
+        await f(n);
+        this.stealth = false;
+        return;
+      } catch (e) {
+        if (!(e instanceof Fail) || this.dead) throw e;
+        this.fails++;
+        this.stealth = false;
+        this.want = null;
+        this.modal = 0;
+        ui.goal('');
+        ui.mini(null);
+        this.cine = 0;
+        E.cine = false;
+        E.shot = null;
+        ui.bars(false);
+        A.sfx('fail');
+        ui.fade(1, 0.35);
+        await this.wait(1.5);
+        E.player.frozen = false;
+        this.failT = 0;
+        if (n === 1 && !settings.story && !this.fast) ui.note('', '');
+        setTimeout(() => !this.dead && ui.fade(0, 0.7), 500);
+      }
+    }
+  }
+  fail(why = '') {
+    if (this.failT || this.dead || settings.story || this.fast) return;
+    this.caughtBy = why;
+    this.failT = 1;
+    E.player.frozen = true;
+    if (why === 'lamp' && this.lamp) {
+      const L = this.lamp;
+      L.reachK = 1;
+      A.sfx('lamphunt', { v: 0.9 });
+      E.shake = 2;
+      const a = E.player.a;
+      if (a) {
+        a.expr('scared');
+        a.do('cover');
+      }
+      const h = L.head.getWorldPosition(V());
+      E.cine = true;
+      const p = E.player.pos.clone();
+      this.bg(
+        E.move({
+          from: E.cam.position.clone(),
+          to: p.clone().add(V(Math.sin(L.yaw) * 0.5, 0.9, Math.cos(L.yaw) * 0.5)),
+          look: h,
+          lookTo: h,
+          fov: 50,
+          fovTo: 72,
+          dur: 0.75,
+          ease: 'in',
+          hand: 3,
+          dof: 0,
+        }),
+      );
+      setTimeout(() => {
+        if (!this.dead) {
+          ui.fade(1, 0.12, '#fff1d6');
+          setTimeout(() => this.abort(new Fail()), 220);
+        }
+      }, 700);
+    } else {
+      A.sfx('sting', { v: 0.7 });
+      E.shake = 0.6;
+      setTimeout(() => this.abort(new Fail()), 420);
+    }
+  }
+  hunter(o: { at?: P3; yaw?: number; state?: Lamplighter['state']; run?: number; walk?: number; sight?: number; patrol?: P3[] } = {}) {
+    let L = this.lamp;
+    if (!L || L.w !== this.w) {
+      L = new Lamplighter(this.w);
+      this.w.ups.push((dt) => L!.update(dt));
+      this.lamp = L;
+      L.onStep = (p) => {
+        A.sfx('lampstep', { p, v: 1.1, ref: 5 });
+        const d = p.distanceTo(E.player.pos);
+        if (d < 9) E.shake = Math.max(E.shake, 0.22 * (1 - d / 9));
+      };
+      L.onState = (s) => {
+        const p = L!.pos.clone().setY(L!.pos.y + 2.5);
+        if (s === 'hunt') {
+          A.sfx('lamphunt', { p, v: 1.1, ref: 9 });
+          A.tension = 1;
+        } else if (s === 'search') {
+          A.sfx('lampwake', { p, v: 0.8, ref: 7 });
+          A.tension = 0.5;
+        } else if (s === 'stun') A.sfx('lampstun', { p, v: 1, ref: 8 });
+        else A.tension = 0;
+      };
+      L.onCatch = () => this.fail('lamp');
+      L.hidden = () => !!E.player.hidden;
+    }
+    L.show(true);
+    L.target = E.player.a?.root || null;
+    L.safe = settings.story || this.fast;
+    L.runV = o.run ?? 3.9;
+    L.walkV = o.walk ?? 1.5;
+    L.sight = o.sight ?? 13;
+    L.patrol = (o.patrol || []).map((p) => this.pt(p));
+    L.pi = 0;
+    L.seeT = 0;
+    L.heard = null;
+    L.reachK = 0;
+    L.stun = 0;
+    if (o.at) {
+      const p = this.pt(o.at);
+      L.put(p.x, p.z, o.yaw ?? this.yawOf(o.at), p.y);
+    }
+    L.state = 'script';
+    L.set(o.state || 'post');
+    this.stealth = true;
+    return L;
+  }
   // ---- every frame
   private step(dt: number) {
-    if (E.paused) return; this.t += dt; for (const h of [...this.hooks]) h(dt); if (this.dead || !this.w) return; const P = E.player, i = E.input, w = this.w;
+    if (E.paused) return;
+    this.t += dt;
+    for (const h of [...this.hooks]) h(dt);
+    if (this.dead || !this.w) return;
+    const P = E.player,
+      i = E.input,
+      w = this.w;
     // prompts
-    let best: Inter | null = null; if (!E.cine && !this.modal && P.mode !== 'none' && !ui.docOpen) { let bs = 1e9; const fx = Math.sin(P.cy), fz = Math.cos(P.cy); for (const n of w.inter) { if (!n.on) continue; const p = n.obj ? n.obj.getWorldPosition(V()) : n.p, dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz); if (d > n.r || Math.abs(p.y - P.pos.y - 0.9) > 1.9) continue; const s = d - 0.9 * ((dx * fx + dz * fz) / (d || 1)); if (s < bs) { bs = s; best = n; } } } this.near = best;
-    if (P.hidden && !E.cine) { ui.prompt(P.pos.clone().setY(P.pos.y + 1), 'Step out'); if (i.hit.has('use')) { P.hide(null); A.sfx('creak', { v: 0.15 }); i.hit.delete('use'); } }
-    else if (best) { const p = best.obj ? best.obj.getWorldPosition(V()) : best.p; ui.prompt(p, best.label); if (best.hold) { if (i.down.has('use')) { this.hold += dt; if (this.hold > best.hold) { this.hold = 0; i.down.delete('use'); best.cb(); } } else this.hold = Math.max(0, this.hold - dt * 2); ui.skipRing(0); } else if (i.hit.has('use')) { i.hit.delete('use'); if (P.a && !P.bike) { const a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z); if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) > 0.35) P.yaw = P.yaw + clamp(wrapA(a - P.yaw), -1.2, 1.2) * 0.7; } best.cb(); } }
-    else { let hd: any = null; if (this.stealth && !E.cine && !this.modal && P.mode === 'foot') for (const q of w.hides) if (Math.hypot(q.p.x - P.pos.x, q.p.z - P.pos.z) < q.r && Math.abs(q.p.y - P.pos.y) < 1.2) hd = q; if (hd) { ui.prompt(hd.p.clone().setY(hd.p.y + 0.9), 'Hide'); if (i.hit.has('use')) { i.hit.delete('use'); P.hide(hd); A.sfx('creak', { v: 0.12 }); } } else ui.prompt(null); }
+    let best: Inter | null = null;
+    if (!E.cine && !this.modal && P.mode !== 'none' && !ui.docOpen) {
+      let bs = 1e9;
+      const fx = Math.sin(P.cy),
+        fz = Math.cos(P.cy);
+      for (const n of w.inter) {
+        if (!n.on) continue;
+        const p = n.obj ? n.obj.getWorldPosition(V()) : n.p,
+          dx = p.x - P.pos.x,
+          dz = p.z - P.pos.z,
+          d = Math.hypot(dx, dz);
+        if (d > n.r || Math.abs(p.y - P.pos.y - 0.9) > 1.9) continue;
+        const s = d - 0.9 * ((dx * fx + dz * fz) / (d || 1));
+        if (s < bs) {
+          bs = s;
+          best = n;
+        }
+      }
+    }
+    this.near = best;
+    if (P.hidden && !E.cine) {
+      ui.prompt(P.pos.clone().setY(P.pos.y + 1), 'Step out');
+      if (i.hit.has('use')) {
+        P.hide(null);
+        A.sfx('creak', { v: 0.15 });
+        i.hit.delete('use');
+      }
+    } else if (best) {
+      const p = best.obj ? best.obj.getWorldPosition(V()) : best.p;
+      ui.prompt(p, best.label);
+      if (best.hold) {
+        if (i.down.has('use')) {
+          this.hold += dt;
+          if (this.hold > best.hold) {
+            this.hold = 0;
+            i.down.delete('use');
+            best.cb();
+          }
+        } else this.hold = Math.max(0, this.hold - dt * 2);
+        ui.skipRing(0);
+      } else if (i.hit.has('use')) {
+        i.hit.delete('use');
+        if (P.a && !P.bike) {
+          const a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z);
+          if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) > 0.35) P.yaw = P.yaw + clamp(wrapA(a - P.yaw), -1.2, 1.2) * 0.7;
+        }
+        best.cb();
+      }
+    } else {
+      let hd: any = null;
+      if (this.stealth && !E.cine && !this.modal && P.mode === 'foot')
+        for (const q of w.hides) if (Math.hypot(q.p.x - P.pos.x, q.p.z - P.pos.z) < q.r && Math.abs(q.p.y - P.pos.y) < 1.2) hd = q;
+      if (hd) {
+        ui.prompt(hd.p.clone().setY(hd.p.y + 0.9), 'Hide');
+        if (i.hit.has('use')) {
+          i.hit.delete('use');
+          P.hide(hd);
+          A.sfx('creak', { v: 0.12 });
+        }
+      } else ui.prompt(null);
+    }
     // the thing with the lamp
-    const L = this.lamp; if (L && L.vis && L.w === w && this.stealth && !E.cine) { const d = L.pos.distanceTo(P.pos), hot = L.hot, v = L.state === 'hunt' ? clamp(1.15 - d / 22, 0.3, 1) : L.state === 'search' ? clamp(0.75 - d / 20) * 0.6 + clamp(L.seeT) * 0.4 : 0; if (v > 0.01) { const q = V(L.pos.x, L.pos.y + 2.4, L.pos.z).project(E.cam), bk = q.z > 1; ui.threat(v, hot, bk ? 1 - clamp(q.x * 0.5 + 0.5) : clamp(q.x * 0.5 + 0.5), 0.5); } P.lookTgt = d < 11 && L.state !== 'post' ? V(L.pos.x, L.pos.y + 2.3, L.pos.z) : null; const a = P.a; if (a && !E.cine) { const s = L.state === 'hunt' ? 'scared' : L.state === 'search' ? 'worried' : a.an.expr === 'scared' || a.an.expr === 'worried' ? 'neutral' : a.an.expr; a.an.expr = s as Expr; a.an.tired = L.state === 'hunt' ? 1 : damp(a.an.tired, 0, 0.5, dt); } if (P.noise > 0.5 && P.a && P.a.speed > 3) L.hear(P.pos, P.noise * 0.75); } else if (P.mode !== 'none' && !E.cine) P.lookTgt = null;
+    const L = this.lamp;
+    if (L && L.vis && L.w === w && this.stealth && !E.cine) {
+      const d = L.pos.distanceTo(P.pos),
+        hot = L.hot,
+        v = L.state === 'hunt' ? clamp(1.15 - d / 22, 0.3, 1) : L.state === 'search' ? clamp(0.75 - d / 20) * 0.6 + clamp(L.seeT) * 0.4 : 0;
+      if (v > 0.01) {
+        const q = V(L.pos.x, L.pos.y + 2.4, L.pos.z).project(E.cam),
+          bk = q.z > 1;
+        ui.threat(v, hot, bk ? 1 - clamp(q.x * 0.5 + 0.5) : clamp(q.x * 0.5 + 0.5), 0.5);
+      }
+      P.lookTgt = d < 11 && L.state !== 'post' ? V(L.pos.x, L.pos.y + 2.3, L.pos.z) : null;
+      const a = P.a;
+      if (a && !E.cine) {
+        const s =
+          L.state === 'hunt'
+            ? 'scared'
+            : L.state === 'search'
+              ? 'worried'
+              : a.an.expr === 'scared' || a.an.expr === 'worried'
+                ? 'neutral'
+                : a.an.expr;
+        a.an.expr = s as Expr;
+        a.an.tired = L.state === 'hunt' ? 1 : damp(a.an.tired, 0, 0.5, dt);
+      }
+      if (P.noise > 0.5 && P.a && P.a.speed > 3) L.hear(P.pos, P.noise * 0.75);
+    } else if (P.mode !== 'none' && !E.cine) P.lookTgt = null;
     // hold Q: a moth that knows the way
-    const wn = this.want; const gp = wn?.p ? (typeof wn.p === 'function' ? wn.p() : wn.p) : null; if (!E.cine && i.hit.has('alt') && gp && P.mode !== 'none' && !this.modal) this.sendMoth(gp);
+    const wn = this.want;
+    const gp = wn?.p ? (typeof wn.p === 'function' ? wn.p() : wn.p) : null;
+    if (!E.cine && i.hit.has('alt') && gp && P.mode !== 'none' && !this.modal) this.sendMoth(gp);
   }
   private mothT = 0;
-  private sendMoth(to: THREE.Vector3) { if (this.mothT > 0) return; this.mothT = 1; const P = E.player, start = P.pos.clone(); const q = this.w.phys.path(start, to, 0.28, 16000) || [start, to]; const m = new THREE.Group(); const g = new THREE.PlaneGeometry(0.075, 0.1); g.translate(0.038, 0, 0); const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false }), a = new THREE.Mesh(g, mt), b = new THREE.Mesh(g, mt); b.scale.x = -1; const hs = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); hs.scale.setScalar(0.12); m.add(a, b); this.w.scene.add(m); A.sfx('moth', { v: 0.6 }); let k = 0, d = 0; const pos = start.clone().add(V(Math.sin(P.cy) * 0.6, P.mode === 'dog' ? 0.5 : 1.25, Math.cos(P.cy) * 0.6)); const off = this.hook((dt) => { d += dt; k = Math.min(q.length - 1, k); const T = q[k].clone().setY(q[k].y + 1.2 + 0.25 * Math.sin(d * 5)); const v = T.sub(pos), L = Math.hypot(v.x, v.z); if (L < 0.8 && k < q.length - 1) k++; const lead = pos.distanceTo(P.pos); v.normalize().multiplyScalar((lead > 7 ? 0.6 : 4.6) * dt); pos.add(v); m.position.copy(pos).add(V(0.12 * Math.sin(d * 7.3), 0.08 * Math.sin(d * 9.1), 0.12 * Math.cos(d * 6.1))); m.rotation.set(-0.9, Math.atan2(v.x, v.z), 0, 'YXZ'); const f = Math.sin(d * 46) * 1.1; a.rotation.y = -f; b.rotation.y = f; if (d > 6 || (k === q.length - 1 && L < 0.8)) { off(); m.removeFromParent(); this.mothT = 0; } }); }
+  private sendMoth(to: THREE.Vector3) {
+    if (this.mothT > 0) return;
+    this.mothT = 1;
+    const P = E.player,
+      start = P.pos.clone();
+    const q = this.w.phys.path(start, to, 0.28, 16000) || [start, to];
+    const m = new THREE.Group();
+    const g = new THREE.PlaneGeometry(0.075, 0.1);
+    g.translate(0.038, 0, 0);
+    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false }),
+      a = new THREE.Mesh(g, mt),
+      b = new THREE.Mesh(g, mt);
+    b.scale.x = -1;
+    const hs = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        color: '#ffcf8a',
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    hs.scale.setScalar(0.12);
+    m.add(a, b);
+    this.w.scene.add(m);
+    A.sfx('moth', { v: 0.6 });
+    let k = 0,
+      d = 0;
+    const pos = start.clone().add(V(Math.sin(P.cy) * 0.6, P.mode === 'dog' ? 0.5 : 1.25, Math.cos(P.cy) * 0.6));
+    const off = this.hook((dt) => {
+      d += dt;
+      k = Math.min(q.length - 1, k);
+      const T = q[k].clone().setY(q[k].y + 1.2 + 0.25 * Math.sin(d * 5));
+      const v = T.sub(pos),
+        L = Math.hypot(v.x, v.z);
+      if (L < 0.8 && k < q.length - 1) k++;
+      const lead = pos.distanceTo(P.pos);
+      v.normalize().multiplyScalar((lead > 7 ? 0.6 : 4.6) * dt);
+      pos.add(v);
+      m.position.copy(pos).add(V(0.12 * Math.sin(d * 7.3), 0.08 * Math.sin(d * 9.1), 0.12 * Math.cos(d * 6.1)));
+      m.rotation.set(-0.9, Math.atan2(v.x, v.z), 0, 'YXZ');
+      const f = Math.sin(d * 46) * 1.1;
+      a.rotation.y = -f;
+      b.rotation.y = f;
+      if (d > 6 || (k === q.length - 1 && L < 0.8)) {
+        off();
+        m.removeFromParent();
+        this.mothT = 0;
+      }
+    });
+  }
 }
 export const progress = store.get('progress', { ep: 1, sc: 0, seen: [] as string[], done: false });
 export const save = () => store.set('progress', progress);

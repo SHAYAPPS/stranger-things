@@ -5,64 +5,681 @@ import { A } from '../core/audio';
 import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
 type Kid = Node | string | null | undefined | false;
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, a: Record<string, any> = {}, ...k: (Kid | Kid[])[]): HTMLElementTagNameMap[K] { const e = document.createElement(tag); for (const n in a) { const v = a[n]; if (n === 'class') e.className = v; else if (n === 'html') e.innerHTML = v; else if (n.startsWith('on') && typeof v === 'function') (e as any)[n.toLowerCase()] = v; else if (v === true) e.setAttribute(n, ''); else if (v !== false && v != null) e.setAttribute(n, String(v)); } for (const c of k.flat()) if (c || c === '') e.append(c as any); return e; }
-const MOTH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="wl" d="M12 11C8 4 2 4 2 8c0 4 5 5 10 4zM12 13c-5 0-7 3-5 6 2 2 5-1 5-6z" fill="#f7ecd6"/><path class="wr" d="M12 11c4-7 10-7 10-3 0 4-5 5-10 4zM12 13c5 0 7 3 5 6-2 2-5-1-5-6z" fill="#f7ecd6"/><path d="M12 8v9" stroke="#8a744c" stroke-width="2" stroke-linecap="round"/></svg>';
-const fmt = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*(.+?)\*/g, '<i>$1</i>');
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, a: Record<string, any> = {}, ...k: (Kid | Kid[])[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const n in a) {
+    const v = a[n];
+    if (n === 'class') e.className = v;
+    else if (n === 'html') e.innerHTML = v;
+    else if (n.startsWith('on') && typeof v === 'function') (e as any)[n.toLowerCase()] = v;
+    else if (v === true) e.setAttribute(n, '');
+    else if (v !== false && v != null) e.setAttribute(n, String(v));
+  }
+  for (const c of k.flat()) if (c || c === '') e.append(c as any);
+  return e;
+}
+const MOTH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="wl" d="M12 11C8 4 2 4 2 8c0 4 5 5 10 4zM12 13c-5 0-7 3-5 6 2 2 5-1 5-6z" fill="#f7ecd6"/><path class="wr" d="M12 11c4-7 10-7 10-3 0 4-5 5-10 4zM12 13c5 0 7 3 5 6-2 2-5-1-5-6z" fill="#f7ecd6"/><path d="M12 8v9" stroke="#8a744c" stroke-width="2" stroke-linecap="round"/></svg>';
+const fmt = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/\*(.+?)\*/g, '<i>$1</i>');
 export type Menu = { el: HTMLElement; back?: () => void };
 class UI {
-  root!: HTMLElement; private q: Record<string, HTMLElement> = {}; private pv = new THREE.Vector3(); private subT = 0; private hintT = 0; menu: Menu | null = null; private stack: Menu[] = []; private docRes: (() => void) | null = null; onPause: (() => void) | null = null; blockPause = true; private goalText = ''; edge = 0; edgeT = 0; touchOn = false; private saveT = 0; private povT = 0; fadeV = 0; private touchEls: Record<string, HTMLElement> = {};
+  root!: HTMLElement;
+  private q: Record<string, HTMLElement> = {};
+  private pv = new THREE.Vector3();
+  private subT = 0;
+  private hintT = 0;
+  menu: Menu | null = null;
+  private stack: Menu[] = [];
+  private docRes: (() => void) | null = null;
+  onPause: (() => void) | null = null;
+  blockPause = true;
+  private goalText = '';
+  edge = 0;
+  edgeT = 0;
+  touchOn = false;
+  private saveT = 0;
+  private povT = 0;
+  fadeV = 0;
+  private touchEls: Record<string, HTMLElement> = {};
   init(app: HTMLElement) {
-    const mk = (n: string, c = n) => (this.q[n] = h('div', { class: c })); this.root = h('div', { class: 'ui' }); app.append(this.root); this.root.append(mk('edge'), mk('bt', 'bar t'), mk('bb', 'bar b'), mk('goal'), mk('hint'), mk('prompt'), mk('pov'), mk('sub'), mk('ring'), mk('save'), mk('ept'), mk('mini'), mk('doc'), mk('menu', 'menu'), mk('fade'), mk('note'), mk('cred')); this.q.save.innerHTML = MOTH; this.q.ring.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>'; this.q.menu.hidden = true; this.q.cred.hidden = true; this.q.sub.setAttribute('aria-live', 'polite'); this.q.sub.setAttribute('role', 'status'); this.apply(); if (isTouch()) this.touch(); this.q.doc.addEventListener('click', () => this.closeDoc());
+    const mk = (n: string, c = n) => (this.q[n] = h('div', { class: c }));
+    this.root = h('div', { class: 'ui' });
+    app.append(this.root);
+    this.root.append(
+      mk('edge'),
+      mk('bt', 'bar t'),
+      mk('bb', 'bar b'),
+      mk('goal'),
+      mk('hint'),
+      mk('prompt'),
+      mk('pov'),
+      mk('sub'),
+      mk('ring'),
+      mk('save'),
+      mk('ept'),
+      mk('mini'),
+      mk('doc'),
+      mk('menu', 'menu'),
+      mk('fade'),
+      mk('note'),
+      mk('cred'),
+    );
+    this.q.save.innerHTML = MOTH;
+    this.q.ring.innerHTML = (isTouch() ? 'Keep holding' : 'Hold <kbd>Space</kbd> to skip') + ' <s></s>';
+    this.q.menu.hidden = true;
+    this.q.cred.hidden = true;
+    this.q.sub.setAttribute('aria-live', 'polite');
+    this.q.sub.setAttribute('role', 'status');
+    this.apply();
+    if (isTouch()) this.touch();
+    this.q.doc.addEventListener('click', () => this.closeDoc());
     E.hooks.push((dt) => this.step(dt));
   }
-  apply() { document.documentElement.style.setProperty('--sub', String(settings.subs)); E.input && (E.input.sens = settings.sens, E.input.invY = settings.invY); A.levels(); A.sysVoice = (settings as any).spoken === true; if (E.post) E.post.p.grain = settings.grain ? 0.05 : 0; }
-  private set(n: string, v: boolean) { this.q[n].classList.toggle('v', v); }
-  bars(on: boolean) { this.root.classList.toggle('cine', on); }
-  fade(v: number, dur = 0.6, color = '#020506') { this.fadeV = v; const f = this.q.fade; f.style.background = color; f.style.transitionDuration = dur + 's'; f.style.opacity = String(v); }
-  sub(name: string, color: string, text: string) { this.q.sub.innerHTML = (name ? `<b style="color:${color}">${name}</b>` : '') + fmt(text); this.set('sub', true); }
-  subOff() { this.set('sub', false); }
-  goal(t: string) { if (t === this.goalText) return; this.goalText = t; const g = this.q.goal; if (!t) { this.set('goal', false); return; } this.set('goal', false); setTimeout(() => { if (this.goalText === t) { g.textContent = t; this.set('goal', true); } }, 260); }
-  keycap(a: Act | string) { const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'pause', 'skip'].includes(a) ? E.input.label(a as Act) : E.input.dev === 'touch' ? ({ 'W A S D': 'Left thumb', W: 'Left thumb', S: 'Left thumb', A: 'Left thumb', D: 'Left thumb', 'A D': 'Left thumb', 'W S': 'Left thumb', Mouse: 'Right thumb' } as any)[a] || a : a; return `<kbd>${l || '●'}</kbd>`; }
-  hint(rows: [string, string][], t = 7) { this.q.hint.innerHTML = rows.map(([k, l]) => `<span>${l} ${k.split('+').map((x) => this.keycap(x)).join('')}</span>`).join(''); this.set('hint', rows.length > 0); this.hintT = t; }
-  hintOff() { this.set('hint', false); this.hintT = 0; }
-  povOff() { this.povT = 0; this.set('pov', false); }
-  pov(name: string, color: string, line: string, t = 4.6) { this.q.pov.innerHTML = `<h2>${name}</h2><p>${fmt(line)}</p>`; this.q.pov.style.setProperty('--c', color); this.set('pov', true); this.povT = t; }
-  ept(title: string, line: string) { this.q.ept.innerHTML = `<h1>${title}</h1><p>${line}</p>`; this.set('ept', true); } eptOff() { this.set('ept', false); }
-  note(t: string, s = '') { this.q.note.innerHTML = fmt(t) + (s ? `<small>${fmt(s)}</small>` : ''); this.set('note', !!t); } noteOff() { this.set('note', false); }
-  skipRing(k: number) { this.set('ring', k > 0); (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%'); }
-  saved() { this.set('save', true); this.saveT = 2.2; }
-  threat(v: number, hot: number, x = 0.5, y = 0.5) { this.edgeT = v; const e = this.q.edge.style; e.setProperty('--ec', hot > 0.5 ? 'rgba(214,232,255,.75)' : 'rgba(255,164,60,.6)'); e.setProperty('--ex', (1 - x) * 100 + '%'); e.setProperty('--ey', y * 100 + '%'); }
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use') { const el = this.q.prompt; if (!p) { this.set('prompt', false); return; } const v = this.pv.copy(p).project(E.cam); if (v.z > 1) { this.set('prompt', false); return; } const key = act + label + E.input.dev; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = this.keycap(act) + `<span>${label}</span>`; } const w = innerWidth, hh = innerHeight, x = clamp((v.x * 0.5 + 0.5) * w, 90, w - 200), y = clamp((-v.y * 0.5 + 0.5) * hh, 70, hh - 130); el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-22px,-50%)`; this.set('prompt', true); }
-  doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; body: string[] }): Promise<void> { const d = this.q.doc; d.innerHTML = ''; const a = h('article', { class: o.kind }); if (o.kind === 'news') a.append(h('h5', {}, 'Marrow Current', h('span', {}, o.date || ''))); if (o.title) a.append(h('h4', {}, o.title)); for (const b of o.body) a.append(h('p', { html: fmt(b) })); d.append(a, h('div', { class: 'close', html: this.keycap('use') + ' Put it down' })); this.set('doc', true); d.classList.add('on'); A.sfx('paper'); return new Promise((r) => (this.docRes = r)); }
-  get docOpen() { return !!this.docRes; }
-  closeDoc() { const r = this.docRes; if (!r) return; this.docRes = null; this.set('doc', false); this.q.doc.classList.remove('on'); A.sfx('paper', { v: 0.6 }); r(); }
-  mini(el: HTMLElement | null, help: [string, string][] = [], cls = '') { const m = this.q.mini; m.innerHTML = ''; m.className = 'mini ' + cls + (el ? ' v' : ''); this.root.classList.toggle('mining', !!el); if (el) { m.append(el); if (help.length) m.append(h('p', { html: help.map(([k, l]) => `<span>${k.split('+').map((x) => this.keycap(x)).join('')} ${l}</span>`).join('') })); } }
+  apply() {
+    document.documentElement.style.setProperty('--sub', String(settings.subs));
+    E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
+    A.levels();
+    A.sysVoice = (settings as any).spoken === true;
+    if (E.post) E.post.p.grain = settings.grain ? 0.05 : 0;
+  }
+  private set(n: string, v: boolean) {
+    this.q[n].classList.toggle('v', v);
+  }
+  bars(on: boolean) {
+    this.root.classList.toggle('cine', on);
+  }
+  fade(v: number, dur = 0.6, color = '#020506') {
+    this.fadeV = v;
+    const f = this.q.fade;
+    f.style.background = color;
+    f.style.transitionDuration = dur + 's';
+    f.style.opacity = String(v);
+  }
+  sub(name: string, color: string, text: string) {
+    this.q.sub.innerHTML = (name ? `<b style="color:${color}">${name}</b>` : '') + fmt(text);
+    this.set('sub', true);
+  }
+  subOff() {
+    this.set('sub', false);
+  }
+  goal(t: string) {
+    if (t === this.goalText) return;
+    this.goalText = t;
+    const g = this.q.goal;
+    if (!t) {
+      this.set('goal', false);
+      return;
+    }
+    this.set('goal', false);
+    setTimeout(() => {
+      if (this.goalText === t) {
+        g.textContent = t;
+        this.set('goal', true);
+      }
+    }, 260);
+  }
+  keycap(a: Act | string) {
+    const l = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'pause', 'skip'].includes(a)
+      ? E.input.label(a as Act)
+      : E.input.dev === 'touch'
+        ? (
+            {
+              'W A S D': 'Left thumb',
+              W: 'Left thumb',
+              S: 'Left thumb',
+              A: 'Left thumb',
+              D: 'Left thumb',
+              'A D': 'Left thumb',
+              'W S': 'Left thumb',
+              Mouse: 'Right thumb',
+            } as any
+          )[a] || a
+        : a;
+    return `<kbd>${l || '●'}</kbd>`;
+  }
+  hint(rows: [string, string][], t = 7) {
+    this.q.hint.innerHTML = rows
+      .map(
+        ([k, l]) =>
+          `<span>${l} ${k
+            .split('+')
+            .map((x) => this.keycap(x))
+            .join('')}</span>`,
+      )
+      .join('');
+    this.set('hint', rows.length > 0);
+    this.hintT = t;
+  }
+  hintOff() {
+    this.set('hint', false);
+    this.hintT = 0;
+  }
+  povOff() {
+    this.povT = 0;
+    this.set('pov', false);
+  }
+  pov(name: string, color: string, line: string, t = 4.6) {
+    this.q.pov.innerHTML = `<h2>${name}</h2><p>${fmt(line)}</p>`;
+    this.q.pov.style.setProperty('--c', color);
+    this.set('pov', true);
+    this.povT = t;
+  }
+  ept(title: string, line: string) {
+    this.q.ept.innerHTML = `<h1>${title}</h1><p>${line}</p>`;
+    this.set('ept', true);
+  }
+  eptOff() {
+    this.set('ept', false);
+  }
+  note(t: string, s = '') {
+    this.q.note.innerHTML = fmt(t) + (s ? `<small>${fmt(s)}</small>` : '');
+    this.set('note', !!t);
+  }
+  noteOff() {
+    this.set('note', false);
+  }
+  skipRing(k: number) {
+    this.set('ring', k > 0);
+    (this.q.ring.querySelector('s') as HTMLElement).style.setProperty('--k', k * 100 + '%');
+  }
+  saved() {
+    this.set('save', true);
+    this.saveT = 2.2;
+  }
+  threat(v: number, hot: number, x = 0.5, y = 0.5) {
+    this.edgeT = v;
+    const e = this.q.edge.style;
+    e.setProperty('--ec', hot > 0.5 ? 'rgba(214,232,255,.75)' : 'rgba(255,164,60,.6)');
+    e.setProperty('--ex', (1 - x) * 100 + '%');
+    e.setProperty('--ey', y * 100 + '%');
+  }
+  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use') {
+    const el = this.q.prompt;
+    if (!p) {
+      this.set('prompt', false);
+      return;
+    }
+    const v = this.pv.copy(p).project(E.cam);
+    if (v.z > 1) {
+      this.set('prompt', false);
+      return;
+    }
+    const key = act + label + E.input.dev;
+    if (el.dataset.k !== key) {
+      el.dataset.k = key;
+      el.innerHTML = this.keycap(act) + `<span>${label}</span>`;
+    }
+    const w = innerWidth,
+      hh = innerHeight,
+      x = clamp((v.x * 0.5 + 0.5) * w, 90, w - 200),
+      y = clamp((-v.y * 0.5 + 0.5) * hh, 70, hh - 130);
+    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-22px,-50%)`;
+    this.set('prompt', true);
+  }
+  doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; body: string[] }): Promise<void> {
+    const d = this.q.doc;
+    d.innerHTML = '';
+    const a = h('article', { class: o.kind });
+    if (o.kind === 'news') a.append(h('h5', {}, 'Marrow Current', h('span', {}, o.date || '')));
+    if (o.title) a.append(h('h4', {}, o.title));
+    for (const b of o.body) a.append(h('p', { html: fmt(b) }));
+    d.append(a, h('div', { class: 'close', html: this.keycap('use') + ' Put it down' }));
+    this.set('doc', true);
+    d.classList.add('on');
+    A.sfx('paper');
+    return new Promise((r) => (this.docRes = r));
+  }
+  get docOpen() {
+    return !!this.docRes;
+  }
+  closeDoc() {
+    const r = this.docRes;
+    if (!r) return;
+    this.docRes = null;
+    this.set('doc', false);
+    this.q.doc.classList.remove('on');
+    A.sfx('paper', { v: 0.6 });
+    r();
+  }
+  mini(el: HTMLElement | null, help: [string, string][] = [], cls = '') {
+    const m = this.q.mini;
+    m.innerHTML = '';
+    m.className = 'mini ' + cls + (el ? ' v' : '');
+    this.root.classList.toggle('mining', !!el);
+    if (el) {
+      m.append(el);
+      if (help.length)
+        m.append(
+          h('p', {
+            html: help
+              .map(
+                ([k, l]) =>
+                  `<span>${k
+                    .split('+')
+                    .map((x) => this.keycap(x))
+                    .join('')} ${l}</span>`,
+              )
+              .join(''),
+          }),
+        );
+    }
+  }
   // ---- menus
-  open(m: Menu, replace = false) { if (this.menu && !replace) this.stack.push(this.menu); this.menu = m; const q = this.q.menu; q.innerHTML = ''; q.append(m.el); q.hidden = false; q.classList.add('on'); this.root.classList.add('menued'); E.input.unlock(); const f = m.el.querySelector<HTMLElement>('[data-first]') || m.el.querySelector<HTMLElement>('button'); if (!isTouch()) f?.focus({ preventScroll: true }); }
-  back() { const m = this.menu; if (this.stack.length) { A.sfx('ui', { r: 0.8 }); this.menu = null; const p = this.stack.pop()!; this.menu = null; this.open(p); } else m?.back?.(); }
-  close() { this.menu = null; this.stack = []; const q = this.q.menu; q.hidden = true; q.innerHTML = ''; q.classList.remove('on'); this.root.classList.remove('menued'); }
-  btn(label: string, f: () => void, o: any = {}) { return h('button', { type: 'button', onclick: () => { A.unlock(); A.sfx('uiok'); f(); }, onpointerenter: () => A.sfx('ui'), ...o }, label, o.small ? h('small', {}, o.small) : null); }
+  open(m: Menu, replace = false) {
+    if (this.menu && !replace) this.stack.push(this.menu);
+    this.menu = m;
+    const q = this.q.menu;
+    q.innerHTML = '';
+    q.append(m.el);
+    q.hidden = false;
+    q.classList.add('on');
+    this.root.classList.add('menued');
+    E.input.unlock();
+    const f = m.el.querySelector<HTMLElement>('[data-first]') || m.el.querySelector<HTMLElement>('button');
+    if (!isTouch()) f?.focus({ preventScroll: true });
+  }
+  back() {
+    const m = this.menu;
+    if (this.stack.length) {
+      A.sfx('ui', { r: 0.8 });
+      this.menu = null;
+      const p = this.stack.pop()!;
+      this.menu = null;
+      this.open(p);
+    } else m?.back?.();
+  }
+  close() {
+    this.menu = null;
+    this.stack = [];
+    const q = this.q.menu;
+    q.hidden = true;
+    q.innerHTML = '';
+    q.classList.remove('on');
+    this.root.classList.remove('menued');
+  }
+  btn(label: string, f: () => void, o: any = {}) {
+    return h(
+      'button',
+      {
+        type: 'button',
+        onclick: () => {
+          A.unlock();
+          A.sfx('uiok');
+          f();
+        },
+        onpointerenter: () => A.sfx('ui'),
+        ...o,
+      },
+      label,
+      o.small ? h('small', {}, o.small) : null,
+    );
+  }
   private step(dt: number) {
-    const i = E.input; if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false); if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false); if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false); this.edge = damp(this.edge, this.edgeT, 5, dt); this.q.edge.style.opacity = this.edge.toFixed(3); this.edgeT = 0;
-    if (this.menu) { const fs = [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter((e) => e.offsetParent !== null); const a = document.activeElement as HTMLElement; const k = fs.indexOf(a); const mv = (d: number) => { if (!fs.length) return; const n = fs[(k + d + fs.length) % fs.length]; n.focus(); n.scrollIntoView({ block: 'nearest' }); A.sfx('ui'); }; const rg = a?.tagName === 'INPUT'; if (i.hit.has('down') || (i.hit.has('right') && !rg)) mv(1); if (i.hit.has('up') || (i.hit.has('left') && !rg)) mv(-1); if (rg && (i.hit.has('left') || i.hit.has('right'))) { const r = a as HTMLInputElement; r.value = String(+r.value + (i.hit.has('right') ? 1 : -1) * (+r.step || 1)); r.dispatchEvent(new Event('input')); } if (i.hit.has('use') && k >= 0) a.click(); else if (i.hit.has('pause')) this.back(); i.hit.clear(); return; }
-    if (this.docRes && (i.hit.has('use') || i.hit.has('pause') || i.hit.has('skip'))) { this.closeDoc(); i.hit.clear(); } else if (i.hit.has('pause') && !this.blockPause) { i.hit.clear(); this.onPause?.(); }
+    const i = E.input;
+    if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
+    if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
+    if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
+    this.edge = damp(this.edge, this.edgeT, 5, dt);
+    this.q.edge.style.opacity = this.edge.toFixed(3);
+    this.edgeT = 0;
+    if (this.menu) {
+      const fs = [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter((e) => e.offsetParent !== null);
+      const a = document.activeElement as HTMLElement;
+      const k = fs.indexOf(a);
+      const mv = (d: number) => {
+        if (!fs.length) return;
+        const n = fs[(k + d + fs.length) % fs.length];
+        n.focus();
+        n.scrollIntoView({ block: 'nearest' });
+        A.sfx('ui');
+      };
+      const rg = a?.tagName === 'INPUT';
+      if (i.hit.has('down') || (i.hit.has('right') && !rg)) mv(1);
+      if (i.hit.has('up') || (i.hit.has('left') && !rg)) mv(-1);
+      if (rg && (i.hit.has('left') || i.hit.has('right'))) {
+        const r = a as HTMLInputElement;
+        r.value = String(+r.value + (i.hit.has('right') ? 1 : -1) * (+r.step || 1));
+        r.dispatchEvent(new Event('input'));
+      }
+      if (i.hit.has('use') && k >= 0) a.click();
+      else if (i.hit.has('pause')) this.back();
+      i.hit.clear();
+      return;
+    }
+    if (this.docRes && (i.hit.has('use') || i.hit.has('pause') || i.hit.has('skip'))) {
+      this.closeDoc();
+      i.hit.clear();
+    } else if (i.hit.has('pause') && !this.blockPause) {
+      i.hit.clear();
+      this.onPause?.();
+    }
     if (this.touchOn) this.touchState();
   }
   settingsMenu(): Menu {
-    const el = h('div', { class: 'panel' }), s: any = settings; const rows: HTMLElement[] = []; const put = () => { saveSettings(); this.apply(); }; const range = (k: string, l: string, a: number, b: number, st: number, n = '') => rows.push(h('div', { class: 'row' }, h('label', { for: 's' + k }, l, n ? h('small', {}, n) : null), h('input', { id: 's' + k, type: 'range', min: a, max: b, step: st, value: s[k], oninput: (e: any) => { s[k] = +e.target.value; put(); } }))); const seg = (k: string, l: string, o: [any, string][], n = '', f?: () => void) => { const d = h('div', { class: 'seg', role: 'group', 'aria-label': l }); for (const [v, t] of o) d.append(h('button', { type: 'button', 'aria-pressed': s[k] === v || (v === false && !s[k]) ? 'true' : 'false', onclick: (e: any) => { s[k] = v; for (const b of d.children) b.setAttribute('aria-pressed', 'false'); e.target.setAttribute('aria-pressed', 'true'); A.unlock(); A.sfx('ui'); put(); f?.(); } }, t)); rows.push(h('div', { class: 'row' }, h('label', {}, l, n ? h('small', {}, n) : null), d)); };
-    seg('story', 'Difficulty', [[false, 'Normal'], [true, 'Story']], 'Story: the Lamplighter can scare you but never catch you.'); range('sens', 'Look speed', 0.3, 2.5, 0.05); seg('invY', 'Look up/down', [[false, 'Normal'], [true, 'Inverted']]); range('music', 'Music', 0, 1, 0.05); range('sfx', 'World sound', 0, 1, 0.05); range('voice', 'Voices', 0, 1, 0.05); seg('spoken', 'Voice style', [[false, 'Murmured'], [true, 'Read aloud']], 'Read aloud uses the voices installed on this device.'); seg('subs', 'Subtitle size', [[1, 'Regular'], [1.25, 'Large'], [1.55, 'Huge']]); seg('flash', 'Flashing lights', [[true, 'On'], [false, 'Reduced']]); range('shake', 'Camera shake', 0, 1, 0.1); seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], 'Takes effect the next time the game loads.'); seg('unlock', 'Episodes', [[false, 'As you reach them'], [true, 'All unlocked']]);
-    el.append(h('div', { class: 'set' }, h('h2', {}, 'Settings'), ...rows, h('div', { class: 'list' }, this.btn('Done', () => this.back(), { 'data-first': true })))); return { el };
+    const el = h('div', { class: 'panel' }),
+      s: any = settings;
+    const rows: HTMLElement[] = [];
+    const put = () => {
+      saveSettings();
+      this.apply();
+    };
+    const range = (k: string, l: string, a: number, b: number, st: number, n = '') =>
+      rows.push(
+        h(
+          'div',
+          { class: 'row' },
+          h('label', { for: 's' + k }, l, n ? h('small', {}, n) : null),
+          h('input', {
+            id: 's' + k,
+            type: 'range',
+            min: a,
+            max: b,
+            step: st,
+            value: s[k],
+            oninput: (e: any) => {
+              s[k] = +e.target.value;
+              put();
+            },
+          }),
+        ),
+      );
+    const seg = (k: string, l: string, o: [any, string][], n = '', f?: () => void) => {
+      const d = h('div', { class: 'seg', role: 'group', 'aria-label': l });
+      for (const [v, t] of o)
+        d.append(
+          h(
+            'button',
+            {
+              type: 'button',
+              'aria-pressed': s[k] === v || (v === false && !s[k]) ? 'true' : 'false',
+              onclick: (e: any) => {
+                s[k] = v;
+                for (const b of d.children) b.setAttribute('aria-pressed', 'false');
+                e.target.setAttribute('aria-pressed', 'true');
+                A.unlock();
+                A.sfx('ui');
+                put();
+                f?.();
+              },
+            },
+            t,
+          ),
+        );
+      rows.push(h('div', { class: 'row' }, h('label', {}, l, n ? h('small', {}, n) : null), d));
+    };
+    seg(
+      'story',
+      'Difficulty',
+      [
+        [false, 'Normal'],
+        [true, 'Story'],
+      ],
+      'Story: the Lamplighter can scare you but never catch you.',
+    );
+    range('sens', 'Look speed', 0.3, 2.5, 0.05);
+    seg('invY', 'Look up/down', [
+      [false, 'Normal'],
+      [true, 'Inverted'],
+    ]);
+    range('music', 'Music', 0, 1, 0.05);
+    range('sfx', 'World sound', 0, 1, 0.05);
+    range('voice', 'Voices', 0, 1, 0.05);
+    seg(
+      'spoken',
+      'Voice style',
+      [
+        [false, 'Murmured'],
+        [true, 'Read aloud'],
+      ],
+      'Read aloud uses the voices installed on this device.',
+    );
+    seg('subs', 'Subtitle size', [
+      [1, 'Regular'],
+      [1.25, 'Large'],
+      [1.55, 'Huge'],
+    ]);
+    seg('flash', 'Flashing lights', [
+      [true, 'On'],
+      [false, 'Reduced'],
+    ]);
+    range('shake', 'Camera shake', 0, 1, 0.1);
+    seg(
+      'quality',
+      'Picture',
+      [
+        ['auto', 'Auto'],
+        ['low', 'Low'],
+        ['medium', 'Medium'],
+        ['high', 'High'],
+        ['ultra', 'Ultra'],
+      ],
+      'Takes effect the next time the game loads.',
+    );
+    seg('unlock', 'Episodes', [
+      [false, 'As you reach them'],
+      [true, 'All unlocked'],
+    ]);
+    el.append(
+      h(
+        'div',
+        { class: 'set' },
+        h('h2', {}, 'Settings'),
+        ...rows,
+        h(
+          'div',
+          { class: 'list' },
+          this.btn('Done', () => this.back(), { 'data-first': true }),
+        ),
+      ),
+    );
+    return { el };
   }
   // ---- touch
   private touch() {
-    this.touchOn = true; const i = E.input; const t = h('div', { class: 'touch' }), L = h('div', { class: 'z l' }), R = h('div', { class: 'z r' }), nub = h('div', { class: 'nub' }); L.append(nub); let id = -1, sx = 0, sy = 0; L.onpointerdown = (e) => { i.dev = 'touch'; id = e.pointerId; sx = e.clientX; sy = e.clientY; nub.style.left = sx + 'px'; nub.style.top = sy + 'px'; nub.style.opacity = '1'; L.setPointerCapture(id); A.unlock(); }; L.onpointermove = (e) => { if (e.pointerId !== id) return; let x = (e.clientX - sx) / 52, y = (e.clientY - sy) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } nub.style.setProperty('--x', x * 34 + 'px'); nub.style.setProperty('--y', y * 34 + 'px'); i.stick.x = x; i.stick.y = -y; if (l > 1.5) i.down.add('run'); else i.down.delete('run'); }; const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; i.stick.x = i.stick.y = 0; i.down.delete('run'); nub.style.opacity = '0'; nub.style.setProperty('--x', '0px'); nub.style.setProperty('--y', '0px'); }; L.onpointerup = up; L.onpointercancel = up;
-    let rid = -1, rx = 0, ry = 0, moved = 0; R.onpointerdown = (e) => { i.dev = 'touch'; rid = e.pointerId; rx = e.clientX; ry = e.clientY; moved = 0; R.setPointerCapture(rid); A.unlock(); }; R.onpointermove = (e) => { if (e.pointerId !== rid) return; i.touchLook(e.clientX - rx, e.clientY - ry); moved += Math.abs(e.clientX - rx) + Math.abs(e.clientY - ry); rx = e.clientX; ry = e.clientY; }; R.onpointerup = (e) => { if (e.pointerId === rid) { rid = -1; if (moved < 8) { i.press('use'); setTimeout(() => i.release('use'), 60); } } };
-    const tb = h('div', { class: 'tb' }); for (const [a, l, c] of [['light', 'Light', ''], ['act', 'Bell', ''], ['crouch', 'Duck', ''], ['use', 'Use', 'big']] as [Act, string, string][]) { const b = h('button', { type: 'button', class: c }, l); b.onpointerdown = (e) => { e.stopPropagation(); i.dev = 'touch'; b.setPointerCapture(e.pointerId); i.press(a); b.classList.add('held'); A.unlock(); }; b.onpointerup = b.onpointercancel = () => { i.release(a); b.classList.remove('held'); }; this.touchEls[a] = b; tb.append(b); } const p = h('button', { type: 'button', class: 'tp', 'aria-label': 'Pause' }, 'II'); p.onclick = () => i.press('pause'); const mo = h('button', { type: 'button', class: 'tp mo', 'aria-label': 'Send a moth to show the way', html: MOTH }); mo.onclick = () => { i.dev = 'touch'; i.press('alt'); setTimeout(() => i.release('alt'), 60); }; const sk = h('button', { type: 'button', class: 'tskip' }, 'Hold to skip'); sk.onpointerdown = (e) => { e.stopPropagation(); i.dev = 'touch'; sk.setPointerCapture(e.pointerId); i.press('skip'); A.unlock(); }; sk.onpointerup = sk.onpointercancel = () => i.release('skip'); this.touchEls.moth = mo; this.touchEls.skip = sk; this.touchEls.pads = tb; t.append(L, R, tb, p, mo, sk); this.root.append(t); this.q.touch = t;
+    this.touchOn = true;
+    const i = E.input;
+    const t = h('div', { class: 'touch' }),
+      L = h('div', { class: 'z l' }),
+      R = h('div', { class: 'z r' }),
+      nub = h('div', { class: 'nub' });
+    L.append(nub);
+    let id = -1,
+      sx = 0,
+      sy = 0;
+    L.onpointerdown = (e) => {
+      i.dev = 'touch';
+      id = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+      nub.style.left = sx + 'px';
+      nub.style.top = sy + 'px';
+      nub.style.opacity = '1';
+      L.setPointerCapture(id);
+      A.unlock();
+    };
+    L.onpointermove = (e) => {
+      if (e.pointerId !== id) return;
+      let x = (e.clientX - sx) / 52,
+        y = (e.clientY - sy) / 52;
+      const l = Math.hypot(x, y);
+      if (l > 1) {
+        x /= l;
+        y /= l;
+      }
+      nub.style.setProperty('--x', x * 34 + 'px');
+      nub.style.setProperty('--y', y * 34 + 'px');
+      i.stick.x = x;
+      i.stick.y = -y;
+      if (l > 1.5) i.down.add('run');
+      else i.down.delete('run');
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      i.stick.x = i.stick.y = 0;
+      i.down.delete('run');
+      nub.style.opacity = '0';
+      nub.style.setProperty('--x', '0px');
+      nub.style.setProperty('--y', '0px');
+    };
+    L.onpointerup = up;
+    L.onpointercancel = up;
+    let rid = -1,
+      rx = 0,
+      ry = 0,
+      moved = 0;
+    R.onpointerdown = (e) => {
+      i.dev = 'touch';
+      rid = e.pointerId;
+      rx = e.clientX;
+      ry = e.clientY;
+      moved = 0;
+      R.setPointerCapture(rid);
+      A.unlock();
+    };
+    R.onpointermove = (e) => {
+      if (e.pointerId !== rid) return;
+      i.touchLook(e.clientX - rx, e.clientY - ry);
+      moved += Math.abs(e.clientX - rx) + Math.abs(e.clientY - ry);
+      rx = e.clientX;
+      ry = e.clientY;
+    };
+    R.onpointerup = (e) => {
+      if (e.pointerId === rid) {
+        rid = -1;
+        if (moved < 8) {
+          i.press('use');
+          setTimeout(() => i.release('use'), 60);
+        }
+      }
+    };
+    const tb = h('div', { class: 'tb' });
+    for (const [a, l, c] of [
+      ['light', 'Light', ''],
+      ['act', 'Bell', ''],
+      ['crouch', 'Duck', ''],
+      ['use', 'Use', 'big'],
+    ] as [Act, string, string][]) {
+      const b = h('button', { type: 'button', class: c }, l);
+      b.onpointerdown = (e) => {
+        e.stopPropagation();
+        i.dev = 'touch';
+        b.setPointerCapture(e.pointerId);
+        i.press(a);
+        b.classList.add('held');
+        A.unlock();
+      };
+      b.onpointerup = b.onpointercancel = () => {
+        i.release(a);
+        b.classList.remove('held');
+      };
+      this.touchEls[a] = b;
+      tb.append(b);
+    }
+    const p = h('button', { type: 'button', class: 'tp', 'aria-label': 'Pause' }, 'II');
+    p.onclick = () => i.press('pause');
+    const mo = h('button', { type: 'button', class: 'tp mo', 'aria-label': 'Send a moth to show the way', html: MOTH });
+    mo.onclick = () => {
+      i.dev = 'touch';
+      i.press('alt');
+      setTimeout(() => i.release('alt'), 60);
+    };
+    const sk = h('button', { type: 'button', class: 'tskip' }, 'Hold to skip');
+    sk.onpointerdown = (e) => {
+      e.stopPropagation();
+      i.dev = 'touch';
+      sk.setPointerCapture(e.pointerId);
+      i.press('skip');
+      A.unlock();
+    };
+    sk.onpointerup = sk.onpointercancel = () => i.release('skip');
+    this.touchEls.moth = mo;
+    this.touchEls.skip = sk;
+    this.touchEls.pads = tb;
+    t.append(L, R, tb, p, mo, sk);
+    this.root.append(t);
+    this.q.touch = t;
   }
   /** what the bell button should offer, if anything */ hasBell = false;
-  private touchState() { const P = E.player, free = !E.cine && P.mode !== 'none'; this.q.touch.hidden = !!this.menu; this.touchEls.pads.hidden = !free; this.touchEls.moth.hidden = !free; this.touchEls.skip.hidden = !E.cine; this.touchEls.act.hidden = !this.hasBell; this.touchEls.light.hidden = !P.canLight; this.touchEls.crouch.hidden = P.mode !== 'foot' || !P.canCrouch; }
-  credits(rows: [string, string[]][], dur: number): Promise<void> { const c = this.q.cred; c.hidden = false; c.innerHTML = ''; const d = h('div', {}, h('h1', {}, 'Porchlight'), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))])); let held = false; c.onpointerdown = () => (held = true); c.onpointerup = c.onpointercancel = c.onpointerleave = () => (held = false); c.append(d, h('p', { class: 'hurry' }, isTouch() ? 'Hold the screen to hurry' : 'Hold Space to hurry')); this.set('cred', true); return new Promise((res) => { let t = 0; const H = d.offsetHeight + innerHeight; const f = (dt: number) => { t += dt * (held || E.input.down.has('use') || E.input.down.has('skip') ? 5 : 1); d.style.transform = `translateY(${(-H * t) / dur}px)`; if (t >= dur) { E.hooks = E.hooks.filter((x) => x !== f); this.set('cred', false); setTimeout(() => (c.hidden = true), 1500); res(); } }; E.hooks.push(f); }); }
-  load() { const s = h('span', {}, 'Porchlight'), b = h('b', {}, 'Porchlight', s), p = h('p', {}, 'Warming up'); const d = h('div', { class: 'load' }, b, p); this.root.append(d); return { set: (k: number, t?: string) => { s.style.setProperty('--k', k * 100 + '%'); b.style.setProperty('--k', k * 100 + '%'); if (t) p.textContent = t; }, done: () => { d.style.opacity = '0'; setTimeout(() => d.remove(), 900); } }; }
-  clear() { this.hasBell = false; this.subOff(); this.goal(''); this.hintOff(); this.prompt(null); this.eptOff(); this.noteOff(); this.mini(null); this.set('pov', false); this.bars(false); this.skipRing(0); const r = this.docRes; this.docRes = null; this.set('doc', false); this.q.doc.classList.remove('on'); r?.(); this.threat(0, 0); this.q.cred.hidden = true; this.set('cred', false); }
+  private touchState() {
+    const P = E.player,
+      free = !E.cine && P.mode !== 'none';
+    this.q.touch.hidden = !!this.menu;
+    this.touchEls.pads.hidden = !free;
+    this.touchEls.moth.hidden = !free;
+    this.touchEls.skip.hidden = !E.cine;
+    this.touchEls.act.hidden = !this.hasBell;
+    this.touchEls.light.hidden = !P.canLight;
+    this.touchEls.crouch.hidden = P.mode !== 'foot' || !P.canCrouch;
+  }
+  credits(rows: [string, string[]][], dur: number): Promise<void> {
+    const c = this.q.cred;
+    c.hidden = false;
+    c.innerHTML = '';
+    const d = h('div', {}, h('h1', {}, 'Porchlight'), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))]));
+    let held = false;
+    c.onpointerdown = () => (held = true);
+    c.onpointerup = c.onpointercancel = c.onpointerleave = () => (held = false);
+    c.append(d, h('p', { class: 'hurry' }, isTouch() ? 'Hold the screen to hurry' : 'Hold Space to hurry'));
+    this.set('cred', true);
+    return new Promise((res) => {
+      let t = 0;
+      const H = d.offsetHeight + innerHeight;
+      const f = (dt: number) => {
+        t += dt * (held || E.input.down.has('use') || E.input.down.has('skip') ? 5 : 1);
+        d.style.transform = `translateY(${(-H * t) / dur}px)`;
+        if (t >= dur) {
+          E.hooks = E.hooks.filter((x) => x !== f);
+          this.set('cred', false);
+          setTimeout(() => (c.hidden = true), 1500);
+          res();
+        }
+      };
+      E.hooks.push(f);
+    });
+  }
+  load() {
+    const s = h('span', {}, 'Porchlight'),
+      b = h('b', {}, 'Porchlight', s),
+      p = h('p', {}, 'Warming up');
+    const d = h('div', { class: 'load' }, b, p);
+    this.root.append(d);
+    return {
+      set: (k: number, t?: string) => {
+        s.style.setProperty('--k', k * 100 + '%');
+        b.style.setProperty('--k', k * 100 + '%');
+        if (t) p.textContent = t;
+      },
+      done: () => {
+        d.style.opacity = '0';
+        setTimeout(() => d.remove(), 900);
+      },
+    };
+  }
+  clear() {
+    this.hasBell = false;
+    this.subOff();
+    this.goal('');
+    this.hintOff();
+    this.prompt(null);
+    this.eptOff();
+    this.noteOff();
+    this.mini(null);
+    this.set('pov', false);
+    this.bars(false);
+    this.skipRing(0);
+    const r = this.docRes;
+    this.docRes = null;
+    this.set('doc', false);
+    this.q.doc.classList.remove('on');
+    r?.();
+    this.threat(0, 0);
+    this.q.cred.hidden = true;
+    this.set('cred', false);
+  }
 }
 export const ui = new UI();

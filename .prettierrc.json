@@ -1,0 +1,7 @@
+{
+  "printWidth": 150,
+  "singleQuote": true,
+  "objectWrap": "collapse",
+  "arrowParens": "always",
+  "trailingComma": "all"
+}
