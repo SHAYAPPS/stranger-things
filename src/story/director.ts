@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { E, settings, store } from '../core/engine';
 import { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
-import { ui, type Slip } from '../ui/ui';
+import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
@@ -726,7 +726,7 @@ export class Dir {
   }
   // ---- play
   /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
-  goal(t: string, list?: Slip[]) {
+  goal(t: string, list?: { t: string; done?: boolean; n?: number; of?: number }[]) {
     this.goalText = t;
     ui.goal(t, list);
   }
@@ -1157,22 +1157,22 @@ export class Dir {
 /** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
 /* saves from the first version have no `v` at all, so anything without one counts as 1 and is translated by `settle` */
 export const progress = store.get('progress', {
+  /** the scene furthest on that has been reached; `at` may lie before it when somebody looks at an old one again */
+  far: '',
+  /** the goal they had when they left, for "Continue" */
+  aim: '',
+  /** when somebody last played, in ms */
+  last: 0,
+  /** how often the season has been played to its end */
+  ends: 0,
   v: 1,
   at: '',
   ep: 1,
   sc: 0,
   seen: [] as string[],
   done: false,
-  /** the goal they had when they left, for "Continue" */
-  aim: '',
-  /** the scene furthest on that has been reached; `at` may lie before it when somebody looks at an old one again */
-  far: '',
   /** a place inside the scene `at` (see `Dir.mark`) */
   mark: '',
-  /** when somebody last played, in ms */
-  last: 0,
-  /** how often the season has been played to its end */
-  ends: 0,
 });
 export const save = () => store.set('progress', progress);
 /** the season had 37 scenes when saves still went by number */

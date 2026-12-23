@@ -93,7 +93,7 @@ async function glass(s: Dir) {
     async captions() {
       const was = settings.captions;
       settings.captions = true;
-      ui.caption('a bell, a long way out', june.pos.clone().add(V(14, 1, 9)));
+      ui.caption('a bell', june.pos.clone().add(V(44, 1, 29)));
       await some(0.8);
       ui.caption('something heavy, very slowly', june.pos.clone().add(V(-14, 1, -4)));
       await some(3);
