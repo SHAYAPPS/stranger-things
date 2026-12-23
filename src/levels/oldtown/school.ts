@@ -5,7 +5,8 @@ import { board, F, paint } from '../../kit/signs';
 import { chalk } from '../station';
 import { PI, V } from '../../core/util';
 import { type Town, cloth, iron, matt, paint_, wood } from './common';
-import { flat, pic, artMat } from './art';
+import { flat, pic, scrawl } from './art';
+import './written';
 import { inside } from './lindqvist';
 import { sill } from './lamps';
 export function school(T: Town) {
@@ -204,13 +205,28 @@ function room(T: Town) {
     b.solid(0, 0, -0.06, 0.6, 0.66, 0.85, { nocam: true });
     b.pop();
   };
+  // thirteen desks. The one by the south door was Wren's, and says so
   let n = 0;
-  for (let i = 0; i < 3; i++)
-    for (const z of [-4.6, -3.1, -0.7, 0.9])
-      if (!(i === 2 && z === -3.1)) {
-        seat(10.9 + i * 1.6, z);
-        if (deep && n++ % 3 === 1) flat(b, ['drawA', 'drawB', 'book'][n % 3], 10.9 + i * 1.6 + 0.18, y + 0.652, z, 0.24, 0.17, PI / 2 + 0.2);
-      }
+  for (const z of [-4.6, -3.1, -0.7, 0.9])
+    for (let i = 0; i < 4; i++) {
+      if (z < -3 && i > (z < -4 ? 2 : 1)) continue;
+      const x = 10.9 + i * 1.6;
+      seat(x, z);
+      if (deep && i < 3 && n++ % 3 === 1) flat(b, ['drawA', 'drawB', 'book'][n % 3], x + 0.18, y + 0.652, z, 0.24, 0.17, PI / 2 + 0.2);
+    }
+  flat(b, 'wrenc', 15.82, y + 0.6515, 0.98, 0.21, 0.07, PI / 2 + 0.06);
+  // the door frame beside it is a wide one, and it is where they were measured
+  b.use(paint_(), T.trim);
+  b.box(16.735, y, 1.893, 0.21, 2.12, 0.022);
+  w.obj.heights = V(16.735, y + 1.42, 1.88);
+  w.mark('heights', 16.62, 1.18, 0.12, y);
+  if (deep) {
+    b.push()
+      .t(16.735, y + 1.42, 1.8815)
+      .ry(PI);
+    scrawl(b, 'heights', 0, 0, 0, 0.2, 0.175);
+    b.pop();
+  }
   b.use(iron(), wp('#3a3a36'));
   b.cyl(17.6, y, 0.6, 0.3, 0.3, 0.85, 16, { solid: true });
   b.cyl(17.6, y + 0.85, 0.6, 0.07, 0.07, 2.5, 10);

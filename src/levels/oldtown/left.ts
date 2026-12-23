@@ -328,7 +328,7 @@ export const LEFT: Record<number, Left> = {
       );
     },
   },
-  // Janet: eleven notches, one a day
+  // Janet: nine notches, one a day
   1970: {
     hand: 'R',
     arm: 'staff',
@@ -347,7 +347,7 @@ export const LEFT: Record<number, Left> = {
         true,
       );
       q.use(matt(), '#e2cfa0');
-      for (let i = 0; i < 11; i++) q.cyl(0.0085, 0.31 - i * 0.014, 0.001, 0.0172, 0.0172, 0.004, 8);
+      for (let i = 0; i < 9; i++) q.cyl(0.0085, 0.31 - i * 0.014, 0.001, 0.0172, 0.0172, 0.004, 8);
       q.use(matt(), '#c8502f');
       q.cyl(0.0095, 0.33, 0, 0.0185, 0.0185, 0.016, 8);
     },
@@ -385,7 +385,7 @@ export const LEFT: Record<number, Left> = {
     },
   },
   1972: { hand: 'R', draw: (q) => sheet(q, 0.15, 0.11, { c: '#e8b8b8', head: '#5a3a3a', n: 3 }) },
-  1973: { hand: 'R', draw: (q) => sheet(q, 0.085, 0.21, { n: 11, last: '#1f7a72' }) },
+  1973: { hand: 'R', draw: (q) => sheet(q, 0.085, 0.21, { n: 10, last: '#1f7a72' }) },
   // Leonard: bring her back with gas in
   1974: {
     hand: 'L',

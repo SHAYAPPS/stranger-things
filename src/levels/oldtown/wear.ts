@@ -12,7 +12,7 @@ const GROUND = {
   '214': '#f4eee0',
   TUBES: '#3a3a38',
   TEAGUE: '#565c3e',
-  MIKE: '#4a6a84',
+  DALE: '#4a6a84',
   patch: '#e8dcc0',
   news: '#e8e2d2',
   stars: '#24304a',
@@ -95,7 +95,7 @@ export function tagMat() {
         g.arc(50 + (k % 2) * 96, 50 + Math.floor(k / 2) * 96, 40, 0, 7);
         g.fill();
       });
-    } else fit(g, t === 'MIKE' ? 'Dale' : t, 98, 104, 170, t === '214' ? 110 : 74, t === 'MIKE' ? F.cap : F.ov, t === 'MIKE' ? 400 : 800);
+    } else fit(g, t === 'DALE' ? 'Dale' : t, 98, 104, 170, t === '214' ? 110 : 74, t === 'DALE' ? F.cap : F.ov, t === 'DALE' ? 400 : 800);
     g.restore();
   });
   const tx = new THREE.CanvasTexture(cv);
@@ -700,7 +700,7 @@ export const PROPS: Record<string, (q: Builder, c: string) => void> = {
     );
   },
   pocket(q) {
-    tag(q, 'MIKE', 0.09, 0.02, 0.168, 0.085, 0.042);
+    tag(q, 'DALE', 0.09, 0.02, 0.168, 0.085, 0.042);
     q.use(matt(), '#c8503a');
     q.bar(-0.09, 0.0, 0.17, -0.09, 0.09, 0.165, 0.005, 4);
     q.col('#3f6a78');

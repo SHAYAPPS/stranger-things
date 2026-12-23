@@ -488,7 +488,7 @@ export class Builder {
       if (!g.i.length) continue;
       const m = new THREE.Mesh(this.geo(g), g.mat);
       /* something that glows throws no shadow */
-      m.castShadow = g.cast && !(g.mat as any).isMeshBasicMaterial;
+      m.castShadow = g.cast && !(g.mat as any).isMeshBasicMaterial && !(g.mat as any).transparent;
       m.receiveShadow = g.recv;
       m.matrixAutoUpdate = false;
       o.add(m);

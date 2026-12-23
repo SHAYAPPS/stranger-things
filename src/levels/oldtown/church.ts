@@ -1,15 +1,16 @@
 // The church, the bell, the rope, and the clock that says the time it was.
 import * as THREE from 'three';
-import { mat, glow } from '../../gfx/materials';
+import { mat } from '../../gfx/materials';
 import { Builder } from '../../gfx/builder';
-import { halo } from '../../gfx/fx';
 import * as N from '../../kit/int';
 import { A } from '../../core/audio';
-import { PI, TAU, V } from '../../core/util';
-import { type Town, brass, cloth, iron, matt, paint_, wood } from './common';
-import { artMat, flat, pic, sign, uv } from './art';
+import { lerp, PI, rng, smooth, TAU, V } from '../../core/util';
+import { type Town, brass, cloth, iron, matt, paint_, shiny, wood } from './common';
+import { artGlow, artMat, flat, ink, pic, sign, uv } from './art';
 import { inside } from './lindqvist';
 import { sill } from './lamps';
+import { rays, thrown, type Win } from './rays';
+import { ringing } from './ringing';
 export function church(T: Town) {
   const { w, b, v, deep, y, wp, trim: tr } = T,
     H = 4.7,
@@ -31,19 +32,28 @@ export function church(T: Town) {
   w.phys.ramp(0, 28.3, 3, 1.1, 0, y, PI);
   // tower room
   N.wall(w, -2.2, 29, 2.2, 29, H, o([{ u: 2.2, w: 1.7, k: 'arch', y1: 2.6 }]));
-  N.wall(w, -2.2, 33.4, -2.2, 29, H, o([{ u: 2.2, w: 0.7, k: 'win', y0: 1.4, y1: 2.9 }]));
+  // two windows to the west, so that the last of the sun finds whoever has the rope
+  N.wall(w, -2.2, 33.4, -2.2, 29, H, o([1.75, 2.55].map((u) => ({ u, w: 0.6, k: 'win' as const, y0: 1.4, y1: 2.9 }))));
   N.wall(w, 2.2, 29, 2.2, 33.4, H, o([{ u: 2.2, w: 0.7, k: 'win', y0: 1.4, y1: 2.9 }]));
   N.wall(w, -5, 33.4, 5, 33.4, H, o([{ u: 5, w: 1.8, k: 'arch', y1: 2.6 }]));
   N.wall(w, -5, 48, -5, 33.4, H, o([2.4, 5.6, 8.8, 12].map((u) => ({ u, w: 0.95, k: 'win' as const, y0: 1.1, y1: 3.5 }))));
   N.wall(w, 5, 33.4, 5, 48, H, o([2.6, 5.8, 9, 12.2].map((u) => ({ u, w: 0.95, k: 'win' as const, y0: 1.1, y1: 3.5 }))));
   N.wall(w, 5, 48, -5, 48, H, o([{ u: 5, w: 1.6, k: 'win', y0: 1.8, y1: 4.1 }]));
-  // plank ceiling in the tower with the rope hole, open belfry above
+  // the ceiling, with a trapdoor for the rope. Whoever looks up it can see the bell
+  const ring = (at: number, h: number, out: number, hole: number, cz = 31.2) => {
+    const k = (out - hole) / 2,
+      m = (out + hole) / 4;
+    for (const s of [1, -1]) {
+      b.box(s * m, at, cz, k, h, out);
+      b.box(0, at, cz + s * m, hole, h, k);
+    }
+  };
   b.use(mat('plank'), wp('#8a6a48'));
   for (const [a, c, d, e] of [
-    [-2.1, -0.35, 29.1, 33.3],
-    [0.35, 2.1, 29.1, 33.3],
-    [-0.35, 0.35, 29.1, 30.7],
-    [-0.35, 0.35, 31.5, 33.3],
+    [-2.1, -0.45, 29.1, 33.3],
+    [0.45, 2.1, 29.1, 33.3],
+    [-0.45, 0.45, 29.1, 30.6],
+    [-0.45, 0.45, 31.6, 33.3],
   ])
     b.box((a + c) / 2, y + H, (d + e) / 2, c - a, 0.08, e - d);
   b.use(sid, sc);
@@ -53,8 +63,8 @@ export function church(T: Town) {
   }
   b.use(paint_(), tr);
   for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 2.2, y, 31.2 + sz * 2.2, 0.2, H + 5.1, 0.2);
-  b.box(0, y + H - 0.08, 31.2, 4.62, 0.16, 4.62);
-  b.box(0, y + H + 5.1, 31.2, 5, 0.2, 5);
+  ring(y + H - 0.08, 0.16, 4.62, 4.4);
+  ring(y + H + 5.1, 0.2, 5, 1.5);
   for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 1.95, y + H + 5.3, 31.2 + sz * 1.95, 0.5, 3.2, 0.5);
   for (let i = 0; i < 6; i++) {
     const h = y + H + 5.4 + i * 0.16;
@@ -100,24 +110,22 @@ export function church(T: Town) {
     const c = v === 'hour' ? ['#f4e8c4', '#e8deba'] : ['#8ee0ce', '#74ccba'];
     w.light(0, y + 2.6, 31.2, c[0], 9, 7);
     w.light(0, y + 3, 39, c[1], 10, 10);
-  } else if (v === 'bell') {
-    w.light(-1.5, y + 1.3, 32.2, '#ffb070', 7, 7, { fl: 'fire' });
-    b.use(mat(null, { rough: 0.4, metal: 0.6 }), '#3a3a34');
-    b.box(-1.7, y, 32.4, 0.4, 0.7, 0.4);
-    const lb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), glow('#ffb060', 7));
-    lb.position.set(-1.7, y + 0.86, 32.4);
-    w.scene.add(lb);
-    const h = halo('#ffb060', 0.9, 0.7);
-    h.position.copy(lb.position);
-    w.scene.add(h);
+    // one weak lamp's worth for the front pews
+    w.light(0, y + 2.4, 44.2, c[1], v === 'hour' ? 7 : 5, 7.5);
   }
+  ringing(T, H);
+  if (v === 'bell') lowSun(T);
   // beside the door: who is buried on the hill now, and when the last service was
   b.push()
     .t(-3.6, w.phys.height(-3.6, 28.2), 28.2)
     .ry(PI + 0.18);
   b.use(wood(), wp('#e4dcc4'));
   for (const s of [1, -1]) b.box(s * 0.62, 0, 0, 0.07, 1.55, 0.07);
+  b.box(0, 0.7, 0, 1.2, 0.74, 0.03);
+  b.box(0, 1.5, 0, 1.44, 0.05, 0.16, { r: 0.012 });
+  pic(b, 'service', 0, 1.07, 0.0165, 1.15, 0.69);
   b.pop();
+  yard(T);
   w.mark('tower', 0, 30.3, 0, y)
     .mark('rope', 0, 30.62, 0, y)
     .mark('ropeside', 1.1, 31.3, -PI / 2, y)
@@ -270,17 +278,250 @@ function clock(T: Town, H: number) {
     hh.rotation.z = -(((C.at / 60) % 12) / 12) * TAU;
   });
 }
+/** A low wall, a gate that is never shut, and grass with rectangles in it. The dead of Old Marrow were the first to move */
+function yard(T: Town) {
+  const { w, b, v } = T,
+    r = rng(1889),
+    g = (x: number, z: number) => w.phys.height(x, z),
+    c = new THREE.Color(T.stone);
+  const wall = (x0: number, z0: number, x1: number, z1: number) => {
+    const L = Math.hypot(x1 - x0, z1 - z0),
+      a = Math.atan2(x1 - x0, z1 - z0);
+    // field stones, laid dry: three rows and a flat one to sit on
+    for (let k = 0; k < 4; k++)
+      for (let d = k % 2 ? 0 : -0.12; d < L - 0.05;) {
+        const l = Math.min(k === 3 ? r.r(0.42, 0.66) : r.r(0.24, 0.5), L - d + 0.02),
+          m = (d + l / 2) / L,
+          x = lerp(x0, x1, m),
+          z = lerp(z0, z1, m);
+        b.push()
+          .t(x, g(x, z) - 0.06 + k * 0.185, z)
+          .ry(a + (k === 3 ? 0 : r.r(-0.04, 0.04)));
+        b.use(mat('stone'), c.clone().multiplyScalar(r.r(0.72, 1.06)));
+        b.box(0, 0, 0, k === 3 ? 0.46 : 0.36 + r.r(-0.03, 0.05), k === 3 ? 0.085 : 0.2, l - 0.012, { r: 0.022 });
+        b.pop();
+        d += l;
+      }
+    w.phys.box((x0 + x1) / 2, (z0 + z1) / 2, 0.42, L, g((x0 + x1) / 2, (z0 + z1) / 2) - 1, g((x0 + x1) / 2, (z0 + z1) / 2) + 0.58, a, {
+      nocam: true,
+    });
+  };
+  const Z = 31.5,
+    X1 = 9.85;
+  wall(2.4, Z, 4.4, Z);
+  wall(5.5, Z, X1 + 0.18, Z);
+  wall(X1, Z + 0.24, X1, 42);
+  for (const x of [4.52, 5.38]) {
+    b.use(mat('stone'), T.stone);
+    b.box(x, g(x, Z) - 0.1, Z, 0.34, 1.02, 0.4, { r: 0.03 });
+    b.box(x, g(x, Z) + 0.92, Z, 0.42, 0.08, 0.48, { r: 0.02 });
+  }
+  // the gate, open, and grown into the ground there
+  b.push()
+    .t(5.24, g(5.3, Z + 0.4) + 0.02, Z + 0.06)
+    .ry(1.32);
+  b.use(iron(), T.wp('#4a4a44'));
+  for (let i = 0; i < 6; i++) b.bar(-0.05 - i * 0.13, 0, 0, -0.05 - i * 0.13, 0.86 + 0.08 * Math.sin((i / 5) * PI), 0, 0.009, 5);
+  for (const h of [0.14, 0.72]) b.box(-0.375, h, 0, 0.7, 0.03, 0.014);
+  b.pop();
+  // sixty-one of them; these are the ones by the path
+  const col = v === 'bell' || v === 'flood' ? '#7a5a3c' : '#9fb58a';
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 4; j++) {
+      const x = 6.35 + i * 1.22 + r.r(-0.05, 0.05),
+        z = 33.4 + j * 2.35 + r.r(-0.06, 0.06),
+        u = uv('plot');
+      b.use(ink(), col);
+      b.quad(
+        [x - 0.46, g(x - 0.46, z + 0.95) + 0.018, z + 0.95],
+        [x + 0.46, g(x + 0.46, z + 0.95) + 0.018, z + 0.95],
+        [x + 0.46, g(x + 0.46, z - 0.95) + 0.018, z - 0.95],
+        [x - 0.46, g(x - 0.46, z - 0.95) + 0.018, z - 0.95],
+        [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]],
+      );
+      b.use(wood(), T.wp('#d8cdb0'));
+      b.box(x, g(x, z - 1.02) - 0.1, z - 1.02, 0.045, 0.42, 0.02);
+    }
+  w.mark('churchwall', 3.5, Z - 0.04, PI, g(3.5, Z) + 0.578);
+}
+/** the last sun of 1951: in at the west windows, across the rope, along the pews, and through the glass behind the altar */
+function lowSun(T: Town) {
+  const { w, y } = T,
+    W: Win[] = [
+      ...[31.65, 30.85].map((z): Win => ({ p: [-2.1, y + 2.15, z], along: [0, 1], half: [0.29, 0.74], len: 5.2 })),
+      ...[45.6, 42.4, 39.2, 36.0].map((z): Win => ({ p: [-4.9, y + 2.3, z], along: [0, 1], half: [0.46, 1.18], len: 9.5 })),
+    ],
+    R = rays(w, W, '#ffb562', 0.11),
+    G = thrown(w, 'altarglass', { x: 0, y: y + 1.8, z: 47.9, w: 1.6, h: 2.3 }, 4.905, 0.55),
+    d = w.env.sun!;
+  w.ups.push(() => {
+    const k = 1 - smooth(0.3, 0.8, w.obj.dusk ?? 0);
+    R.aim(d.dir, k);
+    G.aim(d.dir, k);
+  });
+}
+/** the window behind the altar. It lights the nave as long as there is anything outside to light it with */
+function altarGlass(T: Town) {
+  const { w, y, v } = T,
+    q = new Builder(),
+    u = uv('altarglass');
+  q.use(artGlow('altarglass'), '#ffffff');
+  for (const s of [1, -1])
+    q.quad(
+      [0.8 * s, y + 1.8, 47.955 + 0.003 * s],
+      [-0.8 * s, y + 1.8, 47.955 + 0.003 * s],
+      [-0.8 * s, y + 4.1, 47.955 + 0.003 * s],
+      [0.8 * s, y + 4.1, 47.955 + 0.003 * s],
+      [s > 0 ? u[0] : u[2], u[1], s > 0 ? u[2] : u[0], u[1], s > 0 ? u[2] : u[0], u[3], s > 0 ? u[0] : u[2], u[3]],
+    );
+  const m = q.build(w.scene).children[0] as THREE.Mesh,
+    mt = (m.material as THREE.MeshBasicMaterial).clone(),
+    tint = new THREE.Color(v === 'deep' ? '#7ad8c4' : v === 'flood' ? '#5a7ab0' : v === 'hour' ? '#fff0c8' : '#ffd9a0');
+  mt.side = THREE.DoubleSide;
+  m.material = mt;
+  // it lets no plain light through: what falls on the wall is thrown there, in its own colours
+  m.castShadow = true;
+  w.ups.push((_, t) => {
+    const k =
+      v === 'bell'
+        ? 1.5 - 1.25 * smooth(0.15, 0.95, w.obj.dusk ?? 0)
+        : v === 'hour'
+          ? 1.1 + 0.12 * Math.sin(t * 0.7) + 0.5 * Math.min(1, Math.abs(w.obj.bellV || 0) / 2)
+          : v === 'deep'
+            ? 0.42 + 0.07 * Math.sin(t * 0.5) * Math.sin(t * 0.31)
+            : 0.12;
+    mt.color.copy(tint).multiplyScalar(k);
+  });
+}
+/** the reed organ: two pedals for the breath, nine stops, and the last page of the waltz. It stands on y = 0 and is played from +z */
+function organ(T: Town, b: Builder) {
+  const c = T.wp('#6e4228'),
+    W = mat('wood', { rough: 0.6 });
+  b.use(W, c);
+  b.box(0, 0, -0.1, 1.16, 0.72, 0.36);
+  for (const s of [1, -1]) {
+    b.box(s * 0.56, 0, 0.07, 0.05, 0.8, 0.44, { r: 0.012 });
+    b.box(s * 0.56, 0.72, 0.16, 0.055, 0.14, 0.28, { r: 0.02 });
+  }
+  b.box(0, 0.66, 0.1, 1.08, 0.045, 0.4);
+  b.box(0, 0.72, -0.12, 1.16, 0.46, 0.3);
+  b.box(0, 1.18, -0.12, 1.24, 0.035, 0.36, { r: 0.012 });
+  b.box(0, 1.215, -0.2, 0.9, 0.16, 0.05, { r: 0.02 });
+  // the board the music leans on, and a line of small carved holes that nobody has dusted since
+  b.box(0, 0.91, 0.045, 0.62, 0.02, 0.05);
+  b.push().t(0, 0.93, 0.05).rx(-0.2);
+  b.box(0, 0, 0, 0.6, 0.23, 0.012);
+  pic(b, 'sheetmusic', 0.02, 0.118, 0.0075, 0.25, 0.21);
+  b.pop();
+  b.use(matt(), '#1b1410');
+  for (let i = 0; i < 9; i++) b.box(-0.4 + i * 0.1, 0.2, 0.0815, 0.052, 0.3, 0.004, { r: 0.002 });
+  b.use(mat(null, { rough: 0.35, key: 'oldivory' }), '#efe6cc');
+  b.box(0, 0.705, 0.2, 0.98, 0.018, 0.15);
+  b.use(matt(), '#2a2018');
+  for (let i = 1; i < 28; i++) b.box(-0.49 + i * 0.035, 0.7205, 0.2, 0.0012, 0.003, 0.15);
+  b.use(shiny(), '#15110e');
+  for (let i = 0; i < 28; i++) if (![2, 6].includes(i % 7)) b.box(-0.49 + (i + 1) * 0.035, 0.722, 0.168, 0.017, 0.013, 0.09);
+  for (let i = 0; i < 9; i++) {
+    b.use(W, '#3a2214');
+    b.push()
+      .t(-0.44 + i * 0.11, 0.825, 0.03)
+      .rx(PI / 2);
+    b.cyl(0, 0, 0, 0.011, 0.011, 0.04, 8);
+    b.use(mat(null, { rough: 0.35, key: 'oldivory' }), '#efe6cc');
+    b.cyl(0, 0.04, 0, 0.016, 0.016, 0.006, 12);
+    b.pop();
+  }
+  for (const s of [1, -1]) {
+    b.use(W, c);
+    b.push()
+      .t(s * 0.17, 0.05, 0.2)
+      .rx(0.42);
+    b.box(0, 0, 0, 0.24, 0.02, 0.3);
+    b.use(cloth(), '#7a3a30');
+    b.box(0, 0.02, 0, 0.2, 0.006, 0.26);
+    b.pop();
+  }
+  b.solid(0, 0, 0, 1.2, 1.2, 0.5, { nocam: true });
+}
+/** a man's felt hat, brim down */
+function hat(b: Builder, x: number, y: number, z: number, yaw: number, c = '#5f5446') {
+  b.push().t(x, y, z).ry(yaw).rx(0.05);
+  b.use(cloth(), c);
+  b.push().s(1, 1, 1.22);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.095, 0.004],
+      [0.148, 0.004],
+      [0.156, 0.012],
+      [0.148, 0.018],
+      [0.093, 0.014],
+      [0.088, 0.07],
+      [0.074, 0.108],
+      [0.04, 0.114],
+      [0.02, 0.098],
+      [0.001, 0.094],
+    ],
+    20,
+  );
+  b.use(cloth(), new THREE.Color(c).multiplyScalar(0.42));
+  b.cyl(0, 0.015, 0, 0.0955, 0.0925, 0.026, 20, { cap: false });
+  b.pop();
+  b.pop();
+}
+/** one mitten. The other one is a long story */
+function mitten(b: Builder, x: number, y: number, z: number, yaw: number, c = '#d8a23a') {
+  b.push().t(x, y, z).ry(yaw);
+  b.use(cloth(), c);
+  b.sphere(0, 0.018, -0.045, 0.042, 0.017, 0.062, 12, 7);
+  b.push().t(0.045, 0.016, -0.02).ry(-0.7);
+  b.sphere(0, 0, -0.012, 0.0155, 0.0135, 0.034, 9, 6);
+  b.pop();
+  b.box(0, 0.003, 0.032, 0.07, 0.028, 0.06, { r: 0.012 });
+  b.use(cloth(), '#e8dcc0');
+  for (const h of [0.018, 0.044]) b.box(0, 0.0025, h, 0.0715, 0.0295, 0.008, { r: 0.004 });
+  b.pop();
+}
 function nave(T: Town) {
   const { w, b, y, wp, deep, v } = T;
+  altarGlass(T);
+  const end = (x: number, z: number) => {
+    // the end of a pew, sawn in a curve by somebody who had seen one once
+    b.push()
+      .t(x, y, z)
+      .ry(-PI / 2);
+    b.prism(
+      [
+        [-0.25, 0],
+        [0.24, 0],
+        [0.25, 0.44],
+        [0.2, 0.56],
+        [0.06, 0.6],
+        [-0.09, 0.68],
+        [-0.15, 0.86],
+        [-0.17, 1.02],
+        [-0.22, 1.05],
+        [-0.27, 1.0],
+        [-0.26, 0.6],
+      ],
+      -0.026,
+      0.026,
+    );
+    b.pop();
+  };
   for (let i = 0; i < 6; i++)
     for (const s of [1, -1]) {
       const z = 36.2 + i * 1.5;
       b.use(mat('wood'), wp('#8a5a34'));
       b.box(s * 2.75, y + 0.42, z, 3.2, 0.05, 0.4);
-      b.box(s * 2.75, y, z - 0.2, 3.2, 0.95, 0.05);
-      b.box(s * 2.75, y + 0.95, z - 0.2, 3.26, 0.05, 0.1);
-      b.box(s * 1.17, y, z - 0.02, 0.06, 0.8, 0.5);
-      b.box(s * 4.33, y, z - 0.02, 0.06, 0.8, 0.5);
+      b.box(s * 2.75, y + 0.12, z - 0.2, 3.2, 0.83, 0.035);
+      b.box(s * 2.75, y + 0.95, z - 0.2, 3.22, 0.045, 0.085, { r: 0.012 });
+      b.box(s * 2.75, y + 0.56, z - 0.25, 3.0, 0.02, 0.1);
+      b.box(s * 2.75, y + 0.56, z - 0.295, 3.0, 0.085, 0.014);
+      end(s * 1.16, z);
+      end(s * 4.34, z);
     }
   b.use(mat('plank'), wp('#8a6a48'));
   b.box(0, y, 46.6, 7, 0.22, 2.4);
@@ -297,8 +538,8 @@ function nave(T: Town) {
   b.box(0, 0, 0, 0.52, 0.03, 0.36);
   b.pop();
   flat(b, 'book', 0, y + 1.204, 46.6, 0.5, 0.35, PI);
-  b.use(brass(), '#c8a45a');
   for (const s of [1, -1]) {
+    b.use(brass(), '#c8a45a');
     b.lathe(
       s * 0.72,
       y + 1.17,
@@ -315,27 +556,19 @@ function nave(T: Town) {
     );
     b.use(matt(), '#efe8d2');
     b.cyl(s * 0.72, y + 1.44, 46.6, 0.016, 0.016, 0.16, 8);
-    b.use(brass(), '#c8a45a');
   }
-  if (deep) {
-    // hymn books: one on every seat, squared to the edge, thirty-six of them
-    b.use(matt(), wp('#7a3a34'));
+  b.push()
+    .t(-3.9, y, 45.0)
+    .ry(PI / 2 + 0.35);
+  organ(T, b);
+  b.pop();
+  // hymn books: one on every seat, squared to the edge, thirty-six of them. On the last evening they are tied up by the door
+  b.use(matt(), wp('#7a3a34'));
+  if (deep)
     for (let i = 0; i < 6; i++) for (const s of [1, -1]) for (const x of [1.7, 2.75, 3.8]) b.box(s * x, y + 0.47, 36.24 + i * 1.5, 0.13, 0.028, 0.18);
-    // the harmonium, and the chair for whoever plays
-    b.push()
-      .t(-3.9, y, 45.0)
-      .ry(PI / 2 + 0.35);
-    b.use(wood(), wp('#6a3e26'));
-    b.box(0, 0, 0, 1.1, 0.92, 0.46);
-    b.box(0, 0.92, -0.12, 1.1, 0.3, 0.2);
-    b.use(matt(), '#efe6d0');
-    b.box(0, 0.925, 0.12, 0.92, 0.014, 0.16);
-    pic(b, 'sheetmusic', 0, 1.3, -0.02, 0.28, 0.23);
-    b.solid(0, 0, 0, 1.1, 1.1, 0.5, { nocam: true });
-    b.pop();
-  } else if (v === 'bell') {
-    b.use(cloth(), '#7a5a44');
-    b.box(-3.2, y, 34.6, 0.5, 0.5, 0.4, { r: 0.1 });
+  if (v !== 'deep') {
+    // left behind on the last Sunday: a hat, and one mitten that is not Wren's
+    hat(b, -2.1, y + 0.47, 37.72, 0.7);
+    mitten(b, 3.25, y + 0.47, 40.74, 0.5);
   }
-  b.use(iron(), '#888');
 }

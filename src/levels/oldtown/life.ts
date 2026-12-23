@@ -126,7 +126,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
   const swing = {
     toby: ['It was already going.', "You're welcome."],
     june: ['Higher?', '...Okay. Higher.'],
-    wren: ['That one is mine. The other one is for company.', 'Papa made it too high. He said I should grow.'],
+    wren: ['That one is mine. The other one is for company.', 'Da made it too high. He said I should grow.'],
     any: ['It goes on by itself for a long time.'],
   };
   (ob.swings || []).forEach((g: THREE.Object3D, i: number) =>
@@ -251,7 +251,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
     await say({
       toby: ["Two hundred and fifty. That's thirty-six too many.", "I'm not signing it."],
       june: ['Somebody left room.', "It's the *same pen*. All the way down."],
-      wren: ['Papa signed for me. I was up the rope.', 'I expect they thought there would be more of us.'],
+      wren: ['Da signed for me. I was up the rope.', 'I expect they thought there would be more of us.'],
       any: ['Somebody has left room for more.'],
     });
   });

@@ -96,11 +96,11 @@ export const thirtySix: Soul[] = [
   {
     year: 1951,
     name: 'Wren Calloway',
-    age: 11,
+    age: 12,
     was: 'the one who rang the bell',
     tell: 'one red mitten',
     line: 'She never sat down.',
-    look: L(19511, { h: 1.42, age: 11, female: true, skin: '#e8b796', hair: { s: 'bob', c: '#3a2a20' }, top: top(plain('#d8c8a4')) }),
+    look: L(19511, { h: 1.42, age: 12, female: true, skin: '#e8b796', hair: { s: 'bob', c: '#3a2a20' }, top: top(plain('#d8c8a4')) }),
     at: [0, 44.3, 0],
     stands: false,
   },
@@ -154,7 +154,7 @@ export const thirtySix: Soul[] = [
     age: 52,
     was: 'camp cook',
     tell: 'a flour-white apron and a wooden spoon',
-    line: 'Forty men, three meals, eleven years. Nobody had ever cooked for *her*.',
+    line: 'Forty men, three meals, twelve years. Nobody had ever cooked for *her*.',
     look: L(1954, {
       female: true,
       h: 1.6,
@@ -369,7 +369,7 @@ export const thirtySix: Soul[] = [
     age: 24,
     was: 'waitress',
     tell: 'a pink uniform and one shoe untied',
-    line: 'She had been on her feet for eleven hours. There was a chair.',
+    line: 'She had been on her feet for twelve hours. There was a chair.',
     look: L(1962, {
       female: true,
       h: 1.62,
@@ -587,7 +587,7 @@ export const thirtySix: Soul[] = [
     age: 29,
     was: 'hiker',
     tell: 'an orange pack taller than her head',
-    line: 'Eleven days from the last road. She thought it was the next one.',
+    line: 'Nine days from the last road. She thought it was the next one.',
     look: L(1970, {
       female: true,
       h: 1.7,

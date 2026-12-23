@@ -4,16 +4,17 @@ import type { Builder } from '../../gfx/builder';
 import { mat, glow } from '../../gfx/materials';
 import { paint, fit, F, age } from '../../kit/signs';
 import { PI, rng, TAU } from '../../core/util';
-type G = CanvasRenderingContext2D;
-type Cell = [x: number, y: number, w: number, h: number, f: (g: G, w: number, h: number) => void];
+export type G = CanvasRenderingContext2D;
+export type Cell = [x: number, y: number, w: number, h: number, f: (g: G, w: number, h: number) => void];
 const S = 2048,
-  INK = '#231c14',
+  S2 = 1024,
   CREAM = '#efe6cf';
-const fill = (g: G, w: number, h: number, c: string) => {
+export const INK = '#231c14';
+export const fill = (g: G, w: number, h: number, c: string) => {
   g.fillStyle = c;
   g.fillRect(0, 0, w, h);
 };
-const line = (g: G, x0: number, y0: number, x1: number, y1: number, c = INK, l = 2) => {
+export const line = (g: G, x0: number, y0: number, x1: number, y1: number, c = INK, l = 2) => {
   g.strokeStyle = c;
   g.lineWidth = l;
   g.beginPath();
@@ -22,11 +23,11 @@ const line = (g: G, x0: number, y0: number, x1: number, y1: number, c = INK, l =
   g.stroke();
 };
 /** a line of text, sized to fit */
-const tx = (g: G, t: string, x: number, y: number, w: number, px: number, f = F.ov, wt = 800, c?: string, a?: CanvasTextAlign) => {
+export const tx = (g: G, t: string, x: number, y: number, w: number, px: number, f = F.ov, wt = 800, c?: string, a?: CanvasTextAlign) => {
   if (c) g.fillStyle = c;
   fit(g, t, x, y, w, px, f, wt, a);
 };
-const dot = (g: G, x: number, y: number, rx: number, ry: number, c: string, rot = 0) => {
+export const dot = (g: G, x: number, y: number, rx: number, ry: number, c: string, rot = 0) => {
   g.fillStyle = c;
   g.beginPath();
   g.ellipse(x, y, rx, ry, rot, 0, TAU);
@@ -88,12 +89,12 @@ const pane = (cur: string, wall: string, k: 'lamp' | 'low' | 'drawn' | 'none' | 
   g.fillStyle = '#1c0e06';
   g.fillRect(0, h - 7, w, 7);
 };
-const paper = (g: G, w: number, h: number, c = '#e9dfc4', s = 1) => {
+export const paper = (g: G, w: number, h: number, c = '#e9dfc4', s = 1) => {
   fill(g, w, h, c);
   age(g, w, h, 0.7, s);
 };
 /** handwriting, a few lines */
-const hand = (g: G, ls: string[], x: number, y: number, w: number, px: number, lh: number, c = '#2a2f52') =>
+export const hand = (g: G, ls: string[], x: number, y: number, w: number, px: number, lh: number, c = '#2a2f52') =>
   ls.forEach((l, i) => tx(g, l, x, y + i * lh, w, px, F.mk, 400, c, 'left'));
 const envelope = (to: string[], stamp: string, n: string) => (g: G, w: number, h: number) => {
   paper(g, w, h, '#efe4c8', to[1].length);
@@ -306,7 +307,7 @@ const CELLS: Record<string, Cell> = {
       g.fillStyle = '#8c2420';
       [
         ['FINAL WEEK   EVERY SEAT MUST GO', 0.18],
-        ['THE LAKE COMES HOME', 0.52],
+        ['THE TENANT OF PIER NINE', 0.52],
         ['SAT 7 AND 9   SUNDAY WE ARE MOVING', 0.85],
       ].forEach(([t, y]) => tx(g, t as string, w / 2, h * (y as number), w * 0.94, 46, F.ov, 800));
     },
@@ -480,22 +481,28 @@ const CELLS: Record<string, Cell> = {
     poster(
       '#1f3f52',
       '#f2d9a0',
-      ['The Lake', 'Comes Home'],
+      ['The Tenant', 'of Pier Nine'],
       (g, w, h) => {
-        dot(g, w / 2, h * 0.32, 74, 74, '#e8b45a');
+        // the last house on the pier, and the tide standing at its door like somebody with a question
+        dot(g, w * 0.7, h * 0.17, 34, 34, '#e8b45a');
         g.fillStyle = '#14303f';
-        for (let i = 0; i < 6; i++) g.fillRect(0, h * 0.36 + i * 17, w, 9);
+        for (let i = 0; i < 6; i++) g.fillRect(0, h * 0.42 + i * 13, w, 7);
         g.fillStyle = '#0c1c26';
-        g.fillRect(w / 2 - 34, h * 0.28, 68, 44);
+        g.fillRect(0, h * 0.38, w * 0.74, 9);
+        for (let i = 0; i < 5; i++) g.fillRect(12 + i * 42, h * 0.38, 7, 74);
+        g.fillRect(w * 0.34, h * 0.24, 74, 54);
         g.beginPath();
-        g.moveTo(w / 2 - 44, h * 0.28);
-        g.lineTo(w / 2, h * 0.28 - 34);
-        g.lineTo(w / 2 + 44, h * 0.28);
+        g.moveTo(w * 0.34 - 10, h * 0.24);
+        g.lineTo(w * 0.34 + 37, h * 0.24 - 32);
+        g.lineTo(w * 0.34 + 84, h * 0.24);
         g.fill();
         g.fillStyle = '#f7dc9a';
-        g.fillRect(w / 2 - 8, h * 0.32, 16, 18);
+        g.fillRect(w * 0.34 + 12, h * 0.27, 18, 20);
+        g.fillStyle = '#7a2a2c';
+        g.fillRect(w * 0.34 + 44, h * 0.265, 18, 43);
+        tx(g, '9', w * 0.34 + 53, h * 0.3, 16, 18, F.cap, 400, '#f7dc9a');
       },
-      'in glorious black and white',
+      'he always paid the rent. in fish',
     ),
   ],
   film2: [
@@ -616,7 +623,8 @@ const CELLS: Record<string, Cell> = {
           g.stroke();
         }
       }
-      tx(g, 'we go', 64, 151, 80, 13, F.mk, 400, '#b8382a');
+      tx(g, 'we go', 64, 138, 80, 13, F.mk, 400, '#b8382a');
+      tx(g, 'Holmquist’s  Feed & Seed', 64, 153, 112, 9, F.ov, 800, '#2f5a4a');
     },
   ],
   hymns: [
@@ -1028,7 +1036,7 @@ const PRICES: [string, string, string][] = [
   ['coat', 'Winter coat', '$24.95'],
   ['hat', 'Sunday hats', '$2.98'],
   ['coffee', 'Coffee, lb', '87¢'],
-  ['nails', 'Nails, by weight', '11¢'],
+  ['nails', 'Nails, by weight', '9¢'],
   ['milk', 'Milk, qt', '21¢'],
   ['butter', 'Butter, lb', '79¢'],
   ['bait', 'Lake bait', 'free'],
@@ -1046,47 +1054,67 @@ const PLATES: [string, string][] = [
   ['inga', 'Inga'],
 ];
 PLATES.forEach(([k, t], i) => (CELLS['n_' + k] = [i * 256, 992, 256, 64, plate(t)]));
-let sheet: THREE.Texture | null = null;
+/** the second sheet, clear where nothing is painted, so that pencil and chalk stand straight on the wall. `written.ts` fills it */
+export const MORE: Record<string, Cell> = {};
+const lay = (g: G, cells: Record<string, Cell>) => {
+  for (const k in cells) {
+    const [x, y, w, h, f] = cells[k];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.translate(x, y);
+    f(g, w, h);
+    g.restore();
+  }
+};
+let sheet: THREE.Texture | null = null,
+  sheet2: THREE.Texture | null = null;
 export const art = () =>
   (sheet ||= paint('oldmarrow', S, S, (g) => {
     g.fillStyle = '#8a7a5c';
     g.fillRect(0, 0, S, S);
-    for (const k in CELLS) {
-      const [x, y, w, h, f] = CELLS[k];
-      g.save();
-      g.beginPath();
-      g.rect(x, y, w, h);
-      g.clip();
-      g.translate(x, y);
-      f(g, w, h);
-      g.restore();
-    }
+    lay(g, CELLS);
   }));
-export type Art = keyof typeof CELLS;
-/** where a picture sits on the sheet, a hair inside its edge so that neighbours do not bleed in */
+export const art2 = () => (sheet2 ||= paint('oldmarrow2', S2, S2, (g) => lay(g, MORE)));
+/** where a picture sits on its sheet, a hair inside its edge so that neighbours do not bleed in */
 export const uv = (k: string): [number, number, number, number] => {
-  const c = CELLS[k];
+  const c = CELLS[k] || MORE[k],
+    s = CELLS[k] ? S : S2;
   if (!c) throw new Error('no picture ' + k);
+  if (CELLS[k] && MORE[k]) throw new Error('two pictures are called ' + k);
   const e = 1.2;
-  return [(c[0] + e) / S, 1 - (c[1] + c[3] - e) / S, (c[0] + c[2] - e) / S, 1 - (c[1] + e) / S];
+  return [(c[0] + e) / s, 1 - (c[1] + c[3] - e) / s, (c[0] + c[2] - e) / s, 1 - (c[1] + e) / s];
 };
-export const artMat = () => mat(null, { map: art(), rough: 0.78, key: 'oldart' });
-export const artFlat = () => mat(null, { map: art(), rough: 0.92, decal: true, key: 'oldartflat' });
-let lit: THREE.MeshBasicMaterial | null = null;
+export const artMat = (k?: string) =>
+  k && MORE[k] ? mat(null, { map: art2(), rough: 0.7, key: 'oldart2' }) : mat(null, { map: art(), rough: 0.78, key: 'oldart' });
+export const artFlat = (k?: string) => (k && MORE[k] ? ink() : mat(null, { map: art(), rough: 0.92, decal: true, key: 'oldartflat' }));
+/** pencil, chalk, stencil, wear: whatever is on a thing without being a thing. Only for pictures of the second sheet */
+export const ink = () => mat(null, { map: art2(), rough: 0.95, transparent: true, decal: true, key: 'oldink' });
+const lit: THREE.MeshBasicMaterial[] = [];
 /** the same sheet, shining by itself: windows with a lamp in them. How bright comes from the vertex colour */
-export const artGlow = () => (lit ||= glow('#ffffff', 1, { map: art(), vc: true }));
+export const artGlow = (k?: string) => {
+  const p = k && MORE[k] ? 1 : 0;
+  return (lit[p] ||= glow('#ffffff', 1, { map: p ? art2() : art(), vc: true }));
+};
 /** hang a picture facing +z, its middle at x,y */
 export function pic(b: Builder, k: string, x: number, y: number, z: number, w: number, h: number, o: { tint?: any; glow?: number } = {}) {
-  if (o.glow !== undefined) b.use(artGlow(), new THREE.Color(o.tint || '#ffffff').multiplyScalar(o.glow));
-  else b.use(artMat(), o.tint);
+  if (o.glow !== undefined) b.use(artGlow(k), new THREE.Color(o.tint || '#ffffff').multiplyScalar(o.glow));
+  else b.use(artMat(k), o.tint);
   const u = uv(k);
+  return b.pic(x, y, z, w, h, u[0], u[1], u[2], u[3]);
+}
+/** write on what is there: a wall, a crate, a door frame. Facing +z, its middle at x,y */
+export function scrawl(b: Builder, k: string, x: number, y: number, z: number, w: number, h: number, tint?: any) {
+  const u = uv(k);
+  b.use(ink(), tint);
   return b.pic(x, y, z, w, h, u[0], u[1], u[2], u[3]);
 }
 /** lay a picture on the ground or a table, its top towards -z */
 export function flat(b: Builder, k: string, x: number, y: number, z: number, w: number, d: number, yaw = 0, tint?: any) {
   const u = uv(k);
   b.push().t(x, y, z).ry(yaw);
-  b.use(artFlat(), tint);
+  b.use(artFlat(k), tint);
   b.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]]);
   b.pop();
 }

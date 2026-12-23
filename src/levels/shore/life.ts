@@ -50,7 +50,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
         'Aug 14. Golf balls, thirty-one.',
         'Aug 22. Clock. Says ten to two. *Would not wind.*',
         'Sept 6. One skate.',
-        'Sept 11. Bowling, second prize.',
+        'Sept 9. Bowling, second prize.',
         'Sept 28. Lamp. Was ON.',
         '*And on the same string:* Put it back.',
         'Oct 4. Left boot. Dry.',
@@ -122,7 +122,7 @@ export function shoreLife(s: Dir, o: { only?: string[]; not?: string[] } = {}) {
   const shut = {
     toby: ["You're supposed to *close* it. There could be cows.", 'There. Sorry, cows.'],
     june: ["It's a gate. In a lake. And I'm closing it.", 'I was raised right.'],
-    ada: ["Virtanen's lower field. You always shut the gate.", 'There were cows. Eleven of them.'],
+    ada: ["Virtanen's lower field. You always shut the gate.", 'There were cows. Nine of them.'],
     any: ['There. It should be shut.'],
   };
   const opened = {

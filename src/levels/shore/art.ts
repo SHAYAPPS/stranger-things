@@ -287,7 +287,7 @@ const TAGS: [string, string, string][] = [
   ['golf', 'Aug 14', 'Golf balls, 31'],
   ['clock', 'Aug 22', 'Clock. Ten to two'],
   ['skate', 'Sept 6', 'One skate'],
-  ['trophy', 'Sept 11', 'Bowling, 2nd'],
+  ['trophy', 'Sept 9', 'Bowling, 2nd'],
   ['lamp', 'Sept 28', 'Lamp. Was ON.'],
   ['back', 'Sept 28', 'Put it back.'],
   ['boot', 'Oct 4', 'Left boot. Dry'],

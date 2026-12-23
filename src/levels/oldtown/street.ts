@@ -1018,6 +1018,11 @@ export function families(T: Town) {
     // the name beside the door
     sign(b, names[i], h.doorX - 0.86, h.base + 1.55, D / 2 + 0.06, 0.52, 0.13);
     flat(b, 'mat', h.doorX, h.base + 0.004, D / 2 + 0.5, 0.86, 0.43);
+    // a slot for the letters, brass, polished once a week
+    b.use(brass(), '#c8a45a');
+    b.box(h.doorX, h.base + 0.985, D / 2 + 0.052, 0.27, 0.07, 0.012, { r: 0.004 });
+    b.use(matt(), '#2a2018');
+    b.box(h.doorX, h.base + 1.005, D / 2 + 0.0585, 0.2, 0.03, 0.002);
     if (deep)
       for (let f = 0; f < fl; f++)
         for (let k = 0; k < 3; k++) {
@@ -1214,6 +1219,7 @@ export function families(T: Town) {
   {
     const q = P(4, 2.85, homes[4].base + 0.85, 3.7 + 0.05);
     w.obj.koski = q;
+    if (deep) flat(b, 'lampring', q.x, q.y + 0.002, q.z, 0.15, 0.15, 0);
   }
 }
 /** x, z, yaw and what `X.house` wants to know. The Virtanens, the Aho sisters, the Saaris, the Calloways, Eino Koski and his mother */
