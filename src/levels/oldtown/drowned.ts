@@ -371,7 +371,7 @@ export function lindAdrift(T: Town, b: Builder) {
   // what the settee and its chair wear on their backs
   lift(b, -15.74, y + 0.95, -30.14, 0, 0.36, 0.42, '#efe8d4', 1);
   lift(b, -14.9, y + 0.95, -30.14, 0, 0.36, 0.42, '#efe8d4', 2.4);
-  lift(b, -9.86, y + 1.0, -28.5, -PI / 2 - 0.3, 0.34, 0.44, '#efe8d4', 4);
+  lift(b, -9.86, y + 1.0, -28.5, -PI / 2 - 0.3, 0.34, 0.3, '#efe8d4', 4);
   /* the hall: hats, a cane, two umbrellas */
   umbrella(b, -10.35, Y - 0.005, -26.25, 0.4, '#2f3f4a', 0.12);
   umbrella(b, -15.4, Y - 0.005, -25.75, 1.9, '#8a3f34', -0.1);

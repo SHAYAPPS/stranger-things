@@ -250,7 +250,7 @@ export const thirtySix: Soul[] = [
       pants: STOCK,
     }),
     has: [['chalk', 'L', '#e8d8a0']],
-    at: [15.7, -1.2, PI / 2],
+    at: [15.7, -1.35, PI / 2],
   },
   {
     year: 1958,
