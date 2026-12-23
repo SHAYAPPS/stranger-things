@@ -24,7 +24,14 @@ export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> 
       a: Record<string, Actor> = {};
     hushed();
     E.cine = true;
-    for (const [id, at, yaw] of q.cast || []) a[id] = s.actor(id, at as any, yaw);
+    for (const [id, at, yaw] of q.cast || [])
+      try {
+        a[id] = s.actor(id, at as any, yaw);
+      } catch (e) {
+        if (e instanceof Cancel) throw e;
+        /* somebody this town does not have (yet): the picture is taken without them */
+        console.warn('"next time", ' + q.scene, e);
+      }
     if (q.cam)
       s.shot({
         from: new THREE.Vector3(...(q.cam[0] as [number, number, number])),
@@ -33,7 +40,13 @@ export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> 
         dur: 1e4,
         hand: 0,
       });
-    q.set?.(s, w, a);
+    try {
+      q.set?.(s, w, a);
+    } catch (e) {
+      const one = Object.values(a)[0];
+      if (e instanceof Cancel || (!q.cam && !one)) throw e;
+      if (!q.cam) s.close(one, { ang: 0.5, d: 1.7, dur: 1e4, fov: 38 });
+    }
     settleWorld(s, q.wait ?? 1.3);
     /* the way it looked when it came over the antenna */
     if (typeof was === 'number') x.tape = 0.55;
