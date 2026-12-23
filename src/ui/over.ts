@@ -37,6 +37,12 @@ export function aloud(f: () => void) {
     b.sfx = was;
   }
 }
+/** while the game stands still, the score plays in the next room. What somebody puts on in here has to be this much louder, to be in this one */
+export function near() {
+  const now = (A.bus as any).music?.gain?.value,
+    full = settings.music * 0.8;
+  return now > 0 && full > now ? Math.min(3, full / now) : 1;
+}
 /** somebody has asked their computer for less movement */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (settings as any).sway === 0;
 export const thumb = () => E.input.dev === 'touch' || isTouch();

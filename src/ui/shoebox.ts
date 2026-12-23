@@ -15,7 +15,7 @@ import { been, homeOf, MAT, PLACES, shortName, type Place } from '../play/places
 import { clamp, lerp, rng, TAU } from '../core/util';
 import { h } from './ui';
 import { fmt, plain } from './dom';
-import { aloud, calm, cap, grab, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
+import { aloud, calm, cap, grab, near, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
 import * as D from './desk';
 import { drawMap, foot } from './map';
 import { bust, clearBench, Hand, thumb } from './hold';
@@ -208,6 +208,8 @@ class Deck {
   private tune: { stop(k?: number): void; pos?(): number } | null = null;
   /** the score that was playing before somebody's voice was put on */
   private back = '';
+  /** how much louder than usual the song had to be */
+  private up = 1;
   get pos() {
     if (!this.f) return 0;
     /* without any sound the reels turn all the same */
@@ -233,7 +235,8 @@ class Deck {
       A.music(null, 0.8);
       this.tune = f.rec.play?.() ?? null;
     } else {
-      const t = A.song(f.song!, { v: 0.8, medium: 'tape', again: false, end: () => this.f === f && this.stop(0) });
+      this.up = near();
+      const t = A.song(f.song!, { v: 0.8 * this.up, medium: 'tape', again: false, end: () => this.f === f && this.stop(0) });
       this.tune = t;
       this.len = t.len;
       this.words = words(f.song!);
@@ -244,8 +247,10 @@ class Deck {
     if (!this.f) return;
     this.f = null;
     this.words = [];
-    this.tune?.stop(fade);
+    /* when the box is closed the score comes back from the next room, and the song must not come with it */
+    this.tune?.stop(this.up > 1.1 ? Math.min(fade, 0.08) : fade);
     this.tune = null;
+    this.up = 1;
     if (this.back)
       setTimeout(() => {
         if (this.f) return;
@@ -259,10 +264,13 @@ class Deck {
 }
 
 // ---------------------------------------------------------------- opening it
-let box: Shoebox | null = null;
+let coming: Promise<void> | null = null;
 /** June's shoebox. Resolves when the lid is on again. `at`: what to take out first (the id of a find) */
-export async function openShoebox(o: { at?: string } = {}): Promise<void> {
-  if (box) return box.o.gone;
+export function openShoebox(o: { at?: string } = {}): Promise<void> {
+  /* the letters may take a second to come, and an impatient second click must not bring a second box */
+  return (coming ??= open(o).finally(() => (coming = null)));
+}
+async function open(o: { at?: string }): Promise<void> {
   const FONTS = [
     "400 20px 'Permanent Marker'",
     '400 20px Caprasimo',
@@ -272,10 +280,9 @@ export async function openShoebox(o: { at?: string } = {}): Promise<void> {
     '800 14px Overpass',
   ];
   await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(f))).catch(() => 0), new Promise((r) => setTimeout(r, 1200))]);
-  box = new Shoebox(o.at);
+  const box = new Shoebox(o.at);
   readyToSave();
   await box.o.gone;
-  box = null;
 }
 
 /** one button in the lid */
@@ -1081,8 +1088,12 @@ class Shoebox {
       r = reel(D.REEL.r),
       shell = D.sheet(w, hh, (g) => {
         if (!f.art) return D.cassette(g, w, hh, f.name, by, seed);
-        /* somebody else has written on this one. The reels in its picture stand still, so they go, and ours are behind the hole */
+        /* somebody else has written on this one. Its picture is square and made for a thing in the world: the corners go, or they are black
+           on the cardboard. The reels in it stand still: they go as well, and ours are behind the hole */
         g.save();
+        g.beginPath();
+        g.roundRect(0, 0, w, hh, w * 0.034);
+        g.clip();
         f.art(g, w, hh);
         g.restore();
         g.globalCompositeOperation = 'destination-out';

@@ -95,6 +95,8 @@ function invent(kind: Kind, i: number): Find {
 const SHARE: [Kind, number][] = [['keep', 36], ['card', 24], ['tape', 12], ['loon', 8], ['lamp', 8], ['note', 12]]; // prettier-ignore
 async function fill(s: Dir, n: number, o: { pics?: number; who?: number; fresh?: boolean } = {}) {
   const want: string[] = [];
+  /* the spoon of ?try=talk is nobody's */
+  FINDS.delete('try-spoon');
   /* three of nothing yet: a tape, a card, a cup. From then on in the proportions of the whole game */
   const take: Kind[] =
     n <= 3 ? (['tape', 'keep', 'card'] as Kind[]).slice(0, n) : SHARE.flatMap(([k, m]) => Array(Math.min(m, Math.round((m * n) / 100))).fill(k));
