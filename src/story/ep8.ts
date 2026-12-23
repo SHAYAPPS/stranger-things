@@ -1107,6 +1107,7 @@ export const EP8: Episode = {
             await s.go('Go to the light with the moths', [2.6, 6.6], 1.7);
             step = 1;
             out(S0);
+            s.hush();
             s.bark('wren', "That one's *real*.", { e: 'happy' });
           } else for (const q of S0) q.set(q.real);
           if (step < 2) {
@@ -1127,6 +1128,7 @@ export const EP8: Episode = {
             await s.go('Go to the light with the moths', [-2.7, -11.8], 1.7);
             step = 2;
             out(S1);
+            s.hush();
             s.bark('june', 'Good. Good. Again.');
           } else {
             S0[0].set(false);
@@ -1149,6 +1151,7 @@ export const EP8: Episode = {
           );
           await s.go('Go to the light with the moths', [-2.7, -36.4], 1.8);
           out(S2);
+          s.hush();
           s.lights('lind', false);
           bell = false;
           A.music('dread', 0.6);

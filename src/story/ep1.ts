@@ -411,8 +411,6 @@ export const EP1: Episode = {
             } as any);
             await s.fadeIn(1);
             await s.say('dez', 'That was cold, back there.', { to: june });
-            await s.say('june', "He'll live.", { after: 0.4 });
-            await s.say('dez', 'Long way round?', { to: june });
           },
           { skip: false },
         );
@@ -425,31 +423,40 @@ export const EP1: Episode = {
           ],
           9,
         );
-        chat(
+        const talk = chat(
           s,
           [
+            ['june', "He'll live.", { after: 0.4 }],
             ['dez', "So what'd you get?"],
             ['june', 'Lake. Flagpole. Sign. And a bell.'],
             ['dez', "There's no bell out there."],
             ['june', 'I *know*.'],
             ['dez', "My dad says the dam hums at night. When it's calm you can feel it in your teeth."],
             ['june', "It wasn't humming. It was ringing."],
-            ['dez', "Statistically, it's the dam."],
-            ['june', "You've lived here five *months*."],
-            ['dez', 'And in five months it has been the dam every single time.'],
-            ['dez', "My mom's made forty lanterns for Friday. Forty. One for every house down there. Our kitchen is a fire hazard."],
+            ['dez', "My mom's made forty lanterns for Friday. *Forty*. Our kitchen is a fire hazard."],
             ['june', "One for every house they flooded. It's supposed to be so they can find their way back."],
             ['dez', 'Who?'],
             ['june', "I don't know. That's just what you *say*."],
           ],
-          0.6,
+          0.35,
+        );
+        /* for those who take their time */
+        chat(
+          s,
+          [
+            ['dez', "It's the dam, though. The ringing. Statistically."],
+            ['june', "You've lived here five *months*."],
+            ['dez', 'And in five months it has been the dam every single time.'],
+          ],
+          0.35,
+          true,
         );
         /* whatever has not been said by the time they get to the corner is said there, one foot on the ground, with the whole dark street in front of them */
-        await cruise(s, there, { goal: 'Ride up to Main Street', r: 4, rest: 16 });
+        await cruise(s, there, { goal: 'Ride up to Main Street', r: 4, rest: 10 });
         E.player.maxV = 0;
         s.goal('Wait for the first lamp');
-        await s.talkDone(20);
-        await s.wait(1.6);
+        await s.until(() => !talk.left());
+        await s.wait(0.8);
         E.player.maxV = 99;
         const race = await raceLamps(s, {
           road: home,

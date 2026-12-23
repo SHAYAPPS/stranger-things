@@ -219,13 +219,17 @@ export class Phys {
   }
   /** does a wall stand between two points at chest height? Only what is taller than a person and is passed right through: neither furniture nor the wall a thing hangs on */
   wall(a: Vector3, b: Vector3) {
+    return Math.hypot(b.x - a.x, b.z - a.z) >= 0.2 && this.through(a, b, (c) => c.y0 <= a.y - 0.6 && c.y1 >= a.y + 0.7);
+  }
+  /** does the line from a to b go in on one side of such a box and out on the other? */
+  private through(a: { x: number; z: number }, b: { x: number; z: number }, such: (c: Col) => boolean) {
     const l = Math.hypot(b.x - a.x, b.z - a.z);
-    if (l < 0.2) return false;
+    if (l < 1e-4) return false;
     const dx = (b.x - a.x) / l,
       dz = (b.z - a.z) / l;
     let hit = false;
     this.each((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 0.1, (c) => {
-      if (hit || c.k !== 0 || c.y0 > a.y - 0.6 || c.y1 < a.y + 0.7) return;
+      if (hit || c.k !== 0 || !such(c)) return;
       const ox = a.x - c.x,
         oz = a.z - c.z,
         p = [ox * c.c - oz * c.s, ox * c.s + oz * c.c],
@@ -256,6 +260,9 @@ export class Phys {
     const id = (i: number, j: number, y: number) => ((i + 2048) * 4096 + (j + 2048)) * 32 + L(y);
     const p = new Vector3();
     const free = new Map<number, number>();
+    /* standing here somebody touches something */
+    const close = new Set<number>();
+    let touch = false;
     const stand = (i: number, j: number, y: number) => {
       const x = i * G,
         z = j * G;
@@ -263,7 +270,9 @@ export class Phys {
       if (g < y - 1.2) return NaN;
       p.set(x, g, z);
       this.resolve(p, r, 1.2);
-      if (Math.hypot(p.x - x, p.z - z) > 0.13) return NaN;
+      const off = Math.hypot(p.x - x, p.z - z);
+      touch = off > 1e-3;
+      if (off > 0.13) return NaN;
       return g;
     };
     const ti = S(b.x),
@@ -328,8 +337,15 @@ export class Phys {
           if (ny === undefined) {
             ny = stand(ni, nj, y);
             free.set(hk, ny);
+            if (touch) close.add(hk);
           }
           if (ny !== ny) continue;
+          /* a thin rail between two places that are both free, one on each side of it */
+          if (close.has(hk)) {
+            const u = pos.get(k)!,
+              lo = Math.max(y, ny);
+            if (this.through({ x: u[0], z: u[2] }, { x: ni * G, z: nj * G }, (c) => c.y0 < lo + 1.2 && c.y1 > lo + 0.45)) continue;
+          }
           if (di && dj) {
             const A = stand(i + di, j, y),
               B = stand(i, j + dj, y);

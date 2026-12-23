@@ -70,7 +70,7 @@ export function bot(get: () => Dir | null) {
   const seen = new Set<string>(),
     fell = new Set<string>();
   const len = (r: THREE.Vector3[]) => r.reduce((l, p, n) => l + (n ? p.distanceTo(r[n - 1]) : 0), 0),
-    radius = (P: typeof E.player) => (P.mode === 'truck' ? 1.25 : P.mode === 'bike' ? 0.42 : P.mode === 'dog' ? 0.2 : 0.3),
+    radius = (P: typeof E.player) => (P.mode === 'truck' ? 1.25 : P.mode === 'bike' ? 0.62 : P.mode === 'dog' ? 0.2 : 0.3),
     way = (p: THREE.Vector3, n = 40000) => {
       const P = E.player,
         ph = E.world!.phys;
@@ -94,7 +94,8 @@ export function bot(get: () => Dir | null) {
     const near = P.mode === 'truck' ? 4 : P.mode === 'bike' ? 1.8 : 0.45;
     while (k < path.length - 1 && Math.hypot(path[k].x - u.x, path[k].z - u.z) < near) k++;
     const T = path[k],
-      a = Math.atan2(T.x - u.x, T.z - u.z);
+      /* a road that leads somewhere is followed, as everybody does, and not cut short through somebody's garden */
+      a = (P.mode === 'bike' && Math.hypot(p.x - u.x, p.z - u.z) > 12 ? P.guide?.(u) : null) ?? Math.atan2(T.x - u.x, T.z - u.z);
     if (P.mode === 'foot' || P.mode === 'dog') {
       aside -= dt;
       if (st.as === 'person') {

@@ -911,6 +911,7 @@ export const EP6: Episode = {
         A.sfx('bark', { v: 0.8 });
         dog.bark = 1;
         scent(w, [Y(11.4, -2.4), Y(14, -0.6), Y(16.6, 0.8), Y(19, 1.5)], '#ffc060', 190);
+        await s.talkDone(5);
         await s.use(T.clone().setY(T.y + 0.3), 'Lick his face', { goal: 'Go!', r: 1.5, g: '' });
         dog.sniff = 0.7;
         A.sfx('sniff', { v: 0.6, r: 1.3 });

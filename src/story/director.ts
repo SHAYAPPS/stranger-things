@@ -48,6 +48,8 @@ export interface Talk extends PromiseLike<void> {
   left: () => number;
   /** say no more after this line */
   stop: () => void;
+  /** nobody will miss it */
+  spare?: boolean;
 }
 /** how long a line stays: long enough to read it */
 export const lineTime = (text: string, o: { dur?: number; pace?: number } = {}) =>
@@ -253,6 +255,7 @@ export class Dir {
     E.player.release();
     const w = make();
     this.w = w;
+    this.floorY = undefined;
     E.setWorld(w);
     E.player.onStep = (r, p) => A.step(w.foot(p), r, undefined, E.player.crouch ? 0.35 : 0.8);
     A.amb(w.env.amb || 'night');
@@ -261,13 +264,19 @@ export class Dir {
     await this.wait(0.01);
     return w;
   }
-  pt(p: P3): THREE.Vector3 {
-    return typeof p === 'string'
-      ? this.w.at(p)
-      : Array.isArray(p)
-        ? V(p[0], p.length > 2 ? p[1] : this.w.phys.ground(p[0], p[1], 99), p.length > 2 ? p[2] : p[1])
-        : p;
+  /**
+   * A place: the name of a mark, a point, [x, y, z], or [x, z] on whatever is there. `floor`: how high the people are who belong there.
+   * Then [x, z] is on their floor, and not on the roof over their heads
+   */
+  pt(p: P3, floor?: number): THREE.Vector3 {
+    if (typeof p === 'string') return this.w.at(p);
+    if (!Array.isArray(p)) return p;
+    if (p.length > 2) return V(p[0], p[1], p[2]);
+    const top = this.w.phys.ground(p[0], p[1], 99);
+    return V(p[0], floor === undefined || top < floor + 1.2 ? top : this.w.phys.ground(p[0], p[1], floor + 0.75), p[1]);
   }
+  /** where the last one was put */
+  private floorY?: number;
   /** a point h metres above whatever ground is at x,z */
   up(x: number, z: number, h = 0) {
     return V(x, this.w.phys.ground(x, z, 60) + h, z);
@@ -276,7 +285,8 @@ export class Dir {
     return typeof p === 'string' ? this.w.marks[p][3] : 0;
   }
   actor(id: string, at: P3, yaw?: number, look?: any): Actor {
-    const p = this.pt(at);
+    const p = this.pt(at, this.floorY);
+    this.floorY = p.y;
     const a = new Actor(id, look);
     a.empty();
     a.an.mode = 'loco';
@@ -342,12 +352,12 @@ export class Dir {
   }
   /** send an actor somewhere; instant when the scene is being skipped */
   walk(
-    a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void },
+    a: { walk: (to: any, v?: number, nav?: boolean) => Promise<void>; finish: () => void; pos?: THREE.Vector3 },
     to: P3 | THREE.Vector3[],
     v = 1.4,
     nav = true,
   ): Promise<void> {
-    const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3);
+    const q = Array.isArray(to) && (to[0] as any)?.isVector3 ? to : this.pt(to as P3, a.pos?.y);
     const pr = a.walk(q, v, nav);
     if (this.skipping) a.finish();
     return this.p((res) => {
@@ -406,11 +416,18 @@ export class Dir {
       sad?: boolean;
       pri?: number;
       start?: () => void;
+      /** do not wait for anybody to finish */
+      now?: boolean;
     } = {},
   ): Promise<void> {
     const pri = o.pri ?? 2,
       cuts = this.cuts;
     while (this.waits(pri)) if (!(await this.turn(pri))) return;
+    /* two who matter equally: the second one waits until the first has finished the sentence. Not when somebody shouts, or something is after you */
+    if (!this.cine && !this.fast && !this.stealth && !o.now && !o.shout && o.g !== 'yell' && (this.floor.length || this.line?.pri === pri)) {
+      await this.next(pri);
+      if (this.cine || cuts !== this.cuts) return;
+    }
     /* something from before the cut that never got its turn: nobody wants to hear it now */
     if (pri < 2 && cuts !== this.cuts && !this.cine) return;
     const v = VOICE[id] || { n: '', c: '#cfc8ba', p: 1 };
@@ -471,6 +488,33 @@ export class Dir {
     }
     if (!this.skipping) await this.wait(o.after ?? 0.16);
   }
+  /** those who have something to say while somebody else is speaking, in the order in which they opened their mouths */
+  private floor: object[] = [];
+  private async next(pri: number) {
+    const me = {},
+      t0 = this.t;
+    let L: Dir['line'] = null,
+      end = 0;
+    this.floor.push(me);
+    try {
+      await this.until(() => {
+        if (this.cine || this.skipping || this.t - t0 > 9) return true;
+        if (this.floor[0] !== me) return false;
+        if (!this.line || this.line.pri !== pri) return true;
+        if (this.line !== L) end = this.breath((L = this.line), 4);
+        return L!.t >= end;
+      });
+    } finally {
+      this.floor.splice(this.floor.indexOf(me), 1);
+    }
+  }
+  /**
+   * Something has happened, and what people were talking about does not matter any more: every conversation is over after the sentence that is on.
+   * For the moment when you find the right lamp, not for a cut (a cut does it by itself)
+   */
+  hush() {
+    for (const c of this.chats) c.stop();
+  }
   /** ", from the diner": who somebody is, on their first two lines in the first two scenes they speak in. Nobody can keep forty names apart at once */
   private intros = new Map<string, number>();
   private intro(id: string, who?: string) {
@@ -490,10 +534,10 @@ export class Dir {
   async lines(...l: [string, string, any?][]) {
     for (const [i, t, o] of l) await this.say(i, t, o || {});
   }
-  /** seconds until everybody has said what they have to say */
+  /** seconds until everybody has said what they have to say, one conversation after the other */
   get talkLeft() {
     let l = 0;
-    for (const c of this.chats) l = Math.max(l, c.left());
+    for (const c of this.chats) l += c.left();
     return l;
   }
   /**

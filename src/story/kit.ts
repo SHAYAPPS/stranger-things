@@ -76,9 +76,12 @@ export function when(s: Dir, f: () => boolean, cb: () => void) {
 export const near = (p: THREE.Vector3, r: number) => () => Math.hypot(E.player.pos.x - p.x, E.player.pos.z - p.z) < r;
 /**
  * Say things in order, in the background, while the player is moving. It waits for papers and panels, and a line that somebody talked over is said again.
+ * There is one conversation at a time: a second one begins when the first is over, or after twenty seconds, and then the first one is broken off
+ * (`s.hush()` breaks it off at once, for when something has happened). `spare`: nobody will miss it. It waits for as long as others are talking,
+ * and stops as soon as somebody has something better to say: it only fills the time if there is any.
  * A cut ends it after the line that is on. `await chat(...)` and `await s.talkDone()` wait for the end of it, `s.talkLeft` is how long that takes, `.stop()` breaks it off
  */
-export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
+export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7, spare = false): Talk {
   let i = 0,
     t0 = 0,
     over = false,
@@ -88,14 +91,26 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
   const long = ([who, t, o]: [string, string, any?]) => lineTime(t, { dur: o?.dur, pace: (VOICE[who] as any)?.pace }),
     need = (l: [string, string, any?]) => long(l) + (l[2]?.after ?? 0.16) + gap,
     c: Talk = {
-      left: () => ls.slice(i + 1).reduce((n, l) => n + need(l), i < ls.length ? Math.max(0, need(ls[i]) - (t0 ? s.t - t0 : 0)) : 0),
+      /* somebody who has been stopped still finishes the sentence */
+      left: () =>
+        over && !t0
+          ? 0
+          : (over ? [] : ls.slice(i + 1)).reduce((n, l) => n + need(l), i < ls.length ? Math.max(0, need(ls[i]) - (t0 ? s.t - t0 : 0)) : 0),
       stop: () => (over = true),
       then: (f, g) => end.then(f, g),
+      spare,
     };
+  const before = [...s.chats];
+  for (const b of before) if (b.spare) b.stop();
   s.chats.add(c);
   s.bg(
     (async () => {
       try {
+        if (before.length && !s.fast) {
+          const t = s.t;
+          await s.until(() => over || (!spare && s.t - t > 20) || !before.some((b) => s.chats.has(b)));
+          for (const b of before) if (s.chats.has(b)) b.stop();
+        }
         for (; i < ls.length && !over; i++) {
           const [who, t, o] = ls[i];
           for (let k = 0; k < 2; k++) {
@@ -118,8 +133,11 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7): Talk {
           t0 = 0;
         }
         /* for the tests: what nobody ever got to hear */
-        if (i < ls.length) (globalThis as any).__lost?.push({ at: s.label, t: +s.t.toFixed(1), n: ls.length - i, id: ls[i][0], text: ls[i][1] });
+        if (i < ls.length && !spare)
+          (globalThis as any).__lost?.push({ at: s.label, t: +s.t.toFixed(1), n: ls.length - i, id: ls[i][0], text: ls[i][1] });
       } finally {
+        over = true;
+        t0 = 0;
         s.chats.delete(c);
         done();
       }

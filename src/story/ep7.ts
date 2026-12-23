@@ -155,6 +155,7 @@ export const EP7: Episode = {
             tobyMap,
           ),
         );
+        await s.talkDone(12);
         await s.cut(async () => {
           A.music(null, 1);
           toby.put(-2.62, 0, -0.62, PI + 0.3);

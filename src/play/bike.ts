@@ -365,6 +365,8 @@ export async function cruise(s: Dir, road: Road, o: { goal?: string | null; v?: 
     const left = Math.max(0, road.len - road.on(P.pos) - 6),
       say = Math.max(0.1, s.talkLeft - (o.rest || 0));
     P.autoV = clamp(left / say, lo, hi) / 5.6;
+    /* whoever pedals hard is quicker, but not so quick that the best of it is said standing at a corner */
+    P.maxV = say > 1 ? clamp((left / say) * 1.4, 4, 99) : 99;
   });
   try {
     await s.go(o.goal ?? null, end, o.r ?? 6, { ride: true });
@@ -374,6 +376,7 @@ export async function cruise(s: Dir, road: Road, o: { goal?: string | null; v?: 
   } finally {
     off();
     P.autoV = 0;
+    P.maxV = 99;
     P.guide = null;
   }
 }
@@ -455,6 +458,8 @@ export async function raceLamps(s: Dir, o: LampRace): Promise<{ won: boolean; by
       if (front > me + 3 && t > 2 && mine < 0) cry('past');
       if (s.fell > f0) cry('fall');
     });
+  /* now nobody talks about lanterns any more */
+  s.hush();
   cry('start');
   try {
     await s.go(o.goal ?? 'Beat the lamps home', road.to(road.len), 5, { ride: true });
