@@ -718,8 +718,9 @@ export const snd = {
   /** a lot of current begins, or ends */
   thump: (o: Sn = {}) =>
     on({ rev: 0.25, ...o }, (d, t, v, r) => {
-      A.osc(d, t, 96 * r, 0.4, 0.6 * v, { to: 36 * r });
-      A.nz(d, t, 0.07, 0.35 * v, { k: 'pink', f: 560 * r, q: 0.7 });
+      A.osc(d, t, 96 * r, 0.4, 0.42 * v, { to: 36 * r });
+      /* the part that a phone can play */
+      A.nz(d, t, 0.08, 0.6 * v, { k: 'pink', f: 640 * r, q: 0.7 });
     }),
   /** a tight wire lets go */
   spring: (o: Sn = {}) =>
@@ -732,7 +733,7 @@ export const snd = {
   crackle: (o: Sn = {}) =>
     on({ rev: 0, ...o }, (d, t, v, r) => {
       for (let i = 0; i < 6; i++)
-        A.nz(d, t + i * i * 0.011 + Math.random() * 0.02, 0.006 + 0.012 * Math.random(), 0.2 * v, { f: (1500 + 2200 * Math.random()) * r, q: 1.6 });
+        A.nz(d, t + i * i * 0.011 + Math.random() * 0.02, 0.008 + 0.018 * Math.random(), 0.7 * v, { f: (1500 + 2200 * Math.random()) * r, q: 1.6 });
     }),
   /** a pencil makes one stroke */
   pencil: (o: Sn = {}) => on(o, (d, t, v, r) => A.nz(d, t, 0.07, 0.09 * v, { f: 2300 * r, to: 3100 * r, q: 1.1, a: 0.01 })),

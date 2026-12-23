@@ -12,7 +12,6 @@ import {
   damp,
   fibres,
   glow,
-  hatch,
   ink,
   lerp,
   noise2,
@@ -72,8 +71,11 @@ interface Place {
   y: number;
   cy: number;
 }
+/* Wren's coat: oatmeal tweed, a wine-red edge, wooden buttons (src/actors/cast.ts) */
 const SKIN = '#e6c2ad',
-  COAT = '#27384f';
+  TWEED = '#bda988',
+  WINE = '#6e2a33',
+  FLECKS = ['rgba(92,66,40,.34)', 'rgba(255,246,222,.4)', 'rgba(110,42,51,.3)', 'rgba(66,74,62,.28)'];
 export class Labels extends Bench<LabelsOut> {
   st: 'glass' | 'sort' | 'look' | 'close' = 'glass';
   at = 0;
@@ -903,21 +905,29 @@ export class Labels extends Bench<LabelsOut> {
     g.fill();
     g.restore();
   }
-  /** a girl of twelve in a glass pane: parting, braids, ribbons, a coat that was new once */
+  /** a girl of twelve in a glass pane: a parting, braids looped up beside the ears, a tweed coat that was new once */
   private girl(k: G) {
-    const hair = 'rgba(42,28,22,.58)',
-      coat = 'rgba(30,42,62,.5)';
-    k.fillStyle = coat;
+    const hair = 'rgba(125,90,54,.62)',
+      light = 'rgba(168,128,78,.6)',
+      wine = 'rgba(110,42,51,.72)';
+    k.fillStyle = 'rgba(196,176,142,.42)';
     k.beginPath();
     k.moveTo(-122, 0);
     k.bezierCurveTo(-120, -96, -92, -120, -34, -138);
     k.lineTo(34, -138);
     k.bezierCurveTo(92, -120, 120, -96, 122, 0);
     k.fill();
-    /* neck, collar */
+    k.save();
+    k.clip();
+    const r = rng(12);
+    for (let i = 0; i < 420; i++) ((k.fillStyle = FLECKS[i % 4]), k.fillRect(r.r(-122, 122), r.r(-138, 0), r.r(1.5, 4), 1.6));
+    k.fillStyle = 'rgba(110,42,51,.5)';
+    k.fillRect(10, -138, 3.4, 138);
+    k.restore();
+    /* neck, collar, buttons as big as they were then */
     k.fillStyle = 'rgba(226,192,170,.36)';
     k.fillRect(-14, -164, 28, 34);
-    k.fillStyle = 'rgba(52,70,100,.62)';
+    k.fillStyle = wine;
     for (const d of [-1, 1]) {
       k.beginPath();
       k.moveTo(d * 3, -120);
@@ -926,13 +936,31 @@ export class Labels extends Bench<LabelsOut> {
       k.lineTo(d * 34, -98);
       k.fill();
     }
-    k.fillStyle = 'rgba(214,188,140,.7)';
-    for (const y of [-84, -44]) for (const d of [-1, 1]) (k.beginPath(), k.arc(d * 20, y, 5, 0, TAU), k.fill());
+    for (const y of [-78, -30]) {
+      k.fillStyle = 'rgba(91,58,34,.85)';
+      k.beginPath();
+      k.arc(0, y, 9, 0, TAU);
+      k.fill();
+      k.strokeStyle = 'rgba(168,120,70,.8)';
+      k.lineWidth = 1.6;
+      k.beginPath();
+      k.arc(0, y, 6, 0, TAU);
+      k.stroke();
+    }
     /* the back of her hair, then her face */
     k.fillStyle = hair;
     k.beginPath();
     k.ellipse(0, -212, 50, 56, 0, 0, TAU);
     k.fill();
+    k.strokeStyle = light;
+    k.lineWidth = 2;
+    for (const d of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        k.beginPath();
+        k.moveTo(d * 2, -266 + i * 2);
+        k.quadraticCurveTo(d * (20 + i * 5), -262 + i * 5, d * (36 + i * 3), -226 + i * 5);
+        k.stroke();
+      }
     k.fillStyle = 'rgba(238,206,184,.5)';
     k.beginPath();
     k.moveTo(-37, -218);
@@ -946,41 +974,46 @@ export class Labels extends Bench<LabelsOut> {
       k.beginPath();
       k.ellipse(d * 14, -205, 3.4, 4.8, 0, 0, TAU);
       k.fill();
-      k.strokeStyle = 'rgba(42,28,22,.6)';
+      k.strokeStyle = 'rgba(84,58,34,.7)';
       k.lineWidth = 2.2;
       k.beginPath();
       k.moveTo(d * 8, -217);
       k.quadraticCurveTo(d * 15, -221, d * 22, -216);
       k.stroke();
     }
+    /* she is curious what this is all about */
+    k.strokeStyle = 'rgba(120,60,52,.6)';
     k.beginPath();
-    k.moveTo(-8, -174);
-    k.quadraticCurveTo(0, -171, 9, -175);
+    k.moveTo(-9, -174);
+    k.quadraticCurveTo(1, -169, 11, -176);
     k.stroke();
-    /* braids */
+    /* the braids go down, and up again */
     for (const d of [-1, 1]) {
-      k.fillStyle = hair;
-      for (let i = 0; i < 7; i++) {
-        const X = d * (45 + 7 * Math.sin(i * 0.5)),
-          Y = -186 + i * 16;
-        k.beginPath();
-        k.ellipse(X - 4, Y, 9, 11, 0.6, 0, TAU);
-        k.ellipse(X + 4, Y + 5, 9, 11, -0.6, 0, TAU);
-        k.fill();
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const f = ((i + 0.5) / n) * TAU,
+          X = d * (56 + 17 * Math.sin(f)),
+          Y = -206 + 40 * (1 - Math.cos(f)),
+          a = Math.atan2(40 * Math.sin(f), d * 17 * Math.cos(f));
+        for (const q of [-1, 1]) {
+          k.fillStyle = q > 0 ? hair : light;
+          k.beginPath();
+          k.ellipse(X - q * 3.6 * Math.sin(a), Y + q * 3.6 * Math.cos(a), 9, 5, a + q * 0.55, 0, TAU);
+          k.fill();
+        }
       }
-      k.fillStyle = 'rgba(196,58,50,.72)';
-      const X = d * 47,
-        Y = -72;
+      k.fillStyle = wine;
+      const X = d * 54,
+        Y = -207;
       for (const q of [-1, 1]) {
         k.beginPath();
         k.moveTo(X, Y);
-        k.lineTo(X + q * 17, Y - 9);
-        k.lineTo(X + q * 17, Y + 9);
+        k.lineTo(X + q * 15, Y - 9);
+        k.lineTo(X + q * 15, Y + 9);
         k.fill();
       }
-      k.fillStyle = hair;
       k.beginPath();
-      k.ellipse(X, Y + 18, 6, 13, 0, 0, TAU);
+      k.arc(X, Y, 4.6, 0, TAU);
       k.fill();
     }
   }
@@ -1035,16 +1068,28 @@ export class Labels extends Bench<LabelsOut> {
         [112, 560],
         [20, 240],
       ],
-      COAT,
+      TWEED,
       {
         w: 3.2,
         inside: () => {
-          hatch(g, 0, 90, 460, 960, { gap: 9, ang: 0.9, col: 'rgba(255,255,255,.06)', w: 2 });
-          for (const [X, Y] of [
-            [24, 128],
-            [32, 156],
-          ])
-            thing(g, ring(X, Y, 7, 7, 10), '#c9b48a', { w: 2 });
+          this.bg.tweed ??= this.bake(320, 420, (k) => {
+            const r = rng(5);
+            for (let i = 0; i < 1500; i++) ((k.fillStyle = FLECKS[i % 4]), k.fillRect(r.r(0, 318), r.r(0, 418), r.r(2, 5), 2.2));
+          });
+          g.drawImage(this.bg.tweed, -10, 80, 320, 420);
+          thing(
+            g,
+            [
+              [-12, 106],
+              [68, 82],
+              [78, 104],
+              [2, 130],
+            ],
+            WINE,
+            { w: 2.4 },
+          );
+          thing(g, ring(30, 146, 9.5, 9.5, 12), '#5b3a22', { w: 2 });
+          ink(g, ring(30, 146, 5.6, 5.6, 10), { w: 1.6, col: '#a87846', close: true });
         },
       },
     );
