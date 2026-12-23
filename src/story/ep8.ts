@@ -1158,7 +1158,7 @@ export const EP8: Episode = {
           A.hush?.();
           await s.wait(1.1);
           s.bark('june', 'The bell stopped.', { whisper: true, e: 'scared' });
-          await s.wait(1.4);
+          await s.wait(1.9);
           const L = s.hunter({ at: [0.4, -14], yaw: PI, state: 'hunt', run: 3.0 });
           L.safe = s.fast;
           L.runV = 3.0;

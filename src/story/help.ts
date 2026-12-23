@@ -11,9 +11,9 @@ import { Road } from '../play/bike';
 import { E } from '../core/engine';
 import { A } from '../core/audio';
 import { ui } from '../ui/ui';
-import { halo } from '../gfx/fx';
+import { halo, Moths } from '../gfx/fx';
 import { VOICE } from '../actors/cast';
-import { clamp, damp, dampA, V, wrapA } from '../core/util';
+import { clamp, damp, V, wrapA } from '../core/util';
 /** who says it ('me' is a thought, somebody who stands near says it out loud, everybody else uses the radio), then up to three lines: a nudge, the place, the hand */
 export type Hints = [who: string, ...lines: string[]];
 /** what people tell themselves when nobody has thought of a hint for them */
@@ -204,15 +204,12 @@ export class Help {
       P = E.player,
       to = this.place(),
       m = new THREE.Group(),
-      g = new THREE.PlaneGeometry(0.095, 0.125);
-    g.translate(0.048, 0, 0);
-    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false, transparent: true }),
-      a = new THREE.Mesh(g, mt),
-      b = new THREE.Mesh(g, mt),
+      /* one of those round the lamps, a size larger, and it flutters in small circles */
+      one = new Moths(1, { size: 0.085, glow: 0.8, c: '#ffeccb' }),
       glow = halo('#ffcf8a', 0.42, 0.4);
-    b.scale.x = -1;
-    m.add(a, b, glow);
-    w.scene.add(m);
+    (one.mesh.geometry.getAttribute('aR') as THREE.InstancedBufferAttribute).setXYZW(0, 0.3, 0.5, 0, 0.7);
+    m.add(glow);
+    w.scene.add(m, one.mesh);
     A.sfx('moth', { v: 0.6 });
     const tall = P.mode === 'dog' ? 0.55 : P.mode === 'truck' ? 1.7 : 1.3,
       pos = P.pos.clone().add(V(Math.sin(P.cy) * 0.6, tall, Math.cos(P.cy) * 0.6)),
@@ -222,8 +219,7 @@ export class Help {
       far = 0,
       t = 0,
       life = to ? (stay ? 22 : 9) : 2.6,
-      away = 0,
-      yaw = P.cy;
+      away = 0;
     const plan = () => {
       if (!to) return;
       const q = w.phys.path(P.pos, to, 0.28, 16000) || [P.pos, to];
@@ -236,8 +232,9 @@ export class Help {
       s.offs.delete(end);
       this.fly = null;
       m.removeFromParent();
-      g.dispose();
-      mt.dispose();
+      one.mesh.removeFromParent();
+      one.mesh.geometry.dispose();
+      one.m.dispose();
       (glow.material as THREE.Material).dispose();
     };
     const off = s.hook((dt) => {
@@ -269,14 +266,10 @@ export class Help {
       const L = aim.distanceTo(pos),
         sp = Math.min(L * 3.2, 3.2 + v * 1.6);
       if (L > 0.02) pos.addScaledVector(aim.clone().sub(pos).divideScalar(L), Math.min(L, sp * dt));
-      if (L > 0.25) yaw = dampA(yaw, Math.atan2(aim.x - pos.x, aim.z - pos.z), 6, dt);
-      m.position.copy(pos).add(V(0.1 * Math.sin(t * 7.3), 0.07 * Math.sin(t * 9.1) + 0.12 * Math.sin(t * 2.3), 0.1 * Math.cos(t * 6.1)));
-      m.rotation.set(-0.9, yaw, 0, 'YXZ');
-      const f = Math.sin(t * 46) * 1.1;
-      a.rotation.y = -f;
-      b.rotation.y = f;
+      m.position.copy(pos).add(V(0.05 * Math.sin(t * 7.3), 0.12 * Math.sin(t * 2.3), 0.05 * Math.cos(t * 6.1)));
+      one.centres([m.position], 1);
+      one.m.uniforms.uSz.value = 0.085 * clamp(1.1 - away);
       glow.material.opacity = damp(glow.material.opacity, away ? 0 : 0.4, 5, dt);
-      mt.opacity = clamp(1.1 - away);
     });
     s.offs.add(end);
     this.fly = end;

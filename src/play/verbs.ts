@@ -17,7 +17,7 @@ import { thing } from '../story/kit';
 import { bottles } from '../kit/street';
 import { flag, setFlag } from './state';
 import { call } from './bike';
-import { clamp, damp, lerp, smooth, wrapA, PI, V } from '../core/util';
+import { clamp, damp, dampA, lerp, smooth, wrapA, PI, V } from '../core/util';
 type At = string | number[] | THREE.Vector3;
 type Off = () => void;
 const who = () => E.player.a?.id || '';
@@ -641,8 +641,8 @@ export function throwing(s: Dir, n: number, done: () => void): Off {
             else if (what === 'water') {
               A.sfx('plop', { p: g.position, v: 0.3, r: 1.5 + 0.12 * b.skips });
               const c = COUNT[who()];
-              if (c) ui.heard(c(b.skips), g.position.clone().setY(g.position.y + 0.5), { dur: 0.9 });
-              else if (b.skips > 1) ui.heard('' + b.skips, g.position.clone().setY(g.position.y + 0.4), { dur: 0.8, hand: true });
+              if (c) count(c(b.skips), g.position);
+              else if (b.skips > 1) count('' + b.skips, g.position, true);
             } else A.sfx('clunk', { p: g.position, v: 0.08 + 0.2 * k, r: 2.2 });
           },
         });
@@ -652,6 +652,15 @@ export function throwing(s: Dir, n: number, done: () => void): Off {
     }
     was = down;
   });
+  /* each number goes up and makes room for the next one */
+  let gone: Off | null = null;
+  const count = (text: string, at: THREE.Vector3, hand = false) => {
+    const p = at.clone().setY(at.y + 0.45),
+      q = V(),
+      t0 = E.t;
+    gone?.();
+    gone = ui.heard(text, () => q.set(p.x, p.y + 1.6 * (E.t - t0), p.z), { dur: 0.9, hand });
+  };
   const told = (k: number) => {
     const l = SKIPS[who()],
       best = (flag('skips') as number) || 0;
@@ -973,6 +982,7 @@ export function swing(s: Dir, at: At, yaw = 0, o: { h?: number; seat?: THREE.Obj
 /** what an animal has to be able to do to be stroked */
 export interface Beast {
   pos: THREE.Vector3;
+  headPos?: (o?: THREE.Vector3) => THREE.Vector3;
   /** it likes that */
   pet?: () => void;
 }
@@ -986,12 +996,25 @@ const GOOD: Record<string, string[]> = {
   ada: ['You are standing on my foot. Stay there.'],
   adakid: ['I had a list of questions, but your ears are too soft.'],
 };
-/** stroke it. As often as you like */
+/** how far away somebody kneels, for the hand to get there */
+const NEAR = 0.5;
+/** stroke it: down on one knee, close, a hand on its head or on its back, whichever is nearer. As often as you like. `h` is how high its back is */
 export function pet(s: Dir, b: Beast, o: { label?: string; h?: number; snd?: string; then?: (n: number) => void } = {}): Off {
   const p = b.pos.clone(),
     id = 'pet ' + Math.round(b.pos.x * 100) + b.pos.z.toFixed(2);
   let n = 0;
-  const off = s.hook(() => p.copy(b.pos).setY(b.pos.y + (o.h ?? 0.45))),
+  const h = o.h ?? 0.3,
+    fur = V(),
+    top = V(),
+    /* where the hand goes */
+    spot = () => {
+      const u = E.player.pos;
+      fur.copy(b.pos).setY(b.pos.y + h + 0.02);
+      if (!b.headPos) return fur;
+      b.headPos(top).y += 0.09;
+      return Math.hypot(top.x - u.x, top.z - u.z) < Math.hypot(fur.x - u.x, fur.z - u.z) + 0.05 ? top : fur;
+    };
+  const off = s.hook(() => p.copy(b.pos).setY(b.pos.y + h + 0.15)),
     gone = s.side(
       p,
       o.label || 'Say hello',
@@ -999,11 +1022,30 @@ export function pet(s: Dir, b: Beast, o: { label?: string; h?: number; snd?: str
         const P = E.player,
           a = P.a;
         if (!a) return;
-        const y = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z);
         P.frozen = true;
-        P.yaw = y;
         a.an.mode = 'kneel';
-        a.an.reach.R = p;
+        const hand = spot().clone(),
+          to = hand.clone(),
+          from = P.pos.clone(),
+          k0 = 1 - Math.min(1, NEAR / Math.max(0.01, Math.hypot(hand.x - from.x, hand.z - from.z))),
+          w = E.world!;
+        let t = 0;
+        a.an.reach.R = hand;
+        /* as close as an arm is long, and then the hand goes back and forth */
+        const go = s.hook((dt) => {
+          t += dt;
+          const k = smooth(0, 0.35, t) * k0,
+            q = spot(),
+            u = P.pos;
+          if (t < 0.4) {
+            u.set(lerp(from.x, to.x, k), u.y, lerp(from.z, to.z, k));
+            w.phys.resolve(u, 0.24, 1);
+            u.y = w.phys.ground(u.x, u.z, u.y + 0.3);
+          }
+          P.yaw = Math.atan2(q.x - u.x, q.z - u.z);
+          const m = 0.05 * Math.sin(Math.max(0, t - 0.35) * 7);
+          hand.set(q.x + Math.sin(P.yaw) * m, q.y, q.z + Math.cos(P.yaw) * m);
+        });
         try {
           for (let k = 0; k < 3; k++) {
             await s.wait(0.45);
@@ -1013,6 +1055,7 @@ export function pet(s: Dir, b: Beast, o: { label?: string; h?: number; snd?: str
           if (o.snd) A.sfx(o.snd, { p, v: 0.5 });
           await s.wait(0.6);
         } finally {
+          go();
           delete a.an.reach.R;
           a.an.mode = 'loco';
           P.frozen = s.modal > 0;
@@ -1096,7 +1139,7 @@ export function seat(s: Dir, at: At, o: { yaw?: number; look?: At | Actor; h?: n
   P.crouch = false;
   P.yaw = y;
   P.cy = t ? Math.atan2(t.x - p.x, t.z - p.z) : y;
-  P.cp = 0.14;
+  P.cp = 0.2;
   /* a cut, a paper or a panel gives the legs back when it is over. Not here */
   const off = s.hook(() => {
     if (P.a !== a || a.an.mode !== 'sit') return up();
@@ -1131,6 +1174,27 @@ export function seat(s: Dir, at: At, o: { yaw?: number; look?: At | Actor; h?: n
   };
   s.offs.add(up);
   return up;
+}
+/** what passes between two people is hidden behind the one you are: for a second the view goes round to the side of them */
+async function beside(s: Dir, to: Actor) {
+  const P = E.player,
+    d = Math.atan2(to.pos.x - P.pos.x, to.pos.z - P.pos.z),
+    from = V(P.pos.x, P.pos.y + 1.25, P.pos.z),
+    room = (y: number) => s.w.phys.ray(from, V(-Math.sin(y), 0.1, -Math.cos(y)), 2.4, true),
+    k = wrapA(P.cy - d) < 0 ? -1 : 1,
+    y = d + 0.8 * (room(d + 0.8 * k) > 1.7 || room(d + 0.8 * k) >= room(d - 0.8 * k) ? k : -k);
+  let t = 0;
+  const off = s.hook((dt) => {
+    t += dt;
+    if (!P.frozen) P.yaw = dampA(P.yaw, d, 9, dt);
+    /* whoever is looking round keeps the view */
+    if (E.input.lookIdle > 0.25) P.cy = dampA(P.cy, y, 4.2, dt);
+  });
+  try {
+    await s.until(() => t > 1.1 || E.cine);
+  } finally {
+    off();
+  }
 }
 /**
  * Hand something over: one key, and it goes out of your hand into theirs. `what` is a thing from src/actors/props.ts, in your hand already or out of a pocket.
@@ -1169,6 +1233,7 @@ export async function give(
   if (!a.held.R && known(what)) a.hold(what, 'R');
   a.do('reach');
   to.lookAt(a);
+  s.bg(beside(s, to));
   await s.wait(0.4);
   to.do('reach');
   await s.wait(0.25);

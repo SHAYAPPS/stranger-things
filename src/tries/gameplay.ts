@@ -27,15 +27,15 @@ function yard() {
   w.env = {
     fog: { c: '#3a4650', d: 0.006, max: 0.9 },
     bg: '#46525c',
-    sun: { c: '#ffe2b8', i: 2.2, dir: [0.4, 0.7, -0.3] },
-    hemi: { s: '#a8b8c8', g: '#5a5348', i: 1.1 },
-    env: 0.6,
+    sun: { c: '#ffe2b8', i: 3.4, dir: [0.4, 0.7, -0.3] },
+    hemi: { s: '#c8d4e0', g: '#8a8070', i: 2.1 },
+    env: 0.9,
     amb: 'shorenight',
     surface: 'road',
     post: { exposure: 1 },
   };
   w.phys.bounds = [-20, -20, 20, 110];
-  b.use(mat('asphalt'), '#8a8a88');
+  b.use(mat('concrete'), '#b4b0a6');
   b.box(0, -0.1, 45, 60, 0.1, 150);
   /* metres, to see how fast something goes */
   b.use(mat(null, { rough: 0.9 }), '#d8d0b8');

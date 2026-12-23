@@ -728,11 +728,12 @@ export const EP1: Episode = {
         ui.hint([['light', 'Flashlight']], 6);
         s.goal('See whose light it is');
         A.music('wonder', 3);
-        const at = (z: number, ls: [string, string, any?][]) =>
+        /* somebody who runs leaves out what he was going to say about the road. What he says about the lamp is the rule of the whole story, and is always heard */
+        const at = (z: number, ls: [string, string, any?][], must = false) =>
           when(
             s,
             () => E.player.pos.z > z,
-            () => chat(s, ls, 0.5),
+            () => chat(s, ls, 0.5, !must),
           );
         at(-14, [['toby', "The sign says the road ends. The road didn't read the sign."]]);
         at(-3, [
@@ -744,14 +745,18 @@ export const EP1: Episode = {
           ['toby', 'Old Marrow. Population thirty-five.'],
           ['toby', "That's not very many. June's *class* is bigger than that."],
         ]);
-        at(29, [
-          ['toby', "There's no bugs on it."],
-          ['toby', 'Ours has about a million bugs. This is a really *clean* light.'],
-        ]);
+        at(
+          29,
+          [
+            ['toby', "There's no bugs on it."],
+            ['toby', 'Ours has about a million bugs. This is a really *clean* light.'],
+          ],
+          true,
+        );
         await s.go(null, 'oldsign', 5);
         A.sfx('deepbell', { v: 0.3, rev: 1 });
         await s.go(null, 'lind', 2.6);
-        await s.talkDone(9);
+        await s.talkDone(14);
         await s.use('porchstep', 'Knock', { r: 2.2, h: 1.3, goal: "Knock. It's only polite", g: 'point' });
         A.sfx('knock', { v: 0.8, rev: 0.5 });
         await s.cut(async () => {

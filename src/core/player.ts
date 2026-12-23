@@ -96,6 +96,8 @@ export class Player {
   private near = 1;
   /** how much the view is following the walker right now */
   private swing = 0;
+  /** how far the view leans over the shoulder of somebody who sits at a table */
+  private lean = 0;
   /** 1 = the level's own camera distance; eases towards a zone's */
   private zd = 1;
   private snd: { k: string; l: Loop; at: number } | null = null;
@@ -139,7 +141,7 @@ export class Player {
     this.lag = this.push = this.slim = 0;
     this.py = NaN;
     this.rest = this.restWas = null;
-    this.restK = this.swing = 0;
+    this.restK = this.swing = this.lean = 0;
     return this;
   }
   /** turn by so much at once, without the body jumping round */
@@ -627,7 +629,7 @@ export class Player {
           : this.mode === 'bike'
             ? 1.2
             : a!.an.mode === 'sit'
-              ? a!.an.seat + a!.look.h * 0.43
+              ? a!.an.seat + a!.look.h * 0.47
               : a!.look.h * (this.hidden ? 0.55 : lerp(0.9, 0.62, a!.an.crouch));
     /* whoever has no hand free for looking round gets it done for them: walk on, leave the mouse alone, and the view swings round behind you. Not when you
        step aside or walk backwards, or it would never stop turning */
@@ -647,7 +649,10 @@ export class Player {
     const run = a && ft ? smooth(3.6, 4.4, a.speed) : 0;
     let D = this.dist * this.zd * (w.camDist || 1) * this.zoom * lerp(1, 0.62, this.aiming) * (1 + run * 0.12);
     if (this.hidden) D *= 0.75;
-    const sx = ft ? lerp(inn ? 0.3 : 0.38, 0.46, this.aiming) * this.side : 0;
+    /* at a table it leans in, over the shoulder: the others are what there is to look at */
+    this.lean = damp(this.lean, ft && a!.an.mode === 'sit' && !this.rest ? 1 : 0, 5, dt);
+    D *= lerp(1, inn ? 0.8 : 0.6, this.lean);
+    const sx = ft ? lerp(inn ? 0.3 : 0.38, 0.46, Math.max(this.aiming, this.lean)) * this.side : 0;
     this.py = Math.abs(this.py - p.y) < 0.9 ? damp(this.py, p.y, this.mode === 'truck' ? 30 : 9, dt) : p.y;
     piv.set(p.x, this.py + h, p.z);
     const rx = -Math.cos(this.cy),
@@ -699,7 +704,8 @@ export class Player {
             : inn
               ? 58
               : 51 + run * 5) -
-      this.aiming * 9 +
+      this.aiming * 9 -
+      this.lean * 6 +
       E.fovAdd;
     const o = this.back(c, piv);
     c.fov = damp(o ? o.f : c.fov, tf * asp, 5, dt);

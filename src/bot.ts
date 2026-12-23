@@ -60,7 +60,7 @@ export function bot(get: () => Dir | null) {
     look = 1,
     run = false,
     begun = 0,
-    far = 0,
+    leg: any = null,
     least = 0,
     leastT = 0,
     over = 0;
@@ -193,6 +193,11 @@ export function bot(get: () => Dir | null) {
     st.what = d.label + ' | ' + (w ? w.k + ' ' + (w.id || '') : E.cine ? 'cut' : 'none') + ' | ' + d.goalText;
     /* a restless hand during a cut: a tap must never skip it */
     if (as === 'clumsy' && E.cine && !d.fast && rnd() < dt * 0.4) i.down.add('skip');
+    /* what `straight` was after has come true, if only because it was close enough */
+    if (leg && w !== cur) {
+      st.straight.push(leg);
+      leg = null;
+    }
     if (!w) {
       idle += dt;
       return;
@@ -298,7 +303,15 @@ export function bot(get: () => Dir | null) {
       if (!begun) {
         begun = 0.001;
         const r = way(p);
-        far = r ? len(r) : L;
+        leg = {
+          at: d.label,
+          goal: d.goalText || w.id || '',
+          k: w.k,
+          ride: P.mode === 'bike' || P.mode === 'truck',
+          danger: d.stealth,
+          far: +(r ? len(r) : L).toFixed(1),
+          left: 0,
+        };
         least = L;
         leastT = 0;
       }
@@ -307,15 +320,8 @@ export function bot(get: () => Dir | null) {
       leastT += dt;
       const there = L < Math.max(1, Math.min(w.r ?? 1.2, 1.6));
       if (there || leastT > 3.5 || begun > 90) {
-        st.straight.push({
-          at: d.label,
-          goal: d.goalText || w.id || '',
-          k: w.k,
-          ride: P.mode === 'bike' || P.mode === 'truck',
-          danger: d.stealth,
-          far: +far.toFixed(1),
-          left: there ? 0 : +least.toFixed(1),
-        });
+        st.straight.push({ ...leg!, left: there ? 0 : +least.toFixed(1) });
+        leg = null;
         begun = -1;
       } else {
         V.y = 1;
