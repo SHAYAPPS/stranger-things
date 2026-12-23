@@ -695,7 +695,7 @@ export class SawMill extends Game {
       hip = { x: foot + lean * 0.35, y: base - h * 0.42 },
       neck = { x: foot + lean * 1.05 - d * 5, y: base - h * 0.86 + (sad ? 4 : 0) },
       shirt = big ? 8 : 12,
-      pants = big ? 13 : 3;
+      pants = big ? 2 : 3;
     for (const u of [-13, 13]) for (let v = TOP + 5; v < base; v++) if (v % 4 !== 3) s.dot(foot + u, v, 6);
     s.rect(foot - 16, base, 33, 3, 4);
     s.rect(foot - 16, base, 33, 1, 5);
@@ -705,7 +705,8 @@ export class SawMill extends Game {
     }
     const w = big ? 7 : 6;
     s.poly([hip.x - w + 1, hip.y + 2, neck.x - w, neck.y + 4, neck.x + w, neck.y + 4, hip.x + w - 1, hip.y + 2], shirt);
-    if (big)
+    if (big) {
+      /* a checked shirt, the kind that is sold by the yard */
       for (let i = 0; i < 4; i++)
         s.line(
           lerp(neck.x, hip.x, i / 4) - w + 1,
@@ -714,7 +715,8 @@ export class SawMill extends Game {
           lerp(neck.y + 6, hip.y, i / 4),
           3,
         );
-    else for (const u of [-3, 3]) s.line(neck.x + u, neck.y + 5, hip.x + u, hip.y, 7);
+      for (const u of [-4, 0, 4]) s.line(neck.x + u, neck.y + 5, hip.x + u * 0.9, hip.y + 1, 3);
+    } else for (const u of [-3, 3]) s.line(neck.x + u, neck.y + 5, hip.x + u, hip.y, 7);
     /* both hands on the handle */
     for (const v of [0, 5]) {
       s.line(neck.x - d * 2, neck.y + 7 + v, hx, hy - 12 + v, shirt);
@@ -728,8 +730,10 @@ export class SawMill extends Game {
     s.rect(q.x - d * 1, q.y - 1 + (sad ? 1 : 0), 1, 2, 1);
     if (this.streak > 11 && !sad) s.rect(q.x - d * 3.5 - 1, q.y + 3, 4, 1, 8);
     if (big) {
-      s.rect(q.x - r - 1, q.y - r, r * 2 + 3, 5, 8);
-      s.rect(q.x - r + 1, q.y - r - 3, r * 2 - 1, 4, 8);
+      s.rect(q.x - r + 1, q.y - r - 3, r * 2 - 1, 4, 15);
+      s.rect(q.x - r - 1, q.y - r, r * 2 + 3, 5, 15);
+      s.rect(q.x - r - 1, q.y - r, r * 2 + 3, 1, 2);
+      for (let u = -r; u <= r + 1; u += 3) s.rect(q.x + u, q.y - r + 1, 1, 4, 14);
       s.rect(q.x + d * 5 - 2, q.y - 2, 4, 9, 3);
     } else {
       s.rect(q.x - r, q.y - r - 1, r * 2 + 1, 5, 9);

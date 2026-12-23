@@ -949,10 +949,10 @@ export class LoonDive extends Game {
   private front() {
     const s = this.scr;
     s.rect(0, 0, W, TOP, 0);
-    s.text(String(this.score).padStart(6, '0'), 4, 2, 7);
-    s.text(String(Math.max(this.hi, this.score)).padStart(6, '0'), W - 4, 2, 15, { end: true });
-    s.tiny('BEST', W - 70, 4, 4);
-    for (let i = 0; i < Math.min(5, this.lives - (this.phase === 'gone' ? 0 : 1)); i++) s.put(LIFE, 58 + i * 10, 4);
+    s.text(String(this.score).padStart(6, '0'), 4, 3, 7);
+    s.text(String(Math.max(this.hi, this.score)).padStart(6, '0'), W - 4, 3, 15, { end: true });
+    s.tiny('BEST', W - 70, 5, 4);
+    for (let i = 0; i < Math.min(5, this.lives - (this.phase === 'gone' ? 0 : 1)); i++) s.put(LIFE, 58 + i * 10, 5);
     /* the air, and the mark under which there is no way back */
     const x = 5,
       y = 66,

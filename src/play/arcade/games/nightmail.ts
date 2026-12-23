@@ -811,13 +811,16 @@ export class RuralRoute extends Game {
       s.text(this.n ? 'WHO LIVES WHERE?' : 'LOOK WHO LIVES WHERE', m, 106, 6, { mid: true, sh: 1 });
     }
     if (this.phase === 'morning' && this.pt > 20) {
-      s.text(this.clean ? 'A CLEAN ROUND' : 'GOOD MORNING', m, 74, 7, { mid: true, k: 2, sh: 1 });
-      s.text(`${Math.ceil(this.sun / 60)} * 25   MATCHES ${this.matches} * 100`, m, 98, 6, { mid: true, sh: 1 });
-      if (this.clean) s.text(`NO WRONG DOOR ${500 * (this.n + 1)}`, m, 112, 6, { mid: true, sh: 1 });
+      s.rect(m - 112, 68, 224, this.clean ? 60 : 46, 1);
+      s.text(this.clean ? 'A CLEAN ROUND' : 'GOOD MORNING', m, 73, 7, { mid: true, k: 2 });
+      s.text(`SECONDS LEFT  ${Math.ceil(this.sun / 60)} * 25`, m, 94, 6, { mid: true });
+      s.text(`MATCHES LEFT  ${this.matches} * 100`, m, 104, 6, { mid: true });
+      if (this.clean) s.text(`NO WRONG DOOR  ${500 * (this.n + 1)}`, m, 114, 8, { mid: true });
     }
     if (this.phase === 'late' && this.pt > 20) {
-      s.text('THE SUN IS UP', m, 74, 10, { mid: true, k: 2, sh: 1 });
-      s.text(this.bag.length > 1 ? `${this.bag.length} LETTERS LEFT` : 'ONE LETTER LEFT', m, 98, 7, { mid: true, sh: 1 });
+      s.rect(m - 112, 68, 224, 40, 1);
+      s.text('THE SUN IS UP', m, 73, 8, { mid: true, k: 2 });
+      s.text(this.bag.length > 1 ? `${this.bag.length} LETTERS LEFT` : 'ONE LETTER LEFT', m, 95, 7, { mid: true });
     }
     if (this.phase === 'bitten' && this.pt > 16)
       s.strip(this.end === 'EVEN THE DOG KNEW' ? 'EVEN THE DOG KNEW' : 'HE HAS YOUR TROUSERS', m, 72, 7, 1);
@@ -929,8 +932,10 @@ export class RuralRoute extends Game {
       if (this.busy > 0 && this.busy < 999 && this.t & 4) s.box(x - 1, y - 1, 52, 26, 10);
     }
     if (this.sent) return;
-    s.tiny('FOR', x - 16, y + 9, 5);
-    s.tiny(this.bag.length ? `${this.bag.length} TO GO` : '', x + 66, y + 3, 5);
+    if (this.bag.length) {
+      s.tiny('FOR', x - 16, y + 9, 5);
+      s.tiny(`${this.bag.length} TO GO`, x + 66, y + 3, 5);
+    }
     if (this.streak > 1) s.tiny(`${this.streak} IN A ROW`, x + 66, y + 12, 8);
     for (let i = 0; i < this.matches; i++) s.put(MATCH, 8 + i * 6, y + 8);
     s.tiny('MATCHES', 6, y + 18, 4);

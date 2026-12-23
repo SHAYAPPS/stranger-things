@@ -1083,34 +1083,50 @@ function card(g: G, C: Box, c: Cart, kind: Layout['kind']) {
   g.fillStyle = '#2a2018';
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';
-  const px = wide ? Math.min(C.h * 0.17, C.w * 0.03) : Math.min(C.w * 0.098, 15),
-    m = px * 0.9,
-    cw = wide ? C.w / 2 : C.w;
+  let px = wide ? Math.min(C.h * 0.17, C.w * 0.045) : Math.min(C.w * 0.098, 15);
+  /* every rule in rows of its own. On a wide card there are two columns, and no rule is cut in half */
+  const lay = () => {
+    const w = (wide ? C.w / 2 : C.w) - px * 1.7,
+      gap = px * (wide ? 0.22 : 0.62);
+    g.font = `600 ${px}px ${OV}`;
+    const rules = c.card.map((line) => {
+        const rows = [''];
+        for (const q of line.split(' ')) {
+          const r = rows[rows.length - 1];
+          if (r && g.measureText(r + ' ' + q).width > w) rows.push(q);
+          else rows[rows.length - 1] = r ? r + ' ' + q : q;
+        }
+        return rows;
+      }),
+      high = (l: string[][]) => l.reduce((a, r) => a + r.length * px * 1.2 + gap, 0),
+      both = (n: number) => Math.max(high(rules.slice(0, n)), high(rules.slice(n)));
+    let cut = rules.length;
+    if (wide) for (let n = rules.length - 1; n > 0; n--) if (both(n) < both(cut)) cut = n;
+    return { rules, gap, cut, tall: both(cut) };
+  };
+  let text = lay();
+  while (wide && px > 7 && text.tall > C.h - px * 1.4) {
+    px *= 0.96;
+    text = lay();
+  }
+  const m = px * 0.9,
+    top = C.y + (wide ? (C.h - text.tall) / 2 + px * 0.95 : m + px * 1.1);
   let x = C.x + m,
-    y = C.y + m + px * (wide ? 0.6 : 1.1);
+    y = top;
   if (!wide) {
     g.font = `400 ${px * 1.25}px ${CAP}`;
     g.fillText(c.name, x, y);
     y += px * 1.75;
   }
   g.font = `600 ${px}px ${OV}`;
-  const put = (line: string) => {
-    let row = '';
-    const flush = () => {
-      if (!row) return;
-      if (y > C.y + C.h - px * 0.3 && wide && x < C.x + cw) ((x = C.x + cw + m * 0.5), (y = C.y + m + px * 0.6));
-      g.fillText(row, x, y);
+  text.rules.forEach((rows, i) => {
+    if (i === text.cut) ((x = C.x + C.w / 2 + m * 0.5), (y = top));
+    for (const r of rows) {
+      g.fillText(r, x, y);
       y += px * 1.2;
-      row = '';
-    };
-    for (const q of line.split(' ')) {
-      if (g.measureText(row + ' ' + q).width > cw - m * 1.8) flush();
-      row += (row ? ' ' : '') + q;
     }
-    flush();
-    y += px * (wide ? 0.22 : 0.62);
-  };
-  c.card.forEach(put);
+    y += text.gap;
+  });
   if (!wide && y < C.y + C.h - px * 2.4) {
     g.fillStyle = '#a8402c';
     g.font = `400 ${px * 1.05}px ${PM}`;
