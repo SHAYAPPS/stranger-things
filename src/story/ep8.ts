@@ -674,7 +674,7 @@ export const EP8: Episode = {
           await s.wait(1.8);
           await J('Hi, Mom.', { whisper: true, after: 1 });
           s.close(june, { ang: 0.35, d: 0.95, dur: 18, push: 0.25 });
-          await J("I'm twelve now. You missed *eleven*. It was mostly just braces.", { to: mom, sad: true, after: 0.7 });
+          await J("I'm twelve now. You missed the one in between. It was mostly just braces.", { to: mom, sad: true, after: 0.7 });
           await J('I was so mad at you. You parked the car so *neat*. I thought that meant you did it on purpose.', { sad: true, after: 0.7 });
           await J("You weren't leaving. You saw a light, and you thought somebody needed help.", { sad: true, after: 1 });
           mom.an.mode = 'loco';
@@ -825,7 +825,7 @@ export const EP8: Episode = {
           await W('Da did the low part.', { sad: true, after: 0.6 });
         });
         s.play(wren);
-        s.pov('wren', "Eleven. The bell-ringer's daughter.");
+        s.pov('wren', "Twelve. The bell-ringer's daughter.");
         E.player.cy = 0;
         const rp = w.obj.ropeP.clone();
         wren.an.reach = { L: rp.clone().add(V(0.02, 0.2, 0)), R: rp.clone().add(V(-0.02, 0.05, 0)) };
@@ -1271,7 +1271,7 @@ export const EP8: Episode = {
           ui.fade(0, 1.6);
           await s.wait(2.2);
           s.bg(s.walk(ju, [0.85, -6.2], 1.2, false));
-          await s.say('toby', "I've got the *blanket!* You said have one ready! I've had it ready since *eleven!*", { to: wr, e: 'happy' });
+          await s.say('toby', "I've got the *blanket!* You said have one ready! I've had it ready since *ten!*", { to: wr, e: 'happy' });
           s.close(wr, { ang: -0.3, d: 0.98, dur: 6 });
           wr.lookAt(to);
           wr.expr('happy');

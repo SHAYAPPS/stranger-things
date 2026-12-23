@@ -223,7 +223,7 @@ export const EP6: Episode = {
                   s.close(fern, { ang: 0.35, d: 1.1, dur: 10 });
                   await s.say('fern', "*Officially*, it's about leaving a light on for folks. Unofficially it's about pie.");
                   await Vi('Seen anything strange tonight?');
-                  await s.say('fern', 'Ray Maki let his girl out of his sight for eleven whole minutes. I timed it.', { e: 'worried', after: 0.3 });
+                  await s.say('fern', 'Ray Maki let his girl out of his sight for twelve whole minutes. I timed it.', { e: 'worried', after: 0.3 });
                 }),
             },
           ],
@@ -658,7 +658,7 @@ export const EP6: Episode = {
           await W("It's a nice road. They did a good job of it.", { after: 0.6 });
         });
         s.play(wren);
-        s.pov('wren', 'Eleven. For the last time.');
+        s.pov('wren', 'Twelve. For the last time.');
         E.player.canRun = false;
         E.player.canCrouch = false;
         E.player.slow = 0.62;
