@@ -29,6 +29,7 @@ import {
   woodM,
 } from '../works/kit';
 import * as Q from '../works/props';
+import { kept } from './kept';
 import { oldMarrow } from './model';
 import { BOXES, PINS, sheets, type ArchiveV } from './paper';
 export { archiveLife, bulbSings, fileStatement } from './life';
@@ -309,6 +310,8 @@ export function archive(v: ArchiveV = 'four'): World {
   bucket(w, v, P);
   // ------------------------------------------------------------ something under a sheet
   fish(w, P);
+  // ------------------------------------------------------------ and along the street side
+  kept(w, v, P);
   N.crate(b, -1.6, 0, 3.9, 0.3);
   N.crate(b, -1.2, 0, 4.4, -0.1, 0.5, 0.4);
   N.crate(b, -1.5, 0.35, 4.1, 0.6, 0.38, 0.3);
@@ -414,6 +417,8 @@ export function archive(v: ArchiveV = 'four'): World {
     .mark('bulb', 3.3, 1.75, PI, 0)
     .mark('bucket', 3.4, 3.85, 0, 0)
     .mark('sheet', -5.6, 3.6, 0, 0)
+    .mark('booth', 5.75, 0.33, PI / 2, 0)
+    .mark('mayors', 5.85, 3.1, PI / 2, 0)
     .mark('signin', 4.36, 4.4, 0, 0);
   finish(w);
   void lerp;

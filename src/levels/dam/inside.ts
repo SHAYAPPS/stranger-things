@@ -863,14 +863,23 @@ function lamps(C: Ctx) {
       [-13, H, 0],
       [-8.4, H, 0.1],
       [-4, H, 0],
-      [3.1, H, 0],
-      [13, H, 0],
-      [18.2, H, 0],
     ],
     { c: '#ffd79c', i: 9.5, r: 6.6, tag: 'cor', floor: 0, size: 3.5, bright: 0.2 },
   );
+  /* bare concrete drinks light: the same lamps, one size up */
+  l.push(
+    ...jars(
+      w,
+      [
+        [3.1, H, 0],
+        [13, H, 0],
+        [18.2, H, 0],
+      ],
+      { c: '#ffd79c', i: 13, r: 7.4, tag: 'cor', floor: 0, size: 3.8, bright: 0.22 },
+    ),
+  );
   /* the one that has been reported four times */
-  jars(w, [[8.2, H, 0]], { c: '#ffe0b0', i: 9, r: 6.2, tag: 'cor', fl: 'dying', floor: 0, size: 3.3, bright: 0.18 });
+  jars(w, [[8.2, H, 0]], { c: '#ffe0b0', i: 12, r: 7, tag: 'cor', fl: 'dying', floor: 0, size: 3.3, bright: 0.18 });
   O.corLamps = l;
   bulkheads(w, [[20.2, 2.84, 1.12, -PI / 2]], { c: '#ff5a3a', i: 4, r: 4.5, tag: 'cor' });
   bulkheads(
@@ -989,5 +998,5 @@ function marks({ w }: Ctx) {
     .mark('hA', -8, 9.2, PI / 2, -4)
     .mark('hB', 8, 9.2, -PI / 2, -4)
     .mark('hC', 8, 22, -PI / 2, -4)
-    .mark('hD', -8, 22, PI / 2, -4);
+    .mark('hD', -7.9, 21.3, PI / 2, -4);
 }

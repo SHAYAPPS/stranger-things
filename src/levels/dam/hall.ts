@@ -428,7 +428,7 @@ function model({ w, b, O, leds, paper }: Ctx) {
   O.button = b.world(-0.23, T - 0.05, 0.68);
   O.model = b.world(0, T + 0.1, 0.5);
   b.pop();
-  hide(w, 0, 4.3, PI, true, 'under', { eye: V(0, 0.12, 4.86) });
+  hide(w, 0, 4.16, PI, true, 'under', { eye: V(0, 0.12, 4.86) });
 }
 // ---------------------------------------------------------------- four ladies and nobody to talk to
 export function hall(C: Ctx) {
@@ -745,7 +745,7 @@ export function hall(C: Ctx) {
   O.hallDesk = N.lamp(w, [-8.55, Y + 0.785, 7.35, 0.6], 'desk', { i: 9, r: 5, shade: '#2f5a4a', tag: 'hall', c: '#ffd08a' });
   N.deskphone(w, [-7.72, Y + 0.785, 7.3, 0.4], '#23211e');
   N.swivel(w, [-7.9, Y, 8.35, PI + 0.7], '#3f4a3c');
-  hide(w, 0, 0, 0, true, 'under', { p: V(-8.2, Y, 8.7), eye: V(-8.05, Y + 0.3, 7.5) });
+  hide(w, 0, 0, 0, true, 'under', { p: V(-8.3, Y, 8.82), eye: V(-8.05, Y + 0.3, 7.5) });
   /* ear protectors, an oil can with a very long nose */
   b.use(darkM(), '#a83a2c');
   b.push().t(-8.85, Y + 1.5, 6.28);

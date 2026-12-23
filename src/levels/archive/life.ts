@@ -253,6 +253,105 @@ export function archiveLife(s: Dir) {
     },
     { id: 'archive sheet', r: 1.35 },
   );
+  // ---- along the street side: what the town cannot throw away
+  add(
+    O.boothAt,
+    'Look behind the curtain',
+    async () => {
+      O.booth.open();
+      await s.wait(0.55);
+      await inspect(
+        s,
+        V(6.7, 1.12, 0.33),
+        mine(
+          {
+            ada: [['ada', "Take your time, ma'am."]],
+            june: [['june', "There's a *cow* in there. She's been in there a while."]],
+            dez: [['dez', "It's a secret ballot. I saw *nothing*."]],
+            wren: [['wren', 'Oh! I beg your pardon.', { e: 'surprised' }]],
+            toby: [['toby', '*Moo.*']],
+            '*': [['*', 'There is a cow in there.']],
+          },
+          me(),
+        ),
+        { d: 1.35, h: 0.1, ang: 0.12, fov: 40 },
+      );
+      O.booth.close();
+      await s.wait(0.3);
+      A.sfx('clank', { v: 0.25, r: 1.6, p: O.boothAt });
+    },
+    { id: 'archive booth', r: 1.05 },
+  );
+  add(
+    O.mayors,
+    'Look at the mayors',
+    remarks(s, {
+      ada: ['That one hung over my desk until 1977. He *watched*.', 'The one on his head is there because I put him there.'],
+      june: ["One of them's upside down. I don't think that's an *accident*."],
+      dez: ['Four mayors and one mustache. They must have passed it *down*.'],
+      wren: ['I know him! He gave me a spelling prize. He spelled my name wrong.'],
+      '*': ['No wall wants them. Poor men.'],
+    }),
+    { id: 'archive mayors', r: 1.3 },
+  );
+  {
+    const talk = remarks(s, {
+      ada: ['First ticket I ever wrote was for this one. It was to my *mother*.', 'She paid it, too. She made me *watch*.'],
+      june: ['It took my penny. It took my penny and *nothing happened*.', 'So it still works.'],
+      dez: ['Expired. Since 1968. That is one *big* ticket.'],
+      wren: ['What is it for?', 'You had to pay for standing *still?*'],
+      '*': ['It took the penny. Of course it did.'],
+    });
+    add(
+      O.meter,
+      'Put in a penny',
+      async () => {
+        A.sfx('coin', { v: 0.5, p: O.meter });
+        await s.wait(0.5);
+        A.sfx('ratchet', { v: 0.45, r: 0.8, p: O.meter });
+        await s.wait(0.9);
+        A.sfx('clunk', { v: 0.3, r: 1.3, p: O.meter });
+        await talk();
+      },
+      { id: 'archive meter', r: 1.05 },
+    );
+  }
+  add(
+    O.seal,
+    'Look at the town seal',
+    () =>
+      inspect(
+        s,
+        O.seal,
+        mine(
+          {
+            ada: [
+              ['ada', '"Michagan."'],
+              ['ada', 'Forty dollars, and he would not take it back.'],
+            ],
+            june: [['june', 'Wait. *Wait*. They spelled it wrong.', { e: 'smirk' }]],
+            dez: [['dez', '"To higher ground." In the great state of *Michagan*.']],
+            wren: [['wren', 'There is an A in it that does not belong. I know how that *feels*.']],
+            '*': [['*', 'Somebody should have read that before they painted it.']],
+          },
+          me(),
+        ),
+        { d: 1.35, h: 0.03, ang: 0.1, fov: 40 },
+      ),
+    { id: 'archive seal', r: 1.25 },
+  );
+  add(
+    O.pavement.clone().setY(1.6),
+    'Look out of the window',
+    remarks(s, {
+      ada: ["You only get shoes. After a while that's *enough*."],
+      june: ['Feet. The whole town is just *feet* from here.'],
+      dez: ['One good rain and this is an aquarium.'],
+      wren: ['Everybody has got new *shoes*.'],
+      '*': ['Leaves. And somebody going home.'],
+    }),
+    { id: 'archive window', r: 1.25 },
+  );
   // ---- the lamp over the map has a chain, and the heater has a temper
   add(
     O.mapSw,

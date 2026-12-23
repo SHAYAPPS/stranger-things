@@ -1794,7 +1794,7 @@ function marks(w: World, gy: number) {
     .mark('rack', 2.2, -3.3, PI, 0)
     .mark('breaker', 3.0, -1.8, 0, 0)
     .mark('back', 5.2, -3.8, PI, 0)
-    .mark('backout', 5.2, -6, 0, gy)
+    .mark('backout', 5.12, -5.97, 0, gy)
     .mark('lot', 0, 8.6, PI, gy)
     .mark('van', -4.8, 10.8, PI / 2, gy)
     .mark('lamp3', 1.4, 18.6, PI, gy)

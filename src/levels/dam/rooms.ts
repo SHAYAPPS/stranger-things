@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { Builder } from '../../gfx/builder';
 import * as N from '../../kit/int';
+import { E } from '../../core/engine';
 import { PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { chromeM, clothM, darkM, jars, leaf, metalM, mover, paintM, paneM, part, shelving, tubes, wheel, woodM } from '../works/kit';
@@ -107,6 +108,10 @@ export function crew(C: Ctx) {
   });
   O.locker2 = door(8);
   O.marcus = V(-14.5, 1.3, -6.7);
+  /* a scene that looks at it from close by finds it open, whether it knows about the door or not */
+  w.ups.push(() => {
+    if (E.cine && O.locker.t < 0.5 && E.cam.position.distanceTo(O.marcus) < 1.6) O.locker.open();
+  });
   /* ---- his */
   {
     const x = lockerX(6),
@@ -340,7 +345,7 @@ export function crew(C: Ctx) {
   hide(w, -12.0, -6.5, 0, false, 'behind', { eye: V(-12.35, 1.28, -7.12) });
   /* a cart of towels in the corner */
   cart(b, -17.15, -5.35, PI / 2, '#c4b898');
-  hide(w, -17.2, -5.9, 0.5, true, 'behind', { eye: V(-17.35, 0.85, -6.3) });
+  hide(w, -17.2, -6.36, 0.5, true, 'behind', { eye: V(-17.35, 0.85, -6.3) });
   Q.wasteBin(b, -11.0, 0, -1.85, '#5a6a5e', 2);
   Q.wallSwitch(b, -13.95, 1.25, -1.49, true);
   O.crewTube = tubes(
@@ -683,7 +688,7 @@ export function control(C: Ctx) {
   hide(w, -8.3, -2.55, PI, true, 'in', { eye: V(-8.35, 1.16, -1.84), box: O.cupboard });
   Q.wallSwitch(b, -4.85, 1.25, -1.49, true);
   Q.wasteBin(b, -4.75, 0, -4.95, '#5a6a5e', 3);
-  O.ctlTube = tubes(w, [[-5.6, H, -3.4, 0]], { tag: 'ctl', i: 6.5, r: 6.5, c: '#cfe4d8', k: 1.6 });
+  O.ctlTube = tubes(w, [[-5.6, H, -3.4, 0]], { tag: 'ctl', i: 9, r: 7, c: '#d4e6d4', k: 2 });
   plan.key('ctl', [-7.2, 1.7, -4.3], [-5.6, 0.5, -5.4], '#ffd9a0', 24, 1.25, 7, { l: O.deskLamp });
 }
 // ---------------------------------------------------------------- an old man lives here. He would not put it that way
@@ -1265,6 +1270,13 @@ export function closet({ w, b, O, paper }: Ctx) {
   paper.pic(b, 'cross', 0, 0, 0.005, 0.2, { rz: 0.04, curl: 0.02 });
   b.pop();
   O.d5.snap(1.3);
+  /* a bulb on a cord. Whoever comes here comes to be left alone, so it is off */
+  O.mopLamp = N.lamp(w, [18.45, 3, -2.15, 0], 'bare', { i: 7, r: 3.6, drop: 0.75, tag: 'mop', c: '#ffcb8a', on: false });
+  b.use(clothM(), '#e8dcc0');
+  b.bar(18.53, 2.2, -2.15, 18.53, 1.62, -2.15, 0.0025, 4);
+  b.use(paintM(), '#c8402c');
+  b.sphere(18.53, 1.61, -2.15, 0.011, 0.014, 0.011, 8, 6);
+  O.mopCord = V(18.53, 1.62, -2.15);
   const box = {
     open: (k: number) => (k > 0.02 ? O.d5.open(k * 1.4) : O.d5.close()),
     get k() {

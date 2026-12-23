@@ -21,8 +21,7 @@ async function enter(s: Dir, n: string) {
     [x, z, yaw, y] = (q.get('at')?.split(',').map(Number) || p.at) as number[],
     a = s.actor(q.get('who') || p.who, y === undefined ? [x, z] : V(x, y, z), yaw);
   s.play(a);
-  const inside = !(w.name === 'shaft' || w.name === 'gate');
-  if (inside) p.life?.(s);
+  p.life?.(s);
   await s.fadeIn(0.3);
   return { w, a };
 }
@@ -34,7 +33,7 @@ const roam = (n: string) => async (s: Dir) => {
 async function touchall(s: Dir) {
   const n = q.get('place') || 'station',
     { w } = await enter(s, n),
-    all = w.inter.filter((i) => i.id.startsWith(n === 'dam' ? 'dam ' : n + ' ')),
+    all = w.inter.filter((i) => /^(station|archive|dam|shaft) /.test(i.id)),
     P = E.player,
     plan = (w.obj.house || w.obj.plan) as { at(p: any): string } | undefined;
   const lost: string[] = [];

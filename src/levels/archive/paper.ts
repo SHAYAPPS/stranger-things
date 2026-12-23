@@ -82,7 +82,219 @@ const clip = (head: string[], date: string, seed: number) => (g: G, w: number, h
   for (let c = 0; c < 2; c++)
     for (let i = 0; i < (h - y - 10) / 7; i++) g.fillRect(10 + c * (w / 2 - 2), y + i * 7, (w / 2 - 16) * (0.72 + 0.28 * r()), 2.6);
 };
+/** letters round a circle. a: the middle of the line, 0 is the top. low: along the bottom, still upright */
+const ringText = (g: G, t: string, x: number, y: number, R: number, a: number, px: number, gap: number, low = false) => {
+  g.font = `800 ${px}px ${F.ov}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const w = [...t].map((c) => g.measureText(c).width + gap),
+    all = w.reduce((p, q) => p + q, 0);
+  let k = -all / 2;
+  [...t].forEach((c, i) => {
+    const q = a + ((low ? -1 : 1) * (k + w[i] / 2)) / R;
+    g.save();
+    g.translate(x + Math.sin(q) * R, y - Math.cos(q) * R);
+    g.rotate(low ? q + Math.PI : q);
+    g.fillText(c, 0, 0);
+    g.restore();
+    k += w[i];
+  });
+};
+/** oil on canvas, by somebody's brother */
+const portrait = (seed: number, o: { hair: string; beard?: boolean; sash: string; bg: string }) => (g: G, w: number, h: number) => {
+  const r = rng(seed),
+    x = w / 2,
+    q = g.createRadialGradient(x, h * 0.4, 10, x, h * 0.4, h * 0.72);
+  q.addColorStop(0, o.bg);
+  q.addColorStop(1, '#1c1510');
+  g.fillStyle = q;
+  g.fillRect(0, 0, w, h);
+  const oval = (cx: number, cy: number, a: number, b: number, c: string, rot = 0) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(cx, cy, a, b, rot, 0, TAU);
+    g.fill();
+  };
+  /* a black suit that was tight already */
+  g.fillStyle = '#17151a';
+  g.beginPath();
+  g.moveTo(w * 0.06, h);
+  g.quadraticCurveTo(w * 0.1, h * 0.68, w * 0.36, h * 0.62);
+  g.lineTo(w * 0.64, h * 0.62);
+  g.quadraticCurveTo(w * 0.9, h * 0.68, w * 0.94, h);
+  g.fill();
+  g.fillStyle = '#ece4d0';
+  g.beginPath();
+  g.moveTo(w * 0.41, h * 0.6);
+  g.lineTo(w * 0.59, h * 0.6);
+  g.lineTo(w * 0.5, h * 0.82);
+  g.fill();
+  g.fillStyle = o.sash;
+  g.beginPath();
+  g.moveTo(w * 0.2, h * 0.67);
+  g.lineTo(w * 0.32, h * 0.63);
+  g.lineTo(w * 0.84, h);
+  g.lineTo(w * 0.66, h);
+  g.fill();
+  oval(w * 0.72, h * 0.8, w * 0.05, w * 0.05, '#d8b04a');
+  /* the head of a man who has said no to something */
+  oval(x, h * 0.4, w * 0.185, h * 0.205, '#c89678');
+  oval(x + w * 0.05, h * 0.43, w * 0.12, h * 0.15, '#d8a888');
+  for (const s of [1, -1]) {
+    oval(x + s * w * 0.185, h * 0.41, w * 0.03, h * 0.04, '#b88468');
+    oval(x + s * w * 0.075, h * 0.385, w * 0.034, h * 0.014, '#f0e8da');
+    oval(x + s * w * 0.072, h * 0.386, w * 0.015, h * 0.013, '#2a2018');
+    g.fillStyle = o.hair;
+    g.save();
+    g.translate(x + s * w * 0.08, h * 0.348);
+    g.rotate(s * 0.22);
+    g.fillRect(-w * 0.055, -h * 0.01, w * 0.11, h * 0.02);
+    g.restore();
+    oval(x + s * w * 0.165, h * 0.33, w * 0.045, h * 0.075, o.hair, s * 0.2);
+  }
+  oval(x, h * 0.44, w * 0.03, h * 0.045, '#b87c62');
+  if (o.beard) oval(x, h * 0.56, w * 0.13, h * 0.1, o.hair);
+  for (const s of [1, -1]) oval(x + s * w * 0.075, h * 0.505, w * 0.095, h * 0.028, o.hair, s * -0.22);
+  /* the varnish has gone brown */
+  g.fillStyle = 'rgba(120,80,20,.16)';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(20,12,4,.22)';
+  g.lineWidth = 0.8;
+  for (let i = 0; i < 26; i++) {
+    let a = r() * w,
+      b = r() * h;
+    g.beginPath();
+    g.moveTo(a, b);
+    for (let k = 0; k < 4; k++) g.lineTo((a += r.r(-16, 16)), (b += r.r(-12, 16)));
+    g.stroke();
+  }
+};
 export const sheets = (v: ArchiveV): Sheet[] => [
+  ['mayor', 230, 310, portrait(51, { hair: '#8a8478', sash: '#8a2c20', bg: '#6a5a3a' })],
+  ['mayor2', 180, 240, portrait(52, { hair: '#5a3a22', beard: true, sash: '#2f4a6a', bg: '#4a5a4a' })],
+  ['mayors', 250, 66, typed(['MAYORS (4)', 'No wall wants them.'], 19)],
+  ['meter', 170, 92, hand(['Our meter.', 'Took in $4.10.', 'Retired 1968.'], '#f0e8d4', 47, 17)],
+  [
+    'expired',
+    96,
+    60,
+    (g, w, h) => {
+      g.fillStyle = '#d8d4c4';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = INK;
+      for (let i = 0; i <= 6; i++) g.fillRect(10 + i * 12.4, 8, 2, i % 3 ? 8 : 13);
+      g.fillStyle = '#c0281a';
+      g.fillRect(4, 28, w - 8, 26);
+      g.fillStyle = '#f4ece0';
+      fit(g, 'EXPIRED', w / 2, 42, w - 18, 20, F.ov, 800);
+    },
+  ],
+  [
+    'vote',
+    230,
+    350,
+    (g, w, h) => {
+      sheet(g, w, h, '#efe6cc', 53, 0.16);
+      g.fillStyle = '#23406a';
+      g.fillRect(12, 12, w - 24, 168);
+      g.fillStyle = '#f4eede';
+      fit(g, 'VOTE', w / 2, 66, w - 50, 72, F.ov, 800);
+      fit(g, 'HERE', w / 2, 138, w - 50, 72, F.ov, 800);
+      g.fillStyle = '#b03424';
+      g.beginPath();
+      for (const [x, y] of [
+        [30, 232],
+        [128, 232],
+        [128, 200],
+        [202, 252],
+        [128, 304],
+        [128, 272],
+        [30, 272],
+      ])
+        g.lineTo(x, y);
+      g.fill();
+      write(g, ['(not today)'], w / 2, 326, 0, 21, w - 40, { f: F.mk, c: INK, al: 'center' });
+    },
+  ],
+  [
+    'instr',
+    180,
+    196,
+    (g, w, h) => {
+      sheet(g, w, h, '#f0ead6', 54, 0.14);
+      g.fillStyle = INK;
+      fit(g, 'TO THE VOTER', w / 2, 24, w - 28, 21, F.ov, 800);
+      rule(g, 14, 40, w - 28);
+      write(g, ['1. Go in.', '2. Close the curtain.', '3. Make up your mind.', '4. Come out.'], 16, 60, 22, 15, w - 28, { f: F.cp, wt: 700, c: INK });
+      write(g, ['how long do we have'], 16, 160, 0, 16, w - 28, { f: F.mk, c: BLUE });
+      write(g, ['til 8. E.K.'], 92, 180, 0, 15, w - 100, { f: F.mk, c: RED });
+    },
+  ],
+  [
+    'seal',
+    300,
+    300,
+    (g, w, h) => {
+      const x = w / 2,
+        y = h / 2,
+        disc = (R: number, c: string) => {
+          g.fillStyle = c;
+          g.beginPath();
+          g.arc(x, y, R, 0, TAU);
+          g.fill();
+        };
+      g.fillStyle = '#6a4426';
+      g.fillRect(0, 0, w, h);
+      disc(150, '#b8902c');
+      disc(143, '#23405a');
+      disc(96, '#b8902c');
+      disc(92, '#a8c0c0');
+      g.save();
+      g.beginPath();
+      g.arc(x, y, 92, 0, TAU);
+      g.clip();
+      /* the hill they moved to, and the water they moved from */
+      g.fillStyle = '#3f6a4a';
+      g.beginPath();
+      g.moveTo(40, 190);
+      g.quadraticCurveTo(110, 96, 170, 140);
+      g.quadraticCurveTo(210, 120, 262, 190);
+      g.fill();
+      g.fillStyle = '#e8dcc0';
+      for (const [a, b] of [
+        [106, 128],
+        [132, 122],
+        [158, 132],
+      ]) {
+        g.fillRect(a, b, 17, 14);
+        g.fillStyle = '#a8402c';
+        g.beginPath();
+        g.moveTo(a - 3, b);
+        g.lineTo(a + 8.5, b - 11);
+        g.lineTo(a + 20, b);
+        g.fill();
+        g.fillStyle = '#e8dcc0';
+      }
+      g.fillStyle = '#2f5f78';
+      g.fillRect(40, 176, 220, 80);
+      g.strokeStyle = '#a8c8d0';
+      g.lineWidth = 2.4;
+      for (let k = 0; k < 4; k++) {
+        g.beginPath();
+        for (let i = 0; i <= 22; i++) g.lineTo(48 + i * 9.4, 190 + k * 14 + 3 * Math.sin(i * 1.3 + k * 2));
+        g.stroke();
+      }
+      g.restore();
+      g.fillStyle = '#f0e4c4';
+      ringText(g, 'TOWN OF MARROW, MICHAGAN', x, y, 118, 0, 27, 1.4);
+      ringText(g, 'TO HIGHER GROUND', x, y, 119, Math.PI, 23, 1.6, true);
+      for (const s of [1, -1]) {
+        g.beginPath();
+        g.arc(x + s * 116, y + 34, 4.5, 0, TAU);
+        g.fill();
+      }
+    },
+  ],
   [
     'map',
     900,

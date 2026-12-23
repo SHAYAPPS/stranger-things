@@ -1367,6 +1367,9 @@ export const shaftSheets = (): Sheet[] => [
   ],
   ['felt', 330, 84, plate('FELT SOLES ONLY', '#f0e6cc', '#23281f', 'beyond this line')],
   ['whistle', 260, 74, plate('NO WHISTLING', '#f0e6cc', '#b03424')],
+  ['strike', 200, 60, plate('STRIKE', '#1c211c', '#e8dcc0')],
+  ['heard', 240, 34, plate('HEARD', '#1c211c', '#e8dcc0')],
+  ['once', 150, 58, hand(['ONCE.'], '#e8dcb4', 130, 30, INK)],
   ['forks', 260, 60, typed(['PUT THEM BACK IN ORDER. C.V.'], 16, '#f4eede')],
   ['next', 90, 60, hand(['1986'], 'rgba(0,0,0,0)', 90, 26, PENCIL)],
   [

@@ -112,6 +112,9 @@ function lakeIn(s: Dir) {
 }
 /** Things to do here that never block a scene. Returns a function that puts them all away. doors false: leaves the doors alone */
 export function damLife(s: Dir, o: { doors?: boolean } = {}) {
+  if (s.w.name === 'shaft') return shaftLife(s);
+  /* the road on top is for running */
+  if (s.w.name === 'gate') return () => {};
   const w = s.w,
     O = w.obj,
     { add, l: off, off: away } = touch(s),
@@ -682,6 +685,15 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
     },
     { id: 'dam crossword', r: 1.1 },
   );
+  add(
+    O.mopCord,
+    () => (O.mopLamp.on ? 'Switch the bulb off' : 'Pull the cord'),
+    () => {
+      O.mopLamp.on = !O.mopLamp.on;
+      A.sfx('pull', { v: 0.5, p: O.mopCord });
+    },
+    { id: 'dam cord', r: 0.95 },
+  );
   const cross = say({
     dez: ['"Quiet", five letters. *S, T, I, L, L.* You\'re welcome.', 'Nine down is wrong. All of nine down is *wrong*.'],
     june: ['"Quiet", five letters. Not *us*.'],
@@ -935,5 +947,129 @@ export function damLife(s: Dir, o: { doors?: boolean } = {}) {
     });
     for (const k of ['d1', 'd2', 'd3', 'd4', 'd5'] as const) off.push(doorUse(s, O[k], { id: 'dam door ' + k, r: 1.05, locked: no }));
   }
+  return away;
+}
+// ---------------------------------------------------------------- where the bell is
+/** two arms of steel and one long note. n: 0 is the shortest fork */
+function strikeFork(n: number, p: THREE.Vector3) {
+  if (!A.c) return;
+  const t = A.c.currentTime + 0.01,
+    f = hz([84, 79, 76, 72, 69, 0, 57][n]),
+    d = A.node({ p, v: 0.5, rev: 0.7 } as any);
+  A.osc(d, t, f, 3.4, 0.2, { a: 0.004 });
+  A.osc(d, t, f * 6.27, 0.35, 0.035, { a: 0.002 });
+}
+/** The tunnel and the ring. Vale is nearly always at his desk, so nobody gets to touch that */
+export function shaftLife(s: Dir) {
+  const O = s.w.obj,
+    { add, off: away } = touch(s),
+    say = (l: Record<string, (string | [string, any])[]>) => remarks(s, l);
+  add(
+    V(1.15, 1.5, -20.6),
+    'Read the first plate',
+    () =>
+      inspect(
+        s,
+        V(1.2, 1.42, -20.6),
+        mine({
+          wren: [
+            ['wren', 'Nineteen fifty-one. Nine minutes and twelve seconds.'],
+            ['wren', 'That was *Monday*.'],
+          ],
+          june: [['june', "Nine minutes. Then eight. Then... it's getting *faster*."]],
+          dez: [['dez', 'Nine minutes down to one second. Somebody has been *practicing*.']],
+          '*': [['*', 'One for every year.']],
+        }),
+        { d: 1.0, h: 0.03, ang: 0.25, fov: 40 },
+      ),
+    { id: 'shaft plates', r: 1.15 },
+  );
+  add(
+    V(-1.15, 1.5, -10.25),
+    'Look at the empty place',
+    () =>
+      inspect(
+        s,
+        V(-1.2, 1.5, -10.25),
+        mine({
+          wren: [['wren', 'He has put the screws in already.']],
+          june: [['june', '1986. In *pencil*.']],
+          dez: [['dez', 'He wrote it in *pencil*. So he can still be wrong.']],
+          '*': [['*', 'There is one more place on the wall.']],
+        }),
+        { d: 0.8, h: 0.02, ang: 0.2, fov: 40 },
+      ),
+    { id: 'shaft next', r: 1.1 },
+  );
+  {
+    const talk = say({
+      wren: ['Slippers. Six places, and they are all the same *size*.'],
+      june: ["They're all the same size. It's only ever *him*."],
+      dez: ['Felt soles only. We are *so* loud.'],
+      '*': ['They are all the same size.'],
+    });
+    add(O.slippers, 'Look at the slippers', talk, { id: 'shaft slippers', r: 1.15 });
+    const board = say({
+      wren: ['Three days. It has a very good *memory*.'],
+      june: ['Three days since it answered. That was *Monday*.'],
+      dez: ['Before that, 358. He runs a *streak*.'],
+      '*': ['Three days.'],
+    });
+    add(O.answer, 'Read the board', board, { id: 'shaft board', r: 1.1 });
+  }
+  {
+    let n = 0;
+    const talk = say({
+      wren: ['One is missing. I can hear *which* one.', 'He keeps them in order. Everybody ought to.'],
+      june: ["There's one gone. Bet you it's in his *pocket*."],
+      dez: ['Okay, that one I felt in my *teeth*.'],
+      '*': ['One of them is missing.'],
+    });
+    add(
+      O.forks,
+      'Strike a tuning fork',
+      async () => {
+        const k = [0, 1, 2, 3, 4, 6][n++ % 6];
+        strikeFork(k, O.forks);
+        await s.wait(k === 6 ? 1.6 : 1.1);
+        if (n === 5 || n === 6) await talk();
+      },
+      { id: 'shaft forks', r: 1.2 },
+    );
+  }
+  {
+    const talk = say({
+      wren: ['He counts in fives. So do I.', '"And?" What a sad thing to write on a sum.'],
+      june: ['Thirty-five. And then it says "and?"'],
+      dez: ['It is thirty-five little lines and a question mark. I hate it.'],
+      '*': ['Thirty-five.'],
+    });
+    add(O.count, 'Look at the paper', talk, { id: 'shaft count', r: 1.15 });
+    const ring = say({
+      dez: ['A life ring. For *that*.'],
+      june: ['Oh good. A *life* ring.'],
+      wren: ['It is a ring for throwing at people. It is quite *kind*.'],
+      '*': ['In case somebody falls in.'],
+    });
+    add(O.buoy, 'Look at the life ring', ring, { id: 'shaft buoy', r: 1.4 });
+  }
+  add(
+    V(-1.4, 1.4, -4.5),
+    'Read what it says on the bell',
+    async () => {
+      await s.cut(async () => {
+        s.shot({ from: [-1.7, 1.55, -5.6], to: [-1.4, 1.6, -5.1], look: [-0.4, 2.6, 0], fov: 34, dur: 7 });
+        await s.wait(0.6);
+        for (const [i, t] of mine({
+          wren: [['wren', 'It says, "I ask." Well. That is *polite*, at least.']],
+          june: [['june', '"I ask. 1951." Okay. Nobody asked *you*.']],
+          dez: [['dez', '"I ask"? You can write *anything* on a bell and they picked that?']],
+          '*': [['*', '"I ask. 1951."']],
+        }))
+          await s.say(i, t);
+      });
+    },
+    { id: 'shaft bell', r: 1.3 },
+  );
   return away;
 }
