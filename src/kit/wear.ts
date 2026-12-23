@@ -307,7 +307,8 @@ export interface Wardrobe {
 export const wardrobe = (
   w: World,
   p: P,
-  o: { W?: number; H?: number; D?: number; col?: string; clothes?: string[]; k?: number; mirror?: boolean } = {},
+  /** `gap`: half of what stays free between the clothes, so that somebody can stand in there and see something else than sleeves */
+  o: { W?: number; H?: number; D?: number; col?: string; clothes?: string[]; k?: number; mirror?: boolean; gap?: number } = {},
 ): Wardrobe => {
   const W = o.W ?? 1.14,
     H = o.H ?? 1.94,
@@ -328,7 +329,12 @@ export const wardrobe = (
     b.use(ch(), '#a8987a');
     b.bar(-W / 2 + 0.02, H - 0.17, 0, W / 2 - 0.02, H - 0.17, 0, 0.012, 7);
     (o.clothes || []).forEach((q, i, a) => {
-      const x = lerp(-W / 2 + 0.16, W / 2 - 0.16, a.length < 2 ? 0.5 : i / (a.length - 1));
+      const m = Math.ceil(a.length / 2),
+        x = o.gap
+          ? i < m
+            ? lerp(-W / 2 + 0.08, -o.gap, m < 2 ? 0 : i / (m - 1))
+            : lerp(o.gap, W / 2 - 0.08, a.length - m < 2 ? 1 : (i - m) / (a.length - m - 1))
+          : lerp(-W / 2 + 0.16, W / 2 - 0.16, a.length < 2 ? 0.5 : i / (a.length - 1));
       b.push()
         .t(x, H - 0.17, 0)
         .ry(PI / 2 + Math.sin(i * 7) * 0.12);

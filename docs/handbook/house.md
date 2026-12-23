@@ -225,7 +225,7 @@ without a door, and hands over to `A.door` as soon as the sound desk has it. A d
 ```ts
 w.hide(x, z, yaw, true, { kind: 'behind' }); // ground floor
 N.hideout(w, 'under', [x, y, z, yaw]); // anywhere
-N.hideout(w, 'in', [4, U, -3, -PI / 2], { box: wardrobe, eye }); // its doors are pulled to
+N.hideout(w, 'in', [4, U, -3, -PI / 2], { box: wardrobe }); // its doors are pulled to; N.wardrobe(…, { gap: 0.27 }) parts the clothes
 ```
 
 `under` puts your eyes on the floor: you see feet and light go past. `in` looks through the slit between two doors. `behind` looks over a back or an edge. The place is where you stand when you

@@ -413,6 +413,7 @@ export function bedroom(c: Ctx) {
     W: 1.2,
     col: '#6a3f24',
     clothes: ['#8a5a7a', '#c8a05a', '#3f6a72', '#e8dcc0', '#7a3a34', '#4a5a4a', '#5a4a6a'],
+    gap: 0.27,
   });
   o.wardrobe = W;
   at.wardrobe = V(4.25, y + 1.2, -2.98);
@@ -438,7 +439,7 @@ export function bedroom(c: Ctx) {
     b.pop();
   }
   at.shoes = V(4.15, y + 0.12, -2.7);
-  N.hideout(w, 'in', [4.0, y, -2.98, -PI / 2], { eye: V(4.52, y + 1.24, -2.98), box: W, r: 1.4 });
+  N.hideout(w, 'in', [4.0, y, -2.98, -PI / 2], { box: W, r: 1.4 });
   // ---- the sewing table at the back window: wings for the lantern parade, one done, one pinned
   N.table(w, [3.42, y, -3.78, 0], 1.06, 0.56, 0.72, '#8a5a34');
   N.chair(w, [3.4, y, -3.2, PI - 0.25], '#8a5a34', '#8a3a30');

@@ -3,9 +3,10 @@
 //
 //     w.hide(2.1, 4.0, 0, true, { kind: 'behind' });                                       // on the ground floor: x, z, the way you look
 //     hideout(w, 'under', [-3.7, U, 2.9, PI / 2]);                                         // anywhere: x, y, z, the way you look
-//     hideout(w, 'in', [4.0, U, -3.0, -PI / 2], { eye: V(4.62, U + 1.2, -3), box: wardrobe }); // its doors are pulled to
+//     hideout(w, 'in', [4.0, U, -3.0, -PI / 2], { box: wardrobe });                        // its doors are pulled to; give the wardrobe a `gap`
 //
-// The place is where you stand when you come out again. Without `eye` your eyes are half a metre behind it, at the height that goes with the kind.
+// The place is where you stand when you come out again. Without `eye` your eyes are half a metre behind it, or right behind the doors of the box, at the
+// height that goes with the kind.
 import * as THREE from 'three';
 import { E } from '../core/engine';
 import { clamp, damp, lerp, V, wrapA } from '../core/util';
@@ -19,8 +20,8 @@ export interface Hiding {
   turn?: number;
   shift?: number;
   fov?: number;
-  /** a wardrobe, or anything else with `open(k)`: shut behind you except for a slit */
-  box?: { open(k: number): void; k: number };
+  /** a wardrobe, or anything else with `open(k)`: shut behind you except for a slit. `p` is a point five centimeters in front of its doors */
+  box?: { open(k: number): void; k: number; p?: THREE.Vector3 };
   slit?: number;
   /** comes on when you go in (true) and when you come out (false) */
   on?: (inside: boolean) => void;
@@ -61,10 +62,12 @@ E.late.push((dt) => {
       h.on?.(true);
       if (h.box) {
         boxWas = h.box.k;
-        h.box.open(h.slit ?? 0.045);
+        h.box.open(h.slit ?? 0.16);
       }
       const K = KIND[h.kind];
-      eye.copy(h.eye || tmp.set(h.p.x - Math.sin(h.yaw) * K.back, h.p.y + K.y, h.p.z - Math.cos(h.yaw) * K.back));
+      const o = (!h.eye && h.kind === 'in' && h.box?.p) || h.p,
+        back = o === h.p ? K.back : 0.14;
+      eye.copy(h.eye || tmp.set(o.x - Math.sin(h.yaw) * back, h.p.y + K.y, o.z - Math.cos(h.yaw) * back));
       from.copy(E.cam.position);
       q0.copy(E.cam.quaternion);
       fov0 = E.cam.fov;
