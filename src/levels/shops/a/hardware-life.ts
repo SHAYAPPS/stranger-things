@@ -8,7 +8,7 @@ import { E } from '../../../core/engine';
 import { A, type Loop } from '../../../core/audio';
 import { clamp, damp, rng, TAU } from '../../../core/util';
 import { ui } from '../../../ui/ui';
-import { bed, hands, nearest, peek, remark, S_, sitDown, snd, type Day3, type Said } from './parts';
+import { bed, hands, here, nearest, peek, remark, S_, sitDown, snd, type Day3, type Said } from './parts';
 import { DRAWERS, FORGOTTEN } from './hardware-art';
 import { Pile } from './panels';
 
@@ -102,7 +102,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
   const S = s.w.obj.hardware as Shop | undefined;
   if (!S?.room) return;
   const o = S.obj as HardwareObj & Record<string, any>,
-    has = (id: string) => !!s.get(id),
+    has = (id: string) => here(s, id),
     near = (x: number, y: number, z: number) => S.at(x, y, z),
     pt = o.points as Record<string, THREE.Vector3>;
   o.dress(when);
@@ -190,7 +190,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
   );
 
   // ---- the ladder. There is a time to beat, and it is from 1961
-  let best = 2.4;
+  let best = 2.9;
   s.side(o.ladder.p, 'Ride the ladder', () => ride(), { again: true, r: 1.05, id: 'hardware.ladder' });
   async function ride() {
     const P = E.player,
@@ -235,22 +235,24 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
           if (E.cine || s.modal || E.paused) return;
           t += dt;
           if (Math.hypot(i.mx, i.my) < 0.2) free2 += dt;
-          if (s.fast && t > 6) done = true;
+          if (s.fast && t > 10) done = true;
           /* which way along the wall is right, seen from here? */
           const right = new THREE.Vector3(-Math.cos(P.cy), 0, Math.sin(P.cy)),
             along = near(0, 0, 1).sub(near(0, 0, 0)),
             /* the test player taps his way along, once there and once back */
-            m = s.fast ? (t % 0.42 < 0.2 ? (t < 3 ? -1 : 1) : 0) : free2 > 0.1 ? i.mx * Math.sign(right.dot(along) || 1) : 0;
+            m = s.fast ? (t % 0.42 < 0.2 ? (t < 4 ? -1 : 1) : 0) : free2 > 0.1 ? i.mx * Math.sign(right.dot(along) || 1) : 0;
           kick -= dt;
           /* one push a stride. Tapping in time beats leaning on it */
           const fresh = Math.abs(m) > 0.4 && Math.abs(was) <= 0.4;
-          if (Math.abs(m) > 0.4 && kick <= (fresh ? 0.12 : 0)) {
-            const good = fresh && Math.abs(v) > 0.4;
-            if (Math.abs(v) < 0.05) {
-              from = end(o.ladder.z);
-              t0 = from ? t : -1;
+          if (Math.abs(m) > 0.4 && kick <= (fresh ? 0.14 : 0)) {
+            const good = fresh && Math.abs(v) > 0.4,
+              e = [z0, z1].findIndex((z) => Math.abs(o.ladder.z - z) < 0.12);
+            /* the clock starts with the first push away from one end */
+            if (e >= 0) {
+              from = e ? -1 : 1;
+              t0 = t;
             }
-            v += Math.sign(m) * (good ? 1.0 : 0.82) * (1 - clamp(Math.abs(v) / 5.4)) * (Math.sign(v) === -Math.sign(m) ? 1.5 : 1);
+            v += Math.sign(m) * (good ? 1.35 : 0.7) * (1 - clamp(Math.abs(v) / 5.4)) * (Math.sign(v) === -Math.sign(m) ? 1.5 : 1);
             kick = 0.42;
             snd(P.pos, 0.35, (d, q) => (A.osc(d, q, 92, 0.12, 0.6, { to: 50 }), A.nz(d, q, 0.06, 0.3, { f: 500, q: 1 })));
           }
@@ -524,20 +526,24 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
     o.chips,
     'Look at the paint chart',
     () =>
-      peek(s, { from: near(3.1, 1.6, -2.42), to: near(3.25, 1.58, -2.42), look: near(4.23, 1.58, -2.42), fov: 46, range: 1.2, dof: 0 }, async () => {
-        await s.wait(1.6);
-        await remark(s, {
-          june: [['me', 'Mom and I got as far as “Older white.”']],
-          toby: [
-            ['toby', 'Which one’s ours?'],
-            ['june', '“Kitchen, after.”'],
-          ],
-          dez: [
-            ['dez', 'There’s a color called Aunt.'],
-            ['dez', 'It’s her, though. It’s exactly her.'],
-          ],
-        });
-      }),
+      peek(
+        s,
+        { from: near(3.1, 1.6, -2.42), to: near(3.25, 1.58, -2.42), look: near(4.23, 1.58, -2.42), fov: 46, range: 1.2, dof: 0, hold: 16 },
+        async () => {
+          await s.wait(1.6);
+          await remark(s, {
+            june: [['me', 'Mom and I got as far as “Older white.”']],
+            toby: [
+              ['toby', 'Which one’s ours?'],
+              ['june', '“Kitchen, after.”'],
+            ],
+            dez: [
+              ['dez', 'There’s a color called Aunt.'],
+              ['dez', 'It’s her, though. It’s exactly her.'],
+            ],
+          });
+        },
+      ),
     { again: true, r: 1.1, id: 'hardware.chips' },
   );
   s.side(
@@ -605,7 +611,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
     pt.order,
     'Read the order slip',
     () =>
-      peek(s, { from: near(-0.3, 1.5, -8.18), look: pt.order, fov: 30, range: 0.6, dof: 0 }, async () => {
+      peek(s, { from: near(-0.3, 1.5, -8.18), look: pt.order, fov: 30, range: 0.6, dof: 0, hold: 7 }, async () => {
         await s.wait(1.4);
         if (!read++)
           await remark(s, {
@@ -620,7 +626,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
     pt.photo.clone().add(near(0, -0.4, 0.8).sub(near(0, 0, 0))),
     'Look at the photograph',
     () =>
-      peek(s, { from: near(-3.15, 1.7, -10.1), look: near(-3.2, 1.78, -11.2), fov: 34, range: 0.8, dof: 0 }, async () => {
+      peek(s, { from: near(-3.15, 1.7, -10.1), look: near(-3.2, 1.78, -11.2), fov: 34, range: 0.8, dof: 0, hold: 7 }, async () => {
         await s.wait(1.4);
         await remark(s, {
           june: [['me', 'That’s the same drawers. They took them *full*.']],

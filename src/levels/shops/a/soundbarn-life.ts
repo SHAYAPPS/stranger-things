@@ -7,7 +7,7 @@ import { E } from '../../../core/engine';
 import { A, type Loop } from '../../../core/audio';
 import { SONGS } from '../../../core/songs';
 import { rng, TAU } from '../../../core/util';
-import { bed, F, fit, grime, hands, headset, hush, nearest, peek, remark, sitDown, snd, type Day3, type Pt } from './parts';
+import { bed, F, fit, grime, hands, headset, here, hush, nearest, peek, remark, sitDown, snd, type Day3, type Pt } from './parts';
 import { Pile, type Card } from './panels';
 import { cover, RECORDS, type Rec } from './records';
 
@@ -101,7 +101,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
   const S = s.w.obj.soundbarn as Shop | undefined;
   if (!S?.room) return;
   const o = S.obj as BarnObj & Record<string, any>,
-    has = (id: string) => !!s.get(id),
+    has = (id: string) => here(s, id),
     near = (x: number, y: number, z: number) => S.at(x, y, z);
   o.dress(when);
 
@@ -209,7 +209,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
     o.blanks.p,
     'Look at the blank tapes',
     () =>
-      peek(s, { from: near(2.42, 1.52, -5.72), look: o.blanks.p, fov: 36, range: 0.7 }, () =>
+      peek(s, { from: near(2.42, 1.52, -5.72), look: o.blanks.p, fov: 36, range: 0.7, hold: 8 }, () =>
         remark(s, {
           june: [
             ['me', when === 'wed' ? 'She’s out of sixties.' : 'Dollar twenty-nine. Dollar ninety-nine. Three dollars.'],
@@ -254,13 +254,19 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
         june:
           when === 'wed'
             ? [['me', 'She put a card on his. “Not for sale.”']]
-            : has('toby')
+            : has('toby') && when === 'sat'
               ? [
-                  ['toby', 'Did anybody buy mine?'],
-                  ['me', 'Not yet.'],
-                  ['toby', 'Did anybody *look* at it?'],
+                  ['toby', 'Mine’s *sold out*.'],
+                  ['me', 'There was one, Toby.'],
+                  ['toby', 'Sold out is sold out.'],
                 ]
-              : [['me', 'Mr. Peltier says the weather ones are both right.']],
+              : has('toby')
+                ? [
+                    ['toby', 'Did anybody buy mine?'],
+                    ['me', 'Not yet.'],
+                    ['toby', 'Did anybody *look* at it?'],
+                  ]
+                : [['me', 'Mr. Peltier says the weather ones are both right.']],
         toby:
           when === 'sat'
             ? [

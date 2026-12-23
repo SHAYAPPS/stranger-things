@@ -857,6 +857,36 @@ export function soundbarn(w: World, l: Lot, v: When) {
       .ry(PI / 2);
     art.pic(b, 'p2', 0, 0, 0, 0.62);
     b.pop();
+    /* on the inside: planks, burlap, and a list on a clipboard */
+    b.use(mat('plank'), '#b48a5c');
+    b.box(BX1 - 0.047, 0.012, mz, 0.014, 0.84, D0 - D1 - 0.1);
+    fr(BX1 - 0.052, 0.85, mz, 0.03, 0.045, D0 - D1 - 0.1);
+    b.use(M.cloth(), '#a8622c');
+    b.box(BX1 - 0.047, 0.89, mz, 0.014, 1.45, D0 - D1 - 0.1);
+    b.push()
+      .t(BX1 - 0.056, 1.42, D1 + 0.82)
+      .ry(-PI / 2)
+      .rz(-0.03);
+    b.use(M.wood(), '#7a5230');
+    b.box(0, -0.2, 0.006, 0.27, 0.4, 0.01, { r: 0.004 });
+    b.use(M.chrome(), '#b8b4a8');
+    b.box(0, 0.165, 0.016, 0.12, 0.03, 0.012, { r: 0.004 });
+    art.pic(b, 'cried', 0, -0.02, 0.013, 0.24);
+    b.use(M.dull(), '#d8a83c');
+    b.push().t(0.155, -0.3, 0.02).rz(0.05);
+    b.cyl(0, 0, 0, 0.0045, 0.0045, 0.15, 6);
+    b.pop();
+    b.use(M.dull(), '#e8dcc0');
+    b.tube(
+      [
+        [0.05, 0.17, 0.02],
+        [0.135, 0.06, 0.03],
+        [0.15, -0.15, 0.022],
+      ],
+      0.0018,
+      4,
+    );
+    b.pop();
     /* front: a panel, a window, a doorway */
     b.use(M.wood(), '#8a5c38');
     b.box((BX0 + dx - 0.42) / 2, 0, D0, dx - 0.42 - BX0, 0.95, 0.08);

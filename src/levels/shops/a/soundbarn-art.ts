@@ -308,6 +308,40 @@ const face: Pt = (g, w, h) => {
   ['BASS', 'MORE BASS', 'TREBLE', 'LOUD'].forEach((t, i) => fit(g, t, w * (0.14 + i * 0.24), h * 0.9, w * 0.2, h * 0.12, F.ov, 700));
   fit(g, 'Tamarack 40', w * 0.86, h * 0.12, w * 0.22, h * 0.14, F.cap);
 };
+/** the clipboard in the booth. Everybody signs in their own hand */
+const cried: Pt = (g, w, h) => {
+  g.fillStyle = '#f4ecd4';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(70,110,160,.28)';
+  for (let y = h * 0.27; y < h * 0.97; y += h * 0.1) g.fillRect(0, y, w, 1.5);
+  g.fillStyle = '#1c1410';
+  fit(g, 'CRIED IN HERE', w / 2, h * 0.09, w * 0.86, h * 0.1, F.mk);
+  fit(g, '(be honest)', w / 2, h * 0.185, w * 0.5, h * 0.06, F.mk);
+  const rows: [string, string, string, number][] = [
+    ['Kyle L.', 'allergies', '#1f3a7a', -0.02],
+    ['Kyle L.', 'allergies', '#1f3a7a', 0.015],
+    ['Lempi', 'polka', '#1c1410', 0],
+    ['Helmi', 'her singing', '#1c1410', 0.01],
+    ['the mailman', 'long day', '#7a2c1c', -0.03],
+    ['C. G.', 'I work here', '#1f5c46', 0.02],
+    ['Dolores', 'daily', '#1f5c46', -0.01],
+  ];
+  rows.forEach(([a, b, c, r], i) => {
+    g.save();
+    g.translate(w * 0.06, h * (0.32 + i * 0.1));
+    g.rotate(r);
+    g.fillStyle = c;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.font = `400 ${(h * 0.066).toFixed(1)}px ${F.mk}`;
+    g.fillText(a, 0, 0, w * 0.46);
+    g.textAlign = 'right';
+    g.font = `400 ${(h * 0.052).toFixed(1)}px ${F.mk}`;
+    g.fillText(b, w * 0.88, 0, w * 0.4);
+    g.restore();
+  });
+  grime(g, w, h, 0.8, 11);
+};
 export const barnArt = () =>
   atlas('soundbarn', 2048, () => {
     const o: Record<string, [number, number, Pt]> = {};
@@ -358,6 +392,7 @@ export const barnArt = () =>
     o.polka = [230, 120, card(['#FREE', 'It’s only polka.', '-Take the crate too.'], { bg: '#f4ecd4', fg: '#8c1c14' })];
     o.shame = [260, 80, card(['#Accordion', '-(the shame)'], { bg: '#e8dcc0' })];
     o.booth = [280, 96, card(['Listening booth', '-One at a time. It’s small. So is the world.'], { bg: '#1c1410', fg: '#f8e8c0' })];
+    o.cried = [220, 290, cried];
     o.cow = [260, 80, card(['#Dolores', '-Please do not unplug'], { bg: '#f4ecd4' })];
     o.stock = [240, 84, card(['Stock room', '-Not a secret. Just full.'], { bg: '#e8dcc0' })];
     o.demo = [220, 76, card(['Demo button’s broken.', '-I broke it.'], { bg: '#f4ecd4' })];

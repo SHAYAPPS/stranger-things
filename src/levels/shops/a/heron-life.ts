@@ -7,7 +7,7 @@ import type { Shop } from '../shell';
 import { E } from '../../../core/engine';
 import { A } from '../../../core/audio';
 import { SONGS } from '../../../core/songs';
-import { hands, nearest, overBar, peek, remark, S_, sitDown, snd, telephone, whileIn, type Day3, type Said } from './parts';
+import { hands, here, nearest, overBar, peek, remark, S_, sitDown, snd, telephone, whileIn, type Day3, type Said } from './parts';
 import { JukePages, type Strip } from './panels';
 
 type Row = Strip & { id?: string; act?: 'quiet' | 'gone' | 'loons' };
@@ -31,7 +31,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
   const S = s.w.obj.heron as Shop | undefined;
   if (!S?.room) return;
   const o = S.obj as HeronObj & Record<string, any>,
-    has = (id: string) => !!s.get(id);
+    has = (id: string) => here(s, id);
   o.dress(when);
   /* the icebox behind the hatch */
   whileIn(s.w, S, () => {
@@ -153,7 +153,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.burn.clone(),
     'Read the little plate',
     () =>
-      peek(s, { from: S.at(1.12, 1.34, -6.72), look: o.burn, fov: 30, range: 0.5 }, () =>
+      peek(s, { from: S.at(1.12, 1.34, -6.72), look: o.burn, fov: 30, range: 0.5, hold: 6 }, () =>
         remark(s, {
           june: has('toby')
             ? [
@@ -183,6 +183,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
           look: o.mugs.at[o.mugs.linnea].clone().add(S.at(-0.12, 0.02, 0).sub(S.at(0, 0, 0))),
           fov: 40,
           range: 1.2,
+          hold: 6,
         },
         () =>
           remark(s, {
@@ -217,7 +218,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.photo.clone().add(S.at(1.2, -0.7, 0).sub(S.at(0, 0, 0))),
     'Look at the photograph',
     () =>
-      peek(s, { from: S.at(-4.02, 1.8, -3.9), to: S.at(-4.3, 1.8, -3.95), look: o.photo, fov: 46, range: 1 }, () =>
+      peek(s, { from: S.at(-4.02, 1.8, -3.9), to: S.at(-4.3, 1.8, -3.95), look: o.photo, fov: 46, range: 1, hold: 6 }, () =>
         remark(s, {
           june: has('toby')
             ? [
@@ -241,7 +242,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.cork,
     'Read the notices',
     () =>
-      peek(s, { from: S.at(4.22, 1.62, -4.05), to: S.at(4.32, 1.6, -4.05), look: o.cork, fov: 46, range: 1 }, () =>
+      peek(s, { from: S.at(4.22, 1.62, -4.05), to: S.at(4.32, 1.6, -4.05), look: o.cork, fov: 46, range: 1, hold: 16 }, () =>
         remark(s, {
           june: has('toby')
             ? [
@@ -259,7 +260,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.pies.p,
     'Look at the pies',
     () =>
-      peek(s, { from: S.at(3.95, 1.45, -4.95), to: S.at(4.05, 1.25, -5.1), look: S.at(4.86, 1.05, -5.2), fov: 48, range: 1.2 }, () =>
+      peek(s, { from: S.at(3.95, 1.45, -4.95), to: S.at(4.05, 1.25, -5.1), look: S.at(4.86, 1.05, -5.2), fov: 48, range: 1.2, hold: 5 }, () =>
         remark(s, {
           june:
             when === 'mon'
@@ -299,7 +300,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.crib.clone().add(S.at(0.25, 0, 0).sub(S.at(0, 0, 0))),
     'Look at the card game',
     () =>
-      peek(s, { from: S.at(-0.85, 1.42, -3.55), look: o.crib, fov: 40, range: 0.9 }, () =>
+      peek(s, { from: S.at(-0.85, 1.42, -3.55), look: o.crib, fov: 40, range: 0.9, hold: 5 }, () =>
         remark(s, {
           june: [['me', 'Red is winning by one. Red has been winning by one since June.']],
           toby: [['toby', 'Doesn’t count till Thursday.']],

@@ -609,6 +609,8 @@ export async function hands<T>(s: Dir, m: Mini<T>): Promise<T> {
   s.modal++;
   P.frozen = true;
   P.vel.set(0, 0, 0);
+  /* the test player looks at it for a moment, or not at all */
+  if (E.input.virt) s.bg(s.wait(s.fast ? 0 : 3).then(() => void (m.bot = 1)));
   try {
     return await s.p<T>((res) => {
       m.run().then(res);
@@ -710,27 +712,68 @@ export function nearest(
   };
 }
 export type Said = [who: string, text: string, how?: Parameters<Dir['say']>[2]];
+/** somebody is in the room with you. Whoever waits outside has nothing to say about what you find in here */
+export function here(s: Dir, id: string) {
+  const a = s.get(id);
+  return !!a && (a.root.visible || aloof.has(a)) && s.w.zoneAt(a.pos) === s.w.zoneAt(E.player.pos);
+}
+/** people a close look goes through: they are not drawn for as long as it lasts, but they are there */
+const aloof = new WeakSet<object>();
+/** what has been said about things in this scene. Nobody makes the same remark twice */
+const heard = new WeakMap<Dir, Set<string>>();
 /**
- * The right words for whoever is standing there: lines by the id of the player, '*' for anybody else.
- * 'me' speaks for the player. A line for somebody who is not in the level is left out
+ * What people say about something, by who is being played: `{ june: [['me', '...'], ['toby', '...']], dez: [...] }`. 'me' is the player.
+ * A line of somebody who is not in the room is left out, and so is your answer to it. It is said once a scene, and whoever starts something new ends it
  */
 export async function remark(s: Dir, by: Record<string, Said[]>) {
-  const me = E.player.a?.id || 'june';
-  for (const [w, t, h] of by[me] || by['*'] || []) {
+  const me = E.player.a?.id || 'june',
+    said = heard.get(s) || new Set<string>(),
+    lines = by[me] || by['*'] || [],
+    key = lines.map((l) => l[1]).join();
+  if (said.has(key)) return;
+  heard.set(s, said.add(key));
+  let gone = false,
+    n = 0;
+  for (const [w, t, h] of lines) {
     const id = w === 'me' ? me : w;
-    if (id !== me && !s.get(id)) continue;
+    if (id === me ? gone : (gone = !here(s, id))) continue;
+    if (n++ && s.talkers.size) return;
     await s.say(id, t, h);
   }
 }
-/** a short look at something small: the camera goes there, somebody says something, and you have the controls back */
+/** has it been quiet for a moment? Nobody talking, nobody bent over something. For everything that people say or do of their own accord */
+export function lull(s: Dir) {
+  let t = 0;
+  s.hook((dt) => (t = s.talkers.size || E.cine || s.modal || ui.docOpen ? 0 : t + dt));
+  return (sec = 1.2) => t >= sec;
+}
+/** `remark` as soon as it is quiet, or not at all if that takes longer than `lim` seconds */
+export function blurt(s: Dir, quiet: (sec?: number) => boolean, by: () => Record<string, Said[]>, lim = 6) {
+  const at = s.w.here,
+    end = s.t + lim;
+  s.bg(s.until(() => quiet() || s.t > end).then(() => (s.t > end || s.w.here !== at ? undefined : remark(s, by()))));
+}
+/**
+ * A look at something small: the camera goes there, `f` says something about it, and you have the controls back. It lasts at least `hold` seconds,
+ * longer for whatever there is to read; walking ends it at any time, and people finish their sentences while you go
+ */
 export async function peek(
   s: Dir,
-  o: { from: THREE.Vector3; to?: THREE.Vector3; look: THREE.Vector3; fov?: number; dof?: number; range?: number; glow?: number },
+  o: { from: THREE.Vector3; to?: THREE.Vector3; look: THREE.Vector3; fov?: number; dof?: number; range?: number; glow?: number; hold?: number },
   f: () => Promise<void>,
 ) {
+  const hold = s.fast ? 0 : (o.hold ?? 3.5);
+  let job = Promise.resolve();
   await aside(s, () =>
     s.cut(
       async () => {
+        /* nobody stands between you and what you are looking at, not even you */
+        const line = new THREE.Line3(o.from.clone().setY(0), o.look.clone().setY(0)),
+          q = new THREE.Vector3(),
+          inWay = s.w.actors.filter(
+            (a) => a.root.visible && line.closestPointToPoint(q.copy(a.pos).setY(0), true, new THREE.Vector3()).distanceTo(q) < 0.5,
+          );
+        for (const a of inWay) ((a.root.visible = false), aloof.add(a));
         s.bg(
           s.shot({
             from: o.from,
@@ -744,13 +787,36 @@ export async function peek(
             glow: o.glow,
           }),
         );
-        await s.wait(0.5);
-        await f();
-        await s.wait(0.25);
+        let t = 0,
+          free = 0,
+          over = false,
+          gone = false;
+        const un = s.hook((dt) => {
+          const i = E.input,
+            m = Math.hypot(i.mx, i.my);
+          t += dt;
+          if (m < 0.2) free += dt;
+          if (t > 0.5 && ((m > 0.6 && free > 0.1) || i.hit.has('crouch') || (over && (i.hit.has('use') || i.hit.has('skip'))))) gone = true;
+        });
+        job = s
+          .wait(0.5)
+          .then(f)
+          .then(() => void (over = true));
+        job.catch(() => {});
+        if (hold > 7) ui.hint([['W S', 'Step back']], 4);
+        try {
+          await s.until(() => gone || (over && t > hold));
+        } finally {
+          un();
+          for (const a of inWay) ((a.root.visible = true), aloof.delete(a));
+        }
+        if (hold > 7) ui.hint([]);
+        if (!gone) await s.wait(0.25);
       },
       { bars: false },
     ),
   );
+  await job;
 }
 
 export interface Seat {

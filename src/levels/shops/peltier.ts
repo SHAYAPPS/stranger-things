@@ -2094,6 +2094,7 @@ export function peltier(w: World, l: Lot, v: When) {
     run = 0,
     goal = 0,
     fresh = true,
+    today: Day3 = 'mon',
     last = -1,
     phase = 0,
     t0 = -1;
@@ -2503,7 +2504,7 @@ export function peltier(w: World, l: Lot, v: When) {
       push() {
         if (o.top.running) return;
         o.top.run(true);
-        setFlag('peltier.top');
+        setFlag('peltier.top', today);
         chime('rod', at.top, 0.3, 1.5);
       },
       run(on: boolean) {
@@ -2574,6 +2575,7 @@ export function peltier(w: World, l: Lot, v: When) {
       room: [S.at(2.6, 1.65, -1.0), S.at(-1.4, 1.2, -6.6)],
     },
     dress(d: Day3) {
+      today = d;
       const [h, m] = ARRIVE[d];
       goal = h * 3600 + m * 60;
       time = goal - 20;

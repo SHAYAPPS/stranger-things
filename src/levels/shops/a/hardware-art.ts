@@ -300,7 +300,7 @@ export const daysLeft = (d: Day3): Pt => {
   };
 };
 /** whoever rode the ladder from one end to the other in less, and when */
-export const record = (who = 'A. K.', sec = 2.4, year = 1961): Pt => chalk([`${who}  ${sec.toFixed(1)} sec`, `-${year}`], '#5a4630');
+export const record = (who = 'A. K.', sec = 2.9, year = 1961): Pt => chalk([`${who}  ${sec.toFixed(1)} sec`, `-${year}`], '#5a4630');
 const can =
   (bg: string, fg: string, a: string, b: string): Pt =>
   (g, w, h) => {

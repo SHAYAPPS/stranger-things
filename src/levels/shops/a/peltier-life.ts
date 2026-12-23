@@ -11,7 +11,7 @@ import { clamp } from '../../../core/util';
 import { ui } from '../../../ui/ui';
 import { flag, setFlag } from '../../../play/state';
 import { pick } from '../../../play/talk';
-import { aside, hands, nearest, peek, remark, S_, sitDown, snd, telephone, type Day3, type Said } from './parts';
+import { aside, blurt, hands, here, lull, nearest, peek, remark, S_, sitDown, snd, telephone, type Day3, type Said } from './parts';
 import { BEEPS, DRAWER, LEDGER, movement, scratchedAt, spoken, SUNDAY } from './peltier-art';
 import { Loupe, Pile } from './panels';
 
@@ -35,6 +35,7 @@ export async function climb(s: Dir, o2: { push?: () => Promise<void> } = {}): Pr
     dist = P.dist,
     B = (a as any).B.bones as Record<string, THREE.Bone>;
   let k = 0.04,
+    top = false,
     done = false,
     did = false,
     busy = false,
@@ -107,9 +108,12 @@ export async function climb(s: Dir, o2: { push?: () => Promise<void> } = {}): Pr
         if (s.w.here?.n !== S.id) return res();
         if (Math.abs(i.my) < 0.2) free += dt;
         /* the test player goes up, gives it a push and comes down */
-        const my = s.fast ? (did ? -1 : 1) : i.my,
+        const my = s.fast ? (top ? -1 : 1) : i.my,
           go = free > 0.1 ? clamp(my, -1, 1) : 0;
-        if (s.fast && k > 0.95 && !did && it.on) it.cb();
+        if (s.fast && k > 0.95 && !top) {
+          top = true;
+          if (!o.top.running) return it.cb();
+        }
         k = clamp(k + go * dt * 0.42, 0, 1);
         gait += go * dt * 1.9;
         const n = Math.round(k * 5);
@@ -142,7 +146,7 @@ export async function theTime(s: Dir) {
   if (!S?.room || !a) return;
   const o = S.obj as PeltierObj,
     me = a.id,
-    him = s.get('peltier'),
+    him = here(s, 'peltier'),
     hear = (t: string) => s.say('caller', t, { name: 'On the line', radio: true, after: 0.35 });
   o.phone.ring(false);
   o.phone.up(true);
@@ -224,7 +228,8 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
   const S = shop(s);
   if (!S?.room) return;
   const o = S.obj as PeltierObj,
-    has = (id: string) => !!s.get(id),
+    has = (id: string) => here(s, id),
+    quiet = lull(s),
     near = (x: number, y: number, z: number) => S.at(x, y, z),
     skip = new Set(opt.skip || []),
     said = new Set<string>(),
@@ -299,21 +304,25 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     near(-3.18, 1.45, -8.74),
     'Look at the one that’s wrong',
     () =>
-      peek(s, { from: near(-2.45, 1.5, -8.0), to: near(-2.62, 1.44, -8.17), look: near(-3.28, 1.36, -8.84), fov: 44, range: 1.1 }, async () => {
-        await s.wait(1.2);
-        await remark(s, {
-          june: has('toby')
-            ? [
-                ['toby', 'It says *wait*.'],
-                ['me', 'How long?'],
-                ['toby', 'It doesn’t say.'],
-              ]
-            : [['dez', 'That’s me. That’s me in homeroom.']],
-          toby: [['toby', 'One more day.', { after: 0.4 }]],
-          dez: [['dez', 'That’s me. That’s me in homeroom.']],
-          wren: [['wren', 'I know how it feels.']],
-        });
-      }),
+      peek(
+        s,
+        { from: near(-2.45, 1.5, -8.0), to: near(-2.62, 1.44, -8.17), look: near(-3.28, 1.36, -8.84), fov: 44, range: 1.1, hold: 5 },
+        async () => {
+          await s.wait(1.2);
+          await remark(s, {
+            june: has('toby')
+              ? [
+                  ['toby', 'It says *wait*.'],
+                  ['me', 'How long?'],
+                  ['toby', 'It doesn’t say.'],
+                ]
+              : [['dez', 'That’s me. That’s me in homeroom.']],
+            toby: [['toby', { mon: 'Six more days.', wed: 'Four more days.', sat: 'One more day.' }[when], { after: 0.4 }]],
+            dez: [['dez', 'That’s me. That’s me in homeroom.']],
+            wren: [['wren', 'I know how it feels.']],
+          });
+        },
+      ),
     { again: true, r: 1.15, id: 'peltier.wait' },
   );
 
@@ -410,7 +419,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     o.forluc.clone().add(near(0, 0, 0.42).sub(near(0, 0, 0))),
     'Look at the shelf',
     () =>
-      peek(s, { from: near(2.35, 1.5, -8.05), to: near(2.55, 1.46, -8.12), look: near(3.66, 1.32, -8.36), fov: 40, range: 1 }, async () => {
+      peek(s, { from: near(2.35, 1.5, -8.05), to: near(2.55, 1.46, -8.12), look: near(3.66, 1.32, -8.36), fov: 40, range: 1, hold: 8 }, async () => {
         await s.wait(1.8);
         await remark(s, {
           june: has('toby')
@@ -420,6 +429,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
               ]
             : [['dez', 'He’s saving him the *good* ones.']],
           toby: [['toby', '“No hurry.” That’s what you say when you’re in a hurry.']],
+          dez: [['dez', 'He’s saving him the *good* ones.']],
         });
       }),
     { again: true, r: 1.15, id: 'peltier.forluc' },
@@ -428,7 +438,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     o.apron.p,
     'Look at the apron',
     () =>
-      peek(s, { from: near(1.75, 1.5, -7.7), to: near(1.95, 1.48, -7.95), look: near(2.75, 1.4, -9.3), fov: 40, range: 1.2 }, async () => {
+      peek(s, { from: near(1.75, 1.5, -7.7), to: near(1.95, 1.48, -7.95), look: near(2.75, 1.4, -9.3), fov: 40, range: 1.2, hold: 5 }, async () => {
         await s.wait(1.4);
         await remark(s, {
           june: has('toby')
@@ -501,7 +511,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     () =>
       peek(
         s,
-        { from: near(2.75, 1.62, -4.95), to: near(2.95, 1.62, -5.05), look: near(3.71, 1.62, -5.28), fov: 36, range: 0.9, dof: 0 },
+        { from: near(2.75, 1.62, -4.95), to: near(2.95, 1.62, -5.05), look: near(3.71, 1.62, -5.28), fov: 36, range: 0.9, dof: 0, hold: 6 },
         async () => {
           await s.wait(1.6);
           await remark(s, {
@@ -522,23 +532,27 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     o.works,
     'Look at the works',
     () =>
-      peek(s, { from: near(-0.35, 1.42, -1.45), to: near(-0.55, 1.36, -1.6), look: near(-0.92, 0.78, -2.65), fov: 42, range: 1.3 }, async () => {
-        await s.wait(1.8);
-        await remark(s, {
-          june: has('dez')
-            ? [
-                ['dez', 'You could run a town on that.'],
-                ['me', 'They did.'],
-              ]
-            : [
-                ['toby', 'Where are its hands?'],
-                ['me', 'They didn’t have time for the hands.'],
-              ],
-          toby: [['toby', 'It doesn’t have a face, so it doesn’t know it’s late.']],
-          dez: [['dez', 'You could run a town on that.']],
-          wren: [['wren', 'I used to miss the train by that one.']],
-        });
-      }),
+      peek(
+        s,
+        { from: near(-0.35, 1.42, -1.45), to: near(-0.55, 1.36, -1.6), look: near(-0.92, 0.78, -2.65), fov: 42, range: 1.3, hold: 7 },
+        async () => {
+          await s.wait(1.8);
+          await remark(s, {
+            june: has('dez')
+              ? [
+                  ['dez', 'You could run a town on that.'],
+                  ['me', 'They did.'],
+                ]
+              : [
+                  ['toby', 'Where are its hands?'],
+                  ['me', 'They didn’t have time for the hands.'],
+                ],
+            toby: [['toby', 'It doesn’t have a face, so it doesn’t know it’s late.']],
+            dez: [['dez', 'You could run a town on that.']],
+            wren: [['wren', 'I used to miss the train by that one.']],
+          });
+        },
+      ),
     { again: true, r: 1.05, id: 'peltier.works' },
   );
 
@@ -547,26 +561,38 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     o.dont,
     'Read the rules',
     () =>
-      peek(s, { from: near(2.75, 1.05, -2.9), to: near(2.85, 1.02, -2.88), look: near(3.71, 0.8, -2.85), fov: 34, range: 0.8, dof: 0 }, async () => {
-        await s.wait(2.6);
-        await remark(s, {
-          june: has('toby')
-            ? [
-                ['toby', 'What’s a brother-in-law?'],
-                ['me', 'Somebody with a screwdriver.'],
-              ]
-            : [['dez', 'So, everything. He doesn’t repair *everything*.']],
-          toby: [['toby', 'How do you break a sundial?']],
-          dez: [['dez', 'I’m somebody’s brother-in-law. In spirit.']],
-        });
-      }),
+      peek(
+        s,
+        { from: near(2.75, 1.05, -2.9), to: near(2.85, 1.02, -2.88), look: near(3.71, 0.8, -2.85), fov: 34, range: 0.8, dof: 0, hold: 15 },
+        async () => {
+          await s.wait(2.6);
+          await remark(s, {
+            june: has('toby')
+              ? [
+                  ['toby', 'What’s a brother-in-law?'],
+                  ['me', 'Somebody with a screwdriver.'],
+                ]
+              : [['dez', 'So, everything. He doesn’t repair *everything*.']],
+            toby: [['toby', 'How do you break a sundial?']],
+            dez: [['dez', 'I’m somebody’s brother-in-law. In spirit.']],
+          });
+        },
+      ),
     { again: true, r: 1.0, id: 'peltier.dont' },
   );
   s.side(
     near(-0.6, 1.05, -5.3),
     'Read the ledger',
     async () => {
-      await s.doc({ kind: 'hand', title: 'Repairs', date: 'October', body: LEDGER });
+      /* somebody got the one on the top shelf going again. He has written that down, too */
+      const top = flag('peltier.top') as string,
+        day: Record<string, string> = { mon: 'Oct. 20', wed: 'Oct. 22', sat: 'Oct. 25' };
+      await s.doc({
+        kind: 'hand',
+        title: 'Repairs',
+        date: 'October',
+        body: day[top] && top !== when ? [...LEDGER, `${day[top]}. Mine. Top shelf. Going. It was not me.`] : LEDGER,
+      });
       if (first('ledger'))
         await remark(s, {
           june: [['me', 'He charges for the watch. He doesn’t charge for looking at it.']],
@@ -606,21 +632,25 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       o.letter.p,
       'Look under the big glass',
       () =>
-        peek(s, { from: near(0.44, 1.5, -5.12), to: near(0.44, 1.42, -5.2), look: near(0.44, 1.0, -5.4), fov: 28, range: 0.35, dof: 0 }, async () => {
-          await s.wait(1.8);
-          /* the writers have their own scene for the letter; this is for whoever looks when nobody is talking */
-          if (has('peltier')) return;
-          await remark(
-            s,
-            when === 'sat' && flag('peltier.letter')
-              ? { toby: [['toby', 'That’s a lot of parking.']], june: [['me', 'It’s a parking lot. With an arrow.']] }
-              : {
-                  june: [['me', 'It’s still shut.']],
-                  dez: [['dez', 'He put it under a magnifying glass and didn’t *open* it.']],
-                  toby: [['toby', 'He’s looking at the outside first.']],
-                },
-          );
-        }),
+        peek(
+          s,
+          { from: near(0.44, 1.5, -5.12), to: near(0.44, 1.42, -5.2), look: near(0.44, 1.0, -5.4), fov: 28, range: 0.35, dof: 0, hold: 6 },
+          async () => {
+            await s.wait(1.8);
+            /* the writers have their own scene for the letter; this is for whoever looks when nobody is talking */
+            if (has('peltier')) return;
+            await remark(
+              s,
+              when === 'sat' && flag('peltier.letter')
+                ? { toby: [['toby', 'That’s a lot of parking.']], june: [['me', 'It’s a parking lot. With an arrow.']] }
+                : {
+                    june: [['me', 'It’s still shut.']],
+                    dez: [['dez', 'He put it under a magnifying glass and didn’t *open* it.']],
+                    toby: [['toby', 'He’s looking at the outside first.']],
+                  },
+            );
+          },
+        ),
       { again: true, r: 0.75, id: 'peltier.letter' },
     );
   if (when === 'sat') {
@@ -675,9 +705,9 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
                 ['toby', 'Who is it?'],
                 ['me', 'Nobody yet.'],
               ]
-            : [['dez', 'F and A. Every phone in America.']],
+            : [['dez', 'Only thing in here that doesn’t tick.']],
           toby: [['toby', 'Hello, hum.']],
-          dez: [['dez', 'F and A. Every phone in America.']],
+          dez: [['dez', 'Only thing in here that doesn’t tick.']],
         });
         await s.wait(0.5);
         o.phone.up(false);
@@ -695,7 +725,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       if (E.cine || s.modal || E.paused) return;
       if (o.phone.ringing) {
         left -= dt;
-        if (!asked && left < 19 && has('peltier')) {
+        if (!asked && left < 19 && has('peltier') && quiet(0.8)) {
           asked = true;
           s.bark('peltier', 'Get that, would you? Look up first.');
         }
@@ -703,7 +733,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
           o.phone.ring(false);
           label('peltier.phone', 'Pick up the telephone');
         }
-      } else if (wait > 0 && into() && (wait -= dt) <= 0) {
+      } else if (wait > 0 && into() && quiet(2) && (wait -= dt) <= 0) {
         left = 24;
         o.phone.ring(true);
         label('peltier.phone', 'Answer it');
@@ -719,30 +749,29 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
       s.bg(
         (async () => {
           await s.wait(t + 0.7);
-          if (!into() || E.cine || s.modal) return;
-          await remark(
-            s,
-            has('peltier')
-              ? {
-                  june: [
-                    [has('toby') ? 'toby' : 'dez', 'Something beeped.'],
-                    ['peltier', 'No.', { after: 0.5 }],
-                  ],
-                  toby: [
-                    ['me', 'Something beeped.'],
-                    ['peltier', 'No.', { after: 0.5 }],
-                  ],
-                }
-              : {
-                  june: has('toby')
-                    ? [
-                        ['toby', 'Something beeped.'],
-                        ['me', 'In *here*?'],
-                      ]
-                    : [['dez', 'That’s a quartz. There’s a quartz in this building.']],
-                  toby: [['me', 'There’s one in the drawer. I heard it.']],
-                },
-          );
+          if (into())
+            blurt(s, quiet, () =>
+              has('peltier')
+                ? {
+                    june: [
+                      [has('toby') ? 'toby' : 'dez', 'Something beeped.'],
+                      ['peltier', 'No.', { after: 0.5 }],
+                    ],
+                    toby: [
+                      ['me', 'Something beeped.'],
+                      ['peltier', 'No.', { after: 0.5 }],
+                    ],
+                  }
+                : {
+                    june: has('toby')
+                      ? [
+                          ['toby', 'Something beeped.'],
+                          ['me', 'In *here*?'],
+                        ]
+                      : [['dez', 'That’s a quartz. There’s a quartz in this building.']],
+                    toby: [['me', 'There’s one in the drawer. I heard it.']],
+                  },
+            );
         })(),
       );
     return t;
@@ -760,7 +789,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     p0.copy(P);
     const hit = b < was && was > 6;
     was = b;
-    if (!hit || still < 5) return;
+    if (!hit || still < 5 || !quiet(4)) return;
     times++;
     if (times === 1)
       s.bg(
