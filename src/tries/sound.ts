@@ -28,14 +28,17 @@ const VERSIONS: Record<string, string> = {
   station: 'night day final',
   oldtown: 'deep hour bell flood',
   dam: 'inside shaft gate',
-  cinema: 'day',
-  police: 'day',
-  whitlock: 'day',
+  cinema: 'both',
+  police: 'fri sat',
+  whitlock: 'thu dark',
+  lanes: 'league open',
+  drivein: 'wed sun day',
 };
 /** ?try=marks: builds every level and says which of the noises in sound/things.ts are looking for a mark that is not there. For tests/sound.mjs marks */
 async function marks(s: Dir) {
   const out = ((window as any).__marks = { done: false, levels: {} as Record<string, { n: number; miss: string[] }> });
-  for (const [l, vs] of Object.entries(VERSIONS))
+  for (const l of Object.keys(LEVELS)) {
+    const vs = VERSIONS[l] ?? '';
     for (const v of q.has('all') ? vs.split(' ') : [vs.split(' ')[0]]) {
       const id = v ? `${l} ${v}` : l;
       try {
@@ -49,6 +52,7 @@ async function marks(s: Dir) {
       /* a breath between two levels, or the page looks dead */
       await new Promise((r) => requestAnimationFrame(r));
     }
+  }
   out.done = true;
   await s.until(() => s.fast);
 }

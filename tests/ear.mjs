@@ -158,6 +158,8 @@ function install() {
       return c;
     };
     const X = new G.A.constructor();
+    /* what has been worked out once is kept for the next listening */
+    X.oven.m = window.__cakes ??= X.oven.m;
     c.resume = async () => {};
     if (o.set) Object.assign(G.settings, o.set);
     X.unlock();

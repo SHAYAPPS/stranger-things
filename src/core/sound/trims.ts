@@ -161,7 +161,7 @@ export const TRIM: Record<string, number> = {
   lighter: 0.257,
   lock: 0.107,
   locker: 0.254,
-  loon: 0.189,
+  loon: 0.194,
   mailbox: 0.249,
   map: 0.513,
   marble: 0.121,

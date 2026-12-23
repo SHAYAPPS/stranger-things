@@ -1,6 +1,6 @@
 // Listens to the whole sound system on a clock that runs as fast as it can, and holds it to the level plan in src/core/sound/mix.ts.
 //   node tests/sound.mjs                    everything
-//   node tests/sound.mjs moments            one part: fx loops places steps voices doors moments names
+//   node tests/sound.mjs moments            one part, or several (names,steps): fx loops places steps voices doors moments names
 //   node tests/sound.mjs fx till,ding       one part, only these
 //   node tests/sound.mjs marks              builds every level: what is looking for a mark that is not there? (only when asked for: it takes minutes)
 //   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
@@ -15,7 +15,7 @@ const [part = '', only = ''] = process.argv.slice(2),
   say = (...a) => console.log(...a),
   no = (s) => (bad.push(s), say('  !! ' + s));
 if (wav) mkdirSync(wav, { recursive: true });
-const want = (p) => !part || part === p,
+const want = (p) => !part || part.split(',').includes(p),
   file = (n) => (wav ? { wav: join(wav, n.replace(/\W+/g, '-') + '.wav') } : {}),
   pick = (a) => (list ? a.filter((x) => list.includes(x)) : a);
 /** every .ts file of the game */

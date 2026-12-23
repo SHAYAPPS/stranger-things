@@ -129,8 +129,9 @@ export function* impulse(o: Room, sr: number, out: Float32Array[]) {
       if ((i & 4095) === 4095) yield;
     }
   }
-  /* a steady noise comes back as loud as it went in; `wet` says how much of that is wanted */
-  const k = 1 / Math.sqrt(sum / 2 || 1);
+  /* a steady noise comes back as loud as it went in; `wet` says how much of that is wanted. A place that answers only in a narrow band would put all of it
+     in there, and a deep bell under water would be drowned by its own echo */
+  const k = Math.sqrt(Math.min(1, (0.9 * o.hi - o.lo) / 5600) / (sum / 2 || 1));
   for (const d of out) for (let i = 0; i < n; i++) d[i] *= k;
 }
 export class Rooms {

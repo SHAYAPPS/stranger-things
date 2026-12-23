@@ -151,6 +151,7 @@ export function* uttering(text: string, o: Voice = {}): Generator<void, Said, vo
     /* a comma's worth of air after "thousand", now and then */
     if (!last && w === 'thousand' && R() < 0.4) t += 0.05 * slow;
   });
+  if (!seg.length) return { x: new Float32Array(1), amp: [], sec: 0.1 };
   const sec = t + 0.12,
     n = Math.ceil(sec * SR),
     F = Math.ceil(sec * 200) + 1,
@@ -302,6 +303,7 @@ export class Counting implements Loop {
     this.v = o.v ?? 1;
   }
   private prepare(n: number) {
+    if (!spell(n)) return;
     if (this.ahead?.n !== n) this.ahead = { n, g: uttering(spell(n), { seed: n, ...this.o.voice }) };
     if (this.ahead.x) return this.ahead.x;
     const q = this.ahead.g.next();

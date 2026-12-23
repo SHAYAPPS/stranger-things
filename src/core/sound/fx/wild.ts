@@ -1,5 +1,5 @@
 // Animals, weather, the harbor, under water.
-import { run, throat, type Table } from './make';
+import { alive, run, throat, type Table } from './make';
 export const WILD: Table = {
   // ---- animals
   bark: [
@@ -144,7 +144,18 @@ export const WILD: Table = {
   howl: [
     -23,
     0.7,
-    (S, d, t, r) => {
+    (S, d, t, r, R) => {
+      const line = alive(
+          [
+            [0, 0.5],
+            [0.55, 0.97],
+            [1.2, 1],
+            [2, 1.04],
+            [2.9, 0.55],
+          ],
+          R,
+        ),
+        at = (f: number) => line.map(([q, x]) => [q, f * r * x]);
       const m = throat(
         S,
         d,
@@ -154,27 +165,8 @@ export const WILD: Table = {
         ],
         0.35,
       );
-      S.osc(m, t, 270 * r, 2.9, 0.3, {
-        w: 'triangle',
-        a: 0.2,
-        hold: true,
-        vib: 14,
-        vf: 5,
-        path: [
-          [0.5, 520 * r],
-          [1.9, 545 * r],
-          [2.9, 300 * r],
-        ],
-      });
-      S.osc(m, t, 540 * r, 2.9, 0.06, {
-        a: 0.3,
-        hold: true,
-        path: [
-          [0.5, 1040 * r],
-          [1.9, 1090 * r],
-          [2.9, 600 * r],
-        ],
-      });
+      S.osc(m, t, 270 * r, 2.9, 0.3, { w: 'triangle', a: 0.2, hold: true, vib: 14, vf: 5, path: at(525) });
+      S.osc(m, t, 540 * r, 2.9, 0.06, { a: 0.3, hold: true, path: at(1050) });
     },
   ],
   /* long and lonely, and sometimes he laughs about it */
@@ -183,28 +175,54 @@ export const WILD: Table = {
     0.9,
     (S, d, t, r, R) => {
       const f = 610 * r,
-        w = (q: number, l: number, path: number[][]) => {
-          S.osc(d, t + q, f, l, 0.24, { a: 0.09, hold: true, path: path.map(([a, x]) => [a, f * x]) });
-          S.osc(d, t + q, f * 2, l, 0.045, { a: 0.12, hold: true, path: path.map(([a, x]) => [a, f * 2 * x]) });
+        between = (a: number, b: number) => a + (b - a) * R(),
+        /* one voice, with a little of its octave and a little breath. `up` is how the loudness goes with it */
+        call = (q: number, v: number, up: number[][], line: number[][], step?: number) => {
+          const l = line[line.length - 1][0],
+            g = S.gain(d, 0),
+            tune = alive(line, R, step);
+          g.gain.setValueAtTime(0, t + q);
+          for (const [a, x] of up) g.gain.linearRampToValueAtTime(v * x, t + q + a);
+          g.gain.linearRampToValueAtTime(0, t + q + l);
+          const at = (k: number) => tune.map(([a, x]) => [a, f * k * x]);
+          S.osc(g, t + q, f * line[0][1], l, 0.24, { a: 0.02, hold: true, path: at(1) });
+          S.osc(g, t + q, f * 2 * line[0][1], l, 0.05, { a: 0.05, hold: true, path: at(2) });
+          S.nz(g, t + q, l, 0.05, { k: 'pink', f: f * 1.5, q: 3, a: 0.05, hold: true });
+        },
+        wail = (q: number, v: number, k: number) => {
+          const n = between(0.92, 1.1);
+          call(
+            q,
+            v,
+            [
+              [0.12 * n, 0.45],
+              [0.55 * n, 1],
+              [1.35 * n, 0.85],
+              [1.7 * n, 0.4],
+            ],
+            [
+              [0, 0.95 * k],
+              [0.3 * n, 1.01 * k],
+              [0.58 * n, 1.6 * k],
+              [1.3 * n, 1.67 * k],
+              [1.62 * n, 1.25 * k],
+              [2 * n, 1.14 * k],
+            ],
+          );
         };
-      w(0, 1.9, [
-        [0.36, 1.02],
-        [0.5, 1.62],
-        [1.35, 1.66],
-        [1.5, 1.3],
-        [1.9, 1.24],
-      ]);
+      wail(0, 1, 1);
       if (R() < 0.45) {
-        const p: number[][] = [];
-        for (let i = 0; i < 9; i++) p.push([0.07 + i * 0.12, i % 2 ? 1.45 : 2.05]);
-        w(2.15, 1.2, p);
-      } else
-        w(2.3, 1.5, [
-          [0.3, 1.02],
-          [0.42, 1.58],
-          [1.1, 1.6],
-          [1.5, 1.18],
-        ]);
+        /* it laughs. Nobody has ever found out about what */
+        const n = 9 + Math.floor(R() * 4),
+          line: number[][] = [],
+          up: number[][] = [];
+        for (let i = 0; i < n; i++) {
+          line.push([i * 0.105, 1.5 + 0.1 * Math.sin(i)], [i * 0.105 + 0.052, 2.02 - 0.014 * i]);
+          up.push([i * 0.105 + 0.02, 0.45], [i * 0.105 + 0.06, 0.9 - 0.05 * i]);
+        }
+        line.push([n * 0.105 + 0.1, 1.4]);
+        call(2.2, 1, up, line, 0.013);
+      } else wail(between(2.3, 2.9), 0.32, between(1.03, 1.09));
     },
   ],
   gull: [

@@ -186,6 +186,7 @@ export class Sound extends Syn {
     const L = c.listener,
       p = this.head.copy(cam.position),
       m = cam.matrixWorld.elements;
+    this.stands = E.world;
     if (L.positionX) {
       L.positionX.value = p.x;
       L.positionY.value = p.y;
@@ -224,6 +225,7 @@ export class Sound extends Syn {
     if (this.beyond.name && E.world) this.beyond.behind(this.walls.look(E.world as World, ear));
   }
   /** where the listener is */ readonly head = new THREE.Vector3();
+  /** and in which level: in the first moment of a new one nobody knows yet how far away anything is */ private stands: unknown;
   readonly walls = new Walls();
   /** what is left of a sound at `p`, 0 to 1: the same sum that the panner does */
   reach(p: THREE.Vector3, ref = 2.4) {
@@ -270,7 +272,8 @@ export class Sound extends Syn {
       if (o.bus === 'music') last.connect(this.gain(this.bus.musicRev, o.rev));
       else {
         if (o.rev > 0.55) last.connect(this.gain(this.bus.hall, o.rev));
-        (o.p ? g : last).connect(this.gain(this.bus.room, Math.min(1, 0.25 + 1.5 * o.rev) * (o.p ? Math.sqrt(this.reach(o.p, o.ref ?? 2.4)) : 1)));
+        const back = o.rev > 0.55 ? 0.55 : 0.25 + 1.5 * o.rev;
+        (o.p ? g : last).connect(this.gain(this.bus.room, Math.min(1, back) * (o.p ? Math.sqrt(this.reach(o.p, o.ref ?? 2.4)) : 1)));
       }
     }
     return g;
@@ -302,7 +305,7 @@ export class Sound extends Syn {
     /* every find plays the next of the five notes */
     if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
     /* nobody could hear it: nothing is made */
-    if (o.p && !x[3] && x[0] + 20 * Math.log10(Math.max(1e-6, (o.v ?? 1) * this.reach(o.p, o.ref ?? 2.4))) < -64) return;
+    if (o.p && !x[3] && this.stands === E.world && x[0] + 20 * Math.log10(Math.max(1e-6, (o.v ?? 1) * this.reach(o.p, o.ref ?? 2.4))) < -64) return;
     /* it has a floor under it like everybody else; and nobody needs to hear the whole of its cry twice */
     if (n === 'lampstep' && o.p && E.world) this.step((E.world as World).foot(o.p), 0, o.p, 0.55 * (o.v ?? 1), { shoe: 'cane' });
     const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1) * (n === 'lamphunt' && o.p ? this.lamp.cry() : 1),
