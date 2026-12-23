@@ -1,30 +1,20 @@
 // Opens the game the way a person does: title, how to play, settings, start, pause, episode select, back to title. node tests/menus.mjs outdir [desk|phone|end]
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { finish, open } from './lib.mjs';
 const [, , out = '.', kind = 'desk'] = process.argv,
-  B = process.env.BASE || 'http://127.0.0.1:5173/';
-const br = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await br.newContext(
-  kind === 'phone'
-    ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: +(process.env.DPR || 1) }
-    : { viewport: { width: 1024, height: 576 }, deviceScaleFactor: +(process.env.DPR || 1) },
-);
-const p = await ctx.newPage(),
-  errs = [];
-p.on('pageerror', (e) => errs.push(e.message));
-p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
-await p.addInitScript((k) => {
-  try {
-    localStorage.setItem('porchlight.settings', JSON.stringify({ q: 'low', quality: 'low' }));
-  } catch {}
-  void k;
-}, kind);
+  dpr = +(process.env.DPR || 1);
+const p = await open(`q=${process.env.Q || 'low'}`, {
+  view:
+    kind === 'phone'
+      ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: dpr }
+      : { viewport: { width: 1024, height: 576 }, deviceScaleFactor: dpr },
+  init: () => {
+    try {
+      localStorage.setItem('porchlight.settings', JSON.stringify({ quality: 'low' }));
+    } catch {
+      /* private mode */
+    }
+  },
+});
 let n = 0;
 const T0 = Date.now(),
   say = (m) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${m}`);
@@ -54,7 +44,6 @@ const click = async (t) => {
   });
 };
 try {
-  await p.goto(B + `?q=${process.env.Q || 'low'}`);
   await p.waitForFunction(() => document.querySelector('.title .list'), null, { timeout: 40000 });
   await wait(600);
   await snap('title');
@@ -122,5 +111,5 @@ try {
   await snap('stopped').catch(() => 0);
   process.exitCode = 1;
 }
-say(errs.length ? 'errors: ' + errs.join(' | ') : 'no errors');
-await br.close();
+say(p.errs.length ? 'errors: ' + p.errs.join(' | ') : 'no errors');
+await finish(process.exitCode || (p.errs.length ? 1 : 0));

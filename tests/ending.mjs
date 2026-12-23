@@ -1,21 +1,8 @@
 // Plays the last scene at normal pace and carries on past it: porch light, credits, the shot after the credits, title screen.
-// node tests/ending.mjs outdir   (BASE = a running server)
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
-const [, , out] = process.argv,
-  B = process.env.BASE || 'http://127.0.0.1:5173/';
-const br = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await br.newPage({ viewport: { width: 960, height: 540 } });
-const errs = [];
-p.on('pageerror', (e) => errs.push(e.message));
-p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-await p.goto(`${B}?bot=1&watch=1&only=1&end=1&q=high&ep=8&sc=6`);
+// node tests/ending.mjs outdir
+import { finish, open } from './lib.mjs';
+const [, , out] = process.argv;
+const p = await open('bot=1&watch=1&only=1&end=1&q=high&ep=8&sc=6', { view: { viewport: { width: 960, height: 540 } } });
 await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: 30000 });
 /** play on without drawing until `more` seconds after the start of a part, then draw one good frame */
 await p.evaluate(() => {
@@ -77,6 +64,5 @@ for (const [w, m] of [
 }
 const saved = await p.evaluate(() => localStorage.getItem('porchlight.progress'));
 console.log('saved', (saved || '').slice(0, 60), '... done:', /"done":true/.test(saved || ''));
-console.log(errs.length ? 'ERRORS ' + errs.slice(0, 3).join(' | ') : 'no errors');
-await br.close();
-process.exit(errs.length || !/"done":true/.test(saved || '') ? 1 : 0);
+console.log(p.errs.length ? 'ERRORS ' + p.errs.slice(0, 3).join(' | ') : 'no errors');
+await finish(p.errs.length || !/"done":true/.test(saved || '') ? 1 : 0);

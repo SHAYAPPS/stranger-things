@@ -1,16 +1,8 @@
 // Renders every sound offline (much faster than real time) and measures it: silent, distorted or out of balance?
-// node tests/sound.mjs [outdir for a wav of each score cue]   (BASE = a running server)
-import { createRequire } from 'module';
+// node tests/sound.mjs [outdir for a wav of each score cue]
 import { readFileSync, readdirSync, writeFileSync } from 'fs';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
-const B = process.env.BASE || 'http://127.0.0.1:5173/',
-  out = process.argv[2];
+import { finish, open as page } from './lib.mjs';
+const out = process.argv[2];
 const src =
     ['story', 'levels', 'actors', 'core', 'ui']
       .flatMap((d) =>
@@ -31,13 +23,11 @@ const sfx = vol(/(?:A|this)\.sfx\('(\w+)'(, \{[^}]*\})?/g),
   beds = [...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- score')).matchAll(/case '(\w+)':/g)].map((x) => x[1]))],
   cues = [...au.slice(au.indexOf('private CUES')).matchAll(/^    (\w+): \{ b:/gm)].map((x) => x[1]),
   floors = [...au.slice(au.indexOf('  step(surface'), au.indexOf('// ---- loops')).matchAll(/case '(\w+)'/g)].map((x) => x[1]).concat('concrete');
-const br = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [],
   PAGES = +(process.env.PAR || 4);
 const open = async () => {
-  const p = await br.newPage({ viewport: { width: 320, height: 180 } });
+  const p = await page('bot=1&q=low&only=1&ep=1&sc=3', { view: { viewport: { width: 320, height: 180 } } });
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`${B}?bot=1&q=low&only=1&ep=1&sc=3`);
   await p.waitForFunction(() => window.__g?.A && window.__g?.E.world, null, { timeout: 40000 });
   await p.evaluate(() => {
     window.__g.E.ff = 0;
@@ -230,5 +220,4 @@ for (const k of ['sfx', 'step', 'loop', 'amb', 'music', 'say']) {
 }
 const bad = rows.filter((r) => flags(r).length);
 console.log(`${rows.length} sounds, ${bad.length} with a problem`, errs.length ? 'ERRORS ' + errs.slice(0, 3) : '');
-await br.close();
-process.exit(bad.length || errs.length ? 1 : 0);
+await finish(bad.length || errs.length ? 1 : 0);

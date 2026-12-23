@@ -1,13 +1,6 @@
-// Takes the pictures on the plan page straight from the running game. node tests/plan-shots.mjs outdir [names...]   (BASE = a running server)
+// Takes the pictures on the plan page straight from the running game. node tests/plan-shots.mjs outdir [names...]
 // Each: [name, episode, scene, when, keep the interface?]. `when` is seconds into the scene, or 'mini+N': N seconds into the next hands-on moment ('mini2+N' the second one); 'play+N': N seconds after the player gets control; 'say:words': when somebody says them.
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-let pw;
-try {
-  pw = require('playwright');
-} catch {
-  pw = require('/opt/node22/lib/node_modules/playwright');
-}
+import { each, finish, open } from './lib.mjs';
 const JOBS = [
   ['hero', 8, 3, 30],
   ['ep1', 1, 1, 12.1],
@@ -38,27 +31,30 @@ const JOBS = [
   ['mini-crayon', 7, 0, 'mini+2.2', 1],
   ['mini-toll', 8, 4, 'mini+1.6', 1],
 ];
-const [, , out, ...only] = process.argv,
-  B = process.env.BASE || 'http://127.0.0.1:5173/',
-  todo = JOBS.filter((j) => !only.length || only.includes(j[0]));
-const br = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-await Promise.all(
-  Array.from({ length: +(process.env.PAR || 2) }, async () => {
-    for (let j; (j = todo.shift());) {
+const [, , out, ...only] = process.argv;
+await each(
+  JOBS.filter((j) => !only.length || only.includes(j[0])),
+  +(process.env.PAR || 2),
+  async (j) => {
+    {
       const [name, ep, sc, when, ui, view] = j,
         t0 = Date.now();
-      const p = await br.newPage(view || { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
-      p.on('pageerror', (e) => console.log(name, 'ERR', e.message));
+      const p = await open(ep ? `bot=1&watch=1&only=1&q=high&ep=${ep}&sc=${sc}` : 'q=high', {
+        view: view || { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 },
+        arg: when,
+        init: ep
+          ? undefined
+          : (m) => {
+              if (m)
+                localStorage.setItem(
+                  'porchlight.progress',
+                  JSON.stringify({ seen: Array.from({ length: 5 }, (_, e) => [0, 1, 2, 3, 4, 5].map((k) => e + 1 + '.' + k)).flat(), ep: 5, sc: 1 }),
+                );
+            },
+      });
       try {
         if (!ep) {
-          /* the title screen, or a menu opened from it */ await p.addInitScript((m) => {
-            if (m)
-              localStorage.setItem(
-                'porchlight.progress',
-                JSON.stringify({ seen: Array.from({ length: 5 }, (_, e) => [0, 1, 2, 3, 4, 5].map((k) => e + 1 + '.' + k)).flat(), ep: 5, sc: 1 }),
-              );
-          }, when);
-          await p.goto(B + '?q=high');
+          /* the title screen, or a menu opened from it */
           await p.waitForFunction(() => document.querySelector('.title .list'), null, { timeout: 60000 });
           await p.evaluate(() => {
             window.__g.E.draw = false;
@@ -83,9 +79,8 @@ await Promise.all(
           await p.screenshot({ path: `${out}/${name}.png`, timeout: 90000 });
           console.log(name, ((Date.now() - t0) / 1000).toFixed(0) + 's');
           await p.close();
-          continue;
+          return;
         }
-        await p.goto(`${B}?bot=1&watch=1&only=1&q=high&ep=${ep}&sc=${sc}`);
         await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: 60000 });
         const r = await p.evaluate(
           ([when]) =>
@@ -144,8 +139,9 @@ await Promise.all(
       } catch (e) {
         console.log(name, 'FAILED', e.message.slice(0, 200));
       }
+      for (const e of [...new Set(p.errs)].slice(0, 3)) console.log(name, 'ERR', e);
       await p.close();
     }
-  }),
+  },
 );
-await br.close();
+await finish();
