@@ -26,7 +26,7 @@ await each(eps, +(process.env.PAR || 3), async (ep) => {
     const w = (s.bot.what || '') + Math.round(s.bot.dist || 0) + log.length;
     same = w === what ? same + 1 : 0;
     what = w;
-    if (same > 45) break;
+    if (same > +(process.env.STALL || 45)) break;
   }
   const bot = await p
     .evaluate(() => {
