@@ -1,4 +1,4 @@
-// MR. OSTRANDER, 44, teaches Toby's class: twenty-six children, one desk that he looks at too often this week. On Tuesday he read a name off his list
+// MR. OSTRANDER, 44, teaches the fourth grade, Toby's class: one desk that he looks at too often this week. On Tuesday he read a name off his list
 // before he had thought, and on Tuesday night he is in Peltier's garden in a hunting vest, calling it.
 //
 // ostrander.list   true   he has offered to put a girl on his list who is on nobody's
@@ -6,7 +6,7 @@ import { plain, shirt } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, said, steps, type Lines, type Telling } from './telling';
+import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
 import { give, sheets } from './carried';
 export const OSTRANDER: Lines = {
   mon: ['!Toby Maki, that is still running.', 'He can do it sitting down.', '~Walk.'],
@@ -56,6 +56,7 @@ neighbours({
   job: "Toby's teacher.",
   c: '#c0c8a0',
   p: 0.76,
+  who: "Toby's teacher",
   look: {
     name: 'Mr. Ostrander',
     h: 1.86,
@@ -81,8 +82,8 @@ neighbours({
     seed: 4412,
   },
   days: {
-    mon: { at: [66, -6.0], do: 'carry', path: [[66, -6.0], [36.6, -6.0]], stop: 4 }, // prettier-ignore
-    wed: { at: [64.2, -6.0], yaw: Math.PI, do: 'carry' },
+    mon: { at: [66, -6.0], do: 'stand', path: [[66, -6.0], [36.6, -6.0]], stop: 4 }, // prettier-ignore
+    wed: { at: [64.2, -6.0], yaw: Math.PI, do: 'stand' },
     fri: { at: [34.2, -14.2], yaw: 0.9, do: 'stand' },
     sat: { at: [44.2, -6.3], yaw: Math.PI, do: 'stand' },
     week: { at: [34.2, -14.2], yaw: 0.9, do: 'stand' },
@@ -98,3 +99,10 @@ neighbours({
     return l;
   },
 });
+remembers(
+  'ostrander',
+  1982,
+  ['ostrander', 'He let my whole class look at Saturn.'],
+  ['me', 'What was it like?'],
+  ['ostrander', 'Somebody cried. It was me.', { after: 0.9 }],
+);

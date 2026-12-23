@@ -6,8 +6,8 @@ import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, said, steps, type Lines, type Telling } from './telling';
-import { boxedPie, give, tag, wear } from './carried';
+import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { boxedPie, carryFlat, tag, takes, wear } from './carried';
 export const NETTIE: Lines = {
   mon: ["I don't count bottles. Tell me what you're short.", '~Near enough, my lovely.'],
   wed: ['On the pay phone. Then nobody can say they were on their way to one.', '~Right over the dial.'],
@@ -29,15 +29,10 @@ export const NETTIE: Lines = {
   },
 };
 const boxed = async (t: Telling) => {
-  await t.lines(
-    ['nettie', 'The others are homemade.'],
-    ['nettie', "Mine's got a picture on the box.", { g: 'offer' }],
-    ['me', 'I like that you can see what you get.'],
-    ['nettie', "That's what I said. That's what I *said* to them.", { after: 0.4 }],
-  );
+  await t.lines(['nettie', 'The others are homemade.'], ['nettie', "Mine's got a picture on the box."]);
+  takes(t, boxedPie());
+  await t.lines(['me', 'I like that you can see what you get.'], ['nettie', "That's what I said. That's what I *said* to them.", { after: 0.4 }]);
   setFlag('pie.nettie');
-  t.a.drop('R');
-  t.a.an.carry = '';
 };
 const smock: Painter = (g, w, h, r) => {
   plain('#6f8fb0', 0.14)(g, w, h, r);
@@ -54,6 +49,7 @@ neighbours({
   job: 'Pine Star Food & Dime. Gets the change wrong on purpose.',
   c: '#b8c8e0',
   p: 0.94,
+  who: 'from Pine Star',
   pace: 1.15,
   light: 'pinestar',
   look: {
@@ -86,12 +82,19 @@ neighbours({
     sat: { at: [43.2, -17.2], yaw: 0.2, do: 'stand' },
     week: { at: [19.6, -8.4], yaw: 2.6, do: 'tinker' },
   },
-  dress: ({ a, day }) => {
+  dress: ({ s, a, day }) => {
     wear(a, 'chest', 'tag', tag(a.look.h, 'Nettie'));
-    if (day === 'sat' && !flag('pie.nettie')) give(a, 'R', boxedPie(), { up: 2.0, at: [0.14, 0, 0.09], carry: 'loop' });
+    if (day === 'sat' && !flag('pie.nettie')) carryFlat(s, a, boxedPie());
   },
   talk: (c: Ctx) => {
     const l = said(NETTIE, c);
     return c.day === 'sat' && asker(c) === 'toby' && !flag('pie.nettie') ? { ...l, talks: steps(c, ['nettie pie', true, boxed]) } : l;
   },
 });
+/* she was on the switchboard then */
+remembers(
+  'nettie',
+  1955,
+  ['nettie', "He rang in from the top of the pole. 'It's live, Nettie.'"],
+  ['nettie', "'They're asking for me by *name*.'", { after: 1 }],
+);

@@ -3,8 +3,8 @@
 import { plain, shirt, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
-import { oneLine, overheard, said, type Lines } from './telling';
-import { give, hookPole, openBook, pencil } from './carried';
+import { oneLine, overheard, remembers, said, type Lines } from './telling';
+import { can, give, hookPole, instead, openBook } from './carried';
 export const INES: Lines = {
   mon: ['Seven people last night. One was asleep. I let him sleep.', "~I'm short an E."],
   wed: ["Put him where the stars go. Nobody's using it.", '~Up there. Where the stars go.'],
@@ -49,7 +49,14 @@ export const TOMAS: Lines = {
       ],
       '~Every time.',
     ],
-    any: ["He's a hair out of focus. I'm not saying anything.", '~A hair.'],
+    any: [
+      [
+        ['me', 'How does the movie end?'],
+        ['tomas', "There's no last reel. Everybody tells me how it ends. I let them."],
+      ],
+      "He's a hair out of focus. I'm not saying anything.",
+      '~A hair.',
+    ],
   },
   sat: ["Thirty-four years I've sat with that machine. It never once asked to go first.", '~It was very polite about it.'],
   week: ["I threaded it. Then I came down here. I've never seen one from the front.", "~So that's what they look like."],
@@ -70,28 +77,25 @@ const usher =
     g.fillRect(w * 0.12, h * 0.26, w * 0.09, h * 0.014);
     g.fillRect(w * 0.79, h * 0.26, w * 0.09, h * 0.014);
   };
-/** a waistcoat over shirt sleeves */
-const vest: Painter = (g, w, h, r) => {
-  shirt('#d9d2c0', '#8a8478', false)(g, w, h, r);
-  g.fillStyle = '#4a3a2c';
+/** the gray coat of somebody who works with oil and dust, with a rag in the pocket and a grease pencil, for the marks on the reels */
+const coat: Painter = (g, w, h, r) => {
+  plain('#8b8f8c', 0.16)(g, w, h, r);
+  g.fillStyle = 'rgba(20,22,20,.28)';
+  for (const x of [0.17, 0.7]) g.fillRect(w * x, h * 0.6, w * 0.13, 4);
+  g.fillRect(w * 0.7, h * 0.24, w * 0.1, 3);
+  g.fillStyle = '#c98b2c';
+  g.fillRect(w * 0.73, h * 0.17, 6, h * 0.075);
+  g.fillStyle = '#b04a34';
   g.beginPath();
-  g.moveTo(0, 0);
-  g.lineTo(w * 0.42, 0);
-  g.lineTo(w * 0.495, h * 0.42);
-  g.lineTo(w * 0.495, h);
-  g.lineTo(0, h);
+  g.moveTo(w * 0.19, h * 0.6);
+  g.lineTo(w * 0.29, h * 0.605);
+  g.lineTo(w * 0.27, h * 0.69);
+  g.lineTo(w * 0.215, h * 0.66);
   g.fill();
-  g.beginPath();
-  g.moveTo(w, 0);
-  g.lineTo(w * 0.58, 0);
-  g.lineTo(w * 0.505, h * 0.42);
-  g.lineTo(w * 0.505, h);
-  g.lineTo(w, h);
-  g.fill();
-  g.fillStyle = '#2a2018';
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = `rgba(34,32,28,${0.04 + r() * 0.1})`;
     g.beginPath();
-    g.arc(w * 0.485, h * (0.5 + i * 0.13), 6, 0, 7);
+    g.ellipse(r() * w, h * (0.4 + r() * 0.6), 4 + r() * 20, 3 + r() * 10, r() * 3, 0, 7);
     g.fill();
   }
 };
@@ -103,6 +107,7 @@ neighbours(
     job: 'Runs the Vista. Is short an E.',
     c: '#e0a8a0',
     p: 1.06,
+    who: 'from the theater',
     light: 8,
     look: {
       name: 'Ines Ruiz',
@@ -129,8 +134,10 @@ neighbours(
       sat: { at: [-10.4, -17.6], yaw: 0.3, do: 'stand' },
       week: { at: 'vista.door', or: [-7.8, -18.2], yaw: 0, do: 'wave' },
     },
-    dress: ({ a, day }) => {
-      if (day === 'mon') give(a, 'R', hookPole('E'), { up: 1.4, carry: 'lantern', far: 60 });
+    dress: ({ s, a, day }) => {
+      if (day !== 'mon') return;
+      if (can('pole')) instead(s, a, 'pole', hookPole('E'));
+      else give(a, 'R', hookPole('E'), { up: 1.4, carry: 'lantern', far: 60 });
     },
     here: (c) => {
       if (c.day === 'fri') overheard(c, 'ines tomas', [['ines', "Papá. Come and eat."], ['tomas', "I'm watching him work."]], 5); // prettier-ignore
@@ -143,6 +150,7 @@ neighbours(
     job: 'Sells the popcorn. Has algebra.',
     c: '#f0b0c8',
     p: 1.18,
+    who: 'with the popcorn',
     light: 8,
     look: {
       name: 'Marisol',
@@ -167,10 +175,8 @@ neighbours(
       sat: { at: [-6.2, -17.4], yaw: 0.1, do: 'stand' },
       week: { at: 'vista.window', or: [-4.6, -18.3], yaw: 0, do: 'write' },
     },
-    dress: ({ a, day }) => {
-      if (day === 'fri' || day === 'sat') return;
-      give(a, 'L', openBook('#8c3a3a', 0.13, 0.19), { up: 1.9, at: [-0.05, 0, 0.03], carry: 'loop' });
-      give(a, 'R', pencil('#c8407a'), { up: 1.9 });
+    dress: ({ s, a, day }) => {
+      if (day !== 'fri' && day !== 'sat') instead(s, a, 'pad', openBook('#8c3a3a', 0.13, 0.19));
     },
     talk: oneLine(MARISOL),
   },
@@ -180,6 +186,7 @@ neighbours(
     job: 'Projectionist since 1952.',
     c: '#c8b090',
     p: 0.66,
+    who: 'the projectionist',
     pace: 0.9,
     light: 'vista',
     look: {
@@ -195,10 +202,10 @@ neighbours(
       nose: 1.24,
       jaw: 1.02,
       lips: '#8c4f40',
-      hair: { s: 'side', c: '#d8d2c6' },
-      stache: '#d8d2c6',
-      glasses: { c: '#2a2420' },
-      top: { p: vest, sp: shirt('#d9d2c0', '#8a8478', false), fit: 0.6, collar: 'shirt', collarC: '#d9d2c0' },
+      hair: { s: 'crop', c: '#a8a49a', c2: '#8c887e' },
+      stache: '#6a655c',
+      top: { p: shirt('#d9d2c0', '#8a8478', false), fit: 0.4, collar: 'shirt', collarC: '#d9d2c0' },
+      jacket: { p: coat, sp: plain('#8b8f8c', 0.16), fit: 0.85, open: 0.2, collar: 'flat', collarC: '#7a7e7b', hem: -0.3 },
       pants: { p: plain('#3a3632'), fit: 0.6 },
       shoes: { c: '#3a261a', t: 'shoe' },
       lod: 0.6,
@@ -212,3 +219,4 @@ neighbours(
     talk: (c: Ctx) => said(TOMAS, c),
   },
 );
+remembers('tomas', 1972, ['tomas', 'I wrote that company four letters. I called them thieves.'], ['tomas', 'In two languages.', { after: 1 }]);

@@ -5,15 +5,17 @@
 //
 // callers.<episode>   true   that call has been heard
 // pie.lou             true   Toby has eaten hers where she could watch
+// recall.1981         true   Windrow has said on the air who Doorstep was (only if somebody has found his strip of tape)
 // For scenes: nightCall(s, episode, { at, r }) puts the call of that episode on a radio. DESK is the beat for the-last-call.
 import { E } from '../../core/engine';
 import type { Dir } from '../../story/director';
-import { flag, met, setFlag } from '../state';
+import { flag, has, met, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
 import { plain, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
-import { asker, oneLine, said, steps, type Lines, type Telling } from './telling';
-import { beside, crate, doughnutBox, give, paddle, pie, sash, wear } from './carried';
+import type { Line } from '../talk';
+import { asker, oneLine, remembers, said, steps, type Lines, type Telling } from './telling';
+import { beside, can, carryFlat, crate, doughnutBox, give, paddle, pie, sash, takes, wear } from './carried';
 
 type Call = [who: string, text: string, name?: string];
 const NURSE = 'Night nurse',
@@ -46,6 +48,13 @@ export const CALLS: Record<number, Call[]> = {
   ],
   7: [['vic', "It's two o'clock and the phone isn't ringing. I don't like it."]],
 };
+/** once somebody has found the strip of tape with DOORSTEP on it: the end of the next call, whoever that was from */
+const doorstep: Call[] = [
+  ['vera', "Doorstep. You out there? ...He always signed off 'nearly home.'", PLOW],
+  ['vic', 'You still try him?'],
+  ['vera', 'Ten-four, kid. Look both ways.', PLOW],
+];
+const tape = () => has('keep-1981') && !flag('recall.1981');
 /** Saturday afternoon, for the-last-call: Vic works out where the nurse is sitting */
 export const DESK: Call[] = [
   ['vic', "You're calling from the desk by the window."],
@@ -69,11 +78,13 @@ export function nightCall(s: Dir, episode: number, o: { at?: number[]; r?: numbe
       }
       await s.wait(o.delay ?? 0.6);
       setFlag(key);
-      for (const [who, text, name] of l) {
+      const more = tape();
+      for (const [who, text, name] of more ? [...l, ...doorstep] : l) {
         await s.until(() => !E.cine);
         await s.say(who, text, { radio: true, name });
         await s.wait(0.45);
       }
+      if (more) setFlag('recall.1981');
     })(),
   );
 }
@@ -96,6 +107,7 @@ neighbours({
   job: 'Crossing guard. Something else at night.',
   c: '#e8b86a',
   p: 0.84,
+  who: 'the crossing guard',
   light: 'plow',
   look: {
     name: 'Vera Niemi',
@@ -142,10 +154,11 @@ neighbours({
   },
   dress: ({ a, day }) => {
     wear(a, 'chest', 'sash', sash(a.look.h));
-    if (day !== 'fri' && day !== 'week') give(a, 'R', paddle(), { up: 1.35, carry: 'lantern' });
+    if (day !== 'fri' && day !== 'week' && !can('paddle')) give(a, 'R', paddle(), { up: 1.35, carry: 'lantern' });
   },
   talk: oneLine(VERA),
 });
+remembers('vera', 1974, ['vera', "Twelve years I've been starting her with a screwdriver.", { after: 0.7 }], ['vera', 'Look both ways.']);
 LIGHTS.vera = {
   who: 'vera',
   light: 'plow',
@@ -156,6 +169,7 @@ LIGHTS.vera = {
     ['vera', 'Windrow here. Roof lamp, headlamps, the lot.', { name: PLOW }],
     ['vic', 'I know that voice. You used to stop traffic for me.'],
     ['vera', 'Look both ways.', { name: 'Vera' }],
+    ...(tape() ? ([['vera', "And Doorstep. You're nearly home.", { name: 'Vera' }]] as Line[]) : []),
   ],
 };
 
@@ -165,29 +179,40 @@ const LOU: Lines = {
   wed: ["He's going in every box I fold.", 'Under the donuts. So they find him last.'],
   fri: {
     wren: "Take one. It's hot, hon. ...It's *hot*. Nobody ever listens.",
-    vic: "You're shorter than your voice, hon.",
-    any: 'Two hundred donuts. Ask me tomorrow.',
+    vic: [[['me', 'Lantern Night, Lou. In your own words.'], ['lou', 'Two hundred donuts. Ask me tomorrow.']], "You're shorter than your voice, hon.", '~Shorter.'], // prettier-ignore
+    any: "Two hundred donuts. I've been up since two. ...Yesterday's two.",
   },
   sat: 'Go on home and lie down. No, on your side.',
   week: ['We tried breakfast, the three of us. We all fell asleep in the jam.', "~The jam's fine. We checked."],
 };
 const eat = async (t: Telling) => {
-  await t.lines(
-    ['lou', 'Eat that here. I want to watch.', { g: 'offer' }],
-    ['me', 'All of it?'],
-    ['lou', "I've been making it since Monday. I didn't know what else to do with it."],
-  );
+  await t.lines(['lou', 'Eat that here. I want to watch.']);
+  takes(t, lattice);
+  await t.lines(['me', 'All of it?'], ['lou', "I've been making it since Monday. I didn't know what else to do with it."]);
   setFlag('pie.lou');
 };
-/** an apron over a pink cardigan, and flour to the elbows */
+const lattice = pie('lattice', '#d9a45c', '#6a2a3a');
+const ROSE = '#a85f6c';
+/** a white bib with straps over a rose-colored cardigan, and flour on both */
 const apron: Painter = (g, w, h, r) => {
-  plain('#c98a90', 0.12)(g, w, h, r);
+  plain(ROSE, 0.14)(g, w, h, r);
+  g.fillStyle = 'rgba(40,14,20,.35)';
+  g.fillRect(w * 0.29, h * 0.24, w * 0.42, h);
   g.fillStyle = '#efe9dc';
-  g.fillRect(w * 0.28, h * 0.12, w * 0.44, h);
-  g.strokeStyle = 'rgba(120,110,95,.5)';
-  g.lineWidth = 2;
-  g.strokeRect(w * 0.28, h * 0.12, w * 0.44, h);
-  for (const x of [0.3, 0.67]) g.fillRect(w * x, 0, w * 0.03, h * 0.14);
+  g.fillRect(w * 0.3, h * 0.25, w * 0.4, h);
+  for (const q of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(w * (0.5 + q * 0.2), h * 0.27);
+    g.lineTo(w * (0.5 + q * 0.165), h * 0.27);
+    g.lineTo(w * (0.5 + q * 0.13), 0);
+    g.lineTo(w * (0.5 + q * 0.165), 0);
+    g.fill();
+  }
+  /* the strings go round her once and are tied in front */
+  g.fillRect(0, h * 0.8, w, h * 0.035);
+  g.fillStyle = 'rgba(110,96,80,.55)';
+  g.fillRect(0, h * 0.835, w, 2);
+  g.fillRect(w * 0.3, h * 0.79, w * 0.4, 2);
   for (let i = 0; i < 70; i++) {
     g.fillStyle = `rgba(255,253,246,${0.05 + r() * 0.16})`;
     g.beginPath();
@@ -196,7 +221,7 @@ const apron: Painter = (g, w, h, r) => {
   }
 };
 const flour: Painter = (g, w, h, r) => {
-  plain('#c98a90', 0.12)(g, w, h, r);
+  plain(ROSE, 0.14)(g, w, h, r);
   const q = g.createLinearGradient(0, h * 0.35, 0, h);
   q.addColorStop(0, 'rgba(250,246,238,0)');
   q.addColorStop(0.5, 'rgba(250,246,238,.75)');
@@ -204,12 +229,23 @@ const flour: Painter = (g, w, h, r) => {
   g.fillStyle = q;
   g.fillRect(0, h * 0.35, w, h);
 };
+/** the apron goes on over a dark skirt */
+const lap: Painter = (g, w, h, r) => {
+  plain('#5a3a44', 0.14)(g, w, h, r);
+  g.fillStyle = 'rgba(20,8,12,.4)';
+  g.fillRect(w * 0.285, 0, w * 0.43, h * 0.885);
+  g.fillStyle = '#efe9dc';
+  g.fillRect(w * 0.3, 0, w * 0.4, h * 0.87);
+  g.fillStyle = 'rgba(110,96,80,.4)';
+  g.fillRect(w * 0.42, h * 0.2, w * 0.16, 2);
+};
 neighbours({
   id: 'lou',
   name: 'Lou Zanetti',
   job: 'Bakes. Is always up.',
   c: '#eec6a4',
   p: 0.92,
+  who: 'from the bakery',
   pace: 0.92,
   light: 'bakery',
   look: {
@@ -230,8 +266,8 @@ neighbours({
     jaw: 1.06,
     lips: '#b4584a',
     hair: { s: 'bun', c: '#4a3a34', c2: '#8f8580' },
-    top: { p: apron, sp: flour, fit: 0.55, collar: 'crew', collarC: '#c98a90', hem: -0.06, sleeve: 0.62 },
-    skirt: { p: plain('#efe9dc', 0.12), len: 0.24, flare: 0.05 },
+    top: { p: apron, sp: flour, fit: 0.55, collar: 'crew', collarC: ROSE, hem: -0.06, sleeve: 0.62 },
+    skirt: { p: lap, len: 0.24, flare: 0.05 },
     pants: { p: plain('#c9a98c', 0.06), fit: 0 },
     shoes: { c: '#efe9dc', sole: '#d8d0c0', t: 'shoe' },
     lod: 0.6,
@@ -239,9 +275,9 @@ neighbours({
   },
   days: {
     mon: { at: 'bakery.step', or: [22, -5.1], yaw: Math.PI, do: 'sit' },
-    wed: { at: 'bakery.door', or: [24.2, -4.8], yaw: Math.PI, do: 'fold' },
+    wed: { at: 'bakery.door', or: [24.2, -4.8], yaw: Math.PI, do: 'stand' },
     fri: { at: 'donuts.keep', or: [2, -8.2], yaw: Math.PI, do: 'pour' },
-    sat: { at: [20.6, -5.6], yaw: Math.PI, do: 'stand' },
+    sat: { at: [25.0, -5.3], yaw: Math.PI, do: 'stand' },
     week: { at: 'donuts.keep', or: [2, -8.2], yaw: Math.PI, do: 'pour' },
   },
   dress: ({ s, a, day }) => {
@@ -251,12 +287,18 @@ neighbours({
       a.an.seat = 0.44;
       a.expr('asleep');
     }
-    if (day === 'wed') give(a, 'R', doughnutBox(), { up: 2.0, at: [0.13, -0.05, 0.07], carry: 'loop' });
-    if (day === 'sat' && !flag('pie.lou')) give(a, 'R', pie('lattice', '#d9a45c', '#6a2a3a'), { up: 2.0, at: [0.13, 0, 0.06], carry: 'loop' });
+    if (day === 'wed') carryFlat(s, a, doughnutBox());
+    if (day === 'sat' && !flag('pie.lou')) carryFlat(s, a, lattice);
   },
   talk: (c: Ctx) =>
     c.day === 'sat' ? { ...said(LOU, c), talks: steps(c, ['lou pie', asker(c) === 'toby' && !flag('pie.lou'), eat]) } : said(LOU, c),
 });
+remembers(
+  'lou',
+  1983,
+  ['lou', 'She bought a roll off me at two in the morning, in that dress.'],
+  ['lou', "I said wait till six, I'll drive you. She said it was a warm night.", { after: 1.2 }],
+);
 LIGHTS.lou = {
   who: 'lou',
   light: 'bakery',

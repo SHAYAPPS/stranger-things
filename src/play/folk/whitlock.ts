@@ -15,8 +15,8 @@ import { plain, shirt, VOICE } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
-import { asker, overheard, said, steps, type Lines, type Telling } from './telling';
-import { beside, deadLantern, give, ladder, pie, tag, wear, wire } from './carried';
+import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
+import { beside, carryFlat, deadLantern, give, ladder, pie, tag, takes, wear, wire } from './carried';
 
 const named = () => flag('whitlock.name') as 'lorraine' | 'mrs' | 'dez' | undefined;
 export const LORRAINE = {
@@ -73,15 +73,12 @@ const fri = async (t: Telling) => {
     ['lorraine', '...I make lanterns.', { after: 0.8 }],
   );
 };
+const dome = pie('dome', '#c47a34');
 const sweet = async (t: Telling) => {
-  await t.lines(
-    ['lorraine', "It's sweet potato. Don't tell Mrs. Kivela.", { g: 'offer' }],
-    ['me', 'Why not?'],
-    ['lorraine', "She thinks there's only the one vegetable."],
-  );
+  await t.lines(['lorraine', "It's sweet potato. Don't tell Mrs. Kivela."]);
+  takes(t, dome);
+  await t.lines(['me', 'Why not?'], ['lorraine', "She thinks there's only the one vegetable."]);
   setFlag('pie.lorraine');
-  t.a.drop('R');
-  t.a.an.carry = '';
   passVera(t.s, t.a);
 };
 /** she takes the ladder and goes home past the crossing; Vera says three words and a name. Nobody remarks on it */
@@ -93,8 +90,7 @@ function passVera(s: Dir, a: Actor) {
   s.bg(
     (async () => {
       await s.wait(1.2);
-      const l = s.w.obj.whitlockLadder;
-      l?.removeFromParent();
+      s.w.obj.whitlockLadder?.removeFromParent();
       give(a, 'R', ladder(2.2, 0), { up: 1.57, at: [0, 0.06, -1.1] });
       await s.walk(a, [v.pos.x - 2.2, v.pos.z - 2.9], 1.05);
       await s.until(() => !E.cine);
@@ -167,6 +163,7 @@ neighbours(
     job: "Dez's mother. Made forty lanterns.",
     c: '#f0b84a',
     p: 0.98,
+    who: "Dez's mom",
     light: 3,
     look: {
       name: 'Mrs. Whitlock',
@@ -191,16 +188,16 @@ neighbours(
     },
     days: {
       mon: { at: [46.5, -17.9], yaw: -1.9, do: 'talk' },
-      wed: { at: [59.2, -17.7], yaw: 0.2, do: 'carry' },
+      wed: { at: [59.2, -17.7], yaw: 0.2, do: 'stand' },
       fri: { at: 'lanterns.keep', or: [16, -15.9], yaw: 0, do: 'watch' },
       sat: { at: [72.6, -16.3], yaw: -0.5, do: 'stand' },
       week: { at: 'lanterns.keep', or: [16, -15.9], yaw: 0, do: 'watch' },
     },
     dress: ({ s, a, day }) => {
       if (day === 'mon') give(a, 'R', wire(), {});
-      if (day === 'wed') give(a, 'R', deadLantern('#c8762e'), {});
+      if (day === 'wed') give(a, 'R', deadLantern('#c8762e'), { as: 'lantern' });
       if (day === 'sat') {
-        if (!flag('pie.lorraine')) give(a, 'R', pie('dome', '#c47a34'), { up: 2.0, at: [0.14, 0, 0.06], carry: 'loop' });
+        if (!flag('pie.lorraine')) carryFlat(s, a, dome);
         s.w.obj.whitlockLadder = beside(s.w, a, -0.9, -0.5, ladder(2.2, -0.16), 0.5);
       }
     },
@@ -245,6 +242,7 @@ neighbours(
     job: "Dez's father. Engineer at the dam. Checks everything twice.",
     c: VOICE.marcus.c,
     p: VOICE.marcus.p,
+    who: "Dez's dad",
     light: 3,
     look: {
       name: 'Mr. Whitlock',
@@ -279,12 +277,22 @@ neighbours(
     talk: (c: Ctx) => (c.day === 'sat' ? { ...said(MARCUS, c), talks: steps(c, ['marcus', true, locker]) } : said(MARCUS, c)),
   },
 );
-/* what they are called depends on who hears them */
+/* what they are called depends on who hears them, and Dez needs nobody to tell him who his mother is */
+for (const id of ['lorraine', 'marcus'] as const) {
+  const who = VOICE[id].who;
+  Object.defineProperty(VOICE[id], 'who', { get: () => (E.player.a?.id === 'dez' ? undefined : who), enumerable: true });
+}
 Object.defineProperty(VOICE.marcus, 'n', { get: () => (E.player.a?.id === 'dez' ? 'Dad' : 'Mr. Whitlock'), enumerable: true });
 Object.defineProperty(VOICE.lorraine, 'n', {
   get: () => (E.player.a?.id === 'dez' ? 'Mom' : named() === 'lorraine' || fav('whitlock') >= 3 ? 'Lorraine' : 'Mrs. Whitlock'),
   enumerable: true,
 });
+remembers(
+  'marcus',
+  1975,
+  ['marcus', 'I read her report. Page two says the ground under the dam is listening.'],
+  ['marcus', 'I took it for a typing error.', { after: 1 }],
+);
 LIGHTS.whitlock = {
   who: 'lorraine',
   light: 3,

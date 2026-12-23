@@ -7,14 +7,15 @@ import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, said, steps, type Lines, type Telling } from './telling';
+import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
 import { bucket, buttonhole, give, wear } from './carried';
 export const ROSE: Lines = {
   mon: ['Mums last. Nobody asks them for more than that.', "~They'll last."],
   wed: ['By the door. Not with the wreaths. By the door.', "One wreath, every October. Cash, no card. That's thirty-five.", '~By the door.'],
   fri: {
     wren: ["It'll last if you keep it wet. ...Look at you. You'll have no trouble.", '~It suits you.'],
-    any: ["I'm shut. I just like to stand here with the light behind me.", "~I'm shut, hon."],
+    vic: [[['me', "And you, Rose? What's it about?"], ['rose', "It's the one night nobody asks who the flowers are for."]], "I'm shut, hon.", "~I'm shut."], // prettier-ignore
+    any: ["I'm shut. I just like to stand here with the light behind me.", "~I'm shut."],
   },
   sat: ['Go on. It takes both hands to hold a pie.', '~Mind the pin.'],
   week: ["There's one more to make. This one I'm not charging for.", '~No charge.'],
@@ -75,6 +76,7 @@ neighbours({
   job: 'Flowers. Will not say who the wreath is for.',
   c: '#d8b0a0',
   p: 0.82,
+  who: 'the flower lady',
   pace: 0.85,
   light: 'roses',
   look: {
@@ -101,7 +103,7 @@ neighbours({
     seed: 6613,
   },
   days: {
-    mon: { at: 'roses.door', or: [-41.8, -5.3], yaw: Math.PI, do: 'carry' },
+    mon: { at: 'roses.door', or: [-41.8, -5.3], yaw: Math.PI, do: 'stand' },
     wed: { at: 'roses.door', or: [-41.8, -5.3], yaw: Math.PI, do: 'stand' },
     fri: { at: 'doorway3', or: [-41.8, -4.9], yaw: Math.PI, do: 'stand' },
     sat: { at: [-39.6, -5.8], yaw: Math.PI, do: 'stand' },
@@ -109,8 +111,8 @@ neighbours({
   },
   dress: ({ a, day }) => {
     if (day === 'mon') {
-      give(a, 'R', bucket(), {});
-      give(a, 'L', bucket(['#e8dfc8', '#d9a032', '#c46a7a'], 8), {});
+      give(a, 'R', bucket(), { as: 'bucket' });
+      give(a, 'L', bucket(['#e8dfc8', '#d9a032', '#c46a7a'], 8), { as: 'bucket' });
     }
     if ((day === 'fri' && !flag('rose.flower')) || (day === 'sat' && !flag('rose.toby')))
       give(a, 'R', buttonhole(day === 'fri' ? '#eadfe6' : '#f0e2a8'), { up: 1.4, at: [0, -0.02, 0.03], carry: 'lantern' });
@@ -123,3 +125,9 @@ neighbours({
     return l;
   },
 });
+remembers(
+  'rose',
+  1964,
+  ['rose', 'One carnation, every Friday. For the girl at the Heron.', { after: 0.8 }],
+  ['rose', 'After she was gone, still one, every Friday.'],
+);

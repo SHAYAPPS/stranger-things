@@ -21,7 +21,7 @@ import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { F, fit } from '../../kit/signs';
 import { asker, remembers, steps, tally, type Telling } from './telling';
-import { carryFlat, deadLantern, give, pie, postcard } from './carried';
+import { carryFlat, deadLantern, give, pie, postcard, putDown, takes } from './carried';
 
 /** how the messages have mostly been carried */
 export const manner = (): 'none' | 'plain' | 'kind' | 'bad' => {
@@ -212,10 +212,15 @@ const sat2 = async (t: Telling) => {
     ['lempi', 'Tell her I did. I went back and did it.'],
     ['me', 'Both of you?', { to: 'helmi' }],
     ['helmi', 'There was only the one switch. You gave it a turn.', { after: 1 }],
-    ['me', '...Oh.'],
-    [t.here('june') ? 'june' : 'me', 'Toby. *Pie.*', { to: 'me' }],
-    ['helmi', "Tell her... No. Leave it. I'll think.", { after: 0.8 }],
+    ['me', '...Oh.', { after: 0.8 }],
   );
+  /* one for each of them: nobody can hold two */
+  const l = t.here('lempi'),
+    j = t.here('june');
+  if (h) takes({ s: t.s, a: h }, pie('leaf'));
+  if (l && j) takes({ s: t.s, a: l }, pie('leaf'), j);
+  else if (l) putDown(l);
+  await t.lines([j ? 'june' : 'me', 'Toby. *Pie.*', { to: 'me' }], ['helmi', "Tell her... No. Leave it. I'll think.", { after: 0.8 }]);
   advance('aho', 3);
   setFlag('pie.helmi');
   setFlag('pie.lempi');
@@ -297,7 +302,7 @@ const sister = (name: string, coat: string, dark: string, h: number, age: number
 });
 const dress = (c: Ctx, kind: 'helmi' | 'lempi') => {
   const { a, day } = c;
-  if (day === 'sat') carryFlat(c.s, a, pie('leaf'));
+  if (day === 'sat' && !flag('pie.' + kind)) carryFlat(c.s, a, pie('leaf'));
   if (day === 'fri' && kind === 'helmi') give(a, 'L', deadLantern('#ffb45a'), { as: 'lantern' });
   if (day === 'week' && fav('aho') && kind === 'lempi' && !flag('aho.card')) give(a, 'R', postcard(), {});
 };
@@ -371,6 +376,7 @@ neighbours(
     job: 'The older one. Has something to tell her sister.',
     c: '#a9c49a',
     p: 0.9,
+    who: 'the older sister',
     pace: 0.85,
     light: 0,
     look: sister('Helmi Aho', '#4a6a4c', '#2f4a34', 1.58, 71),
@@ -379,7 +385,7 @@ neighbours(
       tue: { at: [9.2, -6.4], yaw: 0, do: 'watch' },
       wed: { at: [-40.4, -5.6], yaw: 2.6, do: 'stand' },
       fri: { at: [-33.4, -17.3], yaw: 0.5, do: 'stand' },
-      sat: { at: [33.2, -17.3], yaw: 0.2, do: 'stand' },
+      sat: { at: [21.4, -5.9], yaw: 3.3, do: 'stand' },
       week: { at: [28.72, 0.14, -18.5], yaw: 0, do: 'sit' },
     },
     dress: (c) => dress(c, 'helmi'),
@@ -391,6 +397,7 @@ neighbours(
     job: 'The younger one. Can see the sky from here too.',
     c: '#d0a0b8',
     p: 1.0,
+    who: 'the younger sister',
     light: 0,
     look: sister('Lempi Aho', '#75415c', '#4e2a40', 1.55, 69),
     days: {
@@ -398,7 +405,7 @@ neighbours(
       tue: { at: [12.6, -6.0], yaw: 0, do: 'watch' },
       wed: { at: [20.2, -5.6], yaw: Math.PI, do: 'stand' },
       fri: { at: [-32, -17.3], yaw: -0.5, do: 'stand' },
-      sat: { at: [35, -17.3], yaw: -0.2, do: 'stand' },
+      sat: { at: [22.7, -6.1], yaw: 2.95, do: 'stand' },
       week: { at: [29.28, 0.14, -18.5], yaw: 0, do: 'sit' },
     },
     dress: (c) => dress(c, 'lempi'),

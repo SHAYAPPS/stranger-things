@@ -2,7 +2,7 @@
 // will not say which drawer.
 import { plain, stripes } from '../../actors/cast';
 import { neighbours } from './who';
-import { oneLine, type Lines } from './telling';
+import { oneLine, remembers, type Lines } from './telling';
 export const TESS: Lines = {
   mon: ["I came for two years. That was nine years ago. It's the pie.", "~It's the pie."],
   wed: ["Hold still, I tell people. They're very good at it here.", '~Very good at it.'],
@@ -26,6 +26,7 @@ neighbours({
   job: 'Runs the X-ray machine. Came for two years.',
   c: '#a8c8c0',
   p: 1.12,
+  who: 'from the clinic',
   light: 'clinic',
   look: {
     name: 'Tess Abad',
@@ -57,3 +58,4 @@ neighbours({
   },
   talk: oneLine(TESS),
 });
+remembers('tess', 1978, ['tess', 'He ran for my machine.', { after: 0.7 }], ['tess', 'I still owe him two dollars and seventy cents.']);

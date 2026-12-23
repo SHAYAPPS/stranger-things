@@ -5,7 +5,7 @@ import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { neighbours, type Ctx, type Day } from './who';
 import { overheard } from './telling';
-import { give, sandwich } from './carried';
+import { wear, whiteHat } from './carried';
 type Pair = [who: string, text: string][];
 export const SAILORS: Partial<Record<Day, Pair>> & { late: Pair } = {
   mon: [
@@ -44,7 +44,6 @@ const sailor = (o: Partial<Look> & Pick<Look, 'skin' | 'hair' | 'h'>): Look => (
   age: 20,
   fem: 0,
   build: 1,
-  hat: { s: 'beanie', c: '#1a2234', c2: '#1a2234' },
   top: { p: plain('#8ea4b8'), fit: 0.35, collar: 'shirt', collarC: '#8ea4b8' },
   jacket: { p: peacoat, sp: plain('#1f2a40'), fit: 0.75, open: 0.1, collar: 'flat', collarC: '#18213a', hem: -0.06 },
   pants: { p: plain('#22314a'), fit: 0.6 },
@@ -63,6 +62,7 @@ neighbours(
     job: 'Half the Navy.',
     c: '#a8c0a0',
     p: 0.78,
+    who: 'half the Navy',
     light: 'dam',
     look: sailor({ name: 'Pete Ochoa', h: 1.7, skin: '#a8744c', blush: '#985844', brow: '#1c1410', eye: '#33200f', lips: '#8c4c3e', hair: { s: 'crop', c: '#1c1410' }, seed: 2011 }), // prettier-ignore
     days: {
@@ -71,9 +71,7 @@ neighbours(
       sat: { at: [59.4, -5.8], yaw: 1.3, do: 'stand' },
       week: { at: [26.2, -8.9], yaw: -1.3, do: 'eat' },
     },
-    dress: ({ a, day }) => {
-      if (day === 'fri' || day === 'week') give(a, 'R', sandwich(), { up: 1.4, carry: 'lantern' });
-    },
+    dress: ({ a }) => void wear(a, 'head', 'hat', whiteHat(a.look.h, 0.16)),
     here: talk,
   },
   {
@@ -82,6 +80,7 @@ neighbours(
     job: 'The other half.',
     c: '#c0b8e0',
     p: 0.73,
+    who: 'the other half',
     light: 'dam',
     look: sailor({ name: 'Lyle Krug', h: 1.89, age: 19, build: 0.88, skin: '#f0cdb8', blush: '#dc8a78', brow: '#c8a068', eye: '#6a8cb0', nose: 1.14, hair: { s: 'crop', c: '#d8b880' }, freckles: true, seed: 1911 }), // prettier-ignore
     days: {
@@ -90,9 +89,8 @@ neighbours(
       sat: { at: [60.5, -5.6], yaw: -1.5, do: 'stand' },
       week: { at: [25.0, -8.7], yaw: 1.5, do: 'eat' },
     },
-    dress: ({ a, day }) => {
-      if (day === 'fri' || day === 'week') give(a, 'R', sandwich(), { up: 1.4, carry: 'lantern' });
-    },
+    /* his is always about to fall off */
+    dress: ({ a }) => void wear(a, 'head', 'hat', whiteHat(a.look.h, -0.24, 0.12)),
     here: talk,
   },
 );

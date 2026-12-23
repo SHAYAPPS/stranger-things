@@ -3,8 +3,8 @@
 import { denim, plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
-import { oneLine, overheard, said, type Lines } from './telling';
-import { beside, bundle, camera, give, hairPencil, newspaper, pad, openPaper, pencil, satchel, wear } from './carried';
+import { oneLine, overheard, remembers, said, type Lines } from './telling';
+import { beside, bundle, camera, can, give, hairPencil, instead, newspaper, openPaper, sandwich, satchel, wear } from './carried';
 export const NORA: Lines = {
   mon: ["Four pages to fill and it's Monday. Do something, would you?", '~Anything at all.'],
   wed: ['Page one. Both sides of the fold.', '~Both sides.'],
@@ -50,18 +50,24 @@ export const ARLO: Lines = {
       ],
       "~Think about it. It's *two goalies*.",
     ],
+    vic: [[['me', "You. What's it about?"], ['arlo', "It's about staying up."]], "I've got one left. It's not for sale.", '~Not for sale.'], // prettier-ignore
     any: ["I can stay out till they're sold. I've got one left. It's not for sale.", '~Not for sale.'],
   },
   sat: ["You were on page one. You're worth three goalies now.", '~Three goalies.'],
   week: ["I'm not trading. I'm just showing you.", '~Just look at it.'],
 };
-/** ink as far as the elbows of a white shirt */
+/** a green cardigan pushed back a hand's width, and printer's ink on what looks out of it */
 const inky: Painter = (g, w, h, r) => {
-  plain('#e2ddd0', 0.1)(g, w, h, r);
-  for (let i = 0; i < 34; i++) {
-    g.fillStyle = `rgba(28,30,44,${0.12 + r() * 0.4})`;
+  plain('#3c5a4a', 0.14)(g, w, h, r);
+  const y0 = h * 0.8;
+  g.fillStyle = '#e2ddd0';
+  g.fillRect(0, y0, w, h - y0);
+  g.fillStyle = '#2c4438';
+  g.fillRect(0, y0 - h * 0.03, w, h * 0.03);
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = `rgba(28,30,44,${0.14 + r() * 0.42})`;
     g.beginPath();
-    g.ellipse(r() * w, h * (0.62 + r() * 0.38), 3 + r() * 16, 3 + r() * 9, r() * 3, 0, 7);
+    g.ellipse(r() * w, y0 + r() * (h - y0), 3 + r() * 14, 2 + r() * 6, r() * 3, 0, 7);
     g.fill();
   }
 };
@@ -72,6 +78,7 @@ neighbours(
     job: 'Writes, prints and folds the Marrow Current.',
     c: '#c8bce0',
     p: 1.0,
+    who: 'from the paper',
     pace: 1.2,
     light: 7,
     look: {
@@ -89,8 +96,8 @@ neighbours(
       lips: '#b8584c',
       freckles: true,
       hair: { s: 'bun', c: '#8a4524', c2: '#a85c30' },
-      top: { p: plain('#e2ddd0', 0.1), sp: inky, fit: 0.55, collar: 'shirt', collarC: '#e2ddd0' },
-      jacket: { p: plain('#3c5a4a'), sp: plain('#3c5a4a'), fit: 0.5, open: 0.5, collar: 'none', hem: -0.02, sleeve: 0.02, edge: '#2c4438' },
+      top: { p: plain('#e2ddd0', 0.1), sp: plain('#e2ddd0', 0.1), fit: 0.4, collar: 'shirt', collarC: '#e2ddd0' },
+      jacket: { p: plain('#3c5a4a', 0.14), sp: inky, fit: 0.6, open: 0.5, collar: 'none', hem: -0.02, edge: '#2c4438' },
       pants: { p: denim('#3f5474'), fit: 0.4 },
       shoes: { c: '#7a3a24', t: 'boot' },
       lod: 0.62,
@@ -103,19 +110,18 @@ neighbours(
       sat: { at: [15.2, -17.7], yaw: 0.6, do: 'write' },
       week: { at: [48.7, -16.6], yaw: 0.5, do: 'eat' },
     },
-    dress: ({ a, day }) => {
+    dress: ({ s, a, day }) => {
       const h = a.look.h;
       wear(a, 'head', 'pencil', hairPencil(h));
-      if (day === 'wed') give(a, 'L', openPaper(day), { up: 1.9, at: [0, 0.02, 0.04], carry: 'loop' });
-      else {
-        wear(a, 'chest', 'camera', camera(h));
-        if (day !== 'week') {
-          give(a, 'L', pad(), { up: 1.9, at: [-0.02, 0, 0.05], carry: 'loop' });
-          give(a, 'R', pencil(), { up: 1.9 });
-        }
-      }
+      if (day !== 'wed') wear(a, 'chest', 'camera', camera(h));
+      /* she reads her own page one, to see what it looks like from outside */
+      else if (can('read')) instead(s, a, 'paper', openPaper(day));
+      else give(a, 'L', newspaper(day), { up: 1.4, carry: 'lantern' });
+      if (day === 'week') (a.busy('eat:sandwich'), can('eat') || give(a, 'R', sandwich(), { as: 'sandwich' }));
     },
     here: (c) => {
+      /* she has asked everybody in town what they saw. Not everybody */
+      if (c.day === 'fri') overheard(c, 'printed it', [['arlo', 'Toby was talking to it. The lamp. I saw him.'], ['nora', "...You didn't tell me that."], ['arlo', "You'd have *printed* it."]], 5); // prettier-ignore
       /* Lantern Night: she has walked all the way to the barrier with her notebook, and there he is */
       if (c.day === 'fri') overheard(c, 'gil nora', [['gil', 'Nora.'], ['nora', 'Gil.'], ['gil', '...Good turnout.']], 6); // prettier-ignore
       if (c.day === 'week') overheard(c, 'gil nora', [['nora', 'You gave me the one with less pickle.'], ['gil', "I gave you *mine*."]], 5); // prettier-ignore
@@ -128,6 +134,7 @@ neighbours(
     job: 'Paper boy. Trades hockey cards, hard.',
     c: '#a8d0b0',
     p: 1.42,
+    who: 'the paper boy',
     pace: 1.2,
     light: 7,
     look: {
@@ -152,9 +159,9 @@ neighbours(
     },
     days: {
       mon: { at: 'hobby.step', or: [14, -5.0], yaw: Math.PI, do: 'sit', sits: true },
-      wed: { at: [16.4, -6.2], yaw: Math.PI, do: 'fold' },
-      fri: { at: [-6.4, -16.6], yaw: 0.4, do: 'stand' },
-      sat: { at: 'bank.side', or: [-52.6, -7.4], yaw: -1.2, do: 'stand' },
+      wed: { at: [16.4, -5.0], yaw: Math.PI, do: 'stand' },
+      fri: { at: [-53.9, -13.4], yaw: -1.6, do: 'stand' },
+      sat: { at: [16.6, -17.3], yaw: 0.3, do: 'stand' },
       week: { at: [27.6, -13.9], yaw: 0.5, do: 'stand' },
     },
     dress: ({ s, a, day }) => {
@@ -175,3 +182,4 @@ neighbours(
     },
   },
 );
+remembers('nora', 1973, ['nora', 'She always took one paper too many, in case.', { after: 0.7 }], ['nora', 'Dad docked her for it.']);

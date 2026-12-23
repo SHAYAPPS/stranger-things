@@ -89,9 +89,9 @@ const houses = async (t: Telling) => {
 };
 /** the lamp that nobody put there (src/play/finds/lamp.ts): the glass of it */
 const low = (c: Pick<Ctx, 's'>) => {
-  const top = c.s.w.obj.extraLamp?.top,
+  const top = c.s.w.obj.extraLamp?.top as { x: number; y: number; z: number } | undefined,
     [x, z] = LAMP_STEPS.find((l) => l.day === 'wed')!.at;
-  return top ? V(top.x, top.y, top.z) : V(x, 4.2, z - 0.7);
+  return top && Math.hypot(top.x - x, top.z - z) < 6 ? V(top.x, top.y, top.z) : V(x, 4.2, z - 0.7);
 };
 /** what a nurse carries home for two years: it stands on the bench beside her, and on Saturday at her feet */
 const standBag = (s: Dir, a: Actor, x: number, z: number, y?: number) =>
@@ -333,6 +333,7 @@ neighbours(
     job: 'Six. Lives next door. Waves at things.',
     c: VOICE.posy.c,
     p: VOICE.posy.p,
+    who: 'from next door',
     light: 1,
     look: LOCALS.posy,
     days: {
@@ -385,6 +386,7 @@ neighbours(
     job: "Nurse. Posy's mother. Lives in what everybody still calls the Halvorsens' house.",
     c: VOICE.dunn.c,
     p: VOICE.dunn.p,
+    who: VOICE.dunn.who,
     light: 'clinic',
     look: mother,
     days: {

@@ -3,8 +3,8 @@
 import { plain, shirt } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours } from './who';
-import { oneLine, type Lines } from './telling';
-import { give, ribbon, sheets, wear } from './carried';
+import { oneLine, remembers, type Lines } from './telling';
+import { can, give, instead, ribbon, sheets, wear } from './carried';
 export const HALE: Lines = {
   mon: ["Six hundred pasties. You can't un-order a pasty.", 'The pasties are us. The lanterns are a donation. ...From a donor.', '~Six hundred.'],
   wed: [
@@ -14,7 +14,8 @@ export const HALE: Lines = {
   ],
   fri: {
     wren: ["Every year there's one gap in the front row. Stand in it, would you?", '~There. Now it looks right.'],
-    any: ['Is that thing on? Then I am *delighted*.', '~Delighted.'],
+    vic: [[['me', 'Mr. Mayor. One sentence.'], ['mayor', "It's about the economy. No. Don't use that."]], 'Is that thing still on? Then I am *delighted*.', '~Delighted.'], // prettier-ignore
+    any: ['Thirty-five years, four minutes. I time it in the bath.', '~Four minutes.'],
   },
   sat: ["I'm told I ran. I'd like it called leading.", '~Leading.'],
   week: ['Same speech. Shorter. Everybody asked.', '~Shorter.'],
@@ -44,6 +45,7 @@ neighbours({
   job: 'Has a speech.',
   c: '#d8c49a',
   p: 0.7,
+  who: 'since 1974',
   light: 9,
   look: {
     name: 'Mayor Hale',
@@ -74,14 +76,20 @@ neighbours({
   },
   days: {
     mon: { at: [56, -17.2], yaw: 0, do: 'read' },
-    wed: { at: [33.4, -17.2], do: 'carry', path: [[33.4, -17.2], [4.4, -17.2]], speed: 1.7, stop: 2 }, // prettier-ignore
-    fri: { at: [66.4, -13.6], yaw: -1.9, do: 'read' },
+    wed: { at: [33.4, -17.2], do: 'stand', path: [[33.4, -17.2], [4.4, -17.2]], speed: 1.7, stop: 2 }, // prettier-ignore
+    fri: { at: 'stage.mic', or: [66.4, -13.6], yaw: -Math.PI / 2, do: 'read', r: 3 },
     sat: { at: [56, -17.2], yaw: 0, do: 'talk' },
-    week: { at: [66.4, -13.6], yaw: -1.9, do: 'read' },
+    week: { at: 'stage.mic', or: [66.4, -13.6], yaw: -Math.PI / 2, do: 'read', r: 3 },
   },
-  dress: ({ a, day }) => {
+  dress: ({ s, a, day }) => {
     if (day !== 'wed' && day !== 'sat') wear(a, 'chest', 'ribbon', ribbon(a.look.h, 'LANTERN NIGHT'));
-    if (day !== 'sat') give(a, 'L', sheets(day === 'week' ? 1 : 4, 'speech'), { up: 1.9, at: [0, 0, 0.06], carry: 'loop' });
+    if (day === 'sat') return;
+    const speech = sheets(day === 'week' ? 1 : 4, 'speech');
+    if (day === 'wed' || !can('read')) return void give(a, 'L', speech, { up: 1.9, at: [0, 0, 0.06], carry: 'loop' });
+    /* on one hand, with a finger of the other under the word he has got to */
+    a.busy('read:book');
+    instead(s, a, 'book', speech);
   },
   talk: oneLine(HALE),
 });
+remembers('mayor', 1977, ['mayor', 'She made me bow to my own wife.', { after: 0.8 }], ['mayor', "I've done it ever since."]);

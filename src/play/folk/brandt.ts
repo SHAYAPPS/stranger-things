@@ -193,6 +193,7 @@ neighbours({
   job: 'Reads the meters for the Light Department. Knows what every lamp costs.',
   c: '#a9b4b0',
   p: 0.62,
+  who: 'the meter man',
   pace: 0.8,
   light: 6,
   look: {

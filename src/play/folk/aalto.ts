@@ -1,12 +1,11 @@
 // DR. SAIMI AALTO, 55, the dentist. Her aunt went out to mail a letter in the first years of the new town. She has never been down the lake road
 // herself, and says so only on Saturday evening.
 //
-// aalto.stamp   true   Toby has told her about the stamp (`keep` of Miss Aalto, if somebody has found it)
+// aalto.brush   true   Toby has a toothbrush, because of the pie
 import { plain } from '../../actors/cast';
-import { ofKind } from '../finds';
-import { flag, has, setFlag } from '../state';
+import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { said, steps, type Lines, type Telling } from './telling';
+import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
 import { give, toothbrush } from './carried';
 export const AALTO: Lines = {
   mon: ['I can hear that taffy from here.', '~Both sides.'],
@@ -20,6 +19,7 @@ export const AALTO: Lines = {
       ],
       'Go easy on the taffy.',
     ],
+    vic: [[['me', 'And from the dentist?'], ['aalto', 'Sugar, as far as I can tell.']], "It's the only house they skip.", '~Go on. Everybody skips it.'], // prettier-ignore
     any: ["I hand out toothbrushes. It's the only house they skip.", '~Go on. Everybody skips it.'],
   },
   sat: ["Twice a day. I'll be able to tell.", '~Twice.'],
@@ -27,7 +27,6 @@ export const AALTO: Lines = {
   satdusk: ["It's one block to that mailbox. I drive around it.", '~One block.'],
   week: ["I mailed a letter. It's three hundred and twelve steps. I counted.", '~Three hundred and twelve.'],
 };
-const stamp = () => ofKind('keep').find((f) => /aalto/i.test(f.id + f.name + f.text) && has(f.id));
 const brush = async (t: Telling) => {
   await t.lines(
     ['aalto', "Everybody's giving you pie."],
@@ -44,15 +43,6 @@ const brush = async (t: Telling) => {
       m.drop('R');
     })(),
   );
-  if (stamp()) {
-    await t.lines(
-      ['me', 'There was a stamp down there. Next to a letter.'],
-      ['aalto', 'Licked?'],
-      ['me', 'No.', { after: 0.8 }],
-      ['aalto', "...No. She wouldn't have. She thought it was unsanitary.", { after: 1 }],
-    );
-    setFlag('aalto.stamp');
-  }
   setFlag('aalto.brush');
 };
 neighbours({
@@ -61,6 +51,7 @@ neighbours({
   job: 'The dentist. Can hear taffy.',
   c: '#b8d0d0',
   p: 0.9,
+  who: 'the dentist',
   light: 'dentist',
   look: {
     name: 'Dr. Aalto',
@@ -89,7 +80,7 @@ neighbours({
     mon: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'lean' },
     wed: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'stand' },
     fri: { at: [39.2, -10.0], yaw: -2.4, do: 'stand' },
-    sat: { at: [29.4, -6.4], yaw: Math.PI, do: 'stand' },
+    sat: { at: 'dentist.door', or: [31.4, -5.2], yaw: Math.PI, do: 'stand' },
     satdusk: { at: 'lanes.seat6', do: 'sit' },
     week: { at: [39.2, -10.0], yaw: -2.4, do: 'stand' },
   },
@@ -98,8 +89,15 @@ neighbours({
   },
   talk: (c: Ctx) => {
     const l = said(AALTO, c);
-    if (c.day === 'sat') return { ...l, talks: steps(c, ['aalto brush', c.me === 'toby' && !flag('aalto.brush'), brush]) };
-    if (c.day === 'week' && flag('aalto.stamp')) return { ...l, after: [...[l!.after!].flat(), 'I used her stamp. Reino looked the other way.'] };
+    if (c.day === 'sat') return { ...l, talks: steps(c, ['aalto brush', asker(c) === 'toby' && !flag('aalto.brush'), brush]) };
+    if (c.day === 'week' && flag('recall.1956'))
+      return { ...l, after: [...[l!.after!].flat(), 'Three-cent stamp, out of her drawer. Reino looked the other way.'] };
     return l;
   },
 });
+remembers(
+  'aalto',
+  1956,
+  ['aalto', 'She never licked a stamp in her life. She used a sponge.', { after: 0.9 }],
+  ['aalto', "She'd have been on her way home for the sponge."],
+);

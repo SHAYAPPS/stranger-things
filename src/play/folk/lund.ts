@@ -1,11 +1,12 @@
 // CAPTAIN WALT LUND, 57: four rowboats and a bait hut, "Walt's Bait". The drugstore is his brother's. In October 1985 he saw a light from his own
 // dock, and it was he who told nobody. The paper says "Nobody did." He has read it often.
 import { plain } from '../../actors/cast';
+import type { Painter } from '../../actors/character';
 import { neighbours } from './who';
-import { oneLine, type Lines } from './telling';
+import { oneLine, remembers, type Lines } from './telling';
 import { cap, give, skipper, wear } from './carried';
 export const LUND: Lines = {
-  mon: ['Four rowboats. That makes me a captain.', '~Captain will do.'],
+  mon: ['Four rowboats. That makes me a captain.', 'Three are sitting on the mud. The lake went down. I did not.', '~Captain will do.'],
   tue: [
     [
       ['lund', 'Ask me about anything but the dock.'],
@@ -24,7 +25,8 @@ export const LUND: Lines = {
       ],
       '~By the rim.',
     ],
-    any: ["Fifty cents. The captain's free.", '~Fifty cents.'],
+    vic: [[['me', 'Captain...'], ['lund', "It's about... Is that on? No. Thank you."]], '~No. Thank you.'], // prettier-ignore
+    any: [[['me', 'How does the movie end?'], ['lund', 'The fish win.']], "Fifty cents. The captain's free.", '~Fifty cents.'], // prettier-ignore
   },
   sat: ["You'd be the boy. Good. That's good.", '~Good.'],
   /* after he has said it out loud (league.ts), to Ada */
@@ -33,12 +35,25 @@ export const LUND: Lines = {
 };
 /** Saturday evening in the lanes, on his feet, with his hat in his hands (see league.ts) */
 export const DOCK = 'It was me that saw it. Off my own dock. I should have said.';
+/** red and black, bought in 1961 and never once washed on purpose */
+const mackinaw: Painter = (g, w, h, r) => {
+  plain('#8e2f28', 0.18)(g, w, h, r);
+  const n = 9,
+    q = w / n;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = 'rgba(18,12,12,.62)';
+    if (i % 2) g.fillRect(i * q, 0, q, h);
+    g.fillStyle = 'rgba(18,12,12,.5)';
+  }
+  for (let y = 0, i = 0; y < h; y += q, i++) if (i % 2) g.fillRect(0, y, w, q);
+};
 neighbours({
   id: 'lund',
   name: 'Captain Lund',
   job: 'Four rowboats and a bait hut.',
   c: '#a8bcc8',
   p: 0.68,
+  who: 'with the rowboats',
   pace: 0.9,
   light: 'dock',
   look: {
@@ -57,11 +72,10 @@ neighbours({
     nose: 1.2,
     jaw: 1.08,
     lips: '#a0604e',
-    hair: { s: 'crop', c: '#b4aa98' },
-    beard: '#b4aa98',
-    top: { p: plain('#263650'), fit: 1.1, collar: 'roll', collarC: '#263650' },
-    jacket: { p: plain('#8a7a58'), sp: plain('#8a7a58'), fit: 0.95, open: 0.3, collar: 'flat', collarC: '#6a5c40', hem: 0.0 },
-    pants: { p: plain('#3a3f42'), fit: 0.7 },
+    hair: { s: 'short', c: '#b4aa98', c2: '#968c7a' },
+    top: { p: plain('#c9bfa6', 0.12), fit: 0.6, collar: 'crew', collarC: '#c9bfa6' },
+    jacket: { p: mackinaw, sp: mackinaw, fit: 1.05, open: 0.22, collar: 'flat', collarC: '#4a1f1c', hem: -0.02 },
+    pants: { p: plain('#6a6044'), fit: 0.8 },
     shoes: { c: '#3f4a34', sole: '#2a3022', t: 'boot' },
     lod: 0.6,
     seed: 5710,
@@ -82,3 +96,4 @@ neighbours({
   },
   talk: oneLine(LUND),
 });
+remembers('lund', 1959, ['lund', "He bought one box off my father in '49. Never came back for another.", { after: 0.8 }]);

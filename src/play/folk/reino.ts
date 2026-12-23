@@ -3,7 +3,7 @@
 import { plain } from '../../actors/cast';
 import { fav } from '../state';
 import { neighbours, type Ctx } from './who';
-import { said, type Lines } from './telling';
+import { remembers, said, type Lines } from './telling';
 import { give, letters, satchel, wear } from './carried';
 export const REINO: Lines = {
   mon: ['Those two send each other postcards. Same house. Same box.', '~Same box.'],
@@ -28,6 +28,7 @@ neighbours({
   job: 'The mail, in shorts.',
   c: '#a8c0e0',
   p: 0.67,
+  who: 'the mailman',
   pace: 1.1,
   look: {
     name: 'Reino Aho',
@@ -54,14 +55,15 @@ neighbours({
     seed: 5915,
   },
   days: {
-    mon: { at: [8, -6.1], do: 'carry', path: [[8, -6.1], [-24, -6.1], [-46, -6.1]], stop: 3.5 }, // prettier-ignore
-    wed: { at: [-24, -6.1], do: 'carry', path: [[-24, -6.1], [-3, -6.1]], stop: 3.5 }, // prettier-ignore
+    mon: { at: [18.8, -6.1], do: 'stand', path: [[18.8, -6.1], [-24, -6.1], [-46, -6.1]], stop: 3.5 }, // prettier-ignore
+    wed: { at: [17.6, -6.3], do: 'stand', path: [[17.6, -6.3], [-24, -6.1]], stop: 3.5 }, // prettier-ignore
     fri: { at: [-22.6, -9.0], yaw: 1.9, do: 'stand' },
-    sat: { at: [26.4, -17.0], yaw: 0.3, do: 'eat' },
+    sat: { at: [27.0, -6.2], yaw: 2.9, do: 'eat' },
     week: { at: [-22.6, -9.0], yaw: 1.9, do: 'stand' },
   },
   dress: ({ a, day }) => {
-    if (day === 'fri') return;
+    if (day === 'fri' || day === 'week') return;
+    if (day === 'sat') a.busy('eat:pasty');
     wear(a, 'chest', 'bag', satchel(a.look.h, { c: '#7a5230', flap: '#5a3a20', w: 0.36, hh: 0.27, d: 0.12, fill: '#efe9da' }));
     if (day !== 'sat') give(a, 'R', letters(), { up: 1.6, carry: 'lantern' });
   },
@@ -71,3 +73,4 @@ neighbours({
     return said(REINO, c);
   },
 });
+remembers('reino', 1970, ['reino', 'She asked me where the road was.'], ['reino', "I said, lady, you're standing on it.", { after: 1.1 }]);

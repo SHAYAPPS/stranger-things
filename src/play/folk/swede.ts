@@ -5,7 +5,8 @@
 import { knit, plain } from '../../actors/cast';
 import { flag, setFlag } from '../state';
 import { neighbours, type Ctx } from './who';
-import { asker, said, steps, type Lines, type Telling } from './telling';
+import { asker, remembers, said, steps, type Lines, type Telling } from './telling';
+import { beside, crate } from './carried';
 export const SWEDE: Lines = {
   mon: ["I'm Norwegian. It's been forty years. You get tired.", '~Norwegian.'],
   wed: ['Under the flag. People look up for the flag.', '~Under the flag.'],
@@ -42,6 +43,7 @@ neighbours({
   job: "Looks after the veterans' hall. Is Norwegian.",
   c: '#d0c8b0',
   p: 0.56,
+  who: "from Veterans' Hall",
   pace: 0.85,
   light: 'vets',
   look: {
@@ -80,10 +82,13 @@ neighbours({
   days: {
     mon: { at: 'vets.door', or: [50.6, -5.4], yaw: Math.PI, do: 'sweep' },
     wed: { at: 'vets.door', or: [50.6, -5.4], yaw: Math.PI, do: 'stand' },
-    fri: { at: [60.6, -13.9], yaw: -2.0, do: 'accordion' },
+    fri: { at: 'stage.stool', or: [60.6, -13.9], yaw: -Math.PI / 2, do: 'accordion', sits: 0.47, r: 3 },
     sat: { at: [52.4, -6.2], yaw: Math.PI, do: 'stand' },
     satdusk: { at: 'lanes.seat8', do: 'sit' },
-    week: { at: [60.6, -13.9], yaw: -2.0, do: 'accordion' },
+    week: { at: 'stage.stool', or: [60.6, -13.9], yaw: -Math.PI / 2, do: 'accordion', sits: 0.47, r: 3 },
+  },
+  dress: ({ s, a, day }) => {
+    if ((day === 'fri' || day === 'week') && !s.w.marks['stage.stool']) (beside(s.w, a, 0, -0.05, crate()), (a.an.seat = 0.44));
   },
   talk: (c: Ctx) => {
     const l = said(SWEDE, c);
@@ -91,3 +96,4 @@ neighbours({
     return l;
   },
 });
+remembers('swede', 1966, ['swede', 'There was a better one than me.', { after: 0.8 }], ['swede', 'After sixty-six they had to make do.']);

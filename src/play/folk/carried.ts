@@ -112,6 +112,7 @@ export function putDown(a: Actor) {
  * them is his business.
  */
 export function takes({ s, a }: { s: Dir; a: Actor }, draw: Draw, to = E.player.a!) {
+  const was = to.an.busy || null;
   putDown(a);
   carryFlat(s, to, draw);
   A.sfx('tap', { v: 0.25 });
@@ -120,7 +121,7 @@ export function takes({ s, a }: { s: Dir; a: Actor }, draw: Draw, to = E.player.
       .until(() => !E.cine)
       .then(() => {
         to.empty();
-        to.busy(to === E.player.a ? null : 'stand');
+        to.busy(was);
       }),
   );
 }

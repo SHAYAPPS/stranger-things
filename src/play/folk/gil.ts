@@ -256,6 +256,7 @@ neighbours({
   job: "The other half of Marrow's police.",
   c: VOICE.gil.c,
   p: VOICE.gil.p,
+  who: VOICE.gil.who,
   light: 'lightbar',
   look: CAST.gil,
   days: {
