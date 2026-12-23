@@ -22,18 +22,22 @@ export interface HoldStillOpts {
   at?: At;
   /** where he comes in, and goes out again. Without it he is there already, and stays */
   from?: At;
+  /** where he goes in the end, if not back to where he came from */
+  to?: At;
   /** the one with the feather duster. She explains away what he hears, and dusts everybody in the end */
   keeper?: Actor;
   /** a name for her, if her voice has none */
   keeperName?: string;
-  /** where she stands to dust the girl */
+  /** where she stands to dust the girl. If her arm is too short for that she comes closer */
   dustAt?: At;
+  /** a door in the glass: the keeper opens it when she gets there, and shuts it when she has done */
+  door?: { open(): unknown; close(): unknown };
   /** the figures that really are plaster (their heads), from left to right. He counts them, she dusts them */
   others?: At[];
   /** how far the glass is in front of her nose: breath shows on it. false: there is no glass */
   glass?: number | false;
-  /** false: her hand is empty, and shakes */
-  bell?: boolean;
+  /** false: her hand is empty, and shakes. A thing: the bell that belongs to the room. It is gone from there as long as she holds one */
+  bell?: boolean | THREE.Object3D;
   /** what stands on the label, a line at a time */
   label?: string[];
   /** he counts the figures after this line (0 is the first); -1 never */
@@ -142,6 +146,10 @@ export class HoldStill {
   private duster: THREE.Group | null = null;
   private dab: THREE.Vector3 | null = null;
   private miss = V();
+  /** where the keeper stands when she dusts, and what she was doing before */
+  private near = V();
+  private coming: Promise<void> | null = null;
+  private seat = { p: V(), yaw: 0, back: () => {} };
   private motes: { m: THREE.Points; v: Float32Array; t: number } | null = null;
   private dead = false;
   constructor(
@@ -177,6 +185,7 @@ export class HoldStill {
     }
     this.nose.copy(front(who, 'head', 0, noseY(who), 0.05));
     this.lapel.copy(front(R, 'chest', 0.062 * R.look.h, R.B.J.chest.y + 0.075 * R.look.h, 0.03));
+    if (o.keeper) this.place(o.keeper);
     who.drop('R');
     who.an.carry = '';
     who.an.gesture = '';
@@ -185,7 +194,13 @@ export class HoldStill {
     if (o.bell !== false) {
       this.bell = schoolBell();
       this.take(who, this.bell.g);
+      const b = o.bell;
+      if (typeof b === 'object') {
+        b.visible = false;
+        this.offs.push(() => (b.visible = true));
+      }
     }
+    rouse(R);
     this.an0 = who.an.t;
     if (o.glass !== false) {
       this.pane = new THREE.Mesh(
@@ -309,18 +324,53 @@ export class HoldStill {
       }
       R.an.reach = {};
     }
-    if (o.from) {
+    const out = o.to ?? o.from;
+    if (out) {
       this.eyes = 'away';
       this.base = 0;
       await s.wait(0.5);
-      const go = this.go(R, s.pt(o.from), 1.05);
+      let gone = false,
+        t = 0;
+      const go = this.go(R, s.pt(out), 1.05).then(() => {
+        gone = true;
+        if (this.dead) return;
+        R.root.visible = false;
+        this.offs.push(() => (R.root.visible = true));
+      });
+      s.bg(go);
+      if (o.keeper) this.fetch(o.keeper);
       await s.wait(1.1);
       this.cut('wide');
-      await go;
-      R.root.visible = false;
-      this.offs.push(() => (R.root.visible = true));
+      await s.until(() => gone || (t += E.dt) > (o.keeper ? 2.6 : 5));
     }
     if (o.keeper) await this.dusting();
+  }
+  /** where the keeper is going to stand: at the girl's left shoulder, no nearer to the glass than a person is wide, and near enough for her arm */
+  private place(K: Actor) {
+    const { o, who, s } = this,
+      n = this.at(this.nose, 'head', 0),
+      p = this.near.copy(
+        o.dustAt
+          ? s.pt(o.dustAt)
+          : who.pos
+              .clone()
+              .addScaledVector(this.r, -0.6)
+              .addScaledVector(this.f, o.glass === false ? 0.35 : clamp(this.glass() - 0.32, -0.1, 0.35)),
+      ),
+      d = Math.hypot(p.x - n.x, p.z - n.z),
+      far = 0.5 * K.look.h;
+    if (d <= far) return;
+    p.set(lerp(n.x, p.x, far / d), p.y, lerp(n.z, p.z, far / d));
+    p.y = s.w.phys.ground(p.x, p.z, p.y + 0.5);
+  }
+  /** she comes while he goes, so that nobody waits for her */
+  private fetch(K: Actor) {
+    const n = this.at(this.nose, 'head', 0);
+    this.seat = { p: K.pos.clone(), yaw: K.yaw, back: rouse(K) };
+    const p = this.near.clone();
+    /* a door wants to be opened first, from where it cannot hit her */
+    if (this.o.door) p.addScaledVector(V(p.x - n.x, 0, p.z - n.z).normalize(), 0.75);
+    this.coming = this.go(K, p, 1.1, 5);
   }
   /** he looks at her for so long, and a little longer when he has a reason */
   private async gaze(d: number) {
@@ -457,24 +507,24 @@ export class HoldStill {
         bless: 'Bless you.',
         bye: 'We close at five.',
         ...o.words,
-      },
-      /* at her left shoulder, and no nearer to the glass than a person is wide */
-      dp = o.dustAt
-        ? s.pt(o.dustAt)
-        : who.pos
-            .clone()
-            .addScaledVector(this.r, -0.6)
-            .addScaledVector(this.f, o.glass === false ? 0.35 : clamp(this.glass() - 0.32, -0.1, 0.35)),
-      p0 = K.pos.clone();
+      };
     this.st = 'dust';
+    if (!this.coming) this.fetch(K);
     o.onDust?.();
     this.duster = featherDuster();
     K.empty();
     this.take(K, this.duster);
     this.cut('dust');
-    const walk = this.go(K, dp, 1.1);
     s.bg(say(W.hello));
-    await walk;
+    await this.coming;
+    if (o.door) {
+      K.face(Math.atan2(who.pos.x - K.pos.x, who.pos.z - K.pos.z));
+      o.door.open();
+      /* and with it goes the glass that she has breathed on */
+      if (this.pane) this.pane.visible = false;
+      await s.wait(0.55);
+      await this.go(K, this.near, 0.8);
+    }
     K.face(Math.atan2(who.pos.x - K.pos.x, who.pos.z - K.pos.z));
     await s.wait(0.25);
     /* the shoulder, the bell, the shoulder */
@@ -513,16 +563,67 @@ export class HoldStill {
     await say(W.bless);
     await s.wait(0.5);
     K.lookAt(null);
-    const back = this.go(K, p0, 1);
+    const { p, yaw, back } = this.seat;
+    /* to her chair, and what she was doing there; unless the scene has something else for her by then */
+    s.bg(
+      this.go(K, p, 1).then(() => {
+        if (Math.hypot(K.pos.x - p.x, K.pos.z - p.z) > 0.3) return;
+        K.put(p.x, p.y, p.z, yaw);
+        back();
+      }),
+    );
     await s.wait(1.2);
+    o.door?.close();
     await say(W.bye);
     await s.wait(0.2);
-    s.bg(back);
   }
-  /** to a place, and not only to somewhere near it: paths end on a grid of half a metre */
-  private go(a: Actor, to: THREE.Vector3, v: number) {
-    const q = this.s.w.phys.path(a.pos, to, 0.26, 12000);
-    return this.s.walk(a, q && q.length > 1 ? [...q.slice(1), to] : to, v);
+  /**
+   * To a place, and not only to somewhere near it: paths end on a grid of half a metre. Somebody behind a desk, where no path begins, starts beside it.
+   * `secs`: who has farther to go than that has gone most of the way already, if nobody can see it
+   */
+  private go(a: Actor, to: THREE.Vector3, v: number, secs = 1e9): Promise<void> {
+    const P = this.s.w.phys,
+      p = a.pos.clone(),
+      way = (q: THREE.Vector3) => {
+        const l = P.path(q, to, 0.26, 12000);
+        return l && l.length > 1 ? l.slice(1) : null;
+      },
+      put = (q: THREE.Vector3, n: THREE.Vector3) => a.put(q.x, P.ground(q.x, q.z, q.y + 0.5), q.z, Math.atan2(n.x - q.x, n.z - q.z));
+    let l = way(p);
+    const boxed = !l && flat(p, to) > 1.2;
+    if (boxed)
+      for (const d of [0.7, 1.1, 1.5, 2]) {
+        for (let i = 0; i < 12; i++) {
+          const q = p.clone().add(V(d * Math.sin((i * TAU) / 12), 0, d * Math.cos((i * TAU) / 12))),
+            c = q.clone();
+          P.resolve(c, 0.26, 1.2);
+          const m = flat(c, q) < 0.02 && Math.abs(P.ground(q.x, q.z, p.y + 0.3) - p.y) < 0.3 ? way(q) : null;
+          if (m && (!l || long([q, ...m]) < long(l))) l = [q, ...m];
+        }
+        if (l) break;
+      }
+    const all = [p, ...(l ?? []), to.clone()];
+    let left = v * secs,
+      i = all.length - 1;
+    for (; i > 0 && flat(all[i], all[i - 1]) < left; i--) left -= flat(all[i], all[i - 1]);
+    if (i > 0) {
+      const at = all[i].clone().lerp(all[i - 1], left / flat(all[i], all[i - 1]));
+      if (this.unseen(p) && this.unseen(at)) {
+        put(at, all[i]);
+        return this.s.walk(a, all.slice(i), v);
+      }
+    }
+    if (boxed && l && this.unseen(p) && this.unseen(l[0])) put(l.shift()!, l[0] ?? to);
+    return this.s.walk(a, [...(l ?? []), to.clone()], v);
+  }
+  /** not in the picture, or behind a wall */
+  private unseen(p: THREE.Vector3) {
+    const c = E.cam.position,
+      q = p.clone().setY(p.y + 1.1),
+      d = q.clone().sub(c),
+      L = d.length(),
+      n = q.project(E.cam);
+    return n.z > 1 || Math.abs(n.x) > 1.25 || Math.abs(n.y) > 1.6 || this.s.w.phys.ray(c, d.normalize(), L, true) < L - 0.3;
   }
   /** wait for something of the kit that does not know about scenes that end */
   private until(p: Promise<void>) {
@@ -943,7 +1044,7 @@ export class HoldStill {
       p.copy(back(0.55, tall ? 0.3 : 0.62, 1.5));
       l.copy(hp)
         .addScaledVector(r, tall ? 0.08 : 0.02)
-        .setY(hp.y - 0.12);
+        .setY(hp.y - (tall ? 0.34 : 0.12));
       fov = 38;
       range = 3;
     } else if (this.view === 'front') {
@@ -951,7 +1052,7 @@ export class HoldStill {
       p.copy(back(0.8, tall ? 0.3 : 0.44, 1.6));
       l.copy(hp)
         .addScaledVector(r, tall ? 0.06 : 0.1)
-        .setY(hp.y + 0.03);
+        .setY(hp.y + (tall ? -0.2 : 0.03));
       fov = 35 - 2.5 * +(this.eyes === 'her' || this.alarm > 0) - 5 * this.sus;
     } else if (this.view === 'face') {
       p.copy(hp)
@@ -960,7 +1061,7 @@ export class HoldStill {
       p.y += 0.02;
       l.copy(hp)
         .addScaledVector(r, tall ? 0.1 : 0.05)
-        .setY(hp.y - 0.035);
+        .setY(hp.y - (tall ? 0.1 : 0.035));
       fov = (tall ? 40 : 36) - 6 * this.itch;
       range = 0.5;
       rate = 2.2;
@@ -969,15 +1070,18 @@ export class HoldStill {
       p.y += 0.07;
       R.headPos(l);
       l.addScaledVector(r, tall ? 0.03 : 0.02);
-      l.y -= 0.05;
+      l.y -= tall ? 0.16 : 0.05;
       fov = 30;
       range = 0.9;
     } else {
-      p.copy(hp).addScaledVector(f, 1.5).addScaledVector(r, 0.75);
-      p.y += 0.12;
-      l.copy(hp)
-        .addScaledVector(r, -0.2)
-        .setY(hp.y - 0.1);
+      /* the two of them. A door that stands open is on the girl's right, and we stay on this side of it.
+         An upright phone has less room beside her, and more below her */
+      l.copy(hp).lerp(this.near, tall ? 0.5 : 0.4);
+      p.copy(l)
+        .addScaledVector(f, tall ? 1.8 : 1.4)
+        .addScaledVector(r, this.o.door ? 0.42 : 0.98)
+        .setY(hp.y + 0.12);
+      l.y = hp.y - (tall ? 0.34 : 0.1);
       fov = 38;
       range = 2;
     }
@@ -1022,6 +1126,23 @@ export class HoldStill {
     q.i = 1.45 * E.pool.faceK * (0.37 + D * D);
     q.r = 3;
   }
+}
+const flat = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z),
+  long = (l: THREE.Vector3[]) => l.reduce((n, p, i) => n + (i ? flat(p, l[i - 1]) : 0), 0);
+/** whoever sits, or has something in hand, gets up for this. The answer puts them back to it */
+function rouse(a: Actor) {
+  const an = a.an,
+    { mode, seat, busy } = an,
+    ground = a.ground;
+  a.busy(null);
+  a.ground = true;
+  an.mode = 'loco';
+  return () => {
+    a.busy(busy);
+    an.mode = mode;
+    an.seat = seat;
+    a.ground = ground;
+  };
 }
 const UP = V(0, 1, 0),
   RIGHT = V(1, 0, 0),

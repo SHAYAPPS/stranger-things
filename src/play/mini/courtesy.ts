@@ -61,6 +61,16 @@ const K = '#fbeccb',
     );
     T(g, ring(x, y - 3 * s, 8.4 * s, 9.6 * s, 10), f);
   };
+/** a boot, its toe to the right */
+const boot = (x: number, y: number, s: number, a: number): Pts =>
+  [
+    [-17, -25],
+    [1, -25],
+    [1, 5],
+    [19, 13],
+    [19, 25],
+    [-18, 25],
+  ].map(([u, v]) => [x + s * (u * Math.cos(a) - v * Math.sin(a)), y + s * (u * Math.sin(a) + v * Math.cos(a))]);
 // every small picture stands around 0, 0 and is about 110 wide and 64 high
 export const SLIDES: Slide[] = [
   {
@@ -161,55 +171,67 @@ export const SLIDES: Slide[] = [
     does: 'hush',
     col: ['#2f5a3c', '#10241a'],
     pic: (g) => {
-      /* a goose, with a ribbon round its beak */
+      /* a loon, the loudest thing on the lake, with a clothespin on it */
       T(
         g,
         [
-          [-46, 32],
-          [-40, 14],
-          [-14, 8],
-          [2, 12],
-          [4, -10],
-          [8, -24],
-          [20, -28],
-          [28, -20],
-          [20, -10],
-          [20, 20],
-          [6, 33],
+          [-54, 17],
+          [-36, 8],
+          [-14, 4],
+          [8, 8],
+          [21, 20],
+          [14, 31],
+          [-12, 33],
+          [-40, 29],
         ],
-        'rgba(251,236,203,.85)',
+        '#14161a',
       );
+      for (let i = 0; i < 15; i++) dot(g, -37 + (i % 6) * 8.4 + ((i / 6) | 0) * 4, 13 + ((i / 6) | 0) * 6.5 - Math.abs((i % 6) - 2.5) * -0.7, 1.9);
       T(
         g,
         [
-          [27, -23],
-          [50, -17],
-          [48, -11],
-          [26, -14],
+          [2, 13],
+          [4, -6],
+          [2, -20],
+          [10, -30],
+          [23, -29],
+          [31, -21],
+          [25, -13],
+          [21, -8],
+          [22, 6],
+          [18, 18],
         ],
-        '#e0762a',
+        '#14161a',
       );
+      for (const x of [5.5, 10, 14.5, 19])
+        I(
+          g,
+          [
+            [x, 0],
+            [x + 0.4, 7],
+          ],
+          2.2,
+        );
+      T(
+        g,
+        [
+          [29, -26],
+          [54, -19],
+          [30, -16],
+        ],
+        '#5c6068',
+      );
+      T(g, box(37, -34, 8, 26), '#d79a4e', { w: 2, soft: false });
       I(
         g,
         [
-          [38, -24],
-          [37, -8],
+          [41, -33],
+          [41, -9],
         ],
-        4,
-        { col: '#c03a3a' },
+        1.6,
+        { col: '#3a2412' },
       );
-      T(
-        g,
-        [
-          [37, -24],
-          [30, -34],
-          [38, -28],
-          [46, -35],
-        ],
-        '#c03a3a',
-        { w: 1.5 },
-      );
-      dot(g, 19, -21, 2.4, '#1a1410');
+      dot(g, 19, -22, 2.7, '#e0452e');
     },
   },
   {
@@ -345,44 +367,54 @@ export const SLIDES: Slide[] = [
     does: 'drop',
     col: ['#3c3c44', '#121218'],
     pic: (g) => {
-      T(g, ring(-12, 8, 18, 22, 14), 'rgba(251,236,203,.16)');
-      T(g, box(-29, -34, 34, 24), '#17141a', { soft: false });
-      I(
+      /* the picture is still on, and there is a hole in it, in the shape of a boot, where his face was */
+      T(g, box(-62, -33, 88, 65), 'rgba(251,236,203,.8)', { soft: false });
+      T(
         g,
         [
-          [-40, -10],
-          [16, -10],
+          [-50, 31],
+          [-44, 18],
+          [-19, 12],
+          [6, 18],
+          [12, 31],
         ],
-        5,
+        '#3a3f58',
+        { col: '#1c1a20', w: 2 },
       );
-      I(
+      T(
         g,
         [
-          [-34, 8],
-          [-22, 16],
-          [-12, 12],
-          [-2, 16],
-          [11, 7],
+          [-26, 14],
+          [-19, 27],
+          [-12, 14],
         ],
-        4,
+        '#fbeccb',
+        { col: '#1c1a20', w: 1.6, soft: false },
       );
-      for (const d of [-19, -5])
+      T(g, ring(-19, -7, 17, 20, 14), '#b3a88f', { col: '#1c1a20', w: 2 });
+      T(g, boot(-19, -7, 0.62, 0.1), '#0c0a0e', { col: '#1c1a20', w: 2.4, soft: false });
+      for (const [x, y, u, v] of [
+        [-26, -24, -32, -31],
+        [-6, 2, 3, 0],
+        [-26, 8, -34, 12],
+      ])
         I(
           g,
           [
-            [d - 5, -1],
-            [d + 4, 2],
+            [x, y],
+            [u, v],
           ],
-          3,
+          1.8,
+          { col: '#1c1a20' },
         );
-      /* a tomato, arriving */
-      T(g, ring(44, 2, 10, 9, 9), '#c8402a');
-      for (const y of [-10, 2, 13])
+      /* and here comes the other one */
+      T(g, boot(52, -2, 0.68, 0.32), '#7a5434', { soft: false });
+      for (const y of [-12, 2, 15])
         I(
           g,
           [
-            [60, y],
             [74, y],
+            [88, y - 2],
           ],
           2,
         );
