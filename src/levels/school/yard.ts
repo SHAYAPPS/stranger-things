@@ -33,7 +33,6 @@ export function porch(c: Ctx) {
   b.box((E0 + PORCH + 1) / 2 + 0.05, 2.66, -1.6, PORCH + 1.3 - E0, 0.24, 4);
   b.col('#c8c0a8');
   b.box((E0 + PORCH + 1) / 2 + 0.05, 2.86, -1.6, PORCH + 1.4 - E0, 0.06, 4.1);
-  w.phys.box((E0 + PORCH + 1) / 2, -1.6, PORCH + 1.3 - E0, 4, 2.66, 2.9);
   /* glass on two sides, in frames the colour of the lockers */
   const f = '#6f8f84',
     post = (x: number, z: number, W: number, d: number, y0 = 0, y1 = 2.66) => {
@@ -132,11 +131,11 @@ export function facade(c: Ctx) {
   face([W0 - 0.3, 8.3], [x, 8.3], H, top);
   face([x, -9.3], [W0 - 0.3, -9.3], OUT - 0.2, top);
   b.use(mat('concrete', { key: 'porchfloor' }), '#c8bca4');
-  b.box((W0 + x) / 2 - 0.15, H + 0.06, -0.5, x - W0 + 0.3, 0.12, 17.6);
+  b.box((W0 + x) / 2 - 0.15, H + 0.06, -0.5, x - W0 + 0.22, 0.12, 17.5);
   b.box((W0 + x) / 2 - 0.15, top, -0.5, x - W0 + 0.7, 0.14, 18);
   b.use(brick, '#c8a890');
-  b.box(x - 0.1, OUT - 0.2, 4.2, 0.24, 0.24, 8.4);
-  b.box(x - 0.1, OUT - 0.2, -6.3, 0.24, 0.24, 6);
+  b.box(x - 0.1, OUT - 0.2, 4.2, 0.28, 0.66, 8.4);
+  b.box(x - 0.1, OUT - 0.2, -6.3, 0.28, 0.66, 6);
   b.use(brick, '#d8b8a0');
   face([W0 - 0.3, 8.3], [x, 8.3], OUT - 2.6, 0.02);
   /* windows of the second floor, with somebody's paper skeleton already up */
@@ -152,7 +151,16 @@ export function facade(c: Ctx) {
     });
   for (const z of [6, 2.2, -5.4]) win([x, z], PI / 2, 2.8);
   for (const X0 of [-15, -11, -6, -1.5, 3, 7.5]) win([X0, 8.3], 0, 3.2);
-  T.at(b, x + 0.012, 3.3, -1.6, PI / 2, () => art.hang(b, 'front', 0, 0, 0, 5.4));
+  /* iron letters on the edge of the porch roof */
+  T.at(b, PORCH + 0.98, 2.93, -1.6, PI / 2, () => {
+    art.hang(b, 'front', 0, 0.17, 0, 3.8, 0.27);
+    b.push().ry(PI);
+    b.use(T.pnt(), '#3a2a20');
+    b.pop();
+    b.use(T.chr(), '#5a5248');
+    for (const y of [0.05, 0.27]) b.bar(-1.9, y, -0.012, 1.9, y, -0.012, 0.008, 4);
+    for (let i = 0; i < 5; i++) b.bar(-1.8 + i * 0.9, 0, -0.02, -1.8 + i * 0.9, 0.28, -0.02, 0.01, 4);
+  });
   void w;
 }
 export function yard(c: Ctx) {

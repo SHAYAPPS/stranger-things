@@ -1,6 +1,7 @@
 // Who goes to this school: the fourth grade, the sixth grade, and what they put on this morning.
 import type { Look, Painter } from '../../actors/character';
 import { denim, jersey, jerseySl, knit, plaid, plain, shirt, stripes } from '../../actors/cast';
+import { LOCALS, VOICE } from '../../actors/cast';
 import { TAU } from '../../core/util';
 export interface Pupil {
   /** for s.get and s.say */
@@ -436,3 +437,20 @@ export const STAFF: Record<'lund' | 'tervo' | 'ollila' | 'uusitalo', { name: str
     },
   },
 };
+
+/* their voices, and the looks of the grown-ups, so that any scene can use s.say('k-missy', ...) and s.actor('lund', ...) */
+for (const [i, q] of [...FOUR, ...SIX].entries())
+  if (q.look)
+    VOICE[q.id] = {
+      n: q.first,
+      c: ['#e8c0a0', '#a8d0c0', '#d8c080', '#c0b8e0', '#e0a8a0', '#b0c8a0'][i % 6],
+      p: (i < FOUR.length ? 1.56 : 1.3) + (((i * 7) % 5) - 2) * 0.05,
+    };
+for (const [k, q] of Object.entries(STAFF)) {
+  LOCALS[k] = q.look;
+  VOICE[k] = {
+    n: q.name,
+    c: ({ lund: '#e8b0a8', tervo: '#a8bcd0', ollila: '#d8b8d0', uusitalo: '#c0b490' } as any)[k],
+    p: ({ lund: 1.12, tervo: 0.7, ollila: 0.98, uusitalo: 0.6 } as any)[k],
+  };
+}

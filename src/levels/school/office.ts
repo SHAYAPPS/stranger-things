@@ -10,7 +10,19 @@ import type { Skin } from './shell';
 import { SelfDoor } from './shell';
 import { schoolDoor, wallM } from './corridor';
 import * as T from './stuff';
-export const OFFW: Skin = { c: '#dfe0c8', m: wallM(), low: '#ffffff', lm: undefined, lh: 1.02, cap: '#6a4422', base: '#2c2018' };
+export const OFFW: Skin = {
+  c: '#dfe0c8',
+  get m() {
+    return wallM();
+  },
+  low: '#ffffff',
+  get lm() {
+    return mat('panel', { rough: 1, key: 'counterpanel' });
+  },
+  lh: 1.02,
+  cap: '#6a4422',
+  base: '#2c2018',
+};
 const [X0, Z0, X1, Z1] = OFFICE;
 /** the counter: its middle line, and how far it goes before the flap */
 export const COUNTER = { z: -5.5, x0: X0, x1: 9.7, flap: 10.55, h: 1.02 };

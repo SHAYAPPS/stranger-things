@@ -17,12 +17,14 @@ import { FOURW, fourth, WIN4 } from './school/four';
 import { OFFW, office, TRAY_X } from './school/office';
 import { facade, gym, porch, PORCH, yard } from './school/yard';
 import * as T from './school/stuff';
+import { Kids } from './school/kids';
 export { FOUR, SIX, NEW, STAFF } from './school/pupils';
 export { FOUR_SEATS, SIX_SEATS } from './school/plan';
 export { TRAYS } from './school/art';
-export { schoolLife } from './school/life';
+export { schoolLife, schoolStaff } from './school/life';
+/** 'tue', 'mon'; 'tue-empty' and 'mon-empty' are the same without a single child in the building */
 export function school(v = 'tue') {
-  const day: Day = v === 'mon' ? 'mon' : 'tue',
+  const day: Day = v.startsWith('mon') ? 'mon' : 'tue',
     mon = day === 'mon',
     w = new World(0);
   w.name = 'school';
@@ -68,7 +70,6 @@ export function school(v = 'tue') {
     art = makeArt(w, day),
     b = w.b,
     brick = { c: '#d8b8a0', m: mat('brick'), base: null };
-  OFFW.lm = mat('panel', { rough: 1, key: 'counterpanel' });
   const c: Ctx = {
     w,
     sh,
@@ -179,8 +180,8 @@ export function school(v = 'tue') {
   porch(c);
   facade(c);
   // ---- what is in it
-  corridor(c);
-  const six = sixth(c),
+  const hall = corridor(c),
+    six = sixth(c),
     four = fourth(c),
     off = office(c);
   gym(c);
@@ -236,6 +237,11 @@ export function school(v = 'tue') {
     north = PI;
   SIX_SEATS.forEach(([x, z], i) => m('six-' + (i + 1), x, z, west));
   FOUR_SEATS.forEach(([x, z], i) => m('four-' + (i + 1), x, z, eastw));
+  /* the chairs that belong to somebody we know */
+  m('seat-june', ...SIX_SEATS[10], west)
+    .mark('seat-dez', ...SIX_SEATS[11], west, 0)
+    .mark('seat-wren', ...SIX_SEATS[19], west, 0)
+    .mark('seat-toby', ...FOUR_SEATS[7], eastw, 0);
   m('start', -10.4, -1.6, eastw)
     .mark('six-door', -9.8, 0.75, west, 0)
     .mark('six-door-out', -9.8, -0.8, eastw, 0)
@@ -328,6 +334,7 @@ export function school(v = 'tue') {
     hg = new THREE.Color();
   let air = '',
     boost = 1;
+  let kids: Kids;
   const late = (dt: number) => {
     const p = E.cam.position,
       jump = p.distanceTo(last) > 2.5;
@@ -335,6 +342,7 @@ export function school(v = 'tue') {
     air = where(p);
     for (const k in c.areas) for (const a of c.areas[k as AreaName]!) a.g.visible = a.see(p);
     for (const k in beams) for (const q of beams[k as AreaName]!) q.visible = c.areas[k as AreaName]![0].g.visible && (k !== 'corridor' || p.z < 0.2);
+    kids.see();
     /* a lamp in the next room does not shine through the wall */
     const near = air === 'porch' ? 'corridor' : air;
     for (const l of w.lights) {
@@ -361,15 +369,24 @@ export function school(v = 'tue') {
   E.late.push(late);
   w.disposables.push({ dispose: () => void (E.late = E.late.filter((q) => q !== late)) });
   w.build();
+  kids = new Kids(c, { six: mon ? V(-16.2, 1.45, 2.6) : (six.strip?.at.clone() ?? V(-17.4, 1.6, 4.1)), four: V(4.1, 1.45, 4.4) });
+  if (!v.includes('empty')) {
+    kids.fill('six');
+    kids.fill('four');
+  }
   Object.assign(w.obj, {
     day,
+    kids,
     doors: c.doors,
     strip: six.strip,
     gordon: four.gordon,
     office: off,
+    ...hall,
     floor: wax,
     /** 1 is normal: turn the daylight in the room down and up again */
     light: (k: number) => (boost = k),
+    /** somebody has fed the hamster, and written it down */
+    fed: () => art.redo('log', art.logFed),
     /** the pieces of paper: redo('today', ...) changes one */
     art,
     ctx: c,

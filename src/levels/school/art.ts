@@ -609,6 +609,11 @@ export function art(w: World, day: Day) {
     paper(g, a, h, '#efe6d0');
     lines(g, ['36: DOES NOT OPEN.', 'Never did.'], a / 2, 24, a * 0.9, 15, { font: F.cp, wt: 700, c: '#2a2018' });
   });
+  s.add('note36', 150, 120, (g, a, h) => {
+    paper(g, a, h, '#f0e4c4');
+    lines(g, ['Took you', 'long enough.'], a / 2, 34, a * 0.88, 27, { font: F.mk, wt: 400, c: '#2a3a6a', lh: 1.15 });
+    lines(g, ['CLASS OF 1961'], a / 2, 100, a * 0.8, 15, { font: F.cp, wt: 700, c: '#5a4030' });
+  });
   s.add('dezlock', 150, 110, (g, a, h) => {
     paper(g, a, h, '#f0d048', false);
     g.fillStyle = '#1c1812';
@@ -779,7 +784,7 @@ export function art(w: World, day: Day) {
     paper(g, a, h, '#f6efdc');
     lines(g, ['GORDON', 'Class hamster since 1979.', 'Please do not ask.'], a / 2, 30, a * 0.88, 23, { font: F.mk, wt: 400, c: '#4a2a1a' });
   });
-  s.add('log', 300, 200, (g, a, h) => {
+  const log = (right: string[]) => (g: CanvasRenderingContext2D, a: number, h: number) => {
     paper(g, a, h, '#f4f0e0', false);
     g.fillStyle = 'rgba(80,120,170,.3)';
     for (let i = 1; i < 9; i++) g.fillRect(0, i * 23 + 6, a, 1);
@@ -792,14 +797,10 @@ export function art(w: World, day: Day) {
       c: '#2a3a7a',
       lh: 1.28,
     });
-    lines(g, mon ? ['Tue. fed by a man', '(Dez)', 'Wed. Grace', 'Thu. everybody', 'Mon. ME AGAIN'] : ['Tue.'], a * 0.54, 26, a * 0.43, 18, {
-      font: F.mk,
-      wt: 400,
-      align: 'left',
-      c: '#2a3a7a',
-      lh: 1.28,
-    });
-  });
+    lines(g, right, a * 0.54, 26, a * 0.43, 18, { font: F.mk, wt: 400, align: 'left', c: '#2a3a7a', lh: 1.28 });
+  };
+  s.add('log', 300, 200, log(mon ? ['Tue. fed by a man', '(Dez)', 'Wed. Grace', 'Thu. everybody', 'Mon. ME AGAIN'] : ['Tue.']));
+  s.logFed = log(['Tue. fed by a man', '(Dez)']);
   s.add('rules', 220, 250, (g, a, h) => {
     paper(g, a, h, '#dfe8e4');
     g.fillStyle = '#1f5c46';

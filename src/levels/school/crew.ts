@@ -292,6 +292,10 @@ export class Crew {
     this.on = on;
     this.n = 0;
     for (const m of this.meshes) m.visible = on;
+    if (!on) return;
+    /* a cut of the camera may show them in this very frame */
+    for (const a of this.all) a.update(0.02);
+    this.tick();
   }
   private tick() {
     if (!this.on) return;

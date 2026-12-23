@@ -9,6 +9,8 @@ import { canvas } from '../../core/util';
 import { E } from '../../core/engine';
 export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 export class Sheet {
+  /** a second version of one piece, kept for later */
+  logFed: Draw = () => {};
   c: HTMLCanvasElement;
   g: CanvasRenderingContext2D;
   tex: THREE.Texture;

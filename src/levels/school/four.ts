@@ -8,7 +8,16 @@ import { type Ctx, FOUR_PLAN, FOUR_SEATS, FOURTH, H } from './plan';
 import type { Skin } from './shell';
 import { wallM } from './corridor';
 import * as T from './stuff';
-export const FOURW: Skin = { c: '#f0e4c6', m: wallM(), low: '#d6a64e', lh: 0.98, cap: '#8a5a2a', base: '#4a3622' };
+export const FOURW: Skin = {
+  c: '#f0e4c6',
+  get m() {
+    return wallM();
+  },
+  low: '#d6a64e',
+  lh: 0.98,
+  cap: '#8a5a2a',
+  base: '#4a3622',
+};
 const [X0, Z0, X1, Z1] = FOURTH;
 /** middle of the three windows */
 export const WIN4 = [-3.1, -0.1, 2.9];

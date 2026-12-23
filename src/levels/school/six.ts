@@ -4,7 +4,8 @@ import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { cone, motes } from '../../gfx/fx';
-import { canvas, damp, PI, rng, TAU } from '../../core/util';
+import { canvas, clamp, damp, PI, rng, TAU } from '../../core/util';
+import type { World } from '../../core/world';
 import { E } from '../../core/engine';
 import * as N from '../../kit/int';
 import { type Ctx, H, SIX_SEATS, SIXTH } from './plan';
@@ -12,7 +13,16 @@ import type { Skin } from './shell';
 import { wallM } from './corridor';
 import * as T from './stuff';
 import { FRAMES } from './frames';
-export const SIXW: Skin = { c: '#e6dfc8', m: wallM(), low: '#7d94a0', lh: 1.12, cap: '#4a5a62', base: '#2c3236' };
+export const SIXW: Skin = {
+  c: '#e6dfc8',
+  get m() {
+    return wallM();
+  },
+  low: '#7d94a0',
+  lh: 1.12,
+  cap: '#4a5a62',
+  base: '#2c3236',
+};
 /** the picture on the pull-down screen and the lamp behind it */
 export interface Strip {
   /** width and height of the picture in metres */
@@ -22,6 +32,8 @@ export interface Strip {
   lens: THREE.Vector3;
   /** 0 to 3: one of the four frames that are always there; or any canvas or texture (4:3) */
   frame(f: number | HTMLCanvasElement | THREE.Texture): void;
+  /** a moth made with two hands: 'hands', then 'alone' (it stays a little longer than it should), then 'off' */
+  moth: ReturnType<typeof shadowMoth>;
   /** the lamp of the projector */
   on(yes: boolean): void;
   /** hold something in the beam: put it here and it throws a real shadow. x and y from -1 to 1 */
@@ -252,20 +264,28 @@ function globe(c: Ctx, see: (p: THREE.Vector3) => boolean) {
   tilt.rotation.set(0, 0.5, -0.41, 'YXZ');
   tilt.add(ball);
   w.scene.add(tilt);
-  /* the spot with the ballpoint dot looks at whoever comes in */
-  ball.rotation.y = -(124 / 512) * TAU + 0.6;
+  /* the spot with the ballpoint dot looks at whoever comes in. Ink is heavy: that is where it stops, too */
+  const home = -(124 / 512) * TAU + 0.6,
+    drag = 0.62;
+  ball.rotation.y = home;
   let v = 0;
   w.obj.globe = {
     at: tilt.position,
     ball,
-    /** give it a push */
-    spin: (k = 9) => (v = k),
+    /** give it a push. It always comes to rest with Marrow in front */
+    spin(k = 9) {
+      const now = ball.rotation.y,
+        end = home + Math.ceil((now + k / drag - home) / TAU) * TAU;
+      v = (end - now) * drag;
+    },
+    get turning() {
+      return v > 0.12;
+    },
   };
   w.ups.push((dt) => {
-    if (!v) return;
+    if (v < 0.002) return;
     ball.rotation.y += v * dt;
-    v = damp(v, 0, 0.75, dt);
-    if (v < 0.04) v = 0;
+    v -= v * drag * dt;
   });
 }
 function lamps(c: Ctx, see: (p: THREE.Vector3) => boolean) {
@@ -391,7 +411,8 @@ function projector(c: Ctx, see: (p: THREE.Vector3) => boolean): Strip {
   w.scene.add(dust);
   const glowL = w.light(at.x + 0.9, 1.7, MID, '#ffe8c0', 7, 9.5, { tag: 'six', pri: 3 });
   let lit = true;
-  const mean = new THREE.Color();
+  const moth = shadowMoth(w, at, W, Hh),
+    mean = new THREE.Color();
   const S: Strip = {
     size: [W, Hh],
     at,
@@ -449,12 +470,82 @@ function projector(c: Ctx, see: (p: THREE.Vector3) => boolean): Strip {
       if (E.pool) E.pool.key.intensity = yes ? 95 : 0;
       if (w.key) w.key.i = yes ? 95 : 0;
     },
+    moth,
     inBeam: (x, y, q = 0.45) => new THREE.Vector3(lens.x - q, lens.y + ((at.y - lens.y) * q) / D + (y * Hh * q) / 2 / D, MID + (x * W * q) / 2 / D),
   };
   S.frame(0);
   w.ups.push(() => {
     const on = lit && see(E.cam.position);
     ray.visible = dust.visible = mesh.visible = on;
+    moth.g.visible = on && moth.state !== 'off';
   });
   return S;
+}
+/** what two hands make in front of a lamp. When the hands are gone it goes on for a moment by itself */
+function shadowMoth(w: World, at: THREE.Vector3, W: number, Hh: number) {
+  const g = new THREE.Group(),
+    m = new THREE.MeshBasicMaterial({ color: '#0b0806', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+    sh = new THREE.Shape();
+  /* four fingers, and a thumb for the body */
+  sh.moveTo(0, -0.17);
+  sh.quadraticCurveTo(0.07, -0.2, 0.13, -0.15);
+  for (const [x, y, q, r] of [
+    [0.33, -0.17, 0.2, -0.075],
+    [0.42, -0.03, 0.23, 0.0],
+    [0.44, 0.12, 0.22, 0.075],
+    [0.37, 0.25, 0.13, 0.12],
+  ]) {
+    sh.quadraticCurveTo(x * 0.8, y - 0.045, x, y);
+    sh.quadraticCurveTo(x + 0.012, y + 0.045, x - 0.045, y + 0.05);
+    sh.quadraticCurveTo((x + q) / 2, y + 0.05, q, r);
+  }
+  sh.quadraticCurveTo(0.05, 0.16, 0.025, 0.27);
+  sh.quadraticCurveTo(0, 0.2, 0, -0.17);
+  const ge = new THREE.ShapeGeometry(sh, 7),
+    wings = [1, -1].map((s) => {
+      const q = new THREE.Mesh(ge, m);
+      q.scale.x = s;
+      q.renderOrder = 4;
+      g.add(q);
+      return q;
+    });
+  g.position.set(at.x + 0.008, at.y, at.z);
+  g.rotation.y = PI / 2;
+  g.visible = false;
+  w.scene.add(g);
+  w.disposables.push(m, ge);
+  let state: 'off' | 'hands' | 'alone' = 'off',
+    t = 0,
+    ph = 0;
+  w.ups.push((dt) => {
+    if (state === 'off') return;
+    t += dt;
+    const alone = state === 'alone';
+    /* hands flap like hands; what is left flaps like a moth */
+    ph += dt * (alone && t > 0.9 ? 17 : 7);
+    const k = 0.62 + 0.38 * Math.sin(ph),
+      rise = alone ? clamp((t - 1.1) / 1.5) : 0;
+    wings.forEach((q, i) => (q.scale.x = (i ? -1 : 1) * k));
+    g.position.set(
+      at.x + 0.008,
+      at.y - 0.08 + 0.03 * Math.sin(t * 2.1) + rise * rise * (Hh * 0.62),
+      at.z + 0.05 * Math.sin(t * 1.3) - rise * W * 0.42,
+    );
+    g.rotation.z = (alone ? 0.1 + rise * 0.5 : 0.08) * Math.sin(t * (alone ? 3 : 1.7)) + rise * 0.5;
+    const edge = clamp((at.y + Hh / 2 - g.position.y) / 0.2) * clamp((W / 2 - Math.abs(g.position.z - at.z)) / 0.2);
+    m.opacity = damp(m.opacity, 0.84 * edge, 9, dt);
+    if (alone && rise >= 1 && m.opacity < 0.02) state = 'off';
+  });
+  return {
+    g,
+    get state() {
+      return state;
+    },
+    /** 'hands': there it is; 'alone': the hands are down, it is not; 'off' */
+    set(s: typeof state) {
+      if (s === 'hands' && state === 'off') m.opacity = 0;
+      state = s;
+      t = 0;
+    },
+  };
 }

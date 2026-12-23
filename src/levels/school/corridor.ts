@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
-import { PI, rng, TAU } from '../../core/util';
+import { damp, PI, rng, TAU } from '../../core/util';
 import * as N from '../../kit/int';
 import { bench } from '../../kit/ext';
 import type { Skin } from './shell';
@@ -12,7 +12,21 @@ import { FOUR } from './pupils';
 import * as T from './stuff';
 export const tileM = () => mat('tile', { rough: 0.75, env: 0.8, bump: 0.7, key: 'school-tile' }),
   wallM = () => mat('plaster', { bump: 0.4, key: 'school-wall' });
-export const CORR: Skin = { c: '#e9dfc4', m: wallM(), low: '#86ab9a', lm: undefined, lh: 1.32, cap: '#355449', base: '#26332e' };
+export const CORR: Skin = {
+  c: '#e9dfc4',
+  get m() {
+    return wallM();
+  },
+  low: '#86ab9a',
+  get lm() {
+    return tileM();
+  },
+  lh: 1.32,
+  cap: '#355449',
+  base: '#26332e',
+};
+/** the five lockers that are real: four for the time between lessons, and number 36 */
+const HOLLOW = [2, 6, 11, 15, 22];
 /** a door that is painted shut, as far as anybody here is concerned: leaf, frame, a pane if there is one, and its sign */
 export function shutDoor(c: Ctx, b: Builder, x: number, z: number, yaw: number, id: string, o: { col?: string; pane?: string; W?: number } = {}) {
   const W = o.W ?? 0.92;
@@ -65,7 +79,6 @@ export const schoolDoor =
 const COATS = ['#8c2f2a', '#2f4f6e', '#c8953a', '#3f5f48', '#6a4a6e', '#a85a34', '#28384a', '#7a7a5a', '#b8504a', '#3a6a70'];
 export function corridor(c: Ctx) {
   const { w, sh, art, mon } = c;
-  CORR.lm = tileM();
   // ---- what stands in it all the time
   c.area(
     'corridor',
@@ -74,14 +87,36 @@ export function corridor(c: Ctx) {
       b.cast = false;
       const r = rng(52);
       /* lockers 14 to 36, and 5 to 13 by the stairs */
-      T.at(b, -17.35, 0, N0, 0, () =>
-        T.lockers(b, 23, { open: mon ? {} : { 8: 0.5 }, number: (i, x) => art.hang(b, 'l' + (14 + i), x, 1.31, 0.364, 0.055, 0.033) }),
-      );
       T.at(b, -17.35, 0, N0, 0, () => {
-        art.hang(b, 'l36x', 22 * 0.3 - 0.01, 1.1, 0.366, 0.2);
+        T.lockers(b, 23, {
+          open: mon ? {} : { 8: 0.5 },
+          hollow: HOLLOW,
+          number: (i, x) => art.hang(b, 'l' + (14 + i), x, 1.31, 0.364, 0.055, 0.033),
+        });
         art.hang(b, 'dezlock', 21 * 0.3 - 0.02, 1.08, 0.366, 0.15);
-        art.hang(b, 'pennant', 15 * 0.3, 1.18, 0.366, 0.24);
+        /* what children keep */
+        HOLLOW.slice(0, 4).forEach((i, k) => {
+          const x = i * 0.3;
+          b.push()
+            .t(x + 0.01, 1.2, 0.03)
+            .s(0.72);
+          T.coat(b, ['#7a3a2a', '#28465e', '#5a4a6a', '#8a6a2a'][k], { L: 1.0, W: 0.16, seed: 30 + k });
+          b.pop();
+          b.push().t(x, 1.262, 0.16);
+          T.row(b, -0.12, 0.06 - (k % 2) * 0.05, 0, 0, 40 + k, { h: 0.24, d: 0.16 });
+          b.pop();
+          b.use(T.pnt(), ['#c8a878', '#c8503a', '#3f7a74', '#d8b04a'][k]);
+          b.box(x + 0.02, 0.145, 0.18, 0.2, 0.11, 0.2, { r: 0.02 });
+          art.hang(b, ['draw1', 'n:k-paul', 'street2', 'cup87'][k], x + 0.01, 1.52, 0.026, 0.2);
+        });
+        /* number 36. Nothing but a letter and an apple */
+        const X = 22 * 0.3;
+        art.hang(b, 'note36', X, 1.06, 0.026, 0.23);
+        b.use(T.pnt(), '#4a2c1c');
+        b.sphere(X + 0.05, 1.276, 0.17, 0.017, 0.015, 0.017, 8, 6);
+        b.bar(X + 0.05, 1.288, 0.17, X + 0.055, 1.306, 0.17, 0.0018, 4);
       });
+      T.at(b, -17.35, 0, N0, 0, () => art.hang(b, 'pennant', 14 * 0.3, 1.18, 0.366, 0.24));
       b.solid(-17.35 + 11 * 0.3, 0, N0 + 0.18, 23 * 0.3, 1.72, 0.36);
       T.at(b, 2.05, 0, N0, 0, () => T.lockers(b, 9, { number: (i, x) => art.hang(b, 'l' + (5 + i), x, 1.31, 0.364, 0.055, 0.033) }));
       b.solid(2.05 + 1.2, 0, N0 + 0.18, 2.7, 1.72, 0.36);
@@ -292,6 +327,124 @@ export function corridor(c: Ctx) {
   c.doors.four = new SelfDoor(w, 3.3, 0, 0.08, PI, { paint: schoolDoor(c, 'd-four'), w: 0.95, h: 2.09, dir: 1 });
   c.doors.office = new SelfDoor(w, 6.1, 0, N0 - 0.08, 0, { paint: schoolDoor(c, 'd-office'), w: 0.95, h: 2.09, dir: 1 });
   void sh;
+  return { ...bits(c) };
+}
+/** what moves: five locker doors, the water, and now and then a quill */
+function bits(c: Ctx) {
+  const { w, art } = c,
+    seen = () => c.areas.corridor![0].g.visible,
+    doors: Record<number, T.LockerDoor> = {};
+  for (const i of HOLLOW)
+    doors[14 + i] = new T.LockerDoor(w, i, -17.35 + i * 0.3, N0 + 0.342, (b) =>
+      i === 22
+        ? (art.hang(b, 'l36', 0, 1.31, 0.022, 0.055, 0.033), art.hang(b, 'l36x', 0, 1.1, 0.0225, 0.2))
+        : art.hang(b, 'l' + (14 + i), 0, 1.31, 0.022, 0.055, 0.033),
+    );
+  w.ups.push(() => {
+    const on = seen();
+    for (const k in doors) doors[k].g.visible = on;
+  });
+  // ---- the fountain
+  const n = 30,
+    drops = new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(0.0105, 1),
+      mat(null, { rough: 0.04, transparent: true, opacity: 0.62, env: 2.4, key: 'school-water' }),
+      n,
+    ),
+    wet = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, 0.5),
+      mat(null, { rough: 0.05, transparent: true, opacity: 0.4, env: 2, key: 'school-wet' }),
+    ),
+    O = new THREE.Vector3(-7.85, 0.875, N0 + 0.14),
+    M = new THREE.Matrix4(),
+    q0 = new THREE.Quaternion(),
+    pos = new THREE.Vector3(),
+    sc = new THREE.Vector3();
+  drops.frustumCulled = false;
+  drops.visible = wet.visible = false;
+  wet.position.set(O.x + 0.2, 0.004, 0);
+  (wet.material as THREE.MeshStandardMaterial).color.set('#3f4c48');
+  w.scene.add(drops, wet);
+  let flow = 0,
+    want = 0,
+    lean = 0,
+    trail = 0;
+  w.ups.push((dt, t) => {
+    const on = seen();
+    flow = damp(flow, want, want ? 7 : 11, dt);
+    drops.visible = on && flow > 0.02;
+    wet.visible = on && trail > 0.02;
+    if (lean > 0.6 && want) trail = Math.min(1, trail + dt * 0.3);
+    if (wet.visible) {
+      const z0 = O.z + 0.62;
+      wet.position.z = z0;
+      wet.scale.set(0.05 + 0.035 * Math.sin(t * 0.7) * (1 - trail) + 0.05 * trail, 1, (-0.03 - z0) * trail);
+    }
+    if (!drops.visible) return;
+    for (let i = 0; i < n; i++) {
+      const vy = 0.95 * Math.sqrt(flow),
+        az = 7.2 * lean * lean,
+        /* until it meets the bowl, the lip or the floor */ over = 0.5 * az * 0.05 > 0.12,
+        T1 = (vy + Math.sqrt(vy * vy + 19.6 * (over ? O.y - 0.01 : 0.1))) / 9.8,
+        s = ((i + t * 11) % n) / n,
+        q = s * T1;
+      pos.set(
+        O.x + 0.42 * q + 0.004 * Math.sin(i * 7 + t * 9),
+        O.y + vy * q - 4.9 * q * q,
+        O.z + 0.12 * q + 0.5 * az * q * q + 0.004 * Math.cos(i * 5 + t * 8),
+      );
+      const g = flow * (0.75 + 0.5 * Math.abs(Math.sin(i * 3.3)));
+      M.compose(pos, q0, sc.set(g, g * 1.5, g));
+      drops.setMatrixAt(i, M);
+    }
+    drops.instanceMatrix.needsUpdate = true;
+  });
+  // ---- Percy lets go of one now and then
+  const quills = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0045, 0.0012, 0.11, 4), mat(null, { rough: 0.8, key: 'quill' }), 12),
+    fall: { t: number; x: number; a: number }[] = [];
+  quills.count = 0;
+  quills.frustumCulled = false;
+  w.scene.add(quills);
+  w.ups.push((dt) => {
+    quills.visible = seen() && fall.length > 0;
+    if (!quills.visible) return;
+    let on = false;
+    fall.forEach((f, i) => {
+      if (f.t > 1) return;
+      on = true;
+      f.t += dt;
+      const h = Math.max(0.006, 0.34 - 2.2 * f.t * f.t),
+        k = Math.min(1, (0.34 - h) / 0.334);
+      M.makeRotationFromEuler(new THREE.Euler(0, f.a, 0.6 + k * (PI / 2 - 0.6)));
+      M.setPosition(-4 + f.x, 0.72 + h, N0 - 0.1);
+      quills.setMatrixAt(i, M);
+      quills.setColorAt(i, new THREE.Color(i % 3 ? '#d8c8a0' : '#8a7450'));
+    });
+    quills.count = fall.length;
+    if (on) {
+      quills.instanceMatrix.needsUpdate = true;
+      if (quills.instanceColor) quills.instanceColor.needsUpdate = true;
+    }
+  });
+  return {
+    /** 14 to 36; only 16, 20, 25, 29 and 36 open: lockers[36].open(), .close() */
+    lockers: doors,
+    fountain: {
+      at: new THREE.Vector3(-7.75, 0.85, N0 + 0.2),
+      /** 0: into the bowl, as water should; 1: over the edge, towards the lake */
+      run(yes: boolean, k = lean) {
+        want = yes ? 1 : 0;
+        lean = k;
+      },
+    },
+    percy: {
+      at: new THREE.Vector3(-4, 1.05, N0),
+      quill() {
+        if (fall.length < 12) fall.push({ t: 0, x: 0.12 - ((fall.length * 0.37) % 0.5), a: fall.length * 1.9 });
+        return fall.length;
+      },
+    },
+  };
 }
 /** a case let into the wall, a porcupine who has seen better days, and one empty shelf that says 1987 */
 function trophies(c: Ctx, b: Builder) {

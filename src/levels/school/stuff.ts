@@ -1,8 +1,9 @@
 // The furniture of a school that was new in 1952. Origin on the floor, facing +z, all of it made with whatever builder it is given.
 import * as THREE from 'three';
-import type { Builder } from '../../gfx/builder';
+import { Builder } from '../../gfx/builder';
+import type { World } from '../../core/world';
 import { glow, mat } from '../../gfx/materials';
-import { lerp, PI, rng, TAU } from '../../core/util';
+import { damp, lerp, PI, rng, TAU } from '../../core/util';
 export const pnt = () => mat(null, { rough: 0.55, key: 'ipaint' }),
   blk = () => mat(null, { rough: 0.45, key: 'iblack' }),
   chr = () => mat(null, { rough: 0.2, metal: 0.95 }),
@@ -153,20 +154,42 @@ export function woodChair(b: Builder, col = '#9a6a3c', solid = true) {
   if (solid) b.solid(0, 0, 0, 0.4, 0.9, 0.42, { nocam: true });
 }
 /** a run of tall lockers against a wall at -z. `n` of them, .3 wide, 1.72 high. `open`: which ones stand open and how far */
-export function lockers(b: Builder, n: number, o: { c?: string[]; open?: Record<number, number>; number?: (i: number, x: number) => void } = {}) {
+export function lockers(
+  b: Builder,
+  n: number,
+  o: {
+    c?: string[];
+    /** these stand open, by so much */ open?: Record<number, number>;
+    number?: (i: number, x: number) => void;
+    /** these are real cupboards without a door: hang a LockerDoor in front, and put something in */ hollow?: number[];
+  } = {},
+) {
   const W = 0.3,
     H = 1.56,
-    c = o.c || ['#5f7f76', '#5a7a72', '#648479'];
+    c = o.c || LOCKER,
+    box = (i0: number, i1: number) => i1 > i0 && b.box(((i0 + i1 - 1) * W) / 2, 0.12, 0.17, (i1 - i0) * W, H + 0.04, 0.34);
   b.use(pnt(), '#2f3a38');
   b.box(((n - 1) * W) / 2, 0, 0.18, n * W, 0.12, 0.34);
   b.col('#4a625c');
-  b.box(((n - 1) * W) / 2, 0.12, 0.17, n * W, H + 0.04, 0.34);
+  let from = 0;
+  for (const i of [...(o.hollow || [])].sort((p, q) => p - q)) {
+    box(from, i);
+    from = i + 1;
+    const x = i * W;
+    b.col('#5a726c');
+    b.box(x, 0.12, 0.012, W, H + 0.04, 0.02);
+    for (const s of [1, -1]) b.box(x + s * (W / 2 - 0.004), 0.12, 0.17, 0.008, H + 0.04, 0.34);
+    for (const y of [0.12, 1.24, H + 0.14]) b.box(x, y, 0.17, W, 0.02, 0.32);
+    b.col('#4a625c');
+  }
+  box(from, n);
   b.push()
     .t(((n - 1) * W) / 2, H + 0.16, 0.18)
     .rx(0.32);
   b.box(0, 0, 0, n * W, 0.02, 0.42);
   b.pop();
   for (let i = 0; i < n; i++) {
+    if (o.hollow?.includes(i)) continue;
     const x = i * W,
       k = o.open?.[i];
     if (k) {
@@ -186,6 +209,48 @@ export function lockers(b: Builder, n: number, o: { c?: string[]; open?: Record<
     b.pop();
     b.pop();
     if (!k) o.number?.(i, x);
+  }
+}
+const LOCKER = ['#5f7f76', '#5a7a72', '#648479'];
+/** a locker door that opens. Hinge on the left, x and z are the middle of the locker and the face of the row, which looks to +z */
+export class LockerDoor {
+  g = new THREE.Group();
+  a = 0;
+  t = 0;
+  constructor(w: World, i: number, x: number, z: number, paint?: (b: Builder) => void) {
+    const W = 0.3,
+      b = new Builder();
+    b.push().t(W / 2 - 0.008, 0, 0);
+    b.use(pnt(), LOCKER[(i * 7) % LOCKER.length]);
+    b.box(0, 0.135, 0.009, W - 0.014, 1.56, 0.02, { r: 0.005 });
+    b.col('#141a18');
+    for (const y of [1.44, 1.475, 1.51, 0.26, 0.295, 0.33]) b.pic(0, y, 0.0205, 0.13, 0.011);
+    b.col('#c0beb0');
+    b.box(W * 0.3, 0.86, 0.022, 0.03, 0.13, 0.014, { r: 0.004 });
+    b.sphere(W * 0.3, 0.83, 0.034, 0.018, 0.018, 0.012, 8, 5);
+    paint?.(b);
+    b.pop();
+    const m = b.build();
+    m.traverse((q: any) => {
+      q.matrixAutoUpdate = true;
+      if (q.isMesh) q.castShadow = false;
+    });
+    this.g.add(m);
+    this.g.position.set(x - W / 2 + 0.008, 0, z);
+    w.scene.add(this.g);
+    w.ups.push((dt) => {
+      if (Math.abs(this.a - this.t) < 1e-4) return;
+      this.a = damp(this.a, this.t, this.t ? 7 : 11, dt);
+      this.g.rotation.y = -this.a;
+    });
+  }
+  open(k = 1.75) {
+    this.t = k;
+    return this;
+  }
+  close() {
+    this.t = 0;
+    return this;
   }
 }
 /** a coat on a hook. The hook is at the origin, the wall behind it at -z */
