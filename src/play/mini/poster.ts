@@ -14,9 +14,12 @@ export { SHOPS } from './h1-windows';
 export interface PosterO {
   /**
    * whose window: heron, soundbarn, hardware, peltier, reel, hobby, barber, bakery, arcade, lanes or cleaners. Each has its own things behind the glass, its own finger
-   * that shows the place, and one small thing that happens in it once
+   * that shows the place, and one small thing that happens in it once. Any other word: a shop with nobody in it (give it a `sign`)
    */
   at?: string;
+  /** other gold letters on the glass, and the small line under them */
+  sign?: string;
+  line?: string;
   /** whose hands hold it (june), and who has the roll (dez) */
   who?: string;
   mate?: string;
@@ -134,7 +137,8 @@ export class Poster extends Mini<PosterState> {
     this.cls = 'dimmed';
     this.cv.style.cursor = 'none';
     this.hand = new Hand(this, r.up ? 620 : 760);
-    this.shop = SHOPS[o.at || 'heron'] || SHOPS.heron;
+    const shop = SHOPS[o.at || 'heron'] || SHOPS.out;
+    this.shop = o.sign === undefined && o.line === undefined ? shop : { ...shop, sign: o.sign ?? shop.sign, line: o.line ?? shop.line };
     const P = (this.P = r.up ? { x: 0, y: 0, w: 620, h: 858 } : { x: 62, y: 0, w: 1058, h: 644 }),
       k = Math.max(P.w / 1000, P.h / 700);
     this.pw = r.up ? 398 : 306;

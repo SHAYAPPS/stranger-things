@@ -261,16 +261,17 @@ hangPoster(w, [x, 1.5, z], yaw, st, { pane: [1.8, 1.4], day: 0 }); // and in eve
 hangPoster(w, [x, 1.5, z], yaw, flag('hung.heron') ?? somePoster(1), { day: 3 }).take(); // `twenty-two-cents`: only tape and torn corners stay
 ```
 
-| Option                                                                                                     |                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `at` `'heron'`                                                                                             | whose window: `heron soundbarn hardware peltier reel hobby barber bakery arcade lanes cleaners`                  |
-| `strips` 4, `torn` 0                                                                                       | how many it takes; how many are torn off already and wait on the friend's hand (for the fourth and fifth window) |
-| `wind` 1                                                                                                   | 0 still air, 2 it wants to be a kite                                                                             |
-| `who` `'june'`, `mate` `'dez'`                                                                             | whose hands; who has the roll                                                                                    |
-| `where`                                                                                                    | another place than the owner's own, in fractions of the pane. `false`: nobody minds                              |
-| `thing` `true`                                                                                             | `false`: nothing happens behind the glass                                                                        |
-| `art`                                                                                                      | another sheet than ours: `(g, w, h) => void`, width : height = 0.76                                              |
-| `onPlace(near, tilt)` `onTape(k, holds)` `onWaste(why)` `onGust(tilt)` `onSlip()` `onThing()` `onDone(st)` | `why`: `long` it stuck to itself, `short` only a crumb, `glass` or `paper` it holds one of the two               |
+| Option                                                                                                     |                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `at` `'heron'`                                                                                             | whose window: `heron soundbarn hardware peltier reel hobby barber bakery arcade lanes cleaners`; anything else is a shop with nobody in it |
+| `sign` `line`                                                                                              | other gold letters on the glass: `{ at: 'out', sign: 'Drugstore', line: 'since 1909' }`                                                    |
+| `strips` 4, `torn` 0                                                                                       | how many it takes; how many are torn off already and wait on the friend's hand (for the fourth and fifth window)                           |
+| `wind` 1                                                                                                   | 0 still air, 2 it wants to be a kite                                                                                                       |
+| `who` `'june'`, `mate` `'dez'`                                                                             | whose hands; who has the roll                                                                                                              |
+| `where`                                                                                                    | another place than the owner's own, in fractions of the pane. `false`: nobody minds                                                        |
+| `thing` `true`                                                                                             | `false`: nothing happens behind the glass                                                                                                  |
+| `art`                                                                                                      | another sheet than ours: `(g, w, h) => void`, width : height = 0.76                                                                        |
+| `onPlace(near, tilt)` `onTape(k, holds)` `onWaste(why)` `onGust(tilt)` `onSlip()` `onThing()` `onDone(st)` | `why`: `long` it stuck to itself, `short` only a crumb, `glass` or `paper` it holds one of the two                                         |
 
 Gives back the poster as it hangs, a `PosterState`: `{ x, y, tilt, strips, loose, wasted, straight, asked, secs }`. `tilt` in degrees, clockwise. `loose`:
 corners that nothing holds. `asked`: it is where the owner wanted it. Plain numbers, so it can be saved.

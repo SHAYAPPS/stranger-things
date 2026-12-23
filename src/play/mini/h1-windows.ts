@@ -30,8 +30,8 @@ export interface Shop {
   /** whose finger shows the place */
   skin: Skin;
   sleeve: Sleeve;
-  /** where they want it: fractions of the pane */
-  where: P2;
+  /** where they want it: fractions of the pane. null: there is nobody who could say so */
+  where: P2 | null;
   paint(g: G): void;
   live?(g: G, m: Mood): void;
   /** after how many strips the small thing begins (2), and how long it takes. 'end': when the last strip is on */
@@ -407,21 +407,35 @@ const ball = (g: G, x: number, y: number, r: number, c: string, turn: number, wo
   g.restore();
   oval(g, x - r * 0.34, y - r * 0.42, r * 0.26, r * 0.16, 'rgba(255,255,255,.5)', -0.6);
 };
-/** clothes on a hanger, waiting for somebody. The hook is at 0, 0 */
-const WEAR: ((g: G) => void)[] = [
-  (g) => S(g, [[-14, 26], [14, 26], [46, 42], [60, 112], [44, 116], [35, 76], [37, 168], [-37, 168], [-35, 76], [-44, 116], [-60, 112], [-46, 42]], '#f0ece0', 2.8), // prettier-ignore
-  (g) => (R(g, -24, 38, 48, 130, '#4c5364', 2, 2.8), line(g, [[-2, 44], [-2, 164]], 2, 'rgba(0,0,0,.4)', false)), // prettier-ignore
-  (g) => (S(g, [[-13, 26], [13, 26], [34, 38], [30, 92], [64, 208], [0, 220], [-64, 208], [-30, 92], [-34, 38]], '#7a9fc0', 2.8), line(g, [[-29, 94], [29, 94]], 5, '#efe8d6', false)), // prettier-ignore
-  (g) => {
-    S(g, [[-14, 26], [14, 26], [48, 40], [62, 124], [44, 130], [38, 82], [42, 178], [-42, 178], [-38, 82], [-44, 130], [-62, 124], [-48, 40]], '#5a5f4a', 2.8); // prettier-ignore
-    line(g, [[0, 30], [0, 176]], 2.4, INK, false); // prettier-ignore
+/** clothes on a hanger, waiting for somebody. The hook is at 0, 0. How long each is, for the plastic over it */
+// prettier-ignore
+const WEAR: [number, (g: G) => void][] = [
+  [174, (g) => {
+    Q(g, [[-14, 25], [14, 25], [44, 40], [58, 122], [41, 126], [34, 76], [37, 168], [-37, 168], [-34, 76], [-41, 126], [-58, 122], [-44, 40]], '#f0ece0');
+    Q(g, [[-14, 25], [0, 44], [14, 25], [9, 21], [-9, 21]], '#fbf8ef', 2);
+    line(g, [[0, 44], [0, 166]], 2, 'rgba(60,50,40,.6)', false);
+  }],
+  [170, (g) => (Q(g, [[-25, 40], [25, 40], [27, 166], [-27, 166]], '#4c5364'), line(g, [[0, 42], [0, 164]], 2, 'rgba(0,0,0,.45)', false))],
+  [214, (g) => {
+    Q(g, [[-13, 25], [13, 25], [33, 38], [27, 94], [58, 206], [-58, 206], [-27, 94], [-33, 38]], '#7a9fc0');
+    for (let i = 0; i < 13; i++) dot(g, -34 + ((i * 29) % 70), 112 + ((i * 17) % 84), 3.4, '#f2ead6');
+    line(g, [[-26, 95], [26, 95]], 6, '#f2ead6', false);
+  }],
+  [186, (g) => {
+    Q(g, [[-14, 25], [14, 25], [47, 40], [61, 128], [43, 132], [37, 82], [42, 178], [-42, 178], [-37, 82], [-43, 132], [-61, 128], [-47, 40]], '#5a5f4a');
+    line(g, [[0, 30], [0, 176]], 2.4, INK, false);
     for (let i = 0; i < 4; i++) dot(g, 9, 66 + i * 27, 3.6, '#d9b45e');
-  },
-  (g) => {
-    S(g, [[-12, 24], [12, 24], [30, 36], [24, 96], [92, 330], [40, 348], [0, 342], [-40, 348], [-92, 330], [-24, 96], [-30, 36]], '#f7f3ea', 2.8); // prettier-ignore
-    for (const q of [-2, -1, 1, 2]) line(g, [[q * 9, 100], [q * 20, 220], [q * 34, 338]], 2.2, 'rgba(120,110,96,.35)'); // prettier-ignore
-  },
-  (g) => (S(g, [[-14, 26], [14, 26], [46, 42], [58, 120], [42, 124], [36, 78], [38, 150], [-38, 150], [-36, 78], [-42, 124], [-58, 120], [-46, 42]], '#b8862f', 2.8), line(g, [[0, 30], [0, 148]], 2.4, '#5a3f12', false)), // prettier-ignore
+  }],
+  [262, (g) => {
+    Q(g, [[-13, 25], [13, 25], [27, 37], [21, 96], [72, 246], [40, 254], [0, 250], [-40, 254], [-72, 246], [-21, 96], [-27, 37]], '#f7f3ea');
+    for (const q of [-2, -1, 1, 2]) line(g, [[q * 8, 100], [q * 17, 170], [q * 28, 246]], 2, 'rgba(120,110,96,.4)');
+    Q(g, [[-22, 92], [22, 92], [22, 102], [-22, 102]], '#e4dcc8', 2);
+  }],
+  [158, (g) => {
+    Q(g, [[-14, 25], [14, 25], [46, 42], [57, 122], [41, 126], [36, 80], [38, 150], [-38, 150], [-36, 80], [-41, 126], [-57, 122], [-46, 42]], '#b8862f');
+    Q(g, [[-14, 25], [0, 74], [14, 25]], '#7a5a1c', 2);
+    for (let i = 0; i < 3; i++) dot(g, 0, 88 + i * 22, 4, '#3a2a10');
+  }],
 ];
 const hanger = (g: G) => {
   line(g, [[0, 0], [5, 6], [0, 12], [0, 20]], 3, '#c9ccc6'); // prettier-ignore
@@ -1212,22 +1226,24 @@ export const SHOPS: Record<string, Shop> = {
     where: [0.4, 0.4],
     paint(g) {
       shop(g, '#2a2350', '#17132c', []);
-      /* a quarter of a moon, in glass tube */
+      for (let i = 0; i < 7; i++) cabinet(g, -40 + i * 176, i);
+      /* a quarter of a moon, in glass tube, on two chains */
+      for (const q of [-14, 18]) line(g, [[200 + q, -100], [200 + q, 112]], 2.4, '#0e0b18', false); // prettier-ignore
+      light(g, 200, 140, 210, '255,190,80', 0.55);
       g.save();
+      g.translate(200, 146);
       g.shadowColor = '#ffb53a';
       g.shadowBlur = 30;
       g.lineWidth = 8;
       g.strokeStyle = '#ffe9a8';
       g.lineJoin = 'round';
       g.beginPath();
-      g.arc(884, 92, 54, 0.9, 4.6);
-      g.quadraticCurveTo(846, 84, 918, 134);
+      g.arc(0, 0, 40, 0.9, 4.6);
+      g.quadraticCurveTo(-28, -6, 25, 31);
       g.closePath();
       g.stroke();
       g.stroke();
       g.restore();
-      light(g, 880, 92, 240, '255,190,80', 0.5);
-      for (let i = 0; i < 7; i++) cabinet(g, -40 + i * 176, i);
       boards(g, '#32264a');
     },
     live(g, m) {
@@ -1339,10 +1355,15 @@ export const SHOPS: Record<string, Shop> = {
         g.fill();
       }
       /* the end of the hall: a lake, somebody's idea of one */
-      R(g, 604, 176, 280, 100, '#23405e', 2, 3);
-      S(g, [[606, 240], [660, 206], [720, 232], [790, 200], [882, 236], [882, 274], [606, 274]], '#2f6a5a', 0); // prettier-ignore
-      R(g, 606, 250, 276, 24, '#7fb8ae', 0, 0);
-      dot(g, 840, 200, 13, '#f0dfb4');
+      R(g, 604, 176, 280, 100, '#33587c', 2, 3);
+      g.save();
+      box(g, 606, 178, 276, 96);
+      g.clip();
+      dot(g, 838, 204, 13, '#f0dfb4');
+      Q(g, [[600, 246], [652, 214], [700, 236], [760, 202], [820, 232], [890, 214], [890, 280], [600, 280]], '#2f6a5a', 0); // prettier-ignore
+      R(g, 600, 246, 290, 40, '#7fb8ae', 0, 0);
+      for (let i = 0; i < 5; i++) line(g, [[612 + i * 54, 256 + (i % 2) * 8], [646 + i * 54, 256 + (i % 2) * 8]], 2, '#cfe4dc', false); // prettier-ignore
+      g.restore();
       R(g, 604, 276, 280, 42, '#15110f', 0, 0);
       light(g, 744, 300, 230, '255,236,196', 0.5);
       boards(g, '#4a2f1f', 604);
@@ -1352,7 +1373,6 @@ export const SHOPS: Record<string, Shop> = {
     live(g, m) {
       const on = m.on,
         s = Math.sin,
-        v = m.v,
         T = 1.75;
       for (let i = 0; i < 4; i++) {
         const [x, w, y] = lane(i, 1);
@@ -1381,26 +1401,25 @@ export const SHOPS: Record<string, Shop> = {
           r = lerp(24, 7.5, 1 - (1 - k) ** 2.2);
         ball(g, x + 14 * s(k * 2.6) * (1 - k), y - r, r, '#8c2f3a', on * 11);
       }
-      /* and here is the rack where they come back */
+      /* and here is the rack where they come back: they roll in from the right, and the last one has a name on it */
       const y = 646,
         r = 34,
-        end = m.x1 - 20,
-        rest = end - r - 6 * r - 6,
+        end = m.x0 + 18,
+        rest = end + 7 * r + 6,
         go = 5.4;
-      R(g, m.x0 - 60, y + r - 9, end - m.x0 + 72, 14, '#2a2420', 4, 3);
-      R(g, end - 4, y - 14, 14, 62, '#2a2420', 3, 3);
-      const D = rest - (m.x0 - 80),
+      R(g, end - 12, y + r - 9, m.x1 + 60 - end, 14, '#2a2420', 4, 3);
+      R(g, end - 12, y - 14, 14, 62, '#2a2420', 3, 3);
+      const D = m.x1 + 60 - rest,
         hit = go + 1.35,
         k = clamp((on - go) / 1.35),
         kick = on > hit ? Math.exp(-(on - hit) * 5) * Math.abs(s((on - hit) * 9)) * 12 : 0;
-      ['#2a4468', '#1f1c20', '#a8622c'].forEach((c, i) => ball(g, end - r - 4 - i * 2 * r + (i ? 0 : -0) - (i === 2 ? kick * 0.3 : 0), y, r, c, [0.7, -1.1, 2.2][i])); // prettier-ignore
+      ['#2a4468', '#1f1c20', '#a8622c'].forEach((c, i) => ball(g, end + r + 2 + i * 2 * r + (i === 2 ? kick * 0.3 : 0), y, r, c, [0.7, -1.1, 2.2][i])); // prettier-ignore
       if (on > go) {
-        const x = m.x0 - 80 + D * k - kick,
+        const x = rest + D * (1 - k) + kick,
           /* heavier on one side: it rocks until her name is the right way up */
-          turn = -(1 - k) * (D / r) + (k < 1 ? 0 : 0.5 * Math.exp(-(on - hit) * 1.3) * s((on - hit) * 5));
+          turn = (1 - k) * (D / r) + (k < 1 ? 0 : 0.5 * Math.exp(-(on - hit) * 1.3) * s((on - hit) * 5));
         ball(g, x, y, r, '#8c2f3a', turn, 'DOT');
       }
-      v.y = y;
     },
     hear(m) {
       const roll = (sec: number, a: number) =>
@@ -1437,35 +1456,35 @@ export const SHOPS: Record<string, Shop> = {
     sleeve: { c: '#a9cdbd', stripes: ['#5f8a7a'], ink: '#2c4038' },
     where: [0.58, 0.4],
     paint(g) {
-      shop(g, '#7fa59c', '#4a7a74', [[280, 20, '#efe8d6'], [720, 20, '#efe8d6']]); // prettier-ignore
+      shop(g, '#7fa59c', '#4a7a74', []);
       /* parcels in brown paper, and a string round each */
       for (let j = 0; j < 2; j++) {
-        R(g, 560, 330 + j * 84, 500, 9, '#5a4030', 0, 2);
-        for (let i = 0; i < 6; i++) {
+        R(g, -200, 364 + j * 84, 700, 9, '#5a4030', 0, 2);
+        for (let i = 0; i < 9; i++) {
           const h = 40 + ((i * 7 + j * 5) % 4) * 7,
-            x = 572 + i * 74;
-          R(g, x, 330 + j * 84 - h, 64, h, i % 3 ? '#b88f5a' : '#c9a270', 2, 2.4);
-          line(g, [[x + 22, 330 + j * 84 - h], [x + 22, 330 + j * 84]], 2, '#f2ead6', false); // prettier-ignore
-          line(g, [[x, 330 + j * 84 - h * 0.5], [x + 64, 330 + j * 84 - h * 0.5]], 2, '#f2ead6', false); // prettier-ignore
+            x = -160 + i * 72;
+          R(g, x, 364 + j * 84 - h, 62, h, i % 3 ? '#b88f5a' : '#c9a270', 2, 2.4);
+          line(g, [[x + 22, 364 + j * 84 - h], [x + 22, 364 + j * 84]], 2, '#f2ead6', false); // prettier-ignore
+          line(g, [[x, 364 + j * 84 - h * 0.5], [x + 62, 364 + j * 84 - h * 0.5]], 2, '#f2ead6', false); // prettier-ignore
         }
       }
       /* the counter, and a bell on it that nobody has to ring today */
-      Q(g, [[-60, 476], [1160, 476], [1160, 500], [-60, 500]], '#efe8d6'); // prettier-ignore
-      Q(g, [[-60, 500], [1160, 500], [1160, 610], [-60, 610]], '#5f938c'); // prettier-ignore
-      S(g, [[880, 474], [886, 452], [908, 444], [930, 452], [936, 474]], '#d9b45e', 2.6); // prettier-ignore
-      dot(g, 908, 442, 5, '#8a6a2a');
+      Q(g, [[-60, 486], [1160, 486], [1160, 508], [-60, 508]], '#efe8d6'); // prettier-ignore
+      Q(g, [[-60, 508], [1160, 508], [1160, 616], [-60, 616]], '#5f938c'); // prettier-ignore
+      S(g, [[396, 484], [402, 464], [422, 457], [442, 464], [448, 484]], '#d9b45e', 2.6); // prettier-ignore
+      dot(g, 422, 454, 5, '#8a6a2a');
       boards(g, '#4a7a74', 602);
-      under(g, 846, 678, 118);
-      Q(g, [[748, 580], [946, 572], [950, 668], [744, 672]], '#efe4c6'); // prettier-ignore
+      under(g, 150, 676, 106);
+      Q(g, [[52, 578], [246, 572], [250, 666], [48, 670]], '#efe4c6'); // prettier-ignore
       g.save();
-      g.translate(847, 623);
-      g.rotate(-0.03);
+      g.translate(149, 621);
+      g.rotate(-0.02);
       g.fillStyle = '#2a2217';
       g.textAlign = 'center';
-      g.font = `400 28px ${FONT.cap}`;
-      g.fillText('Steam trouble', 0, -8);
-      g.font = `600 25px ${FONT.ov}`;
-      g.fillText('open Thursday', 0, 24);
+      g.font = `400 27px ${FONT.cap}`;
+      g.fillText('Steam trouble', 0, -7, 180);
+      g.font = `600 24px ${FONT.ov}`;
+      g.fillText('open Thursday', 0, 24, 180);
       g.restore();
     },
     when: 2,
@@ -1473,7 +1492,7 @@ export const SHOPS: Record<string, Shop> = {
       const on = m.on,
         v = m.v,
         s = Math.sin,
-        W = 1260,
+        W = 1290,
         n = 10;
       /* the rail goes round by itself: that is the trouble with the steam */
       const go = on < 0 ? 0 : smooth(0.1, 0.9, on) * (1 - smooth(6.2, 6.5, on));
@@ -1481,52 +1500,55 @@ export const SHOPS: Record<string, Shop> = {
       v.a = damp(v.a ?? 0, go * 0.09, 3, m.dt);
       if (on > 6.35) v.stop = (v.stop ?? 0) + m.dt;
       const jerk = v.stop ? -0.34 * Math.exp(-v.stop * 1.1) * s(v.stop * 6.2 + 0.2) : 0;
-      R(g, -200, 96, 1400, 11, '#8a9490', 5, 2.6);
+      R(g, -200, 106, 1400, 11, '#8a9490', 5, 2.6);
       for (let i = 0; i < n; i++) {
         const x = ((((i * W) / n + v.x) % W) + W) % W - 130; // prettier-ignore
         if (x < m.x0 - 110 || x > m.x1 + 110) continue;
+        const [L, wear] = WEAR[(i * 5 + 1) % 6];
         g.save();
-        g.translate(x, 104);
+        g.translate(x, 114);
+        g.scale(0.92, 0.92);
         g.rotate(v.a + 0.016 * s(m.t * 1.3 + i) + jerk * (0.7 + ((i * 7) % 5) * 0.1) + go * 0.03 * s(m.t * 9 + i * 2));
         hanger(g);
-        WEAR[(i * 5 + 1) % 6](g);
+        wear(g);
         /* under plastic */
-        Q(g, [[-16, 20], [16, 20], [66, 48], [70, 214], [-70, 214], [-66, 48]], 'rgba(232,244,244,.17)', 1.2); // prettier-ignore
-        line(g, [[-46, 60], [-52, 196]], 4, 'rgba(255,255,255,.35)', false); // prettier-ignore
+        const w = L > 200 ? 78 : 64;
+        Q(g, [[-15, 18], [15, 18], [60, 42], [w, L + 8], [-w, L + 8], [-60, 42]], 'rgba(232,244,244,.2)', 1.2); // prettier-ignore
+        line(g, [[-50, 58], [-w * 0.82, L - 8]], 4, 'rgba(255,255,255,.4)', false); // prettier-ignore
         g.restore();
       }
       /* one hangs in front, pressed, on a hook of its own. It does not move at all */
-      const x = clamp(m.x0 + 128, 100, 330);
-      line(g, [[x, 60], [x, 176]], 3, '#5a5f5c', false); // prettier-ignore
-      g.save();
-      g.translate(x, 176);
-      g.scale(1.42, 1.42);
-      hanger(g);
-      const c = '#b8322a',
+      const x = clamp(m.x1 - 118, 690, 880),
+        c = '#b8322a',
         d = '#8e231e';
-      S(g, [[-15, 24], [15, 24], [47, 40], [64, 128], [47, 134], [38, 84], [50, 246], [0, 254], [-50, 246], [-38, 84], [-47, 134], [-64, 128], [-47, 40]], c, 2.6); // prettier-ignore
-      S(g, [[2, 34], [36, 44], [38, 84], [50, 246], [2, 253]], 'rgba(90,10,10,.22)', 0); // prettier-ignore
-      Q(g, [[-15, 24], [0, 58], [-24, 66], [-32, 34]], d, 2.2); // prettier-ignore
-      Q(g, [[15, 24], [0, 58], [24, 66], [32, 34]], d, 2.2); // prettier-ignore
-      line(g, [[0, 58], [1, 252]], 2.2, INK, false); // prettier-ignore
-      for (let i = 0; i < 4; i++) dot(g, 9, 84 + i * 32, 4.2, '#2a1210');
-      for (const q of [-1, 1]) Q(g, [[q * 16, 168], [q * 38, 164], [q * 39, 173], [q * 17, 177]], d, 2); // prettier-ignore
-      line(g, [[-56, 126], [-50, 150]], 1.6, '#efe4c6', false); // prettier-ignore
-      g.restore();
+      line(g, [[x, -100], [x, 170]], 3, '#5a5f5c', false); // prettier-ignore
+      light(g, x, 330, 250, '255,214,150', 0.3);
       g.save();
-      g.translate(x - 68, 176 + 236);
-      g.rotate(0.06);
-      R(g, -58, -20, 116, 42, '#efe4c6', 4, 2.4);
+      g.translate(x, 170);
+      g.scale(1.32, 1.32);
+      hanger(g);
+      for (const q of [-1, 1]) Q(g, [[q * 30, 30], [q * 46, 40], [q * 63, 138], [q * 45, 143], [q * 34, 84]], c, 2.8); // prettier-ignore
+      Q(g, [[-16, 24], [16, 24], [44, 38], [38, 78], [42, 112], [57, 240], [28, 247], [-28, 247], [-57, 240], [-42, 112], [-38, 78], [-44, 38]], c, 2.8); // prettier-ignore
+      Q(g, [[2, 60], [30, 52], [36, 80], [40, 112], [55, 239], [28, 245], [2, 245]], 'rgba(90,10,10,.22)', 0); // prettier-ignore
+      Q(g, [[-16, 24], [0, 62], [-25, 72], [-34, 36]], d, 2.4); // prettier-ignore
+      Q(g, [[16, 24], [0, 62], [25, 72], [34, 36]], d, 2.4); // prettier-ignore
+      line(g, [[0, 62], [0, 246]], 2.4, INK, false); // prettier-ignore
+      for (let i = 0; i < 4; i++) (dot(g, 10, 88 + i * 30, 5.4, '#2a1210'), dot(g, 9, 87 + i * 30, 1.8, '#8a6a5a'));
+      for (const q of [-1, 1]) Q(g, [[q * 18, 166], [q * 42, 162], [q * 43, 172], [q * 19, 176]], d, 2.2); // prettier-ignore
+      line(g, [[-54, 140], [-52, 160]], 1.6, '#efe4c6', false); // prettier-ignore
+      g.translate(-56, 172);
+      g.rotate(-0.06);
+      R(g, -42, -12, 84, 30, '#efe4c6', 3, 2.2);
       g.fillStyle = '#2a2217';
-      g.font = `700 27px ${FONT.type}`;
+      g.font = `700 20px ${FONT.type}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('No. 413', 0, 2);
+      g.fillText('No. 413', 0, 4);
       g.restore();
     },
     hear(m) {
       const v = m.v;
-      once(m, 'a', 0.1, () =>
+      once(m, 'hum', 0.1, () =>
         play(0.3, (d, t) => {
           A.nz(d, t, 0.05, 0.5, { f: 900, q: 1 });
           A.osc(d, t + 0.04, 118, 6.3, 0.12, { w: 'triangle', a: 0.5, hold: true });
@@ -1541,7 +1563,7 @@ export const SHOPS: Record<string, Shop> = {
           A.nz(d, t, 0.012, 0.4, { f: 3400, q: 2 });
         });
       }
-      once(m, 'b', 6.4, () =>
+      once(m, 'halt', 6.4, () =>
         play(0.5, (d, t) => {
           A.osc(d, t, 160, 0.12, 0.4, { to: 70 });
           for (let i = 0; i < 6; i++) A.nz(d, t + 0.02 + i * 0.05 + i * i * 0.012, 0.014, 0.3 - i * 0.03, { f: 3000 + i * 160, q: 2 });
@@ -1549,5 +1571,108 @@ export const SHOPS: Record<string, Shop> = {
       );
     },
     shake: (m) => (m.on > 6.35 && m.on < 6.6 ? 1.2 : 0),
+  },
+  /** any other shop: nobody is in. `new Poster({ at: 'out', sign: 'Drugstore', line: 'since 1909' })` */
+  out: {
+    sign: '',
+    line: '',
+    ink: '#ffe2a8',
+    skin: OLD,
+    sleeve: { c: '#dfe6e8', ink: '#39434a' },
+    where: null,
+    paint(g) {
+      shop(g, '#6a7466', '#454f48', []);
+      /* a blind, let down in a hurry: one side is lower */
+      for (let i = 0; i < 9; i++) Q(g, [[-300, 60 + i * 15], [1300, 72 + i * 15 + i * 2.4], [1300, 84 + i * 15 + i * 2.4], [-300, 70 + i * 15]], i % 2 ? '#cfc6ac' : '#c2b89c', 1.4); // prettier-ignore
+      for (const x of [130, 520, 910]) line(g, [[x, 40], [x, 204 + x * 0.03]], 2.4, '#8a8068', false); // prettier-ignore
+      line(g, [[966, 40], [970, 330]], 2.4, '#8a8068'); // prettier-ignore
+      dot(g, 970, 338, 7, '#8a8068');
+      /* where the coat was */
+      R(g, 700, 262, 250, 14, '#5a4030', 3, 2.4);
+      for (let i = 0; i < 4; i++) (line(g, [[730 + i * 62, 272], [730 + i * 62, 290], [742 + i * 62, 296]], 4, '#2a2420'), dot(g, 730 + i * 62, 269, 4, '#d9b45e')); // prettier-ignore
+      for (const [x, y, l] of [
+        [788, 292, 104],
+        [808, 290, 78],
+      ]) {
+        Q(g, [[x - 11, y], [x + 11, y], [x + 13, y + l], [x - 12, y + l]], '#a8553a', 2.2); // prettier-ignore
+        for (let i = 0; i < 3; i++) line(g, [[x - 11, y + l - 34 + i * 10], [x + 12, y + l - 34 + i * 10]], 3, '#e4d3a8', false); // prettier-ignore
+        for (let i = 0; i < 5; i++) line(g, [[x - 10 + i * 5.4, y + l], [x - 11 + i * 5.8, y + l + 11]], 1.8, '#a8553a', false); // prettier-ignore
+      }
+      /* a counter, a stool pushed back, a mug that is still hot, a flashlight's empty hook */
+      Q(g, [[-60, 470], [1160, 470], [1160, 494], [-60, 494]], '#8a6040'); // prettier-ignore
+      Q(g, [[-60, 494], [1160, 494], [1160, 612], [-60, 612]], '#5f4632'); // prettier-ignore
+      for (let i = 0; i < 9; i++) line(g, [[-40 + i * 140, 496], [-40 + i * 140, 610]], 2, 'rgba(20,10,6,.5)', false); // prettier-ignore
+      R(g, 590, 432, 34, 38, '#efe4c6', 5);
+      line(g, [[624, 440], [638, 446], [624, 460]], 4, '#efe4c6'); // prettier-ignore
+      R(g, 400, 402, 110, 68, '#4a5a58', 6);
+      R(g, 414, 380, 82, 30, '#39474a', 4);
+      R(g, 422, 387, 66, 16, '#c9d8c4', 2, 1.6);
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) dot(g, 417 + i * 15, 424 + j * 15, 5, '#e4dcc8');
+      boards(g, '#4a3a2c', 602);
+      g.save();
+      g.translate(858, 560);
+      g.rotate(0.16);
+      R(g, -46, -10, 92, 18, '#8c3526', 8);
+      for (const q of [-1, 1]) line(g, [[q * 34, 8], [q * 46, 112]], 7, '#3a2a20', false); // prettier-ignore
+      line(g, [[-40, 62], [40, 62]], 5, '#3a2a20', false); // prettier-ignore
+      g.restore();
+    },
+    when: 1,
+    live(g, m) {
+      const on = m.on,
+        s = Math.sin,
+        small = m.x1 - m.x0 < 640;
+      /* somebody was here a minute ago */
+      for (let i = 0; i < 3; i++) {
+        const q = (m.t * 0.33 + i / 3) % 1;
+        line(g, [[602 + i * 5, 426 - q * 46], [597 + i * 5 + 7 * s(m.t * 2 + i), 412 - q * 46], [604 + i * 5, 396 - q * 50]], 3.4, `rgba(244,240,228,${0.5 * s(q * PI)})`); // prettier-ignore
+      }
+      /* the card in the window says one thing until the wind turns it round */
+      const u = Math.max(0, on),
+        a = on < 0 ? 0.05 * s(m.t * 1.1) : PI * (1 - Math.exp(-u * 1.05) * Math.cos(u * 3.3) * (1 - smooth(6, 9, u))),
+        X = small ? m.x0 + 92 : 158,
+        Y = small ? 590 : 330,
+        c = Math.cos(a),
+        w = small ? 128 : 196,
+        h = small ? 78 : 118;
+      dot(g, X, Y - h * 0.5 - 62, 12, 'rgba(220,230,226,.55)');
+      dot(g, X, Y - h * 0.5 - 62, 5, '#5a6460');
+      line(g, [[X, Y - h * 0.5 - 60], [X - w * 0.36 * c, Y - h * 0.5]], 2, '#e4dcc8', false); // prettier-ignore
+      line(g, [[X, Y - h * 0.5 - 60], [X + w * 0.36 * c, Y - h * 0.5]], 2, '#e4dcc8', false); // prettier-ignore
+      g.save();
+      g.translate(X, Y);
+      g.scale(Math.max(0.03, Math.abs(c)), 1);
+      R(g, -w / 2, -h / 2, w, h, c > 0 ? '#8c3526' : '#c9b48a', 5, 3);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      if (c > 0) {
+        box(g, -w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 3);
+        g.lineWidth = 2.4;
+        g.strokeStyle = '#f6e3ba';
+        g.stroke();
+        g.fillStyle = '#f6e3ba';
+        g.font = `400 ${h * 0.44}px ${FONT.cap}`;
+        g.fillText('Open', 0, 2);
+      } else {
+        g.fillStyle = '#2a2217';
+        g.font = `400 ${h * 0.27}px ${FONT.pen}`;
+        g.fillText('Out looking.', 0, -h * 0.17, w - 18);
+        g.fillText('Come in.', 0, h * 0.2, w - 18);
+      }
+      g.restore();
+    },
+    /* each time it swings through, an edge of it knocks on the glass */
+    hear(m) {
+      if (m.on < 0 || m.on > 5) return;
+      const a = 1 - Math.exp(-m.on * 1.05) * Math.cos(m.on * 3.3),
+        n = Math.round(a * 1.5);
+      if (n !== m.v.n) {
+        m.v.n = n;
+        play(0.34 * Math.exp(-m.on * 0.5), (d, t) => {
+          A.nz(d, t, 0.02, 0.5, { f: 1900, q: 1.6 });
+          A.osc(d, t, 410, 0.05, 0.25, { w: 'triangle', to: 330 });
+        });
+      }
+    },
   },
 };
