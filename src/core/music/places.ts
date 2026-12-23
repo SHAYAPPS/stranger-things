@@ -39,7 +39,7 @@ export const PLACES: Record<string, Cue> = {
       }
       b.play('pizz', 0, R, 2, 1);
       b.play('pizz', 3, low((b.c.r + 7) % 12, 38), 2, 0.7);
-      [0, 2, 1, 3, 2, 1].forEach((k, i) => b.play('guitar', i, V[k % V.length], 5, i % 3 ? 0.55 : 0.85));
+      [0, 2, 1, 3, 2, 1].forEach((k, i) => b.play('guitar', i, V[k % V.length], Math.min(5, 6.5 - i), i % 3 ? 0.55 : 0.85));
       if (b.sec === 'A' && b.turn === 2) sing(b, 'glock', 12, 1);
       if (b.sec === 'A' && b.turn === 2) sing(b, 'recorder', 0, 0.9, 0.9);
       else sing(b, 'whistle', 12, 1);

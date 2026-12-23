@@ -405,6 +405,7 @@ song:   recording of a part > box it comes out of > volume > place in the world 
 
 ## Tests
 
+- `node tests/notes.mjs [sad,linnea]` first, always: it needs no browser and no slot and takes four seconds. It reads every cue, every hit and every arrangement and names the bar where two notes rub or where the tune leans on the wrong chord. `LONG=0.45` is stricter (passing notes show up too).
 - `node tests/music.mjs [cues,danger,titles,songs,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some, `PAR=2` uses two pages at once. It complains if something is silent, too loud to talk over, gone on a phone
   (more than 8 dB lost without the bass), late, if danger does not grow, if a hit in the titles is more than 50 ms off, or if one of the rules on this page is broken.
 - `?try=listen` puts everything on buttons, `?try=radio` is a street with a radio on five porches, `?try=porches` the end of episode eight in small.

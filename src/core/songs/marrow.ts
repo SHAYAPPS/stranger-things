@@ -124,11 +124,11 @@ song('thirteen', {
   form: 'A B A',
   parts: {
     A: {
-      ch: 'Ebm9 | Ab13 | Dbmaj7 | Bbm7 | Gbmaj7 | F7 | Bbm7 | Bbm7',
+      ch: 'Ebm9 | Ab13 | Db6 | Bbm7 | Gbmaj7 | F7 | Bbm7 | Bbm7',
       lead: 'f5:1.5 eb5:.5 db5 bb4 | c5:3 f5 | ab5:1.5 f5:.5 eb5 db5 | f5:3 - | bb4:1.5 db5:.5 f5 eb5 | a4:2 c5 eb5 | db5:3 c5:.5 bb4:.5 | bb4:2 -:2',
     },
     B: {
-      ch: 'Gbmaj7 | Ab7 | Fm7 | Bbm7 | Ebm9 | Ab13 | Dbmaj7 | F7',
+      ch: 'Gbmaj7 | Ab7 | Fm7 | Bbm7 | Ebm7 | Ab13 | Dbmaj7 | F7',
       lead: '- bb4 db5 f5 | ab5:1.5 gb5:.5 eb5:2 | - ab4 c5 eb5 | f5:1.5 eb5:.5 db5:2 | - gb4 bb4 db5 | f5 eb5 c5 bb4 | ab4:3 - | -:2 c5 eb5',
     },
   },

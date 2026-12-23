@@ -1,7 +1,7 @@
 // The frame around every episode: the opening titles, 'next time', 'previously', and the closing card with its five bells.
 import type { Inst } from './bank';
 import type { Bar, Cue } from './cue';
-import { danger, hold, root, sing } from './cues';
+import { chordAt, danger, hold, root, sing } from './cues';
 import { low, voice } from './theory';
 export interface TitleHit {
   /** seconds from the first bell */
@@ -61,12 +61,13 @@ const everybody = (b: Bar) => {
 const church = (b: Bar, first: number) => {
   for (const [i, q] of FIVE.entries()) {
     const x = (b.all - first) * 3;
-    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, 5, 0.55);
+    /* the fourth is damped when the fifth comes: they are neighbours */
+    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, i === 3 ? 1 : 5, 0.55);
   }
 };
 /** the last two of the five, in the dark. The second one is the porch light, and the name */
 const lastTwo = (b: Bar) => {
-  if (!b.n) b.play('celesta', 2, 83, 5, 1.4);
+  if (!b.n) b.play('celesta', 2, 83, 1, 1.4);
   if (b.n === 1) {
     b.play('celesta', 0, 84, 8, 1.6);
     b.play('felt', 0, 72, 8, 1);
@@ -85,7 +86,7 @@ const SEATS: Cue['seats'] = {
   oo: [0.6],
   hits: [0.9, 0],
 };
-const C4 = { ch: 'Am | F | C/G | E', tune: 'a4:2 e5 | d5:2 b4 | c5:3 | a5 e6 d6' };
+const C4 = { ch: 'Am | G/B | C | Am/E', tune: 'a4:2 e5 | d5:2 b4 | c5:2 g5 | a5 e6 d6' };
 export const TITLES: Record<string, Cue> = {
   opening: {
     bpm: 100,
@@ -94,7 +95,7 @@ export const TITLES: Record<string, Cue> = {
     form: 'I Q A B C X',
     once: true,
     v: 1.35,
-    ch: { I: 'Am | Am', Q: 'Am | Am | Am | Am', A: 'Am | G | C | E', B: 'F | C/E | Dm | E7', C: C4.ch, X: 'Am | Am | Am' },
+    ch: { I: 'Am | Am', Q: 'Am | Am | Am | Am', A: 'Am | G | C | E', B: 'F | G7/F | C/E | E7', C: C4.ch, X: 'Am | Am | Am' },
     tune: { Q: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', A: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3', B: 'c5:2 g5 | f5:2 d5 | e5:3 | -:3', C: C4.tune },
     seats: SEATS,
     bar: (b) => {
@@ -104,8 +105,8 @@ export const TITLES: Record<string, Cue> = {
           for (const m of [33, 45, 52]) b.play('pad', 1, m, 15, 0.7);
         }
       } else if (b.sec === 'Q') {
-        sing(b, 'celesta', 12, 1.1, 2);
-        sing(b, 'felt', 0, 0.5, 2);
+        sing(b, 'celesta', 12, 1.1, 1.3);
+        sing(b, 'felt', 0, 0.5, 1.3);
         if (b.n === 2) for (const m of [45, 57]) b.play('pad', 1, m, 5, 0.6);
       } else if (b.sec === 'A' || b.sec === 'B') {
         const B = b.sec === 'B';
@@ -157,7 +158,7 @@ export const TITLES: Record<string, Cue> = {
     seats: SEATS,
     bar: (b) => {
       if (b.n) return;
-      b.play('celesta', 0, 83, 5, 1.4);
+      b.play('celesta', 0, 83, 1, 1.4);
       b.play('celesta', 1, 84, 8, 1.6);
       b.play('felt', 1, 72, 8, 1);
       b.play('bell', 1, 45, 9, 0.8);
@@ -226,9 +227,11 @@ export const remembered = (q: Cue): Cue => ({
   seats: { felt: [1.1, -0.1, 0.5] as [number, number, number] },
   wobble: 3,
   bar: (b) => {
-    const V = voice(b.c, 55, 3);
     b.play('felt', 0, low(b.c.b, 36), b.beats * 0.95, 0.6);
-    for (let i = 1; i < b.beats; i++) b.play('felt', i, V[i % V.length], 0.95, 0.34);
+    for (let i = 1; i < b.beats; i++) {
+      const V = voice(chordAt(b, i), 55, 3);
+      b.play('felt', i, V[i % V.length], 0.95, 0.34);
+    }
     for (const n of b.tune) {
       let m = n.m;
       while (m > 81) m -= 12;
@@ -310,12 +313,13 @@ export const HITS: Record<
     len: 6,
     notes: [
       ...[69, 76, 74, 71, 69].flatMap((m, i): Stroke[] => {
+        /* four bells that stop for the fifth, and the fifth rings as long as it likes */
         const t = [0, 0.9, 1.35, 2.25, 2.7][i],
-          d = i === 4 ? 4 : 1;
+          ring = (d: number) => (i === 4 ? d : Math.min(d, 2.75 - t));
         return [
-          ['bell', t, m, d + 2, 1.1],
-          ['strings', t, m, d, 1.1],
-          ['celesta', t, m + 12, d + 1, 0.8],
+          ['bell', t, m, ring(6), 1.1],
+          ['strings', t, m, i === 4 ? 4 : 1, 1.1],
+          ['celesta', t, m + 12, ring(5), 0.8],
         ];
       }),
       ...[57, 61, 64, 69].map((m): Stroke => ['pad', 2.7, m, 3.6, 1]),

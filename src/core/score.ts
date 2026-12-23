@@ -423,9 +423,11 @@ export class Score extends Sound implements Studio {
       B.forEach((m, i) => {
         const q = t + late + i * 0.6;
         if (got[i]) {
-          x.note('bell', q, m, 5, 1.1);
-          x.note('celesta', q, m + 12, 3, 1);
-          x.note('felt', q, m - 12, 3, 0.6);
+          /* the fourth and the fifth are neighbours: one stops when the other comes */
+          const d = i === 3 && got[4] ? 0.6 : 5;
+          x.note('bell', q, m, d, 1.1);
+          x.note('celesta', q, m + 12, Math.min(d, 3), 1);
+          x.note('felt', q, m - 12, Math.min(d, 3), 0.6);
         } else x.strike('key', q, 0.75, 1 + i * 0.02);
       });
       if (!all) return;

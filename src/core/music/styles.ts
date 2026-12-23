@@ -40,7 +40,8 @@ export const STYLES: Record<string, Style> = {
       }
       yield;
     }
-    for (const n of b.tune(P.lead)) ce(T(n.t), n.m, b.sec(n) + 0.8);
+    /* bells ring on, but not into a neighbour */
+    b.tune(P.lead).forEach((n, i, l) => ce(T(n.t), n.m, b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 0.8)));
     yield;
     const v = b.bus('voice', 1.39, 0.5);
     yield* b.choir(v, 0.42, [{ oct: -1, vib: 15, air: 0.4 }]);
@@ -373,13 +374,16 @@ export const STYLES: Record<string, Style> = {
       ba = b.bass(b.bus('bass', 0.508), 0.36, 1.1),
       d = b.bus('drums', 0.275, 0.2),
       wh = b.whistle(b.bus('whistle', 0.541, 0.6), 0.24);
-    for (const [ch, t, , i] of b.each()) {
+    for (const [ch, t, n, i, j] of b.each()) {
       const V = voice(ch, 61, 5);
       V.forEach((m, k) => ep(T(t) + 0.02 * k + b.hum(), m, 1.9 * spb, 0.9));
-      V.slice(1).forEach((m) => ep(T(t + 2.5) + b.hum(), m, 1.1 * spb, i % 2 ? 0.6 : 0.45));
       ba(T(t), low(ch.r, 28), 1.4 * spb);
       ba(T(t + 1.5), low(ch.r, 28), 0.4 * spb, 0.6);
-      ba(T(t + 2), low((ch.r + 7) % 12, 28), 1.6 * spb, 0.8);
+      if (n > 2) {
+        V.slice(1).forEach((m) => ep(T(t + 2.5) + b.hum(), m, 1.1 * spb, i % 2 ? 0.6 : 0.45));
+        ba(T(t + 2), low((ch.r + 7) % 12, 28), 1.6 * spb, 0.8);
+      }
+      if (j) continue;
       for (let q = 0; q < 4; q++) {
         b.drum(q % 2 ? 'brush' : 'sweep', T(t + q), q % 2 ? 0.7 : 0.5, d);
         b.drum('hat', T(t + q + 0.5), 0.12, d);
@@ -617,9 +621,11 @@ export const STYLES: Record<string, Style> = {
   *guitar(b) {
     const g = b.pluck(b.bus('guitar', 1.09, 0.35), 0.7, 0.55);
     for (const [ch, t, n] of b.each()) {
-      g(b.T(t), low(ch.b, 40), 9, 1);
-      const V = voice(ch, 62, 4);
-      for (let q = 1; q < n * 2; q++) g(b.T(t + q / 2) + b.hum(0.012), V[(q * 2) % V.length], 9, q % 2 ? 0.45 : 0.6);
+      /* the hand comes down on the strings when the chord changes */
+      const V = voice(ch, 62, 4),
+        ring = (q: number) => (n - q / 2) * b.spb;
+      g(b.T(t), low(ch.b, 40), ring(0), 1);
+      for (let q = 1; q < n * 2; q++) g(b.T(t + q / 2) + b.hum(0.012), V[[0, 2, 1, 3, 2, 1][q % 6] % V.length], ring(q), q % 2 ? 0.45 : 0.6);
       yield;
     }
   },
