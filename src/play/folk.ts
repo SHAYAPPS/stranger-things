@@ -1,5 +1,6 @@
 // The people of Marrow: who is about on which day, and how they get into the street. Who they are and what they say is in src/play/folk/<name>.ts.
 // `populate` puts the right ones in the level that is open: whoever is near at once, the others one by one, and nobody without saying so.
+// With them come the children who have no story (folk/children.ts), the animals (folk/pets.ts) and what people say to each other (folk/overheard.ts).
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import type { Room, World } from '../core/world';
@@ -8,6 +9,9 @@ import { E } from '../core/engine';
 import { V, wrapA } from '../core/util';
 import { kept, minds, talker } from './talk';
 import { TOWN, type Ctx, type Day, type Local, type Spot } from './folk/who';
+import { childrenOf, type Children, type Part } from './folk/children';
+import { petsOf, type Pets } from './folk/pets';
+import { ears } from './folk/overheard';
 import './folk/all';
 export { TOWN, LIGHTS, neighbours } from './folk/who';
 export { lights } from './folk/all';
@@ -27,6 +31,10 @@ export interface Folk {
   ready(): Promise<void>;
   /** who should be here and has no place to stand: "arvo (hardware.counter)" */
   lost: string[];
+  /** the children who play, count lamps and hang from somebody's hand: `kids.take('ruthie')`, `kids.game.join(wren)` */
+  kids: Children;
+  /** Herring, Admiral, the porcupine and the gulls, as soon as they are there */
+  pets: Pets;
 }
 export interface PopulateO {
   only?: string[];
@@ -34,6 +42,8 @@ export interface PopulateO {
   not?: string[];
   /** whoever is near this place is there at once. Where the player stands, if you say nothing */
   from?: string | number[];
+  /** children, animals and what is overheard: everything in town, unless you ask for `only` some people. false: nobody but the grown-ups with a file */
+  life?: boolean;
 }
 /** a mark, or a place on the ground (never on the roof above it). null: there is no such mark */
 export function spot(w: World, at: string | number[]) {
@@ -161,20 +171,19 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
     lost: string[] = [],
     P = E.player,
     here = o.from ? spot(w, o.from)?.p : P.a ? P.pos : (w.actors as Actor[]).find((a) => a.root)?.pos;
-  let queue: { n: Local; d: Spot; p: THREE.Vector3; yaw: number; far: number }[] = [];
+  let queue: { id: string; far: number; make(): void }[] = [];
+  const far = (q: { x: number; z: number }) => (q.x === Infinity ? 1e6 : here ? Math.hypot(q.x - here.x, q.z - here.z) : 0);
   for (const n of Object.values(TOWN)) {
     const d = n.days[day];
     /* somebody the scene has already put there is the scene's */
     if (!d || o.not?.includes(n.id) || (o.only && !o.only.includes(n.id)) || s.get(n.id)) continue;
     const q = spot(w, d.at) || (d.or && spot(w, d.or));
     if (!q) lost.push(`${n.id} (${d.at})`);
-    else queue.push({ n, d, ...q, far: here ? Math.hypot(q.p.x - here.x, q.p.z - here.z) : 0 });
+    else queue.push({ id: n.id, far: far(q.p), make: () => come(n, d, q.p, d.yaw ?? q.yaw) });
   }
   if (lost.length) console.warn(`populate ${day}: no such place, so they are not here: ${lost.join(', ')}`);
-  queue.sort((a, b) => a.far - b.far);
-  const come = (q: (typeof queue)[number]) => {
-    const { n, d } = q,
-      a = s.actor(n.id, q.p, d.yaw ?? q.yaw),
+  const come = (n: Local, d: Spot, p: THREE.Vector3, yaw: number) => {
+    const a = s.actor(n.id, p, yaw),
       shop = shopAt(w, a.pos),
       ctx = (): Ctx => ({ s, day, me: P.a?.id || '', a });
     a.busy(d.do || 'stand');
@@ -207,15 +216,24 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
     if (a) outdoors(a);
     return a;
   };
-  for (const q of queue.filter((q, i) => i < FIRST && q.far < NEAR)) come(q);
-  queue = queue.filter((q) => !all.has(q.n.id));
+  const life = o.life ?? (!o.only && w.name === 'town'),
+    kids = childrenOf(s, day, o),
+    animals = petsOf(s, day, o);
+  if (life) {
+    for (const q of [...kids.parts, ...animals.parts] as Part[]) queue.push({ id: q.id || '', far: far(q), make: q.make });
+    ears(s, day);
+  }
+  queue.sort((a, b) => a.far - b.far);
+  const first = queue.filter((q, i) => i < FIRST && q.far < NEAR);
+  queue = queue.filter((q) => !first.includes(q));
+  for (const q of first) q.make();
   const M = minds(s);
   [M.eyes, M.shy] = EYES[day];
   let f = 0,
     look = 0;
   const off = s.hook((dt) => {
     if (s.w !== w) return off();
-    if (queue.length && f++ & 1) come(queue.shift());
+    if (queue.length && f++ & 1) queue.shift().make();
     for (const W of walks.values()) stroll(s, W, dt);
     if ((look -= dt) > 0) return;
     look = 0.3;
@@ -231,17 +249,19 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
     day,
     all,
     lost,
+    kids: kids.out,
+    pets: animals.out,
     get(id) {
-      const q = queue.find((q) => q.n.id === id);
+      const q = queue.find((q) => q.id === id);
       if (q) {
         queue = queue.filter((x) => x !== q);
-        come(q);
+        q.make();
       }
-      return all.get(id);
+      return all.get(id) || kids.out.all.get(id);
     },
     take(id) {
       this.get(id);
-      const a = let_go(id);
+      const a = let_go(id) || kids.out.take(id);
       if (a) {
         a.busy(null);
         a.path = [];
@@ -249,8 +269,8 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
       return a;
     },
     off(id) {
-      queue = queue.filter((q) => q.n.id !== id);
-      let_go(id)?.remove();
+      queue = queue.filter((q) => q.id !== id);
+      (let_go(id) || kids.out.take(id))?.remove();
     },
     ready: () => s.until(() => !queue.length),
   };

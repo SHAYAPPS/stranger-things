@@ -14,6 +14,7 @@ import { FRONT } from '../../levels/shops/shell';
 import { clamp, PI, V } from '../../core/util';
 import { flag, setFlag } from '../state';
 import type { Day } from './who';
+import type { Part } from './children';
 type V3 = THREE.Vector3;
 export interface Pets {
   herring: Cat | null;
@@ -178,6 +179,11 @@ const top = (w: World, x: number, z: number) => {
     y = w.phys.ground(x, z, g + 1.5);
   return y - g > 0.25 ? y : null;
 };
+/** roughly where he will be */
+const herringAt = (day: Day, night: boolean) =>
+  night
+    ? { x: -20, z: -12 }
+    : { mon: { x: -47, z: -19 }, wed: { x: -26, z: -19 }, sat: { x: -5, z: -4 }, week: { x: 15, z: -19 } }[day as string] || { x: 0, z: 0 };
 function herringDay(s: Dir, day: Day): Cat | null {
   const w = s.w;
   /* the shops have a cat of their own on the days he spends indoors. He is not in two places */
@@ -407,13 +413,14 @@ const backStep = (w: World): [V3, number] => {
 };
 
 // ---------- a day
-/** the animals of a day in town */
-export function pets(s: Dir, day: Day, o: { not?: string[] } = {}): Pets {
+/** the animals of a day in town, in parts: whatever is near can come first. Admiral needs Swede, so he comes after everybody */
+export function petsOf(s: Dir, day: Day, o: { not?: string[] } = {}): { parts: Part[]; out: Pets } {
   const w = s.w,
     no = (id: string) => !!o.not?.includes(id),
     night = dark(w),
+    parts: Part[] = [],
     out: Pets = {
-      herring: no('herring') ? null : herringDay(s, day),
+      herring: null,
       admiral: null,
       porcupine: null,
       gulls: [],
@@ -422,29 +429,36 @@ export function pets(s: Dir, day: Day, o: { not?: string[] } = {}): Pets {
         for (const g of out.gulls) g.mesh.removeFromParent();
       },
     };
-  if (!no('admiral')) {
-    /* wherever Swede is, on the side where nobody walks */
-    const sw = (s.get('swede') || s.get('moen')) as Actor | undefined;
-    if (sw?.root.parent && sw.an.mode !== 'sit') {
-      const c = Math.cos(sw.yaw),
-        n = Math.sin(sw.yaw),
-        fest = day === 'fri' || day === 'week';
-      const q = [
-        [0.85, 0.1],
-        [-0.85, 0.1],
-        [0.7, -0.5],
-        [-0.7, -0.5],
-      ]
-        .map(([x, z]) => V(sw.pos.x + c * x + n * z, sw.pos.y, sw.pos.z - n * x + c * z))
-        .find((p) => {
-          const r = p.clone();
-          w.phys.resolve(r, 0.34, 0.5);
-          return r.distanceTo(p) < 0.02 && Math.abs(w.phys.ground(p.x, p.z, sw.pos.y + 0.3) - sw.pos.y) < 0.05;
-        });
-      if (q) out.admiral = admiral(s, q, { yaw: sw.yaw + 0.5, asleep: fest, smell: day === 'sat' ? 'toby' : undefined });
-    }
+  if (!no('herring')) parts.push({ ...herringAt(day, night), make: () => (out.herring = herringDay(s, day)) });
+  if (!no('admiral'))
+    parts.push({
+      x: Infinity,
+      z: 0,
+      make() {
+        /* wherever Swede is, on the side where nobody walks */
+        const sw = s.get('swede') as Actor | undefined;
+        if (!sw?.root.parent || sw.an.mode === 'sit') return;
+        const c = Math.cos(sw.yaw),
+          n = Math.sin(sw.yaw);
+        const q = [
+          [0.85, 0.1],
+          [-0.85, 0.1],
+          [0.7, -0.5],
+          [-0.7, -0.5],
+        ]
+          .map(([x, z]) => V(sw.pos.x + c * x + n * z, sw.pos.y, sw.pos.z - n * x + c * z))
+          .find((p) => {
+            const r = p.clone();
+            w.phys.resolve(r, 0.34, 0.5);
+            return r.distanceTo(p) < 0.02 && Math.abs(w.phys.ground(p.x, p.z, sw.pos.y + 0.3) - sw.pos.y) < 0.05;
+          });
+        if (q) out.admiral = admiral(s, q, { yaw: sw.yaw + 0.5, asleep: day === 'fri' || day === 'week', smell: day === 'sat' ? 'toby' : undefined });
+      },
+    });
+  if (night && !no('porcupine')) {
+    const [p, yaw] = backStep(w);
+    parts.push({ x: p.x, z: p.z, make: () => (out.porcupine = porcupine(s, p, yaw)) });
   }
-  if (night && !no('porcupine')) out.porcupine = porcupine(s, ...backStep(w));
   if (!night && !no('gulls')) {
     const you = {
         get pos() {
@@ -457,23 +471,49 @@ export function pets(s: Dir, day: Day, o: { not?: string[] } = {}): Pets {
       on = (x: number, z: number, walk = 0.5) => ({ p: V(x, w.phys.ground(x, z, w.phys.height(x, z) + 0.3), z), walk }),
       rail = (x: number) => ({ p: V(x, 1.07, 49.8) });
     /* where the bakery sweeps out its crumbs */
-    out.gulls.push(
-      new Gulls(
-        w,
-        [on(19.4, -7.7), on(20.6, -8.3), on(23.4, -7.9), on(24.6, -8.4), on(25.8, -7.8), on(18.2, -8.4), on(9.6, -8.1), on(3.4, -7.8)],
-        day === 'sat' ? 6 : 5,
-        { over: V(21, 12, 4), seed: 5 },
-      ).watch(you),
-    );
+    const crumbs = [
+      [19.4, -7.7],
+      [20.6, -8.3],
+      [23.4, -7.9],
+      [24.6, -8.4],
+      [25.8, -7.8],
+      [18.2, -8.4],
+      [9.6, -8.1],
+      [3.4, -7.8],
+    ];
+    parts.push({
+      x: 21,
+      z: -8,
+      make: () =>
+        out.gulls.push(
+          new Gulls(
+            w,
+            crumbs.map(([x, z]) => on(x, z)),
+            day === 'sat' ? 6 : 5,
+            { over: V(21, 12, 4), seed: 5 },
+          ).watch(you),
+        ),
+    });
     /* and the railing, which is theirs */
-    out.gulls.push(
-      new Gulls(
-        w,
-        [-20, -10.4, -5.6, 3.2, 5.4, 6.1, 18.8, 21, 27.2, 33].map(rail).concat([on(1, 46.6), on(17.6, 47.2), on(-14, 46.9), on(24, 46.8)]),
-        8,
-        { over: V(10, 11, 66), seed: 9 },
-      ).watch(you),
-    );
+    parts.push({
+      x: 8,
+      z: 49,
+      make: () =>
+        out.gulls.push(
+          new Gulls(
+            w,
+            [-20, -10.4, -5.6, 3.2, 5.4, 6.1, 18.8, 21, 27.2, 33].map(rail).concat([on(1, 46.6), on(17.6, 47.2), on(-14, 46.9), on(24, 46.8)]),
+            8,
+            { over: V(10, 11, 66), seed: 9 },
+          ).watch(you),
+        ),
+    });
   }
+  return { parts, out };
+}
+/** all of them, at once */
+export function pets(s: Dir, day: Day, o: { not?: string[] } = {}): Pets {
+  const { parts, out } = petsOf(s, day, o);
+  for (const p of parts) p.make();
   return out;
 }

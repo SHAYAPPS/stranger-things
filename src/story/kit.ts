@@ -109,7 +109,7 @@ export function chat(s: Dir, ls: [string, string, any?][], gap = 0.7) {
     (async () => {
       for (const [i, t, o] of ls) {
         await s.until(() => !E.cine);
-        await s.say(i, t, o || {});
+        await s.say(i, t, { pri: 1, patient: true, ...o });
         await s.wait(gap);
       }
     })(),

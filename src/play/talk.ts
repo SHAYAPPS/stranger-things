@@ -322,7 +322,7 @@ class Minds {
       }
     }
     /* the same press hurries whoever is talking to you */
-    if (calm && !s.near && s.line?.pri === 1 && s.line.t > 0.25 && E.input.hit.has('use') && this.all.some((m) => m.busy)) {
+    if (calm && !s.near && s.line?.k === 2 && s.line.t > 0.25 && E.input.hit.has('use') && this.all.some((m) => m.busy)) {
       E.input.hit.delete('use');
       s.line.done();
     }
@@ -425,7 +425,7 @@ class Minds {
       others = new Map<Actor, Actor['lookTgt']>(),
       off = s.hook(() => {
         const L = s.line;
-        if (this.now !== m || L?.pri !== 1) return;
+        if (this.now !== m || L?.k !== 2) return;
         if (far(2) || (m.says.bye && m.i < w.length - 1 && far() && L.t > 0.6 && L.lim - L.t > 1)) L.done();
       });
     held.set(a, Infinity);

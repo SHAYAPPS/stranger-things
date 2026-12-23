@@ -30,7 +30,7 @@ class UI {
   private povT = 0;
   fadeV = 0;
   private touchEls: Record<string, HTMLElement> = {};
-  private air: { el: HTMLElement; at: THREE.Vector3 | (() => THREE.Vector3); n: number; t: number }[] = [];
+  private air: { el: HTMLElement; at: THREE.Vector3 | (() => THREE.Vector3); n: number; t: number; w: number; h: number }[] = [];
   init(app: HTMLElement) {
     const mk = (n: string, c = n) => (this.q[n] = h('div', { class: c }));
     this.root = h('div', { class: 'ui' });
@@ -256,6 +256,7 @@ class UI {
   }
   /**
    * Words that hang in the air where somebody said them: what you overhear in passing, what is called from a porch. Never anything the player needs.
+   * They stay on the screen: whoever speaks behind you is read at the edge, on the side they are on. Two at the same place stand one above the other.
    * `hand` is handwriting (a name beside a lamp). Call the result to let them go early.
    */
   heard(text: string, at: THREE.Vector3 | (() => THREE.Vector3), o: { dur?: number; hand?: boolean } = {}) {
@@ -264,28 +265,50 @@ class UI {
       at,
       n: 0,
       t: o.dur ?? clamp(0.9 + text.length * 0.05, 1.5, 5),
+      w: 0,
+      h: 0,
     };
     a.el.style.opacity = '0';
     this.root.append(a.el);
     this.air.push(a);
     return () => {
-      a.t = Math.min(a.t, a.n + 0.4);
+      a.t = Math.min(a.t, a.n + 0.35);
     };
   }
   private hang(dt: number) {
-    for (const a of this.air) {
-      const p = typeof a.at === 'function' ? a.at() : a.at,
-        k = clamp(6 / p.distanceTo(E.cam.position), 0.76, 1.08),
+    const W = innerWidth,
+      H = innerHeight,
+      put: number[][] = [];
+    /* the newest has the best place */
+    for (let i = this.air.length - 1; i >= 0; i--) {
+      const a = this.air[i],
+        p = typeof a.at === 'function' ? a.at() : a.at,
+        d = p.distanceTo(E.cam.position),
+        k = clamp(6 / d, 0.76, 1.08),
+        c = this.pv.copy(p).applyMatrix4(E.cam.matrixWorldInverse),
+        behind = c.z > -0.1,
+        side = Math.sign(c.x) || 1,
         v = this.pv.copy(p).project(E.cam),
-        out = v.z > 1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02;
+        x0 = behind ? (side > 0 ? W * 2 : -W) : (v.x * 0.5 + 0.5) * W,
+        y0 = behind ? H * 0.42 : (-v.y * 0.5 + 0.5) * H;
+      if (!a.w) {
+        a.w = a.el.offsetWidth;
+        a.h = a.el.offsetHeight;
+      }
+      const m = (a.w * k) / 2 + 14,
+        x = clamp(x0, m, W - m);
+      let y = clamp(y0, a.h * k + 14, H * 0.74);
+      for (const q of put) if (Math.abs(q[0] - x) < q[2] + m - 20 && y > q[1] - q[3] && y - a.h * k < q[1]) y = q[1] - q[3] - 3;
+      /* from the far end of the street only what you look at */
+      const out = d > 26 && (x !== x0 || y0 > H || y0 < 0);
       a.n += dt;
-      a.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
-      a.el.style.opacity = out ? '0' : clamp(Math.min(a.n / 0.18, (a.t - a.n) / 0.4)).toFixed(2);
+      a.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
+      a.el.style.opacity = out ? '0' : clamp(Math.min(a.n / 0.18, (a.t - a.n) / 0.35)).toFixed(2);
+      if (!out) put.push([x, y, m, a.h * k]);
       if (a.n >= a.t) a.el.remove();
     }
     if (this.air.length) this.air = this.air.filter((a) => a.n < a.t);
   }
-  /** a paper to read. `date` stands on top (in a newspaper: beside its name), `sign` at the bottom right */
   doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; sign?: string; body: string[] }): Promise<void> {
     const d = this.q.doc;
     d.innerHTML = '';

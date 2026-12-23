@@ -448,8 +448,8 @@ export interface Game {
   goals: number;
   saves: number;
   yours: number;
-  /** one more player, wherever they stand: Wren, the Friday after */
-  join(a: Actor): void;
+  /** one more player, wherever they stand: Wren, the Friday after. `goal`: in goal */
+  join(a: Actor, goal?: boolean): void;
   leave(a: Actor): void;
   /** everybody stands back, and this one gets a shot. True: it goes in, because somebody in goal has a heart */
   shot(a: Actor): Promise<void>;
@@ -567,8 +567,8 @@ export function hockey(s: Dir, o: { at: number[]; yaw: number; ids?: string[]; g
     yours: 0,
     play: true,
     at,
-    join(a) {
-      if (!P.some((q) => q.a === a)) add(a);
+    join(a, goal = false) {
+      if (!P.some((q) => q.a === a)) add(a, goal);
     },
     leave(a) {
       const i = P.findIndex((q) => q.a === a);
@@ -627,7 +627,7 @@ export function hockey(s: Dir, o: { at: number[]; yaw: number; ids?: string[]; g
       sticks.visible = false;
     },
   };
-  for (const id of o.ids || ['denny', 'sam', 'eino']) {
+  for (const id of o.ids ?? ['denny', 'sam', 'eino']) {
     const [u, v] = [
       [-2, 4.4],
       [2.1, 3.6],
@@ -893,91 +893,157 @@ export function hockey(s: Dir, o: { at: number[]; yaw: number; ids?: string[]; g
 }
 
 // ---------- who is out, on which day
+/** a piece of a day that can be put into the level by itself, and where it is: `populate` brings whatever is near first. In any order */
+export interface Part {
+  /** whoever comes with it, if it is one person */
+  id?: string;
+  x: number;
+  z: number;
+  make(): void;
+}
 export interface Children {
   game: Game | null;
   /** every one of them who is out, by id */
   all: Map<string, Actor>;
+  /** take one out of whatever they are doing: they stand there, and belong to the scene */
+  take(id: string): Actor | undefined;
   off(): void;
 }
-/** where the crates stand: on the bank's side, whichever way the street has it */
+/** where the crates stand: against the bank's side wall, next to the mark for whoever watches */
 const court = (w: World) => {
   const m = w.marks['bank.side'];
-  /* the wall is on the bank's west side */
-  return m ? { at: [m[0] + 0.8, m[2] + 1.6], yaw: -PI / 2 } : { at: [-58.8, -0.4], yaw: -PI / 2 };
+  return m ? { at: [m[0] + 0.9, m[2] + 1.9], yaw: -PI / 2 } : { at: [-58.8, -0.4], yaw: -PI / 2 };
 };
 /**
- * The children of a day in town. `me`: who the player is.
- * mon hockey, and two by the school who count; tue nobody; wed two, each at a hand, and two crates without anybody; sat the game is back, and the goal is empty; week everybody.
+ * The children of a day in town, in parts.
+ * mon hockey, and two by the school who count; tue nobody; wed two, each at a hand, and two crates without anybody; sat the game is back, and the goal is empty;
+ * week everybody. Friday belongs to `lanternNight`.
  */
-export function children(s: Dir, day: string, o: { not?: string[] } = {}): Children {
+export function childrenOf(s: Dir, day: string, o: { not?: string[] } = {}): { parts: Part[]; out: Children } {
   const w = s.w,
     all = new Map<string, Actor>(),
     offs: (() => void)[] = [],
+    busy = new Map<string, () => void>(),
     can = (id: string) => !o.not?.includes(id) && !s.get(id),
+    parts: Part[] = [],
     come = (id: string, x: number, z: number, yaw = 0) => {
-      const a = s.actor(id, s.pt([x, z]).setY(w.phys.ground(x, z, w.phys.height(x, z) + 0.3)), yaw);
+      const a = s.actor(id, V(x, w.phys.ground(x, z, w.phys.height(x, z) + 0.3), z), yaw);
       all.set(id, a);
       return a;
     },
+    part = (x: number, z: number, make: () => void, id?: string) => {
+      let done = false;
+      const q: Part = {
+        id,
+        x,
+        z,
+        make() {
+          if (done || (id && !can(id))) return;
+          done = true;
+          make();
+        },
+      };
+      parts.push(q);
+      return q;
+    },
+    /** what somebody does until they are taken away from it */
+    does = (id: string, f: () => void) => busy.set(id, f),
     out: Children = {
       game: null,
       all,
+      take(id) {
+        const a = all.get(id);
+        if (!a) return;
+        busy.get(id)?.();
+        busy.delete(id);
+        out.game?.leave(a);
+        all.delete(id);
+        a.path = [];
+        a.lookAt(null);
+        return a;
+      },
       off() {
-        for (const f of offs) f();
+        for (const f of [...offs, ...busy.values()]) f();
         out.game?.off();
         for (const a of all.values()) a.remove();
         all.clear();
+        busy.clear();
       },
     };
-  const c = court(w);
-  if (day === 'mon' || day === 'sat' || day === 'week') {
-    const g = (out.game = hockey(s, {
-      ...c,
-      ids: ['denny', 'sam', 'eino'].filter(can),
-      goalie: day === 'sat' || !can('carla') ? null : 'carla',
-      seed: day.length * 7 + day.charCodeAt(0),
-    }));
-    for (const a of g.kids) all.set(a.id, a);
-    if (day === 'mon') offs.push(oneShot(s, g));
-    if (day === 'sat') offs.push(inGoal(s, g));
-  }
-  if (day === 'mon' && can('ruthie') && can('bea')) {
-    const a = come('ruthie', 73.4, -17.0, -PI / 2),
-      b = come('bea', 71.6, -17.7, 0.6);
-    offs.push(balance(s, a, [73.6, -16.95], [68.6, -16.95]), fidget(s, b, { see: () => a }));
-  }
-  if (day === 'wed') {
-    /* the crates stand there with nobody */
-    hockeyThings(s, c.at, c.yaw);
-    if (can('ruthie') && can('bea')) {
-      const m1 = come('parent1', -13.2, -17.5, 0.9),
-        m2 = come('parent2', -11.6, -17.2, -0.9),
-        k1 = come('ruthie', -13.6, -17.1, 0.6),
-        k2 = come('bea', -11.2, -16.9, -0.6);
-      m1.busy('talk');
-      m2.busy('talk');
-      m1.lookAt(m2);
-      m2.lookAt(m1);
-      offs.push(
-        held(s, k1, m1, { side: 1, pull: 0.5, see: [() => k2.pos], seed: 4 }),
-        held(s, k2, m2, { side: -1, pull: 0.5, see: [() => k1.pos], seed: 9 }),
+  const c = court(w),
+    play = day === 'mon' || day === 'sat' || day === 'week';
+  if (play || day === 'wed') {
+    const field = part(c.at[0], c.at[1], () => {
+      out.game = hockey(s, { ...c, ids: [], goalie: null, seed: day.length * 7 + day.charCodeAt(0) });
+      /* on Wednesday the crates stand there with nobody */
+      out.game.play = play;
+      if (day === 'mon') offs.push(oneShot(s, out.game));
+      if (day === 'sat') offs.push(inGoal(s, out.game));
+    });
+    for (const [i, id] of (play ? ['denny', 'sam', 'eino', 'carla'] : []).entries()) {
+      if (id === 'carla' && day === 'sat') continue;
+      part(
+        c.at[0],
+        c.at[1],
+        () => {
+          field.make();
+          const p = id === 'carla' ? out.game.at(0, 0.8) : out.game.at([-2, 2.1, 0.3][i], [4.4, 3.6, 6][i]);
+          out.game.join(come(id, p.x, p.z, id === 'carla' ? c.yaw : c.yaw + PI), id === 'carla');
+        },
+        id,
       );
     }
   }
-  if (day === 'sat' || day === 'week') {
-    if (can('ruthie')) {
-      const a = come('ruthie', -46, -7.1, -PI / 2);
-      offs.push(balance(s, a, [-44.5, -7.05], [-50.5, -7.05]));
+  /* two who belong together: one walks along the curb, one counts */
+  const pair = (x0: number, x1: number, z: number, bx: number, bz: number, yaw: number) => {
+    part(x0, z, () => does('ruthie', balance(s, come('ruthie', x0, z, -PI / 2), [x0 + 0.2, z], [x1, z])), 'ruthie');
+    part(bx, bz, () => does('bea', fidget(s, come('bea', bx, bz, yaw), { see: () => all.get('ruthie') || null })), 'bea');
+  };
+  if (day === 'mon') pair(73.4, 68.6, -16.95, 71.6, -17.7, 0.6);
+  if (day === 'sat' || day === 'week') pair(-46, -50.5, -7.05, -46.6, -5.9, 0.4);
+  if (day === 'wed') {
+    const m = [
+        ['parent1', -13.2, -17.5, 0.9],
+        ['parent2', -11.6, -17.2, -0.9],
+      ] as const,
+      big = m.map(([id, x, z, yaw], i) =>
+        part(
+          x,
+          z,
+          () => {
+            const a = come(id, x, z, yaw),
+              b = all.get(m[1 - i][0]);
+            a.busy('talk');
+            if (b) (a.lookAt(b), b.lookAt(a));
+          },
+          id,
+        ),
+      );
+    for (const [i, id] of ['ruthie', 'bea'].entries()) {
+      const e = i ? -1 : 1,
+        x = m[i][1] - e * 0.4,
+        z = m[i][2] + 0.4;
+      part(
+        x,
+        z,
+        () => {
+          big[i].make();
+          const k = come(id, x, z, e * 0.6),
+            a = all.get(m[i][0]);
+          if (a) does(id, held(s, k, a, { side: e, pull: 0.5, see: [() => all.get(i ? 'ruthie' : 'bea')?.pos || null], seed: 4 + 5 * i }));
+          else does(id, fidget(s, k, { seed: 4 + 5 * i }));
+        },
+        id,
+      );
     }
-    if (can('bea')) offs.push(fidget(s, come('bea', -46.6, -5.9, 0.4), { see: () => all.get('ruthie') || null }));
   }
-  return out;
+  return { parts, out };
 }
-/** the two crates and the ball, and nobody. For a day on which no child is let out */
-function hockeyThings(s: Dir, at: number[], yaw: number) {
-  const g = hockey(s, { at, yaw, ids: [], goalie: null });
-  g.play = false;
-  return g;
+/** all of them, at once */
+export function children(s: Dir, day: string, o: { not?: string[] } = {}): Children {
+  const { parts, out } = childrenOf(s, day, o);
+  for (const p of parts) p.make();
+  return out;
 }
 /** Monday: Toby may take one shot */
 function oneShot(s: Dir, g: Game) {
