@@ -720,7 +720,7 @@ kbd {
 }
 .nogl h1 {
   font:
-    400 64px/1 Caprasimo,
+    400 min(64px, 15vw)/1 Caprasimo,
     Georgia,
     serif;
 }

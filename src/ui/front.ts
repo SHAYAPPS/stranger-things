@@ -592,7 +592,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   };
   E.hooks.push(tick);
   L?.set(0.92);
-  await seen(L ? 20 : 4);
+  await seen(L ? 8 : 4);
   if (!o.alive()) return;
   L?.set(1);
   ui.open({ el }, true);
