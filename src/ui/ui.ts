@@ -209,8 +209,12 @@ class UI {
     e.setProperty('--ex', (1 - x) * 100 + '%');
     e.setProperty('--ey', y * 100 + '%');
   }
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use') {
+  /** the prompt on the glass wants a key that stays down */
+  private held = false;
+  /** `hold` undefined: one press. 0 to 1: a key that has to stay down, and how far it is */
+  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use', hold?: number) {
     const el = this.q.prompt;
+    this.held = !!p && hold !== undefined;
     if (!p) {
       this.set('prompt', false);
       return;
@@ -220,11 +224,14 @@ class UI {
       this.set('prompt', false);
       return;
     }
-    const key = act + label + E.input.dev;
+    const key = act + label + E.input.dev + (hold !== undefined);
     if (el.dataset.k !== key) {
       el.dataset.k = key;
-      el.innerHTML = this.keycap(act) + `<span>${label}</span>`;
+      // on a phone the cap would say "Tap", which is the one thing that does not work here
+      const cap = hold !== undefined && E.input.dev === 'touch' ? '<kbd>Hold</kbd>' : (hold !== undefined ? '<em>Hold</em>' : '') + this.keycap(act);
+      el.innerHTML = cap + `<span>${label}</span>`;
     }
+    el.style.setProperty('--h', ((hold || 0) * 100).toFixed(1) + '%');
     const w = innerWidth,
       hh = innerHeight,
       x = clamp((v.x * 0.5 + 0.5) * w, 90, w - 200),
@@ -418,8 +425,8 @@ class UI {
   }
   private step(dt: number) {
     const i = E.input;
-    if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
-    if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
+    if (!this.menu && this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
+    if (!this.menu && this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
     if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
@@ -669,6 +676,23 @@ class UI {
       rx = e.clientX;
       ry = e.clientY;
     };
+    // a finger that lies still counts as holding the button
+    let still = 0;
+    const lift = (e: PointerEvent) => {
+      if (e.pointerId !== rid) return;
+      clearTimeout(still);
+      i.release('use');
+    };
+    R.addEventListener('pointercancel', lift);
+    R.addEventListener('pointerdown', () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (rid < 0 || moved >= 8 || !this.held) return;
+        moved = 99; // not a tap any more
+        i.press('use');
+      }, 250);
+    });
+    R.addEventListener('pointerup', lift);
     R.onpointerup = (e) => {
       if (e.pointerId === rid) {
         rid = -1;
