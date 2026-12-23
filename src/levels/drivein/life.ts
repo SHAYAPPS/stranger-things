@@ -268,7 +268,7 @@ export function driveinLife(s: Dir, o: { skip?: string[] } = {}) {
       body: [
         'One hubcap. One roller skate. One shoe, left. One shoe, left, *not the same shoe*.',
         'Upper teeth. *Claimed twice.*',
-        'A doll called Barbara, 1959. *She has been told.*',
+        'A doll called Pauline, 1961. *She has been told.*',
         'A ring in an envelope: ROW C, JUNE 68. *He knows I have it. He is still thinking.*',
       ],
     });
@@ -339,12 +339,12 @@ const SWING: By = {
 const ROUND: By = {
   ray: ["That's the sound of every summer I had."],
   toby: ['It says the same thing every time. It says *again*.'],
-  june: ['I was sick on this. In front of Marisol Ruiz.'],
+  june: ['I threw up on this. In front of Marisol Ruiz.'],
 };
 const OWL: By = {
   ray: ["So that's who lives here.", "Go on. I'm not looking for you."],
   june: ["Don't mind me.", 'Okay. Bye.'],
-  toby: ['She turned her head all the way *round*.', 'Come back! ...She has to work.'],
+  toby: ['She turned her head all the way *around*.', 'Come back! ...She has to work.'],
   dez: ['*Strix varia*. Eight for dinner, and she will remember your face.', 'She has remembered it.'],
 };
 const GONE: By = { ray: ['Out hunting.'], any: ['Not home.'] };
@@ -423,7 +423,7 @@ const APRONS: By = {
   june: ['He kept the little one.'],
   toby: ["That one's my size. ...I'm just saying."],
 };
-const LOST: By = { ray: ["'Claimed twice.'"], june: ["*She has been told.* I'm not okay."], toby: ['Hi, Barbara.'] };
+const LOST: By = { ray: ["'Claimed twice.'"], june: ["*She has been told.* I'm not okay."], toby: ['Hi, Pauline.'] };
 const BROKEN: By = {
   ray: ["The last one's his. He drove off with it himself."],
   dez: ['Toledo is five hundred and sixty miles. *Twice*.'],

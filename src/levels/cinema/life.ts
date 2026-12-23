@@ -55,8 +55,8 @@ export function foyerLife(s: Dir, F: Foyer, T: Touch, town = false) {
       title: 'M. Ruiz. Algebra, p. 114',
       body: [
         "4. A train leaves Detroit at nine o'clock. x = when does it get here.",
-        'x = 11',
-        'x = 2.30',
+        'x = 10',
+        'x = 2:30',
         'x = there is no station',
         '*(It is late.)*',
         'Wednesday: 96 − 89 = 7. One asleep. He paid for the whole thing.',
@@ -87,7 +87,7 @@ export function foyerLife(s: Dir, F: Foyer, T: Touch, town = false) {
   put('hill', at(4.7, 1.55, -3.26 + 0.0), 'Look at the photograph', async () => {
     await s.doc({
       kind: 'hand',
-      title: '28 October 1951',
+      title: 'October 28, 1951',
       body: [
         'Bring your own seat, said the notice. So they did, two and two, up the hill, on their heads.',
         'On the back, in pencil: *96 went up. I have counted them three times. Two of them nobody has come to sit in, and nobody will sell them to me either. R.N.*',
@@ -264,7 +264,7 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
         title: 'October 1986',
         body: [
           'Two Stump Feed & Seed. A cow. Crossed off as far as the 22nd.',
-          'Friday the 24th has a ring round it. *late show. bulbs. do not let the kid stay up here.*',
+          'Friday the 24th has a ring around it. *late show. bulbs. do not let the kid stay up here.*',
         ],
       });
     });

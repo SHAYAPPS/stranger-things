@@ -497,7 +497,7 @@ export const algebraTex = () =>
       '#23305a',
       3,
     );
-    say('x = 2.30', 160, 190);
+    say('x = 2:30', 160, 190);
     line(
       g,
       [
@@ -894,7 +894,7 @@ export const upTheHillTex = () =>
     g.fillStyle = '#f7f0dc';
     g.shadowColor = '#2a1c10';
     g.shadowBlur = 5;
-    fit(g, '28 October 1951.  Bring your own seat.', 0, 0, W * 0.8, 27, F.mk);
+    fit(g, 'October 28, 1951.  Bring your own seat.', 0, 0, W * 0.8, 27, F.mk);
     g.restore();
     const v = g.createRadialGradient(W / 2, H / 2, 160, W / 2, H / 2, 430);
     v.addColorStop(0, 'rgba(60,36,14,0)');
