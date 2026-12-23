@@ -1,8 +1,8 @@
 // Everything in the two houses that is painted, printed or pencilled: the carpet, the walls, ten films that were never made, thirty-five years of
 // programmes and the names of the people who showed them.
 import * as THREE from 'three';
-import { canvasTex } from '../../gfx/textures';
-import { canvas, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../../core/util';
+import { fbm, lerp, noise2, PI, rng, TAU } from '../../core/util';
+import { calendar } from '../../kit/current';
 import { age, F, fit, paint } from '../../kit/signs';
 type G = CanvasRenderingContext2D;
 /** paint in long strokes that follow a line, two or three colours deep, the way a sign painter fills a wall */
@@ -647,125 +647,30 @@ export const rulesTex = () =>
     pencil(g, 'T. Ruiz', 262, H - 34, 27, { lean: -0.2, c: '#2a2a3a' });
     age(g, W, H, 1.6, 21);
   });
-export const calendarTex = () =>
-  paint('cincalT', 384, 576, (g, W, H) => {
-    /* October. The picture is of a fish, held by somebody whose head did not fit */
-    down(g, 0, 0, W, 236, '#7fb0c0', '#cfe0d4');
-    down(g, 0, 128, W, 108, '#3f7480', '#24505e');
-    poly(
-      g,
-      [
-        [0, 132],
-        [70, 106],
-        [150, 126],
-        [240, 98],
-        [W, 130],
-        [W, 136],
-        [0, 136],
-      ],
-      '#4a6a3f',
-    );
-    poly(
-      g,
-      [
-        [146, 236],
-        [156, 118],
-        [180, 96],
-        [234, 96],
-        [258, 118],
-        [268, 236],
-      ],
-      '#b0402c',
-    );
-    for (let i = 0; i < 7; i++) {
-      g.fillStyle = 'rgba(30,20,20,.35)';
-      g.fillRect(146, 104 + i * 20, 122, 7);
-      g.fillRect(152 + i * 16, 96, 5, 140);
-    }
-    poly(
-      g,
-      [
-        [190, 96],
-        [224, 96],
-        [221, 66],
-        [193, 66],
-      ],
-      '#d8a27c',
-    );
-    disc(g, 207, 44, 25, '#d8a27c', 32);
-    g.fillStyle = '#eee4cc';
-    g.fillRect(0, 0, W, 30);
-    g.fillStyle = '#8a3a24';
-    fit(g, 'KIVELA HARDWARE', W / 2, 17, W * 0.8, 20, F.ov, 800);
+/** what lies on the one seat that has its cushion down. The sign by the road says thirty-six */
+export const ticketTex = () =>
+  paint('cinticketT', 256, 128, (g, W, H) => {
+    g.fillStyle = '#d8a878';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#b8804e';
+    for (let i = 0; i < 9; i++) disc(g, 200, 7 + i * 14.4, 2.6, '#7a4a2a');
+    g.strokeStyle = '#5a2a1c';
+    g.lineWidth = 4;
+    g.strokeRect(10, 10, 176, H - 20);
+    g.fillStyle = '#5a2a1c';
+    fit(g, 'THE LYRIC', 98, 32, 150, 24, F.cap);
+    fit(g, 'ADMIT ONE', 98, 64, 156, 34, F.ov, 800);
+    fit(g, 'small', 98, 96, 90, 26, F.mk);
     g.save();
-    g.translate(206, 168);
-    g.rotate(-0.06);
-    disc(g, 0, 0, 104, '#8fa08c', 27);
-    disc(g, 0, 9, 96, '#d8d8c0', 15);
-    poly(
-      g,
-      [
-        [-96, 0],
-        [-134, -26],
-        [-134, 26],
-      ],
-      '#7f927e',
-    );
-    disc(g, 76, -5, 4.4, '#181818');
-    for (let i = 0; i < 26; i++) disc(g, -70 + i * 5.4, -10 + ((i * 7) % 11), 2.6, '#c8b04a');
+    g.translate(228, H / 2);
+    g.rotate(-PI / 2);
+    g.fillStyle = '#a8261c';
+    fit(g, '37', 0, 0, 90, 46, F.ov, 800);
     g.restore();
-    for (const x of [116, 292]) disc(g, x, 172, 15, '#d8a27c', 19);
-    g.fillStyle = '#f2ead6';
-    g.fillRect(0, 236, W, H - 236);
-    g.fillStyle = '#8a3a24';
-    fit(g, 'OCTOBER 1986', W / 2, 262, W * 0.8, 32, F.ov, 800);
-    const cw = (W - 24) / 7,
-      ch = 50;
-    'SMTWTFS'.split('').forEach((d, i) => {
-      g.fillStyle = i % 6 ? '#6a5a4a' : '#8a3a24';
-      fit(g, d, 12 + cw * (i + 0.5), 290, cw, 15, F.ov, 800);
-    });
-    for (let d = 1; d <= 31; d++) {
-      const k = d + 2,
-        x = 12 + (k % 7) * cw,
-        y = 302 + Math.floor(k / 7) * ch;
-      g.strokeStyle = 'rgba(90,70,50,.4)';
-      g.lineWidth = 1;
-      g.strokeRect(x, y, cw, ch);
-      g.fillStyle = k % 7 ? '#3a302a' : '#8a3a24';
-      g.font = `800 17px ${F.ov}`;
-      g.textAlign = 'left';
-      g.textBaseline = 'top';
-      g.fillText(String(d), x + 5, y + 5);
-      if (d < 23) {
-        g.strokeStyle = 'rgba(40,52,110,.65)';
-        g.lineWidth = 2.4;
-        g.beginPath();
-        g.moveTo(x + 7, y + ch - 8);
-        g.lineTo(x + cw - 7, y + 9);
-        g.stroke();
-      }
-    }
-    const at = (d: number): [number, number] => [12 + ((d + 2) % 7) * cw, 302 + Math.floor((d + 2) / 7) * ch];
-    const [lx, ly] = at(24);
-    g.strokeStyle = '#c23b26';
-    g.lineWidth = 3.4;
-    g.beginPath();
-    g.ellipse(lx + cw / 2, ly + ch / 2, cw * 0.56, ch * 0.55, 0.1, 0.4, TAU + 0.7);
-    g.stroke();
-    pencil(g, 'LANTERN', lx + 1, ly + 41, 11, { c: '#c23b26' });
-    for (const [d, t] of [
-      [6, 'carbons'],
-      [14, 'M. test'],
-      [21, 'no show'],
-      [26, 'clocks'],
-      [31, '1 bulb'],
-    ] as const) {
-      const [x, y] = at(d);
-      pencil(g, t, x + 3, y + 41, 11.5, { c: 'rgba(40,52,110,.95)' });
-    }
-    age(g, W, H, 1.1, 12);
+    age(g, W, H, 1.2, 37);
   });
+/** the calendar that hangs everywhere, with Tomás's rings round two days */
+export const calendarTex = () => paint('cincalT', 384, 512, (g, W, H) => calendar(g, W, H, 'thu', { 24: 'late show!', 26: '1 hour' }));
 const strip = (g: G, x: number, y: number, w: number, h: number, t: string, r: ReturnType<typeof rng>) => {
   g.fillStyle = r.pick(['#e8dab2', '#e2d2a4', '#ece2c4', '#dccb9c']);
   g.fillRect(x, y, w, h);
@@ -783,8 +688,8 @@ export const CANS = [
   'PIER NINE 2',
   'PIER NINE 3 loud!',
   'PIER NINE 4',
-  'PIER NINE 5 of 5',
-  'coming soon (1979)',
+  'PIER NINE 5 of 6',
+  'PIER NINE 6 (empty)',
   'PETUNIA 1',
   'PETUNIA 2 goat',
   'MOON IS LATE 1',

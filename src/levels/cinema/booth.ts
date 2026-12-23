@@ -11,7 +11,7 @@ import { canvasTex } from '../../gfx/textures';
 import * as N from '../../kit/int';
 import { F, fit, paint } from '../../kit/signs';
 import { upsideDown, type Show } from './film';
-import { BOOTH as B, HALL, LENS, type House } from './plan';
+import { BOOTH as B, LENS, type House } from './plan';
 import { calendarTex, canTex, labelTex, namesTex, rulesTex } from './paper';
 const enamel = () => mat(null, { rough: 0.45, key: 'cinpaint2' }),
   steel = () => mat(null, { rough: 0.32, metal: 0.8, key: 'cinsteel' }),
@@ -592,18 +592,20 @@ function cans(b: Builder, x: number, y: number, z: number, n: number, seed: numb
 }
 export interface BoothKit {
   machine: Machine | null;
+  /** only below: the last reel of The Tenant of Pier Nine, in its tin on the table. Somebody may take it (visible = false) */
+  reel: THREE.Object3D | null;
   /** down there: what still turns although nothing is there */
   ghost: THREE.Object3D[];
 }
 export function booth(w: World, h: House, show: Show, g: THREE.Object3D): BoothKit {
-  const out: BoothKit = { machine: null, ghost: [] };
+  const out: BoothKit = { machine: null, reel: null, ghost: [] };
   w.room(h.o.x, h.o.z - 2, 10.5, (b) => {
     const keep = w.b;
     w.b = b;
     b.push().t(h.o.x, h.o.y, h.o.z);
     shell(w, b, h.deep);
     stand(b, h.deep);
-    if (h.deep) lyric(w, h, b, show, g);
+    if (h.deep) out.reel = lyric(w, h, b, show, g);
     else {
       machine(b);
       out.machine = new Machine(w, show, g, h.o);
@@ -776,7 +778,7 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
     .t(B.x1 - 0.014, 4.62, -1.2)
     .ry(-PI / 2);
   b.use(mat(null, { map: calendarTex(), rough: 0.85, key: 'cincal' }));
-  b.pic(0, 0, 0, 0.36, 0.54);
+  b.pic(0, 0.03, 0, 0.39, 0.52);
   b.pop();
   b.push()
     .t(1.95, 4.62, B.z1 - 0.014)
@@ -922,6 +924,44 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
   b.pic(0, 0, 0, 0.09, 0.022);
   b.pop();
   N.table(w, [-1.0, y, -3.98, 0], 1.9, 0.56, 0.86, '#6a5440');
+  /* and one tin that has nothing to do with anybody's year. It should have gone back to the distributor on the first of November, 1951 */
+  const tin = new THREE.Group();
+  {
+    const t = new Builder();
+    t.use(steel(), '#b8a878');
+    t.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.165, 0],
+        [0.176, 0.005],
+        [0.176, 0.03],
+        [0.18, 0.032],
+        [0.18, 0.04],
+        [0.166, 0.046],
+        [0, 0.046],
+      ],
+      26,
+    );
+    t.use(mat(null, { map: tape('PIER NINE  6 of 6'), rough: 0.9, key: 'cintapep' }));
+    t.push()
+      .t(0, 0.0475, 0.03)
+      .rx(-PI / 2);
+    t.pic(0, 0.02, 0, 0.25, 0.06);
+    t.pop();
+    t.use(mat(null, { map: tape('send back by Nov. 1'), rough: 0.9, key: 'cintapeq' }));
+    t.push()
+      .t(0.01, 0.0475, 0.09)
+      .rx(-PI / 2)
+      .rz(0.05);
+    t.pic(0, 0, 0, 0.19, 0.045);
+    t.pop();
+    t.build(tin);
+    tin.position.set(o.x - 1.42, y + 0.86, o.z - 3.9);
+    tin.rotation.y = 0.3;
+    g.add(tin);
+  }
   N.stool(w, [1.12, y, -0.86, 0], 0.68);
   /* a clean rectangle where the boards with the names were */
   b.push()
@@ -989,7 +1029,6 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
     q.fillRect(150, 114, 34, 14);
     q.fillRect(122, 150, 14, 100);
     tx.needsUpdate = true;
-    void t;
   });
-  void [n, HALL];
+  return tin;
 }

@@ -52,6 +52,7 @@ export interface Last {
   /** shoes, their two colours, and what the leg above them wears */
   s: 'boot' | 'rubber' | 'oxford' | 'heel' | 'slipper' | 'nurse' | 'sneaker' | 'moccasin' | 'bare' | 'western';
   c: string;
+  /** laces, lining, stitching, paint on the toe. Somebody barefoot carries their boots: this is their colour */
   c2?: string;
   leg: string;
   hem?: string;
@@ -60,52 +61,53 @@ export interface Last {
   l: 'porch' | 'lantern' | 'window' | 'street' | 'barn' | 'phone' | 'dock' | 'motel' | 'tent';
 }
 const L = (y: number, s: Last['s'], c: string, leg: string, on: Last['on'], l: Last['l'], c2?: string, hem?: string): Last => ({
-  y,
-  s,
-  c,
-  leg,
-  on,
-  l,
-  c2,
-  hem,
-});
-/** one for each October. Shoes are how you can tell the years apart */
+    y,
+    s,
+    c,
+    leg,
+    on,
+    l,
+    c2,
+    hem,
+  }),
+  STOCKING = '#b89a80';
+/** One for each October. Shoes are how you can tell the years apart, and they are the shoes of the people in `src/play/finds/thirtysix.ts` */
 export const LAST: Last[] = [
-  L(1951, 'rubber', '#2c2f2c', '#3a3a34', 'road', 'lantern'),
-  L(1952, 'boot', '#6a4a2c', '#6e6650', 'shore', 'lantern', '#a8885a'),
-  L(1953, 'slipper', '#6a2f2a', '#7a7264', 'planks', 'window', '#3a5a4a'),
-  L(1954, 'oxford', '#2a1c14', '#4a4a4c', 'road', 'porch'),
-  L(1955, 'heel', '#1d2a3a', '#c8a68a', 'gravel', 'porch', undefined, '#3a4a5c'),
-  L(1956, 'rubber', '#4a5a3a', '#44505c', 'shore', 'dock'),
-  L(1957, 'sneaker', '#e4dfd0', '#3c4c68', 'leaves', 'barn', '#c84a3a'),
-  L(1958, 'moccasin', '#9a7448', '#5a4a34', 'grass', 'tent', '#d8c49a'),
-  L(1959, 'oxford', '#efe6d0', '#5a5a5e', 'road', 'phone', '#4a2c1c'),
-  L(1960, 'heel', '#8c2f3a', '#c8a68a', 'leaves', 'window', undefined, '#7a6a3a'),
-  L(1961, 'boot', '#3a2a1c', '#5c5a4a', 'planks', 'dock', '#8a7a5a'),
-  L(1962, 'rubber', '#c8a03a', '#4a4438', 'shore', 'dock'),
-  L(1963, 'sneaker', '#2f4a6a', '#6a7a94', 'road', 'phone', '#efe6d0'),
-  L(1964, 'oxford', '#1c1a18', '#33343a', 'gravel', 'motel'),
-  L(1965, 'slipper', '#c89ab0', '#d8ccc0', 'grass', 'porch', '#efe0e4', '#a8b8c4'),
-  L(1966, 'boot', '#7a5230', '#3f4a34', 'leaves', 'barn', '#c8502f'),
-  L(1967, 'heel', '#efe6d0', '#d8b090', 'road', 'street', undefined, '#d9a032'),
-  L(1968, 'western', '#8a5a34', '#4a5f84', 'gravel', 'motel', '#e0c890'),
-  L(1969, 'bare', '#d8a888', '#5a6f94', 'shore', 'lantern'),
-  L(1970, 'moccasin', '#a8784a', '#7a5a3c', 'leaves', 'tent', '#c8502f'),
-  L(1971, 'heel', '#3a3f5c', '#c8a68a', 'road', 'porch', undefined, '#3a3f5c'),
-  L(1972, 'sneaker', '#c8502f', '#4a5f84', 'road', 'street', '#f2ead6'),
-  L(1973, 'boot', '#5a3a24', '#5c5a4a', 'planks', 'dock', '#d8b45a'),
-  L(1974, 'western', '#5a2f24', '#8a5a34', 'gravel', 'phone', '#c89a5a'),
-  L(1975, 'rubber', '#33404a', '#55604a', 'shore', 'dock'),
-  L(1976, 'sneaker', '#f0ead8', '#3c5478', 'grass', 'barn', '#2f4f8a'),
-  L(1977, 'slipper', '#4a5a7a', '#8a8478', 'planks', 'window', '#d8ccb0'),
-  L(1978, 'boot', '#2a2420', '#3b3a34', 'leaves', 'street', '#a8a08a'),
-  L(1979, 'heel', '#7a4a2c', '#c89a7a', 'gravel', 'motel', undefined, '#8c5a2c'),
-  L(1980, 'oxford', '#4a2c1c', '#6a6a5c', 'road', 'porch'),
-  L(1981, 'sneaker', '#5a6f94', '#6a7484', 'leaves', 'street', '#f2ead6'),
-  L(1982, 'bare', '#b88a68', '#8c94a0', 'grass', 'window'),
-  L(1983, 'boot', '#8a6a3c', '#3c5478', 'shore', 'lantern', '#c8502f'),
-  L(1984, 'nurse', '#f4f0e6', '#d8d4c8', 'road', 'porch', '#cfc9ba', '#7a3f4c'),
-  L(1985, 'boot', '#6a4a2c', '#3c4a34', 'shore', 'tent', '#c8302a'),
+  L(1951, 'boot', '#2a1c14', '#3f382e', 'road', 'lantern'),
+  L(1952, 'bare', '#d8a888', '#8c7a50', 'shore', 'lantern', '#5a3418'),
+  L(1953, 'boot', '#3a2a1c', '#4a5a70', 'planks', 'window'),
+  L(1954, 'oxford', '#2a1c14', STOCKING, 'road', 'porch', undefined, '#ece6d6'),
+  L(1955, 'boot', '#4a2c1c', '#3c4c60', 'gravel', 'phone'),
+  L(1956, 'oxford', '#3a3430', STOCKING, 'leaves', 'street', undefined, '#4a4a4c'),
+  L(1957, 'oxford', '#6a4a34', STOCKING, 'road', 'window', undefined, '#8a7454'),
+  L(1958, 'moccasin', '#5a3a20', '#4a4438', 'shore', 'window', '#d8c49a'),
+  L(1959, 'rubber', '#4a4a34', '#5a5a3c', 'shore', 'dock'),
+  L(1960, 'heel', '#4a3a34', STOCKING, 'leaves', 'window', undefined, '#5a4a3c'),
+  L(1961, 'boot', '#4a3424', '#5a5044', 'planks', 'dock'),
+  L(1962, 'oxford', '#efe8dc', STOCKING, 'road', 'porch', '#d8d0c0', '#e0a0a4'),
+  L(1963, 'boot', '#5a3a24', '#3c5478', 'road', 'motel'),
+  L(1964, 'boot', '#3a2618', '#6a6a4c', 'gravel', 'window'),
+  L(1965, 'boot', '#5a3a24', '#8a7a5c', 'grass', 'barn', '#8a7a5a'),
+  L(1966, 'oxford', '#1c1a18', '#2a2622', 'road', 'street'),
+  L(1967, 'boot', '#1c1614', '#565c3e', 'road', 'porch'),
+  L(1968, 'boot', '#3a2a22', STOCKING, 'leaves', 'barn', undefined, '#4a4450'),
+  L(1969, 'oxford', '#3a2c20', '#4a6a84', 'road', 'window'),
+  L(1970, 'boot', '#6a4428', '#8a7a54', 'road', 'tent', '#c8502f'),
+  L(1971, 'heel', '#6a3a24', STOCKING, 'road', 'porch', undefined, '#c89a3c'),
+  L(1972, 'boot', '#4a2c1c', '#3c4c60', 'gravel', 'motel'),
+  L(1973, 'boot', '#7a4a2e', '#4a6488', 'leaves', 'porch'),
+  L(1974, 'boot', '#6a4428', '#5a5448', 'gravel', 'street'),
+  L(1975, 'boot', '#6a4428', '#6a6450', 'shore', 'lantern', '#c8502f'),
+  L(1976, 'sneaker', '#8a7a5c', '#d8d0bc', 'grass', 'street', '#c8503a'),
+  L(1977, 'western', '#f0eadc', STOCKING, 'planks', 'barn', '#c8a03a', '#a83a4c'),
+  L(1978, 'sneaker', '#e8e2d2', '#c89a7a', 'road', 'street', '#e8c040'),
+  L(1979, 'slipper', '#c88a94', STOCKING, 'grass', 'porch', '#f0dce0', '#d8b8c0'),
+  L(1980, 'oxford', '#4a2c1c', '#a8946c', 'road', 'porch'),
+  L(1981, 'western', '#6a3a20', '#34445c', 'gravel', 'motel', '#c89a5a'),
+  L(1982, 'boot', '#3a2a1c', '#5a5044', 'shore', 'dock'),
+  L(1983, 'heel', '#c4ccd4', '#7a4a2e', 'road', 'porch', undefined, '#c4ccd4'),
+  L(1984, 'nurse', '#f0ece2', '#d8d4c8', 'road', 'porch', '#cfc9ba', '#7a3f4c'),
+  L(1985, 'bare', '#d8a888', '#4a6488', 'shore', 'tent', '#8a3a2c'),
 ];
 export const lastOf = (y: number) => LAST.find((l) => l.y === y) || LAST[0];
 // ------------------------------------------------------------------ feet
@@ -215,8 +217,10 @@ const ground = (k: Last['on']) =>
     }
   });
 /** a shoe seen from above, toe up; one unit is its length */
-const shoe = (g: G, a: Last, left: boolean) => {
-  const m = left ? -1 : 1,
+const shoe = (g: G, a0: Last, left: boolean) => {
+  /* 1983: the other one is in the mud somewhere, and she has not noticed */
+  const a: Last = a0.y === 1983 && !left ? { ...a0, s: 'bare', c: a0.leg } : a0,
+    m = left ? -1 : 1,
     k = a.s,
     wide = k === 'heel' ? 0.145 : k === 'rubber' || k === 'boot' ? 0.21 : k === 'bare' ? 0.18 : 0.185;
   g.save();
@@ -252,7 +256,16 @@ const shoe = (g: G, a: Last, left: boolean) => {
     g.fillStyle = '#d8d8cc';
     g.fillRect(-0.3, -0.6, 0.6, 0.15);
     g.fillStyle = tone(c2, 1);
-    for (const y of [-0.02, 0.06]) g.fillRect(0.09, y, 0.2, 0.035);
+    if (a.y === 1976) {
+      /* he painted signs, and here he shows it */
+      const r = rng(left ? 5 : 9);
+      for (let i = 0; i < 17; i++) {
+        g.fillStyle = tone(r.pick([c2, '#3f6a78', '#d8a03c', '#efe6d0']), 1.15);
+        g.beginPath();
+        g.ellipse(r.r(-0.16, 0.16), r.r(-0.5, 0.3), r.r(0.006, 0.03), r.r(0.006, 0.024), r() * 3, 0, TAU);
+        g.fill();
+      }
+    } else for (const y of [-0.02, 0.06]) g.fillRect(0.09, y, 0.2, 0.035);
   }
   if (k === 'oxford' || k === 'boot') {
     g.fillStyle = tone(k === 'oxford' && a.c2 ? a.c2 : a.c, 0.72);
@@ -326,7 +339,17 @@ const shoe = (g: G, a: Last, left: boolean) => {
     g.fillRect(-0.05, -0.3, 0.1, 0.36);
     g.strokeStyle = k === 'boot' ? tone(c2, 1.1) : k === 'oxford' ? '#0f0c0a' : '#f4f2e8';
     g.lineWidth = 0.024;
-    for (let i = 0; i < 4; i++) {
+    /* 1962: one lace has come undone. She was carrying four plates */
+    const undone = a.y === 1962 && !left;
+    if (undone) {
+      g.beginPath();
+      g.moveTo(-0.05, -0.02);
+      g.bezierCurveTo(-0.22, 0.02, -0.3, -0.16, -0.36, 0.02);
+      g.moveTo(0.05, -0.02);
+      g.bezierCurveTo(0.2, 0.06, 0.24, -0.1, 0.33, -0.03);
+      g.stroke();
+    }
+    for (let i = 0; i < (undone ? 2 : 4); i++) {
       const y = -0.27 + i * 0.085;
       g.beginPath();
       g.moveTo(-0.085, y);
@@ -338,6 +361,7 @@ const shoe = (g: G, a: Last, left: boolean) => {
   }
   g.restore();
 };
+const tallOf = (a: Last) => a.s === 'rubber' || (a.s === 'western' && !!a.hem);
 const tone = (c: string, k: number) => {
   /* old stock: colours have gone, mostly */
   const n = parseInt(c.slice(1), 16),
@@ -437,8 +461,8 @@ const feet: Drawn = (g, t, o) => {
     shoe(g, a, f.left);
     g.restore();
     /* and the leg that comes down to it from under your own coat */
-    const thin = a.s === 'heel' || a.s === 'bare' || !!a.hem,
-      tall = a.s === 'rubber' || a.s === 'western',
+    const thin = (a.s === 'heel' || !!a.hem || a.y === 1978) && !tallOf(a),
+      tall = tallOf(a),
       lc = tall ? a.c : a.leg,
       A = spot(f.x, f.z - 0.075, f.up + 0.1),
       K = spot(f.x * 0.95, f.z * 0.55 - 0.05, 0.5 + f.up * 0.5),
@@ -468,6 +492,33 @@ const feet: Drawn = (g, t, o) => {
       g.beginPath();
       g.ellipse(A[0], A[1] + 2, ra, ra * 0.5, 0, PI, TAU);
       g.stroke();
+    }
+  }
+  if (a.s === 'bare' && a.c2) {
+    /* they have taken their boots off, so that they do not get wet, and carry them by the laces */
+    const w1 = Math.sin(ph * TAU + 0.6);
+    for (const [q, dx, rot] of [
+      [0, 0, 0.5],
+      [1, 58, 0.95],
+    ]) {
+      const x = 62 + dx + w1 * 7 * (q ? 1.3 : 1),
+        y = 316 - dx * 0.22 + Math.cos(ph * TAU * 2) * 3;
+      g.strokeStyle = tone('#d8ccb0', 0.9);
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.moveTo(30, FH + 10);
+      g.quadraticCurveTo(x - 26, y + 40, x, y + 10);
+      g.stroke();
+      g.fillStyle = 'rgba(2,5,6,.4)';
+      g.beginPath();
+      g.ellipse(x + 12, y + 16, 38, 74, rot, 0, TAU);
+      g.fill();
+      g.save();
+      g.translate(x, y);
+      g.rotate(rot + w1 * 0.07);
+      g.scale(150, 132);
+      shoe(g, { ...a, s: 'boot', c: a.c2, c2: '#d8ccb0' }, !q);
+      g.restore();
     }
   }
   if (a.hem) {
@@ -1666,6 +1717,448 @@ const heads = (g: G, k: number, hats: number, t: number) => {
     g.restore();
   }
 };
+// ------------------------------------------------------------------ The Tenant of Pier Nine (1950), last reel
+/* He has gills, he pays in fish, and she has been knocking since reel two. Our print stops before this; the reel has been lying in the wrong booth */
+const KNOCKS = [0.9, 1.25, 1.6, 4.1, 4.45, 7.0];
+const rap = (t: number) => KNOCKS.reduce((a, k) => a + (t >= k && t < k + 0.18 ? Math.sin((t - k) * 58) * (1 - (t - k) / 0.18) : 0), 0);
+/** a hand with something between the fingers. Wrist at 0,0, fingers to the right; one unit is a pixel; grip 0..1 */
+const webbed = (g: G, grip: number, a: string, b: string, c: string) => {
+  const tip = (i: number): [number, number, number, number] => {
+    const y = -27 + i * 17,
+      L = [58, 68, 65, 50][i];
+    return [40 + L * 0.5, y - 4 + grip * 5, 40 + L * (1 - 0.42 * grip), y - (1 - grip) * (6 - i * 5) + grip * 24];
+  };
+  /* what is between them */
+  g.fillStyle = c;
+  g.beginPath();
+  g.moveTo(30, -30);
+  for (let i = 0; i < 4; i++) {
+    const q = tip(i),
+      n = i < 3 ? tip(i + 1) : null;
+    g.lineTo(q[2] - 6, q[3]);
+    if (n) g.quadraticCurveTo((q[0] + n[0]) / 2 + 9, (q[1] + n[1]) / 2, n[2] - 6, n[3]);
+  }
+  g.lineTo(30, 30);
+  g.fill();
+  g.lineCap = g.lineJoin = 'round';
+  for (const [w, col, o] of [
+    [18, a, 1.5],
+    [13, b, -1.5],
+  ] as const) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    for (let i = 0; i < 4; i++) {
+      const q = tip(i);
+      g.beginPath();
+      g.moveTo(32, -22 + i * 14 + o);
+      g.quadraticCurveTo(q[0], q[1] + o, q[2], q[3] + o);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(10, 24 + o);
+    g.quadraticCurveTo(34, 46 + o, 54 - grip * 6, 40 - grip * 14 + o);
+    g.stroke();
+  }
+  const q = g.createLinearGradient(0, -36, 0, 34);
+  q.addColorStop(0, b);
+  q.addColorStop(1, a);
+  g.fillStyle = q;
+  g.beginPath();
+  g.moveTo(-26, -20);
+  g.bezierCurveTo(0, -36, 30, -38, 44, -28);
+  g.lineTo(46, 28);
+  g.bezierCurveTo(20, 40, -4, 34, -26, 22);
+  g.fill();
+  /* scales, but only a few, and he is shy about them */
+  g.strokeStyle = 'rgba(8,16,18,.34)';
+  g.lineWidth = 1.6;
+  for (let r = 0; r < 3; r++)
+    for (let i = 0; i < 3 - (r % 2); i++) {
+      g.beginPath();
+      g.arc(-6 + r * 11, -14 + i * 13 + (r % 2) * 6, 7, -1.1, 1.1);
+      g.stroke();
+    }
+};
+const tenant: Drawn = (g, t) => {
+  if (t < 9.4) {
+    /* ---- inside, and dark. The other side of a door */
+    const j = rap(t) * 2.6,
+      turn = smooth(7.7, 8.9, t);
+    flat(g, '#090f11');
+    g.save();
+    g.translate(j, 0);
+    for (let i = 0; i < 6; i++) {
+      const x = 54 + i * 82,
+        q = g.createLinearGradient(x, 0, x + 80, 0);
+      q.addColorStop(0, '#182628');
+      q.addColorStop(0.5, '#243638');
+      q.addColorStop(1, '#121c1e');
+      g.fillStyle = q;
+      g.fillRect(x, 0, 79, FH - 24);
+    }
+    const r = rng(9);
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = r() < 0.5 ? 'rgba(4,8,9,.35)' : 'rgba(150,178,172,.07)';
+      g.fillRect(56 + r() * 480, r() * 330, 1.6, r.r(20, 130));
+    }
+    g.fillStyle = '#1b292b';
+    g.fillRect(54, 58, 500, 40);
+    /* the light under it, and two shoes in the light */
+    const sh = 312 + (t > 3.4 ? 10 * smooth(3.4, 3.9, t) : 0) - 6 * smooth(6.2, 6.8, t);
+    g.fillStyle = `rgba(${HOT},.95)`;
+    g.fillRect(54, FH - 24, 500, 5);
+    g.fillStyle = '#0a1012';
+    for (const x of [sh - 34, sh + 14]) g.fillRect(x, FH - 25, 25, 7);
+    g.globalCompositeOperation = 'lighter';
+    const q = g.createLinearGradient(0, FH - 110, 0, FH);
+    q.addColorStop(0, `rgba(${WARM},0)`);
+    q.addColorStop(1, `rgba(${WARM},.42)`);
+    g.fillStyle = q;
+    g.fillRect(0, FH - 110, FW, 110);
+    g.globalCompositeOperation = 'source-over';
+    /* the plate, the keyhole, the handle */
+    g.fillStyle = '#5c6e6a';
+    g.beginPath();
+    g.roundRect(384, 150, 34, 122, 8);
+    g.fill();
+    g.fillStyle = '#0a0f10';
+    g.fillRect(398, 236, 6, 18);
+    g.beginPath();
+    g.arc(401, 234, 7, 0, TAU);
+    g.fill();
+    g.fillStyle = `rgba(${HOT},.95)`;
+    g.fillRect(399.5, 236, 3, 15);
+    g.beginPath();
+    g.arc(401, 234, 4.6, 0, TAU);
+    g.fill();
+    blob(g, 401, 238, 46, WARM, 0.5);
+    g.save();
+    g.translate(401, 188);
+    g.rotate(-0.55 * turn);
+    g.fillStyle = '#93a59f';
+    g.beginPath();
+    g.roundRect(-104, -11, 112, 20, 10);
+    g.fill();
+    g.fillStyle = 'rgba(8,14,15,.5)';
+    g.fillRect(-98, 3, 98, 4);
+    g.restore();
+    g.fillStyle = '#7c8d88';
+    g.beginPath();
+    g.arc(401, 188, 15, 0, TAU);
+    g.fill();
+    g.restore();
+    /* and a hand that would like to */
+    if (t > 1.9) {
+      const k = [
+        [1.9, -110, 420],
+        [3.7, 118, 268],
+        [4.1, 124, 262],
+        [4.5, 88, 292],
+        [5.4, 96, 286],
+        [6.7, 262, 206],
+        [7.7, 266, 200],
+        [8.9, 276, 238],
+        [99, 276, 238],
+      ];
+      let i = 0;
+      while (t > k[i + 1][0]) i++;
+      const e = smooth(0, 1, (t - k[i][0]) / (k[i + 1][0] - k[i][0])),
+        x = lerp(k[i][1], k[i + 1][1], e),
+        y = lerp(k[i][2], k[i + 1][2], e) + 1.4 * Math.sin(t * 9) * (t < 6.6 ? 1 : 0),
+        grip = smooth(6.3, 6.9, t),
+        rot = lerp(-0.34, -0.05, smooth(5.4, 6.6, t)) + 0.2 * turn;
+      g.fillStyle = 'rgba(2,5,6,.5)';
+      g.beginPath();
+      g.ellipse(x + 34, y + 34, 66, 40, rot, 0, TAU);
+      g.fill();
+      g.save();
+      g.translate(x, y);
+      g.rotate(rot);
+      webbed(g, grip, '#3a5450', '#7f9c92', 'rgba(150,186,170,.42)');
+      /* a pullover that somebody knitted for a man with ordinary arms */
+      const kq = g.createLinearGradient(0, -50, 0, 50);
+      kq.addColorStop(0, '#4a5a5c');
+      kq.addColorStop(1, '#141d1f');
+      g.fillStyle = kq;
+      path(g, [
+        [-14, -32],
+        [-14, 34],
+        [-460, 150],
+        [-460, 10],
+      ]);
+      g.fill();
+      g.fillStyle = '#58696a';
+      g.fillRect(-32, -36, 20, 73);
+      g.strokeStyle = 'rgba(6,12,13,.45)';
+      g.lineWidth = 2;
+      for (let q2 = 0; q2 < 9; q2++) {
+        g.beginPath();
+        g.moveTo(-32, -32 + q2 * 8);
+        g.lineTo(-12, -32 + q2 * 8);
+        g.stroke();
+      }
+      g.restore();
+      for (const d of [3.1, 4.9, 6.1, 7.4]) {
+        const f = t - d;
+        if (f < 0 || f > 0.9) continue;
+        g.fillStyle = 'rgba(214,236,228,.8)';
+        g.beginPath();
+        g.ellipse(x - 16, y + 38 + f * f * 420, 3, 5 + f * 6, 0, 0, TAU);
+        g.fill();
+      }
+    }
+    const vg = g.createRadialGradient(300, 230, 120, 280, 220, 380);
+    vg.addColorStop(0, 'rgba(4,8,10,0)');
+    vg.addColorStop(1, 'rgba(4,8,10,.8)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, FW, FH);
+    return;
+  }
+  /* ---- the same door, from the middle of the room */
+  const u = t - 9.4,
+    a = lerp(0, 1.92, smooth(0.25, 2.6, u)),
+    op = smooth(0.4, 2.4, u),
+    X0 = 214,
+    X1 = 338,
+    Y0 = 66,
+    Y1 = 312,
+    lamp = [300, 206];
+  flat(g, '#0b1214');
+  for (let i = 0; i < 11; i++) {
+    g.fillStyle = i % 2 ? '#111b1d' : '#0e1719';
+    g.fillRect(0, i * 29, FW, 28);
+  }
+  g.fillStyle = '#080d0f';
+  g.fillRect(0, Y1, FW, FH - Y1);
+  /* outside: rain, water, a pier with one lamp at its end */
+  g.save();
+  g.beginPath();
+  g.rect(X0, Y0, X1 - X0, Y1 - Y0);
+  g.clip();
+  down(g, Y0, 214, '#27424c', '#54727a');
+  down(g, 214, Y1, '#22383f', '#16262b');
+  path(g, [
+    [262, 214],
+    [274, 214],
+    [350, Y1],
+    [196, Y1],
+  ]);
+  g.fillStyle = '#2f3c3c';
+  g.fill();
+  g.strokeStyle = 'rgba(210,230,226,.28)';
+  g.lineWidth = 1.3;
+  for (let i = 0; i < 46; i++) {
+    const x = X0 + ((i * 47 + t * 90) % 130),
+      y = Y0 + ((i * 83 + t * 620) % 250);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x - 4, y + 17);
+    g.stroke();
+  }
+  /* she has her fist up. She has had it up since reel two */
+  const fist = 1 - smooth(3.3, 4.5, u),
+    give = smooth(5.4, 6.7, u),
+    tilt = 0.09 * smooth(3.2, 4.4, u),
+    cx = 276;
+  g.save();
+  g.translate(cx, Y1);
+  g.fillStyle = '#1a2224';
+  for (const x of [-20, 6]) g.fillRect(x, -30, 14, 30);
+  const cq = g.createLinearGradient(-46, 0, 46, 0);
+  cq.addColorStop(0, '#6a7466');
+  cq.addColorStop(0.65, '#d8cfa4');
+  cq.addColorStop(1, '#8f8a6c');
+  g.fillStyle = cq;
+  path(g, [
+    [-26, -150],
+    [26, -150],
+    [42, -24],
+    [-42, -24],
+  ]);
+  g.fill();
+  g.strokeStyle = 'rgba(30,34,26,.5)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(1, -146);
+  g.lineTo(3, -26);
+  g.stroke();
+  g.fillStyle = 'rgba(30,34,26,.6)';
+  for (const y of [-126, -100, -74]) g.fillRect(-1, y, 5, 5);
+  g.lineCap = 'round';
+  /* the arm with the lamp */
+  g.strokeStyle = '#c4bb92';
+  g.lineWidth = 15;
+  g.beginPath();
+  g.moveTo(24, -138);
+  g.quadraticCurveTo(44, -116, lamp[0] - cx + 4, lamp[1] - Y1 - 16);
+  g.stroke();
+  /* and the one that knocks, and after that the one she holds out */
+  const hx = lerp(lerp(-34, -30, fist), -62, give),
+    hy = lerp(lerp(-78, -168, fist), -104, give);
+  g.beginPath();
+  g.moveTo(-22, -138);
+  g.quadraticCurveTo(-50, lerp(-108, -122, fist), hx, hy);
+  g.stroke();
+  g.fillStyle = '#e2c4a4';
+  g.beginPath();
+  g.arc(hx, hy, 8.5, 0, TAU);
+  g.fill();
+  g.translate(0, -150);
+  g.rotate(tilt);
+  /* face, hair, and a rain hat that has given up */
+  g.fillStyle = '#5a4030';
+  g.beginPath();
+  g.ellipse(0, -24, 24, 27, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#e6c8a8';
+  g.beginPath();
+  g.ellipse(1, -22, 18, 22, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#2a2420';
+  const bl = u % 3.1 > 2.96 ? 0.3 : 3;
+  for (const x of [-7, 8]) {
+    g.beginPath();
+    g.ellipse(x, -24, 2.4, bl, 0, 0, TAU);
+    g.fill();
+  }
+  g.strokeStyle = '#8a3a30';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  const sm = smooth(3.6, 5, u);
+  g.moveTo(-6, -12 - sm);
+  g.quadraticCurveTo(1, -11 + sm * 6, 8, -12 - sm);
+  g.stroke();
+  g.fillStyle = '#c8bf96';
+  g.beginPath();
+  g.ellipse(0, -38, 34, 9, 0, 0, TAU);
+  g.fill();
+  g.beginPath();
+  g.ellipse(0, -44, 21, 15, 0, PI, TAU);
+  g.fill();
+  g.restore();
+  /* the lamp */
+  g.fillStyle = '#20292a';
+  g.fillRect(lamp[0] - 9, lamp[1] - 14, 18, 5);
+  g.fillRect(lamp[0] - 11, lamp[1] + 14, 22, 6);
+  g.strokeStyle = '#20292a';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(lamp[0], lamp[1] - 13, 10, PI, TAU);
+  g.stroke();
+  g.fillStyle = '#fffbe8';
+  g.beginPath();
+  g.ellipse(lamp[0], lamp[1] + 1, 8, 12, 0, 0, TAU);
+  g.fill();
+  g.restore();
+  /* the leaf of the door comes in, towards us */
+  {
+    const w = X1 - X0,
+      x = X0 + Math.cos(a) * w,
+      e = Math.sin(a) * 30;
+    g.fillStyle = a < PI / 2 ? '#1e2d2f' : '#263739';
+    path(g, [
+      [X0, Y0],
+      [x, Y0 - e],
+      [x, Y1 + e * 1.5],
+      [X0, Y1],
+    ]);
+    g.fill();
+    g.strokeStyle = 'rgba(6,10,11,.6)';
+    g.lineWidth = 2;
+    for (let i = 1; i < 4; i++) {
+      const k = i / 4,
+        xx = lerp(X0, x, k);
+      g.beginPath();
+      g.moveTo(xx, Y0 - e * k);
+      g.lineTo(xx, Y1 + e * 1.5 * k);
+      g.stroke();
+    }
+  }
+  g.strokeStyle = '#1a2628';
+  g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(X0 - 4, Y1);
+  g.lineTo(X0 - 4, Y0 - 4);
+  g.lineTo(X1 + 4, Y0 - 4);
+  g.lineTo(X1 + 4, Y1);
+  g.stroke();
+  /* the light goes further into the room than she does */
+  g.globalCompositeOperation = 'lighter';
+  const fl = g.createLinearGradient(0, Y1, 0, FH);
+  fl.addColorStop(0, `rgba(${WARM},${0.7 * op})`);
+  fl.addColorStop(1, `rgba(${WARM},${0.22 * op})`);
+  g.fillStyle = fl;
+  path(g, [
+    [lerp(X1, X0, op), Y1],
+    [X1, Y1],
+    [500, FH],
+    [lerp(500, 96, op), FH],
+  ]);
+  g.fill();
+  blob(g, lamp[0], lamp[1], 300, WARM, 0.85 * op);
+  blob(g, lamp[0], lamp[1], 90, HOT, 0.8 * op);
+  g.globalCompositeOperation = 'source-over';
+  /* him: his back, his good pullover, and three small lines on the side of his neck */
+  const lift = Math.sin(u * 1.6) * 1.5;
+  g.fillStyle = '#070b0c';
+  g.beginPath();
+  g.moveTo(-10, FH);
+  g.bezierCurveTo(0, 262 + lift, 60, 262 + lift, 92, 250 + lift);
+  g.lineTo(92, 226 + lift);
+  g.bezierCurveTo(68, 214 + lift, 64, 160 + lift, 112, 154 + lift);
+  g.bezierCurveTo(160, 156 + lift, 156, 212 + lift, 138, 226 + lift);
+  g.lineTo(140, 250 + lift);
+  g.bezierCurveTo(176, 262 + lift, 210, 280 + lift, 214, FH);
+  g.fill();
+  g.strokeStyle = `rgba(${HOT},${0.75 * op})`;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(140, 250 + lift);
+  g.bezierCurveTo(176, 262 + lift, 208, 280 + lift, 213, FH);
+  g.moveTo(150, 178 + lift);
+  g.bezierCurveTo(156, 196 + lift, 150, 214 + lift, 139, 226 + lift);
+  g.stroke();
+  g.lineWidth = 2.2;
+  const br = 1.5 * Math.max(0, Math.sin(u * 2.2));
+  for (let i = 0; i < 3; i++) {
+    g.beginPath();
+    g.arc(118 + i * 7, 236 + lift, 9 + br, -0.9, 0.7);
+    g.stroke();
+  }
+  /* his hand, which is the bravest thing in the picture */
+  const out = smooth(4.7, 6.7, u);
+  if (out > 0) {
+    g.save();
+    g.translate(lerp(150, 172, out), lerp(FH + 40, 222, out));
+    g.rotate(lerp(-0.9, -0.24, out));
+    g.scale(0.5, 0.5);
+    webbed(g, smooth(6.7, 7.3, u) * 0.6, '#1a2827', '#8fa898', `rgba(${WARM},.4)`);
+    g.fillStyle = '#0a1011';
+    path(g, [
+      [-14, -30],
+      [-14, 32],
+      [-150, 170],
+      [-190, 70],
+    ]);
+    g.fill();
+    g.restore();
+  }
+  /* and that is the end of it */
+  const white = smooth(7.0, 8.5, u);
+  if (white > 0) {
+    g.fillStyle = `rgba(255,244,218,${white})`;
+    g.fillRect(0, 0, FW, FH);
+    const k = smooth(8.1, 8.8, u);
+    if (k > 0) {
+      g.globalAlpha = k;
+      g.fillStyle = '#4a3626';
+      fit(g, 'The End', FW / 2, 176, 300, 78, F.cap);
+      g.globalAlpha = smooth(9, 9.5, u);
+      fit(g, '(rent paid in full)', FW / 2, 250, 260, 25, F.ov, 600);
+      g.globalAlpha = 1;
+    }
+  }
+};
 // ------------------------------------------------------------------ the list
 export const PICTURES: Record<string, Drawn> = {
   dark: (g) => flat(g, '#020304'),
@@ -1677,6 +2170,7 @@ export const PICTURES: Record<string, Drawn> = {
   leader,
   count,
   home,
+  tenant,
 };
 /** draw one frame of a picture: which one, and how many seconds it has been running */
 export function film(g: G, id: string, t: number, o: any = {}) {
@@ -1700,6 +2194,8 @@ export const NEATLY: Shot[] = [
   { id: 'feet', d: 5, y: 1984 },
   { id: 'porch', d: 6 },
 ];
+/** the reel that has been missing since 1951: twenty seconds, a hand, a door, a light */
+export const LAST_REEL: Shot[] = [{ id: 'tenant', d: 20 }];
 // ------------------------------------------------------------------ the show
 const grain = (i: number) =>
   once('grain' + i, 256, 192, (g, w, h) => {

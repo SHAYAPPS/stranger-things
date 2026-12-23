@@ -284,6 +284,14 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
     put('l.glove', at(4.7, 1.55, -3.26), 'Read the card', async () => {
       await s.doc({ kind: 'typed', title: 'FOUND: one glove, left', body: ['The Lyric, March 1936.', 'We are still holding it.'] });
     });
+    put('l.ticket', new THREE.Vector3(SEATS[FREE.yours].x, SEATS[FREE.yours].y + 0.6, SEATS[FREE.yours].z + 0.3), 'A ticket', async () => {
+      await s.doc({ kind: 'typed', title: 'ADMIT ONE', date: 'No. 37', body: ['The Lyric, Marrow, Mich.', '*small*'] });
+      await say(TICKET);
+    });
+    put('l.reel', new THREE.Vector3(-1.42, BOOTH.y + 1.0, -3.85), 'Read the tape', async () => {
+      await s.doc({ kind: 'hand', title: 'On the tin', body: ['PIER NINE, 6 of 6', '*send back by Nov. 1*'] });
+      await say(REEL);
+    });
     put('l.cans', new THREE.Vector3(-1.5, BOOTH.y + 1.5, -4.0), 'Read the labels', async () => {
       await s.doc({
         kind: 'hand',
@@ -380,6 +388,15 @@ const P86: By = { june: ['Tomorrow.'], dez: ['Ninety-six seats. We sold ninety-s
 const PROG: Record<string, string> = { p52: 'The first picture in the new house.', p53: 'Shown twice, because a tooth of the machine was broken.' };
 const UP: By = { toby: ['It goes *up*.', "It's been going up for a really long time."], june: ['It rises. Great. It *rises*.'] };
 const HOOK: By = { toby: ["It's thirty-six. That's the number on the *sign*. ...I'm putting it back."], june: ['Thirty-six. No. Absolutely not.'] };
+const TICKET: By = {
+  toby: ["Thirty-*seven*. ...No. There's thirty-six. I counted. ...Oh.", "I'm not sitting down."],
+  june: ['That seat is not free. I do not care what it says.'],
+};
+const REEL: By = {
+  toby: ["It's a movie. It's just a *movie*. It isn't anybody."],
+  june: ["That's the end of the picture. It's been *down here*."],
+  dez: ['Reel six of six. The Vista has five. I always assumed that was the ending.'],
+};
 const CANS: By = {
   toby: ["That one says *me*. Not my name. It says the year. But it's me."],
   june: ['Eighty-six. That is not a label, that is a *plan*.'],

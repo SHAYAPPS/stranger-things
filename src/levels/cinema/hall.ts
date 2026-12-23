@@ -3,13 +3,11 @@
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, glow } from '../../gfx/materials';
-import { pool, poolTex } from '../../gfx/fx';
-import { board, fit, F, paint } from '../../kit/signs';
-import * as N from '../../kit/int';
+import { poolTex } from '../../gfx/fx';
+import { fit, F, paint } from '../../kit/signs';
 import { fbm, lerp, noise2, PI, rng, smooth, TAU } from '../../core/util';
 import type { World } from '../../core/world';
-import type { Show } from './film';
-import { HALL as H, LENS, PER_ROW, PICTURE, SEATS, seatName, slope, type House } from './plan';
+import { HALL as H, LENS, PER_ROW, PICTURE, SEATS, slope, type House } from './plan';
 import { beam, drift, screen, type Lit } from './beam';
 import { carpetTex, crestTex, muralTex } from './paper';
 import * as K from './things';
@@ -30,7 +28,6 @@ export const TINT = {
 export interface HallKit {
   w: World;
   h: House;
-  show: Show;
   lit: Lit;
 }
 /** one seat, facing +z, standing on the floor. Frame and cushion are two geometries, the part that folds is the third */
@@ -208,12 +205,11 @@ const letterOf = (s: string) =>
     g.fillStyle = '#4a2c1c';
     fit(g, s, w / 2, h * 0.55, 60, 62, F.cap);
   });
-export function hall({ w, h, show, lit }: HallKit): Hall {
+export function hall({ w, h, lit }: HallKit): Hall {
   const T = TINT[h.id],
     o = h.o,
     X = H.X,
     deep = h.deep,
-    r = rng(deep ? 51 : 86),
     id = h.id;
   const seats = new Seats(h, T),
     things = new THREE.Group(),
@@ -587,9 +583,8 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     w.b = keep;
   });
   room.g.add(seats.g, things);
-  const clock = K.clock(w, h, things),
-    stars = deep ? null : K.stars(w, h, things);
-  void stars;
+  const clock = K.clock(w, h, things);
+  if (!deep) K.stars(w, h, things);
   /* ---- the picture and the light on its way to it */
   const sc = screen(lit, { w: PICTURE.w, h: PICTURE.h, off: deep ? undefined : new THREE.Vector3().sub(o), gain: deep ? 1.9 : 1.6 });
   sc.position.set(o.x + PICTURE.x, o.y + PICTURE.y + PICTURE.h / 2, o.z + H.screenZ);
@@ -635,6 +630,5 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     room.g.add(st);
   }
   w.ups.push((dt) => seats.tick(dt));
-  void [board, pool, N, seatName, r, show];
   return { seats, screen: sc, beam: bm, g: room.g as THREE.Group, room, door, clock, house };
 }

@@ -65,8 +65,8 @@ export const SEATS: Seat[] = (() => {
   return o;
 })();
 export const PER_ROW = HALL.side * 2 + HALL.mid;
-/** the seat called B7: row letter from the front, number from the left */
-export const seatName = (s: Seat) => 'ABCDEFGH'[s.row] + (s.n + 1);
+/** what stands on the little plate: seats are numbered from the left of the front row, 1 to 96 */
+export const seatNo = (s: Seat) => s.i + 1;
 export interface House {
   id: 'lyric' | 'vista';
   /** where this house stands in the level */

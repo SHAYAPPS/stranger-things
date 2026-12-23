@@ -9,12 +9,12 @@ import { canvasTex } from '../../gfx/textures';
 import { canvas, clamp, damp, lerp, PI, rng, smooth, TAU, wrapA } from '../../core/util';
 import type { World } from '../../core/world';
 import { FOG_PARS } from '../../gfx/materials';
-import { LAST, lastOf, type Show } from './film';
-import { HALL, LENS, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './plan';
+import { lastOf, type Show } from './film';
+import { HALL, LENS, PER_ROW, PICTURE, SEATS, slope, type House } from './plan';
 type Hair = 'short' | 'bald' | 'long' | 'bob' | 'bun' | 'curl' | 'afro' | 'wave' | 'slick';
-type HatK = '' | 'felt' | 'flat' | 'knit' | 'bill' | 'scarf' | 'flaps' | 'west' | 'sou' | 'small';
-type Top = 'coat' | 'jacket' | 'robe' | 'parka';
-type Cloth = 'wool' | 'plaid' | 'knit' | 'plain' | 'cord' | 'stripe' | 'oil' | 'quilt';
+type HatK = '' | 'felt' | 'flat' | 'knit' | 'bill' | 'scarf' | 'flaps' | 'ranger' | 'bucket' | 'hard' | 'side' | 'cap' | 'small';
+type Top = 'coat' | 'jacket' | 'dress' | 'parka' | 'vest';
+type Cloth = 'wool' | 'plaid' | 'knit' | 'plain' | 'cord' | 'stripe' | 'paint' | 'quilt';
 export interface Who {
   y: number;
   f: boolean;
@@ -30,9 +30,26 @@ export interface Who {
   c: string;
   cl: Cloth;
   scarf?: string;
+  /** a roll neck */
+  roll?: string;
+  /** `st#...` is only a moustache */
   beard?: string;
   specs?: boolean;
+  /** sleeves of another colour: `bare` from the elbow down, `none` all the way up */
+  arms?: string;
+  apron?: string;
+  tie?: string;
+  gloves?: string;
+  /** round the head, and it stays there */
+  band?: string;
+  /** a number pinned to the front */
+  no?: string;
 }
+const tone = (c: string, k: number) => {
+  const q = new THREE.Color(c);
+  q.multiplyScalar(k);
+  return '#' + q.getHexString();
+};
 const W_ = (
   y: number,
   sex: 'm' | 'f',
@@ -48,45 +65,64 @@ const W_ = (
   c: string,
   cl: Cloth,
   o: Partial<Who> = {},
-): Who => ({ y, f: sex === 'f', age, h, w, skin, hair, hc, hat, tc, top, c, cl, ...o });
-/** who came, and what they had on. The shoes are in film.ts: they are the same shoes */
+): Who => ({ y, f: sex === 'f', age, h, w, skin: tone(skin, 0.86), hair, hc, hat, tc, top, c, cl, ...o });
+/** Who came, and what they had on: the same people as in the drowned street (src/levels/oldtown/thirtysix.ts) and in src/play/finds/thirtysix.ts, seen from
+ * a little further away. The shoes are in film.ts: they are the same shoes */
 export const WHO: Who[] = [
-  W_(1951, 'm', 41, 1.8, 1, '#c89878', 'short', '#3a2c22', 'flat', '#2c2a2c', 'jacket', '#5a4c5a', 'wool'),
-  W_(1952, 'm', 29, 1.76, 0.95, '#d2a07c', 'slick', '#6a4a2c', 'felt', '#8a7448', 'jacket', '#9a8358', 'cord'),
-  W_(1953, 'm', 66, 1.68, 1.1, '#cf9478', 'bald', '#d8d4c8', '', '', 'jacket', '#6a5a3a', 'knit', { specs: true }),
-  W_(1954, 'm', 52, 1.74, 1.15, '#cb9a7e', 'short', '#8a8680', 'felt', '#3a3a40', 'coat', '#44464e', 'wool', { scarf: '#b8b0a0' }),
-  W_(1955, 'f', 37, 1.62, 1, '#d6a888', 'bob', '#7a5234', 'small', '#2c3a4c', 'coat', '#3a4a5c', 'wool'),
-  W_(1956, 'm', 45, 1.82, 1.2, '#b9805e', 'short', '#2a2018', 'sou', '#4a5a3a', 'coat', '#5c6a4a', 'oil', { beard: '#2a2018' }),
-  W_(1957, 'm', 19, 1.77, 0.9, '#dcae8c', 'slick', '#2a1c14', '', '', 'jacket', '#7a2c2a', 'wool'),
-  W_(1958, 'm', 58, 1.72, 1.1, '#b57e5c', 'long', '#7a756c', 'flaps', '#6a4c30', 'jacket', '#a03c30', 'plaid', { beard: '#8a857c' }),
-  W_(1959, 'm', 33, 1.75, 1, '#6a452e', 'short', '#16100c', 'felt', '#5a5a5e', 'jacket', '#5f6068', 'wool', { scarf: '#c8a03a' }),
-  W_(1960, 'f', 48, 1.6, 1.15, '#d0a080', 'bun', '#6a5a48', 'scarf', '#c8a03a', 'coat', '#7a6a3a', 'wool'),
-  W_(1961, 'm', 61, 1.7, 1, '#c78c6c', 'short', '#d4d0c4', 'flat', '#3a3a34', 'jacket', '#2c3648', 'wool'),
-  W_(1962, 'm', 40, 1.79, 1.1, '#c08660', 'short', '#6a3a1c', 'sou', '#c8a03a', 'coat', '#c8a03a', 'oil'),
-  W_(1963, 'f', 20, 1.66, 0.9, '#dcb090', 'long', '#a88450', '', '', 'jacket', '#46607e', 'plain', { scarf: '#b84a34' }),
-  W_(1964, 'm', 50, 1.73, 1.2, '#cc9a7a', 'bald', '#4a3a2c', 'felt', '#4a3a2c', 'coat', '#a8986f', 'plain', { specs: true }),
-  W_(1965, 'f', 72, 1.55, 1, '#d8ae94', 'bun', '#e4e0d8', '', '', 'robe', '#a8b8c4', 'quilt', { specs: true }),
-  W_(1966, 'm', 35, 1.8, 1.15, '#cf9a78', 'short', '#8a4424', 'flaps', '#a83a2a', 'jacket', '#8a2f2a', 'plaid'),
-  W_(1967, 'f', 26, 1.64, 0.9, '#caa07c', 'curl', '#3a2418', '', '', 'coat', '#d9a032', 'wool'),
-  W_(1968, 'm', 44, 1.83, 1, '#b57c58', 'short', '#4a3420', 'west', '#c8b48a', 'jacket', '#8a5a34', 'plain'),
-  W_(1969, 'm', 22, 1.78, 0.88, '#d0a07e', 'long', '#5a3a20', '', '', 'jacket', '#7a7a4a', 'cord', { beard: '#5a3a20' }),
-  W_(1970, 'f', 24, 1.68, 0.9, '#b98058', 'long', '#16110e', 'knit', '#c8502f', 'coat', '#8a4a34', 'stripe'),
-  W_(1971, 'f', 44, 1.63, 1.1, '#d6a688', 'curl', '#8a4428', 'small', '#3a3f5c', 'coat', '#3a3f5c', 'wool', { scarf: '#d8c0a0' }),
-  W_(1972, 'm', 19, 1.75, 0.85, '#5a3a28', 'afro', '#15100e', '', '', 'jacket', '#c8502f', 'plain'),
-  W_(1973, 'm', 55, 1.76, 1.25, '#c88e70', 'short', '#7a746a', 'flaps', '#5c5a4a', 'parka', '#4a5a3c', 'plain'),
-  W_(1974, 'm', 38, 1.8, 1.05, '#be845f', 'wave', '#4a3018', 'west', '#5a3a24', 'jacket', '#7a5234', 'cord', { beard: 'st#4a3018' }),
-  W_(1975, 'm', 63, 1.69, 1.1, '#bd8260', 'short', '#c8c4ba', 'knit', '#33404a', 'coat', '#5c6a52', 'oil', { beard: '#c8c4ba' }),
-  W_(1976, 'm', 19, 1.74, 0.95, '#d8a886', 'wave', '#8a6a3c', 'bill', '#2f4f8a', 'jacket', '#d8d0bc', 'knit'),
-  W_(1977, 'f', 69, 1.57, 1.05, '#d2a68c', 'curl', '#dcd8d0', '', '', 'robe', '#8a6a8a', 'quilt'),
-  W_(1978, 'm', 47, 1.74, 1.2, '#c48c6a', 'short', '#3a3028', 'knit', '#a8a08a', 'parka', '#3b3a40', 'quilt', { scarf: '#d8782a' }),
-  W_(1979, 'f', 31, 1.67, 0.95, '#d4a482', 'wave', '#a8743c', '', '', 'coat', '#8c5a2c', 'cord'),
-  W_(1980, 'm', 57, 1.72, 1.15, '#ca9676', 'bald', '#a8a298', 'felt', '#4a4438', 'coat', '#6a6a5c', 'wool', { specs: true }),
-  W_(1981, 'm', 20, 1.79, 0.9, '#d6aa88', 'wave', '#c0985a', 'bill', '#5a6f94', 'parka', '#b8562c', 'quilt'),
-  W_(1982, 'f', 28, 1.65, 0.9, '#7a5238', 'curl', '#1c1410', '', '', 'coat', '#8c94a0', 'knit'),
-  W_(1983, 'm', 36, 1.81, 1.1, '#c88e6a', 'short', '#6a3f1c', 'knit', '#c8502f', 'jacket', '#8a6a3c', 'plain', { beard: '#6a3f1c' }),
-  W_(1984, 'f', 34, 1.7, 0.95, '#d4a487', 'wave', '#6b4226', '', '', 'coat', '#7a3f4c', 'wool', { scarf: '#d9a032' }),
-  W_(1985, 'm', 26, 1.78, 0.95, '#d2a07c', 'wave', '#5a3a20', 'bill', '#c8302a', 'jacket', '#3c5a4a', 'plaid', { beard: 'st#5a3a20' }),
+  W_(1951, 'm', 41, 1.82, 1, '#e0b494', 'short', '#3a2a20', '', '', 'vest', '#4a4238', 'wool', { arms: '#d8d2c0', beard: 'st#3a2a20' }),
+  W_(1952, 'm', 29, 1.8, 0.95, '#e8b796', 'slick', '#8a5c30', 'felt', '#8a7450', 'jacket', '#8a7446', 'cord'),
+  W_(1953, 'm', 66, 1.71, 1.12, '#dcaa8a', 'bald', '#d8d4ca', 'flat', '#5a5040', 'jacket', '#4a5a70', 'plain', { beard: '#d8d4ca' }),
+  W_(1954, 'f', 52, 1.6, 1.22, '#e6c2ad', 'bun', '#8a857a', 'scarf', '#c8503a', 'dress', '#7a94a4', 'plain', { arms: 'bare', apron: '#ece6d6' }),
+  W_(1955, 'm', 38, 1.86, 1.05, '#dcaa8a', 'short', '#5a3d24', 'hard', '#c8b070', 'jacket', '#5a4a34', 'plain'),
+  W_(1956, 'f', 51, 1.63, 0.95, '#e6c2ad', 'bun', '#6a5a4c', 'small', '#3f4450', 'coat', '#4a4a4c', 'wool', { specs: true }),
+  W_(1957, 'f', 27, 1.64, 0.9, '#e8b796', 'bun', '#7a3a20', '', '', 'jacket', '#4a7a5a', 'knit', { specs: true }),
+  W_(1958, 'm', 54, 1.76, 1.16, '#c98f68', 'long', '#3a2a20', 'flaps', '#7a5a3c', 'jacket', '#a83a2c', 'plaid', { beard: '#4a3628' }),
+  W_(1959, 'm', 45, 1.74, 1.08, '#e8b796', 'short', '#5a3d24', 'bill', '#8a7a4c', 'jacket', '#8a7a4c', 'plain', { beard: 'st#5a3d24' }),
+  W_(1960, 'f', 31, 1.68, 0.92, '#dcaa8a', 'bob', '#c79f5c', '', '', 'coat', '#b8a47c', 'wool', { scarf: '#a83a3c' }),
+  W_(1961, 'm', 58, 1.73, 1.15, '#e6c2ad', 'short', '#d8d4ca', 'flat', '#6a7a84', 'vest', '#b8b4a4', 'plain', {
+    arms: 'bare',
+    apron: '#a8885a',
+    specs: true,
+  }),
+  W_(1962, 'f', 24, 1.62, 0.9, '#ecbd9c', 'bob', '#a8602c', 'cap', '#f4eee4', 'dress', '#e0a0a4', 'plain', { arms: 'bare', apron: '#f4eee4' }),
+  W_(1963, 'f', 20, 1.67, 0.88, '#e8b796', 'long', '#2a1e18', '', '', 'jacket', '#8a6a44', 'plain', { roll: '#c8a03c' }),
+  W_(1964, 'm', 33, 1.84, 1, '#c98f68', 'short', '#1d1512', 'ranger', '#8a7a54', 'jacket', '#5a6044', 'plain', { tie: '#3a3a28' }),
+  W_(1965, 'f', 44, 1.63, 0.95, '#e6c2ad', 'bob', '#8a5c30', 'bucket', '#c8bc94', 'jacket', '#7a8a5a', 'plain'),
+  W_(1966, 'm', 50, 1.68, 1.18, '#d6a07c', 'slick', '#1d1512', 'felt', '#2a2622', 'vest', '#7a2a34', 'plain', {
+    arms: '#efe8dc',
+    beard: 'st#1d1512',
+    tie: '#1c1a18',
+  }),
+  W_(1967, 'm', 22, 1.82, 0.95, '#7a4a2e', 'short', '#15100e', 'side', '#565c3e', 'jacket', '#565c3e', 'plain'),
+  W_(1968, 'f', 63, 1.57, 1.18, '#ecbd9c', 'bun', '#d8d4ca', 'scarf', '#d8b04c', 'coat', '#6a5a7a', 'wool'),
+  W_(1969, 'm', 35, 1.75, 1, '#e8b796', 'slick', '#5a3d24', '', '', 'jacket', '#4a6a84', 'plain', { specs: true }),
+  W_(1970, 'f', 29, 1.7, 0.92, '#dcaa8a', 'long', '#c79f5c', '', '', 'jacket', '#c8502f', 'stripe', { band: '#3f6a78' }),
+  W_(1971, 'f', 44, 1.66, 1, '#e8b796', 'bob', '#6a3a24', 'small', '#c89a3c', 'jacket', '#c89a3c', 'plaid', { gloves: '#efe4d0' }),
+  W_(1972, 'm', 57, 1.79, 1.2, '#dcaa8a', 'short', '#8a857a', 'bill', '#e0d6b8', 'jacket', '#a8582c', 'cord'),
+  W_(1973, 'f', 26, 1.65, 0.9, '#e8b796', 'wave', '#8a5c30', '', '', 'jacket', '#d8a03c', 'stripe', { roll: '#7a4a2e', specs: true }),
+  W_(1974, 'm', 48, 1.77, 1.12, '#c98f68', 'short', '#2a1e18', 'hard', '#e8b83c', 'vest', '#e06a28', 'plain', {
+    arms: '#6a7a6a',
+    beard: 'st#2a1e18',
+  }),
+  W_(1975, 'f', 31, 1.6, 0.9, '#e0b48c', 'bob', '#15100e', '', '', 'jacket', '#a89464', 'plain', { scarf: '#c8503a' }),
+  W_(1976, 'm', 40, 1.81, 1.05, '#a8704a', 'long', '#15100e', '', '', 'jacket', '#e8e2d2', 'paint', { beard: '#15100e' }),
+  W_(1977, 'f', 52, 1.64, 1.12, '#ecbd9c', 'curl', '#c8a460', '', '', 'jacket', '#a83a4c', 'plain', { scarf: '#f4eee4' }),
+  W_(1978, 'm', 28, 1.79, 0.86, '#dcaa8a', 'long', '#8a5c30', '', '', 'vest', '#e8c040', 'plain', {
+    arms: 'none',
+    beard: 'st#8a5c30',
+    band: '#e8c040',
+    no: '214',
+  }),
+  W_(1979, 'f', 66, 1.55, 1, '#e6c2ad', 'bun', '#e0dcd2', '', '', 'coat', '#8a94a8', 'wool', { specs: true }),
+  W_(1980, 'f', 37, 1.67, 0.95, '#e8b796', 'bob', '#5a3d24', '', '', 'jacket', '#34506e', 'wool', { specs: true }),
+  W_(1981, 'm', 43, 1.83, 1.2, '#dcaa8a', 'long', '#a8602c', 'bill', '#a83a2c', 'jacket', '#4a6488', 'plain', { beard: '#a8602c' }),
+  W_(1982, 'm', 55, 1.72, 1.05, '#e6c2ad', 'short', '#b8b4aa', 'knit', '#3a4458', 'parka', '#6a7450', 'plain', { beard: '#b8b4aa', specs: true }),
+  W_(1983, 'f', 30, 1.72, 0.9, '#7a4a2e', 'afro', '#15100e', '', '', 'dress', '#c4ccd4', 'plain', { arms: 'none', scarf: '#5a3a5a' }),
+  W_(1984, 'f', 34, 1.7, 0.95, '#e2b496', 'wave', '#7a4a28', '', '', 'coat', '#7a3f4c', 'wool', { scarf: '#d9a032' }),
+  W_(1985, 'm', 26, 1.78, 0.95, '#e8b796', 'wave', '#c79f5c', '', '', 'parka', '#c8382c', 'quilt'),
 ];
+/** seats 14 and 15, counted from the left of the front row: the second and third in row B */
+export const TWO = [13, 14];
 /** which row each year sits in: 1951 in front, 1985 at the back, and where in the row. Seats in between are kept */
 const PLACE: number[] = (() => {
   const per = [5, 4, 5, 4, 5, 4, 4, 4],
@@ -104,6 +140,11 @@ const PLACE: number[] = (() => {
   per.forEach((n, r) => {
     for (let i = 0; i < n; i++) o.push(r * PER_ROW + at[r][i]);
   });
+  /* Ruth Ann Pell (1962) and Francis Deschenes (1964) sit together, on 14 and 15: one pie, two forks. Up there he only ever brought her one carnation, on
+     Fridays. Miss Aalto let them have her seat and took one further back, where she can see who is talking */
+  o[5] = o[11];
+  o[11] = TWO[0];
+  o[13] = TWO[1];
   return o;
 })();
 /** nobody has put a coat on these: the small place in the middle of row E, two by the aisle that have a rope, one in the front row, and three that just stayed empty */
@@ -118,11 +159,6 @@ const CELL = 128,
   COLS = 8,
   AW = CELL * COLS,
   AH = CELL * 8;
-const tone = (c: string, k: number) => {
-  const q = new THREE.Color(c);
-  q.multiplyScalar(k);
-  return '#' + q.getHexString();
-};
 function face(g: CanvasRenderingContext2D, p: Who, S: number) {
   const r = rng(p.y),
     k = p.age;
@@ -229,7 +265,9 @@ function face(g: CanvasRenderingContext2D, p: Who, S: number) {
     g.globalAlpha = 1;
   }
 }
-const CLOTH: Cloth[] = ['wool', 'plaid', 'knit', 'plain', 'cord', 'stripe', 'oil', 'quilt'];
+/** the first free cell after the faces */
+const NO = 3;
+const CLOTH: Cloth[] = ['wool', 'plaid', 'knit', 'plain', 'cord', 'stripe', 'paint', 'quilt'];
 function atlas() {
   const [c, g] = canvas(AW, AH);
   WHO.forEach((p, i) => {
@@ -294,15 +332,13 @@ function atlas() {
         g.fillStyle = q;
         g.fillRect(0, y, W, 32);
       }
-    } else if (k === 'oil') {
-      for (let q = 0; q < 26; q++) {
-        g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.22)';
-        g.lineWidth = r.r(2, 6);
+    } else if (k === 'paint') {
+      /* eleven years of other people's signs */
+      for (let q = 0; q < 70; q++) {
+        g.fillStyle = r.pick(['#c8503a', '#3f6a78', '#d8a03c', '#2a2622', '#5a8a5a']);
         g.beginPath();
-        const x = r() * W;
-        g.moveTo(x, 0);
-        g.bezierCurveTo(x + r.r(-30, 30), H * 0.3, x + r.r(-30, 30), H * 0.6, x + r.r(-20, 20), H);
-        g.stroke();
+        g.ellipse(r() * W, r() * H, r.r(1.5, 7), r.r(1.5, 5), r() * 3, 0, TAU);
+        g.fill();
       }
     }
     for (let q = 0; q < 1500; q++) {
@@ -310,6 +346,26 @@ function atlas() {
       g.fillRect(r() * W, r() * H, k === 'wool' ? 3 : 1.6, 1.6);
     }
     g.restore();
+  });
+  /* numbers that are pinned to somebody, in the cells that are left */
+  WHO.filter((p) => p.no).forEach((p, i) => {
+    g.fillStyle = '#efeade';
+    g.fillRect((NO + i) * CELL, 4 * CELL, CELL, CELL);
+    g.fillStyle = '#1c1a18';
+    g.font = '800 58px Overpass';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(p.no!, (NO + i + 0.5) * CELL, 4.53 * CELL);
+    for (const [x, y] of [
+      [0.07, 0.1],
+      [0.93, 0.1],
+      [0.07, 0.9],
+      [0.93, 0.9],
+    ]) {
+      g.beginPath();
+      g.arc((NO + i + x) * CELL, (4 + y) * CELL, 3, 0, TAU);
+      g.fill();
+    }
   });
   /* the last row: plain white, for whatever is only a colour */
   g.fillStyle = '#ffffff';
@@ -349,7 +405,7 @@ interface Ring {
   rx: number;
   rz: number;
   w: Wt | ((a: number) => Wt);
-  col?: THREE.Color;
+  col?: THREE.Color | ((a: number) => THREE.Color);
   /** 2 is round, more is square */
   n?: number;
 }
@@ -454,7 +510,7 @@ class Mesher {
           ((i / seg) * (o.us ?? 1)) % 1.0001,
           lerp(o.v1 ?? 1, o.v0 ?? 0, j / (n - 1)),
           typeof R.w === 'function' ? R.w(a) : R.w,
-          R.col,
+          typeof R.col === 'function' ? R.col(a > PI ? a - TAU : a) : R.col,
         );
       }
     });
@@ -477,11 +533,12 @@ class Mesher {
       if (!on) continue;
       const R = rings[j],
         w = typeof R.w === 'function' ? R.w(0) : R.w,
-        m = this.v(R.c[0], R.c[1], R.c[2], 0, up ? 1 : -1, 0, 0.5, 0.5, w, R.col),
+        cc = typeof R.col === 'function' ? R.col(PI) : R.col,
+        m = this.v(R.c[0], R.c[1], R.c[2], 0, up ? 1 : -1, 0, 0.5, 0.5, w, cc),
         f = this.p.length / 3;
       for (let i = 0; i <= seg; i++) {
         const q = st[j] + i;
-        this.v(this.p[q * 3], this.p[q * 3 + 1], this.p[q * 3 + 2], 0, up ? 1 : -1, 0, 0.5, 0.5, w, R.col);
+        this.v(this.p[q * 3], this.p[q * 3 + 1], this.p[q * 3 + 2], 0, up ? 1 : -1, 0, 0.5, 0.5, w, cc);
       }
       for (let i = 0; i < seg; i++) up ? this.ix.push(m, f + i, f + i + 1) : this.ix.push(m, f + i + 1, f + i);
     }
@@ -492,7 +549,8 @@ function body(m: Mesher, p: Who, i: number) {
   const last = lastOf(p.y),
     f = p.f,
     W = p.w,
-    long = p.top === 'coat' || p.top === 'robe',
+    long = p.top === 'coat' || p.top === 'dress',
+    light = p.top === 'vest' || p.top === 'dress',
     puff = p.top === 'parka' ? 1.13 : 1,
     legc = last.leg,
     thin = !!last.hem || last.s === 'heel' || last.s === 'slipper' ? f : false;
@@ -582,13 +640,21 @@ function body(m: Mesher, p: Who, i: number) {
     chR = (f ? 0.158 : 0.18) * lerp(1, W, 0.7) * puff,
     D = (f ? 0.118 : 0.122) * lerp(1, W, 0.8) * puff,
     belly = Math.max(0, W - 1) * 0.12;
+  /* an apron is a coat with a white front */
+  const front = (w: number, k = 1) => {
+      if (!p.apron) return k === 1 ? undefined : LAMB(p.c, k);
+      const A = LAMB(p.apron, k),
+        B = LAMB(p.c, k);
+      return (a: number) => (Math.abs(a) < w ? A : B);
+    },
+    low = front(1.3);
   const skirt: Ring[] = long
     ? [
-        { c: [0, 0.8, 0.005], rx: hipR * 1.04, rz: D * 1.24, w: lap(0.55), n: 2.3 },
-        { c: [0, 0.66, 0.01], rx: hipR * 1.08, rz: D * 1.32, w: lap(0.92), n: 2.3 },
-        { c: [0, 0.5, 0.012], rx: hipR * 1.12, rz: D * 1.4, w: lap(1), n: 2.3, col: LAMB(p.c, 0.8) },
+        { c: [0, 0.8, 0.005], rx: hipR * 1.04, rz: D * 1.24, w: lap(0.55), n: 2.3, col: low },
+        { c: [0, 0.66, 0.01], rx: hipR * 1.08, rz: D * 1.32, w: lap(0.92), n: 2.3, col: low },
+        { c: [0, 0.5, 0.012], rx: hipR * 1.12, rz: D * 1.4, w: lap(1), n: 2.3, col: front(1.3, 0.8) },
       ]
-    : [{ c: [0, 0.82, 0.004], rx: hipR * 1.03, rz: D * 1.18, w: lap(0.3), n: 2.4, col: LAMB(p.c, 0.8) }];
+    : [{ c: [0, 0.82, 0.004], rx: hipR * 1.03, rz: D * 1.18, w: lap(0.3), n: 2.4, col: front(1.3, 0.8) }];
   m.loft(
     [
       {
@@ -604,7 +670,7 @@ function body(m: Mesher, p: Who, i: number) {
       { c: [0, 1.452, -0.012], rx: 0.105, rz: 0.075, w: [[CHEST, 1]] },
       { c: [0, 1.415, -0.012], rx: chR * 1.03, rz: D * 0.78, w: [[CHEST, 1]], n: 2.2 },
       { c: [0, 1.33, -0.005], rx: chR * 1.06, rz: D * 0.98, w: [[CHEST, 1]], n: 2.4 },
-      { c: [0, 1.22, f ? 0.012 : 0.002], rx: chR * 0.98, rz: D * (f ? 1.14 : 1.05), w: [[CHEST, 1]], n: 2.4 },
+      { c: [0, 1.22, f ? 0.012 : 0.002], rx: chR * 0.98, rz: D * (f ? 1.14 : 1.05), w: [[CHEST, 1]], n: 2.4, col: front(0.62) },
       {
         c: [0, 1.06, 0.004 + belly * 0.5],
         rx: waR,
@@ -614,13 +680,34 @@ function body(m: Mesher, p: Who, i: number) {
           [HIP, 0.4],
         ],
         n: 2.3,
+        col: front(0.9),
       },
-      { c: [0, 0.92, 0.004 + belly * 0.3], rx: hipR, rz: D * 1.12, w: [[HIP, 1]], n: 2.3 },
+      { c: [0, 0.92, 0.004 + belly * 0.3], rx: hipR, rz: D * 1.12, w: [[HIP, 1]], n: 2.3, col: low },
       ...skirt,
     ],
     12,
     { us: 1, cap1: !long },
   );
+  /* a skirt under a jacket, or the edge of one under a coat. The film shows it too: you look down on it */
+  if (f && last.hem && !(long && last.hem === p.c) && p.top !== 'dress') {
+    const h = last.hem,
+      wide = p.y === 1977 ? 1.35 : 1.06;
+    m.cloth('plain', h);
+    m.loft(
+      long
+        ? [
+            { c: [0, 0.54, 0.012], rx: hipR * 1.06, rz: D * 1.3, w: lap(1), n: 2.3 },
+            { c: [0, 0.4, 0.014], rx: hipR * 1.1, rz: D * 1.34, w: lap(1), n: 2.3, col: LAMB(h, 0.8) },
+          ]
+        : [
+            { c: [0, 0.94, 0.004], rx: hipR * 0.97, rz: D * 1.08, w: [[HIP, 1]], n: 2.3 },
+            { c: [0, 0.8, 0.005], rx: hipR * 1.0 * wide, rz: D * 1.16 * wide, w: lap(0.55), n: 2.3 },
+            { c: [0, 0.66, 0.01], rx: hipR * 1.02 * wide, rz: D * 1.24 * wide, w: lap(0.92), n: 2.3 },
+            { c: [0, 0.46, 0.012], rx: hipR * 1.06 * wide, rz: D * 1.3 * wide, w: lap(1), n: 2.3, col: LAMB(h, 0.8) },
+          ],
+      12,
+    );
+  }
   /* scarf or fur go right round; everybody else has a shirt, lapels and buttons */
   const zf = (y: number) => {
     const R = [
@@ -637,10 +724,21 @@ function body(m: Mesher, p: Who, i: number) {
     return R[R.length - 1][1];
   };
   const Cw: Wt = [[CHEST, 1]],
-    neck = p.scarf || p.top === 'parka';
+    neck = p.scarf || p.roll || p.top === 'parka';
   if (!neck) {
-    const sh = p.f ? tone(p.c, 1.7) : p.y < 1968 || p.age > 50 ? '#d8d0bc' : tone(p.hc, 1.9),
-      vy = p.top === 'robe' ? 1.3 : p.f ? 1.36 : 1.27;
+    const sh =
+        p.arms && p.arms[0] === '#'
+          ? p.arms
+          : p.arms === 'none'
+            ? p.skin
+            : p.top === 'dress'
+              ? '#efe9da'
+              : p.f
+                ? tone(p.c, 1.7)
+                : p.y < 1968 || p.age > 50
+                  ? '#d8d0bc'
+                  : tone(p.hc, 1.9),
+      vy = p.top === 'dress' ? 1.4 : p.f ? 1.36 : light ? 1.24 : 1.27;
     m.plain(sh);
     m.flat(
       [
@@ -652,8 +750,8 @@ function body(m: Mesher, p: Who, i: number) {
       ],
       Cw,
     );
-    if (!f && p.y < 1965 && p.cl !== 'plaid' && p.cl !== 'oil') {
-      m.plain(['#5a1f22', '#2c3a4c', '#4a4a2c'][p.y % 3]);
+    if (p.tie) {
+      m.plain(p.tie);
       m.flat(
         [
           [0, vy, zf(vy) + 0.008],
@@ -665,17 +763,32 @@ function body(m: Mesher, p: Who, i: number) {
         Cw,
       );
     }
-    m.cloth(p.cl, tone(p.c, 0.78));
-    for (const s of [1, -1]) {
-      const L = [
-        [s * 0.004, vy - 0.02, zf(vy - 0.02) + 0.007],
-        [s * 0.088, vy + 0.085, zf(vy + 0.085) + 0.004],
-        [s * 0.075, 1.425, zf(1.425) + 0.014],
-        [s * 0.062, 1.488, 0.03],
-        [s * 0.042, 1.485, 0.062],
-        [s * 0.05, 1.45, zf(1.45) + 0.016],
-      ];
-      m.flat(s > 0 ? L : L.reverse(), Cw);
+    if (light) {
+      /* two small flaps of a shirt */
+      m.plain(tone(sh, 0.92));
+      if (p.arms !== 'none')
+        for (const s of [1, -1]) {
+          const L = [
+            [s * 0.006, 1.432, zf(1.432) + 0.016],
+            [s * 0.052, 1.43, zf(1.43) + 0.012],
+            [s * 0.06, 1.482, 0.034],
+            [s * 0.03, 1.488, 0.064],
+          ];
+          m.flat(s > 0 ? L : L.reverse(), Cw);
+        }
+    } else {
+      m.cloth(p.cl, tone(p.c, 0.78));
+      for (const s of [1, -1]) {
+        const L = [
+          [s * 0.004, vy - 0.02, zf(vy - 0.02) + 0.007],
+          [s * 0.088, vy + 0.085, zf(vy + 0.085) + 0.004],
+          [s * 0.075, 1.425, zf(1.425) + 0.014],
+          [s * 0.062, 1.488, 0.03],
+          [s * 0.042, 1.485, 0.062],
+          [s * 0.05, 1.45, zf(1.45) + 0.016],
+        ];
+        m.flat(s > 0 ? L : L.reverse(), Cw);
+      }
     }
     /* round the back of the neck */
     m.loft(
@@ -695,7 +808,7 @@ function body(m: Mesher, p: Who, i: number) {
       { a0: PI * 0.42, arc: PI * 1.16 },
     );
   } else {
-    if (p.scarf) m.cloth('knit', p.scarf);
+    if (p.scarf || p.roll) m.cloth('knit', (p.scarf || p.roll)!);
     else m.cloth('wool', '#a08c68');
     m.loft(
       [
@@ -733,7 +846,22 @@ function body(m: Mesher, p: Who, i: number) {
         Cw,
       );
   }
-  if (p.cl !== 'knit' && p.top !== 'robe') {
+  if (p.no) {
+    /* the race he was in */
+    const v0 = m.p.length / 3,
+      z = zf(1.2) + 0.008;
+    m.c.set('#ffffff');
+    m.cell = [NO / COLS, 4 / 8, 1 / COLS, 1 / 8];
+    for (const [x, y, u, v] of [
+      [-0.085, 1.12, 0, 0],
+      [0.085, 1.12, 1, 0],
+      [0.085, 1.27, 1, 1],
+      [-0.085, 1.27, 0, 1],
+    ])
+      m.v(x, y, z, 0, 0, 1, 0.02 + u * 0.96, 0.02 + v * 0.96, Cw);
+    m.ix.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
+  }
+  if (p.cl !== 'knit' && p.cl !== 'stripe' && !p.apron && p.arms !== 'none') {
     m.plain(tone(p.c, 0.3));
     for (const y of [1.21, 1.11, 1.01]) {
       const z = zf(y) + 0.006,
@@ -769,10 +897,15 @@ function body(m: Mesher, p: Who, i: number) {
     const sx = s ? -1 : 1,
       A = ARM + s * 2,
       B = A + 1,
-      R = (f ? 0.047 : 0.055) * lerp(1, W, 0.5) * puff;
-    m.cloth(p.cl, p.c);
-    m.loft(
-      [
+      R = (f ? 0.047 : 0.055) * lerp(1, W, 0.5) * puff,
+      /* sleeves: all the way, to the elbow, or none */
+      bare = p.arms === 'bare',
+      none = p.arms === 'none',
+      own = p.arms && p.arms[0] === '#' ? p.arms : null,
+      sc = none ? p.skin : own || (p.top === 'vest' ? '#d8d2c0' : p.c),
+      S1 = [[A, 1]] as Wt;
+    none ? m.plain(p.skin) : own || p.top === 'vest' ? m.cloth('plain', sc) : m.cloth(p.cl, sc);
+    const top: Ring[] = [
         {
           c: [sx * 0.12, 1.428, -0.012],
           rx: R * 0.7,
@@ -781,6 +914,7 @@ function body(m: Mesher, p: Who, i: number) {
             [CHEST, 1],
             [A, 0.4],
           ],
+          col: none ? new THREE.Color(p.c) : undefined,
         },
         {
           c: [sx * 0.182, 1.405, -0.012],
@@ -791,11 +925,13 @@ function body(m: Mesher, p: Who, i: number) {
             [CHEST, 0.8],
           ],
         },
-        { c: [sx * 0.198, 1.31, -0.012], rx: R, rz: R * 1.1, w: [[A, 1]] },
+        { c: [sx * 0.198, 1.31, -0.012], rx: R, rz: R * 1.1, w: S1 },
+      ],
+      rest = (k: number): Ring[] => [
         {
           c: [sx * 0.21, 1.17, -0.012],
-          rx: R * 0.92,
-          rz: R,
+          rx: R * 0.92 * k,
+          rz: R * k,
           w: [
             [A, 1],
             [B, 0.1],
@@ -803,8 +939,8 @@ function body(m: Mesher, p: Who, i: number) {
         },
         {
           c: [sx * 0.215, 1.115, -0.014],
-          rx: R * 0.92,
-          rz: R,
+          rx: R * 0.92 * k,
+          rz: R * k,
           w: [
             [A, 1],
             [B, 1],
@@ -812,18 +948,21 @@ function body(m: Mesher, p: Who, i: number) {
         },
         {
           c: [sx * 0.217, 1.06, -0.012],
-          rx: R * 0.9,
-          rz: R * 0.95,
+          rx: R * 0.9 * k,
+          rz: R * 0.95 * k,
           w: [
             [A, 0.1],
             [B, 1],
           ],
         },
-        { c: [sx * 0.22, 0.87, -0.008], rx: R * 0.78, rz: R * 0.82, w: [[B, 1]], col: LAMB(p.c, 0.72) },
-      ],
-      7,
-    );
-    m.plain(p.skin);
+        { c: [sx * 0.22, 0.87, -0.008], rx: R * 0.78 * k, rz: R * 0.82 * k, w: [[B, 1]], col: bare || none ? undefined : LAMB(sc, 0.72) },
+      ];
+    if (bare) {
+      m.loft([...top, { c: [sx * 0.206, 1.205, -0.012], rx: R * 1.08, rz: R * 1.16, w: S1, col: LAMB(sc, 0.8) }], 7);
+      m.plain(p.skin);
+      m.loft([{ c: [sx * 0.204, 1.23, -0.012], rx: R * 0.84, rz: R * 0.9, w: S1 }, ...rest(0.84)], 7);
+    } else m.loft([...top, ...rest(none ? 0.86 : 1)], 7);
+    m.plain(p.gloves || p.skin);
     m.loft(
       [
         { c: [sx * 0.22, 0.885, -0.008], rx: 0.026, rz: 0.03, w: [[B, 1]] },
@@ -919,6 +1058,18 @@ function body(m: Mesher, p: Who, i: number) {
       for (let k = 0; k < 10; k++) m.ix.push(c0 + k * 2, c0 + k * 2 + 2, c0 + k * 2 + 1, c0 + k * 2 + 1, c0 + k * 2 + 2, c0 + k * 2 + 3);
     }
   }
+  if (p.band) {
+    m.cloth('knit', p.band);
+    m.loft(
+      [
+        { c: [0, 1.7, 0.004], rx: 0.084, rz: 0.102, w },
+        { c: [0, 1.69, 0.004], rx: 0.09, rz: 0.108, w },
+        { c: [0, 1.668, 0.004], rx: 0.091, rz: 0.11, w },
+        { c: [0, 1.658, 0.004], rx: 0.085, rz: 0.103, w },
+      ],
+      14,
+    );
+  }
   if (p.hat) hat(m, p);
 }
 function hair(m: Mesher, p: Who, w: Wt) {
@@ -983,14 +1134,14 @@ function hat(m: Mesher, p: Who) {
     Y = J[HAT][1],
     c = p.tc,
     R = (y: number, rx: number, rz: number, z = 0, col?: THREE.Color): Ring => ({ c: [0, Y + y, z], rx, rz, w, col });
-  m.cloth(p.hat === 'knit' ? 'knit' : p.hat === 'flaps' ? 'plaid' : p.hat === 'sou' ? 'oil' : 'wool', c);
+  m.cloth(p.hat === 'knit' ? 'knit' : p.hat === 'hard' || p.hat === 'cap' || p.hat === 'side' ? 'plain' : 'wool', c);
   const band = LAMB(c, 0.35);
   switch (p.hat) {
     case 'felt':
-    case 'west': {
-      const we = p.hat === 'west',
-        b = we ? 0.17 : 0.138,
-        h = we ? 0.125 : 0.108;
+    case 'ranger': {
+      const we = p.hat === 'ranger',
+        b = we ? 0.186 : 0.138,
+        h = we ? 0.135 : 0.108;
       m.loft(
         [
           R(h - 0.02, 0.02, 0.07, 0),
@@ -1010,7 +1161,7 @@ function hat(m: Mesher, p: Who) {
             t = j / 2,
             x = Math.sin(a) * lerp(0.088, b * 1.02, t),
             z = Math.cos(a) * lerp(0.108, b * 1.16, t),
-            y = 0.004 + (we ? 0.05 * Math.sin(a) ** 2 * t : (Math.cos(a) > 0 ? -0.014 : 0.016) * Math.abs(Math.cos(a)) * t);
+            y = 0.004 + (we ? 0.004 * t : (Math.cos(a) > 0 ? -0.014 : 0.016) * Math.abs(Math.cos(a)) * t);
           m.v(x, Y + y, z, -Math.sin(a) * 0.3, 1, -Math.cos(a) * 0.3, 0.3, t, w);
         }
       const n = m.p.length / 3;
@@ -1079,12 +1230,57 @@ function hat(m: Mesher, p: Who) {
         );
       }
       break;
-    case 'sou':
+    case 'bucket':
       m.loft(
-        [R(0.075, 0.03, 0.035), R(0.062, 0.07, 0.085), R(0.02, 0.088, 0.108), R(-0.01, 0.098, 0.125, -0.005), R(-0.045, 0.13, 0.185, -0.03)],
+        [
+          R(0.078, 0.02, 0.024),
+          R(0.074, 0.064, 0.078),
+          R(0.02, 0.088, 0.108),
+          R(0.012, 0.09, 0.11, 0, band),
+          R(-0.022, 0.128, 0.152, 0.004),
+          R(-0.026, 0.126, 0.15, 0.004, LAMB(c, 0.6)),
+          R(0.0, 0.086, 0.106, 0, LAMB(c, 0.4)),
+        ],
+        16,
+        { cap0: true },
+      );
+      break;
+    case 'hard':
+      m.loft(
+        [
+          R(0.096, 0.02, 0.026),
+          R(0.088, 0.054, 0.068),
+          R(0.062, 0.082, 0.102),
+          R(0.02, 0.096, 0.119),
+          R(-0.004, 0.099, 0.123),
+          R(-0.008, 0.112, 0.146, 0.012),
+          R(-0.014, 0.111, 0.144, 0.012, LAMB(c, 0.6)),
+          R(-0.006, 0.09, 0.112, 0, LAMB(c, 0.4)),
+        ],
+        16,
+        { cap0: true },
+      );
+      /* the ridge over the top */
+      m.loft([R(0.106, 0.008, 0.062), R(0.098, 0.014, 0.078), R(0.06, 0.016, 0.106)], 8, { cap0: true });
+      break;
+    case 'side':
+      /* folded flat, and a little to the right, as they are taught */
+      m.loft(
+        [
+          { c: [-0.016, Y + 0.088, 0.0], rx: 0.006, rz: 0.098, w },
+          { c: [-0.012, Y + 0.066, 0.0], rx: 0.036, rz: 0.114, w },
+          { c: [-0.004, Y + 0.022, 0.0], rx: 0.074, rz: 0.116, w },
+          { c: [0, Y - 0.002, 0], rx: 0.086, rz: 0.11, w },
+          { c: [0, Y - 0.003, 0], rx: 0.09, rz: 0.114, w, col: LAMB(c, 0.7) },
+          { c: [-0.004, Y + 0.03, 0], rx: 0.08, rz: 0.12, w, col: LAMB(c, 0.7) },
+        ],
         14,
         { cap0: true },
       );
+      break;
+    case 'cap':
+      /* starched, and only the front half of a hat */
+      m.loft([R(0.07, 0.078, 0.094, 0.012), R(0.03, 0.088, 0.108, 0.006), R(0.008, 0.09, 0.11, 0)], 10, { a0: -1.25, arc: 2.5 });
       break;
     case 'small':
       m.loft([R(0.06, 0.05, 0.05, -0.02), R(0.05, 0.078, 0.082, -0.02), R(0.012, 0.086, 0.094, -0.018), R(0.0, 0.084, 0.092, -0.016)], 12, {
@@ -1274,7 +1470,7 @@ export class Crowd {
   private lastP = v3();
   private lastT = 0;
   private hatsM: THREE.InstancedMesh | null = null;
-  private kept: { seat: number; tilt: number; off: number }[] = [];
+  private kept: { seat: number; tilt: number; off: number; on?: number[]; to?: number[]; s?: number }[] = [];
   private keptGo = 0;
   private r = rng(1951);
   constructor(
@@ -1482,18 +1678,21 @@ export class Crowd {
     hg.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
     hg.setIndex(q.ix);
     hg.translate(0, -J[HAT][1], 0);
-    const hm = (this.hatsM = new THREE.InstancedMesh(hg, mat(null, { rough: 0.95, side: THREE.DoubleSide, key: 'cinhat' }), hats.length));
+    const hm = (this.hatsM = new THREE.InstancedMesh(hg, mat(null, { rough: 0.95, side: THREE.DoubleSide, key: 'cinhat' }), hats.length + 1));
     hats.forEach((o, i) => {
       hm.setColorAt(i, o.c);
       this.kept.push({ seat: o.s, tilt: o.y, off: 0 });
     });
+    /* and one on somebody small at the end of row C. It is a size too big */
+    hm.setColorAt(hats.length, new THREE.Color('#6a5638'));
+    this.kept.push({ seat: FREE.loon, tilt: 0.16, off: 0, on: [0, 0.825, 0.395], to: [0, 0.995, -0.105], s: 0.86 });
     hm.castShadow = hm.receiveShadow = true;
     G.add(hm);
-    this.hang(0, 0, true);
+    this.hang(0, true);
     hm.computeBoundingSphere();
   }
   /** hats on the kept seats: off is into the seat */
-  private hang(dt: number, t: number, all = false) {
+  private hang(dt: number, all = false) {
     const m = new THREE.Matrix4(),
       e = new THREE.Euler(),
       q = new THREE.Quaternion(),
@@ -1508,13 +1707,15 @@ export class Crowd {
       const a = SEATS[k.seat],
         o = smooth(0, 1, k.off),
         lift = Math.sin(o * PI) * 0.16;
-      p.set(this.h.o.x + a.x, this.h.o.y + a.y + lerp(1.0, 0.505, o) + lift, this.h.o.z + a.z + lerp(-0.105, 0.24, o));
+      const A = k.on || [0, 1.0, -0.105],
+        B = k.to || [0, 0.505, 0.24];
+      s.setScalar(k.s ?? 1);
+      p.set(this.h.o.x + a.x + lerp(A[0], B[0], o), this.h.o.y + a.y + lerp(A[1], B[1], o) + lift, this.h.o.z + a.z + lerp(A[2], B[2], o));
       e.set(lerp(0.12, 0, o) + lift * 1.4, k.tilt, lerp(k.tilt * 0.25, 0, o));
       m.compose(p, q.setFromEuler(e), s);
       this.hatsM!.setMatrixAt(i, m);
     });
     if (any) this.hatsM!.instanceMatrix.needsUpdate = true;
-    void t;
   }
   of(y: number) {
     return this.souls.find((s) => s.who.y === y)!;
@@ -1639,8 +1840,8 @@ export class Crowd {
     }
     if (what === 'tip') return this.hats(true).then(() => (this.does === 'tip' ? this.hats(false) : undefined));
     if (what === 'cry') {
-      /* So may a crying husband. He has been waiting for somebody to say so since 1956 */
-      const s = this.of(1956),
+      /* So may a crying husband. He has been waiting for somebody to say so since 1953 */
+      const s = this.of(1953),
         q = SEATS[s.seat],
         o = this.h.o;
       if (!s.gone && !s.up) {
@@ -1724,7 +1925,7 @@ export class Crowd {
         for (const s of this.souls) s.look = new THREE.Vector3(2 * s.p.x - this.pal[s.i].p.x, s.p.y + 0.8, 2 * s.p.z - this.pal[s.i].p.z + 0.2);
       if (once(3.2)) this.look(yours);
     }
-    if (d === 'cry' && q > 1.4) this.look(this.of(1956).p, { only: (s) => s.who.y !== 1956 });
+    if (d === 'cry' && q > 1.4) this.look(this.of(1953).p, { only: (s) => s.who.y !== 1953 });
     if (d === 'cry' && q > 8) ((this.does = null), this.look(null));
     if ((d === 'lean' || d === 'talk') && once(0.3))
       for (const s of this.souls) s.look = this.pal[s.i].p.clone().add(new THREE.Vector3(0, 1.1, 0.12));
@@ -1803,7 +2004,7 @@ export class Crowd {
       s.a.at = a.at ?? s.a.at;
       for (const k of ['roll', 'dip', 'nod', 'hand', 'slide', 'feet'] as const) s.a[k] = damp(s.a[k], a[k] ?? 0, k === 'hand' ? 5 : 3.6, dt);
     }
-    if (this.keptGo !== 0 || this.kept[0]?.off) this.hang(dt, t);
+    if (this.keptGo !== 0 || this.kept[0]?.off) this.hang(dt);
     if (!seen) return;
     for (const s of this.souls) this.pose(s, t, dt);
     (this.eyes.material as any).uniforms.uK.value = this.show.on * 0.85;
@@ -1934,14 +2135,12 @@ export class Crowd {
       wx = wv * 0.02 * (0.5 + u),
       push = Math.sin(u * PI);
     /* while they walk they are not where their seat is */
-    const st = o.up >= 1 ? 1 : 0,
-      zz = st ? 0 : 1;
+    const st = o.up >= 1 ? 1 : 0;
     const from = (v: THREE.Vector3, q: THREE.Vector3) => {
       const x = v.x,
         z = v.z - (st ? 0.4 : 0);
       return q.set(o.p.x + o.dx + x * cy + z * sy, o.p.y + v.y, o.p.z + o.dz - x * sy + z * cy);
     };
-    void zz;
     const mix = (p: THREE.Vector3, q: THREE.Vector3) => p.lerp(q, u);
     const hip = mix(a.h, b.h);
     hip.z += push * 0.05;
@@ -2117,4 +2316,3 @@ export class Crowd {
     this.limb(o, LEG + 2, k, hj(-1, sh), fr, L_THIGH * k, (L_SHIN + 0.085) * k, pole, 1);
   }
 }
-void [LAST, rowZ];

@@ -71,7 +71,7 @@ export function organ(w: World, b: Builder, h: House, g: THREE.Object3D) {
     const a = lerp(-1.32, 1.32, i / 29),
       R = 0.58;
     b.push()
-      .t(Math.sin(a) * R, 1.03 + 0.0 * i, 0.36 + Math.cos(a) * R * 0.74)
+      .t(Math.sin(a) * R, 1.03, 0.36 + Math.cos(a) * R * 0.74)
       .ry(a + PI)
       .rx(-0.45 + (r() < 0.3 ? 0.35 : 0));
     b.use(enamel(), i === 11 ? '#d8c69a' : cols[i % 6]);
@@ -294,8 +294,6 @@ export function stars(w: World, h: House, g: THREE.Object3D): LightDef {
   for (const [x, z] of STARS) b.sphere(h.o.x + x, H.H - 0.035, h.o.z + z, 0.026, 0.026, 0.026, 8, 6);
   const q = new THREE.Mesh(b.merged(), m);
   g.add(q);
-  const hs = new THREE.InstancedBufferGeometry();
-  void hs;
   const l = w.light(h.o.x, H.H - 0.9, h.o.z + 6.3, '#ffe9c0', 5.5, 13, { tag: h.id + '.stars', on: false, pri: 1.4 });
   l.mesh = q;
   l.k = 0;
@@ -429,7 +427,7 @@ export function exit(w: World, b: Builder, h: House) {
   b.use(mat('plaster', { rough: 1 }), h.deep ? '#24403e' : '#4a4038');
   const x1 = x - 1.5,
     q = 0.56;
-  b.quad([x - 0.05, y, z + q], [x1, y, z + q], [x1, y + 2.2, z + q], [x - 0.05, y + 2.2, z + q].slice());
+  b.quad([x - 0.05, y, z + q], [x1, y, z + q], [x1, y + 2.2, z + q], [x - 0.05, y + 2.2, z + q]);
   b.quad([x1, y, z - q], [x - 0.05, y, z - q], [x - 0.05, y + 2.2, z - q], [x1, y + 2.2, z - q]);
   b.quad([x1, y, z + q], [x1, y, z - q], [x1, y + 2.2, z - q], [x1, y + 2.2, z + q]);
   b.quad([x - 0.05, y + 2.2, z + q], [x1, y + 2.2, z + q], [x1, y + 2.2, z - q], [x - 0.05, y + 2.2, z - q]);

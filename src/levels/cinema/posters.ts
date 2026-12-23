@@ -15,7 +15,13 @@ export interface Film {
 }
 /** in the order they hang */
 export const FILMS: Film[] = [
-  { id: 'tenant', title: 'The Tenant of Pier Nine', line: 'He always paid the rent. In fish.', y: 1954, say: 'The landlady wins. I cried anyway.' },
+  {
+    id: 'tenant',
+    title: 'The Tenant of Pier Nine',
+    line: 'He always paid the rent. In fish.',
+    y: 1950,
+    say: 'Our print stops in the middle of a knock. It has done that since 1951.',
+  },
   {
     id: 'supper',
     title: 'Keep His Supper Warm',
@@ -67,7 +73,7 @@ export const FILMS: Film[] = [
   },
   {
     id: 'step',
-    title: 'Step Lively, Mrs. Ostrander',
+    title: 'Step Lively, Mrs. Pomeroy',
     line: 'Her knees said no. Her shoes said otherwise.',
     y: 1959,
     say: 'She was seventy-one and did her own stairs.',
@@ -261,19 +267,6 @@ const ART: Record<string, (g: G) => void> = {
     disc(g, 252, 70, 32, '#143040');
     /* rain on the water, a pier that goes a long way out */
     const r = rng(9);
-    for (let i = 0; i < 90; i++)
-      line(
-        g,
-        [
-          [r() * W, 250 + r() * 260],
-          [r() * W, 0],
-        ]
-          .slice(0, 1)
-          .concat([[0, 0]])
-          .slice(0, 1),
-        '#000',
-        0.1,
-      );
     for (let y = 258; y < H; y += 9)
       line(
         g,
@@ -606,7 +599,6 @@ const ART: Record<string, (g: G) => void> = {
       '#5f6428',
     );
     /* the whole forty, along the sky and round the hill */
-    const r = rng(40);
     for (let i = 0; i < 17; i++) goose(g, 22 + i * 19, 252 + 9 * Math.sin(i * 0.9), 0.34, '#f4efe0');
     for (let i = 0; i < 10; i++) goose(g, 300 - i * 31, 306 + 6 * Math.sin(i), -0.62, i % 4 === 2 ? '#d8d0b8' : '#fffaf0');
     for (let i = 0; i < 4; i++) goose(g, 44 + i * 54, 366 + (i % 2) * 6, 1.05, '#fffaf0');
@@ -679,7 +671,6 @@ const ART: Record<string, (g: G) => void> = {
     g.fillRect(0, 432, W, 78);
     under(g, 'Nobody had ever driven geese that far. The geese had views.', 456, '#f6e4a8', 16);
     small(g, 'WITH CORABELLE FINCH · OTIS VANDERMOLEN · AND THE GEESE', 498, '#c8b45a', 9.5, 0.94, F.ov, 800);
-    void r;
   },
   piano(g) {
     fall(g, 0, 300, '#d8a6a4', '#f0cdb4', '#f7e6cc');
@@ -1576,7 +1567,7 @@ const ART: Record<string, (g: G) => void> = {
       g.fillRect(x + 23, 434 - h, 8, 9);
       disc(g, x + 27, 436 - h, 2.6, '#3a2038');
     }
-    /* Mrs. Ostrander, from the hem down and from the hat up; in between there was no time */
+    /* Mrs. Pomeroy, from the hem down and from the hat up; in between there was no time */
     g.fillStyle = '#3f3a7a';
     g.beginPath();
     g.moveTo(96, 190);
@@ -1777,7 +1768,7 @@ const ART: Record<string, (g: G) => void> = {
     g.fillStyle = '#fff2d0';
     fit(g, 'STEP LIVELY,', 170, 440, 250, 30, F.cap);
     g.fillStyle = '#f2d060';
-    fit(g, 'Mrs. Ostrander', 170, 468, 300, 34, F.cap);
+    fit(g, 'Mrs. Pomeroy', 170, 468, 300, 34, F.cap);
     small(g, 'Her knees said no. Her shoes said otherwise.', 494, '#f7c89a', 15);
   },
   rain(g) {
@@ -2267,7 +2258,7 @@ const T: string[] = [
   'Nine to Tea',
   'Dive, Petunia!',
   "The Ambassador's Canoe",
-  'Step Lively, Mrs. Ostrander',
+  'Step Lively, Mrs. Pomeroy',
   'Three Weeks of Fog',
   'Forty Geese by Friday',
   'My Brother the Weathervane',

@@ -4,17 +4,16 @@ import * as THREE from 'three';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { clamp, lerp, noise2, PI, rng, smooth, TAU, V } from '../../core/util';
-import type { LightDef, Room, World } from '../../core/world';
+import type { LightDef, World } from '../../core/world';
 import type { Builder } from '../../gfx/builder';
 import { Builder as Kit } from '../../gfx/builder';
 import { halo, pool } from '../../gfx/fx';
 import { glow, mat } from '../../gfx/materials';
 import * as N from '../../kit/int';
-import { F, fit, paint } from '../../kit/signs';
 import { TINT } from './hall';
 import { carpetTex } from './paper';
 import { film, PROGRAMMES, programmeAtlas } from './posters';
-import { algebraTex, foyerAtlas, piece, pricesTex, streetTex, upTheHillTex, type Piece } from './foyerart';
+import { algebraTex, piece, pricesTex, streetTex, upTheHillTex, type Piece } from './foyerart';
 const paintM = () => mat(null, { rough: 0.6, key: 'cinpaint' }),
   enamel = () => mat(null, { rough: 0.32, key: 'cinenamel' }),
   brass = () => mat(null, { rough: 0.3, metal: 0.85, key: 'cinbrass' }),
@@ -869,7 +868,6 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   o.g.add(dm);
   const on = !!o.lit;
   lamps.push(Object.assign(w.light(0, H - 0.45, -2.9, '#ffd9a4', deep ? 5 : 15, 8.5, { tag: id + '.foyer', on }), { mesh: dm }));
-  if (!on) (dm.material as THREE.MeshBasicMaterial).color.multiplyScalar(1);
   /* ---- one board that speaks */
   const creak = at(1.35, 0, -1.7);
   let was = false;
@@ -1143,5 +1141,3 @@ function cloakroom(b: Builder) {
     b.pop();
   }
 }
-void [F, fit, paint];
-export type { Room };

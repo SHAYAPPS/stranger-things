@@ -4,11 +4,15 @@ import * as THREE from 'three';
 import { E } from '../core/engine';
 import { type Env, World } from '../core/world';
 import { lerp, PI } from '../core/util';
+import { Builder } from '../gfx/builder';
+import { mat } from '../gfx/materials';
+import { loon } from '../kit/landmarks';
 import { Airs, type Air } from './cinema/air';
 import { lamp } from './cinema/beam';
 import { booth } from './cinema/booth';
 import { Crowd, FREE } from './cinema/crowd';
 import { foyer, type Foyer } from './cinema/foyer';
+import { ticketTex } from './cinema/paper';
 import { Show } from './cinema/film';
 import { hall } from './cinema/hall';
 import { BOOTH, HALL, LENS, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './cinema/plan';
@@ -23,7 +27,7 @@ const DEEP: Env = {
   caus: '#1d4a45',
   wind: 1.3,
   rim: '#2f7a78',
-  amb: 'deep',
+  amb: 'lyric',
   interior: true,
   surface: 'silt',
   post: { exposure: 1.25, bloom: 0.7, thresh: 1, sat: 1, contrast: 1.05, shadow: '#5f8486', high: '#8e8468', vig: 0.55, ca: 0.0018 },
@@ -36,7 +40,7 @@ const DRY: Env = {
   env: 0.22,
   wind: 0.12,
   rim: '#3a2c20',
-  amb: 'archive',
+  amb: 'cinema',
   interior: true,
   surface: 'carpet',
   post: { exposure: 1.25, bloom: 0.55, thresh: 1, sat: 1.02, contrast: 1.05, shadow: '#7a7c84', high: '#8a8070', vig: 0.5 },
@@ -71,8 +75,8 @@ export function cinema(_v: CinemaWhen = 'both') {
     const q = x > 80 ? x - 160 : x;
     return Math.abs(q) < HALL.X + 0.3 && z > 0 && z < HALL.stageZ ? slope(z) : 0;
   };
-  const L = hall({ w, h: lyric, show, lit }),
-    V = hall({ w, h: vista, show, lit });
+  const L = hall({ w, h: lyric, lit }),
+    V = hall({ w, h: vista, lit });
   /* the light of the picture on the room it is shown in */
   const glowL = w.light(0, 3.1, HALL.screenZ - 1.2, '#ffffff', 0, 17, { pri: 4 }),
     glowV = w.light(160, 3.1, HALL.screenZ - 1.2, '#ffffff', 0, 17, { pri: 4 });
@@ -149,12 +153,35 @@ export function cinema(_v: CinemaWhen = 'both') {
   /* a place that somebody small would fit into, and it is the only one with its cushion down */
   L.seats.fold(FREE.yours, false, true);
   for (const i of FREE.kept) V.seats.fold(i, false, true);
+  const ticket = new THREE.Group(),
+    duane = new THREE.Group();
+  {
+    const q = SEATS[FREE.yours],
+      b = new Builder();
+    b.use(mat(null, { map: ticketTex(), rough: 0.9, key: 'cinticket' }));
+    b.rx(-PI / 2);
+    b.pic(0, 0, 0, 0.12, 0.06);
+    b.build(ticket);
+    ticket.position.set(q.x + 0.03, q.y + 0.436, q.z + 0.26);
+    ticket.rotation.y = 0.35;
+    L.g.add(ticket);
+  }
+  {
+    /* Duane has come for the picture. He has paid, and he is wearing a hat */
+    const q = SEATS[FREE.loon],
+      b = new Builder();
+    loon(b, 0, 0, 0, 0, 0.95);
+    b.build(duane);
+    duane.position.set(q.x, q.y + 0.43, q.z + 0.2);
+    L.g.add(duane);
+    L.seats.fold(FREE.loon, false, true);
+  }
   w.ups.push((dt, t) => aud.tick(dt, t, true));
   aud.shy.push(() => (E.player.pos.x < 80 ? E.player.pos : null));
   show.film('light', { y: 1963, d: 5 });
   const cams: Record<string, Cam> = {};
   for (const h of [lyric, vista]) places(w, h, cams, aud);
-  Object.assign(w.obj, { foyers: F, show, lit, lyric: L, vista: V, aud, machine, booths: [LB, VB], cams });
+  Object.assign(w.obj, { foyers: F, show, lit, lyric: L, vista: V, aud, machine, booths: [LB, VB], reel: LB.reel, ticket, duane, cams });
   w.build();
   return w;
 }
@@ -209,6 +236,13 @@ function places(w: World, h: House, cams: Record<string, Cam>, aud: Crowd) {
   m('booth.switches', 2.85, -2.86, PI / 2, Y);
   m('booth.record', -1.5, -1.15, 0, Y);
   if (h.deep) {
+    /* a tin that should have gone back in 1951 */
+    m('booth.reel', -1.42, -3.35, PI, Y);
+    w.mark('reel', o.x - 1.42, o.z - 3.35, PI, o.y + Y);
+    /* what three of them left behind: on two seats at the end of the second row, and down in front, where the band would be */
+    seat('14', 14);
+    seat('15', 15);
+    m('screen', -1.3, HALL.stageZ + 0.55, PI, HALL.stageY);
     /* Linnea parked very neatly, walked in, and went away again. Her year is empty */
     seat('1984', aud.of(1984).seat);
     /* ---- an usher's round: down one aisle, along the front, up the other, along the back. A light bends over every other row */
