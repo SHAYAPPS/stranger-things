@@ -12,6 +12,7 @@ import {
   clamp,
   damp,
   fibres,
+  glow,
   hatch,
   ink,
   lamplit,
@@ -386,10 +387,9 @@ export class Slides extends Bench<SlidesOut> {
     if (id === 'blank') return "There is a clean one in the box. It doesn't say anything yet.";
     return s ? `You want the one that says "${s.a.replace(/\//g, ' ')}".` : 'Any of them will do. Look through them. Some were never funny.';
   }
-  private lit = -1;
   show() {
+    super.show();
     this.idle = 99;
-    this.lit = this.t + 3;
   }
   private to(st: St) {
     this.st = st;
@@ -1560,8 +1560,8 @@ export class Slides extends Bench<SlidesOut> {
       [x0, x1, y0, y1] = L.box,
       n = this.list.length,
       w = (x1 - x0) / n,
-      shown = this.t < this.lit,
-      late = (shown || this.t > 45) && this.st === 'box' && this.o.need,
+      shown = this.glows,
+      late = (shown > 0 || this.t > 45) && this.st === 'box' && this.o.need,
       need = late ? this.list.findIndex((s) => (s?.id ?? 'blank') === (typeof this.o.need === 'string' ? this.o.need : this.o.need![0])) : -1;
     for (let i = 0; i < n; i++) {
       const up = this.lift[i],
@@ -1578,14 +1578,8 @@ export class Slides extends Bench<SlidesOut> {
         g.fillRect(x0 + i * w, y0 + lean - (tall ? 40 : 44) * up, w - 3, y1 - y0 + 40);
         g.restore();
       }
-      if (shown && i === need) {
-        g.save();
-        g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = 0.28 + 0.2 * Math.sin(this.t * 8);
-        g.fillStyle = '#ffc45a';
-        g.fillRect(x0 + i * w - 2, y0 + lean - (tall ? 40 : 44) * up - j, w + 1, y1 - y0 + 40);
-        g.restore();
-      }
+      if (i === need)
+        for (const q of [0.15, 0.5, 0.85]) glow(g, x0 + (i + 0.5) * w, y0 + lean - (tall ? 40 : 44) * up + (y1 - y0) * q, w * 1.7, shown);
     }
     /* the front of the box */
     this.bg.front ??= this.bake(W, H - y1 + 12, (k) => {

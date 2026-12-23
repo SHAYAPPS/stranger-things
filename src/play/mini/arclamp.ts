@@ -1247,6 +1247,7 @@ export class ArcLamp extends Bench<ArcOut> {
     }
   }
   show() {
+    super.show();
     this.idle = 99;
   }
   /** arrows beside the rods, in chalk, for a hand that waits */

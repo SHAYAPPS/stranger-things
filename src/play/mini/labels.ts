@@ -11,6 +11,7 @@ import {
   clamp,
   damp,
   fibres,
+  glow,
   hatch,
   ink,
   lerp,
@@ -518,6 +519,15 @@ export class Labels extends Bench<LabelsOut> {
       this.paper(g, this.hold);
     }
     this.fingers(g);
+    if (this.glows > 0 && this.st === 'sort') {
+      /* a card that stands wrong, and the thing it belongs to */
+      const c = this.hold >= 0 ? this.hold : this.slot.find((c, i) => c !== i);
+      if (c !== undefined) {
+        const q = this.places[this.slot.indexOf(c)];
+        if (q && this.hold < 0) glow(g, q.x, q.cy, 105 * this.size + 20, this.glows);
+        glow(g, this.places[c].x, this.places[c].y - 95 * this.size, 150 * this.size + 20, this.glows);
+      }
+    }
     if (this.near > 0.01) this.close(g);
     if (this.st === 'glass' && !this.go && this.at > 0.8 && this.open < 0.05) {
       const x = this.tall ? 392 : 872,

@@ -12,6 +12,7 @@ import {
   box,
   clamp,
   damp,
+  glow,
   ink,
   lerp,
   rng,
@@ -1028,12 +1029,24 @@ export class Aerial extends Bench<AerialOut> {
       g.restore();
     }
     if (st === 'wind') {
-      if (this.wound < 3) this.round(g, 1 - this.wx.length / 14);
+      if (this.wound < 3 || this.glows > 0) this.round(g, Math.max(this.glows, 1 - this.wx.length / 14));
       this.idle(g, 'knife', this.lay.knife, tall ? 0.72 : 0.9, tall ? -0.36 : -0.62);
       this.idle(g, 'hanger', this.lay.hanger, tall ? 0.6 : 0.92, tall ? 0.2 : -0.2);
     } else if (st === 'bare') this.blade(g);
     else if (st !== 'lay' && st !== 'echo') this.hang(g);
     else if (st === 'lay') this.idle(g, 'hanger', this.lay.hanger, tall ? 0.6 : 0.92, tall ? 0.2 : -0.2, 1 - this.at);
+    const k = this.glows;
+    if (k > 0 && st === 'bare') {
+      const i = [1, 0, 2].find((i) => this.clean(i) <= 0.93),
+        l = i !== undefined ? this.line(i) : null;
+      if (l)
+        for (const u of i === 1 ? [0.05, 0.28, 0.5, 0.72, 0.95] : [0.5])
+          glow(g, lerp(l[0][0], l[1][0], u), lerp(l[0][1], l[1][1], u), i === 1 ? 72 : 58, k * 0.8);
+    }
+    if (k > 0 && st === 'tune') {
+      const p = this.pt(this.xOf(this.sing - 0.5), this.S / 2, 0);
+      glow(g, p[0], p[1], 84, k * 1.6);
+    }
     if (this.said.t < 4.2 && this.said.s) this.caption(g);
   }
   private idle(g: G, k: string, [x, y]: number[], s: number, a: number, al = 1) {

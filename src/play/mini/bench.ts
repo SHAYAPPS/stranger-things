@@ -69,11 +69,19 @@ export abstract class Bench<T> extends Mini<T> {
     this.latch = false;
     this.dev = E.input.dev;
     this.help = this.rows[E.input.dev];
-    if (this.cv.isConnected) (ui.mini as any)(this.cv, this.help, this.cls, { hints: say, ...(this.show && { show: () => this.show!() }) });
+    if (this.cv.isConnected) (ui.mini as any)(this.cv, this.help, this.cls, { hints: say, show: () => this.show() });
   }
   private say: string[] = [];
-  /** after the sentences: let the next right piece glow for three seconds */
-  show?(): void;
+  private litTill = 0;
+  /** after the sentences: the next right piece glows for three seconds */
+  show() {
+    this.litTill = this.t + 3;
+  }
+  /** 0 to 1: how much it glows. `paint` asks for it, and puts `glow` where a hand should go */
+  protected get glows() {
+    const d = this.litTill - this.t;
+    return d > 0 ? Math.min(1, d * 2) * (0.7 + 0.3 * Math.sin(this.t * 8)) : 0;
+  }
   step(dt: number) {
     const i = E.input;
     if (i.dev !== this.dev && !this.held) this.keys(this.rows.kb, this.rows.touch, this.rows.pad, this.say);
@@ -612,6 +620,19 @@ export function moth(g: G, x: number, y: number, s = 1, rot = 0, open = 1, col =
     g.restore();
   }
   thing(g, ring(0, 1, 3, 10, 10), '#8a744c', { w: 1.3, col: '#4a3a22' });
+  g.restore();
+}
+/** a warm spot on a thing: here */
+export function glow(g: G, x: number, y: number, r: number, k: number) {
+  if (k <= 0) return;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const l = g.createRadialGradient(x, y, 0, x, y, r);
+  l.addColorStop(0, `rgba(255,190,96,${(0.6 * k).toFixed(3)})`);
+  l.addColorStop(0.45, `rgba(255,160,70,${(0.26 * k).toFixed(3)})`);
+  l.addColorStop(1, 'rgba(255,150,60,0)');
+  g.fillStyle = l;
+  g.fillRect(x - r, y - r, 2 * r, 2 * r);
   g.restore();
 }
 // ---- the sounds of small things. All of them are silent until the player has touched the page

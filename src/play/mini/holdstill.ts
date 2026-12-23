@@ -812,10 +812,17 @@ export class HoldStill {
     }
     if (sees || this.held) an.blinkT = 2;
     if (this.st !== 'dust') who.expr(this.surge > 0.3 ? 'worried' : sees || this.live === false ? 'still' : 'worried');
-    const F = an.face;
     if (this.surge > 0.05) {
-      F.open = Math.max(F.open, 0.5 * this.surge);
-      F.lid = Math.max(F.lid, 1.25 * this.surge);
+      /* eyes shut, mouth open. The numbers of a face stand in `face` itself, or in `face.now` with two for the lids */
+      const F = an.face as any,
+        k = this.surge;
+      if (F.now) {
+        F.now.open = Math.max(F.now.open, 1.1 * k);
+        F.now.lid = F.now.lid.map((v: number) => Math.max(v, 1.35 * k));
+      } else {
+        F.open = Math.max(F.open, 0.5 * k);
+        F.lid = Math.max(F.lid, 1.25 * k);
+      }
     }
     // --- the one with the duster
     if (o.keeper && this.duster) {
