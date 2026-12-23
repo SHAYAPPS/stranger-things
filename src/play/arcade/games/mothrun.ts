@@ -1260,6 +1260,7 @@ export class MothRun extends Game {
     };
     if (this.phase === 'last') return this.pt < 120 ? to(W / 2, 190) : k > 0.5 || this.pt > 900 ? pad(0, 0, true) : to(W / 2, 120);
     if (this.phase !== 'yard') return pad();
+    if (k > 0.6) return this.well();
     const safe = traps.every((l) => Math.hypot(l.x - this.x, l.y - this.y) > (l.kind === 'zap' ? 78 : 104)),
       close = after.filter((m) => Math.hypot(m.x - this.x, m.y - this.y) < 16 + 14 * m.hot).length,
       home = fly.filter((m) => Math.hypot(m.x - porch.x, m.y - porch.y) < 80).length;
@@ -1281,6 +1282,100 @@ export class MothRun extends Game {
     if (has && full) return to(porch.x, porch.y + 14);
     const m = out.sort((a, b) => near(a, this) - near(b, this))[0];
     return m ? to(m.x, m.y) : to(porch.x, porch.y + 30);
+  }
+  private spot: { x: number; y: number } | null = null;
+  /** somebody who has understood it: what sits on the glass cannot be caught, stung, eaten or run over, and four may sit there.
+   * So he looks for the place where four of them will see him and nothing is brighter, goes there in the dark, comes on, and holds still until they have sat down */
+  private well(): Pad {
+    const D = near,
+      porch = this.lights[0],
+      bad = this.lights.filter((l) => l.kind === 'zap' || l.kind === 'wrong' || l.kind === 'car'),
+      fly = this.moths.filter((m) => m.st === 'fly' || m.st === 'wake'),
+      mine = fly.filter((m) => D(m, this) < 64 && (m.to === 'you' || m.daze > 0 || m.st === 'wake' || D(m, this) < 20) && D(m, porch) > 34),
+      sleep = this.moths.filter((m) => m.st === 'rest'),
+      c = this.glass.length,
+      n = c + mine.length,
+      dp = D(porch, this),
+      wrong = bad.some((l) => l.kind === 'wrong'),
+      eye = 57 - 7 * c;
+    const to = (x: number, y: number, a = false): Pad => {
+      let dx = x - this.x,
+        dy = y - this.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < 3) return pad(0, 0, a);
+      dx /= d;
+      dy /= d;
+      if (mine.length)
+        for (const q of [...this.webs.filter((w) => !w.m), ...bad]) {
+          const e = D(this, q) || 1,
+            w = clamp(1 - e / 70) * 2.4,
+            side = Math.sign((q.x - this.x) * dy - (q.y - this.y) * dx) || 1;
+          dx += ((this.x - q.x) / e) * w * 0.7 - ((this.y - q.y) / e) * w * side * 0.8;
+          dy += ((this.y - q.y) / e) * w * 0.7 + ((this.x - q.x) / e) * w * side * 0.8;
+        }
+      const e = Math.hypot(dx, dy) || 1;
+      return pad(dx / e, dy / e, a);
+    };
+    /* it takes a step whenever it has been dark for a while. So it is not dark for a while */
+    const blink = wrong && this.dark > 24;
+    /* there. Dark, until all of them have changed over */
+    if (c && dp < 34) return pad(0, 0, true);
+    if (!this.on && dp < 60 && fly.some((m) => D(m, porch) < 60) && this.dark < 110)
+      return dp > 26 ? to(porch.x, porch.y + 18, !blink) : pad(0, 0, !blink);
+    /* one too many on its way */
+    if (c + mine.filter((m) => D(m, this) < 17 + 12 * m.hot).length >= SMOTHER) return to(porch.x, porch.y + 20, true);
+    if (!this.on && n >= SMOTHER && this.dark < 20) return to(porch.x, porch.y + 20, true);
+    /* they are coming: hold still, but not beside something blue */
+    if (mine.length && n < SMOTHER) {
+      const z = bad.filter((l) => l.kind === 'zap').sort((a, b) => D(a, this) - D(b, this))[0],
+        e = z ? D(z, this) : 99;
+      return e < 40 ? pad((this.x - z.x) / e, (this.y - z.y) / e) : pad();
+    }
+    if (n >= SMOTHER - 1 || (n && this.night < 420)) return to(porch.x, porch.y + 14);
+    /* somebody in a web who is still alive is always worth it, if it is not far */
+    const w = this.webs.filter((q) => q.m && D(q, this) < (q.spider > 200 ? 150 : 80)).sort((a, b) => D(a, this) - D(b, this))[0];
+    if (w && !c) return to(w.x, w.y);
+    /* where to stand */
+    let best: { x: number; y: number } | null = null,
+      top = c ? 40 : -1e9;
+    for (const m of sleep)
+      for (const r of [6, 24, 40, 52])
+        for (let i = 0; i < 8; i++) {
+          const q = { x: m.x + Math.cos(i * 0.785) * r, y: m.y + Math.sin(i * 0.785) * r };
+          if (q.x < 10 || q.x > W - 10 || q.y < 84 || q.y > LOW - 10 || (this.road && Math.abs(q.y - this.road - 12) < 26)) continue;
+          let got = 0,
+            lost = 0;
+          for (const o of sleep) {
+            const d = D(o, q);
+            if (d > eye) continue;
+            const me = (1 - 0.1 * c) / (d * d + 300);
+            if (
+              bad.some((l) => l.kind !== 'car' && D(l, o) < l.see && l.i / (D(l, o) ** 2 + 300) > me * 0.9) ||
+              this.webs.some((v) => !v.m && D(v, o) + D(v, q) < d + 5)
+            )
+              lost++;
+            else got++;
+          }
+          if (!got) continue;
+          const over = Math.max(0, got + c - SMOTHER + 1),
+            v =
+              Math.min(got, SMOTHER - 1 - c) * 62 -
+              over * 70 -
+              lost * 90 -
+              D(q, this) * 0.55 -
+              D(q, porch) * 0.3 +
+              (this.spot && D(this.spot, q) < 10 ? 30 : 0);
+          if (v > top) ((top = v), (best = q));
+        }
+    this.spot = best;
+    if (!best) {
+      const o = this.moths.filter((m) => m.st === 'fly' && m.to !== porch && !mine.includes(m)).sort((a, b) => D(a, this) - D(b, this))[0];
+      return c || !o ? to(porch.x, porch.y + (c ? 14 : 34)) : to(o.x, o.y);
+    }
+    const d = D(best, this);
+    if (d < 5) return pad();
+    /* on the way there nobody has to know. Who carries somebody cannot hide */
+    return to(best.x, best.y, !c && !blink && sleep.some((m) => D(m, this) < eye + 10));
   }
 }
 const logo = (s: Screen, t: number, y: number) => {
