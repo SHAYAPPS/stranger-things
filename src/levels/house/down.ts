@@ -114,13 +114,13 @@ export function living(c: Ctx) {
     });
     N.pillow(b, -4.26, 0.6, 2.72, PI / 2, { c: '#efe8d8', W: 0.34, D: 0.52 });
   } else {
-    N.pillow(b, -4.5, 0.55, 2.62, PI / 2, { c: '#3f6a72', W: 0.38, D: 0.38, tilt: 1.15 });
-    N.pillow(b, -4.46, 0.55, 1.42, PI / 2 + 0.2, { c: '#c87a3a', W: 0.36, D: 0.36, tilt: 1.1 });
+    const q = d.table === 'morning';
+    N.pillow(b, -4.5, 0.55, q ? 2.78 : 2.62, PI / 2, { c: '#3f6a72', W: 0.38, D: 0.38, tilt: 1.15 });
+    N.pillow(b, -4.46, 0.55, q ? 0.82 : 1.42, PI / 2 + 0.2, { c: '#c87a3a', W: 0.36, D: 0.36, tilt: 1.1 });
   }
   at.couch = V(-4.2, 0.55, 2.5);
   if (d.table === 'morning') {
-    // everybody fell asleep where they sat
-    N.blanket(b, -4.12, 0.5, 1.7, PI / 2, { c: '#7a5a3a', c2: '#c8a05a', W: 1.5, D: 0.7, seed: 4, drop: 0.32 });
+    // everybody fell asleep where they sat; the blanket over them belongs to the scene
     for (const [x, z, q] of [
       [-3.02, 1.78, '#c8642f'],
       [-3.22, 2.02, '#3f6a72'],
