@@ -72,21 +72,30 @@ export class Loom extends Syn {
   private calls = 0;
   /** things that happen in it: `n` of them somewhere, or at these times (in seconds) */
   each(n: number | number[], f: (t: number, i: number) => void) {
+    for (const _ of this.many(n, f));
+  }
+  /** the same for hundreds of them: after every sixty the picture gets its turn. For recipes with a star, `f: function* (S) { yield* S.many(...) }` */
+  *many(n: number | number[], f: (t: number, i: number) => void): Generator<void> {
     const keep = this.r,
       s = this.seed * 131 + ++this.calls * 17;
+    let k = 0;
     for (let q = 0; q < 2; q++) {
       this.r = rng(s);
       const at = typeof n === 'number' ? Array.from({ length: n }, () => this.r() * this.L) : n;
-      at.forEach((t, i) => f(q * this.L + t, i));
+      for (const [i, t] of at.entries()) {
+        f(q * this.L + t, i);
+        if (++k % 60 === 0) yield;
+      }
     }
     this.r = keep;
   }
   /** `n` things, evenly spread, each up to `off` of its place too early or too late */
   even(n: number, off: number, f: (t: number, i: number) => void) {
-    this.each(
-      Array.from({ length: n }, (_, i) => (((i + (this.r() - 0.5) * off) / n) * this.L + this.L) % this.L),
-      f,
-    );
+    this.each(this.spread(n, off), f);
+  }
+  /** only the times of it */
+  spread(n: number, off: number) {
+    return Array.from({ length: n }, (_, i) => (((i + (this.r() - 0.5) * off) / n) * this.L + this.L) % this.L);
   }
   /**
    * Somebody talking in the distance, without words: a buzz with the vowels of a mouth, in syllables, with a melody. `f` is how high, `v` how loud, `busy`
@@ -146,7 +155,9 @@ export type Recipe = {
     number,
     string
   >;
-  f: (S: Loom) => void;
+  /** puts it together. With hundreds of parts it is a function with a star and stops for breath now and then */ f: (
+    S: Loom,
+  ) => void | Generator<void>;
 };
 type Cake = { b: AudioBuffer | null; wait: ((b: AudioBuffer) => void)[]; at: number };
 /** works things out one after the other, away from the picture, and forgets what has not been heard for longest */
@@ -186,7 +197,8 @@ export class Oven {
       O = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext,
       m = r.once ? 0 : n,
       c: OfflineAudioContext = new O(1, n + m, sr);
-    r.f(new Loom(c, this.S.nb, r.L, c.destination, seed));
+    const work = r.f(new Loom(c, this.S.nb, r.L, c.destination, seed));
+    if (work) while (!work.next().done) await new Promise<void>((ok) => setTimeout(ok));
     const b = await new Promise<AudioBuffer>((ok, no) => {
         c.oncomplete = (e) => ok(e.renderedBuffer);
         c.startRendering()?.then?.(ok, no);

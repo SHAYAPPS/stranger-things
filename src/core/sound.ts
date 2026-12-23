@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp } from './util';
+import { clamp, damp } from './util';
 import { E, settings } from './engine';
 import type { World } from './world';
 import { Air, PLACES, SAME } from './sound/air';
@@ -19,7 +19,7 @@ import { Glass, type GlassO } from './sound/glass';
 import { LampSound } from './sound/lamp';
 import { asked } from './sound/asked';
 import { furnish } from './sound/things';
-import { BELLS, hz, OWN_NOTE, Syn, type Node_ } from './sound/syn';
+import { BELLS, hz, OWN_NOTE, roomFor, Syn, warm, type Node_ } from './sound/syn';
 import { floorOf, step, type Shoe } from './sound/steps';
 import { STEPTRIM, TRIM } from './sound/trims';
 import { Talk, type SayO } from './sound/talk';
@@ -101,7 +101,7 @@ export class Sound extends Syn {
     this.c = this.ctx;
     const c = this.c!;
     this.rev = c.createConvolver();
-    this.rev.buffer = this.impulse(3.4, 2.6);
+    this.rev.buffer = roomFor(c);
     this.revIn = c.createGain();
     this.revIn.connect(this.rev);
     this.mix = new Desk(c, this.revIn);
@@ -161,23 +161,10 @@ export class Sound extends Syn {
   levels() {
     if (this.c) this.mix.levels(this.muted);
   }
-  protected impulse(s: number, k: number) {
-    const c = this.c!,
-      n = c.sampleRate * s,
-      b = c.createBuffer(2, n, c.sampleRate);
-    for (let q = 0; q < 2; q++) {
-      const d = b.getChannelData(q);
-      let l = 0;
-      for (let i = 0; i < n; i++) {
-        const t = i / n;
-        l = lerp(l, Math.random() * 2 - 1, lerp(0.7, 0.12, t));
-        d[i] = l * Math.pow(1 - t, k) * (i < 900 ? i / 900 : 1);
-      }
-    }
-    return b;
-  }
+  /** noises, materials, the big room: worked out before anybody needs them */ private stocked = false;
   frame(dt: number, cam: THREE.Camera, deep: boolean) {
     const c = this.c;
+    if (!this.stocked) this.stocked = warm(c ? 1.5 : 3);
     this.talk.frame(dt);
     for (const x of this.live) (x as any).dead || (x as any).on === false ? this.live.delete(x) : x.step(dt);
     this.words.frame(dt);

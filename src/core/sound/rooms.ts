@@ -30,10 +30,10 @@ export const ROOMS: Record<Exclude<RoomName, 'none'>, Room> = {
     lo: 70,
     hi: 4200,
     rings: [
-      [97, 2.6, 0.5],
-      [163, 2.2, 0.4],
-      [291, 1.7, 0.24],
-      [412, 1.3, 0.14],
+      [97, 2.6, 0.17],
+      [163, 2.2, 0.17],
+      [291, 1.7, 0.12],
+      [412, 1.3, 0.08],
     ],
     slaps: [
       [71, 0.3, -0.5, 6],
@@ -92,6 +92,9 @@ export function* impulse(o: Room, sr: number, out: Float32Array[]) {
       a = 1,
       b = 1;
     const rnd = () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+    /* what is low reaches both ears a little alike: two ears that contradict each other would leave nothing on one loudspeaker */
+    let z = 0x5bd1e995;
+    const both = () => ((z = (Math.imul(z, 1664525) + 1013904223) >>> 0) / 4294967296) * 2 - 1;
     /* the single answers, soft little clouds */
     for (const [ms, v, pan, long] of o.slaps ?? []) {
       const m = Math.max(4, Math.round((long / 1000) * sr)),
@@ -99,13 +102,13 @@ export function* impulse(o: Room, sr: number, out: Float32Array[]) {
         g = v * (0.35 + 0.65 * (ch ? (1 + pan) / 2 : (1 - pan) / 2)) * Math.sqrt(170 / m);
       for (let i = 0; i < m && at + i < n; i++) d[at + i] += g * rnd() * Math.sin((Math.PI * (i + 1)) / (m + 1));
     }
-    const rings = (o.rings ?? []).map(([f, sec, v]) => ({ w: (2 * Math.PI * f) / sr, k: Math.exp(-6.9 / (sec * sr)), v: v * 0.09, p: 3 * rnd() }));
+    const rings = (o.rings ?? []).map(([f, sec, v]) => ({ w: (2 * Math.PI * f) / sr, k: Math.exp(-6.9 / (sec * sr)), v: v * 0.09, p: ch * 0.7 }));
     for (let i = 0; i < n; i++) {
       let s = d[i];
       if (i >= pre) {
         const r = dense >= 1 ? rnd() : (rnd() + 1) / 2 < dense ? rnd() / Math.sqrt(dense) : 0,
           up = Math.min(1, (i - pre) / 90);
-        lp += kl * (r - lp);
+        lp += kl * (0.75 * r + 0.66 * both() - lp);
         let e = lp * 1.7 * a + (r - lp) * 0.62 * b;
         a *= a0;
         b *= b0;

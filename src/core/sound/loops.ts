@@ -27,8 +27,12 @@ const talk = (S: Loom, n: number, v: number, dull: number, o: { lo?: number; hi?
   }
 };
 /** drops: `n` a round */
-const drops = (S: Loom, n: number, lo: number, hi: number, v: number, dur = 0.06) =>
-  S.each(n, (t) => {
+const drops = (S: Loom, n: number, lo: number, hi: number, v: number, dur = 0.06) => {
+  for (const _ of dropping(S, n, lo, hi, v, dur));
+};
+/** the same for hundreds of them, with breath in between */
+const dropping = (S: Loom, n: number, lo: number, hi: number, v: number, dur = 0.06) =>
+  S.many(n, (t) => {
     const u = S.rand();
     S.bub(S.out, t, lo * Math.pow(hi / lo, u), v * (0.2 + 0.8 * Math.pow(S.rand(), 2)), dur * (1.4 - u));
   });
@@ -398,18 +402,18 @@ export const LOOPS: Record<string, Recipe> = {
   stream: {
     L: 9,
     lv: -30,
-    f: (S) => {
+    f: function* (S) {
       S.hiss('pink', 'bandpass', 900, 0.6, 0.1, [0.44, 0.2]);
-      drops(S, 420, 260, 1500, 0.1, 0.055);
+      yield* dropping(S, 420, 260, 1500, 0.1, 0.055);
     },
   },
   fountain: {
     L: 9,
     lv: -30,
-    f: (S) => {
+    f: function* (S) {
       S.hiss('white', 'bandpass', 3400, 0.4, 0.09, [0.33, 0.15]);
       S.hiss('pink', 'bandpass', 700, 0.7, 0.07);
-      drops(S, 260, 420, 1900, 0.08, 0.045);
+      yield* dropping(S, 260, 420, 1900, 0.08, 0.045);
     },
   },
   /* the lake against the posts of a pier */
@@ -539,7 +543,7 @@ export const LOOPS: Record<string, Recipe> = {
   clocks: {
     L: 12,
     lv: -33,
-    f: (S) => {
+    f: function* (S) {
       for (let i = 0; i < 40; i++) {
         const p = [0.2, 0.25, 0.3, 0.4, 0.5, 0.5, 0.6, 0.75, 1, 1][i % 10],
           n = Math.round(12 / p) + Math.floor(S.rand() * 3) - 1,
@@ -547,7 +551,7 @@ export const LOOPS: Record<string, Recipe> = {
           v = 0.16 * Math.pow(S.rand(0.35, 1), 3),
           off = S.rand() * p,
           m = i % 3 ? 'wood' : i % 2 ? 'brass' : 'steel';
-        S.each(
+        yield* S.many(
           Array.from({ length: n }, (_, k) => (off + (k * 12) / n) % 12),
           (t, k) => S.knock(S.out, t, m, f * (k % 2 ? 0.86 : 1), v, { cut: 0.014 }),
         );
@@ -955,9 +959,9 @@ export const LOOPS: Record<string, Recipe> = {
     L: 6,
     lv: -27,
     sr: 32000,
-    f: (S) => {
+    f: function* (S) {
       const lp = S.filt(S.gain(S.out, 1), 'lowpass', 700, 0.8);
-      S.even(136, 0.05, (t, i) => {
+      yield* S.many(S.spread(136, 0.05), (t, i) => {
         const bad = i % 8 === 5;
         if (!bad) (S.knock(lp, t, 'soft', S.rand(66, 74), 0.42), S.nz(lp, t, 0.04, 0.28, { k: 'pink', f: 380, q: 0.8 }));
         else if (i % 24 === 13) (S.nz(lp, t + 0.02, 0.16, 0.9, { k: 'pink', f: 520, to: 240, q: 0.7 }), S.knock(S.out, t + 0.02, 'tin', 240, 0.16));
