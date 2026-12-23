@@ -7,6 +7,8 @@ export interface Season {
   fresh: string[];
   /** how many conversations you have had with somebody, by id */
   met: Record<string, number>;
+  /** in how many scenes somebody has said something: until the third, the subtitles say who they are */
+  heard: Record<string, number>;
   /** how far a side story has got, by name. 0 = not started */
   fav: Record<string, number>;
   /** anything else worth remembering: choices, small deeds */
@@ -14,7 +16,7 @@ export interface Season {
   /** arcade tables: cabinet -> best scores, highest first */
   scores: Record<string, [string, number][]>;
 }
-const blank = (): Season => ({ found: [], fresh: [], met: {}, fav: {}, flags: {}, scores: {} });
+const blank = (): Season => ({ found: [], fresh: [], met: {}, heard: {}, fav: {}, flags: {}, scores: {} });
 export const season: Season = { ...blank(), ...store.get('season', blank()) };
 export const saveSeason = () => store.set('season', season);
 export const has = (id: string) => season.found.includes(id);
@@ -59,6 +61,7 @@ export function addScore(cab: string, name: string, n: number, start: [string, n
 /** start the story again: the shoebox and the high scores stay yours */
 export function freshStart() {
   season.met = {};
+  season.heard = {};
   season.fav = {};
   season.flags = {};
   saveSeason();

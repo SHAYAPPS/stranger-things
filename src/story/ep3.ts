@@ -49,7 +49,7 @@ export const EP3: Episode = {
           await D("On a *cereal box*. It's still true.", { e: 'smirk' });
           s.two(dez, june, { side: 1, dur: 9 });
           await D(
-            "A radio with a normal aerial hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
+            "A radio with a normal antenna hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
             { to: june, g: 'point' },
           );
           s.close(june, { ang: -0.4, dur: 6 });
@@ -83,7 +83,7 @@ export const EP3: Episode = {
               h: 1.5,
               f: () => {
                 chat(s, [
-                  ['dez', 'Aluminium. Perfect. This is a sixty-cent antenna.'],
+                  ['dez', 'Aluminum. Perfect. This is a sixty-cent antenna.'],
                   ['vic', 'That was a forty-dollar *jacket*.'],
                 ]);
               },
@@ -312,7 +312,7 @@ export const EP3: Episode = {
           s.shot({ from: [p.x + 7, 1.2, p.z - 3], to: [p.x + 7.6, 1.15, p.z - 2.6], look: [p.x, 1.35, p.z], fov: 38, dur: 8, dof: 0.3 });
           await s.fadeIn(1.2);
           A.sfx('start', { v: 0.6 });
-          await R("Third time round. He's cold, he's mad at his sister, he's sat under somebody's porch.");
+          await R("Third time round. He's cold, he's mad at his sister, he's sitting under somebody's porch.");
           await R("That's all this is.", { sad: true, after: 0.3 });
         });
         s.pov('ray', 'Thirty-nine. Drives the tow truck. Has left a light on for two years.');
@@ -474,7 +474,7 @@ export const EP3: Episode = {
                 },
               ],
             ],
-            rate: 1,
+            rate: 0.05,
           }),
         );
         s.bg(
