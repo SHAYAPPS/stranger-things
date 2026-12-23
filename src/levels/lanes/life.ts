@@ -249,7 +249,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
       ['dot', "And they've never been beaten."],
     ],
     toby: [['toby', 'They were *really* good in 1897.']],
-    ada: [['ada', 'I won that. I was on the team. I do not look eighty-nine.']],
+    ada: [['ada', "I won that. I was on the team. I don't look eighty-nine."]],
     wren: [['wren', 'My grandpa was champion of something in 1897. It was hay.']],
     vic: [['vic', 'Good year. Nobody had invented me yet.']],
     ray: [['ray', "We've got one from '79. It's a bass."]],
@@ -464,7 +464,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
       ['dot', 'Since 1959. We lost the key, and then we lost the man.'],
     ],
     toby: [
-      ['toby', 'What if there is somebody *in* nine?'],
+      ['toby', "What if there's somebody *in* nine?"],
       ['dot', "Then he's very quiet and he owes me rent."],
     ],
     ada: [['ada', 'I was asked to look into number nine. I declined.']],
@@ -494,7 +494,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
         ['june', '"Noon till Dot is tired." When is that?'],
         ['dot', "I'll let you know."],
       ],
-      dez: [['dez', 'That is not a *time*.']],
+      dez: [['dez', "That's not a time."]],
       toby: [
         ['toby', 'Are you tired?'],
         ['dot', 'Not yet, hon.'],

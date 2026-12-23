@@ -58,8 +58,10 @@ const engineer: Painter = (g, w, h, r) => {
   g.fillStyle = '#a8402c';
   g.fillRect(w * 0.858, h * 0.2, 5, h * 0.09);
 };
-/** their faces, as the folk writer has them. If the town already knows somebody of that name, that face wins, so nobody has two */
-const FACES: Record<string, Partial<Look>> = {
+/** the close cut and the finer faces come with the people specialist's heads. Until those are here he keeps a rounder cut, which exists already */
+const finer = 'face' in CAST.dez;
+/** their faces, as the folk writer has them. If the town already knows somebody of that name, that face wins, so nobody has two. Put next to each other, they make Dez */
+const FACES: Record<string, Partial<Look> & { face?: any }> = {
   marcus: {
     name: 'Mr. Whitlock',
     age: 41,
@@ -75,8 +77,22 @@ const FACES: Record<string, Partial<Look>> = {
     nose: 1.14,
     jaw: 1.06,
     lips: '#8c4a3c',
-    hair: { s: 'short', c: '#17110e' },
+    hair: { s: finer ? 'fade' : 'afro', c: '#17110e' },
     stache: '#17110e',
+    face: {
+      jaw: 1.06,
+      chin: 0.25,
+      cheek: 0.35,
+      bone: 0.3,
+      nose: 1.1,
+      noseW: 1.32,
+      noseL: 0.05,
+      bridge: 0,
+      eyeR: 0.98,
+      mouth: 1.12,
+      upLip: 1.3,
+      loLip: 1.35,
+    },
     glasses: { c: '#2a2420' },
     seed: 4141,
   },
@@ -94,7 +110,22 @@ const FACES: Record<string, Partial<Look>> = {
     nose: 1.02,
     jaw: 0.96,
     lips: '#a8443c',
-    hair: { s: 'crop', c: '#1a1310' },
+    /* pressed on Wednesday. That is what the comb by the stove is for */
+    hair: { s: 'bobr', c: '#16100d', c2: '#241914' },
+    face: {
+      jaw: 0.95,
+      chin: 0.05,
+      cheek: 0.6,
+      bone: 0.35,
+      nose: 1,
+      noseW: 1.26,
+      noseL: -0.1,
+      bridge: 0,
+      eyeR: 1.04,
+      mouth: 1.14,
+      upLip: 1.45,
+      loLip: 1.4,
+    },
     seed: 3737,
   },
 };
