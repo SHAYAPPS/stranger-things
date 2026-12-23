@@ -1,4 +1,5 @@
 // Shared by hockeycard, domino, pins, filmstrip and poster: one hand for mouse, finger, keys and stick; paper, ink, tape and fingers; small sounds.
+import type * as THREE from 'three';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import type { Mini } from '../../story/mini';
@@ -468,9 +469,10 @@ export function plaster(g: G, x: number, y: number, len: number, w: number, rot:
 
 // ---- small sounds. Each touch has one; none of them are loud
 type Snd = (d: any, t: number) => void;
-const play = (v: number, f: Snd, rev = 0.06) => {
-  if (!A.c || A.c.state !== 'running' || E.input === undefined) return;
-  f(A.node({ v, rev }), A.c.currentTime + 0.002);
+/** play something made of `A.osc` and `A.nz`; with a place, it comes from there */
+export const play = (v: number, f: Snd, o: { p?: THREE.Vector3; rev?: number; ref?: number } = {}) => {
+  if (!A.c || A.c.state !== 'running' || E.ff > 1) return;
+  f(A.node({ v, rev: o.rev ?? 0.06, p: o.p, ref: o.ref }), A.c.currentTime + 0.002);
 };
 const R = Math.random;
 export const snd = {
@@ -507,4 +509,65 @@ export const snd = {
       }
     }),
   rub: (v = 1, f = 1500) => play(v, (d, t) => A.nz(d, t, 0.09, 0.14, { f: f * (0.85 + R() * 0.3), q: 0.7, a: 0.03 })),
+  /** a domino put down on boards */
+  set: (v = 1, p?: THREE.Vector3) =>
+    play(
+      v,
+      (d, t) => {
+        A.osc(d, t, 310 + R() * 30, 0.07, 0.42, { w: 'triangle', to: 175 });
+        A.osc(d, t, 122, 0.1, 0.3, { to: 80 });
+        A.nz(d, t, 0.012, 0.5, { f: 1900, q: 1.2 });
+      },
+      { p },
+    ),
+  /** domino against domino */
+  clack: (v = 1, p?: THREE.Vector3, k = 1) =>
+    play(
+      v,
+      (d, t) => {
+        const f = (1450 + R() * 420) * k;
+        A.osc(d, t, f, 0.032, 0.26, { w: 'triangle', to: f * 0.72 });
+        A.osc(d, t, f * 2.32, 0.014, 0.1);
+        A.nz(d, t, 0.009, 0.5, { f: 3600 * k, q: 1.1 });
+      },
+      { p, rev: 0.1 },
+    ),
+  /** it rocks from one foot to the other */
+  tick: (v = 1, p?: THREE.Vector3) =>
+    play(
+      v,
+      (d, t) => {
+        A.osc(d, t, 520 + R() * 120, 0.022, 0.3, { w: 'triangle', to: 330 });
+        A.nz(d, t, 0.007, 0.4, { f: 2500, q: 1.4 });
+      },
+      { p },
+    ),
+  /** rubber on wood */
+  pup: (v = 1) =>
+    play(v, (d, t) => {
+      A.osc(d, t, 190, 0.06, 0.4, { to: 95 });
+      A.nz(d, t, 0.03, 0.16, { f: 700, q: 0.8 });
+    }),
+  /** a hand among dominoes in a wooden box */
+  box: (v = 1) =>
+    play(v, (d, t) => {
+      for (let i = 0; i < 7; i++) {
+        const u = t + i * 0.034 + R() * 0.03,
+          f = 900 + R() * 1300;
+        A.osc(d, u, f, 0.03, 0.12 + R() * 0.1, { w: 'triangle', to: f * 0.6 });
+        A.nz(d, u, 0.012, 0.22, { f: 2200 + R() * 1500, q: 1.2 });
+      }
+      A.nz(d, t, 0.22, 0.07, { k: 'brown', f: 600, q: 0.5, a: 0.05 });
+    }),
+  /** a dog's tail on floorboards, in his sleep */
+  thump: (v = 1, p?: THREE.Vector3) =>
+    play(
+      v,
+      (d, t) => {
+        A.osc(d, t, 105, 0.16, 0.75, { to: 46 });
+        A.osc(d, t, 240, 0.05, 0.14, { w: 'triangle', to: 120 });
+        A.nz(d, t, 0.06, 0.3, { k: 'brown', f: 420, q: 0.6 });
+      },
+      { p, rev: 0.12 },
+    ),
 };
