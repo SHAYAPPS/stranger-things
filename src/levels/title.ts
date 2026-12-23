@@ -1,0 +1,619 @@
+// The title film: one moth, thirty-six seconds, five lamps and one dark house. The places are in `title/`, the way through them is here.
+// Everything is a plain function of the time (`seek`), so that it can be stopped, skipped, shown as stills and photographed.
+import * as THREE from 'three';
+import { E, settings } from '../core/engine';
+import type { World } from '../core/world';
+import { clamp, lerp, PI, smooth, V } from '../core/util';
+import { Film, Track, type Place } from './title/film';
+import { Hero } from './title/moth';
+import { lakeside, DUSK, BOX, LAKE_Y } from './title/lake';
+import { basket, BASKET, bench, BENCH, booth, BOOTH } from './title/things';
+import { roadEnd, NIGHT, WATER } from './title/road';
+import { drowned, DEEP } from './title/drowned';
+import { vista, RAIN } from './title/vista';
+import { porch, HOME, BULB } from './title/porch';
+
+/** when what happens, in seconds. The music is cut to the same table (`OPENING` in src/core/music/titles.ts) */
+export const HIT = {
+  bell: 0,
+  pedal: 0.6,
+  lamps: [3.6, 4.8, 5.4, 6.6, 7.2],
+  theme: 10.8,
+  second: 18,
+  roll: 24.3,
+  all: 25.2,
+  answers: [27, 28.2, 28.8, 30, 30.6],
+  black: 32.4,
+  fourth: 33.6,
+  name: 34.2,
+  end: 37.8,
+};
+/** the twelve-second version is the end of the long one, this much later */
+export const SHORT = { from: 1.8, plus: 23.4, end: 13.5 };
+
+interface Cut {
+  n: string;
+  a: number;
+  b: number;
+  place: string;
+  /** x y z, looks at x y z, opening of the lens in degrees, lean in degrees */
+  cam: Track;
+  /** where the moth is */
+  hero?: (t: number, c: THREE.PerspectiveCamera) => THREE.Vector3 | null;
+  /** size of a forewing in metres */
+  size?: number;
+  /** 1 flying, 0 sitting */
+  fly?: (t: number) => number;
+  each?: (t: number, p: Place) => void;
+  /** depth of field: strength, how deep the sharp part is, and what is sharp (otherwise what the camera looks at) */
+  dof?: [k: number, range: number];
+  focus?: (t: number) => number;
+  /** how unsteady the flight of the camera is, in metres */
+  shiver?: number;
+  /** what a player who wants less motion sees instead: one picture from each of these moments on */
+  still: number[];
+}
+
+/** a point in the picture: across and up in halves of a 16:9 frame, and how far away */
+const inPicture = (k: Track) => {
+  const o: number[] = [];
+  return (t: number, c: THREE.PerspectiveCamera) => {
+    k.at(t, o);
+    const th = Math.tan((c.fov * PI) / 360),
+      hw = th * Math.min(c.aspect, 1.7778),
+      vh = Math.min(th, (th * c.aspect) / 1.2);
+    return V(o[0] * hw * o[2], o[1] * vh * o[2], -o[2]).applyMatrix4(c.matrixWorld);
+  };
+};
+const inPlace = (k: Track) => {
+  const o: number[] = [];
+  return (t: number) => {
+    k.at(t, o);
+    return V(o[0], o[1], o[2]);
+  };
+};
+
+export class TitleFilm {
+  film = new Film('title');
+  hero = new Hero(0.05);
+  cuts: Cut[] = [];
+  cut: Cut | null = null;
+  t = -1;
+  private o: number[] = [];
+  /** where the dot of the i is on the screen: from the middle, in heights of the picture, and how tall the bulb has to be */
+  dot = { x: 0.3, y: 0, h: 0.036 };
+  constructor() {
+    const f = this.film;
+    f.add('lake', DUSK, lakeside);
+    f.add('basket', BASKET, basket);
+    f.add('bench', BENCH, bench);
+    f.add('booth', BOOTH, booth);
+    f.add('road', NIGHT, roadEnd);
+    f.add('deep', DEEP, drowned);
+    f.add('vista', RAIN, vista);
+    f.add('home', HOME, porch);
+    this.lake();
+    this.things();
+    this.under();
+    this.street();
+    this.last();
+    f.w.scene.add(this.hero.g);
+    this.hero.g.visible = false;
+  }
+  /** the first picture, and the mailboxes */
+  private lake() {
+    const P = this.film.at.get('lake')!,
+      o = P.obj,
+      wt = o.water;
+    wt.ring(0, 63.9, 109, 0, 1);
+    wt.ring(1, 63.9, 109, 0.62, 0.55);
+    wt.ring(2, 63.75, 108.8, 1.05, 0.3);
+    const lamp = (t: number) => {
+      const order = ['Hale', 'Ruiz', 'Laine', 'Koski', 'Peltier'];
+      for (const L of o.lamps) {
+        const i = order.indexOf(L.name);
+        L.l.on = i >= 0 && t >= HIT.lamps[i];
+        L.far.visible = L.l.on && t < 7.8;
+      }
+    };
+    const rise = inPlace(
+        new Track([
+          [0.5, 63.9, LAKE_Y - 0.06, 109],
+          [0.72, 63.9, LAKE_Y + 0.03, 109],
+          [1.2, 63.84, LAKE_Y + 0.16, 108.95],
+          [1.7, 63.6, LAKE_Y + 0.36, 108.7],
+          [2.2, 63.55, LAKE_Y + 0.5, 108.2],
+          [2.8, 62.95, LAKE_Y + 0.92, 107.3],
+        ]),
+      ),
+      ahead = inPicture(
+        new Track([
+          [2.2, -0.05, 0.02, 1.7],
+          [3, 0.12, 0.2, 1.7],
+          [3.6, 0.3, 0.12, 1.6],
+          [4.2, 0.2, 0.3, 1.8],
+          [4.8, 0.02, 0.16, 1.7],
+          [5.4, -0.16, 0.26, 1.9],
+          [6, -0.12, 0.12, 1.7],
+          [6.6, -0.3, 0.22, 2],
+          [7.2, -0.44, 0.1, 2.3],
+          [7.8, -0.52, 0.16, 2.8],
+        ]),
+      );
+    this.cuts.push({
+      n: 'lake',
+      a: 0,
+      b: 7.8,
+      place: 'lake',
+      cam: new Track([
+        [0, 66, LAKE_Y + 0.44, 112, 60.2, LAKE_Y - 0.52, 103.2, 34, 0],
+        [1.1, 65.95, LAKE_Y + 0.45, 111.9, 60.2, LAKE_Y - 0.4, 103.2, 34, 0],
+        [2.2, 65.5, LAKE_Y + 0.7, 111.2, 58.8, LAKE_Y + 0.7, 101, 34.5, -1],
+        [3.6, 63.6, LAKE_Y + 1.5, 108, 55, LAKE_Y + 2.1, 94, 35, 1.5],
+        [4.8, 61, LAKE_Y + 1.1, 103.4, 51, LAKE_Y + 1.9, 88, 35, -1],
+        [6, 57.8, LAKE_Y + 1.5, 98, 45.5, LAKE_Y + 2.1, 83, 34.5, -2.5],
+        [7.2, 54, LAKE_Y + 1.25, 92.6, 39.5, LAKE_Y + 2.2, 78, 34, -1.5],
+        [7.8, 52, LAKE_Y + 1.3, 90, 37, LAKE_Y + 2.2, 75.6, 34, 0],
+      ]),
+      hero: (t, c) => {
+        if (t < 0.5) return null;
+        const a = rise(t),
+          k = smooth(2.2, 2.8, t);
+        return k <= 0 ? a : a.lerp(ahead(t, c), k);
+      },
+      size: 0.045,
+      each: (t) => {
+        wt.at(t);
+        wt.mesh.visible = true;
+        lamp(t);
+      },
+      shiver: 0.02,
+      still: [0.35, 2.4, 3.6, 4.8, 5.4, 6.6, 7.2],
+    });
+    const tops: THREE.Vector3[] = o.tops,
+      hop: number[][] = [];
+    tops.forEach((p, i) => {
+      const t = 7.7 + i * 0.52;
+      hop.push([t - 0.09, p.x + 0.02, p.y + 0.06, p.z + 0.02]);
+      hop.push([t + 0.1, p.x - 0.03, p.y + 0.05, p.z]);
+      if (i < 5) hop.push([t + 0.3, p.x + BOX.dx * 0.5, p.y + 0.2 + 0.08 * Math.sin(i * 2), p.z + 0.12 * Math.sin(i * 1.7)]);
+    });
+    this.cuts.push({
+      n: 'boxes',
+      a: 7.8,
+      b: 10.8,
+      place: 'lake',
+      cam: new Track([
+        [7.8, 18.4, 1.5, 37.3, 14.4, 1.24, 35.8, 21, 0],
+        [8.6, 16.8, 1.42, 37.2, 9.8, 1.22, 35.9, 18, -1],
+        [9.4, 14.6, 1.36, 37.1, 5, 1.2, 35.9, 14, 1],
+        [10.2, 12.2, 1.42, 37, -1, 1.2, 35.95, 11, 0],
+        [10.8, 10.6, 1.4, 36.95, -5, 1.2, 35.95, 9.5, 0],
+      ]),
+      hero: inPlace(new Track(hop)),
+      size: 0.05,
+      each: (t) => {
+        wt.at(t);
+        lamp(t);
+      },
+      dof: [1, 1.4],
+      shiver: 0.008,
+      still: [7.8, 9.0, 10.2],
+    });
+  }
+  /** four names, a bar each */
+  private things() {
+    const at = (n: string) => this.film.at.get(n)!.obj;
+    {
+      const o = at('basket'),
+        tp: THREE.Vector3 = o.tape;
+      this.cuts.push({
+        n: 'june',
+        a: 10.8,
+        b: 12.6,
+        place: 'basket',
+        cam: new Track([
+          [10.8, 0.5, 2.1, 1.25, 0.18, 1.25, 0.2, 36, 4],
+          [11.3, 0.3, 1.38, 0.86, 0.05, 0.9, 0.08, 33, -3],
+          [11.9, 0.13, 1.13, 0.52, tp.x + 0.005, tp.y, tp.z, 29, 0],
+          [12.6, 0.09, 1.09, 0.45, tp.x + 0.004, tp.y + 0.004, tp.z, 27, 1.5],
+        ]),
+        hero: inPlace(
+          new Track([
+            [10.8, 0.36, 1.75, 0.62],
+            [11.2, 0.2, 1.24, 0.5],
+            [11.6, 0.14, 1.03, 0.26],
+            [11.9, 0.135, 0.965, 0.16],
+            [12.1, 0.128, 0.945, 0.15],
+            [12.6, 0.126, 0.944, 0.149],
+          ]),
+        ),
+        fly: (t) => 1 - smooth(11.95, 12.15, t),
+        size: 0.03,
+        dof: [1, 0.16],
+        shiver: 0.002,
+        still: [12.2],
+      });
+    }
+    {
+      const o = at('bench'),
+        lb: THREE.Vector3 = o.label,
+        ed: THREE.Vector3 = o.edge;
+      this.cuts.push({
+        n: 'dez',
+        a: 12.6,
+        b: 14.4,
+        place: 'bench',
+        cam: new Track([
+          [12.6, -0.3, 0.42, 0.44, -0.16, 0.26, -0.02, 38, -4],
+          [13.1, -0.06, 0.31, 0.46, 0.02, 0.12, -0.08, 34, 2],
+          [13.7, 0.05, 0.25, 0.34, lb.x + 0.02, lb.y + 0.004, lb.z, 30, 0],
+          [14.4, 0.07, 0.235, 0.27, lb.x + 0.012, lb.y + 0.006, lb.z, 28, -1],
+        ]),
+        hero: inPlace(
+          new Track([
+            [12.6, -0.17, 0.33, 0.06],
+            [13.0, 0.02, 0.27, 0.12],
+            [13.35, 0.2, 0.22, 0.07],
+            [13.6, 0.17, 0.27, -0.02],
+            [13.85, ed.x + 0.01, ed.y + 0.022, ed.z + 0.01],
+            [14.05, ed.x, ed.y + 0.003, ed.z],
+            [14.4, ed.x, ed.y + 0.003, ed.z],
+          ]),
+        ),
+        fly: (t) => 1 - smooth(13.9, 14.08, t),
+        size: 0.028,
+        each: (t) => {
+          const u = o.smoke.uniforms;
+          u.uK.value = t > 13.3 ? Math.exp(-(t - 13.3) * 1.6) : 0;
+          u.uAt.value = 0.42 + (t - 13.3) * 0.25;
+        },
+        dof: [1, 0.12],
+        shiver: 0.0014,
+        still: [14.1],
+      });
+    }
+    {
+      const o = at('booth'),
+        cd: THREE.Vector3 = o.card,
+        lp: THREE.Vector3 = o.lamp;
+      this.cuts.push({
+        n: 'vic',
+        a: 14.4,
+        b: 16.2,
+        place: 'booth',
+        cam: new Track([
+          [14.4, -0.42, 2.02, 0.95, lp.x + 0.02, lp.y - 0.06, lp.z - 0.1, 38, 3],
+          [14.95, -0.08, 1.74, 1.02, 0, 1.6, 0, 36, -3],
+          [15.6, 0.1, 1.44, 0.74, 0.01, 1.4, 0, 33, 0],
+          [16.2, 0.1, 1.38, 0.62, 0.01, 1.365, 0, 32, 1],
+        ]),
+        hero: inPlace(
+          new Track([
+            [14.4, lp.x + 0.12, lp.y - 0.02, lp.z + 0.1],
+            [14.65, lp.x - 0.1, lp.y - 0.07, lp.z + 0.12],
+            [14.9, lp.x + 0.13, lp.y - 0.1, lp.z + 0.04],
+            [15.2, 0.12, 1.72, 0.2],
+            [15.5, 0.24, 1.5, 0.12],
+            [15.75, 0.215, 1.385, 0.03],
+            [15.95, cd.x + 0.205, cd.y + 0.078, 0.014],
+            [16.2, cd.x + 0.205, cd.y + 0.078, 0.014],
+          ]),
+        ),
+        fly: (t) => 1 - smooth(15.8, 15.98, t),
+        size: 0.034,
+        dof: [0.8, 0.4],
+        shiver: 0.003,
+        still: [15.9],
+      });
+    }
+    {
+      const o = at('road'),
+        nm: THREE.Vector3 = o.name;
+      this.cuts.push({
+        n: 'ray',
+        a: 16.2,
+        b: 19.8,
+        place: 'road',
+        cam: new Track([
+          [16.2, 0.95, 1.62, -2.6, nm.x, 1.12, nm.z - 0.3, 40, -3],
+          [16.8, 0.78, 1.12, -1.75, nm.x, nm.y + 0.03, nm.z - 0.02, 36, 1],
+          [17.5, 0.7, 1.02, -1.15, nm.x, nm.y + 0.02, nm.z + 0.06, 37, 0],
+          [18.05, 0.62, 1.05, -0.1, -0.7, 0.88, 1.2, 40, 3],
+          [18.6, 0.25, 1.1, 2.2, -0.25, 0.2, 8, 44, 5],
+          [19.2, -0.1, 0.72, 5.4, -0.2, -0.5, 10.5, 47, -2],
+          [19.6, -0.16, 0.1, 7.9, -0.2, -0.9, 12, 48, -3],
+          [19.8, -0.18, WATER + 0.02, 9.1, -0.2, -1.6, 12.4, 50, 0],
+        ]),
+        hero: inPlace(
+          new Track([
+            [16.2, 0.25, 1.42, -1.7],
+            [16.6, -0.3, 1.2, -1.9],
+            [17.0, -0.55, 1.16, -1.2],
+            [17.4, -0.45, 1.0, -0.72],
+            [17.9, -0.2, 1.0, 0.5],
+            [18.4, -0.3, 0.8, 3.4],
+            [18.9, -0.15, 0.45, 6.4],
+            [19.4, -0.25, -0.05, 9.2],
+            [19.7, -0.22, WATER - 0.1, 10.6],
+            [19.8, -0.22, WATER - 0.3, 11],
+          ]),
+        ),
+        size: 0.05,
+        each: (t) => {
+          o.water.at(t);
+          o.water.ring(0, -0.22, 10.5, 19.66, 1);
+          const a = t * 5.2,
+            k = Math.pow(Math.max(0, Math.cos(a)), 6);
+          o.beacon.i = 1.2 + 9 * k;
+          o.beacon.halo.userData.o = 0.35 + 0.65 * k;
+        },
+        dof: [0.6, 1.6],
+        shiver: 0.008,
+        still: [17.2, 18.7],
+      });
+    }
+  }
+  /** the drowned schoolroom, and up again */
+  private under() {
+    const o = this.film.at.get('deep')!.obj,
+      tb: THREE.Vector3 = o.toby,
+      rm: THREE.Vector3 = o.rim,
+      pg: THREE.Vector3 = o.pegs;
+    this.cuts.push({
+      n: 'toby',
+      a: 19.8,
+      b: 21.6,
+      place: 'deep',
+      cam: new Track([
+        [19.8, -2.3, 3.4, 3.7, -1.3, 1.5, 1.4, 48, -6],
+        [20.3, -1.15, 1.95, 2.55, -1.08, 1.02, 1.2, 40, 2],
+        [20.9, -0.88, 1.42, 1.86, tb.x + 0.02, tb.y - 0.03, tb.z + 0.04, 34, 0],
+        [21.6, -0.86, 1.34, 1.66, tb.x + 0.012, tb.y - 0.016, tb.z + 0.03, 31, 1],
+      ]),
+      hero: inPlace(
+        new Track([
+          [19.8, -1.75, 2.6, 2.6],
+          [20.2, -1.2, 1.75, 1.95],
+          [20.6, -0.86, 1.28, 1.62],
+          [20.9, -0.94, 1.16, 1.3],
+          [21.1, rm.x, rm.y + 0.01, rm.z],
+          [21.6, rm.x, rm.y + 0.008, rm.z],
+        ]),
+      ),
+      fly: (t) => 1 - smooth(21, 21.2, t),
+      size: 0.034,
+      each: () => {
+        o.warm.visible = false;
+        o.silt.follow(V(-1, 1.4, 1.2));
+      },
+      dof: [0.9, 0.5],
+      shiver: 0.006,
+      still: [21.2],
+    });
+    this.cuts.push({
+      n: 'pegs',
+      a: 21.6,
+      b: 23.4,
+      place: 'deep',
+      cam: new Track([
+        [21.6, -1.15, 1.72, -1.35, pg.x - 0.35, pg.y - 0.02, pg.z, 40, -3],
+        [22.2, -0.35, 1.6, -2.2, pg.x - 0.04, pg.y - 0.06, pg.z, 37, 1],
+        [22.9, 0.12, 1.52, -2.55, pg.x, pg.y - 0.08, pg.z, 35, 0],
+        [23.4, 0.22, 1.54, -2.62, pg.x + 0.02, pg.y - 0.05, pg.z, 36, -2],
+      ]),
+      hero: inPlace(
+        new Track([
+          [21.6, -0.85, 1.75, -2.1],
+          [22, -0.35, 1.52, -2.95],
+          [22.35, 0.02, 1.78, -3.25],
+          [22.7, 0.24, 1.66, -3.3],
+          [23.0, 0.36, 1.46, -3.32],
+          [23.4, 0.42, 1.7, -2.95],
+        ]),
+      ),
+      size: 0.034,
+      each: () => {
+        o.warm.visible = false;
+        o.silt.follow(V(0.1, 1.5, -2.4));
+      },
+      dof: [0.9, 0.6],
+      shiver: 0.005,
+      still: [22.8],
+    });
+    this.cuts.push({
+      n: 'rise',
+      a: 23.4,
+      b: 25.2,
+      place: 'deep',
+      cam: new Track([
+        [23.4, 0.1, 1.9, -1.9, -2.4, 4.2, -0.4, 50, 4],
+        [24.1, -2.2, 3.7, -0.7, -5.4, 8, 0.4, 54, -4],
+        [24.7, -4.9, 6.3, 0.2, -7.4, 10.4, 0.6, 58, 3],
+        [25.2, -7.4, 9.1, 0.6, -8.4, 11.6, 0.7, 62, 0],
+      ]),
+      hero: inPicture(
+        new Track([
+          [23.4, 0.1, -0.1, 1],
+          [24, -0.12, 0.12, 1.3],
+          [24.6, 0.1, 0.2, 1.2],
+          [25.2, 0, 0.1, 0.7],
+        ]),
+      ),
+      size: 0.05,
+      each: (t) => {
+        o.warm.visible = t > 23.6;
+        o.silt.follow(E.cam.position);
+      },
+      shiver: 0.02,
+      still: [24.6],
+    });
+  }
+  /** out of a puddle, and everybody comes */
+  private street() {
+    const o = this.film.at.get('vista')!.obj;
+    this.cuts.push({
+      n: 'vista',
+      a: 25.2,
+      b: HIT.black,
+      place: 'vista',
+      cam: new Track([
+        [25.2, -0.2, 0.3, 9.7, -0.05, -3.0, 4, 44, 0],
+        [25.7, -0.2, 0.46, 9.9, -0.05, -2.2, 3.4, 44, 1],
+        [26.4, -0.3, 1.1, 10.6, 0, 1.4, 2.4, 43, -1.5],
+        [27, -0.6, 1.75, 11.3, 0, 3.5, 2.2, 42, 0],
+        [28.2, -1.7, 2.1, 10.9, -0.1, 3.95, 2.2, 41, 2],
+        [28.8, -1.6, 2.35, 10.4, 0, 4, 2.2, 41, 1],
+        [30, 0.7, 2.7, 9.7, 0.1, 4.05, 2.2, 42, -2.5],
+        [30.6, 1.2, 2.95, 9.2, 0.1, 4.1, 2.2, 43, -1],
+        [31.6, 0.6, 3.5, 7.9, 0, 4.1, 2.2, 45, 1],
+        [32.4, 0.1, 3.9, 6.2, 0, 4.12, 2.2, 48, 0],
+      ]),
+      hero: inPicture(
+        new Track([
+          [25.2, 0.02, -0.12, 0.5],
+          [25.6, 0.14, 0.1, 1.2],
+          [26.2, -0.18, 0.28, 1.8],
+          [27, 0.12, -0.02, 2.4],
+          [28.2, -0.24, 0.12, 3.2],
+          [28.8, 0.02, -0.1, 3.4],
+          [30, 0.3, 0.06, 3.8],
+          [31.2, -0.1, 0.16, 3.6],
+          [32.4, 0, 0, 2.6],
+        ]),
+      ),
+      size: 0.055,
+      each: (t) => {
+        o.water.at(t);
+        o.water.ring(0, -0.2, 8.9, 25.14, 1);
+        o.water.ring(1, -0.2, 8.9, 25.5, 0.5);
+        const N = [0, 2, 6, 16, 60, 320];
+        let i = 0;
+        while (i < 5 && t >= HIT.answers[i]) i++;
+        const k = i ? clamp((t - HIT.answers[i - 1]) / 0.8) : 0;
+        o.count(i ? lerp(N[i - 1], N[i], k) : 0);
+      },
+      shiver: 0.015,
+      still: [25.5, 27, 28.2, 28.8, 30, 30.6],
+    });
+  }
+  /** black, a switch, sixty watts */
+  private last() {
+    const p = this.film.at.get('home')!,
+      o = p.obj;
+    const only = new Set<THREE.Object3D>([o.wireAt, o.glass]);
+    this.cuts.push({
+      n: 'home',
+      a: HIT.black,
+      b: 1e9,
+      place: 'home',
+      cam: new Track([
+        [HIT.fourth - 0.1, BULB.x + 0.24, BULB.y - 0.02, BULB.z + 0.12, BULB.x, BULB.y - 0.002, BULB.z, 30, 0],
+        [HIT.name, BULB.x + 0.3, BULB.y - 0.025, BULB.z + 0.15, BULB.x, BULB.y - 0.002, BULB.z, 30, 0],
+      ]),
+      each: (t) => {
+        const dark = t < HIT.name;
+        for (const c of p.g.children) c.visible = !dark || only.has(c);
+        o.burn(t < HIT.fourth ? 0 : dark ? 0.05 + 0.13 * smooth(0, 0.35, t - HIT.fourth) : 0.55 + 0.45 * smooth(0, 0.18, t - HIT.name));
+        E.post.p.exposure = t < HIT.fourth ? 0 : HOME.post.exposure;
+      },
+      shiver: 0,
+      still: [HIT.fourth + 0.4, HIT.name + 1.2],
+    });
+  }
+  /** the last picture is built round the name: the camera stands where the bulb falls exactly on the i */
+  private stand(t: number) {
+    const c = E.cam,
+      d = this.dot,
+      f = 30,
+      up = 2 * Math.tan((f * PI) / 360),
+      D = 0.1055 / (d.h * up),
+      s = settings.shake * 0.012 * D;
+    c.fov = f;
+    c.updateProjectionMatrix();
+    /* the porch turns a little round the lamp, and the lamp does not move */
+    const a = 0.05 + (0.02 * Math.sin((t - HIT.name) * 0.35 + 0.4) * s) / (0.012 * D),
+      fw = V(-Math.cos(a), 0, Math.sin(a) * 0.4).normalize(),
+      ri = V(-fw.z, 0, fw.x);
+    c.position
+      .copy(BULB)
+      .addScaledVector(fw, -D)
+      .addScaledVector(ri, -d.x * up * D);
+    c.position.y -= d.y * up * D;
+    c.up.set(0, 1, 0);
+    E.aim.copy(c.position).add(fw);
+    c.lookAt(E.aim);
+    c.updateMatrixWorld();
+    E.aim.copy(BULB);
+  }
+  /** everything as it is at `t` seconds */
+  seek(t: number) {
+    const f = this.film,
+      cam = E.cam,
+      L = this.cuts,
+      c = L.find((q) => t >= q.a && t < q.b) || L[L.length - 1],
+      fresh = c !== this.cut || Math.abs(t - this.t) > 0.4;
+    this.t = t;
+    this.cut = c;
+    const p = f.show(c.place);
+    c.each?.(t, p);
+    const k = c.cam.at(t, this.o),
+      s = (c.shiver ?? 0.01) * settings.shake;
+    cam.position.set(
+      k[0] + s * (Math.sin(t * 5.1) + 0.6 * Math.sin(t * 11.3 + 1)),
+      k[1] + s * (Math.sin(t * 6.7 + 2) + 0.7 * Math.sin(t * 13.1)),
+      k[2] + s * (Math.sin(t * 4.3 + 4) + 0.6 * Math.sin(t * 9.7)),
+    );
+    E.aim.set(k[3], k[4], k[5]);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(E.aim);
+    cam.rotateZ(((k[7] || 0) * PI) / 180);
+    /* a narrow window opens the lens, so that what matters still fits between the edges */
+    cam.fov = Math.min(100, (Math.atan(Math.tan((k[6] * PI) / 360) * (cam.aspect < 1.5 ? Math.pow(1.5 / cam.aspect, 0.75) : 1)) * 360) / PI);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    if (c.n === 'home' && t >= HIT.name) this.stand(t);
+    const d = c.dof,
+      q = E.post.p;
+    q.dof = d?.[0] ?? 0;
+    q.range = d?.[1] ?? 4;
+    q.focus = c.focus ? c.focus(t) : cam.position.distanceTo(E.aim);
+    const h = this.hero,
+      at = c.hero?.(t, cam) || null;
+    h.g.visible = !!at;
+    if (at) {
+      const e = 0.03,
+        n = c.hero!(t + e, cam) || at,
+        b = c.hero!(t - e, cam) || at,
+        v = n
+          .clone()
+          .sub(b)
+          .divideScalar(2 * e),
+        a = n
+          .clone()
+          .add(b)
+          .addScaledVector(at, -2)
+          .divideScalar(e * e),
+        sp = v.length(),
+        side = V(v.z, 0, -v.x).normalize(),
+        fl = c.fly ? c.fly(t) : 1;
+      h.fly = fl;
+      h.g.scale.setScalar(c.size ?? 0.045);
+      /* a moth is never quite where it is going */
+      const j = (c.size ?? 0.045) * 0.55 * fl;
+      at.x += j * Math.sin(t * 7.3);
+      at.y += j * Math.sin(t * 9.1 + 1);
+      at.z += j * Math.sin(t * 8.2 + 2);
+      h.put(at, sp > 0.05 ? v : V(-1, 0, 0), fl * lerp(0.75, 0.25, clamp(sp / 4)), clamp(-a.dot(side) * 0.05, -0.8, 0.8) * fl);
+      h.beat(t);
+    }
+    if (fresh) f.settle();
+  }
+}
+/** the level the titles play in. `w.obj.film` is the film: `film.seek(t)` shows any moment of it */
+export function title(): World {
+  const f = new TitleFilm(),
+    w = f.film.w;
+  w.obj.film = f;
+  return w;
+}
