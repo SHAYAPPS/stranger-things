@@ -2,7 +2,7 @@ import { LOGO, NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
-import { Cancel, Dir, progress, save, settle } from './story/director';
+import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import { house } from './levels/house';
 import './play/finds/index';
@@ -65,6 +65,10 @@ export async function play(ep: number, sc0: number | string) {
         log.push({ e, i, n: S.name, ok: true, ms: Math.round(performance.now() - t0), t: Math.round(E.t - g0), fails: d.fails });
       } catch (err: any) {
         if (me !== tok || err instanceof Cancel) return;
+        if (err instanceof Fail) {
+          i--; // caught where no second try was planned: the same scene again
+          continue;
+        }
         console.error(`scene ${e}.${i} ${S.name}`, err);
         log.push({ e, i, n: S.name, ok: false, err: String(err?.stack || err).slice(0, 900) });
         if (!BOT) {
@@ -218,7 +222,7 @@ function howto(): Menu {
                 ['Right thumb', 'Drag to look around'],
                 ['Tap', 'Use, talk, hide, step out'],
                 ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your torch, when you have one'],
+                ['Light', 'Your flashlight, when you have one'],
                 ['Moth', 'Lost? It knows the way to where you need to be'],
                 ['Hold to skip', 'Jump past a scene'],
                 ['II', 'Pause'],
