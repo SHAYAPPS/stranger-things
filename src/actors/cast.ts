@@ -219,7 +219,7 @@ const shirtFront =
   };
 export const shirt = (c: string, btn = '#eee', pocket = true): Painter => front(shirtFront(c, btn, pocket), cuffed(c, 'rgba(0,0,0,.22)', 0.14));
 /** cloth with something in front: the sleeves get the second one */
-const front = (p: Painter, sleeve: Painter): Painter => Object.assign(p, { sleeve });
+export const front = (p: Painter, sleeve: Painter): Painter => Object.assign(p, { sleeve });
 /** a sleeve with a cuff */
 const cuffed =
   (c: string, d = 'rgba(0,0,0,.3)', soft = 0.18): Painter =>

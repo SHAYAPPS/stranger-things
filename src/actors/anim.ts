@@ -562,6 +562,19 @@ export class Anim {
       /* the arms go on swinging a little while they walk */
       sw = this.mode === 'loco' ? 0.012 * H * Math.sin(this.ph) * smooth(0.3, 2, this.speed) : 0;
     this.kept.L = this.kept.R = false;
+    if (this.B.L.blanket && !c)
+      /* the blanket is held together from inside */
+      for (const [s, k] of SIDES)
+        if (!this.holds[s] && !this.reach[s])
+          put(s, k * 0.026 * H, (s === 'L' ? 0.672 : 0.655) * H, (0.125 + (this.B.L.belly || 0) * 0.6) * H + (s === 'L' ? 0.012 : 0), {
+            on: 'chest',
+            at: 'palm',
+            f: [-k * 0.8, 0.45, 0.1],
+            n: [-k * 0.35, 0, -1],
+            el: [k * 0.04, -1, -0.12],
+            hand: 'fist',
+            w: free(s),
+          });
     if (c === 'phone') {
       this.kept[this.side] = true;
       if (!this.claim[this.side]) this.earpiece(this.side, free(this.side));

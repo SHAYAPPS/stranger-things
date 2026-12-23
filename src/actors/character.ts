@@ -66,8 +66,15 @@ export interface Look {
   };
   skirt?: { p: Painter; len: number; flare: number };
   pants: { p: Painter; fit?: number; len?: number };
-  shoes?: { c: string; sole?: string; t?: 'sneaker' | 'boot' | 'shoe' };
+  /** `lane` are the ones you borrow at a bowling alley: two colours (`c`, `c2`). `sock` is a foot in a sock */ shoes?: {
+    c: string;
+    c2?: string;
+    sole?: string;
+    t?: 'sneaker' | 'boot' | 'shoe' | 'lane' | 'sock';
+  };
   socks?: string;
+  /** a blanket round the shoulders, held together in front: its color, and that of the band near the edge */ blanket?: [string, string];
+  /** how many wristwatches: left, right */ watches?: [number, number];
   /** `patrol` a policeman's, `flat` tweed, `felt` a gentleman's with a brim, `sou` for rain on the lake */ hat?: {
     s: 'beanie' | 'cap' | 'patrol' | 'flat' | 'felt' | 'sou';
     c: string;
@@ -1121,6 +1128,30 @@ export function shapeOf(L: Look): Shape {
       rig.col.copy(skin);
       rig.loft('skin', mk(0.88, 1.03, 0, 4, 0), 12);
     }
+    /* one watch after the other, over the sleeve if there is one */
+    const wn = L.watches?.[s === 'L' ? 0 : 1] || 0;
+    for (let i = 0; i < wn; i++) {
+      const t = 0.965 - i * 0.052,
+        R = (AR(t) * as * 1.02 + (t < sl ? st + 0.001 : 0.001)) * H,
+        band = ['#2a2320', '#c9b26a', '#6b3a24', '#b8bcc0'][i % 4],
+        q = [0.9, -0.5, 0.35, -0.15][i % 4],
+        at = [cx(t) - J[`lo${s}`].x, S0.y - t * tot - J[`lo${s}`].y, cz(t) - J[`lo${s}`].z];
+      rig.at('gear').part(`lo${s}`, i % 2 ? 'gloss' : 'trim', (b) => {
+        const o = [];
+        for (let a = 0; a <= 18; a++) o.push([Math.sin((a / 18) * TAU) * R, 0, Math.cos((a / 18) * TAU) * R]);
+        b.t(at[0], at[1], at[2])
+          .ry(k * (PI / 2 + q * 0.4))
+          .rz(0.06 * q);
+        b.col(band).tube(o, 0.0032 * H, 5, false);
+        b.t(0, 0, R).rx(PI / 2);
+        b.col('#d8d2c2').cyl(0, 0, 0, 0.0092 * H, 0.0086 * H, 0.0062 * H, 14);
+        b.col('#f6f1e2').cyl(0, 0.0062 * H, 0, 0.0068 * H, 0.0068 * H, 0.0006 * H, 14);
+        b.col('#1c1a18');
+        b.bar(0, 0.0072 * H, 0, 0.0036 * H, 0.0072 * H, 0.0028 * H, 0.0006 * H, 4);
+        b.bar(0, 0.0072 * H, 0, -0.001 * H, 0.0072 * H, -0.0054 * H, 0.0005 * H, 4);
+      });
+      rig.at(`arm${s}`);
+    }
     // hand: modelled at the wrist, fingers down, thumb forward
     const hs2 = H * (kid ? 0.98 : 0.94) * (1 - fem * 0.06),
       hc = L.gloves ? new THREE.Color(L.gloves) : skin;
@@ -1296,21 +1327,36 @@ export function shapeOf(L: Look): Shape {
           [0.88, 0.4],
           [1, 0.12],
         ]);
-      const top = ank * 1.08 + up1 * 0.4,
-        sh = 0.012 * H;
-      b.col(S.c);
-      b.surf(
-        14,
-        18,
-        (u, w) => {
-          const a = u * TAU,
-            y = Math.max(0, Math.cos(a)),
-            hgt = ht(w) * top;
-          return [Math.sin(a) * fw * wd(w) * (1 - 0.25 * y * smooth(0.6, 0.2, w)), a0 + sh * 0.8 + y * hgt * (0.9 + 0.1 * y), zc(w)];
-        },
-        { closed: true, flip: true },
-      );
-      b.col(S.sole || '#d8d2c4');
+      const sock = ft === 'sock',
+        top = ank * 1.08 + up1 * 0.4,
+        sh = (sock ? 0.004 : 0.012) * H,
+        upper = (w0: number, w1: number, n: number, c: string, out = 0) => {
+          b.col(c);
+          b.surf(
+            14,
+            n,
+            (u, q) => {
+              const w = lerp(w0, w1, q),
+                a = u * TAU,
+                y = Math.max(0, Math.cos(a)),
+                hgt = ht(w) * top * (sock ? 0.92 : 1) + out;
+              return [
+                Math.sin(a) * (fw * wd(w) * (sock ? 0.9 : 1) + out) * (1 - 0.25 * y * smooth(0.6, 0.2, w)),
+                a0 + sh * 0.8 + y * hgt * (0.9 + 0.1 * y),
+                zc(w),
+              ];
+            },
+            { closed: true, flip: true },
+          );
+        };
+      if (ft === 'lane') {
+        const c2 = S.c2 || '#e6dcc4';
+        upper(0, 0.3, 6, k > 0 ? S.c : c2);
+        upper(0.3, 0.7, 7, k > 0 ? c2 : S.c);
+        upper(0.7, 1, 6, k > 0 ? S.c : c2);
+        for (const q of [0.3, 0.7]) upper(q - 0.012, q + 0.012, 1, '#f2ead8', 0.0012 * H);
+      } else upper(0, 1, 18, S.c);
+      b.col(S.sole || (sock ? S.c : '#d8d2c4'));
       b.surf(
         16,
         1,
@@ -1322,21 +1368,21 @@ export function shapeOf(L: Look): Shape {
         {},
       );
       b.surf(8, 6, (u, w) => [(u - 0.5) * 2 * fw * wd(w) * 1.1, a0 + sh, lerp(zc(0) - 0.003 * H, zc(1) + 0.004 * H, w)], { flip: true });
-      if (ft === 'sneaker') {
+      if (ft === 'sneaker' || ft === 'lane') {
         b.col('#efeae0');
         for (let i = 0; i < 4; i++) {
           const w = 0.4 + i * 0.075;
           b.bar(-fw * 0.45, a0 + sh + ht(w) * top * 0.97, zc(w), fw * 0.45, a0 + sh + ht(w) * top * 0.97, zc(w), 0.0018 * H, 4);
         }
       }
-      if (ft === 'boot') {
+      if (ft === 'boot' || sock) {
         b.col(S.c);
         b.surf(
           14,
           3,
           (u, w) => {
             const a = u * TAU,
-              R = (0.028 + 0.002 * w) * H * ls;
+              R = ((sock ? 0.0245 : 0.028) + 0.002 * w) * H * ls;
             return [Math.sin(a) * R, lerp(-0.02 * H, up1 + 0.012 * H, w), Math.cos(a) * R * 1.05 - 0.002 * H];
           },
           { closed: true },
@@ -1419,6 +1465,98 @@ export function shapeOf(L: Look): Shape {
       }
     }
   }
+  /* the outside of whatever they wear, for hands that rest on it and for what goes over it */
+  const out = th + (L.jacket ? 0.006 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
+    skinAt = (y: number, k: number) => {
+      const t = clamp((y - T0) / TW),
+        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
+        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
+        fl = L.jacket ? 0.006 : L.top.flare || 0,
+        hipped = y < legY ? 0.01 : 0;
+      return k === 0
+        ? (X(t) * B + out + fl * 0.5 + be * 0.45 + hipped) * H
+        : (Z(t) * B + out + fl * 0.4 + be * 0.6 + bu * 0.6 + (k === 1 ? 1 : -1) * (be * 0.5 + bu * 0.5 - 0.004)) * H;
+    };
+  // ---- a blanket round the shoulders. The arms are inside, the hands hold it together in front
+  if (L.blanket) {
+    const [c1, c2] = L.blanket.map((c) => new THREE.Color(c)),
+      y0 = nb0 + 0.012 * H,
+      y1 = legY - 0.15 * H,
+      sx = J.upL.x / H,
+      aR = 0.0315 * as + st,
+      cv3 = (p: number[][]) => curve(p as [number, number][]),
+      BX = cv3([
+        [0, 0.047],
+        [0.05, 0.062],
+        [0.11, sx + 0.012],
+        [0.2, sx + 0.06],
+        [0.42, sx + 0.08],
+        [0.7, sx + 0.07],
+        [1, sx + 0.07],
+      ]),
+      BF = cv3([
+        [0, 0.045],
+        [0.08, 0.062],
+        [0.2, 0.093],
+        [0.4, 0.135],
+        [0.6, 0.128],
+        [1, 0.118],
+      ]),
+      BB = cv3([
+        [0, 0.05],
+        [0.08, 0.066],
+        [0.25, 0.088],
+        [0.6, 0.1],
+        [1, 0.128],
+      ]);
+    rig.at('jacket');
+    rig.grid(
+      'fuzz',
+      58,
+      40,
+      (u, w) => {
+        const q = Math.min(u, 1 - u) * 2,
+          /* the corners fall open below the hands */
+          gap = 0.1 + 0.34 * smooth(0.12, 0, w) + 0.42 * Math.pow(smooth(0.42, 1, w), 1.4),
+          a = lerp(gap, TAU - gap, u),
+          fold = (0.0035 + 0.011 * smooth(0.12, 0.9, w)) * Math.sin(a * 9 + 1.4 * Math.sin(a * 2 + w * 2)),
+          e = 2 / 2.3,
+          si = Math.sin(a),
+          co = Math.cos(a),
+          turn = 0.008 * smooth(0.045, 0, q),
+          y = lerp(y0, y1, w) + 0.012 * H * smooth(0, 0.1, w) * smooth(0.25, 0.1, w) * Math.abs(si),
+          /* over the shoulders, the sleeves and the coat, whatever they have on */
+          up_ = clamp((y - J.upL.y) / (aR * 0.66 * H)),
+          over = 0.013 * smooth(0, 0.08, w) + 0.014 * smooth(0.15, 0.3, w),
+          rx = Math.max(BX(w), up_ < 1 ? sx + aR * Math.sqrt(1 - up_ * up_) + over : 0, skinAt(y, 0) / H + over) + fold - turn,
+          rz = Math.max(co > 0 ? BF(w) : BB(w), skinAt(y, co > 0 ? 1 : 2) / H + over) + fold - turn + (co > 0 ? (L.belly || 0) * 0.6 : 0),
+          band = (w > 0.86 && w < 0.92) || (w > 0.945 && w < 0.965);
+        let W: W = tw(Math.max(y, legY + 0.02 * H));
+        if (y < legY + 0.04 * H) {
+          const t = smooth(legY + 0.04 * H, y1, y) * 0.7,
+            sd = smooth(-0.06, 0.06, si * rx);
+          W = [
+            ['hips', 1 - t],
+            ['thL', t * sd],
+            ['thR', t * (1 - sd)],
+          ];
+        }
+        return {
+          p: [rx * H * Math.sign(si) * Math.pow(Math.abs(si), e), y, rz * H * Math.sign(co) * Math.pow(Math.abs(co), e) - 0.002 * H],
+          w: W,
+          c: (band ? c2 : c1).clone().multiplyScalar(0.84 + 0.16 * Math.sin(a * 9 + 1.4 * Math.sin(a * 2 + w * 2)) - (w > 0.985 ? 0.12 : 0)),
+        };
+      },
+      false,
+    );
+    /* and it lies round the neck in a thick fold */
+    round('fuzz', c1, 40, 8, 0.32, TAU - 0.32, (a, w) => {
+      const e = lerp(-0.7, PI * 1.05, w),
+        en = Math.sqrt(smooth(0, 0.3, Math.min(a, TAU - a) - 0.3)),
+        m = 1 + 0.12 * Math.sin(a * 5 + 1);
+      return [0.05 + 0.017 * Math.sin(e) * m * en, 0.012 - 0.02 * fore(a) - 0.015 * Math.cos(e) * m * en, 0.8];
+    });
+  }
   // ---- head
   buildHead(rig, hs, {
     hh,
@@ -1465,19 +1603,7 @@ export function shapeOf(L: Look): Shape {
       ),
     };
   }
-  const tex = canvasTex(cv),
-    /* the outside of whatever they wear, for hands that rest on it */
-    out = th + (L.jacket ? 0.006 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
-    skinAt = (y: number, k: number) => {
-      const t = clamp((y - T0) / TW),
-        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
-        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
-        fl = L.jacket ? 0.006 : L.top.flare || 0,
-        hipped = y < legY ? 0.01 : 0;
-      return k === 0
-        ? (X(t) * B + out + fl * 0.5 + be * 0.45 + hipped) * H
-        : (Z(t) * B + out + fl * 0.4 + be * 0.6 + bu * 0.6 + (k === 1 ? 1 : -1) * (be * 0.5 + bu * 0.5 - 0.004)) * H;
-    };
+  const tex = canvasTex(cv);
   return {
     L,
     J,

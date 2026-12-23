@@ -5,6 +5,8 @@ import { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
+import { EPISODE, has, onDay } from '../actors/wardrobe';
+import { DAYS, type Day } from '../kit/current';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
@@ -215,9 +217,26 @@ export class Dir {
   yawOf(p: P3) {
     return typeof p === 'string' ? this.w.marks[p][3] : 0;
   }
+  private day: Day | null = null;
+  private worn: Record<string, string> = {};
+  /** what people wear in this scene, from here on (whoever is there already keeps what they have on). By itself it is what they wear on the day of the episode.
+   * `dress('week')` another day, `dress('night')` or `dress('coat')` everybody who has that, `dress({ june: 'night', wren: 'blanket' })` one or two of them (src/actors/wardrobe.ts) */
+  dress(o: string | Record<string, string>) {
+    if (typeof o !== 'string') Object.assign(this.worn, o);
+    else if (DAYS.includes(o as Day)) {
+      this.day = o as Day;
+      this.worn = {};
+    } else this.worn['*'] = o;
+  }
+  private clothes(id: string): string[] {
+    const d = this.day ?? EPISODE[+this.label.split('.')[0]] ?? 'mon',
+      all = this.worn['*'],
+      o = this.worn[id] ?? (all && has(id, all) ? all : '');
+    return [onDay(id, d), o];
+  }
   actor(id: string, at: P3, yaw?: number, look?: any): Actor {
     const p = this.pt(at);
-    const a = new Actor(id, look);
+    const a = new Actor(id, look, ...this.clothes(id));
     a.empty();
     a.an.mode = 'loco';
     a.an.expr = 'neutral';

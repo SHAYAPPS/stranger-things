@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { instance, shapeOf, type Built, type Look, type Shape } from './character';
 import { Anim, type Expr } from './anim';
-import { CAST, LOCALS } from './cast';
+import { CAST } from './cast';
+import { dressed } from './wardrobe';
 import { closed, SHAPES, type Side } from './limbs';
 import { fit, GRIP, known, prop, thing, type Grip } from './props';
 import { Scarf, type ScarfLook } from './worn';
@@ -98,9 +99,10 @@ export class Actor {
   /** worth a new pose every so many frames */ private pace = 1;
   private lag = 0;
   private tick = Math.floor(Math.random() * 8);
-  constructor(id: string, look_?: Look) {
+  /** `wear`: other clothes than the ones they always wear (wardrobe.ts), one over the other */
+  constructor(id: string, look_?: Look, ...wear: (string | undefined)[]) {
     this.id = id;
-    this.look = look_ || CAST[id] || LOCALS[id];
+    this.look = look_ || dressed(id, ...wear);
     if (!this.look) throw new Error('no cast member ' + id);
     const S = look(this.look);
     let b = look_ ? undefined : BODY.get(id);
@@ -111,6 +113,7 @@ export class Actor {
     this.B = b;
     this.root = b.root;
     this.root.visible = true;
+    this.wet(0);
     this.an = new Anim(b);
     this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position);
     this.an.onJob = () => this.equip();
@@ -178,6 +181,11 @@ export class Actor {
     this.scarf?.g.removeFromParent();
     this.scarf = o && new Scarf(this.B, o);
     this.wrap();
+    return this;
+  }
+  /** out of the rain, or out of the lake: 1 is dripping. Hair and clothes get dark and shine */
+  wet(k: number) {
+    this.B.shape.mat.userData.soak.value = k;
     return this;
   }
   private wrap() {
