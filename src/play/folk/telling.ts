@@ -232,6 +232,8 @@ export function remembers(id: string, year: number, ...l: Ln[] | [(near: (id: st
     ]);
     return { ...says, talks: [...(says?.talks || []), ...mine] };
   };
+  /* so that whoever does this for everybody (src/play/finds/remember.ts) can leave out those who have words of their own */
+  (n as { recalls?: number }).recalls = year;
 }
 /** the same as a part of a longer talk */
 export async function recall(t: Telling, year: number, ...l: Ln[]) {
@@ -245,13 +247,19 @@ export async function recall(t: Telling, year: number, ...l: Ln[]) {
   m.drop('R');
 }
 type Pair = [who: string, text: string][];
+/** `r`: how near you have to come. `far`: how far apart they may be, if that is more than six meters */
+type Range = number | { r?: number; far?: number };
 /**
  * Two people who are talking to each other, not to the player: heard once in a level, by whoever comes within `r` meters. No camera, no button.
  * It waits for a gap in the story, and nothing waits for it. If a conversation starts in the middle of it they stop, and begin again later.
+ * As soon as the town has ears of its own (src/play/folk/overheard.ts) this is theirs, and what stands here can go.
  */
-export function overheard(c: Pick<Ctx, 's'>, key: string, what: Pair | (() => Pair), r = 4.5) {
+const EARS = Object.values(import.meta.glob<{ overheard?: typeof plainly }>('./overheard.ts', { eager: true }))[0]?.overheard;
+export const overheard = (c: Pick<Ctx, 's'>, key: string, what: Pair | (() => Pair), r?: Range) => (EARS || plainly)(c, key, what, r);
+function plainly(c: Pick<Ctx, 's'>, key: string, what: Pair | (() => Pair), o: Range = 4.5) {
   const { s } = c,
-    w = s.w;
+    w = s.w,
+    r = typeof o === 'number' ? o : (o.r ?? 4.5);
   if (told(c, key)) return;
   tell(c, key);
   const get = (id: string) => s.get(id) as Actor | undefined,

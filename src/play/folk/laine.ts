@@ -7,7 +7,12 @@ import { oneLine, overheard, remembers, said, type Lines } from './telling';
 import { beside, bundle, camera, can, give, hairPencil, instead, newspaper, openPaper, sandwich, satchel, wear } from './carried';
 export const NORA: Lines = {
   mon: ["Four pages to fill and it's Monday. Do something, would you?", '~Anything at all.'],
-  wed: ['Page one. Both sides of the fold.', '~Both sides.'],
+  wed: [
+    'Page one. Both sides of the fold.',
+    /* the ad is the Chief's (LOST, one red mitten, left hand). Nora has never been told what for */
+    'One red mitten, page four. Same lady, every October since before I was born.',
+    '~Both sides.',
+  ],
   fri: {
     wren: [
       [
@@ -123,7 +128,7 @@ neighbours(
       /* she has asked everybody in town what they saw. Not everybody */
       if (c.day === 'fri') overheard(c, 'printed it', [['arlo', 'Toby was talking to it. The lamp. I saw him.'], ['nora', "...You didn't tell me that."], ['arlo', "You'd have *printed* it."]], 5); // prettier-ignore
       /* Lantern Night: she has walked all the way to the barrier with her notebook, and there he is */
-      if (c.day === 'fri') overheard(c, 'gil nora', [['gil', 'Nora.'], ['nora', 'Gil.'], ['gil', '...Good turnout.']], 6); // prettier-ignore
+      if (c.day === 'fri') overheard(c, 'gil nora', [['gil', 'Nora.'], ['nora', 'Gil.'], ['gil', '...Good turnout.']], { r: 6, far: 8 }); // prettier-ignore
       if (c.day === 'week') overheard(c, 'gil nora', [['nora', 'You gave me the one with less pickle.'], ['gil', "I gave you *mine*."]], 5); // prettier-ignore
     },
     talk: oneLine(NORA),
@@ -172,7 +177,7 @@ neighbours(
       if (day === 'fri' || day === 'wed') give(a, 'R', newspaper(day), { at: [0, 0.05, 0.02] });
     },
     here: (c) => {
-      if (c.day === 'mon') overheard(c, 'nora arlo', [['nora', 'Front doors, Arlo. Not bushes.'], ['arlo', 'The bushes never complain.']], 6); // prettier-ignore
+      if (c.day === 'mon') overheard(c, 'nora arlo', [['nora', 'Front doors, Arlo! Not bushes!'], ['arlo', 'The bushes never complain!']], { r: 7, far: 20 }); // prettier-ignore
     },
     talk: (c: Ctx) => {
       if (c.day !== 'mon') return said(ARLO, c);

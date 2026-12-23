@@ -9,7 +9,8 @@
 // pie.lorraine     true
 // VOICE.marcus is called "Dad" on the glass while Dez is the player and "Mr. Whitlock" for everybody else; she is "Mom", "Mrs. Whitlock" or "Lorraine".
 import { E } from '../../core/engine';
-import { advance, fav, flag, setFlag } from '../state';
+import { advance, fav, flag, has, setFlag } from '../state';
+import { ofKind } from '../finds';
 import { neighbours, LIGHTS, type Ctx } from './who';
 import { plain, shirt, VOICE } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
@@ -18,6 +19,8 @@ import type { Actor } from '../../actors/actor';
 import { asker, overheard, remembers, said, steps, type Lines, type Telling } from './telling';
 import { beside, carryFlat, deadLantern, give, ladder, pie, tag, takes, wear, wire } from './carried';
 
+/** everything the lake took has been found: she has made one lantern too many */
+const everything = () => ofKind('keep').length > 30 && ofKind('keep').every((f) => has(f.id));
 const named = () => flag('whitlock.name') as 'lorraine' | 'mrs' | 'dez' | undefined;
 export const LORRAINE = {
   /** Friday, second hour, to Vic. One of them has no moth */
@@ -31,7 +34,8 @@ export const LORRAINE = {
 const mon = async (t: Telling) => {
   const kid = t.or('toby');
   await t.lines(
-    ['lorraine', "Forty. One for every house they put under. I said it out loud, so now it's mine."],
+    ['lorraine', 'Forty houses, forty lanterns. I said it out loud in a meeting.'],
+    ['lorraine', "So now it's mine."],
     [kid, "Do you get one if you weren't flooded?"],
     ['lorraine', "I wasn't flooded, and I'm making forty.", { to: kid }],
   );
@@ -228,6 +232,7 @@ neighbours(
           return {
             talks: [],
             after: [
+              ...(everything() ? ['I never have one left over. I counted *twice*.'] : []),
               'Lorraine. They call me Lorraine now. It took forty lanterns.',
               ...(k === 'mrs' ? ['All but one of you.'] : k === 'dez' ? ["And you're still alive, I see."] : []),
             ],

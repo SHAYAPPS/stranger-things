@@ -191,8 +191,8 @@ const bag = async (t: Telling) => {
   if (k === 1) {
     takeBag(s, me);
     await t.lines(['dunn', "There's a list. On top.", { after: 0.9 }], ['dunn', "...I imagine it's on top."]);
+    /* what lies at the very bottom she finds by herself (src/play/finds/remember.ts) */
     keep('dunn-list');
-    if (FINDS.has('keep-1984')) keep('keep-1984');
   }
   if (k === 2) await t.lines(['dunn', "I can keep it as long as you like. I'm good at it.", { after: 0.7 }]);
   advance('dunn', 1);
