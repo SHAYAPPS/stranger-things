@@ -5,10 +5,10 @@ import { BOOK, notes } from './noises';
 /** what the voices that go on and on sound like: [wave, loudness, where the top is cut off, wobble in hundredths of a halftone] */
 const VOICES: Record<string, [OscillatorType, number, number, number][]> = {
   sawmill: [
-    ['sawtooth', 0.2, 1900, 14],
-    ['triangle', 0.24, 4000, 22],
+    ['sawtooth', 0.13, 1900, 14],
+    ['triangle', 0.16, 4000, 22],
   ],
-  rustbelt: [['square', 0.2, 240, 8]],
+  rustbelt: [['square', 0.15, 240, 8]],
 };
 export class Speaker {
   private out: GainNode | null = null;
@@ -30,7 +30,7 @@ export class Speaker {
       hp = c.createBiquadFilter(),
       wood = c.createBiquadFilter(),
       lp = c.createBiquadFilter();
-    g.gain.value = 0.5;
+    g.gain.value = 0.75;
     hp.type = 'highpass';
     hp.frequency.value = 95;
     wood.type = 'peaking';

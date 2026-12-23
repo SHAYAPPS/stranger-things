@@ -292,7 +292,8 @@ export class Machine extends Mini<number> {
       this.tv = 0;
     }
     if (!this.tune) return;
-    this.tv = damp(this.tv, want * 0.42, 3, dt);
+    /* the tune is under everything you have to hear. A machine whose own voice is a tune (the saw) has none */
+    this.tv = damp(this.tv, want * 0.26, 3, dt);
     if (Math.abs(this.tv - this.sv) > 0.01) this.tune.vol?.((this.sv = this.tv), 0.1);
     if (Math.abs(W.pace - this.sp) > 0.02) this.tune.speed?.((this.sp = W.pace));
   }
