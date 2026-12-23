@@ -267,7 +267,7 @@ const mother: Look = {
   brow: '#2a1e18',
   nose: 0.98,
   lips: '#a85a4c',
-  hair: { s: 'pony', c: '#2a1e18' },
+  hair: { s: 'pony', c: '#2a1e18', c2: '#3e2c22' },
   top: { p: uniform, fit: 0.35, collar: 'shirt', collarC: '#eeebe2', hem: -0.1 },
   jacket: { p: plain('#5b6f7c'), sp: plain('#5b6f7c'), fit: 0.85, open: 0.42, collar: 'hood', collarC: '#c9b48c', hem: -0.3 },
   skirt: { p: uniform, len: 0.25, flare: 0.045 },

@@ -64,7 +64,7 @@ neighbours({
     nose: 1.22,
     jaw: 1.18,
     lips: '#b06a58',
-    hair: { s: 'crop', c: '#e4ddc8' },
+    hair: { s: 'crop', c: '#e4ddc8', c2: '#cfc7b0' },
     stache: '#e4ddc8',
     top: {
       p: knit('#23262e', '#e6e0d0', '#a8342c'),

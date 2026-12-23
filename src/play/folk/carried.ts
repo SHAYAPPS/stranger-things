@@ -14,7 +14,7 @@ import { E } from '../../core/engine';
 import { V } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
-import { PI, TAU, rng } from '../../core/util';
+import { lerp, PI, rng, smooth, TAU } from '../../core/util';
 import { F, fit, missing, paint } from '../../kit/signs';
 import { current } from '../../kit/current';
 import type { Day } from './who';
@@ -773,45 +773,65 @@ export const hairPencil =
     b.col('#c98a86').cyl(0, 0.075, 0, 0.0038, 0.0038, 0.012, 6);
     b.pop();
   };
-/** the cap of somebody who owns four rowboats, on their head */
-export const skipper =
-  (h: number): Draw =>
+/** the `hat` of a look, for whoever wears one that is drawn here: the hair lies flat under it */
+export const OWN = { s: 'own' as 'cap', c: '#000000' };
+/** something on a head, measured in heads: 0 is the middle of the skull, its top is 0.5 up, the front is +z. A hat has to be 0.4 wide each way */
+export const onHead =
+  (a: Actor, draw: Draw): Draw =>
   (b) => {
+    const hh = a.B.hh;
     b.push()
-      .t(0, 0.972 * h, 0.004 * h)
-      .s(1.08);
-    const y = 0,
-      z = 0;
-    b.use(plain(), '#e6e0d0');
-    b.lathe(0, y, z, [[0.102, 0.022], [0.112, 0.038], [0.118, 0.052], [0.1, 0.064], [0.05, 0.068], [0.001, 0.068]], 22); // prettier-ignore
-    b.col('#1c2434').lathe(0, y, z, [[0.0985, -0.012], [0.1015, 0.0], [0.102, 0.022]], 22); // prettier-ignore
-    b.col('#c8a24a').tube([[-0.092, y + 0.006, z + 0.046], [0, y - 0.002, z + 0.104], [0.092, y + 0.006, z + 0.046]], 0.0032, 5); // prettier-ignore
-    b.sphere(0, y + 0.022, z + 0.103, 0.012, 0.014, 0.004, 8, 6);
-    b.push()
-      .t(0, y - 0.006, z + 0.1)
-      .rx(0.5);
-    b.col('#15120f').surf(12, 3, (u, v) => {
-      const a = (u - 0.5) * 2.1;
-      return [Math.sin(a) * (0.098 + v * 0.012), -v * 0.004, (Math.cos(a) - 0.92) * 0.1 + v * 0.052 * Math.cos(a)];
-    });
-    b.pop();
+      .t(0, a.look.h - hh / 2, 0.012 * a.look.h)
+      .s(hh);
+    draw(b);
     b.pop();
   };
-
-/** the white hat of the Navy, on somebody's head. `tip`: how far it sits forward (+) or back (-) */
+/** the cap of somebody who owns four rowboats: 0 is where it sits on the forehead */
+export const skipper: Draw = (b) => {
+  b.push().s(1, 1, 1.1);
+  b.use(plain(), '#1c2434');
+  b.lathe(0, 0, 0, [[0.396, -0.05], [0.41, 0], [0.412, 0.085]], 24); // prettier-ignore
+  b.col('#e6e0d0').lathe(0, 0, 0, [[0.41, 0.08], [0.462, 0.135], [0.486, 0.19], [0.45, 0.238], [0.26, 0.262], [0.001, 0.266]], 24); // prettier-ignore
+  b.col('#c8a24a').tube([[-0.37, 0.012, 0.19], [-0.2, 0, 0.37], [0, -0.006, 0.422], [0.2, 0, 0.37], [0.37, 0.012, 0.19]], 0.011, 5); // prettier-ignore
+  b.sphere(0, 0.075, 0.42, 0.042, 0.05, 0.02, 8, 6);
+  /* the peak, from above and from below */
+  b.col('#15120f');
+  for (const flip of [false, true])
+    b.surf(
+      14,
+      3,
+      (u, v) => {
+        const a = (u - 0.5) * 2.1,
+          r = 0.405 + v * 0.17 * Math.cos(a * 0.8);
+        return [Math.sin(a) * r, -0.03 - v * 0.085 - (flip ? 0.008 : 0), Math.cos(a) * r];
+      },
+      { flip: !flip },
+    );
+  b.pop();
+};
+/** a sailor's white hat. `tip` forward, `roll` to one side */
 export const whiteHat =
-  (h: number, tip = 0.1, roll = 0): Draw =>
+  (tip = 0.1, roll = 0): Draw =>
   (b) => {
-    b.push()
-      .t(0, 0.952 * h, 0.0)
-      .rx(tip)
-      .rz(roll);
+    b.push().rx(tip).rz(roll).s(1, 1, 1.1);
     b.use(mat('fabric'), '#f2efe6');
-    b.lathe(0, 0, 0, [[0.099, 0.0], [0.1, 0.03], [0.096, 0.058], [0.07, 0.078], [0.03, 0.085], [0.001, 0.086]], 22); // prettier-ignore
+    b.lathe(0, 0, 0, [[0.4, 0], [0.402, 0.1], [0.39, 0.205], [0.32, 0.3], [0.17, 0.346], [0.001, 0.354]], 24); // prettier-ignore
     /* the brim, turned up all the way round */
-    b.lathe(0, 0, 0, [[0.1, -0.004], [0.112, 0.004], [0.119, 0.046], [0.116, 0.05], [0.108, 0.046], [0.1, 0.012]], 22); // prettier-ignore
+    b.lathe(0, 0, 0, [[0.4, -0.02], [0.438, 0], [0.468, 0.15], [0.458, 0.17], [0.428, 0.158], [0.402, 0.03]], 24); // prettier-ignore
     b.pop();
   };
+/** a hat, put on: 0.2 of a head above the middle of the skull, a little further back than forward */
+export const putOn = (a: Actor, hat: Draw, y = 0.2) =>
+  wear(
+    a,
+    'head',
+    'hat',
+    onHead(a, (b) => {
+      b.push().t(0, y, -0.03);
+      hat(b);
+      b.pop();
+    }),
+  );
 
 // ---------- cloth
 /** a uniform coat lying over somebody's knees and chest, or over the arm of a bench */
@@ -865,12 +885,47 @@ export const ladder =
     for (let y = 0.26; y < h - 0.1; y += 0.28) b.box(0, y, 0, 0.4, 0.03, 0.04);
     b.pop();
   };
-/** a hat held at the chest */
-export const cap =
-  (c = '#37506e'): Draw =>
+const wool = () =>
+  paint('lap blanket', 512, 512, (g, w, h) => {
+    const r = rng(1951);
+    g.fillStyle = '#8f8068';
+    g.fillRect(0, 0, w, h);
+    /* two threads of every color, never quite even */
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = r() < 0.5 ? 'rgba(60,48,36,.16)' : 'rgba(236,222,190,.14)';
+      g.fillRect(r() * w, r() * h, r() < 0.5 ? 16 : 3, r() < 0.5 ? 3 : 14);
+    }
+    g.fillStyle = 'rgba(58,40,30,.55)';
+    for (let i = 0; i < 9; i++) g.fillRect(((i + 0.3) / 9) * w, 0, 9, h);
+    for (let i = 0; i < 5; i++) g.fillRect(0, ((i + 0.4) / 5) * h, w, 13);
+    g.fillStyle = 'rgba(200,170,110,.5)';
+    for (let i = 0; i < 9; i++) g.fillRect(((i + 0.3) / 9) * w + 15, 0, 3, h);
+    for (let i = 0; i < 5; i++) g.fillRect(0, ((i + 0.4) / 5) * h + 21, w, 4);
+    g.fillStyle = '#5c4636';
+    g.fillRect(0, h - 12, w, 12);
+  });
+/** one blanket over the knees of everybody who sits in a row: `xs` is where they sit, `top` how high their knees are above their feet, wool and all */
+export const blanket =
+  (xs: number[], top = 0.7): Draw =>
   (b) => {
-    b.use(plain(), c).sphere(0, 0, 0, 0.095, 0.06, 0.1, 14, 8);
-    b.col('#22303f').box(0, -0.02, 0.105, 0.14, 0.008, 0.08, { r: 0.003 });
+    const x0 = Math.min(...xs) - 0.36,
+      x1 = Math.max(...xs) + 0.36,
+      over = (x: number) => Math.max(...xs.map((c) => smooth(0.37, 0.19, Math.abs(x - c)))),
+      R = 0.06;
+    b.use(flat(wool()));
+    b.surf(56, 22, (u, v) => {
+      const x = lerp(x0, x1, u),
+        /* between two people it hangs down to the seat */
+        k = over(x),
+        y = top - 0.2 * (1 - k),
+        edge = 0.46 - 0.05 * (1 - k),
+        s = v * 0.84 - 0.4;
+      if (s < 0) return [x, y + 0.04 * smooth(-0.22, -0.4, s), lerp(edge, 0.05, -s / 0.4)];
+      const a = Math.min(PI / 2, s / R),
+        down = Math.max(0, s - (R * PI) / 2),
+        fold = (Math.sin(x * 23 + 1) * 0.014 + Math.sin(x * 41) * 0.007) * smooth(0, 0.22, down);
+      return [x, y - R * (1 - Math.cos(a)) - down, edge + R * Math.sin(a) + fold - down * 0.1];
+    });
   };
 /** a crate to sit on */
 export const crate =

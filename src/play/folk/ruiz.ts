@@ -118,7 +118,7 @@ neighbours(
       ...family,
       nose: 1.05,
       lips: '#a8443f',
-      hair: { s: 'bun', c: '#1c1410' },
+      hair: { s: 'bun', c: '#1c1410', c2: '#2e2218' },
       top: { p: shirt('#ece6d6', '#c9c0ac', true), fit: 0.3, collar: 'shirt', collarC: '#ece6d6' },
       tie: '#1c1410',
       jacket: { p: usher(), sp: usher(true), fit: 0.45, open: 0.26, collar: 'stand', collarC: '#6e2430', hem: 0.06, edge: '#d2a552' },

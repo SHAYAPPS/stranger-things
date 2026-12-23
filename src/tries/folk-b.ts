@@ -85,6 +85,22 @@ async function street(s: Dir, day: Day, at: number[], ids: string[] | undefined,
   for (const id of ids || []) f.get(id);
   return f;
 }
+/** every line that is said goes to the console */
+function aloud(s: Dir) {
+  const say = s.say.bind(s);
+  s.say = (id, text, o = {}) =>
+    say(id, text, {
+      ...o,
+      start: () => {
+        console.log(`LAB ${id}: ${text}`);
+        o.start?.();
+      },
+    });
+  /* what is overheard hangs in the air and is no subtitle */
+  const u = ui as unknown as { heard?: (text: string, ...x: unknown[]) => unknown },
+    heard = u.heard?.bind(ui);
+  if (heard) u.heard = (text, ...x) => (console.log(`LAB ~ ${text}`), heard(text, ...x));
+}
 /** put the player in front of somebody, looking at them */
 function goTo(s: Dir, a: Actor, d = 1.8) {
   const x = a.pos.x + Math.sin(a.yaw) * d,
@@ -135,22 +151,10 @@ async function day(s: Dir) {
  * &id=all&pick=all: everybody, once with every answer. What is said is written to the console.
  */
 async function story(s: Dir) {
-  const say = s.say.bind(s),
-    ids = list('id', ['brandt']),
+  const ids = list('id', ['brandt']),
     groups = ids[0] === 'all' ? GROUPS : [ids],
     v = q.get('v') || (ids[0] === 'all' ? 'empty' : undefined);
-  s.say = (id, text, o = {}) =>
-    say(id, text, {
-      ...o,
-      start: () => {
-        console.log(`LAB ${id}: ${text}`);
-        o.start?.();
-      },
-    });
-  /* what is overheard hangs in the air and is no subtitle */
-  const u = ui as unknown as { heard?: (text: string, ...x: unknown[]) => unknown },
-    heard = u.heard?.bind(ui);
-  if (heard) u.heard = (text, ...x) => (console.log(`LAB ~ ${text}`), heard(text, ...x));
+  aloud(s);
   for (const pick of q.get('pick') === 'all' ? [0, 1, 2, 3] : [+(q.get('pick') || 0)])
     for (const g of groups) {
       clean(pick);
@@ -191,7 +195,7 @@ async function look(s: Dir) {
             sits = sp?.sits || ['sit', 'doze'].includes(sp?.do || '');
           a.busy(sp?.do && !sits ? sp.do : 'stand');
           TOWN[id].dress?.({ s, day: DAY, me: asker({ day: DAY, me: '' }), a });
-          a.an.mode = 'loco';
+          if (a.an.mode !== 'kneel') a.an.mode = 'loco';
           a.ground = true;
           return a;
         });
@@ -203,8 +207,8 @@ async function look(s: Dir) {
       );
       await s.until(() => s.t > 2 + (i / per + 1) * 4);
       l.forEach((a) => a.remove());
-      /* and what they had standing beside them */
-      for (const o of [...s.w.scene.children]) if (!there.has(o)) o.removeFromParent();
+      /* and what they had standing beside them, but not the mesh that everybody in the street shares */
+      for (const o of [...s.w.scene.children]) if (!there.has(o) && o.name !== 'street') o.removeFromParent();
     }
   });
 }
@@ -296,6 +300,7 @@ async function check(s: Dir) {
 /** ?try=folk-b-lights&id=brandt: what each porch light says, never met; &flags=fav.brandt:3 and brought to its end */
 async function lights(s: Dir) {
   clean();
+  aloud(s);
   await s.level(() => LEVELS.town('final'));
   s.play(s.actor('vic', [0, -12], 0));
   await s.fadeIn(0.2);
@@ -312,6 +317,7 @@ async function lights(s: Dir) {
 /** ?try=folk-b-calls: the night callers, all of them, out of one radio */
 async function calls(s: Dir) {
   clean();
+  aloud(s);
   await s.level(() => field());
   s.play(s.actor('ray', [0, 0], 0));
   await s.fadeIn(0.2);

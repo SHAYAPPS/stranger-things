@@ -2,9 +2,10 @@
 // dock, and it was he who told nobody. The paper says "Nobody did." He has read it often.
 import { plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
+import type { Builder } from '../../gfx/builder';
 import { neighbours } from './who';
 import { oneLine, overheard, remembers, type Lines } from './telling';
-import { cap, give, skipper, wear } from './carried';
+import { give, OWN, putOn, skipper } from './carried';
 export const LUND: Lines = {
   mon: ['Four rowboats. That makes me a captain.', 'Three are sitting on the mud. The lake went down. I did not.', '~Captain will do.'],
   tue: [
@@ -73,6 +74,7 @@ neighbours({
     jaw: 1.08,
     lips: '#a0604e',
     hair: { s: 'short', c: '#b4aa98', c2: '#968c7a' },
+    hat: OWN,
     top: { p: plain('#c9bfa6', 0.12), fit: 0.6, collar: 'crew', collarC: '#c9bfa6' },
     jacket: { p: mackinaw, sp: mackinaw, fit: 1.05, open: 0.22, collar: 'flat', collarC: '#4a1f1c', hem: -0.02 },
     pants: { p: plain('#6a6044'), fit: 0.8 },
@@ -91,8 +93,14 @@ neighbours({
     week: { at: 'cider.keep', or: [-42, -15.8], yaw: 0, do: 'pour' },
   },
   dress: ({ a, day }) => {
-    if (day === 'sat' || day === 'satdusk') give(a, 'R', cap('#e6e0d0'), { up: 1.9, at: [0.06, 0.02, 0.05], carry: 'loop' });
-    else wear(a, 'head', 'cap', skipper(a.look.h));
+    if (day !== 'sat' && day !== 'satdusk') return void putOn(a, skipper);
+    /* in his hand, by the peak */
+    const held = (b: Builder) => {
+      b.push().t(0, 0.02, -0.17).s(0.3);
+      skipper(b);
+      b.pop();
+    };
+    give(a, 'R', held, { up: 1.5, carry: 'loop' });
   },
   here: (c) => {
     if (c.day === 'sat') overheard(c, 'go over', [['rose', 'You could go on over, Walt.'], ['lund', "He's got enough people."], ['rose', "That's not what I said."]], { r: 6, far: 8 }); // prettier-ignore

@@ -45,7 +45,7 @@ neighbours({
     nose: 1.18,
     jaw: 0.94,
     lips: '#ac6a58',
-    hair: { s: 'crop', c: '#b8ae9c' },
+    hair: { s: 'crop', c: '#b8ae9c', c2: '#a0967e' },
     hat: { s: 'cap', c: '#4a6484', c2: '#3a5070' },
     top: { p: plain('#dfe4e8', 0.1), fit: 0.4, collar: 'shirt', collarC: '#dfe4e8' },
     jacket: { p: plain('#6f8aa8'), sp: plain('#6f8aa8'), fit: 0.7, open: 0.36, collar: 'flat', collarC: '#5a7490', hem: 0.0, edge: '#3a5070' },

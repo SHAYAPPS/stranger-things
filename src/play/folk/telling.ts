@@ -258,20 +258,30 @@ export interface Where {
   at?: (w: Dir['w']) => { p: THREE.Vector3; yaw: number } | undefined;
   look?: boolean;
 }
+const HUNG = new WeakMap<object, Set<string>>();
+/** there he hangs, if this town has such a place: once */
+function hang(w: Dir['w'], id: string, o: Where) {
+  const P = w.obj.posters as { ids?: string[]; at(id: string): { p: THREE.Vector3; yaw: number; put(): void } } | undefined,
+    q = P?.ids?.includes(id) ? P.at(id) : undefined,
+    own = o.at ? o.at(w) : o.y !== undefined && q ? { p: V(q.p.x, o.y, q.p.z), yaw: q.yaw } : undefined,
+    was = HUNG.get(w) || new Set<string>();
+  HUNG.set(w, was);
+  if (!was.has(id)) {
+    if (own) pinUp(w, own.p, own.yaw);
+    else q?.put();
+  }
+  was.add(id);
+  return own || q;
+}
 /**
  * Wednesday: somebody says where Toby goes, and there he hangs from now on: on a shop by its lot, a pole or the noticeboard (`w.obj.posters`,
  * src/levels/town/posters.ts), or where `o` says. One look at him. Afterwards `flag('poster.<id>')` is set
  */
 export async function hangs(t: Telling, id: string, o: Where = {}) {
   const { s } = t,
-    P = s.w.obj.posters as { ids: string[]; at(id: string): { p: THREE.Vector3; yaw: number; put(): void } } | undefined,
-    q = P?.ids.includes(id) ? P.at(id) : undefined,
-    own = o.at ? o.at(s.w) : o.y !== undefined && q ? { p: V(q.p.x, o.y, q.p.z), yaw: q.yaw } : undefined,
-    at = own || q;
+    at = hang(s.w, id, o);
   setFlag('poster.' + id);
   if (!at) return;
-  if (own) pinUp(s.w, own.p, own.yaw);
-  else q!.put();
   A.sfx('paper', { v: 0.4 });
   if (o.look === false) return;
   const [x, z] = [Math.sin(at.yaw), Math.cos(at.yaw)],
@@ -288,18 +298,22 @@ export async function hangs(t: Telling, id: string, o: Where = {}) {
   });
   await s.wait(1.6);
 }
-/** the same as a whole talk, for whoever has a door on the street: what they say, and there he hangs. Once */
-export const goesUp = (c: Ctx, id: string, l: Ln[], o?: Where): Talk[] =>
-  c.day !== 'wed' || flag('poster.' + id)
-    ? []
-    : steps(c, [
-        'poster ' + id,
-        true,
-        async (t) => {
-          await t.lines(...l);
-          await hangs(t, id, o);
-        },
-      ]);
+/** the same as a whole talk, for whoever has a door on the street: what they say, and there he hangs. Once; whoever comes back later that day finds him there */
+export function goesUp(c: Ctx, id: string, l: Ln[], o: Where = {}): Talk[] {
+  if (c.day !== 'wed') return [];
+  if (flag('poster.' + id)) {
+    hang(c.s.w, id, o);
+    return [];
+  }
+  return steps(c, [
+    'poster ' + id,
+    true,
+    async (t) => {
+      await t.lines(...l);
+      await hangs(t, id, o);
+    },
+  ]);
+}
 type Pair = [who: string, text: string][];
 /** `r`: how near you have to come. `far`: how far apart they may be, if that is more than six meters */
 type Range = number | { r?: number; far?: number };

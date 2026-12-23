@@ -127,7 +127,7 @@ neighbours({
     nose: 1.05,
     jaw: 1.08,
     lips: '#b0705e',
-    hair: { s: 'crop', c: '#c4c0b6' },
+    hair: { s: 'crop', c: '#c4c0b6', c2: '#aeaaa0' },
     hat: { s: 'beanie', c: '#d9682b', c2: '#e9e6da' },
     top: { p: plain('#b8b0a0'), fit: 0.5, collar: 'roll', collarC: '#b8b0a0' },
     jacket: {

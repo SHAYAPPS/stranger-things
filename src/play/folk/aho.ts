@@ -21,7 +21,7 @@ import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { F, fit } from '../../kit/signs';
 import { asker, remembers, steps, tally, type Telling } from './telling';
-import { carryFlat, deadLantern, give, pie, postcard, putDown, takes } from './carried';
+import { beside, blanket, carryFlat, deadLantern, give, pie, postcard, putDown, takes } from './carried';
 
 /** how the messages have mostly been carried */
 export const manner = (): 'none' | 'plain' | 'kind' | 'bad' => {
@@ -302,6 +302,11 @@ const sister = (name: string, coat: string, dark: string, h: number, age: number
 });
 const dress = (c: Ctx, kind: 'helmi' | 'lempi') => {
   const { a, day } = c;
+  /* one bench, one blanket. On Monday it has to reach a long way */
+  if (kind === 'helmi' && (day === 'mon' || day === 'week')) {
+    const other = day === 'mon' && c.s.w.marks['bench3.b'];
+    beside(c.s.w, a, 0, 0, blanket([0, day === 'week' ? 0.56 : other ? Math.abs(other[0] - a.pos.x) : 0.84]), 0, 0);
+  }
   if (day === 'sat' && !flag('pie.' + kind)) carryFlat(c.s, a, pie('leaf'));
   if (day === 'fri' && kind === 'helmi') give(a, 'L', deadLantern('#ffb45a'), { as: 'lantern' });
   if (day === 'week' && fav('aho') && kind === 'lempi' && !flag('aho.card')) give(a, 'R', postcard(), {});
