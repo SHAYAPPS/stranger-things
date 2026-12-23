@@ -275,8 +275,11 @@ export class Dir {
       if (o.to) a.lookAt(o.to);
     }
     if (this.skipping) return this.wait(0);
+    if (!(await this.turn(o.g === 'yell'))) return;
+    if (this.skipping) return this.wait(0);
     this.lineDone?.();
-    const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
+    const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2),
+      line = (this.line = { t: 0, d, a });
     ui.sub(o.name ?? v.n, v.c, text);
     A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad });
     if (a) {
@@ -297,19 +300,40 @@ export class Dir {
         this.lineDone = fn;
         return this.hook((dt) => {
           if (ui.docOpen) return;
-          t += dt;
+          line.t = t += dt;
           if (t >= lim || this.skipping || (this.cine > 0 && t > 0.25 && (E.input.hit.has('use') || E.input.hit.has('skip')))) fn();
         });
       });
     } finally {
-      if (a) {
+      if (a && (this.line === line || this.line?.a !== a)) {
         a.an.talk = 0;
         this.talkers.delete(a);
       }
     }
-    if (t < d * 0.9) A.hush();
-    ui.subOff();
+    /* somebody else may be speaking by now: then the words on the screen are theirs */
+    if (this.line === line) {
+      this.line = null;
+      if (t < d * 0.9) A.hush();
+      ui.subOff();
+    }
     if (!this.skipping) await this.wait(o.after ?? 0.16);
+  }
+  /** what is being said at this moment */
+  private line: { t: number; d: number; a?: Actor } | null = null;
+  /** those who have something to say while somebody else is speaking, in the order in which they opened their mouths */
+  private floor: object[] = [];
+  /** wait until the others have finished their sentence. Not in a cut, and not when somebody shouts. False: a cut began meanwhile, nobody wants to hear it now */
+  private async turn(now: boolean) {
+    if (now || this.cine || this.fast || (!this.line && !this.floor.length)) return true;
+    const me = {},
+      t0 = this.t;
+    this.floor.push(me);
+    try {
+      await this.until(() => this.cine || this.skipping || this.t - t0 > 9 || (this.floor[0] === me && (!this.line || this.line.t >= this.line.d)));
+    } finally {
+      this.floor.splice(this.floor.indexOf(me), 1);
+    }
+    return !this.cine;
   }
   async lines(...l: [string, string, any?][]) {
     for (const [i, t, o] of l) await this.say(i, t, o || {});
@@ -1002,4 +1026,6 @@ export class Dir {
   }
 }
 export const progress = store.get('progress', { ep: 1, sc: 0, seen: [] as string[], done: false });
+if (!(progress.ep >= 1 && progress.ep <= 8 && progress.sc >= 0)) progress.ep = 1 + (progress.sc = 0);
+progress.seen = progress.seen.filter((x) => typeof x === 'string');
 export const save = () => store.set('progress', progress);

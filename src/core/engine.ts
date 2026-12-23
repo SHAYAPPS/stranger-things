@@ -10,8 +10,11 @@ import { clamp, damp, isTouch, lerp, ease as E_, nextFrame } from './util';
 export const store = {
   get<T>(k: string, d: T): T {
     try {
-      const v = localStorage.getItem('porchlight.' + k);
-      return v ? { ...(d as any), ...JSON.parse(v) } : d;
+      const v = JSON.parse(localStorage.getItem('porchlight.' + k) || 'null'),
+        o: any = { ...(d as any) };
+      /* a damaged entry must not stop the game: only what is of the right kind is taken over */
+      for (const n in o) if (v?.[n] != null && typeof v[n] === typeof o[n] && Array.isArray(v[n]) === Array.isArray(o[n])) o[n] = v[n];
+      return o;
     } catch {
       return d;
     }
@@ -311,9 +314,11 @@ class Engine {
           const m = this.ft.sort((a, b) => a - b)[25];
           this.ft = [];
           const o = this.dyn;
-          if (m > 1 / 38) this.dyn = Math.max(0.55, this.dyn - 0.12);
+          /* a steady thirty is fine: many screens and browsers give no more, and fewer dots would not change that */
+          if (m > 1 / 28) this.dyn = Math.max(0.55, this.dyn - 0.12);
           else if (m < 1 / 56) this.dyn = Math.min(1, this.dyn + 0.06);
-          if (this.dyn <= 0.56 && m > 1 / 30 && this.post.useAO) this.post.useAO = false;
+          if (this.dyn <= 0.56 && m > 1 / 28) this.post.useAO = false;
+          else if (this.dyn > 0.9) this.post.useAO = this.q.ao;
           if (Math.abs(o - this.dyn) > 0.01) this.size();
         }
       }

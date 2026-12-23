@@ -22,6 +22,7 @@ export async function play(ep: number, sc: number) {
   titleTok++;
   dir?.end();
   dir = null;
+  A.mute(false); // the scene may have been picked in the pause menu
   ui.fade(1, 0.35);
   A.music(null, 1.2);
   await new Promise((r) => setTimeout(r, BOT ? 0 : 420));
