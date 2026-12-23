@@ -7,6 +7,7 @@ import { U } from '../gfx/materials';
 import { Sky } from '../gfx/sky';
 import { focus } from '../gfx/lens';
 import { Player } from './player';
+import { ONCE, Warmer } from './warm';
 import { A } from './audio';
 import { clamp, damp, isTouch, lerp, ease as E_, nextFrame } from './util';
 export const store = {
@@ -138,6 +139,17 @@ class Engine {
   ready = false;
   test = false;
   dofK = 0;
+  /** gets a level ready behind the black (warm.ts) */
+  warmer!: Warmer;
+  /** bodies that will be wanted later in this level (`soon` in the director). They are in it, and nobody sees them */
+  spare = new THREE.Group();
+  /** nothing is drawn, and no time passes, until everything in the level is on the graphics chip */
+  private cold = false;
+  /** the black is closed (`ui.fade` says so): whatever is made now can be made ready without anybody waiting for it */
+  shut = false;
+  /** the black wants to open, and does when the picture is ready */
+  private opening: (() => void) | null = null;
+  private calm = { n: 0, last: 0, long: 0, from: 0 };
   private zoneE = 1;
   onFrame: (() => void) | null = null;
   init(el: HTMLElement) {
@@ -178,6 +190,9 @@ class Engine {
     this.input.sens = settings.sens;
     this.input.invY = settings.invY;
     this.pool = new LightPool(this.q.pts, this.q.sh);
+    this.pool.g.traverse((o: any) => o.isLight && o.layers.enable(ONCE));
+    this.warmer = new Warmer(this.r, this.post, this.pool.sun);
+    this.spare.visible = false;
     this.player = new Player();
     addEventListener('resize', () => this.size());
     this.size();
@@ -199,11 +214,15 @@ class Engine {
     if (o && o !== w) {
       this.pool.g.removeFromParent();
       this.sky.mesh.removeFromParent();
+      this.spare.removeFromParent();
+      this.spare.clear();
       for (const a of [...o.actors]) a.root?.removeFromParent();
       o.dispose();
     }
     this.world = w;
+    this.warmer.reset();
     if (!w) return;
+    w.scene.add(this.spare);
     applyEnv(w);
     w.here = null;
     this.zoneE = 1;
@@ -220,6 +239,7 @@ class Engine {
     });
     this.pool.apply(w);
     this.grade(e.post || {});
+    if (this.shut) this.prepare();
   }
   /** a level's numbers for the lens and the film */
   grade(p: any) {
@@ -355,6 +375,53 @@ class Engine {
       return false;
     }
   }
+  /** a level has just been built: hold everything until it is on the chip. Without this its first pictures would take a second each */
+  prepare() {
+    this.cold = this.draw;
+  }
+  /**
+   * May the black open? Otherwise `f` is called when it may: when all that is new has been made ready and three pictures in a row took no longer than usual.
+   * Until then the game stands still, so nobody misses the beginning of a scene. null: the black stays after all
+   */
+  open(f: (() => void) | null): boolean {
+    this.opening = null;
+    if (!f || !this.draw || !this.world || (!this.cold && !this.warmer.due(this.world))) return true;
+    this.opening = f;
+    this.calm.from = 0;
+    return false;
+  }
+  /** behind the black: true when the game may go on */
+  private still(w: World): boolean {
+    const c = this.calm,
+      t = performance.now(),
+      long = t - c.last;
+    c.last = t;
+    if (!this.warmer.work(w, this.cam)) {
+      c.from = 0;
+      return false;
+    }
+    this.cold = false;
+    if (!this.opening) return true;
+    /* the picture that will be seen first: where the camera will be, and with the lamps already on */
+    this.guard('camera', () => this.camera(0.001), 'world');
+    if (!c.from) {
+      c.from = t;
+      c.n = 0;
+      for (let i = 0; i < 20; i++) this.pool.update(w, this.cam.position, this.eyes(), 0.05, this.t);
+    }
+    this.picture(w, 0.001);
+    c.n = long < 40 || Math.abs(long - c.long) < c.long * 0.3 ? c.n + 1 : 0;
+    c.long = long;
+    if (c.n < 3 && t - c.from < 2000) return false;
+    const f = this.opening;
+    this.opening = null;
+    f();
+    return true;
+  }
+  /** where whoever plays, or the camera of a scene, is looking */
+  private eyes() {
+    return this.shot && this.cine ? this.aim : this.player.focus();
+  }
   step(dt: number) {
     this.dt = dt;
     this.t += dt;
@@ -377,19 +444,32 @@ class Engine {
     for (const h of [...this.late]) if (!this.guard(h, () => h(dt), 'hook')) this.late = this.late.filter((x) => x !== h);
     this.input.end();
   }
+  private picture(w: World, dt: number) {
+    this.pool.update(w, this.cam.position, this.eyes(), dt, this.t);
+    this.sky.mesh.position.copy(this.cam.position);
+    this.rooms(w);
+    this.r.info.reset();
+    this.post.tape = settings.tape ? 1 : this.tape;
+    this.post.weave = Math.min(1, settings.shake);
+    this.post.render(w.scene, this.cam, this.t);
+  }
   tick(dt: number) {
-    for (let i = 0; i < this.ff; i++) this.step(this.ff > 1 ? 1 / 30 : dt);
-    const w = this.world;
-    if (w && this.draw) {
-      const f = this.shot && this.cine ? this.aim : this.player.focus();
-      this.pool.update(w, this.cam.position, f, dt * this.ff, this.t);
-      this.sky.mesh.position.copy(this.cam.position);
-      this.rooms(w);
-      this.r.info.reset();
-      this.post.tape = settings.tape ? 1 : this.tape;
-      this.post.weave = Math.min(1, settings.shake);
-      this.post.render(w.scene, this.cam, this.t);
-      for (const f of this.shots.splice(0)) f(this.r.domElement);
+    const now = this.world;
+    /* nobody is looking (tests): nothing to wait for */
+    if (!this.draw && (this.cold || this.opening)) {
+      const f = this.opening;
+      this.cold = false;
+      this.opening = null;
+      f?.();
+    }
+    if (!now || (!this.cold && !this.opening) || this.still(now)) {
+      for (let i = 0; i < this.ff; i++) this.step(this.ff > 1 ? 1 / 30 : dt);
+      const w = this.world;
+      /* a scene may have opened its next level in this very moment */
+      if (w && this.draw && !this.cold) {
+        this.picture(w, dt * this.ff);
+        for (const f of this.shots.splice(0)) f(this.r.domElement);
+      }
     }
     this.frame++;
     this.onFrame?.();

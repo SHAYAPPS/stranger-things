@@ -5,6 +5,16 @@ import { halo, cone } from '../gfx/fx';
 import { carBody } from '../kit/cars';
 import { clamp, damp, lerp, smooth, PI } from '../core/util';
 import type { Beam, World } from '../core/world';
+const made = new Map<string, THREE.Object3D>();
+/** what a truck is made of is built once and then copied: the shapes stay on the graphics chip, and the next truck costs nothing */
+function part(k: string, f: () => THREE.Object3D) {
+  let o = made.get(k);
+  if (!o) {
+    made.set(k, (o = f()));
+    o.traverse((m: any) => m.geometry && (m.geometry.userData.keep = true));
+  }
+  return o.clone();
+}
 /** Ray's tow truck: a '77 wrecker with a hand-painted door */
 export class Truck {
   root = new THREE.Group();
@@ -25,14 +35,21 @@ export class Truck {
   maxV = 13;
   pitch = 0;
   constructor() {
-    const b = new Builder();
-    const k = carBody(b, 'wrecker', '#2f5a4a');
-    b.build(this.root);
-    for (const w of k.wheels) {
-      const g = new THREE.Group(),
-        q = new Builder();
-      k.wheel(q);
-      q.build(g);
+    let k: ReturnType<typeof carBody>;
+    const body = part('body', () => {
+      const b = new Builder();
+      k = carBody(b, 'wrecker', '#2f5a4a');
+      const g = b.build();
+      g.userData.wheels = k.wheels;
+      return g;
+    });
+    this.root.add(body);
+    for (const w of body.userData.wheels as number[][]) {
+      const g = part('wheel', () => {
+        const q = new Builder();
+        k.wheel(q);
+        return q.build();
+      });
       g.position.set(w[0], w[1], w[2]);
       if (w[0] < 0) g.rotation.y = PI;
       const h = new THREE.Group();
@@ -45,16 +62,20 @@ export class Truck {
     }
     this.hook.position.set(0, 1.5, -2.9);
     this.root.add(this.hook);
-    {
-      const tl = new Builder();
-      tl.use(glow('#ff3a22', 3.2));
-      for (const q of [-0.82, 0.82]) tl.box(q, 0.62, -2.72, 0.16, 0.1, 0.03);
-      tl.build(this.root);
-    }
-    const bb = new Builder();
-    bb.use(glow('#ff9a2e', 5));
-    bb.cyl(0, 0, 0, 0.1, 0.085, 0.14, 14);
-    this.beacon = bb.build();
+    this.root.add(
+      part('tail', () => {
+        const tl = new Builder();
+        tl.use(glow('#ff3a22', 3.2));
+        for (const q of [-0.82, 0.82]) tl.box(q, 0.62, -2.72, 0.16, 0.1, 0.03);
+        return tl.build();
+      }),
+    );
+    this.beacon = part('beacon', () => {
+      const bb = new Builder();
+      bb.use(glow('#ff9a2e', 5));
+      bb.cyl(0, 0, 0, 0.1, 0.085, 0.14, 14);
+      return bb.build();
+    });
     this.beacon.position.set(0, 2.06, 0.32);
     this.root.add(this.beacon);
     for (const s of [1, -1]) {

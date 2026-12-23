@@ -7,7 +7,7 @@ const P = (globalThis.__page = {
   /** 2D canvases: how many, how much was painted on them, and how often one was drawn onto itself (slow in every browser: copy from a small one) */
   canvas: { made: 0, ops: 0, self: 0, selfMB: 0, last: null },
   /** the graphics card */
-  gpu: { programs: 0, textures: 0, textureMB: 0, targetMB: 0, buffers: 0, bufferMB: 0, uploads: 0 },
+  gpu: { programs: 0, textures: 0, textureMB: 0, targetMB: 0, buffers: 0, bufferMB: 0, uploads: 0, uploadMB: 0 },
 });
 const noop = () => {},
   set = (k, value) => Object.defineProperty(globalThis, k, { value, writable: true, configurable: true });
@@ -205,11 +205,16 @@ function card(cv) {
     },
     texStorage3D: (t, levels, f, w, h, d) => pic(t, 0, w * h * d * bpp(f) * (levels > 1 ? 4 / 3 : 1)),
     texImage2D: (t, level, f, w, h, b) => {
+      const from = typeof b === 'object' && b,
+        bytes = from ? (b.width || 1) * (b.height || 1) * bpp(f) : w * h * bpp(f);
       G.uploads++;
-      if (typeof b === 'object' && b) pic(t, level, (b.width || 1) * (b.height || 1) * bpp(f));
-      else pic(t, level, w * h * bpp(f));
+      if (from) G.uploadMB += bytes / 1e6;
+      pic(t, level, bytes);
     },
-    texSubImage2D: () => void G.uploads++,
+    texSubImage2D: (t, l, x, y, w, h, f, k, d) => {
+      G.uploads++;
+      G.uploadMB += (d === undefined ? (f?.width || 1) * (f?.height || 1) * 4 : w * h * (d?.BYTES_PER_ELEMENT || 1) * 4) / 1e6;
+    },
     generateMipmap: (t) => {
       const o = tex(t);
       if (o?.lv && !Object.keys(o.lv).some((k) => !k.endsWith('/0')) && !o.st) o.st = 1;

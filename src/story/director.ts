@@ -5,7 +5,8 @@ import { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
-import { VOICE } from '../actors/cast';
+import { Truck } from '../actors/truck';
+import { CAST, LOCALS, VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
@@ -196,8 +197,33 @@ export class Dir {
     A.amb(w.env.amb || 'night');
     this.levels++;
     for (const f of Dir.opened) f(this);
+    this.soon(...wanted(this.id));
+    E.prepare();
     await this.wait(0.01);
     return w;
+  }
+  /**
+   * What will be wanted later in this scene is made now, behind the black, so that nothing stands still when it comes: an id from the cast, 'lamplighter', 'truck',
+   * or a function that makes something and gives it back. Whoever the scene asks for by name (`s.actor('ray', …)`, `s.hunter()`) comes without being told
+   */
+  soon(...what: (string | (() => THREE.Object3D | void))[]) {
+    const w = this.w;
+    if (!E.draw) return;
+    for (const k of what)
+      E.warmer.jobs.push(() => {
+        if (this.dead || this.w !== w) return;
+        if (typeof k === 'function') {
+          const o = k();
+          if (o && !o.parent) E.spare.add(o);
+        } else if (k === 'truck') E.spare.add(new Truck().root);
+        else if (k === 'lamplighter') {
+          if (this.lamp) return;
+          const L = this.hunter();
+          L.show(false);
+          L.state = 'script';
+          this.stealth = false;
+        } else if ((CAST[k] || LOCALS[k]) && !this.get(k)) E.spare.add(new Actor(k).root);
+      });
   }
   pt(p: P3): THREE.Vector3 {
     return typeof p === 'string'
@@ -1184,8 +1210,17 @@ const FIRST: Record<string, string> = {
   '8.5': 'real-ones-have-moths',
   '8.6': 'everybodys-home',
 };
+const RUNS = new Map<string, Scene['run']>();
+/** whom a scene is going to ask for: that stands in its own text */
+function wanted(id: string) {
+  const t = String(RUNS.get(id) || ''),
+    l = [...new Set([...t.matchAll(/\.actor\(\s*(["'`])([\w-]+)\1/g)].map((m) => m[2]))];
+  if (/\.hunter\(/.test(t)) l.push('lamplighter');
+  return l;
+}
 /** find the saved place again, also when scenes have been added before it since */
 export function settle(all: Episode[]) {
+  for (const P of all) for (const S of P.scenes) RUNS.set(S.id, S.run);
   if (progress.v !== 2) {
     progress.at = FIRST[progress.ep + '.' + progress.sc] || '';
     progress.seen = progress.seen.map((k) => FIRST[k]).filter(Boolean);

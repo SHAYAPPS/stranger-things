@@ -211,6 +211,11 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
   queue = queue.filter((q) => !all.has(q.n.id));
   const M = minds(s);
   [M.eyes, M.shy] = EYES[day];
+  /* behind the black they all come, a body at a time; whoever is still missing after that comes one by one */
+  E.warmer.jobs.push(() => {
+    if (s.w === w && queue.length) come(queue.shift());
+    return s.w !== w || !queue.length;
+  });
   let f = 0,
     look = 0;
   const off = s.hook((dt) => {

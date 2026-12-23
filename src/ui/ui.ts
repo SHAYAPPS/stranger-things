@@ -101,7 +101,10 @@ class UI {
       if (dur) dur = Math.max(0.6, dur);
       if (new THREE.Color(color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.4) color = '#020506';
     }
+    /* the black opens when there is something to see behind it */
+    if (!E.open(v < 1 && this.fadeV >= 1 ? () => this.fade(v, dur, color) : null)) return;
     this.fadeV = v;
+    E.shut = v >= 1;
     const f = this.q.fade;
     f.style.background = color;
     f.style.transitionDuration = dur + 's';
