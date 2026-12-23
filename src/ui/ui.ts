@@ -48,6 +48,7 @@ class UI {
   private povT = 0;
   fadeV = 0;
   private touchEls: Record<string, HTMLElement> = {};
+  private air: { el: HTMLElement; at: THREE.Vector3 | (() => THREE.Vector3); n: number; t: number }[] = [];
   init(app: HTMLElement) {
     const mk = (n: string, c = n) => (this.q[n] = h('div', { class: c }));
     this.root = h('div', { class: 'ui' });
@@ -239,6 +240,37 @@ class UI {
       y = clamp((-v.y * 0.5 + 0.5) * hh, 70, hh - 130);
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-22px,-50%)`;
     this.set('prompt', true);
+  }
+  /**
+   * Words that hang in the air where somebody said them: what you overhear in passing, what is called from a porch. Never anything the player needs.
+   * `hand` is handwriting (a name beside a lamp). Call the result to let them go early.
+   */
+  heard(text: string, at: THREE.Vector3 | (() => THREE.Vector3), o: { dur?: number; hand?: boolean } = {}) {
+    const a = {
+      el: h('div', { class: 'heard' + (o.hand ? ' hand' : ''), html: fmt(text) }),
+      at,
+      n: 0,
+      t: o.dur ?? clamp(0.9 + text.length * 0.05, 1.5, 5),
+    };
+    a.el.style.opacity = '0';
+    this.root.append(a.el);
+    this.air.push(a);
+    return () => {
+      a.t = Math.min(a.t, a.n + 0.4);
+    };
+  }
+  private hang(dt: number) {
+    for (const a of this.air) {
+      const p = typeof a.at === 'function' ? a.at() : a.at,
+        k = clamp(6 / p.distanceTo(E.cam.position), 0.76, 1.08),
+        v = this.pv.copy(p).project(E.cam),
+        out = v.z > 1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02;
+      a.n += dt;
+      a.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
+      a.el.style.opacity = out ? '0' : clamp(Math.min(a.n / 0.18, (a.t - a.n) / 0.4)).toFixed(2);
+      if (a.n >= a.t) a.el.remove();
+    }
+    if (this.air.length) this.air = this.air.filter((a) => a.n < a.t);
   }
   doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; body: string[] }): Promise<void> {
     const d = this.q.doc;
@@ -456,6 +488,7 @@ class UI {
       i.hit.clear();
       return;
     }
+    this.hang(dt);
     if (this.chosen) {
       const n = this.q.pick.querySelectorAll('button').length;
       if (i.hit.has('up') || i.hit.has('left')) this.pickAt(this.pickN - 1);
@@ -817,6 +850,8 @@ class UI {
     this.goal('');
     this.hintOff();
     this.prompt(null);
+    for (const a of this.air) a.el.remove();
+    this.air = [];
     this.eptOff();
     this.noteOff();
     this.mini(null);
