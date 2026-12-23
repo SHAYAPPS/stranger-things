@@ -387,7 +387,7 @@ async function counting(s: Dir) {
 }
 
 // ---- acts for a chase
-/** a cable across the road, and it takes steps. &round=0: without the lap around the truck */
+/** a cable across the road, and it takes steps */
 async function cable(s: Dir) {
   const ray = await stand(s, { walls: [[-6, 0.5, 2, 5, 1.6]], lamps: [[-20, -12, 0.8]] }, 'ray', [-1, 12]);
   thing(s.w, [6, 0, 0], (b) => b.use(mat('metal'), '#5a5048').box(0, 0, 0, 0.3, 0.6, 0.3));

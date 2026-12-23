@@ -1285,6 +1285,7 @@ export class Dir {
           threat(clamp(L!.seeT / 0.8) * 0.55, 0.3, V(L!.pos.x, L!.pos.y + 2.4, L!.pos.z));
       });
       this.lamp = L;
+      this.roomFor(L);
       L.onStep = (p) => {
         A.sfx('lampstep', { p, v: 1.1, ref: 5 });
         const d = p.distanceTo(P.pos);
@@ -1346,6 +1347,37 @@ export class Dir {
     L.set(o.state || 'post');
     this.stealth = true;
     return L;
+  }
+  /**
+   * Somebody who runs is seen from behind, and that is where the thing is. It never stands between them and the glass: the picture comes
+   * closer until the coat is behind it
+   */
+  private roomFor(L: Lamplighter) {
+    const P = E.player,
+      c = E.cam,
+      v = V(),
+      R = 0.95;
+    let k = 0;
+    const f = (dt: number) => {
+      if (this.dead || E.world !== L.w) return void (E.late = E.late.filter((x) => x !== f));
+      if (E.cine || !L.vis || P.mode !== 'foot' || P.hidden) return void (k = 0);
+      c.getWorldDirection(v);
+      const h = Math.hypot(v.x, v.z) || 1,
+        x = v.x / h,
+        z = v.z / h,
+        /* where it is, seen from the glass: `d` ahead, `o` to the side; and how far ahead the one who runs is */
+        d = (L.pos.x - c.position.x) * x + (L.pos.z - c.position.z) * z,
+        o = (L.pos.x - c.position.x) * z - (L.pos.z - c.position.z) * x,
+        me = (P.pos.x - c.position.x) * x + (P.pos.z - c.position.z) * z,
+        /* its legs are longer than its coat is wide: more room the faster it comes */
+        end = Math.abs(o) < R ? d + Math.sqrt(R * R - o * o) + 0.6 * smooth(1, 3, L.speed) : 0,
+        need = d < me && end > 0 ? Math.max(0, Math.min(end, me - 0.45)) : 0;
+      k = damp(k, need, need > k ? 16 : 2.6, dt);
+      if (k < 0.01) return;
+      c.position.addScaledVector(v, k / h);
+      if (me - k < 0.6 && P.a) P.a.root.visible = false;
+    };
+    E.late.push(f);
   }
   // ---- every frame
   private step(dt: number) {

@@ -362,7 +362,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , where = Object.keys(PLACES).join(), n = '10'] = process.argv,
     rs = [];
   for (const at of where.split(',')) {
-    const p = await open('q=low&bot=1&only=1&ep=9', { view: { width: 480, height: 270 } });
+    /* without bot=1: the bot cannot be caught */
+    const p = await open('q=low&only=1&ep=1&sc=0', { view: { viewport: { width: 480, height: 270 } } });
+    await p.waitForFunction(() => window.__g?.dir?.()?.w);
     await p.evaluate(`(${players})()`);
     for (const how of (process.env.HOW || PLACES[at] || ALL).split(','))
       for (let seed = 1; seed <= (how === 'stands' ? Math.min(2, +n) : +n); seed++)
