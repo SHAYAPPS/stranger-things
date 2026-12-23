@@ -94,7 +94,7 @@ export interface Drive {
   cams: Record<string, Cam>;
 }
 export function drivein(v: DriveV = 'wed'): World {
-  const w = new World(64),
+  const w = new World(),
     b = w.b,
     day = v === 'day',
     cal: Day = v === 'sun' ? 'sun' : 'wed';
@@ -169,6 +169,8 @@ export function drivein(v: DriveV = 'wed'): World {
   /* ---- trees, dead weeds, leaves that came over the fence */
   const f = new Flora(w),
     r = rng(57);
+  /* it is one field: few big patches cost less than many small ones */
+  f.cell = 76;
   for (let i = 0; i < 128; i++) {
     const s = i % 2 ? 1 : -1,
       top = i > 86,
@@ -304,6 +306,13 @@ export function drivein(v: DriveV = 'wed'): World {
         K.target.position.set(SCREEN.x, 4, -14);
       }
       K.shadow.autoUpdate = T.k > 0.01;
+      /* next to that, nobody can tell whether the shadows of the sky are a minute old: they are drawn once more, and then they stay */
+      const S = E.pool.sun.shadow,
+        still = T.k > 0.4;
+      if (S.autoUpdate === still) {
+        S.autoUpdate = !still;
+        S.needsUpdate = true;
+      }
       K.color.copy(show.col);
       K.intensity = 260 * T.k * (0.1 + 0.9 * show.lum);
     }

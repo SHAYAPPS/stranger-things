@@ -851,7 +851,8 @@ function inside(w: World, X: Vista, at: (x: number, y: number, z: number) => THR
     X.foyer = foyer(w, q, { id: 'vista', g, town: true, lit: true });
     q.pop();
     w.b = keep;
-    w.marks['vista.in'] = w.marks['vista.door'];
+    /* turned round, its second door is the one that opens */
+    w.marks['vista.in'] = w.marks['vista.door2'];
     delete w.marks['vista.door2'];
     if (was) w.marks['vista.door'] = was;
   });
