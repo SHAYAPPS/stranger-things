@@ -1067,6 +1067,7 @@ export class Slides extends Bench<SlidesOut> {
     if (this.st === 'write') this.pencil(g);
     if ((this.st === 'clean' && this.at > 1.5) || (this.st === 'write' && this.text === '' && this.free.length)) this.tagPaint(g);
     if (this.st === 'turn') this.chalk(g);
+    for (const [x, y, r, q = 1] of this.glows > 0 ? this.aims() : []) glow(g, x, y, r, this.glows * q);
     if (this.cam > 0.02) {
       /* the window, near or far */
       if (z > 0) {
@@ -1416,6 +1417,21 @@ export class Slides extends Bench<SlidesOut> {
       arrow(p, [12, 34], [74, 30], { w: 5, col: RED, head: 17, bend: -8, seed: 2 });
     });
     g.restore();
+  }
+  /** where a hand should go next: x, y, size, how bright */
+  private aims(): number[][] {
+    const { L, W, pose: p } = this,
+      off = (1 - this.cam) * W,
+      [gx, gy, , , gd] = L.gate;
+    if (this.st === 'clean' || (this.st === 'write' && !this.free.length)) return [[p.x, p.y, 210 * p.s, 0.45]];
+    if (this.st === 'write') return [[...this.tagAt(), 80]];
+    if (this.st === 'turn') {
+      const [a, b] = this.arrows();
+      if (this.flipX && this.flipY) return [[off + gx - gd, gy, 120]];
+      return [[a, this.flipX] as const, [b, this.flipY] as const].filter((q) => !q[1]).map(([q]) => [off + q[0], q[1], 80]);
+    }
+    if (this.st === 'push') return [[off + gx - gd, gy, 120]];
+    return this.st === 'wrong' ? [[off + gx, gy, 120]] : [];
   }
   /** two arrows in chalk: over like a page, and head over heels */
   private chalk(g: G) {

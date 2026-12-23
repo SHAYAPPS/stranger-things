@@ -11,6 +11,7 @@ import {
   brushed,
   clamp,
   damp,
+  glow,
   hatch,
   ink,
   lamplit,
@@ -1417,6 +1418,12 @@ export class ArcLamp extends Bench<ArcOut> {
       g.restore();
     }
     for (const f of this.flies) this.fly(g, f);
+    /* where a hand should go, if somebody asks */
+    if (this.glows > 0) {
+      const m = this.st === 'beam' ? this.onGlass : undefined,
+        to = this.st === 'off' ? L.sw : this.st === 'open' ? L.snout : m ? m : L.knob;
+      if (this.st !== 'dark') glow(g, to.x, to.y, m ? 74 : to === L.knob ? k.r * 1.5 : 105, this.glows);
+    }
     if (this.flick > 0.05) {
       /* a finger, for as long as it takes */
       g.save();

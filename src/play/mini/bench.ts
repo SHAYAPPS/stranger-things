@@ -72,6 +72,12 @@ export abstract class Bench<T> extends Mini<T> {
     if (this.cv.isConnected) (ui.mini as any)(this.cv, this.help, this.cls, { hints: say, show: () => this.show() });
   }
   private say: string[] = [];
+  run() {
+    const r = super.run();
+    /* now there is a bar, and it can have the sentences */
+    this.keys(this.rows.kb, this.rows.touch, this.rows.pad, this.say);
+    return r;
+  }
   private litTill = 0;
   /** after the sentences: the next right piece glows for three seconds */
   show() {

@@ -220,7 +220,9 @@ while the scene goes on.
 `bench.ts` is the workbench these games share. `class X extends Bench<Answer>` has `play(dt)` for what happens and `paint(g)` for the picture. The test
 player never calls `paint`, so nothing may happen there. The hand is read already: `press`, `down` (also true after one press, for people who cannot
 hold a key), `move` (stick or keys), `cx, cy`, `byKeys`.
-`steer(dt, speed)` lets stick and keys push the pointer; if the class `Mini` ever does that by itself, take it out here. `keys(keyboard, touch, pad)`
-sets the line under the picture; `tall` says that it is an upright phone. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
+`steer(dt, speed)` lets stick and keys push the pointer; if the class `Mini` ever does that by itself, take it out here.
+`keys(keyboard, touch, pad, say)` sets the line under the picture, and `say` holds the sentences for the button "Help", one for each press. After the last
+one comes "Look for what glows": then `glows` is above 0 for three seconds, and `paint` puts `glow(g, x, y, r, this.glows)` where a hand should go next.
+`tall` says that it is an upright phone. Paint: `ink thing box sheet tape wood brushed words lines hatch shadow lamplit arrow check moth`, and `bake` for
 whatever does not change. Noises: `snd.tick knock clunk scrape pluck squeak slide huff glint thump spring crackle pencil`. `bump(ms, k)` is a small knock in the hand, on phones and pads. `tell('the bell in her hand', p)` puts a noise into words for
 people who cannot hear it. An effect of `A.sfx` has words of its own: use it only where they are true ("glass breaks").

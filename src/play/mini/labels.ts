@@ -536,6 +536,7 @@ export class Labels extends Bench<LabelsOut> {
       const s = 8 * Math.sin(this.t * 4.6);
       arrow(g, [x - 30 - s, y], [x - 130 - s, y], { w: 14, col: 'rgba(20,14,8,.75)', head: 27, seed: 3 });
       arrow(g, [x - 30 - s, y], [x - 128 - s, y], { w: 7, col: '#ffe9c4', head: 22, seed: 3 });
+      if (this.glows > 0) glow(g, x - 80 - s, y, 110, this.glows);
       g.restore();
     }
     this.bg.pool ??= this.bake(W, H, (k) => {
