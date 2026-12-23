@@ -497,7 +497,7 @@ export class NameTag extends Bench<TagOut> {
         g.fillStyle = 'rgba(80,50,10,.18)';
         g.fillRect(x - 80 * k, y + 8 * k, 160 * k, 4 * k);
         g.fillStyle = '#241d16';
-        g.font = `700 ${20 * k}px ${CP}`;
+        g.font = `700 ${this.fs(20 * k)}px ${CP}`;
         g.textAlign = 'center';
         g.fillText(n, x, y + 5 * k, 150 * k);
       };
@@ -522,6 +522,7 @@ export class NameTag extends Bench<TagOut> {
         g.save();
         g.translate(104, 344);
         g.rotate(-0.09);
+        g.scale(this.fs(17) / 17, this.fs(17) / 17);
         rr(g, -66, -34, 132, 68, 7);
         g.fillStyle = '#d9a032';
         g.fill();
@@ -847,7 +848,7 @@ export class NameTag extends Bench<TagOut> {
           g.save();
           g.rotate(a);
           g.fillStyle = '#fff8e4';
-          g.font = `800 ${R * 0.158}px ${OV}`;
+          g.font = `800 ${this.fs(R * 0.158)}px ${OV}`;
           g.textAlign = 'center';
           g.fillText(String(i), 0, -R + 40);
           g.restore();
@@ -1373,11 +1374,11 @@ function crayon(g: G, w: number, h: number) {
   g.save();
   g.translate(w * 0.6, h * 0.17);
   g.rotate(-0.03);
-  g.font = `400 ${h * 0.125}px ${PM}`;
+  g.font = `400 ${h * 0.14}px ${PM}`;
   g.fillText('MY DAD', 0, 0);
   g.restore();
   g.fillStyle = '#4a5a72';
-  g.font = `400 ${h * 0.06}px ${PM}`;
-  g.fillText('Dez, 6', w * 0.8, h * 0.965);
+  g.font = `400 ${h * 0.1}px ${PM}`;
+  g.fillText('Dez, 6', w * 0.76, h * 0.985);
   g.restore();
 }

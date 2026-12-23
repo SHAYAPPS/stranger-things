@@ -129,7 +129,7 @@ const WIDE: Lay = {
   slot: [566, 122],
   ret: [510, 528, 102, 66],
   win: [322, 96, 166, 58],
-  page: [690, 22, 408, 474],
+  page: [670, 22, 434, 474],
   pad: [712, 512, 182, 112],
   note: [910, 506, 182, 120],
   from: [860, 940],
@@ -542,8 +542,8 @@ export class Telephone extends Bench<TelOut> {
       n = this.tall ? 1 : 2,
       rows = Math.max(1, Math.ceil(this.pages.length / n)),
       rh = (h - this.head - 14) / rows,
-      cw = (w - 36 - (n - 1) * 20) / n;
-    return [18 + Math.floor(i / rows) * (cw + 20), this.head + rh * (i % rows), cw, rh];
+      cw = (w - 34 - (n - 1) * 18) / n;
+    return [17 + Math.floor(i / rows) * (cw + 18), this.head + rh * (i % rows), cw, rh];
   }
   private rowAt(x: number, y: number) {
     const [px, py] = this.L.page;
@@ -1196,7 +1196,7 @@ export class Telephone extends Bench<TelOut> {
   private page(g: G, w: number, h: number) {
     if (!this.pages.length) return;
     const top = this.head,
-      f = Math.min(this.row(0)[3] * 0.74, this.fs(this.tall ? 25 : 17));
+      f = Math.min(this.row(0)[3] * 0.82, this.fs(this.tall ? 25 : 17));
     sheet(g, 0, 0, w, h, { c: '#e9dcae', seed: 21, shadow: 16 });
     g.fillStyle = '#2c241c';
     g.textAlign = 'left';
@@ -1470,8 +1470,9 @@ export class Telephone extends Bench<TelOut> {
     g.save();
     g.font = `600 ${this.fs(this.L.s * 0.82)}px ${OV}`;
     const w = g.measureText(this.heard).width;
-    rr(g, x - 14, y - f * 0.8, w + 28, f * 1.5, 9);
-    g.fillStyle = 'rgba(8,16,17,.7)';
+    /* the little waves are on the dark too: some telephones are as pale as they are */
+    rr(g, x - 42, y - f * 0.8, w + 56, f * 1.5, 9);
+    g.fillStyle = 'rgba(8,16,17,.72)';
     g.fill();
     g.fillStyle = CREAM;
     g.textAlign = 'left';

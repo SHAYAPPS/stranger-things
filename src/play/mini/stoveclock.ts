@@ -391,10 +391,10 @@ export class StoveClock extends Bench<ClockOut> {
           g.fillRect(-2, -50, 4, 24);
           g.restore();
           g.fillStyle = 'rgba(60,30,4,.72)';
-          g.font = `600 19px ${OV}`;
+          g.font = `600 ${this.fs(19)}px ${OV}`;
           g.textAlign = 'center';
           g.fillText(lab, x, y - 76);
-          g.font = `600 15px ${OV}`;
+          g.font = `600 ${this.fs(15)}px ${OV}`;
           for (const [a, s] of [
             [-0.95, 'Off'],
             [0.75, 'High'],
@@ -434,7 +434,7 @@ export class StoveClock extends Bench<ClockOut> {
       /* the arm the knob sits on */
       const [kx, ky] = L.knob;
       g.fillStyle = 'rgba(60,30,4,.8)';
-      g.font = `600 ${tall ? 18 : 16}px ${OV}`;
+      g.font = `600 ${this.fs(tall ? 18 : 16)}px ${OV}`;
       g.textAlign = 'center';
       g.save();
       g.translate(kx, ky);
@@ -451,7 +451,7 @@ export class StoveClock extends Bench<ClockOut> {
       g.fill();
       /* what is stuck on it */
       const paper = front('sat').small.find(([h]) => /^clocks/i.test(h)) ?? ['Clocks go back tonight'],
-        nw = this.o.news ?? [...paper, 'Turn back one hour before you turn in.'],
+        nw = [...(this.o.news ?? [...paper, 'Turn back one hour before you turn in.'])],
         [nx, ny] = L.news;
       g.save();
       g.translate(nx, ny);
@@ -464,14 +464,15 @@ export class StoveClock extends Bench<ClockOut> {
         print = (measure = false) => {
           let y = -h / 2 + big + 8;
           nw.forEach((s, i) => {
-            const body = i > 0 && i === nw.length - 1;
+            const body = i > 1;
             g.font = !i ? `400 ${big}px ${CAP}` : body ? `400 ${f}px ${CP}` : `700 ${f}px ${OV}`;
             if (i) y += f * (body ? 1.62 : 1.34);
             y = wrap(g, s, x0, y, w - 27, i ? f * 1.16 : big * 1.02, measure);
           });
           return y;
         };
-      /* the paper is as long as what is printed on it */
+      /* the paper is as long as what is printed on it, and stops above the knob */
+      while (nw.length > 1 && !tall && ny + print(true) > 268) nw.pop();
       sheet(g, -w / 2, -h / 2, w, print(true) + 13 + h / 2, { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
       g.fillStyle = '#231c15';
       g.textAlign = 'left';

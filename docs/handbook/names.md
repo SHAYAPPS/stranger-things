@@ -30,7 +30,7 @@ Real places may be named only as places far away (Marquette, Escanaba, Detroit, 
 No real brand, band, film, game, team, club, chain or slogan, not even bent a little. Two phrases to stay away from although they sound like nobody's: "we'll leave the light on for you" and "be kind, rewind". The video shop's sign says: "Please rewind. He has a bad arm."
 
 ## Numbers
-All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. Three are to be added: 0180 (the mother of Nancy Ojala), 0195 (Dr. Vale's office), 0196 (Dial-a-Story).
+All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. 0195 (Dr. Vale's office) is not in the book and has to be found. A year, 1951 to 1986, can be dialed as well: `listed('1955', ...)`, see `hands/hands-4.md`.
 Thirty-six people, twelve minutes past three in the morning: 36 and 3:12 are the numbers that come back. **Eleven never appears**, as a word, a figure or a joke: another story owns it. When you need an odd number, take nine or thirteen.
 Wren, Ada (in 1951), June and Dez are all **twelve**. Ada is 47 in 1986. Wren calls her father **Da**.
 

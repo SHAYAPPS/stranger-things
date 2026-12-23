@@ -12,31 +12,33 @@ await s.say('ada', r.spills ? "It'll hold. Second one always does." : "Who taugh
 - `onX` options are called while the game goes on. Say lines with `s.bg(s.say(...))`: nothing waits for them, except `onLetter` in `Scales`.
 - Nobody can lose. Doing it badly takes longer, and the answer says so. Let somebody remark on it when it was done well.
 - Mouse (free or locked), keys, gamepad and a thumb all work. There is a second layout for an upright phone, and the phone may be turned in the middle of it. You need not do anything for that.
+- Two settings count in here too, and you need not do anything for them either: "one press instead of holding" (`settings.press`: a press on the rope, the knob or the dial lasts until the next one) and
+  small knocks in the hand (`settings.buzz`).
 - The test player finishes every one of them, in a few seconds.
 - `who` is whose hands: a name (`ray ada gil june toby dez vic wren vale marcus fern`) or a look of your own (`HandLook` in `workbench.ts`).
 
 Try them: `?try=stoveclock`, `knot`, `tug`, `longwinch`, `telephone`, `nametag`, `scales`. `&pace=1` makes the test player as slow as a person.
 `longwinch`: `&secs=60`, `&quiet=1` (nobody speaks). `tug`: `&place=below`. `telephone`: `&kind=booth|desk|wall`, `&n=0136` (what the test player dials), `&day=sat`, `&who=toby`,
-`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`, or `&shop=heron`: whatever hangs in that shop, as soon as the shop has an inside (a mark `heron.a`, `heron.till` or `heron.in`).
+`&ring=1`, `&dimes=3`, `&flap=1`, `&note=1`, `&kind=booth&place=main` (the box on Main Street; without it the one on the promenade), or `&shop=heron`: whatever hangs in that shop, as soon as the shop has an inside (a mark `heron.a`, `heron.till` or `heron.in`).
 
 ## The stove clock: `stoveclock.ts`, for `hour-nobody-counts`
 
 `await s.mini(new StoveClock())`. About ten seconds.
 
-The enamel back of a stove, close up. A round electric clock with a red second hand, a strip of tape in Linnea's writing ("5 min fast. On purpose."), a scrap of the newspaper, and a
+The enamel back of a stove, close up. A round electric clock with a red second hand, a strip of tape in Linnea's writing ("5 min fast. On purpose."), a scrap of Saturday's Marrow Current, and a
 hand on the knob. Push it in and turn: the minute hand drags the hour hand back, the light in the kitchen goes with it, and at the end nothing in the room moves for a moment. Then it ticks.
 
 | Option | |
 |---|---|
 | `from: [22, 9]`, `by: -60` | what it says, and how many minutes to turn it |
 | `who` | default: Ray's bare hand |
-| `note`, `news: [head, line]` | the tape and the newspaper |
+| `note`, `news: [head, line, text]` | the tape and the newspaper. Left out, it is the notice about the clocks from `front('sat')` in `kit/current.ts` |
 | `still: 1.7` | how long the world stands still, in seconds |
 | `onPush()`, `onTurn(k)` | the knob goes in; every step of the way, 0 to 1 |
 | `onForward()` | it is going the wrong way (once) |
 | `onStill()`, `onTick()` | nothing moves; it goes on |
 
-Gives back `{ way, secs, past }`. `way` is `'back'`, or `'round'` for somebody who went eleven hours forward, which comes to the same. `past` is how many minutes too far.
+Gives back `{ way, secs, past }`. `way` is `'back'`, or `'round'` for somebody who went forward, the long way round, which comes to the same. `past` is how many minutes too far.
 
 ## The knot: `knot.ts`, for `thirty-yards`
 
@@ -132,10 +134,11 @@ await phone(s, { ring: async (s, c) => c.say(['gil', 'Ray? You had better come d
 ```
 
 A black one with a dial that has to come back round, a push-button one on a kitchen wall, and the box in the street that wants two dimes. Beside it a page of the town's book and a pad where the numbers you have tried are crossed out.
-Seven numbers, or the last four; a one in front does no harm. When somebody answers, the picture goes to whoever holds the receiver.
+Seven numbers, or the last four; a one in front does no harm. Or a year, 1951 to 1986 (below). When somebody answers, the picture goes to whoever holds the receiver.
 
 It knows which telephone it is from where the player stands: `PLACES` by level (`town shore house whitlock station archive school police dam lanes loft`), `SHOPS` by the zone of a shop on Main Street
-(`heron peltier reel hall bakery hardware lanes vista`; any other gets one on the wall), and `w.obj.phone`: at the height of a table it has a dial. Say `kind` when you know better.
+(`heron peltier reel hall bakery hardware lanes vista`; any other gets one on the wall), `w.obj.phonemain` and `w.obj.phoneshore` in town (the nearer box), and `w.obj.phone` anywhere else: at the height
+of a table it has a dial. Say `kind` when you know better.
 
 | Option | |
 |---|---|
@@ -150,7 +153,7 @@ It knows which telephone it is from where the player stands: `PLACES` by level (
 | `day`, `time` | from the episode, unless you say otherwise |
 | `onDial(n)`, `onCoins(left)`, `onFlap()` | |
 
-It gives back the last number that was dialled: `'555-0136'`, `'0'` for the operator, `'1'` for long distance, `''` for none. `rang('0152')` is how often a number has been talked to.
+It gives back the last number that was dialled: `'555-0136'`, `'1955'` for a year, `'0'` for the operator, `'1'` for long distance, `''` for none. `rang('0152')` is how often a number has been talked to.
 
 ### Putting somebody behind a number
 
@@ -164,24 +167,29 @@ listed('555-0152', async (s, c) => {
 });
 ```
 
-That is for good, and takes the place of whoever was there. `c` has `me` ('june'), `name` ('June Maki'), `day` ('mon' to 'sun', then 'week' for the Friday after), `time` ('ten past four'), `kind`, `n`,
-`say`, `pick`, `wait` and `click`. Lines from the far end go through the receiver by themselves, and never move the mouth of somebody in the room. A new voice: a line in `MINE` in `exchange.ts`, or a person in `folk/`.
+That is for good, and takes the place of whoever was there. `c` has `me` ('june'), `name` ('June Maki'), `day` ('mon' to 'sun', then 'week' for the Friday after), `time` ('ten past four'), `kind`,
+`own` ('0190': which telephone he is standing at), `n`, `say`, `pick`, `wait` and `click`. Lines from the far end go through the receiver by themselves, and never move the mouth of somebody in the room. A new voice: a line in `MINE` in `exchange.ts`, or a person in `folk/`.
 Then put the number on the page (`PAGE`), unless it is one that has to be found. Only 555-01 and two more.
 
 **Taken**: 0101 the time, 0102 the weather, 0105 Helmi Aho, 0106 Lempi Aho (each about the other), 0108 school, 0110 the mayor, 0114 and 911 the police, 0118 the drive-in, 0119 Second Reel, 0121 the Vista,
 0125 the hardware store, 0129 Maki Towing (Ray's machine, in his own voice), 0133 The Marrow Current, **0136 the notebook**, 0140 the bowling alley, 0142 the Makis (their machine: Toby), 0144 the Whitlocks, 0147 Mr. Koski, 0149 Otto Brandt,
 0151 the old exchange (scratched on the box in the street), 0152 Blue Heron, 0158 the Quarter Moon, 0162 requests at the station, 0163 the lady who gets calls for 0136, 0170 the clinic, 0177 roofs,
-0178 Eino Rinne, 0183 the bakery, 0188 the dam. `0` and `411` are Bev, the operator; `1` and nothing after it is long distance.
-0190, 0191 and 0192 are the boxes themselves (Main Street, the shore, the back of the Blue Heron). 0196 is Mr. Peltier's son in Green Bay (`folk/peltier.ts`).
+0178 Urho Rinne, 0180 Mrs. Ojala (Nancy's mother), 0183 the bakery, 0188 the dam, 0195 Dr. Vale's office (not on the page: a number to be found), 0196 Dial-a-Story. `0` and `411` are Bev, the operator; `1` and
+nothing after it is long distance. 0190, 0191 and 0192 are the boxes themselves (Main Street, the shore, the back of the Blue Heron). 0164 is Mr. Peltier's son in Green Bay (`folk/peltier.ts`).
 
 - 0136 (`NOTEBOOK`) rings and rings until Saturday; then it is Rosalind Tierney's sister. `until` lets it be answered on any day.
-- On Sunday night (episode 8) ten of them, the police and the dam too, only ring.
+- On Sunday night (episode 8) many of them, the police and the dam too, only ring.
 - Fern answers at the pay telephone in her own diner. She can see you.
+- **A year is a number too**: 1951 to 1986, in every telephone. `listed('1955', async (s, c) => {...})` puts somebody there, `here: { '1986': 'busy' }` and `rang('1955')` work as with any other. Until somebody is there it is Bev:
+  "That isn't a number, hon. That's a year." The old exchange (0151) says to ask for the year from the third call on.
+- Mrs. Ojala counts one person. Whoever has found her daughter's census form (`has('keep-1980')`) can tell her about it; that sets `recall.1980`.
+- Dial-a-Story is ten sentences, one a call, and goes on where it stopped (`tel.story`, 0 to 10).
 - **Any other number** gets somebody too: a man who is waiting for Karl, a small child with a dog, somebody up a ladder. They come in a fixed order, and a number stays the same person for the season.
   The first of them rings back once.
 
 Flags it leaves (`flag('...')`): `tel.n` (talks per number), `tel.strangers`, `tel.glad` (1 he was glad of the company, 2 he has rung back), `tel.aho` (0 to 3: how far the two sisters have got through you), `aho.plain`,
-`tel.pelto`, `tel.headline` ('Found', 'Home', 'Pie'), `tel.request` ('fast', 'sad', 'polka'), `tel.bev`, `tel.heron`, `tierney.name` and `fav('tierney')` 2 (you know her sister's name).
+`tel.pelto`, `tel.headline` ('Found', 'Supper', 'Pie': the word for Monday's paper), `tel.request` ('fast', 'sad', 'polka'), `tel.bev`, `tel.heron`, `tel.story`, `tel.place`, `recall.1980`, `tierney.name` and
+`fav('tierney')` 2 (you know her sister's name).
 
 `mini/telephone.ts` is the thing itself, without people: `new Telephone({ kind, line: (n) => 3 })`, where `line` says after how many rings somebody answers, or `'busy'`, or `'none'`.
 
@@ -203,11 +211,12 @@ export class Bellows extends Bench<{ secs: number }> {
 
 - **Input**, the same for every device: `tap` (pressed now), `hold`, `other` (R or Q), `ax ay` (stick or arrows), `nx ny` (one step at a time, for choosing), `ptr` (this press was aimed at something: ask `on(x, y, w, h)` or `near(x, y, r)`),
   `cx cy`, `spin(x, y)` and `twirl()` (how far the pointer or the stick went round), `keys` (no pointer at the moment: show what is chosen), `woke` (this press only brought the keys back, do nothing dangerous).
+  Is something held for longer than a moment? `this.long = true` in the constructor, and with "one press instead of holding" a press lasts until the next one. `this.latch = false` lets go for him.
 - **Sound**: `snd((d, t) => A.osc(...))` for one touch, `clink`, `rustle`, `drone([...]).set(volume, pitch)` for what goes on. `buzz(ms)` shakes a phone or a gamepad.
 - **Things**: `sheet` (paper, torn, ruled), `tape`, `brushed`, `boards`, `grain`, `screwHead`, `ropeAlong`, `ropeOver` (a rope that lies over itself), `Cord` (one that swings), `moth`, `Drops`, `Spring`.
 - **Hands**: `grip` (round a rope or a handle), `pinch` (finger and thumb), `poke` (one finger), `fist`.
 - **Words**: `cue(g, x, y, 'use', 'Pick up', size)` draws a prompt with the right key on it, none on a phone. Take letter sizes from `this.fs(16)`, which never gets below 13 real pixels.
   `wrap(g, words, x, y, width, line)` breaks lines and gives back where the last one stands; with `true` at the end it only measures, so that a paper can be as long as its text. `tape(..., { pad: 14 })` leaves room beside the words.
-- Names that are taken in a game class: `out run tick help fin res fn loops px py pd` and `u fs spin twirl on near at scale rep was stick ox oy drones rnd tap ptr hold other ax ay nx ny keys woke warp tall wide high fit flip laid`.
+- Names that are taken in a game class: `out run tick help fin res fn loops px py pd` and `u fs spin twirl on near at scale rep was stick ox oy drones rnd tap ptr hold other ax ay nx ny keys woke warp long latch tall wide high fit flip laid`.
 
 A picture of a game needs a page that is being drawn: a `Mini` paints in its own step, so a still taken with the clock stopped shows the room without it.
