@@ -12,6 +12,7 @@ import { F, fit, paint } from '../../../kit/signs';
 import { A, type Loop } from '../../../core/audio';
 import { E } from '../../../core/engine';
 import { ui } from '../../../ui/ui';
+import { NUMBERS, phone } from '../../../play/phone';
 import { canvas, clamp, damp, PI, rng, TAU, V } from '../../../core/util';
 export type G2 = CanvasRenderingContext2D;
 export type Pt = (g: G2, w: number, h: number) => void;
@@ -455,13 +456,13 @@ export const S_ = {
 const beds = new Map<string, AudioBuffer>();
 /**
  * A sound that goes round and round and is worked out once, sample by sample: forty clocks, a cat. One player instead of forty.
- * `f(L, R, rate)` fills the two sides. `lp` is a filter you can turn
+ * `f(L, R, rate)` fills the two sides. `lp` is a filter you can turn; `from` starts it at that second instead of anywhere
  */
 export function bed(
   key: string,
   sec: number,
   f: (l: Float32Array, r: Float32Array, sr: number) => void,
-  o: { p?: THREE.Vector3; v?: number; ref?: number; rev?: number; lp?: number; bus?: 'amb' | 'sfx' | 'music' } = {},
+  o: { p?: THREE.Vector3; v?: number; ref?: number; rev?: number; lp?: number; bus?: 'amb' | 'sfx' | 'music'; from?: number } = {},
 ): Loop {
   const c = A.c;
   if (!c) return A.loop('');
@@ -480,7 +481,7 @@ export function bed(
   s.loop = true;
   s.connect(fl);
   fl.connect(d);
-  s.start(c.currentTime, Math.random() * sec);
+  s.start(c.currentTime, o.from ?? Math.random() * sec);
   d.gain.setTargetAtTime(o.v ?? 1, c.currentTime, 0.4);
   let dead = false;
   const L: Loop = {
@@ -504,6 +505,36 @@ export function bed(
     },
   };
   return L;
+}
+
+/** water from a tap into a steel sink, for `bed('tap', 2, stream, …)` */
+export function stream(l: Float32Array, r: Float32Array, sr: number) {
+  const n = l.length,
+    k = Math.floor(sr * 0.15);
+  [l, r].forEach((d, side) => {
+    const R = rng(41 + side),
+      x = new Float32Array(n + k);
+    let a = 0,
+      b = 0;
+    for (let i = 0; i < n + k; i++) {
+      a += (R() * 2 - 1 - a) * 0.45;
+      b += (a - b) * 0.08;
+      x[i] = (a - b) * 0.3;
+    }
+    for (let i = 0; i < n; i++) d[i] = i < k ? x[i] * Math.sqrt(i / k) + x[n + i] * Math.sqrt(1 - i / k) : x[i];
+    /* the bubbles in it: each one a very short whistle that goes up */
+    for (let j = 0; j < 30; j++) {
+      const at = Math.floor(R() * n),
+        f = 480 + R() * 1300,
+        len = sr * (0.025 + R() * 0.04),
+        v = 0.04 + R() * 0.09;
+      let ph = 0;
+      for (let i = 0; i < len; i++) {
+        ph += (TAU * f * (1 + (0.35 * i) / len)) / sr;
+        d[(at + i) % n] += Math.sin(ph) * v * Math.min(1, i / 60) * (1 - i / len) ** 2;
+      }
+    }
+  });
 }
 
 /**
@@ -598,6 +629,36 @@ export async function aside<T>(s: Dir, f: () => Promise<T>): Promise<T> {
     if (!s.want) s.want = want;
     if (goal && s.goalText !== goal && !s.dead) s.goal(goal);
   }
+}
+/**
+ * A telephone somebody can really call from. As long as nobody is listed in src/play/phone.ts there is nothing to dial, and `instead` happens:
+ * a dial tone and whatever is said about it
+ */
+export async function telephone(
+  s: Dir,
+  o: { kind: 'wall' | 'desk' | 'booth'; own: string; col?: string; tag?: string; time?: string },
+  instead: () => Promise<void>,
+) {
+  if (Object.keys(NUMBERS).length) await aside(s, () => phone(s, o as any));
+  else await instead();
+}
+/**
+ * Something on or behind a bar with stools in front of it. Whoever stands between two stools gets this one, whoever has sat down gets it too;
+ * otherwise a stool would always be nearer
+ */
+export function overBar(s: Dir, S: Shop, it: { p: THREE.Vector3; r: number }, stand: THREE.Vector3, r = 0.8) {
+  const p = it.p.clone(),
+    r0 = it.r;
+  s.hook(() => {
+    if (s.w.here?.n !== S.id) return;
+    /* behind the bar it is where it is */
+    const o = S.at(0, 0, 0),
+      z = S.at(0, 0, 1).sub(o),
+      deep = (q: THREE.Vector3) => q.clone().sub(o).dot(z),
+      front = deep(E.player.pos) > deep(p) + 0.3 && !E.player.frozen;
+    it.p.copy(front ? stand : p);
+    it.r = front ? r : r0;
+  });
 }
 /**
  * One prompt for many things of the same kind (eight stools, three hundred drawers): it sits on the one in front of you.
@@ -709,7 +770,8 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
   const block = P.blockU;
   let up = false,
     v = 0,
-    free = 0;
+    free = 0,
+    sat = 0;
   P.frozen = P.lookOnly = true;
   P.crouch = false;
   P.vel.set(0, 0, 0);
@@ -740,8 +802,10 @@ export async function sitDown(s: Dir, t: Seat, o: { f?: () => Promise<void>; up?
         if (E.cine || s.modal || E.paused) return;
         /* whoever arrives with a key held down lets go of it first */
         if (Math.hypot(i.mx, i.my) < 0.2) free += dt;
+        /* the test player turns once and gets up again */
+        if (s.fast && (sat += dt) > 1.2) up = true;
         if (free > 0.15 && t.turn) {
-          v = clamp(v - i.mx * dt * 16, -9, 9) * Math.exp(-dt * 0.9);
+          v = clamp(v - (s.fast ? 1 : i.mx) * dt * 16, -9, 9) * Math.exp(-dt * 0.9);
           if (Math.abs(v) > 0.03) {
             P.yaw += v * dt;
             t.turn(v * dt);

@@ -158,7 +158,7 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
   );
   let free = false;
   s.side(
-    o.drawers.stuck,
+    o.drawers.stuck.clone().add(near(0.16, 0, 0).sub(near(0, 0, 0))),
     'Pull “Stuck. Will fix. ’79”',
     async () => {
       if (free) return look(-1, 'driver');
@@ -235,10 +235,12 @@ export function hardwareLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] 
           if (E.cine || s.modal || E.paused) return;
           t += dt;
           if (Math.hypot(i.mx, i.my) < 0.2) free2 += dt;
+          if (s.fast && t > 6) done = true;
           /* which way along the wall is right, seen from here? */
           const right = new THREE.Vector3(-Math.cos(P.cy), 0, Math.sin(P.cy)),
             along = near(0, 0, 1).sub(near(0, 0, 0)),
-            m = free2 > 0.1 ? i.mx * Math.sign(right.dot(along) || 1) : 0;
+            /* the test player taps his way along, once there and once back */
+            m = s.fast ? (t % 0.42 < 0.2 ? (t < 3 ? -1 : 1) : 0) : free2 > 0.1 ? i.mx * Math.sign(right.dot(along) || 1) : 0;
           kick -= dt;
           /* one push a stride. Tapping in time beats leaning on it */
           const fresh = Math.abs(m) > 0.4 && Math.abs(was) <= 0.4;

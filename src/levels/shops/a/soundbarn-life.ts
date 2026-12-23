@@ -415,7 +415,7 @@ export function soundbarnLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[]
     { r: 1.1, id: 'soundbarn.shame' },
   );
   s.side(
-    o.rules,
+    o.rules.clone().add(near(0.62, 0, 0).sub(near(0, 0, 0))),
     'Read the house rules',
     () =>
       s.doc({

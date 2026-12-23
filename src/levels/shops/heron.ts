@@ -9,6 +9,7 @@ import { A, type Loop } from '../../core/audio';
 import { PI, rng, TAU, V } from '../../core/util';
 import { shell, type Lot, type Shop, type When } from './shell';
 import {
+  bed,
   alive,
   Builder as B2,
   condiments,
@@ -23,6 +24,7 @@ import {
   S_,
   shade,
   snd,
+  stream,
   till,
   type Day3,
   type Till,
@@ -2127,7 +2129,7 @@ export function heron(w: World, l: Lot, v: When) {
     run(on) {
       tap.on = water.visible = on;
       flow?.stop(0.1);
-      flow = on ? A.loop('water', { p: at.tap, v: 0.35 }) : null;
+      flow = on ? bed('tap', 2, stream, { p: at.tap, v: 0.4, ref: 1.2 }) : null;
       A.sfx('switch', { p: at.tap, v: 0.3, r: 1.4 });
     },
   };

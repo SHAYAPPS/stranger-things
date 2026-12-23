@@ -7,8 +7,7 @@ import type { Shop } from '../shell';
 import { E } from '../../../core/engine';
 import { A } from '../../../core/audio';
 import { SONGS } from '../../../core/songs';
-import { phone } from '../../../play/phone';
-import { aside, hands, nearest, peek, remark, S_, sitDown, snd, whileIn, type Day3, type Said } from './parts';
+import { hands, nearest, overBar, peek, remark, S_, sitDown, snd, telephone, whileIn, type Day3, type Said } from './parts';
 import { JukePages, type Strip } from './panels';
 
 type Row = Strip & { id?: string; act?: 'quiet' | 'gone' | 'loons' };
@@ -154,33 +153,24 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     o.burn.clone(),
     'Read the little plate',
     () =>
-      peek(
-        s,
-        {
-          from: o.shots.counter[0]
-            .clone()
-            .lerp(o.burn, 0)
-            .copy(S.at(1.12, 1.34, -6.72)),
-          look: o.burn,
-          fov: 30,
-          range: 0.5,
-        },
-        () =>
-          remark(s, {
-            june: has('toby')
-              ? [
-                  ['toby', 'A *governor* did that?'],
-                  ['me', 'He put it down to shake a hand.'],
-                  ['toby', 'Whose?'],
-                  ['me', 'It doesn’t say. Fern’s, probably.'],
-                ]
-              : [['me', 'She polishes it. She polishes the *burn*.']],
-            toby: [['toby', 'I would have come back for it.']],
-            dez: [['dez', 'Twenty-four years. It has its own cloth.']],
-          }),
+      peek(s, { from: S.at(1.12, 1.34, -6.72), look: o.burn, fov: 30, range: 0.5 }, () =>
+        remark(s, {
+          june: has('toby')
+            ? [
+                ['toby', 'A *governor* did that?'],
+                ['me', 'He put it down to shake a hand.'],
+                ['toby', 'Whose?'],
+                ['me', 'It doesn’t say. Fern’s, probably.'],
+              ]
+            : [['me', 'She polishes it. She polishes the *burn*.']],
+          toby: [['toby', 'I would have come back for it.']],
+          dez: [['dez', 'Twenty-four years. It has its own cloth.']],
+        }),
       ),
     { again: true, r: 1.0, id: 'heron.burn' },
   );
+  const it = (id: string) => s.w.inter.find((x) => x.id === id)!;
+  overBar(s, S, it('heron.burn'), S.at(1.02, 0.98, -6.05), 0.55);
   s.side(
     o.mugs.p.clone().add(S.at(0, 0, 1.75).sub(S.at(0, 0, 0))),
     'Look at the mugs',
@@ -222,6 +212,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
       ),
     { again: true, r: 1.35, id: 'heron.mugs' },
   );
+  overBar(s, S, it('heron.mugs'), S.at(-0.6, 1.5, -6.1), 0.6);
   s.side(
     o.photo.clone().add(S.at(1.2, -0.7, 0).sub(S.at(0, 0, 0))),
     'Look at the photograph',
@@ -305,7 +296,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
     { again: true, r: 1.15, id: 'heron.pies' },
   );
   s.side(
-    o.crib,
+    o.crib.clone().add(S.at(0.25, 0, 0).sub(S.at(0, 0, 0))),
     'Look at the card game',
     () =>
       peek(s, { from: S.at(-0.85, 1.42, -3.55), look: o.crib, fov: 40, range: 0.9 }, () =>
@@ -322,14 +313,23 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
   s.side(
     o.phone,
     'Pick up the telephone',
-    async () => {
-      await aside(s, () => phone(s));
-    },
+    () =>
+      telephone(s, { kind: 'booth', own: '0152' }, async () => {
+        S_.clunk(o.phone, 1.4);
+        snd(o.phone, 0.1, (d, t) => (A.osc(d, t, 350, 2.4, 0.5, { a: 0.01 }), A.osc(d, t, 440, 2.4, 0.5, { a: 0.01 })));
+        await s.wait(1.2);
+        await remark(s, {
+          june: [['me', 'It wants a dime. I’m saving mine.']],
+          toby: [['toby', 'It’s humming.']],
+          dez: [['dez', 'F and A. Every phone in America.']],
+        });
+        S_.clunk(o.phone, 1.1);
+      }),
     { again: true, r: 1.15, id: 'heron.phone' },
   );
   let green = 0;
   s.side(
-    o.gum.p,
+    o.gum.p.clone().add(S.at(0, 0, -0.22).sub(S.at(0, 0, 0))),
     'Turn the handle',
     async () => {
       o.gum.turn();
@@ -356,7 +356,7 @@ export function heronLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] } =
   const sw = S.at(5.18, 1.25, -0.3);
   let lit = true;
   s.side(
-    sw,
+    S.at(4.86, 1.25, -0.24),
     'Flip the light switch',
     async () => {
       lit = !lit;

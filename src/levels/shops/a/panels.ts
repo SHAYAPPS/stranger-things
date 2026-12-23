@@ -376,3 +376,101 @@ export class Pile extends Panel<number> {
     }
   }
 }
+/**
+ * A round glass you move over something small. `paint(g, t)` draws the whole thing, 920 x 620, once dimly and once more under the glass, so it can
+ * move. `marks` are places worth finding: the panel resolves with the numbers of those that were looked at for a moment
+ */
+export class Loupe extends Panel<number[]> {
+  private x = 300;
+  private y = 330;
+  private on = -1;
+  private hold = 0;
+  private found = new Set<number>();
+  constructor(
+    private paint: (g: G2, t: number) => void,
+    private marks: [x: number, y: number][] = [],
+    private o: { leave?: string; zoom?: number; r?: number; tick?: number } = {},
+  ) {
+    super(920, 620);
+    this.cursor = true;
+    this.cls = 'dimmed';
+    this.help = [
+      ['W A S D', 'Move the glass'],
+      ['crouch', o.leave || 'Put it down'],
+    ];
+  }
+  step(dt: number) {
+    if (this.ended) return;
+    if (this.bot) return this.win([...this.marks.keys()], 0);
+    const i = E.input;
+    if (this.dx || this.dy) this.first = false;
+    if (Math.hypot(i.mx, i.my) > 0.15) {
+      this.x += i.mx * dt * 330;
+      this.y -= i.my * dt * 330;
+      this.cx = this.x;
+      this.cy = this.y;
+    } else if (!this.first) {
+      this.x = damp(this.x, this.cx, 12, dt);
+      this.y = damp(this.y, this.cy, 12, dt);
+    }
+    this.x = clamp(this.x, 60, this.W - 60);
+    this.y = clamp(this.y, 60, this.H - 60);
+    /* what is in the middle of the glass, and for how long */
+    let b = -1,
+      d = 46;
+    this.marks.forEach(([x, y], k) => {
+      const q = Math.hypot(x - this.x, y - this.y);
+      if (q < d) {
+        d = q;
+        b = k;
+      }
+    });
+    this.hold = b === this.on && b >= 0 ? this.hold + dt : 0;
+    this.on = b;
+    if (this.hold > 0.45) this.found.add(b);
+    if (this.click && this.hot() === 'x') return this.win([...this.found], 0.05);
+    if (this.leave() && this.t > 0.2) this.win([...this.found], 0.05);
+  }
+  draw(g: G2) {
+    this.spots = [];
+    const z = this.o.zoom ?? 2.5,
+      r = this.o.r ?? 132;
+    this.paint(g, this.t);
+    /* without the glass it is only something small that shines */
+    g.fillStyle = 'rgba(16,10,6,.5)';
+    g.fillRect(0, 0, this.W, this.H);
+    g.save();
+    g.beginPath();
+    g.arc(this.x, this.y, r, 0, TAU);
+    g.clip();
+    g.translate(this.x, this.y);
+    g.scale(z, z);
+    g.translate(-this.x, -this.y);
+    this.paint(g, this.t);
+    g.restore();
+    const q = g.createRadialGradient(this.x, this.y, r * 0.55, this.x, this.y, r);
+    q.addColorStop(0, 'rgba(20,10,0,0)');
+    q.addColorStop(0.86, 'rgba(20,10,0,.18)');
+    q.addColorStop(1, 'rgba(10,5,0,.75)');
+    g.fillStyle = q;
+    g.beginPath();
+    g.arc(this.x, this.y, r, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)';
+    g.beginPath();
+    g.ellipse(this.x - r * 0.4, this.y - r * 0.5, r * 0.34, r * 0.13, -0.7, 0, TAU);
+    g.fill();
+    for (const [k, c, w] of [
+      [1.035, '#15110f', 17],
+      [1.0, '#c89a48', 4],
+      [1.07, '#3a322c', 3],
+    ] as [number, string, number][]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(this.x, this.y, r * k, 0, TAU);
+      g.stroke();
+    }
+    this.button(g, 'x', this.o.leave || 'Put it down', this.W - 232, this.H - 74, 206, 54, { size: 23 });
+  }
+}
