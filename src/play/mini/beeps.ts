@@ -201,7 +201,6 @@ function wordTex(t: string, c: string, soft = false) {
             [15, 'rgba(10,19,21,.92)'],
             [7, c],
           ] as [number, string][]) {
-            // prettier-ignore
             g.lineWidth = lw;
             g.strokeStyle = col;
             g.beginPath();
@@ -226,7 +225,6 @@ function arrowTex() {
       [26, 'rgba(10,19,21,.92)'],
       [13, '#fff'],
     ] as [number, string][]) {
-      // prettier-ignore
       g.lineWidth = lw;
       g.strokeStyle = col;
       g.beginPath();
@@ -434,10 +432,12 @@ export function soundMark(s: Dir, p: THREE.Vector3, word: string, o: { c?: strin
   v.word(p, word, c, { soft: o.soft });
   if (o.reach) v.ring(p, o.floor ?? floorAt(s.w, p), o.reach, c);
 }
+/** a thing on a table or under a ceiling: its ring belongs on the floor, where you can see it run */
 const floorAt = (w: World, p: THREE.Vector3) => {
-  const y = w.phys.ground(p.x, p.z, p.y - 0.02);
-  /* a thing on a table: the ring belongs on the floor under the table */
-  return Number.isFinite(y) && p.y - y < 3.2 ? Math.min(y, E.player.pos.y > y - 0.3 && Math.abs(E.player.pos.y - y) < 1.4 ? E.player.pos.y : y) : p.y;
+  const u = E.player.pos.y;
+  if (p.y > u - 0.4 && p.y - u < 3) return u;
+  const y = w.phys.ground(p.x, p.z, p.y - 0.3);
+  return Number.isFinite(y) && p.y - y < 3.2 ? y : p.y;
 };
 // ---- the things themselves
 interface Model {
@@ -803,7 +803,7 @@ export class Beeper {
   /** who else wants to know when it has cried, and when it has been heard to stop */
   heard: ((b: Beeper, d: number) => void)[] = [];
   quieted: ((b: Beeper) => void)[] = [];
-  /** `quiet()` was the player's doing */
+  /** the thing itself, if it is one of ours */
   root: THREE.Object3D | null = null;
   private blink: (on: boolean) => void = () => 0;
   private model: Model | null = null;
@@ -1292,7 +1292,6 @@ export class Beeper {
   }
   private pop(m: THREE.Object3D, p: THREE.Vector3) {
     const plug = m.children,
-      a = m.rotation.y,
       y = this.s.w.phys.ground(p.x, p.z, p.y) + 0.02 - p.y;
     play(0.9, (d, t) => {
       A.nz(d, t, 0.018, 0.8, { f: 1900, q: 1 });
@@ -1310,7 +1309,6 @@ export class Beeper {
         q.rotation.x = 1.5 * u;
         return u >= 1;
       });
-    void a;
   }
   private pull(at: THREE.Vector3) {
     this.quiet();
@@ -1342,7 +1340,6 @@ export class Beeper {
           ['hello hello good afternoon', 0.9],
           ['is this the lady of the house', 1.3],
         ] as [string, number][]) {
-          // prettier-ignore
           if (!s.fast) A.say(0.95, t, d, { radio: true, pos: p });
           overlay(s.w).word(p, '(blah blah)', this.voice.c, { soft: true, dur: d + 0.2 });
           await s.wait(d + 0.25);

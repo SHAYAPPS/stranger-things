@@ -221,3 +221,40 @@ export function pinchHand(g: G, layer: 'behind' | 'front', o: { s?: Skin; sleeve
   if (o.dirt) dirt(g, 3, 7, 60, -40, 220, 120);
   sleeve(g, [330, 146], [330, -72], [620, -96], [620, 200], S, 18);
 }
+/**
+ * A left hand laid flat on something, seen from outside: the back of it, five nails, the arm going off to the lower left.
+ * The origin is the middle of the palm; it is about 400 high from the wrist to the longest finger. `press` = how hard: the fingers spread.
+ */
+export function palmHand(g: G, o: { s?: Skin; sleeve?: Sleeve; press?: number } = {}) {
+  const s = o.s || SKIN.june,
+    p = o.press ?? 1,
+    f = (a: number) => a * (0.8 + 0.2 * p);
+  g.save();
+  // prettier-ignore
+  const F: [P2[], number[]][] = [
+    [[[-52, 16], [-88 + f(-6), -62], [-104 + f(-22), -132]], [27, 23, 18]],
+    [[[-22, -14], [-42 + f(-3), -114], [-50 + f(-12), -200]], [29, 25, 20]],
+    [[[18, -22], [16, -132], [16 + f(-2), -226]], [30, 26, 21]],
+    [[[56, -12], [74 + f(3), -108], [82 + f(12), -194]], [30, 26, 21]],
+  ];
+  // prettier-ignore
+  finger(g, [[52, 74], [112, 34], [152 + f(10), -26]], [36, 30, 24], s, { nail: -0.12, side: 1, w: 3.6, crease: [0.52] });
+  for (const [a, r] of F) finger(g, a, r, s, { nail: 0, side: 1, w: 3.6, crease: [0.5] });
+  // prettier-ignore
+  flesh(g, [[-80, 6], [-54, -22], [-16, -40], [24, -44], [64, -34], [88, 6], [86, 66], [66, 118], [48, 176], [-44, 182], [-74, 112], [-86, 56]], s, { w: 3.6, open: [0, 5], shade: [[40, -40], [96, 0], [92, 74], [70, 128], [56, 190], [16, 190], [44, 60]] });
+  /* the seams between the fingers and the hand are only skin */
+  for (const [a] of F) oval(g, a[0][0] * 1.02, a[0][1] + 6, 22, 24, s.c, 0.1);
+  oval(g, 62, 62, 24, 26, s.c);
+  g.save();
+  g.globalAlpha = 0.42;
+  for (const [a] of F) {
+    const [x, y] = a[0];
+    // prettier-ignore
+    line(g, [[x - 11, y + 2], [x, y - 5], [x + 11, y + 1]], 2.6, s.ink);
+    // prettier-ignore
+    line(g, [[x * 0.98, y + 26], [x * 0.7 + 1, y + 82]], 3, s.sh);
+  }
+  g.restore();
+  sleeve(g, [-66, 150], [72, 142], [-70, 620], [-330, 520], o.sleeve || SLEEVE.june, -18);
+  g.restore();
+}

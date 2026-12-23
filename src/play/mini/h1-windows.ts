@@ -1,0 +1,1019 @@
+// Eight shop windows on Main Street, seen from the pavement: what stands in them, who is behind the glass, and the one small thing that happens there.
+// Each is painted in a space of 1000 by 700 that is laid over the pane so that it fills it; the floor of the window is at y = 640.
+import { A } from '../../core/audio';
+import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
+import type { Sleeve } from './h1-hands';
+import { blob, box, dot, FONT, line, oval, play, SKIN, type G, type P2, type Skin } from './h1-kit';
+/** what a window knows about the poster in front of it */
+export interface Mood {
+  t: number;
+  dt: number;
+  /** strips that hold */
+  k: number;
+  /** seconds since its small thing began; -1 = not yet */
+  on: number;
+  /** the paper is on the glass: its middle, its width and height in the space of the window. null while it is in the air */
+  paper: { x: number; y: number; w: number; h: number } | null;
+  /** the pointer, in the same space */
+  hand: P2;
+  /** the space that is really to be seen: on an upright phone only the middle of the window */
+  x0: number;
+  x1: number;
+  /** a private drawer for each window */
+  v: Record<string, number>;
+}
+export interface Shop {
+  sign: string;
+  line: string;
+  /** the letters on the glass */
+  ink: string;
+  /** whose finger shows the place */
+  skin: Skin;
+  sleeve: Sleeve;
+  /** where they want it: fractions of the pane */
+  where: P2;
+  paint(g: G): void;
+  live?(g: G, m: Mood): void;
+  /** after how many strips the small thing begins (2), and how long it takes. 'end': when the last strip is on */
+  when?: number | 'end';
+  /** sounds that belong to it, once a frame */
+  hear?(m: Mood): void;
+  /** the pane trembles: how far, in pixels */
+  shake?(m: Mood): number;
+}
+const INK = '#17120f';
+const FERN: Skin = { c: '#dba98c', sh: '#b57f63', hi: '#eec4a8', ink: '#4c2b20', nail: '#c65a52' },
+  OLD: Skin = { c: '#e0b79d', sh: '#b98a70', hi: '#f0d2bd', ink: '#52352a', nail: '#eccdb8' },
+  TAN: Skin = { c: '#c88f6a', sh: '#9b6646', hi: '#deac88', ink: '#45281a', nail: '#dcb394' };
+// ---- a few strokes that all of them use
+const R = (g: G, x: number, y: number, w: number, h: number, c: string, r = 0, ink = 2.6) => {
+  box(g, x, y, w, h, r);
+  g.fillStyle = c;
+  g.fill();
+  if (ink) {
+    g.lineWidth = ink;
+    g.strokeStyle = INK;
+    g.stroke();
+  }
+};
+const S = (g: G, p: P2[], c: string, ink = 2.6) => {
+  blob(g, p);
+  g.fillStyle = c;
+  g.fill();
+  if (ink) {
+    g.lineWidth = ink;
+    g.strokeStyle = INK;
+    g.stroke();
+  }
+};
+/** straight edges */
+const Q = (g: G, p: P2[], c: string, ink = 2.6) => {
+  g.beginPath();
+  p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fillStyle = c;
+  g.fill();
+  if (ink) {
+    g.lineWidth = ink;
+    g.lineJoin = 'round';
+    g.strokeStyle = INK;
+    g.stroke();
+  }
+};
+const light = (g: G, x: number, y: number, r: number, c: string, a: number) => {
+  const q = g.createRadialGradient(x, y, 0, x, y, r);
+  q.addColorStop(0, `rgba(${c},${a})`);
+  q.addColorStop(0.4, `rgba(${c},${a * 0.36})`);
+  q.addColorStop(1, `rgba(${c},0)`);
+  g.fillStyle = q;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+};
+/** the shop behind it all: a wall that gets darker, boards to stand on, lamps */
+function shop(g: G, wall: string, dado: string, lamps: [number, number, string][]) {
+  g.fillStyle = wall;
+  g.fillRect(-300, -100, 1600, 900);
+  g.fillStyle = dado;
+  g.fillRect(-300, 420, 1600, 400);
+  const q = g.createLinearGradient(0, 0, 0, 640);
+  q.addColorStop(0, 'rgba(8,8,12,.72)');
+  q.addColorStop(0.5, 'rgba(8,8,12,.2)');
+  q.addColorStop(1, 'rgba(8,8,12,.42)');
+  g.fillStyle = q;
+  g.fillRect(-300, -100, 1600, 900);
+  for (const [x, y, c] of lamps) {
+    line(g, [[x, -100], [x, y]], 3, '#14110f', false); // prettier-ignore
+    Q(g, [[x - 14, y], [x + 14, y], [x + 46, y + 40], [x - 46, y + 40]], c); // prettier-ignore
+    oval(g, x, y + 42, 26, 8, '#ffe9b8');
+    light(g, x, y + 60, 300, '255,196,110', 0.5);
+  }
+}
+/** the floor of the window, where the goods stand */
+function boards(g: G, c: string, back = 598) {
+  Q(g, [[-300, back], [1300, back], [1300, 800], [-300, 800]], c, 0); // prettier-ignore
+  // prettier-ignore
+  line(g, [[-300, back], [1300, back]], 3, INK, false);
+  for (let i = -4; i < 26; i++) line(g, [[500 + (i - 10) * 62, back], [500 + (i - 10) * 86, 800]], 1.6, 'rgba(10,8,6,.4)', false); // prettier-ignore
+  const q = g.createLinearGradient(0, back, 0, back + 70);
+  q.addColorStop(0, 'rgba(0,0,0,.5)');
+  q.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = q;
+  g.fillRect(-300, back, 1600, 70);
+}
+const under = (g: G, x: number, y: number, w: number) => oval(g, x, y, w, w * 0.14, 'rgba(0,0,0,.4)');
+/** a face that has come too close to the other side of the glass */
+function face(
+  g: G,
+  x: number,
+  y: number,
+  k: number,
+  o: { skin: Skin; hair: (g: G) => void; over?: (g: G) => void; mouth: number; look: P2; blink?: number },
+) {
+  const s = o.skin;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  o.hair(g);
+  S(g, [[-54, 118], [-48, 70], [48, 70], [54, 118], [130, 150], [150, 220], [-150, 220], [-130, 150]], s.sh, 3.4); // prettier-ignore
+  S(g, [[-58, -50], [-66, 0], [-56, 48], [-26, 84], [0, 92], [26, 84], [56, 48], [66, 0], [58, -50], [0, -78]], s.c, 3.6); // prettier-ignore
+  for (const q of [-1, 1]) {
+    oval(g, q * 25, -4, 13, 9 * (1 - (o.blink ?? 0)) + 0.6, '#fbf4e6');
+    if ((o.blink ?? 0) < 0.6) dot(g, q * 25 + o.look[0] * 6, -4 + o.look[1] * 4, 5.4, '#3a2a1c');
+    line(g, [[q * 25 - 15, -8], [q * 25, -14], [q * 25 + 15, -8]], 3.4, INK); // prettier-ignore
+    line(g, [[q * 14, -28], [q * 26, -34], [q * 42, -27]], 4.6, s.ink); // prettier-ignore
+  }
+  line(g, [[-2, 6], [-9, 26], [2, 31], [11, 27]], 3, s.ink); // prettier-ignore
+  const m = o.mouth;
+  if (m > 0.08) {
+    oval(g, 0, 54, 17 - m * 5, 2 + 9 * m, '#4c1f1a');
+    g.lineWidth = 3;
+    g.strokeStyle = '#9c463c';
+    g.stroke();
+  } else line(g, [[-19, 53], [-6, 56], [8, 55], [19, 51]], 4.4, '#9c463c'); // prettier-ignore
+  o.over?.(g);
+  g.restore();
+}
+/** round, square, tall, a bird house: `p` = where its pendulum is */
+function clock(g: G, x: number, y: number, r: number, kind: number, h: number, c: string) {
+  const T = TAU;
+  if (kind === 1) S(g, [[x - r * 1.1, y + r * 1.7], [x - r * 1.25, y], [x - r * 0.8, y - r * 1.2], [x, y - r * 1.75], [x + r * 0.8, y - r * 1.2], [x + r * 1.25, y], [x + r * 1.1, y + r * 1.7]], c); // prettier-ignore
+  if (kind === 2) R(g, x - r * 1.3, y - r * 1.35, r * 2.6, r * 4.4, c, 6);
+  if (kind === 3) {
+    Q(g, [[x - r * 1.5, y - r * 0.7], [x, y - r * 2], [x + r * 1.5, y - r * 0.7], [x + r * 1.2, y - r * 0.6], [x + r * 1.2, y + r * 1.3], [x - r * 1.2, y + r * 1.3], [x - r * 1.2, y - r * 0.6]], c); // prettier-ignore
+    R(g, x - r * 0.3, y - r * 1.36, r * 0.6, r * 0.42, '#2a1d14', 2, 2);
+  }
+  if (kind === 0) dot(g, x, y, r * 1.16, c);
+  dot(g, x, y, r, '#efe4c6');
+  g.lineWidth = Math.max(2, r * 0.08);
+  g.strokeStyle = INK;
+  g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * T;
+    line(g, [[x + Math.sin(a) * r * 0.76, y - Math.cos(a) * r * 0.76], [x + Math.sin(a) * r * 0.9, y - Math.cos(a) * r * 0.9]], i % 3 ? 1.4 : 3, INK, false); // prettier-ignore
+  }
+  const hh = (h / 12) * T,
+    mm = (h % 1) * T;
+  line(g, [[x, y], [x + Math.sin(hh) * r * 0.5, y - Math.cos(hh) * r * 0.5]], Math.max(3, r * 0.1), INK, false); // prettier-ignore
+  line(g, [[x, y], [x + Math.sin(mm) * r * 0.74, y - Math.cos(mm) * r * 0.74]], Math.max(2, r * 0.06), INK, false); // prettier-ignore
+  dot(g, x, y, r * 0.08, INK);
+}
+const CLOCKS: [number, number, number, number, number, string][] = [
+  [96, 150, 40, 0, 3.72, '#7a4a28'],
+  [214, 210, 30, 3, 3.74, '#5c3a24'],
+  [330, 120, 34, 1, 3.73, '#6b3f22'],
+  [150, 330, 46, 2, 3.73, '#4f2f1c'],
+  [470, 96, 28, 0, 3.75, '#a8822f'],
+  [590, 150, 36, 3, 3.72, '#6b4426'],
+  [716, 116, 44, 1, 3.73, '#58351f'],
+  [846, 170, 32, 0, 3.74, '#2f5a58'],
+  [930, 110, 26, 0, 8.18, '#8c3526'],
+  [806, 330, 42, 2, 3.73, '#6b3f22'],
+  [280, 350, 30, 0, 3.71, '#8a6a3a'],
+  [676, 310, 28, 3, 3.73, '#4a2d1a'],
+  [930, 340, 32, 1, 3.74, '#7a4a28'],
+];
+/** a small street, as a camera sees it: two children, a white sheet of paper, and what stands behind them */
+function camera(g: G, w: number, h: number, t: number, tall: number) {
+  const s = Math.sin;
+  g.fillStyle = '#9fb2ba';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#6d7b82';
+  g.fillRect(0, h * 0.42, w, h * 0.34);
+  g.fillStyle = '#4c575d';
+  for (let i = 0; i < 6; i++) g.fillRect(w * (0.02 + i * 0.17), h * (0.3 + (i % 2) * 0.05), w * 0.145, h * 0.4);
+  g.fillStyle = '#8b979c';
+  g.fillRect(0, h * 0.7, w, h * 0.3);
+  /* the one that belongs there, away down the street */
+  line(g, [[w * 0.9, h * 0.72], [w * 0.9, h * 0.24], [w * 0.84, h * 0.2]], 2, '#232a2e', false); // prettier-ignore
+  if (tall > 0) {
+    /* it is nearer than anything else, and it is bending down */
+    g.globalAlpha = tall;
+    const b = 0.03 * s(t * 0.9);
+    line(g, [[w * 0.46, h * 1.05], [w * 0.455, h * 0.3], [w * 0.47, h * 0.02], [w * (0.53 + b), -h * 0.03], [w * (0.575 + b), h * 0.07]], 6, '#14191c'); // prettier-ignore
+    Q(g, [[w * (0.545 + b), h * 0.07], [w * (0.605 + b), h * 0.07], [w * (0.645 + b), h * 0.17], [w * (0.505 + b), h * 0.17]], '#14191c', 0); // prettier-ignore
+    oval(g, w * (0.575 + b), h * 0.175, w * 0.05, h * 0.018, '#fff');
+    g.globalAlpha = 1;
+  }
+  /* June, Dez, and the back of a poster */
+  const kid = (x: number, y: number, k: number, hair: number) => {
+    g.fillStyle = hair ? '#4a5257' : '#39454a';
+    g.beginPath();
+    g.ellipse(x, y + 66 * k, 34 * k, 44 * k, 0, 0, TAU);
+    g.fill();
+    dot(g, x, y, (hair ? 26 : 20) * k, '#1d2326');
+    oval(g, x, y + 4 * k, 13 * k, 15 * k, hair ? '#5d6467' : '#b9c2c4');
+  };
+  kid(w * 0.36, h * 0.52 + s(t * 1.3), h / 170, 0);
+  kid(w * 0.66, h * 0.5 + s(t * 1.1 + 2), h / 170, 1);
+  g.fillStyle = '#f4f6f4';
+  g.save();
+  g.translate(w * 0.36, h * 0.86);
+  g.rotate(0.03);
+  g.fillRect(-w * 0.09, -h * 0.13, w * 0.18, h * 0.3);
+  g.restore();
+}
+export const SHOPS: Record<string, Shop> = {
+  heron: {
+    sign: 'The Blue Heron',
+    line: 'pie   pasties   all day',
+    ink: '#f0c566',
+    skin: FERN,
+    sleeve: { c: '#8fb0a8', ink: '#24332f' },
+    where: [0.41, 0.41],
+    paint(g) {
+      shop(g, '#2f6260', '#234846', [[190, 96, '#c8502f'], [520, 96, '#c8502f'], [850, 96, '#c8502f']]); // prettier-ignore
+      /* mugs on hooks, each with a name */
+      for (let i = 0; i < 15; i++) {
+        if (i === 9) continue;
+        R(g, 300 + (i % 8) * 46, 190 + Math.floor(i / 8) * 46, 24, 24, ['#e9dfc8', '#c8553d', '#7fb8ae'][i % 3], 4, 2);
+      }
+      /* the case with the pies in it has a lamp of its own */
+      R(g, 706, 236, 210, 190, '#40302a', 8);
+      light(g, 811, 300, 190, '255,214,140', 0.8);
+      for (let i = 0; i < 3; i++) {
+        R(g, 716, 286 + i * 46, 190, 5, '#d9c9a0', 0, 0);
+        for (let j = 0; j < 3; j++) S(g, [[724 + j * 62, 284 + i * 46], [738 + j * 62, 270 + i * 46], [768 + j * 62, 270 + i * 46], [780 + j * 62, 284 + i * 46]], ['#c98a45', '#a8462f', '#d9b05e'][(i + j) % 3], 1.8); // prettier-ignore
+      }
+      R(g, -200, 424, 1400, 24, '#d9b274', 4);
+      R(g, -200, 448, 1400, 110, '#8c3a2c', 0);
+      for (let i = 0; i < 4; i++) R(g, -200, 460 + i * 22, 1400, 5, '#c9c4b4', 0, 0);
+      for (let i = 0; i < 9; i++) {
+        const x = 40 + i * 118;
+        R(g, x - 6, 520, 12, 90, '#c3c2b8', 0, 2);
+        S(g, [[x - 42, 510], [x, 498], [x + 42, 510], [x + 38, 526], [x, 532], [x - 38, 526]], '#b8412f'); // prettier-ignore
+      }
+      boards(g, '#5a3a24');
+      /* one whole pie under glass, so that nobody has to wonder */
+      under(g, 742, 668, 120);
+      R(g, 732, 610, 22, 50, '#cfd6d2', 4);
+      S(g, [[630, 604], [742, 594], [854, 604], [742, 618]], '#dfe6e0'); // prettier-ignore
+      S(g, [[650, 598], [668, 560], [742, 544], [816, 560], [834, 598], [742, 606]], '#cf9148'); // prettier-ignore
+      for (let i = 0; i < 6; i++) line(g, [[676 + i * 26, 562], [668 + i * 30, 590]], 4, '#8f5a26', false); // prettier-ignore
+      g.lineWidth = 4;
+      g.strokeStyle = 'rgba(230,246,240,.7)';
+      g.beginPath();
+      g.arc(742, 602, 112, PI, TAU);
+      g.stroke();
+      R(g, 160, 560, 120, 90, '#efe4c6', 3);
+      g.fillStyle = '#8c2f1c';
+      g.font = `400 26px ${FONT.cap}`;
+      g.textAlign = 'center';
+      g.fillText('Today', 220, 594);
+      g.font = `400 21px ${FONT.pen}`;
+      g.fillStyle = '#2a2217';
+      g.fillText('blueberry', 220, 626);
+    },
+    live(g, m) {
+      const v = m.v,
+        s = Math.sin;
+      /* it is warm in there: the lower half of the pane is misted, and she wipes a hole in it with her sleeve */
+      const wipe = m.on < 0 ? 0 : smooth(0, 0.9, m.on),
+        gone = m.on > 6 ? smooth(6, 9, m.on) : 0,
+        fx = clamp((m.paper ? m.paper.x + m.paper.w * 0.5 : 600) + 118, m.x0 + 92, m.x1 - 92),
+        fy = 356;
+      if (m.on > 0.5 && m.on < 6.2) {
+        const near = smooth(0.5, 1.5, m.on) * (1 - smooth(5.3, 6.1, m.on)),
+          t = m.on,
+          mouth = t > 3.3 && t < 4.5 ? Math.max(0, s((t - 3.3) * 2.6)) * 0.55 : 0;
+        g.save();
+        g.globalAlpha = near;
+        face(g, fx, fy + (1 - near) * 40, 0.98, {
+          skin: FERN,
+          mouth,
+          /* at you; at the back of the paper; at you */
+          look: t > 1.8 && t < 3 ? [-0.9, 0.3] : t > 4.7 ? [0.2, 0.9] : [0, 0.1],
+          blink: Math.abs(t - 3.1) < 0.08 || t > 4.9 ? 1 : 0,
+          hair: (g) => {
+            S(g, [[-74, 10], [-80, -46], [-44, -90], [0, -100], [44, -90], [80, -46], [74, 10], [0, 40]], '#8c3a24', 3.4); // prettier-ignore
+            S(g, [[-30, -92], [-34, -126], [0, -142], [34, -126], [30, -92]], '#a8472e', 3.4); // prettier-ignore
+          },
+          over: (g) => {
+            for (const q of [-1, 1]) {
+              S(g, [[q * 6, -12], [q * 26, -20], [q * 52, -24], [q * 46, 8], [q * 24, 14], [q * 9, 8]], 'rgba(220,240,238,.18)', 4); // prettier-ignore
+              line(g, [[q * 60, -26], [q * 46, -20]], 5, '#8c2f4a'); // prettier-ignore
+            }
+            line(g, [[-7, -8], [0, -11], [7, -8]], 4, '#8c2f4a'); // prettier-ignore
+          },
+        });
+        g.restore();
+      }
+      /* the mist, with her window in it */
+      const q = g.createLinearGradient(0, 210, 0, 660);
+      q.addColorStop(0, 'rgba(226,234,230,0)');
+      q.addColorStop(0.4, 'rgba(226,234,230,.34)');
+      q.addColorStop(1, 'rgba(226,234,230,.56)');
+      g.save();
+      g.beginPath();
+      g.rect(-300, 150, 1600, 700);
+      if (wipe > 0 && gone < 1) {
+        const n = 26,
+          k = wipe * (1 - gone * 0.7);
+        for (let i = 0; i <= n; i++) {
+          const a = -(i / n) * TAU,
+            r = 1 + 0.07 * s(i * 2.3) + 0.05 * s(i * 4.1);
+          const X = fx + Math.cos(a) * 104 * r * k,
+            Y = fy + 14 + Math.sin(a) * 112 * r * k;
+          if (i) g.lineTo(X, Y);
+          else g.moveTo(X, Y);
+        }
+      }
+      g.clip('evenodd');
+      g.fillStyle = q;
+      g.fillRect(-300, 150, 1600, 700);
+      g.restore();
+      const r = rng(8);
+      for (let i = 0; i < 12; i++) {
+        const x = r() * 1000,
+          y = 420 + r() * 200 + ((m.t * r.r(2, 7)) % 60);
+        line(g, [[x, y - r.r(30, 90)], [x + 2, y]], 2.4, 'rgba(30,60,58,.22)'); // prettier-ignore
+        dot(g, x + 2, y, 3.4, 'rgba(240,250,246,.5)');
+      }
+      if (m.on > 0 && !v.w) {
+        v.w = 1;
+        play(0.4, (d, t) => {
+          for (let i = 0; i < 4; i++) A.osc(d, t + i * 0.2, 640 + i * 60, 0.15, 0.1, { to: i % 2 ? 520 : 880, a: 0.03 });
+        });
+      }
+    },
+  },
+  soundbarn: {
+    sign: 'Sound Barn',
+    line: 'records   tapes   opinions',
+    ink: '#f3e2b8',
+    skin: TAN,
+    sleeve: { c: '#3b2f4a', ink: '#15101c' },
+    where: [0.56, 0.4],
+    paint(g) {
+      shop(g, '#6a3b2a', '#4a2a20', [[260, 70, '#2f6a64'], [760, 70, '#2f6a64']]); // prettier-ignore
+      const r = rng(21),
+        C = ['#c8502f', '#e0a83c', '#2f6a64', '#d8c9a0', '#33506e', '#8c3a5a', '#1d1a18', '#6f8f4e'];
+      /* sleeves pegged on strings. Every one is a band that nobody has heard of */
+      for (let j = 0; j < 3; j++) {
+        line(g, [[-300, 120 + j * 108], [500, 132 + j * 108], [1300, 118 + j * 108]], 2, '#1a1310'); // prettier-ignore
+        for (let i = 0; i < 12; i++) {
+          const x = -40 + i * 96 + r.r(-6, 6),
+            y = 132 + j * 108,
+            c = C[Math.floor(r() * 8)],
+            d = C[Math.floor(r() * 8)],
+            k = Math.floor(r() * 5);
+          g.save();
+          g.translate(x, y);
+          g.rotate(r.r(-0.05, 0.05));
+          R(g, 0, 0, 80, 80, c, 0, 2.4);
+          if (k === 0) dot(g, 40, 40, 24, d);
+          if (k === 1) for (let q = 0; q < 4; q++) R(g, 8 + q * 17, 10, 8, 60, d, 0, 0);
+          if (k === 2) Q(g, [[10, 70], [40, 14], [70, 70]], d, 0); // prettier-ignore
+          if (k === 3) line(g, [[6, 46], [24, 30], [40, 52], [58, 28], [76, 44]], 6, d); // prettier-ignore
+          if (k === 4) (dot(g, 28, 34, 13, d), dot(g, 54, 34, 13, d), R(g, 14, 56, 52, 8, d, 4, 0));
+          R(g, 36, -10, 7, 16, '#d9b274', 1, 1.6);
+          g.restore();
+        }
+      }
+      R(g, -200, 470, 1400, 140, '#3a2219');
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) R(g, -190 + i * 116 + j * 11, 456 - (j % 3) * 3, 9, 62, C[(i * 3 + j) % 8], 0, 1.4);
+      boards(g, '#3f2a20');
+      for (const x of [118, 700]) {
+        under(g, x + 82, 664, 110);
+        R(g, x, 420, 164, 238, '#2a1c14', 6, 3.4);
+        R(g, x + 9, 429, 146, 220, '#1a1410', 4, 0);
+        dot(g, x + 82, 474, 26, '#3b352f');
+        dot(g, x + 82, 474, 10, '#8b8478');
+      }
+      for (let i = 0; i < 4; i++) R(g, 330 + i * 74, 604 + (i % 2) * 6, 62, 40, ['#e9dfc8', '#c8553d', '#e9dfc8', '#d9a032'][i], 4, 2.4);
+    },
+    live(g, m) {
+      const v = m.v,
+        b = v.b ?? 9,
+        k = Math.exp(-b * 9) * (v.vol ?? 1);
+      for (const x of [118, 700]) {
+        const q = 56 + 6 * k;
+        dot(g, x + 82, 572, q + 8, '#0f0c0a');
+        dot(g, x + 82, 572, q, '#4a423a');
+        dot(g, x + 82, 572, q * 0.74, '#332d27');
+        dot(g, x + 82, 572 - k * 3, 20 + 3 * k, '#a89f8c');
+        if (k > 0.05) for (const s of [-1, 1]) line(g, [[x + 82 + s * (74 + 8 * k), 540], [x + 82 + s * (82 + 8 * k), 572], [x + 82 + s * (74 + 8 * k), 604]], 4 * k + 1, `rgba(255,214,140,${0.8 * k})`); // prettier-ignore
+      }
+    },
+    /* he has turned it off. He has seen what it is */
+    when: 2,
+    hear(m) {
+      const v = m.v;
+      v.b = (v.b ?? 9) + m.dt;
+      v.next = (v.next ?? 0.4) - m.dt;
+      v.vol = damp(v.vol ?? 1, m.on < 0 ? 1 : 0, 7, m.dt);
+      if (v.next <= 0) {
+        v.n = ((v.n ?? 0) + 1) % 8;
+        v.next = [0.5, 0.25, 0.25, 0.5, 0.375, 0.125, 0.5, 0.5][v.n];
+        if (v.vol < 0.05) return;
+        v.b = 0;
+        /* through a pane of glass there is only the bass */
+        play(0.55 * v.vol, (d, t) => {
+          A.osc(d, t, [55, 55, 65, 49, 55, 73, 65, 49][v.n], 0.24, 0.7, { to: 44, a: 0.006 });
+          A.nz(d, t, 0.03, 0.12, { k: 'brown', f: 300, q: 0.5 });
+          A.nz(d, t, 0.09, 0.05, { f: 210, q: 5 });
+        });
+      }
+      if (m.on >= 0 && !v.off) {
+        v.off = 1;
+        play(0.5, (d, t) => A.osc(d, t, 95, 0.7, 0.5, { to: 24 }));
+      }
+    },
+    shake: (m) => 2.4 * Math.exp(-(m.v.b ?? 9) * 11) * (m.v.vol ?? 1),
+  },
+  hardware: {
+    sign: "Kivela's",
+    line: 'everything on earth, and washers',
+    ink: '#f0dfb4',
+    skin: OLD,
+    sleeve: { c: '#5c6f4a', ink: '#1f2718' },
+    where: [0.52, 0.42],
+    paint(g) {
+      shop(g, '#5b4228', '#3f2d1b', []);
+      const r = rng(5);
+      /* small drawers up to the ceiling, and on each of them one of what is in it */
+      for (let j = 0; j < 8; j++)
+        for (let i = 0; i < 20; i++) {
+          const x = -60 + i * 58,
+            y = 40 + j * 50;
+          R(g, x, y, 54, 46, ['#8a6236', '#7d5830', '#94693c'][Math.floor(r() * 3)], 2, 2);
+          const k = Math.floor(r() * 6),
+            X = x + 27,
+            Y = y + 17;
+          if (k === 0) (dot(g, X, Y, 8, '#c9c4b4'), dot(g, X, Y, 3.4, '#5a4024'));
+          if (k === 1) line(g, [[X - 11, Y + 5], [X + 11, Y - 5]], 3.6, '#c9c4b4', false); // prettier-ignore
+          if (k === 2) R(g, X - 6, Y - 8, 12, 16, '#b8862f', 2, 1.4);
+          if (k === 3) line(g, [[X - 9, Y + 6], [X - 9, Y - 6], [X + 2, Y - 9], [X + 9, Y]], 3.6, '#aeb4b0'); // prettier-ignore
+          if (k === 4) (dot(g, X, Y - 2, 7, '#fff0c4'), R(g, X - 3, Y + 4, 6, 6, '#a59c88', 0, 0));
+          if (k === 5) line(g, [[X, Y - 9], [X, Y + 8]], 5, '#b8412f', false); // prettier-ignore
+          dot(g, x + 27, y + 38, 3, '#d9b45e');
+        }
+      const q = g.createLinearGradient(0, 0, 0, 600);
+      q.addColorStop(0, 'rgba(8,6,4,.6)');
+      q.addColorStop(0.6, 'rgba(8,6,4,.2)');
+      q.addColorStop(1, 'rgba(8,6,4,.5)');
+      g.fillStyle = q;
+      g.fillRect(-300, -100, 1600, 720);
+      /* bulbs, all of them on: how else would you know */
+      for (let i = 0; i < 9; i++) {
+        const x = 70 + i * 108,
+          y = 70 + (i % 3) * 18;
+        line(g, [[x, -100], [x, y - 14]], 2.4, '#14110f', false); // prettier-ignore
+        R(g, x - 7, y - 18, 14, 14, '#b89a5a', 2, 2);
+        light(g, x, y + 10, 130, '255,206,120', 0.62);
+        dot(g, x, y + 10, 16, '#fff4d2');
+      }
+      boards(g, '#5a4026');
+      for (let i = 0; i < 3; i++) {
+        const x = 90 + i * 84 - (i === 2 ? 40 : 0),
+          y = i === 2 ? 528 : 588;
+        under(g, x, y + 62, 46);
+        R(g, x - 38, y - 6, 76, 66, ['#c9c4b4', '#cdc7b6', '#c4bfae'][i], 6);
+        R(g, x - 38, y + 12, 76, 30, ['#c8502f', '#2f6a64', '#d9a032'][i], 0, 0);
+      }
+      for (let i = 0; i < 4; i++) {
+        g.lineWidth = 11;
+        g.strokeStyle = i % 2 ? '#c9a86a' : '#b8975a';
+        g.beginPath();
+        g.ellipse(326, 640 - i * 10, 48, 17, 0, 0, TAU);
+        g.stroke();
+      }
+      /* a shop scale. What is on it weighs nine pounds and six ounces */
+      under(g, 780, 668, 130);
+      R(g, 700, 600, 170, 58, '#2f4f4a', 12, 3.4);
+      dot(g, 785, 626, 24, '#efe4c6');
+      g.stroke();
+      line(g, [[785, 626], [798, 612]], 3, '#b8412f', false); // prettier-ignore
+      S(g, [[676, 590], [785, 584], [896, 590], [880, 602], [785, 606], [690, 602]], '#cfd0c6'); // prettier-ignore
+    },
+    live(g, m) {
+      const v = m.v,
+        s = Math.sin,
+        up = m.on < 0 ? 0 : smooth(0, 0.35, m.on) * (1 - smooth(7, 7.8, m.on)),
+        br = s(m.t * 1.5) * 2;
+      g.save();
+      g.translate(780, 590);
+      const c = '#c98a4a',
+        d = '#9c5f2c';
+      /* the tail has its own opinion */
+      const a = s(m.t * 0.9) * 16 + (up ? s(m.t * 9) * 12 : 0);
+      line(g, [[-84, -14], [-120, -24], [-134 + a * 0.4, -60], [-118 + a, -86]], 24, INK); // prettier-ignore
+      line(g, [[-84, -14], [-120, -24], [-134 + a * 0.4, -60], [-118 + a, -86]], 18, d); // prettier-ignore
+      S(g, [[-96, 0], [-104, -44 - br], [-60, -84 - br], [6, -86 - br], [60, -60], [82, -20], [70, 0]], c, 3.4); // prettier-ignore
+      for (let i = 0; i < 4; i++) line(g, [[-70 + i * 28, -80 - br], [-64 + i * 28, -58]], 7, d); // prettier-ignore
+      g.translate(58, -52 - up * 22);
+      g.rotate(-0.08 * up);
+      S(g, [[-46, 20], [-50, -16], [-44, -52], [-26, -34], [16, -36], [34, -54], [42, -18], [38, 20], [-4, 36]], c, 3.4); // prettier-ignore
+      for (const q of [-1, 0, 1]) line(g, [[-4 + q * 11, -34], [-4 + q * 9, -20]], 5, d); // prettier-ignore
+      for (const q of [-1, 1]) {
+        const x = -4 + q * 19;
+        if (up > 0.4) {
+          oval(g, x, -5, 9, 9, '#d8c95a');
+          const lx = clamp((m.hand[0] - 830) * 0.02, -4, 4),
+            ly = clamp((m.hand[1] - 500) * 0.02, -4, 4);
+          oval(g, x + lx, -5 + ly, 3.4, 7, INK);
+        } else line(g, [[x - 8, -5], [x, -1], [x + 8, -5]], 3, INK); // prettier-ignore
+        for (const j of [0, 1]) line(g, [[-4 + q * 14, 12 + j * 5], [-4 + q * 46, 8 + j * 9]], 1.6, '#efe4c6'); // prettier-ignore
+      }
+      Q(g, [[-9, 6], [1, 6], [-4, 12]], '#7a3a30', 1.6); // prettier-ignore
+      g.restore();
+      if (m.on >= 0) {
+        /* a paw comes flat against the glass, wherever your hand is, and stays a little behind it */
+        const [hx, hy] = m.hand;
+        v.x = damp(v.x ?? 830, clamp(hx + 6, m.x0 + 40, m.x1 - 40), 5, m.dt);
+        v.y = damp(v.y ?? 560, clamp(hy + 16, 230, 600), 5, m.dt);
+        const pat = Math.max(0, s(m.on * 7.4)) ** 3,
+          f = 1 - 0.1 * pat;
+        if (up > 0.02) {
+          g.save();
+          g.globalAlpha = up;
+          line(g, [[830, 580], [lerp(830, v.x, 0.5), lerp(580, v.y, 0.4)], [v.x, v.y + 14]], 46, INK); // prettier-ignore
+          line(g, [[830, 580], [lerp(830, v.x, 0.5), lerp(580, v.y, 0.4)], [v.x, v.y + 14]], 39, c); // prettier-ignore
+          g.translate(v.x, v.y);
+          g.scale(f, f);
+          S(g, [[-32, 16], [-36, -12], [-20, -32], [0, -36], [20, -32], [36, -12], [32, 16], [0, 30]], '#e2ae74', 3.4); // prettier-ignore
+          S(g, [[-15, 12], [-12, -2], [0, -7], [12, -2], [15, 12], [0, 17]], '#8a4f48', 2); // prettier-ignore
+          for (const [x, y] of [[-22, -10], [-8, -21], [8, -21], [22, -10]] as P2[]) oval(g, x, y, 6, 7.4, '#8a4f48'); // prettier-ignore
+          g.restore();
+        }
+        const n = Math.floor((m.on * 7.4) / TAU + 0.75);
+        if (n !== v.n && up > 0.5) {
+          v.n = n;
+          play(0.5, (q, t) => {
+            A.osc(q, t, 210, 0.05, 0.4, { to: 120 });
+            A.nz(q, t, 0.03, 0.2, { k: 'pink', f: 500, q: 0.7 });
+          });
+        }
+      }
+    },
+    shake: (m) => (m.on > 0.4 && m.on < 7 ? 0.8 * Math.max(0, Math.sin(m.on * 7.4)) ** 6 : 0),
+  },
+  peltier: {
+    sign: 'Peltier & Son',
+    line: 'clocks and watches, mended',
+    ink: '#e8c66a',
+    skin: OLD,
+    sleeve: { c: '#efe8d6', ink: '#3b342a' },
+    where: [0.47, 0.45],
+    paint(g) {
+      shop(g, '#2c4a4c', '#22383a', []);
+      light(g, 500, 220, 520, '255,206,130', 0.34);
+      boards(g, '#4a2d1c');
+      /* on Sunday they will all have to be done by hand */
+      under(g, 215, 664, 90);
+      Q(g, [[130, 556], [300, 550], [306, 656], [126, 660]], '#efe4c6'); // prettier-ignore
+      g.save();
+      g.translate(216, 604);
+      g.rotate(-0.03);
+      g.fillStyle = '#2a2217';
+      g.textAlign = 'center';
+      g.font = `400 30px ${FONT.cap}`;
+      g.fillText('Sunday', 0, -14);
+      g.font = `600 19px ${FONT.ov}`;
+      g.fillText('turn back one hour', 0, 14);
+      g.restore();
+      for (let i = 0; i < 5; i++) {
+        const x = 610 + i * 66;
+        under(g, x, 660, 28);
+        S(g, [[x - 24, 654], [x - 16, 626], [x + 16, 626], [x + 24, 654]], '#5c2f2a'); // prettier-ignore
+        dot(g, x, 614, 17, '#d9b45e');
+        g.stroke();
+        dot(g, x, 614, 12, '#f6eed8');
+        line(g, [[x, 614], [x + 3, 605]], 2, INK, false); // prettier-ignore
+      }
+    },
+    live(g, m) {
+      const u = m.t * PI,
+        on = m.on;
+      CLOCKS.forEach(([x, y, r, k, h, c], i) => {
+        if (k === 1 || k === 3) {
+          /* nearly together. Afterwards, for a while, quite together */
+          const ph = on > 0 ? (i * 0.4) * Math.exp(-on * 0.8) : i * 0.4, // prettier-ignore
+            a = 0.32 * Math.sin(u + ph),
+            L = r * (k === 1 ? 2.9 : 2.7);
+          line(g, [[x, y + r], [x + Math.sin(a) * L, y + r + Math.cos(a) * L]], 3, '#b8963f', false); // prettier-ignore
+          dot(g, x + Math.sin(a) * L, y + r + Math.cos(a) * L, r * 0.26, '#d9b45e');
+          g.lineWidth = 2;
+          g.strokeStyle = INK;
+          g.stroke();
+        }
+        clock(g, x, y, r, k, h + m.t / 3600, c);
+        if (k === 2) {
+          const a = 0.2 * Math.sin(u + (on > 0 ? i * 0.4 * Math.exp(-on * 0.8) : i * 0.4));
+          R(g, x - r * 0.95, y + r * 1.2, r * 1.9, r * 1.65, '#1a120c', 3, 2);
+          dot(g, x + Math.sin(a) * r * 1.7, y + r * 2.2, r * 0.26, '#d9b45e');
+        }
+        if (k === 3 && on > 0.3) {
+          /* and out they come */
+          const w = on * 1.6 - i * 0.05,
+            o = clamp(Math.sin(clamp((w % 1) * 1.25) * PI) * 1.6) * (w < 4 ? 1 : 0),
+            yy = y - r * 1.16 + r * 0.1;
+          if (o > 0.02) {
+            oval(g, x, yy + o * r * 0.16, r * 0.26 * (0.6 + 0.5 * o), r * 0.24 * (0.6 + 0.5 * o), '#d96a4a');
+            Q(g, [[x - 4, yy + r * 0.2], [x + 4, yy + r * 0.2], [x, yy + r * (0.3 + 0.16 * o)]], '#e8c04a', 1.4); // prettier-ignore
+          }
+        }
+      });
+    },
+    when: 'end',
+    hear(m) {
+      const v = m.v,
+        q = Math.floor(m.t * 1);
+      if (q !== v.q) {
+        v.q = q;
+        play(0.18, (d, t) => {
+          for (let i = 0; i < 5; i++) A.nz(d, t + i * 0.021, 0.008, 0.5, { f: 2300 + i * 420, q: 3 });
+        });
+      }
+      if (m.on < 0) return;
+      const n = Math.floor(m.on * 1.6);
+      if (n !== v.n && n < 4) {
+        v.n = n;
+        const f = [784, 659, 587, 392][n];
+        play(0.5, (d, t) => {
+          for (let i = 0; i < 5; i++) A.bellAt(d, t + [0, 0.035, 0.05, 0.09, 0.16][i], f * [1, 0.5, 2, 1.335, 0.75][i], 0.16, 1.6, false);
+        });
+      }
+    },
+    shake: (m) => (m.on < 0 || m.on > 3.4 ? 0 : 1.1 * Math.exp(-((m.on * 1.6) % 1) * 5)),
+  },
+  reel: {
+    sign: 'Second Reel',
+    line: 'films for an evening',
+    ink: '#ffd9a0',
+    skin: TAN,
+    sleeve: { c: '#8c2f3a', ink: '#2c0f14' },
+    where: [0.38, 0.4],
+    paint(g) {
+      shop(g, '#33304a', '#252238', [[180, 60, '#d9a032'], [840, 60, '#d9a032']]); // prettier-ignore
+      const r = rng(31),
+        C = ['#c8502f', '#e0a83c', '#2f6a64', '#d8c9a0', '#4a6a8e', '#8c3a5a', '#1d1a18'];
+      for (let j = 0; j < 4; j++) {
+        R(g, -200, 196 + j * 88, 1400, 9, '#7a5a34', 0, 2);
+        for (let i = 0; i < 30; i++) {
+          const x = -80 + i * 40,
+            c = C[Math.floor(r() * 7)];
+          R(g, x, 124 + j * 88, 34, 71, c, 1, 2);
+          R(g, x + 4, 130 + j * 88, 26, 12, C[Math.floor(r() * 7)], 0, 0);
+          dot(g, x + 17, 164 + j * 88, 8, C[Math.floor(r() * 7)]);
+        }
+      }
+      boards(g, '#3a2a3a');
+      /* a diver made of cardboard. He has had this job since June */
+      under(g, 380, 664, 110);
+      S(g, [[300, 660], [316, 470], [290, 380], [330, 300], [430, 300], [470, 380], [444, 470], [460, 660]], '#c9823a', 3.6); // prettier-ignore
+      dot(g, 380, 236, 82, '#d9a94a');
+      g.lineWidth = 4;
+      g.strokeStyle = INK;
+      g.stroke();
+      dot(g, 380, 240, 50, '#2f4a56');
+      g.stroke();
+      for (let i = 0; i < 8; i++) dot(g, 380 + Math.cos((i * TAU) / 8) * 66, 240 + Math.sin((i * TAU) / 8) * 66, 5, '#8a5a24');
+      for (const q of [-1, 1]) dot(g, 380 + q * 17, 232, 5, '#e9dfc8');
+      line(g, [[364, 256], [380, 264], [398, 254]], 4, '#e9dfc8'); // prettier-ignore
+      R(g, 330, 318, 100, 60, '#8a4f24', 12, 3);
+      /* a camera that looks at the street, and a television that shows it: see yourself, free */
+      line(g, [[600, 660], [632, 540], [664, 660]], 6, '#14110f', false); // prettier-ignore
+      line(g, [[632, 540], [634, 664]], 6, '#14110f', false); // prettier-ignore
+      R(g, 590, 486, 94, 52, '#24282c', 6, 3);
+      dot(g, 616, 512, 20, '#0c0f12');
+      g.stroke();
+      dot(g, 616, 512, 11, '#3b4c58');
+      dot(g, 671, 497, 5, '#ff4a2c');
+      R(g, 700, 432, 250, 200, '#5a3a22', 14, 4);
+      R(g, 716, 448, 184, 150, '#0e1214', 18, 3);
+      for (let i = 0; i < 2; i++) (dot(g, 924, 472 + i * 34, 11, '#c9c2ae'), g.stroke());
+      for (let i = 0; i < 5; i++) line(g, [[912, 540 + i * 10], [938, 540 + i * 10]], 3, '#2a1a10', false); // prettier-ignore
+      R(g, 740, 606, 130, 20, '#efe4c6', 2, 1.6);
+      g.fillStyle = '#8c2f1c';
+      g.font = `800 15px ${FONT.ov}`;
+      g.textAlign = 'center';
+      g.fillText('IT IS YOU', 805, 621);
+    },
+    live(g, m) {
+      const on = m.on,
+        tall = on < 0 ? 0 : on < 0.5 ? 0 : on < 3.4 ? 1 : 0,
+        snow = (on > 0.32 && on < 0.5) || (on > 3.4 && on < 3.72);
+      g.save();
+      box(g, 720, 452, 176, 142, 16);
+      g.clip();
+      g.translate(720, 452);
+      camera(g, 176, 142, m.t, tall);
+      g.fillStyle = 'rgba(120,170,220,.22)';
+      g.fillRect(0, 0, 176, 142);
+      const r = rng(Math.floor(m.t * 24));
+      for (let i = 0; i < 142; i += 4) {
+        g.fillStyle = `rgba(8,14,20,${0.16 + 0.08 * r()})`;
+        g.fillRect(0, i, 176, 1.8);
+      }
+      const y = ((m.t * 40) % 190) - 24;
+      g.fillStyle = 'rgba(255,255,255,.12)';
+      g.fillRect(0, y, 176, 22);
+      if (snow)
+        for (let i = 0; i < 500; i++) {
+          g.fillStyle = r() < 0.5 ? '#0d1114' : '#dfe8ea';
+          g.fillRect(r() * 176, r() * 142, r.r(2, 11), 2);
+        }
+      g.restore();
+      light(g, 808, 520, 230, '150,190,220', 0.24 + 0.05 * Math.sin(m.t * 31));
+    },
+    when: 3,
+    hear(m) {
+      const v = m.v,
+        n = m.on > 0.32 && m.on < 3.72 ? 1 : 0;
+      if (n !== (v.n ?? 0)) {
+        v.n = n;
+        play(0.3, (d, t) => A.nz(d, t, 0.18, 0.4, { f: 2600, q: 0.4 }));
+      }
+      if (n && !v.h) {
+        v.h = 1;
+        play(0.35, (d, t) => A.osc(d, t, 60, 3, 0.4, { a: 0.4, to: 57 }));
+      }
+    },
+  },
+  hobby: {
+    sign: 'The Hobby Horse',
+    line: 'toys   kits   repairs',
+    ink: '#f6d28a',
+    skin: OLD,
+    sleeve: { c: '#b8862f', ink: '#3b2a0e' },
+    where: [0.5, 0.38],
+    paint(g) {
+      shop(g, '#3d6a7a', '#7a4a2c', [[300, 50, '#c8502f'], [700, 50, '#c8502f']]); // prettier-ignore
+      /* kites */
+      for (const [x, y, a, c, d] of [
+        [150, 170, 0.3, '#c8502f', '#f0c566'],
+        [850, 150, -0.35, '#2f6a64', '#efe4c6'],
+        [560, 90, 0.1, '#8c3a5a', '#e0a83c'],
+      ] as [number, number, number, string, string][]) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(a);
+        Q(g, [[0, -74], [48, -14], [0, 78], [-48, -14]], c); // prettier-ignore
+        Q(g, [[0, -74], [48, -14], [0, -14]], d, 0); // prettier-ignore
+        Q(g, [[0, 78], [-48, -14], [0, -14]], d, 0); // prettier-ignore
+        line(g, [[0, 78], [18, 110], [-8, 140], [12, 172]], 3, '#efe4c6'); // prettier-ignore
+        g.restore();
+      }
+      R(g, -200, 330, 1400, 10, '#7a5630', 0);
+      R(g, -200, 440, 1400, 10, '#7a5630', 0);
+      const r = rng(12);
+      for (let i = 0; i < 13; i++) {
+        const x = 10 + i * 82,
+          k = i % 4;
+        if (k === 0) {
+          Q(g, [[x, 312], [x + 62, 312], [x + 52, 329], [x + 10, 329]], '#8c3526'); // prettier-ignore
+          line(g, [[x + 30, 312], [x + 30, 262]], 3, INK, false); // prettier-ignore
+          Q(g, [[x + 34, 266], [x + 58, 306], [x + 34, 306]], '#efe4c6', 2); // prettier-ignore
+        } else if (k === 1) (R(g, x, 270, 56, 58, ['#c8502f', '#e0a83c', '#2f6a64'][i % 3], 2), dot(g, x + 28, 300, 14, '#efe4c6'));
+        else if (k === 2) (dot(g, x + 28, 306, 22, '#a8703f'), g.stroke(), dot(g, x + 28, 276, 15, '#a8703f'), g.stroke(), dot(g, x + 16, 264, 6, '#a8703f'), dot(g, x + 40, 264, 6, '#a8703f'));
+        else (R(g, x + 6, 262, 44, 66, 'rgba(210,232,228,.5)', 8), [...Array(14)].forEach(() => dot(g, x + 14 + r() * 28, 284 + r() * 38, 5, ['#c8502f', '#33506e', '#e0a83c', '#6f8f4e'][Math.floor(r() * 4)]))); // prettier-ignore
+        R(g, x, 372 + (i % 3) * 8, 60, 68 - (i % 3) * 8, ['#d8c9a0', '#8c3a5a', '#33506e', '#6f8f4e'][(i * 7) % 4], 2);
+      }
+      boards(g, '#5a7a4a', 560);
+      /* hills made of paper, a church, and the track */
+      S(g, [[-60, 640], [40, 560], [170, 536], [300, 590], [360, 640]], '#6f8f4e'); // prettier-ignore
+      S(g, [[660, 640], [760, 560], [880, 530], [1000, 570], [1060, 640]], '#7d9a54'); // prettier-ignore
+      R(g, 846, 500, 34, 46, '#efe4c6', 0, 2);
+      Q(g, [[842, 500], [863, 452], [884, 500]], '#8c3526', 2); // prettier-ignore
+      for (let i = 0; i < 60; i++) R(g, -100 + i * 21, 652, 7, 14, '#4a2f1c', 0, 0);
+      line(g, [[-300, 655], [1300, 655]], 3.4, '#c9c4b4', false); // prettier-ignore
+      line(g, [[-300, 663], [1300, 663]], 3.4, '#c9c4b4', false); // prettier-ignore
+    },
+    /* it goes in behind the poster, and does not come out again before you have put on another strip */
+    when: 1,
+    live(g, m) {
+      const v = m.v,
+        L = m.x0 - 330,
+        W = m.x1 - m.x0 + 700,
+        P = m.paper,
+        mid = P ? P.x + 105 : 0;
+      v.x ??= -1;
+      const at = L + (((v.x % W) + W) % W);
+      let go = 1;
+      if (m.on >= 0 && !v.free) {
+        /* the middle of the train behind the middle of the paper */
+        if (P && at < mid + 6 && at > mid - 90) go = clamp((mid - at) / 60);
+        if (go < 0.03) {
+          v.wait = (v.wait ?? 0) + m.dt;
+          v.k ??= m.k;
+          if (m.k > v.k) {
+            v.free = 1;
+            play(0.4, (d, t) => {
+              for (const q of [0, 0.22]) for (const f of [880, 1108, 1318]) A.osc(d, t + q, f, q ? 0.36 : 0.14, 0.1, { a: 0.02, hold: true, vib: 5 });
+            });
+          }
+        }
+      }
+      v.s = damp(v.s ?? 1, go, 6, m.dt);
+      v.x += m.dt * 118 * v.s;
+      const y = 652;
+      for (let i = 0; i < 4; i++) {
+        const x = at - i * 84,
+          b = Math.sin(m.t * 14 + i) * 0.8 * v.s;
+        g.save();
+        g.translate(x, y + b);
+        if (!i) {
+          R(g, -34, -36, 52, 26, '#8c3526', 8);
+          R(g, -36, -58, 26, 46, '#c8502f', 2);
+          R(g, -30, -52, 14, 14, '#ffe2a0', 1, 1.8);
+          R(g, 4, -52, 9, 18, INK, 0, 0);
+          Q(g, [[18, -12], [32, 0], [18, 0]], '#c9c4b4', 2); // prettier-ignore
+        } else {
+          R(g, -34, -34, 68, 28, ['#2f6a64', '#e0a83c', '#33506e'][i - 1], 3);
+          for (let q = 0; q < 3; q++) R(g, -26 + q * 20, -28, 13, 11, '#ffe2a0', 1, 1.4);
+        }
+        for (const q of [-20, 20]) (dot(g, q, -2, 9, '#2a2420'), dot(g, q, -2, 3.4, '#d9b45e'));
+        g.restore();
+      }
+      /* wool, for smoke */
+      for (let i = 0; i < 4; i++) {
+        const q = (m.t * 0.8 * (0.3 + v.s) + i / 4) % 1;
+        dot(g, at + 8 - q * 70 * v.s, y - 58 - q * 34, 6 + q * 12, `rgba(240,236,224,${0.7 * (1 - q)})`);
+      }
+    },
+    hear(m) {
+      const v = m.v;
+      v.r = (v.r ?? 0) + m.dt * (v.s ?? 1) * 3.2;
+      const n = Math.floor(v.r);
+      if (n !== v.n) {
+        v.n = n;
+        play(0.16, (d, t) => {
+          for (const q of [0, 0.07]) A.nz(d, t + q, 0.018, 0.6, { f: 1500, q: 2 });
+        });
+      }
+    },
+  },
+  barber: {
+    sign: "Toivo's",
+    line: 'haircuts   news   one fish',
+    ink: '#f2ead6',
+    skin: OLD,
+    sleeve: { c: '#e6ece8', ink: '#39423f' },
+    where: [0.62, 0.42],
+    paint(g) {
+      shop(g, '#7a9a90', '#4a625c', [[500, 40, '#e9dfc8']]); // prettier-ignore
+      /* a mirror opposite a mirror: the shop goes on for ever */
+      for (let i = 0; i < 6; i++) {
+        const k = 0.72 ** i;
+        g.save();
+        g.translate(300, 236);
+        g.scale(k, k);
+        g.translate(-300 + i * 6, -236);
+        R(g, 60, 70, 480, 330, i % 2 ? '#8fb0a4' : '#a4c0b2', 10, 5);
+        R(g, 74, 84, 452, 302, `rgba(20,40,40,${0.05 + i * 0.07})`, 6, 0);
+        for (let q = 0; q < 6; q++) R(g, 92 + q * 34, 346, 20, 40, ['#4a90b0', '#c8502f', '#d9b45e'][q % 3], 5, 2.4);
+        g.restore();
+      }
+      /* a fish with a story */
+      S(g, [[640, 150], [700, 116], [790, 122], [838, 150], [876, 126], [870, 178], [836, 160], [780, 184], [700, 180]], '#6a8a5a', 3); // prettier-ignore
+      dot(g, 676, 146, 5, '#efe4c6');
+      R(g, 640, 196, 230, 12, '#7a4a28', 3, 2);
+      boards(g, '#3f4a46');
+      for (let i = 0; i < 4; i++) {
+        const x = 700 + i * 52;
+        R(g, x - 15, 590, 30, 60, ['#4a90b0', '#7fc0c8', '#c8502f', '#d9b45e'][i], 6);
+        R(g, x - 7, 574, 14, 18, '#efe4c6', 2, 2);
+      }
+      /* the chair */
+      R(g, 236, 560, 128, 24, '#c9c4b4', 4);
+      R(g, 286, 584, 28, 90, '#aeb4b0', 0);
+      S(g, [[206, 570], [214, 420], [250, 392], [350, 392], [386, 420], [394, 570]], '#8c2f2a', 3.4); // prettier-ignore
+    },
+    live(g, m) {
+      const s = Math.sin,
+        on = m.on,
+        up = on < 0 ? 0 : smooth(0.6, 1.3, on) * (1 - smooth(4.6, 5.4, on)),
+        look: P2 = [clamp((m.hand[0] - 300) / 300, -1, 1), clamp((m.hand[1] - 380) / 300, -1, 1)];
+      /* a man in a striped sheet. He cannot say anything just now */
+      g.save();
+      g.translate(300, 0);
+      S(g, [[-104, 640], [-92, 480], [-44, 424], [44, 424], [92, 480], [104, 640]], '#efeade', 3.4); // prettier-ignore
+      for (let i = -3; i < 4; i++) line(g, [[i * 13, 432], [i * 29, 634]], 6, '#7f9db4', false); // prettier-ignore
+      if (up > 0.02) {
+        /* a hand comes out from under it, and it is only a small wave */
+        g.save();
+        g.translate(96, 520 - up * 60);
+        g.rotate(0.24 * s(on * 6) * up);
+        line(g, [[-14, 50], [0, 10], [4, -20]], 34, INK); // prettier-ignore
+        line(g, [[-14, 50], [0, 10], [4, -20]], 28, OLD.c); // prettier-ignore
+        for (let i = 0; i < 4; i++) {
+          line(g, [[-8 + i * 9, -28], [-16 + i * 14, -64 + Math.abs(i - 1.5) * 6]], 13, INK); // prettier-ignore
+          line(g, [[-8 + i * 9, -28], [-16 + i * 14, -64 + Math.abs(i - 1.5) * 6]], 9, OLD.c); // prettier-ignore
+        }
+        g.restore();
+      }
+      face(g, 0, 356, 0.72, {
+        skin: TAN,
+        mouth: 0,
+        look: on < 0 ? [0, 0] : look,
+        /* until something moves in front of the window he is asleep */
+        blink: on < 0 ? 1 : Math.abs((on % 3.1) - 2.8) < 0.07 ? 1 : 0,
+        hair: (g) => S(g, [[-66, 0], [-70, -52], [-30, -88], [30, -88], [70, -52], [66, 0], [0, -20]], '#6b5a48', 3), // prettier-ignore
+        over: (g) => {
+          // prettier-ignore
+          S(g, [[-60, 26], [-70, 54], [-52, 88], [-20, 108], [16, 112], [50, 94], [70, 58], [62, 26], [30, 36], [0, 30], [-30, 36]], '#fbf8ef', 3);
+          line(g, [[-22, 62], [0, 66], [22, 60]], 4, '#9c463c'); // prettier-ignore
+          for (const [x, y, r] of [[-40, 60, 9], [34, 76, 11], [-12, 92, 8], [46, 50, 7]]) (dot(g, x, y, r, '#fff'), (g.lineWidth = 1.6), (g.strokeStyle = 'rgba(80,90,96,.4)'), g.stroke()); // prettier-ignore
+        },
+      });
+      g.restore();
+      /* the pole turns, and nobody has ever seen it arrive */
+      const X = clamp(m.x0 + 22, 40, 400);
+      g.save();
+      R(g, X - 17, 60, 34, 250, '#f4efe2', 8, 3.4);
+      box(g, X - 15, 76, 30, 218, 4);
+      g.clip();
+      for (let i = -2; i < 12; i++) {
+        const y = 60 + ((i * 44 + m.t * 34) % 440);
+        Q(g, [[X - 18, y + 22], [X + 18, y], [X + 18, y + 14], [X - 18, y + 36]], i % 2 ? '#b8412f' : '#33506e', 0); // prettier-ignore
+      }
+      g.restore();
+    },
+    when: 1,
+  },
+  bakery: {
+    sign: 'Bay Bakery',
+    line: 'since the old town   still warm',
+    ink: '#f7dfa6',
+    skin: OLD,
+    sleeve: { c: '#f2ecdc', ink: '#4a4234' },
+    where: [0.44, 0.38],
+    paint(g) {
+      shop(g, '#a8703f', '#6a4426', [[250, 60, '#efe4c6'], [750, 60, '#efe4c6']]); // prettier-ignore
+      /* the oven at the back */
+      R(g, 610, 190, 320, 240, '#7a3a28', 8, 4);
+      for (let j = 0; j < 6; j++)
+        for (let i = 0; i < 6; i++) R(g, 614 + i * 54 - (j % 2) * 20, 196 + j * 39, 50, 35, ['#8c4530', '#9a5038', '#7f3d2a'][(i + j) % 3], 2, 1.4);
+      Q(g, [[690, 420], [690, 320], [730, 280], [810, 280], [850, 320], [850, 420]], '#1a0d08', 4); // prettier-ignore
+      light(g, 770, 380, 210, '255,140,50', 0.9);
+      R(g, -200, 236, 700, 9, '#d9b274', 0, 2);
+      R(g, -200, 350, 700, 9, '#d9b274', 0, 2);
+      for (let i = 0; i < 7; i++) {
+        const x = 34 + i * 72;
+        S(g, [[x - 34, 234], [x - 32, 206], [x, 192], [x + 32, 206], [x + 34, 234]], ['#c98a45', '#b8742f', '#d9a05a'][i % 3], 2.6); // prettier-ignore
+        S(g, [[x - 26, 348], [x - 24, 288], [x, 274], [x + 24, 288], [x + 26, 348]], ['#d9a05a', '#a8622c', '#c98a45'][i % 3], 2.6); // prettier-ignore
+        for (let q = 0; q < 3; q++) line(g, [[x - 14, 292 + q * 16], [x + 14, 286 + q * 16]], 4, '#7a4420'); // prettier-ignore
+      }
+      R(g, -200, 440, 1400, 30, '#efe4c6', 4);
+      boards(g, '#efe4c6', 566);
+      /* what is left at this time of the day */
+      const loaf = (x: number, y: number, k: number, c: string) => {
+        under(g, x, y + 8, 74 * k);
+        S(g, [[x - 72 * k, y], [x - 64 * k, y - 38 * k], [x, y - 54 * k], [x + 64 * k, y - 38 * k], [x + 72 * k, y], [x, y + 9 * k]], c, 3.2); // prettier-ignore
+        for (let i = -1; i < 2; i++) line(g, [[x + i * 32 * k - 9, y - 40 * k], [x + i * 32 * k + 11, y - 16 * k]], 6 * k, '#f2d49a'); // prettier-ignore
+      };
+      loaf(150, 640, 1.1, '#b8742f');
+      loaf(860, 650, 1.2, '#c98a45');
+      for (let i = 0; i < 5; i++) S(g, [[320 + i * 62, 652], [328 + i * 62, 626], [350 + i * 62, 620], [372 + i * 62, 628], [376 + i * 62, 652]], i % 2 ? '#d9a05a' : '#c98a45'); // prettier-ignore
+    },
+    live(g, m) {
+      const on = m.on,
+        s = Math.sin;
+      if (on < 0) return;
+      /* two hands in flour put down a tray: they have just come out */
+      const k = smooth(0, 0.8, on),
+        w = clamp((m.x0 + m.x1) / 2 + (m.x1 - m.x0) * 0.24, 420, 780),
+        y = lerp(760, 628, k),
+        back = smooth(1.1, 1.9, on);
+      R(g, w - 108, y - 6, 216, 16, '#5a5a56', 3);
+      for (let i = 0; i < 6; i++) S(g, [[w - 100 + i * 34, y - 4], [w - 98 + i * 34, y - 30], [w - 84 + i * 34, y - 38], [w - 70 + i * 34, y - 30], [w - 68 + i * 34, y - 4]], i % 2 ? '#e0a458' : '#d3923f'); // prettier-ignore
+      if (back < 1)
+        for (const q of [-1, 1]) {
+          g.save();
+          g.translate(w + q * 112, y + back * 120);
+          line(g, [[q * 60, 70], [q * 24, 14], [0, 2]], 36, INK); // prettier-ignore
+          line(g, [[q * 60, 70], [q * 24, 14], [0, 2]], 30, '#f0d9c6'); // prettier-ignore
+          for (let i = 0; i < 4; i++) line(g, [[0, -4 + i * 6], [-q * 22, -8 + i * 6]], 9, '#f4e6d6'); // prettier-ignore
+          g.restore();
+        }
+      /* and the glass goes white over them */
+      const f = smooth(1, 3.2, on) * (1 - smooth(9, 14, on));
+      for (let i = 0; i < 7; i++) {
+        const q = (m.t * 0.22 + i / 7) % 1;
+        light(g, w - 90 + i * 30 + 16 * s(m.t + i * 2), y - 40 - q * 170, 44 + q * 60, '250,246,236', 0.3 * k * (1 - q));
+      }
+      light(g, w, 520, 210, '244,244,236', 0.5 * f);
+    },
+    when: 2,
+  },
+};
+export const DEZ_SKIN = SKIN.dez;
