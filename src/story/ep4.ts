@@ -45,22 +45,22 @@ const PAGES: Page[] = [
   },
   {
     date: '24 October 1961',
-    head: 'Marrow High Takes Regional',
-    sub: 'Porcupines win it in overtime.',
+    head: 'Porcupines Win One',
+    sub: 'First since 1957. The band plays the song twice by mistake.',
     body: 'The team bus was met at the town line by forty cars, all with their headlights on.',
   },
   {
     date: '28 October 1963',
     head: 'No Sign of Hitchhiker',
     sub: 'Last seen walking down Old County Road 9.',
-    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no *there* there.',
+    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no light, either.',
     hot: true,
   },
   {
     date: '27 October 1968',
     head: 'Lantern Night Turns Seventeen',
     sub: 'Two hundred lights on the water.',
-    body: 'One for every neighbour who had to leave, says the committee. So they can find their way home.',
+    body: 'One for every neighbor who had to leave, says the committee. So they can find their way home.',
   },
   {
     date: '30 October 1971',
@@ -78,7 +78,7 @@ const PAGES: Page[] = [
   {
     date: '26 October 1984',
     head: 'Clinic Nurse Missing',
-    sub: 'Linnea Maki, 34, was driving home from nights.',
+    sub: 'Linnea Maki, 34, was driving home from the night shift.',
     body: 'Her car was found on the lake road, locked and neatly parked. She leaves a husband, a daughter and a small son. Her husband says he will leave a light on.',
     hot: true,
     pic: 'house',
@@ -134,7 +134,7 @@ export const EP4: Episode = {
               toby.face(PI * 0.6);
               await say('Okay. Things I know.');
               await say('One. I knocked. That was *polite*.');
-              await say("Two. This isn't the Halvorsens' house. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
+              await say("Two. This isn't next door. Three. The lake is *over* me, and I'm not wet.", { after: 0.2 });
               s.close(toby, { ang: 0.35, d: 0.95, dur: 8 });
               await say("Four. I've been standing up for about a hundred years.", { sad: true, after: 0.4 });
             });
@@ -188,7 +188,7 @@ export const EP4: Episode = {
             s.close(toby, { ang: -0.55, d: 1.0, dur: 22, push: 0.3 });
             const h = s.loop('carrier', { v: 0.02 });
             await s.wait(0.8);
-            await s.say('vic', '...one degrees at the harbour, wind out of the north. Lantern Night is Friday...', {
+            await s.say('vic', '...one degrees at the harbor, wind out of the north. Lantern Night is Friday...', {
               radio: true,
               name: 'The telephone',
             });
@@ -277,7 +277,7 @@ export const EP4: Episode = {
                   w.obj.model.clone(),
                   [
                     ['ada', "Old Marrow, one inch to twenty feet. The church. The school. The Lindqvists'."],
-                    ['ada', "Our house was the one with the bad gutter. Somebody's even modelled the *gutter*.", { e: 'sad' }],
+                    ['ada', "Our house was the one with the bad gutter. Somebody's even made the *gutter*.", { e: 'sad' }],
                   ],
                   { d: 1.5, h: 0.8 },
                 ),
@@ -330,7 +330,7 @@ export const EP4: Episode = {
         A.sfx('paper', { v: 0.7 });
         await s.doc({
           kind: 'hand',
-          title: 'Statement of Ada Virtanen, age eleven',
+          title: 'Statement of Ada Virtanen, age twelve',
           date: '29 October 1951',
           body: [
             'Wren is my best friend. We were the last ones to get on the trucks because we were saying goodbye to things.',

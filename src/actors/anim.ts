@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { TAU, PI, clamp, damp, lerp, smooth, wrapA } from '../core/util';
 import type { Built, BoneName } from './character';
 import { BN } from './character';
-type P = Partial<Record<BoneName, [number, number, number]>> & { y?: number; fz?: number };
+import { Limbs, SHAPES, type Side } from './limbs';
+import { Body, WORK, wayOf, type Job } from './work';
+type P = Partial<Record<BoneName, [number, number, number]>> & { x?: number; y?: number; z?: number };
 export type Expr = 'neutral' | 'happy' | 'sad' | 'scared' | 'angry' | 'surprised' | 'worried' | 'smirk' | 'still' | 'asleep';
 const EX: Record<Expr, { bi: number; bo: number; lid: number; smile: number; open: number }> = {
   neutral: { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 },
@@ -16,21 +18,17 @@ const EX: Record<Expr, { bi: number; bo: number; lid: number; smile: number; ope
   still: { bi: 0, bo: 0, lid: 0.35, smile: -0.1, open: 0 },
   asleep: { bi: 0.12, bo: -0.1, lid: 2.1, smile: 0.12, open: 0.03 },
 };
-const Q = new THREE.Quaternion(),
-  Q2 = new THREE.Quaternion(),
-  M4 = new THREE.Matrix4(),
-  v1 = new THREE.Vector3(),
-  v2 = new THREE.Vector3(),
-  v3 = new THREE.Vector3(),
-  v4 = new THREE.Vector3(),
-  v5 = new THREE.Vector3();
+const v1 = new THREE.Vector3();
 /** Procedural animation: every pose is a function, blended by damping joint angles. */
 export class Anim {
   cur: Record<string, [number, number, number]> = {};
   ph = Math.random() * TAU;
   t = Math.random() * 100;
+  /** how far the hips are from where they are when somebody stands up straight */ x = 0;
   y = 0;
-  fz = 0;
+  z = 0;
+  /** arms, legs and fingers that go to a place */ limbs: Limbs;
+  /** a number of their own, 0 to 1: no two people do anything at the same moment */ seed = Math.random();
   // drive
   speed = 0;
   crouch = 0;
@@ -40,8 +38,24 @@ export class Anim {
   /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52;
   carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = '';
   gesture = '';
-  /** a long job for the hands and the back: see `Doing` in src/play/folk.ts */
+  /** a long job for the hands and the back (see work.ts): 'sweep', 'carry:pie'. It pauses while they walk, talk or make a gesture */
   busy: string | null = null;
+  /** the job they are at now; it lags behind `busy`, because one has to be put away before the next begins */ job: string | null = null;
+  body: Body | null = null;
+  private bk = 0;
+  private age = 0;
+  /** things have to be fetched or put away: told whenever `job` changes */ onJob: (() => void) | null = null;
+  /** how the fingers close round what is in each hand */ grips: Record<Side, number[] | null> = { L: null, R: null };
+  /** what is in each hand, by name */ holds: Record<Side, string> = { L: '', R: '' };
+  /** whoever they are talking to in a job: where the head is, and the clock both go by */
+  mate: { x: number; y: number; z: number; pair: number; time: number; first: boolean } | null = null;
+  /** ways to stand that are taken by people near by */ taken: string[] = [];
+  /** what is round them: a counter in front, a wall behind. Asked when a job begins */ probe: (() => Partial<Body>) | null = null;
+  /** the mouth, when nobody hears anything: chewing, and words too far away to be heard */ chew = 0;
+  murmur = 0;
+  /** somebody is close, and they have seen it */ near = 0;
+  private gz = { x: 0, y: 0, z: 0, k: 0 };
+  private P: P = {};
   gt = 0;
   talk = 0;
   lookW: THREE.Vector3 | null = null;
@@ -54,9 +68,7 @@ export class Anim {
   breathe = 1;
   tired = 0;
   /** the hand that has the telephone */ side: 'L' | 'R' = 'R';
-  private phoneK = 0;
   reach: Partial<Record<'L' | 'R', THREE.Vector3>> = {};
-  reachK = { L: 0, R: 0 };
   blinkT = 2;
   blink = 0;
   face = { bi: 0, bo: 0, lid: 0, smile: 0, open: 0 };
@@ -68,27 +80,48 @@ export class Anim {
   private lastS = 0;
   constructor(public B: Built) {
     for (const n of BN) this.cur[n] = [0, 0, 0];
+    this.limbs = new Limbs(B);
+  }
+  rnd() {
+    return Math.random();
+  }
+  /** bend a joint a little more, for this picture */
+  add(n: BoneName, x = 0, y = 0, z = 0) {
+    const c = this.P[n];
+    if (c) {
+      c[0] += x;
+      c[1] += y;
+      c[2] += z;
+    } else this.P[n] = [x, y, z];
+  }
+  move(x: number, y: number, z: number) {
+    const p = this.P;
+    p.x! += x;
+    p.y! += y;
+    p.z! += z;
+  }
+  /** where the eyes go when there is nobody to look at, seen from between the feet */
+  gaze(x: number, y: number, z: number, k: number) {
+    const g = this.gz;
+    if (k >= g.k) Object.assign(g, { x, y, z, k });
+  }
+  /** where the knees of somebody who sits are: x for the left one */
+  knees() {
+    const d = this.B.dim;
+    return { x: this.B.J.thL.x + 0.1 * d.th, y: this.seat - 0.015 * this.B.L.h, z: d.th * 0.985 };
   }
   play(g: string) {
     this.gesture = g;
     this.gt = 0;
   }
   private target(dt: number): P {
-    const p: P = {},
+    const p: P = (this.P = {}),
       H = this.B.L.h,
-      a = (n: BoneName, x = 0, y = 0, z = 0) => {
-        const c = p[n];
-        if (c) {
-          c[0] += x;
-          c[1] += y;
-          c[2] += z;
-        } else p[n] = [x, y, z];
-      };
+      a = (n: BoneName, x = 0, y = 0, z = 0) => this.add(n, x, y, z);
     const t = this.t,
       sp = this.speed,
       kid = H < 1.56;
-    p.y = 0;
-    p.fz = 0;
+    p.x = p.y = p.z = 0;
     const br = Math.sin(t * (1.5 + this.tired * 3)) * (0.012 + this.tired * 0.03) * this.breathe;
     a('chest', -br * 1.4);
     a('spine', br * 0.4);
@@ -306,9 +339,18 @@ export class Anim {
       this.mute(p, 'upL', 'loL', [-0.38, 0.35, 0.12], [-1.25, 0.2, 0]);
       this.mute(p, 'upR', 'loR', [-0.72 - 0.75 * this.aim, -0.1, -0.08], [-1.0 + 0.72 * this.aim, 0.1, 0]);
     } else if (this.carry === 'phone') {
-      const q = this.side === 'L' ? -1 : 1;
+      const q = this.side === 'L' ? -1 : 1,
+        e = this.B.dim.ear,
+        J = this.B.J.head;
       this.mute(p, `up${this.side}` as BoneName, `lo${this.side}` as BoneName, [-0.75, 0.55 * q, -0.32 * q], [-2.32, 0.1 * q, 0]);
       a('head', 0.02, 0, -0.07 * q);
+      this.limbs.hand(this.side, J.x - q * (e[0] + 0.03 * H), J.y + e[1] - 0.04 * H, J.z + e[2] + 0.026 * H, {
+        on: 'head',
+        h: [0, 0.93, -0.36],
+        n: [q, 0, -0.25],
+        r: 0.0155,
+        el: [-q * 0.75, -1, 0.35],
+      });
     } else if (this.carry === 'mic') this.mute(p, 'upR', 'loR', [-0.62, 0.45, -0.18], [-2.0, 0.1, 0]);
     else if (this.carry === 'lantern' || this.carry === 'bell')
       this.mute(p, 'upR', 'loR', [-0.72 - this.aim * 0.7, 0, -0.14], [-0.95 + this.aim * 0.4, 0, 0]);
@@ -348,7 +390,56 @@ export class Anim {
         }
       }
     }
+    this.work(dt);
     return p;
+  }
+  /** can the hands go on with it? */
+  private free(J: Job) {
+    const g = this.gesture,
+      m = this.mode;
+    return (
+      (m === 'loco' ? this.crouch < 0.3 && !this.deep : m === 'sit' || m === J.mode) &&
+      !this.carry &&
+      !(g && !['nod', 'shake'].includes(g)) &&
+      !this.reach.L &&
+      !this.reach.R &&
+      this.hunch < 0.2 &&
+      (J.walk || m !== 'loco' || this.speed < 0.12)
+    );
+  }
+  private work(dt: number) {
+    this.age += dt;
+    const now = this.job && WORK[this.job.split(':')[0]],
+      quick = this.age < 0.3;
+    if (this.job !== this.busy && (!now || quick || this.bk < 0.03)) {
+      this.job = this.busy && WORK[this.busy.split(':')[0]] ? this.busy : null;
+      this.bk = 0;
+      this.body = null;
+      if (this.job) {
+        const b = (this.body = new Body(this)),
+          [k, w] = this.job.split(':');
+        Object.assign(b, this.probe?.());
+        b.kind = w || '';
+        b.way = k === 'stand' || k === 'talk' ? w || wayOf(b, this.taken) : k === 'sit' && ['knees', 'lap', 'fore'].includes(w) ? w : '';
+        if (k === 'sit' && b.way) b.kind = '';
+      } else this.busy = null;
+      this.onJob?.();
+    }
+    const b = this.body;
+    if (!b) return;
+    const J = WORK[this.job!.split(':')[0]],
+      on = this.job === this.busy && this.free(J);
+    this.bk = quick && on ? 1 : clamp(this.bk + clamp((on ? 1 : 0) - this.bk, -dt / 0.4, dt / 0.4));
+    b.k = smooth(0, 1, this.bk);
+    b.sit = this.mode === 'sit' || this.mode === 'doze';
+    b.talk = damp(b.talk, this.talk > 0 ? 1 : 0, 6, dt);
+    const was = b.walk;
+    b.walk = this.mode === 'loco' ? smooth(0.08, 0.7, this.speed) : 0;
+    /* they have come to a stop somewhere else */
+    if (was > 0 && !b.walk) Object.assign(b, this.probe?.());
+    b.near = this.near;
+    b.tick(dt, J, on && this.talk <= 0 && b.walk < 0.2);
+    if (b.k > 0) J.pose(b);
   }
   private mute(p: P, u: BoneName, l: BoneName, U: [number, number, number], L: [number, number, number]) {
     const o = p[u] || [0, 0, 0];
@@ -359,7 +450,12 @@ export class Anim {
     const g = this.gesture,
       t = this.gt;
     if (!g) return;
-    const w = (d: number) => smooth(0, 0.25, t) * smooth(d, d - 0.35, t);
+    const w = (d: number) => smooth(0, 0.25, t) * smooth(d, d - 0.35, t),
+      F = FINGERS[g];
+    if (F) {
+      this.limbs.hands.R.shape = SHAPES[F[0]];
+      if (F[1]) this.limbs.hands.L.shape = SHAPES[F[1]];
+    }
     let d = 1.4,
       k: number;
     switch (g) {
@@ -500,15 +596,21 @@ export class Anim {
   update(dt: number, root: THREE.Object3D) {
     this.t += dt;
     this.gt += dt;
+    const L = this.limbs;
+    L.dt = dt;
+    L.next();
+    this.chew = this.murmur = 0;
+    this.gz.k = 0;
     const tg = this.target(dt),
       B = this.B.bones,
       k = 1 - Math.exp(-this.k * dt),
       fast = 1 - Math.exp(-22 * dt);
     const loco = this.mode === 'loco' || this.mode === 'bike' ? fast : k;
+    this.x = lerp(this.x, tg.x || 0, k);
     this.y = lerp(this.y, tg.y || 0, loco);
+    this.z = lerp(this.z, tg.z || 0, k);
     const cur = this.cur;
-    for (const n of BN) {
-      if (n.startsWith('eye') || n.startsWith('lid') || n.startsWith('brow') || (n[0] === 'm' && n.length === 2)) continue;
+    for (const n of BENDS) {
       const c = cur[n],
         q = tg[n] || ZERO,
         kk = n[0] === 't' || n[0] === 's' || n[0] === 'f' || n === 'hips' ? loco : k;
@@ -517,7 +619,7 @@ export class Anim {
       c[2] += (q[2] - c[2]) * kk;
       B[n].rotation.set(c[0], c[1], c[2]);
     }
-    B.hips.position.y = this.B.J.hips.y + this.y;
+    B.hips.position.set(this.x, this.B.J.hips.y + this.y, this.B.J.hips.z + this.z);
     // look-at: split between chest, neck, head and eyes
     let ly = 0,
       lp = 0,
@@ -534,6 +636,14 @@ export class Anim {
         lp = clamp(-Math.atan2(v1.y, d), -0.6, 0.6);
         on = this.lookK;
       }
+    } else if (this.gz.k > 0.01) {
+      const g = this.gz,
+        y = g.y - (this.B.J.head.y + this.y + this.B.hh * 0.3),
+        z = g.z - this.z - (1 - Math.cos(cur.hips[0] + cur.spine[0])) * 0.1,
+        d = Math.hypot(g.x - this.x, z);
+      ly = clamp(Math.atan2(g.x - this.x, z), -1.25, 1.25);
+      lp = clamp(-Math.atan2(y, d) * 0.8 - (cur.hips[0] + cur.spine[0] + cur.chest[0]) * 0.7, -0.7, 0.62);
+      on = g.k;
     }
     this.eye[0] = damp(this.eye[0], ly * on, 7, dt);
     this.eye[1] = damp(this.eye[1], lp * on, 7, dt);
@@ -572,7 +682,10 @@ export class Anim {
       B[n].rotation.z = s * (F.bo - F.bi) * -0.3 * -1;
     }
     const mo = clamp(
-      F.open + this.talk * (0.35 + 0.45 * Math.abs(Math.sin(this.t * 9.7) * Math.sin(this.t * 6.1 + 1))) * (0.55 + 0.45 * Math.sin(this.t * 2.3)),
+      F.open +
+        this.chew +
+        this.murmur * (0.12 + 0.3 * Math.abs(Math.sin(this.t * 8.3) * Math.sin(this.t * 5.2 + 1))) +
+        this.talk * (0.35 + 0.45 * Math.abs(Math.sin(this.t * 9.7) * Math.sin(this.t * 6.1 + 1))) * (0.55 + 0.45 * Math.sin(this.t * 2.3)),
       0,
       1.1,
     );
@@ -587,61 +700,36 @@ export class Anim {
       B[n].position.x = J[n].x - J.head.x + s * (F.smile * 0.018 - mo * 0.02) * hh;
       B[n].position.z = J[n].z - J.head.z - Math.max(0, F.smile) * 0.012 * hh;
     }
-    // hand IK last
-    this.phoneK = damp(this.phoneK, this.carry === 'phone' ? 1 : 0, 7, dt);
-    if (this.phoneK > 0.02 && this.carry === 'phone') {
-      const e = this.B.dim.ear,
-        q = this.side === 'L' ? 1 : -1;
-      root.updateWorldMatrix(true, true);
-      this.ik(
-        this.side,
-        B.head.localToWorld(vp.set(q * (e[0] + 0.037 * this.B.L.h), e[1] - 0.05 * this.B.L.h, e[2] + 0.022 * this.B.L.h)),
-        this.phoneK,
-        root,
-      );
-    }
+    // arms and legs that go somewhere, last
     for (const s of ['L', 'R'] as const) {
       const T = this.reach[s];
-      this.reachK[s] = damp(this.reachK[s], T ? 1 : 0, 9, dt);
-      if (T && this.reachK[s] > 0.01) this.ik(s, T, this.reachK[s], root);
+      if (!T) continue;
+      root.updateWorldMatrix(true, false);
+      root.worldToLocal(v1.copy(T));
+      L.hand(s, v1.x, v1.y, v1.z, { hand: 'hook', k: 14 });
     }
-  }
-  /** two-bone arm IK toward a world point */
-  ik(s: 'L' | 'R', T: THREE.Vector3, w: number, root: THREE.Object3D) {
-    const B = this.B.bones,
-      U = B[`up${s}`],
-      L = B[`lo${s}`],
-      Hd = B[`ha${s}`];
-    root.updateWorldMatrix(true, true);
-    const S = v1.setFromMatrixPosition(U.matrixWorld),
-      l1 = this.B.dim.up,
-      l2 = this.B.dim.lo + 0.05 * this.B.L.h;
-    const D = v2.subVectors(T, S),
-      d = clamp(D.length(), 0.05, (l1 + l2) * 0.995);
-    D.normalize();
-    const ca = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1),
-      an = Math.acos(ca);
-    root.getWorldQuaternion(Q2);
-    const pole = v3.set(s === 'L' ? 0.55 : -0.55, -1, -0.35).applyQuaternion(Q2);
-    const ax = v4.crossVectors(D, pole).normalize();
-    const e = v5.copy(D).applyAxisAngle(ax, an).multiplyScalar(l1).add(S);
-    const set = (b: THREE.Bone, from: THREE.Vector3, to: THREE.Vector3) => {
-      const y = new THREE.Vector3().subVectors(from, to).normalize(),
-        x = ax.clone().negate(),
-        z = new THREE.Vector3().crossVectors(x, y).normalize();
-      x.crossVectors(y, z);
-      M4.makeBasis(x, y, z);
-      Q.setFromRotationMatrix(M4);
-      b.parent!.getWorldQuaternion(Q2).invert();
-      Q.premultiply(Q2);
-      b.quaternion.slerp(Q, w);
-      b.updateWorldMatrix(false, false);
-    };
-    set(U, S.clone(), e);
-    L.updateWorldMatrix(true, false);
-    set(L, e, v2.copy(D).multiplyScalar(d).add(S));
-    Hd.rotation.set(0, 0, 0);
+    L.posed();
+    L.solveArms(dt, this.grips);
+    L.solveLegs(dt);
   }
 }
-const ZERO: [number, number, number] = [0, 0, 0],
-  vp = new THREE.Vector3();
+/** what the fingers do in a gesture: the right hand, the left hand */
+const FINGERS: Record<string, string[]> = {
+  point: ['point'],
+  wave: ['spread'],
+  reach: ['clasp'],
+  low: ['clasp'],
+  cover: ['flat', 'flat'],
+  hug: ['flat', 'flat'],
+  offer: ['tray', 'tray'],
+  hold: ['tray'],
+  yell: ['clasp', 'clasp'],
+  shrug: ['spread', 'spread'],
+  flinch: ['spread', 'spread'],
+  chin: ['pinch'],
+  type: ['claw', 'claw'],
+  pull: ['fist', 'fist'],
+};
+/** the joints a pose is made of: not the face, not the fingers */
+const BENDS = BN.filter((n) => !/^(eye|lid|brow|m[UDLR]$|ix|iy|gx|gy|tm)/.test(n)),
+  ZERO: [number, number, number] = [0, 0, 0];

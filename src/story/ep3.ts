@@ -49,7 +49,7 @@ export const EP3: Episode = {
           await D("On a *cereal box*. It's still true.", { e: 'smirk' });
           s.two(dez, june, { side: 1, dur: 9 });
           await D(
-            "A radio with a normal aerial hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
+            "A radio with a normal antenna hears everything from everywhere. But a *loop* goes deaf in one direction. Turn it till Toby disappears, and that's where he is.",
             { to: june, g: 'point' },
           );
           s.close(june, { ang: -0.4, dur: 6 });
@@ -83,7 +83,7 @@ export const EP3: Episode = {
               h: 1.5,
               f: () => {
                 chat(s, [
-                  ['dez', 'Aluminium. Perfect. This is a sixty-cent antenna.'],
+                  ['dez', 'Aluminum. Perfect. This is a sixty-cent antenna.'],
                   ['vic', 'That was a forty-dollar *jacket*.'],
                 ]);
               },
@@ -136,31 +136,22 @@ export const EP3: Episode = {
           await W('I can do steady.', { to: dez, after: 0.3 });
           A.sfx('hum5', { v: 0.6 });
         });
-        let lit = false;
-        const bulbL = w.lights.find((l: any) => l.tag === 'desk');
-        const hum = s.hook(() => {
-          if (bulbL) bulbL.on = lit ? Math.random() > 0.35 : true;
-        });
         s.goal('Hold the note with Wren');
-        lit = true;
         await s.mini(new Hum({ need: 4.2, hard: 0.55 }));
-        hum();
         await s.cut(async () => {
           A.sfx('glass', { v: 1 });
-          if (bulbL) bulbL.on = false;
-          E.shake = 0.5;
           for (const a of [dez, june, wren]) {
             a.expr('surprised');
             a.do('flinch');
           }
           s.two(dez, wren, { side: 1, dur: 5 });
           await s.wait(1.6);
-          await s.say('vic', 'That was the *desk lamp!*', { to: wren, name: 'Vic' });
+          await s.say('vic', 'That was my good *glass!*', { to: wren, name: 'Vic' });
           s.close(wren, { ang: 0.3, d: 0.95, dur: 5 });
-          await W("Sorry. Papa says I'm a hazard to stemware.", { e: 'smirk' });
+          await W("Sorry. Da says I'm a hazard to stemware.", { e: 'smirk' });
           s.close(june, { ang: 0.4, d: 0.95, dur: 7 });
           june.expr('smirk');
-          await J("If that's what it does to a light bulb...", { to: wren, after: 0.6 });
+          await J("That thing's head. The lamp. Is that *glass?*", { to: wren, after: 0.6 });
           s.close(dez, { ang: -0.35, d: 1, dur: 6 });
           await D("...I'm writing that down.", { e: 'smirk', after: 0.4 });
           await s.fadeOut(1);
@@ -312,7 +303,7 @@ export const EP3: Episode = {
           s.shot({ from: [p.x + 7, 1.2, p.z - 3], to: [p.x + 7.6, 1.15, p.z - 2.6], look: [p.x, 1.35, p.z], fov: 38, dur: 8, dof: 0.3 });
           await s.fadeIn(1.2);
           A.sfx('start', { v: 0.6 });
-          await R("Third time round. He's cold, he's mad at his sister, he's sat under somebody's porch.");
+          await R("Third time round. He's cold, he's mad at his sister, he's sitting under somebody's porch.");
           await R("That's all this is.", { sad: true, after: 0.3 });
         });
         s.pov('ray', 'Thirty-nine. Drives the tow truck. Has left a light on for two years.');
@@ -330,7 +321,7 @@ export const EP3: Episode = {
           [
             [
               'vic',
-              "It's ten past eleven and this is Dead Air. That one was for everybody out looking tonight. Porch lights on, please, Marrow. All of you.",
+              "It's twenty to twelve and this is Dead Air. That one was for everybody out looking tonight. Porch lights on, please, Marrow. All of you.",
             ],
             ['ray', "Mine's on.", { after: 0.6 }],
             ['vic', "This next one's an old request. She used to ask for it every Thursday."],
@@ -474,7 +465,7 @@ export const EP3: Episode = {
                 },
               ],
             ],
-            rate: 1,
+            rate: 0.05,
           }),
         );
         s.bg(

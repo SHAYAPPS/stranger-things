@@ -25,12 +25,29 @@ export async function lab(app: HTMLElement) {
     a.add(w).put(+x, y ? +y : w.phys.ground(+x, +z, n3(q.get('at'), [0, 2, 0])[1]), +z, +yaw || 0);
     if (mode) a.an.mode = mode as any;
   }
-  const at = n3(q.get('at'), [4, 2.4, -60]),
-    lk = n3(q.get('look'), [0, 1.2, 0]);
   (window as any).E = E;
   E.cine = true;
-  E.move({ from: at, look: lk, fov: +(q.get('fov') || 46), dur: 9999, hand: 0, dof: +(q.get('dof') || 0), range: 6 });
-  for (let i = 0; i < 40; i++) E.step(1 / 30);
+  /** stand somewhere else in the same level: one page can take many pictures */
+  const stand = (p: URLSearchParams) => {
+    E.move({
+      from: n3(p.get('at'), [4, 2.4, -60]),
+      look: n3(p.get('look'), [0, 1.2, 0]),
+      fov: +(p.get('fov') || 46),
+      dur: 9999,
+      hand: 0,
+      dof: +(p.get('dof') || 0),
+      range: 6,
+    });
+    for (let i = 0; i < 40; i++) E.step(1 / 30);
+  };
+  (window as any).__stand = (s: string) => {
+    stand(new URLSearchParams(s));
+    for (let i = 0; i < 24 && E.world; i++) E.pool.update(E.world, E.cam.position, E.aim, 0.05, E.t);
+    E.tick(1 / 30);
+    E.tick(1 / 30);
+    E.r.getContext().finish();
+  };
+  stand(q);
   let k = 0;
   const ts: number[] = [];
   const f = () => {
