@@ -7,7 +7,7 @@ import { Board, type House, type Works } from './board';
 import { place, rows, sign } from './champions';
 import { Speaker } from './chip';
 import { Tube } from './crt';
-import { elbow, layout, moth, paintButton, paintFront, paintStick, quarter, type Box, type Layout } from './front';
+import { elbow, layout, moth, paintButton, paintFront, paintStick, promised, quarter, type Box, type Layout } from './front';
 import { clamp, dice, lerp, pad, type Cart, type Pad } from './game';
 type G = CanvasRenderingContext2D;
 export interface Visit {
@@ -399,6 +399,10 @@ export class Machine extends Mini<number> {
       n = this.left;
     this.spot(q.x - q.r * 16, q.y - q.r * 3, q.r * 34, q.r * 6);
     for (let i = 0; i < n; i++) quarter(g, q.x + (i - 3) * q.r * 2.25, q.y, q.r, 0, !this.o.short);
+    if (this.cart.shut === 'quarter') {
+      promised(g, L);
+      this.spot(L.tube.x, L.tube.y + L.tube.h - L.h * 0.06, L.tube.w * 0.25, L.h * 0.08);
+    }
     if (this.drop >= 0 && this.drop < 0.34) {
       const k = this.drop / 0.32,
         x = lerp(q.x + (n - 3) * q.r * 2.25, L.w * 0.5 + (q.x - L.w * 0.5) * 0.7, k),
@@ -446,7 +450,7 @@ export class Machine extends Mini<number> {
         x = T.x + T.w + r * lerp(2.6, 1.1, this.lean),
         y = T.y + T.h * 0.9;
       elbow(g, x, y, r, this.lean, t, this.point);
-      this.spot(x - r * 9, y - r * 9, r * 18, r * 15);
+      this.spot(x - r * 9, y - r * 9, r * 20, Math.max(r * 15, L.h - y + r * 9));
     }
   }
 }

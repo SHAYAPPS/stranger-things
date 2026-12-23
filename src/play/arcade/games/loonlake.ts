@@ -654,7 +654,9 @@ export class LoonDive extends Game {
       s.f = s.f.filter((f) => {
         if (Math.hypot(f.x - hx, (f.y - hy) * 1.15) > 11 + s.k * 1.5) return true;
         this.bag.push(F.pt);
-        this.pop(this.bag.length > 1 ? `${F.pt}*${this.bag.length}` : String(F.pt), f.x, f.y - 12, this.bag.length > 3 ? 10 : 7);
+        /* one at a time: five of them on top of each other cannot be read, and the count is over the loon already */
+        this.pops = this.pops.filter((q) => q.c !== 7 && q.c !== 10);
+        this.pop(this.bag.length > 1 ? `${F.pt}*${this.bag.length}` : String(F.pt), f.x, Math.max(f.y, this.y) + 14, this.bag.length > 3 ? 10 : 7);
         this.burst(f.x, f.y, 5, [6, 7], 0.8, 0.01);
         this.fx('gulp', Math.pow(2, Math.min(12, this.bag.length - 1) / 12));
         this.ev('fish', this.bag.length);

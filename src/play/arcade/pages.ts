@@ -2,7 +2,7 @@
 import type { Dir } from '../../story/director';
 import { define, FINDS, object, picture, show } from '../finds';
 import { store } from '../../core/engine';
-import { has } from '../state';
+import { has, keep } from '../state';
 import { dice } from './game';
 /** machine, what it says there, how June writes it on the line above */
 const PAGES: [string, string, string[]][] = [
@@ -79,11 +79,13 @@ export async function copyDown(s: Dir, id: string) {
   if (seen(id) || !PAGES.some((p) => p[0] === id)) return;
   store.set('pages', [...store.get('pages', [] as string[]), id]);
   const f = FINDS.get('last-pages')!,
-    c = picture(f);
+    c = picture(f),
+    first = !has(f.id);
   /* the picture is kept from the last time: write the new line on it */
   if (c) f.art!(c.getContext('2d')!, c.width, c.height);
   object(f).traverse((o: any) => {
     for (const m of Array.isArray(o.material) ? o.material : []) if (m.map) m.map.needsUpdate = true;
   });
-  await show(s, f, !has(f.id));
+  keep(f.id);
+  await show(s, f, first);
 }

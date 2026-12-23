@@ -29,6 +29,10 @@ Main Street has **ten** street lamps, all on the lake-side sidewalk. Toby counts
 Real places may be named only as places far away (Marquette, Escanaba, Detroit, Duluth, Wisconsin). Everything one can walk into is ours.
 No real brand, band, film, game, team, club, chain or slogan, not even bent a little. Two phrases to stay away from although they sound like nobody's: "we'll leave the light on for you" and "be kind, rewind". The video shop's sign says: "Please rewind. He has a bad arm."
 
+## The Quarter Moon
+The arcade. Curtis Beaudry, 20, has the change booth; Dot Beaudry of the Lanes is his grandmother. Eight machines and no others, all by one small company, **KORPELA & DAUGHTER**: **Moth Run, Muskie Patrol, Copper Cage, Rural Route, Loon Dive, Saw Mill, Star Pike**, all of 1982, and **Rust Belt**, of 1985, delivered that spring. The ids in the code are older than the names: `nightmail` is Rural Route, `loonlake` is Loon Dive.
+Star Pike is out of order. Copper Cage has no stick, Curtis has it. The quarter on the glass of Muskie Patrol is Deputy Gil's. Who stands on which table, with points and dates: `src/play/arcade/champions.ts`, nowhere else.
+
 ## Numbers
 All telephone numbers are 555 and four digits; "in town the last four will do". The list with somebody behind each number is `PAGE` and `PEOPLE` in `src/play/mini/exchange.ts`. Take one from there, invent none. Three are to be added: 0180 (the mother of Nancy Ojala), 0195 (Dr. Vale's office), 0196 (Dial-a-Story).
 Thirty-six people, three o'clock twelve in the morning, eleven cents a night: 36, 3:12 and 11 are the numbers that come back.

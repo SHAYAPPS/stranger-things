@@ -8,7 +8,7 @@
 // - POS (Posy Dunn) is six. She is last, and proud of it.
 // - At the top it is mostly somebody who does the same thing for a living. REI (Reino Aho) carries the mail and plays Rural Route in his lunch hour, ONN (Onni Salmela) runs the train
 //   in the window of the Hobby Horse, GIL (Gil Arsenault) is the police, DOT (Dot Beaudry) has the lanes, VIC talks on the radio all night and needs something to do with his hands.
-// - ADA times herself. OTT (Otto Brandt) looks after the street lamps. KOS (Mr. Koski) has one good evening behind him.
+// - ADA times herself. OTT (Otto Brandt) read everybody's electricity meter for forty years and has time now. KOS (Mr. Koski) has one good evening behind him.
 import { addScore, scores } from '../state';
 import type { Row } from './board';
 type Line = [name: string, points: number, date: string];

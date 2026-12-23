@@ -547,18 +547,36 @@ const COATS: Record<string, Coat> = {
         path(g, [u - h * 0.13, h, u, h - q, u + h * 0.13, h]);
         g.fill();
       }
-      /* letters of new wood, and a saw through all of them */
-      g.fillStyle = '#4a1a14';
-      words(g, 'SAW MILL', w * 0.5 + h * 0.035, h * 0.55, w * 0.9, h * 0.98, OV, 900);
-      g.fillStyle = grad(g, 0, h * 0.1, 0, h * 0.95, [0, '#fff0c8', 0.5, '#f0c27c', 1, '#c98a4a']);
-      words(g, 'SAW MILL', w * 0.5, h * 0.51, w * 0.9, h * 0.98, OV, 900);
-      const y = h * 0.46;
-      g.fillStyle = grad(g, 0, y - h * 0.09, 0, y + h * 0.05, [0, '#f2f4f4', 0.5, '#b4b8bc', 1, '#7c8086']);
+      /* letters of new wood, and a saw through all of them: what is under the blade has slipped a little */
+      const y = h * 0.66,
+        half = (top: boolean) => {
+          g.save();
+          g.beginPath();
+          top ? g.rect(0, 0, w, y) : g.rect(0, y, w, h - y);
+          g.clip();
+          const x = w * 0.5 + (top ? 0 : h * 0.09);
+          for (const [dx, dy] of [
+            [-0.05, 0],
+            [0.05, 0],
+            [0, -0.045],
+            [0, 0.05],
+            [0.07, 0.07],
+          ]) {
+            g.fillStyle = '#3a1210';
+            words(g, 'SAW MILL', x + h * dx, h * (0.56 + dy), w * 0.84, h * 0.92, OV, 900);
+          }
+          g.fillStyle = grad(g, 0, h * 0.2, 0, h * 0.9, [0, '#fffaf0', 0.6, '#ffe9bc', 1, '#f3c47c']);
+          words(g, 'SAW MILL', x, h * 0.56, w * 0.84, h * 0.92, OV, 900);
+          g.restore();
+        };
+      half(true);
+      half(false);
+      g.fillStyle = grad(g, 0, y - h * 0.06, 0, y + h * 0.07, [0, '#ffffff', 0.4, '#c4c8cc', 1, '#7c8086']);
       g.beginPath();
-      g.moveTo(w * 0.03, y - h * 0.08);
-      g.lineTo(w * 0.97, y - h * 0.08);
+      g.moveTo(w * 0.03, y - h * 0.055);
+      g.lineTo(w * 0.97, y - h * 0.055);
       const n = 64;
-      for (let i = n; i >= 0; i--) g.lineTo(w * (0.03 + (0.94 * i) / n), y + (i & 1 ? h * 0.095 : h * 0.015));
+      for (let i = n; i >= 0; i--) g.lineTo(w * (0.03 + (0.94 * i) / n), y + (i & 1 ? h * 0.085 : h * 0.02));
       g.closePath();
       g.fill();
       for (const u of [0.026, 0.974]) {
@@ -626,9 +644,9 @@ const COATS: Record<string, Coat> = {
         g.fillRect(x - q * 0.47, h * 0.585, q * 0.94, h * 0.03);
         for (const s of [-1, 1]) disc(g, x + s * q * 0.24, h * 0.89, h * 0.065, '#141015');
         g.fillStyle = '#2a1014';
-        words(g, c, x + h * 0.03, h * 0.45, q * 0.9, h * 0.78, OV, 900);
+        words(g, c, x + h * 0.03, h * 0.47, q * 0.9, h * 0.68, OV, 900);
         g.fillStyle = grad(g, 0, h * 0.08, 0, h * 0.76, [0, '#ffe6a8', 0.6, '#ee9440', 1, '#c65a24']);
-        words(g, c, x, h * 0.42, q * 0.9, h * 0.78, OV, 900);
+        words(g, c, x, h * 0.44, q * 0.9, h * 0.68, OV, 900);
       });
     },
     side(g, x, y, w, h, s) {
@@ -998,7 +1016,6 @@ export function paintFront(g: G, L: Layout, c: Cart, d: number, dead = false) {
     }
     for (const b of [L.stick, ...L.buttons]) disc(g, b.x, b.y, b.r * 2.3, 'rgba(8,8,14,.6)');
   }
-  if (c.shut === 'quarter') quarter(g, T.x + T.w * 0.12, T.y + T.h + f * 0.1, h * 0.017, 0, false);
   if (c.shut === 'stick') {
     /* two strips of tape over the hole. It says what is known */
     const q = L.stick;
@@ -1244,6 +1261,12 @@ export function quarter(g: G, x: number, y: number, r: number, a = 0, red = true
   if (red) disc(g, 0, -r * 0.05, r * 0.52, 'rgba(200,34,44,.88)');
   g.restore();
 }
+/** the next one is his: a quarter somebody has put at the edge of the glass, years ago */
+export function promised(g: G, L: Layout) {
+  const T = L.tube,
+    r = Math.max(7, L.h * 0.0165);
+  quarter(g, T.x + T.w * 0.12, T.y + T.h - r * 0.55, r, 0, false);
+}
 /** Toby leans on things. `x`, `y`: where his elbow is; `r`: about as thick as the arm. `k`: how much of it is in your way (0 to 1). `point`: he means it */
 export function elbow(g: G, x: number, y: number, r: number, k: number, t: number, point: number) {
   const wob = Math.sin(t * 2.1) * r * 0.05,
@@ -1252,49 +1275,98 @@ export function elbow(g: G, x: number, y: number, r: number, k: number, t: numbe
     ex = x + r * 0.5,
     ey = y + r * 0.42,
     a = Math.atan2(hy - ey, hx - ex);
+  /* the sleeve: far too long, his father's team, his father's size. It comes up from below the picture, turns at the elbow and ends where the hand begins */
+  const wx = lerp(ex, hx, 0.8),
+    wy = lerp(ey, hy, 0.8),
+    sx = ex + r * 5.2,
+    sy = ey + r * 11,
+    kx = ex + r * 1.5,
+    ky = ey + r * 0.2,
+    N = 34,
+    P: number[][] = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N,
+      v = 1 - u,
+      dx = 2 * v * (kx - sx) + 2 * u * (wx - kx),
+      dy = 2 * v * (ky - sy) + 2 * u * (wy - ky),
+      l = Math.hypot(dx, dy);
+    /* centre, normal, half as thick as it is there */
+    P.push([
+      v * v * sx + 2 * u * v * kx + u * u * wx,
+      v * v * sy + 2 * u * v * ky + u * u * wy,
+      -dy / l,
+      dx / l,
+      r * (lerp(1.75, 0.6, u ** 0.8) + 0.22 * Math.exp(-(((u - 0.56) / 0.09) ** 2))),
+    ]);
+  }
+  const band = (o: number, q: number, i0 = 0, i1 = N) => {
+      g.beginPath();
+      for (let i = i0; i <= i1; i++) {
+        const [cx, cy, nx, ny, w] = P[i];
+        g.lineTo(cx + nx * w * o, cy + ny * w * o);
+      }
+      for (let i = i1; i >= i0; i--) {
+        const [cx, cy, nx, ny, w] = P[i];
+        g.lineTo(cx + nx * w * q, cy + ny * w * q);
+      }
+      g.closePath();
+    },
+    across = (i: number, o = -1, q = 1) => {
+      const j = Math.min(N - 1, Math.floor(i)),
+        f = i - j,
+        m = P[j].map((n, c) => lerp(n, P[j + 1][c], f));
+      g.beginPath();
+      g.moveTo(m[0] + m[2] * m[4] * o, m[1] + m[3] * m[4] * o);
+      g.lineTo(m[0] + m[2] * m[4] * q, m[1] + m[3] * m[4] * q);
+      g.stroke();
+    };
   g.save();
-  /* the sleeve: far too long, his father's team, his father's size */
-  const L = Math.hypot(hx - ex, hy - ey);
-  g.translate(ex, ey);
-  g.rotate(a);
   g.shadowColor = 'rgba(0,0,0,.5)';
   g.shadowBlur = r * 0.5;
   g.shadowOffsetY = r * 0.3;
   g.fillStyle = '#e9e3d2';
-  g.beginPath();
-  g.moveTo(-r * 4, -r * 1.2);
-  g.bezierCurveTo(-r * 1.4, -r * 1.15, L * 0.3, -r * 0.78, L * 0.78, -r * 0.6);
-  g.quadraticCurveTo(L * 0.86, 0, L * 0.78, r * 0.56);
-  g.bezierCurveTo(L * 0.4, r * 0.85, r * 0.2, r * 1.1, -r * 0.4, r * 1.05);
-  g.lineTo(-r * 4, r * 3.4);
-  g.closePath();
+  band(-1, 1);
   g.fill();
   g.shadowColor = 'transparent';
-  g.clip();
   for (const [u, v, c] of [
-    [0.3, 0.13, '#1f5c46'],
-    [0.45, 0.055, '#d9a032'],
-    [0.53, 0.13, '#1f5c46'],
+    [24, 26.4, '#1f5c46'],
+    [26.9, 28, '#d9a032'],
+    [28.5, 30.9, '#1f5c46'],
   ] as const) {
-    g.fillStyle = c;
-    g.beginPath();
-    g.moveTo(L * u, -r * 2);
-    g.quadraticCurveTo(L * (u + 0.05), 0, L * u, r * 2);
-    g.lineTo(L * (u + v), r * 2);
-    g.quadraticCurveTo(L * (u + v + 0.05), 0, L * (u + v), -r * 2);
-    g.fill();
+    g.strokeStyle = c;
+    g.lineCap = 'butt';
+    for (let i = u; i <= v; i += 0.2) {
+      g.lineWidth = r * 0.09;
+      across(i);
+    }
   }
   /* wool, in little rows */
-  g.strokeStyle = 'rgba(70,55,40,.13)';
+  g.strokeStyle = 'rgba(70,55,40,.15)';
   g.lineWidth = r * 0.035;
-  for (let i = -30; i < 44; i++) {
-    g.beginPath();
-    g.moveTo((i / 40) * L, -r * 2);
-    g.quadraticCurveTo((i / 40) * L + r * 0.1, 0, (i / 40) * L, r * 2);
-    g.stroke();
+  for (let i = 0.4; i < N; i += 0.8) across(i);
+  /* light from the glass on the side that lies towards it */
+  const lit = [
+    [-1, -0.72, 'rgba(20,10,20,.34)'],
+    [-0.72, -0.42, 'rgba(20,10,20,.2)'],
+    [-0.42, -0.14, 'rgba(20,10,20,.09)'],
+    [0.35, 0.68, 'rgba(255,244,216,.12)'],
+    [0.68, 1, 'rgba(255,244,216,.24)'],
+  ] as const;
+  for (const [o, q, c] of lit) {
+    g.fillStyle = c;
+    band(o, q);
+    g.fill();
   }
-  g.fillStyle = grad(g, 0, -r * 1.1, 0, r * 1.1, [0, 'rgba(255,240,210,.22)', 0.4, 'rgba(0,0,0,0)', 1, 'rgba(20,10,20,.5)']);
-  g.fillRect(-r * 5, -r * 3, L + r * 6, r * 7);
+  /* it creases where he bends it */
+  g.strokeStyle = 'rgba(60,40,40,.3)';
+  g.lineWidth = r * 0.07;
+  g.lineCap = 'round';
+  for (const [i, o, q] of [
+    [16.6, 0.3, 0.92],
+    [18.4, 0.42, 0.95],
+    [20, 0.36, 0.9],
+  ] as const)
+    across(i, o, q);
   g.restore();
   /* the hand */
   const skin = '#ecbd9c',

@@ -120,7 +120,13 @@ interface Glass {
   n: THREE.Vector3;
 }
 /** other things a cabinet has been called on its sign */
-const ALSO: Record<string, string> = { loonlake: 'loonlake', nightmail: 'nightmail', loondive: 'loonlake', ruralroute: 'nightmail' };
+const ALSO: Record<string, string> = {
+  loondive: 'loonlake',
+  ruralroute: 'nightmail',
+  subhunt: 'muskiepatrol',
+  digdeep: 'coppercage',
+  deepshaft: 'coppercage',
+};
 const plain = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '');
 /** where the machine stands in this level, if it does */
 function find(s: Dir, id: string): { stand: THREE.Vector3; glass: Glass } | null {

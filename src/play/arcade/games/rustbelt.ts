@@ -993,7 +993,7 @@ export const RUSTBELT: Cart = {
   stick: 'Go, or brake',
   button: 'Horn',
   card: [
-    'Loose cars roll after you. Let them touch you softly.',
+    'Loose cars roll after you. Let them touch softly.',
     'A long train takes a long time to stop.',
     'The red line on the chart is how long.',
     'Horn for deer. A moose has heard it before.',
