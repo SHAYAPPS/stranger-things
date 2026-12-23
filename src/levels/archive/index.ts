@@ -31,7 +31,7 @@ import {
 import * as Q from '../works/props';
 import { oldMarrow } from './model';
 import { BOXES, PINS, sheets, type ArchiveV } from './paper';
-export { archiveLife, bulbSings } from './life';
+export { archiveLife, bulbSings, fileStatement } from './life';
 export type { ArchiveV } from './paper';
 /** x of a column and y of a row on the long shelf; boxes are counted from the upper left */
 const COL = (i: number) => 3.645 + (i % 12) * 0.29,

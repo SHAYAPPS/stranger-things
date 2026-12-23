@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, patch, U, FOG_PARS } from '../../gfx/materials';
-import { haloTex, Moths } from '../../gfx/fx';
+import { haloTex, Moths, poolTex } from '../../gfx/fx';
 import { paint, fit, F } from '../../kit/signs';
 import * as N from '../../kit/int';
 import { A } from '../../core/audio';
@@ -122,7 +122,7 @@ vec4 dial(vec2 u,vec3 c){int ch=int(c.r+.5);float L=uLv[ch],st=c.g,sd=c.b,em=0.;
   col=mix(col,vec3(.55,.06,.10),step(u.x,.93)*ln_(abs(p.y-f)/(1.+min(fwidth(f)/max(fwidth(x),1e-5),14.)),.0075));em=.42*uPow;}
  else{vec2 p=(u-.5)*2.;float r=length(p),a=fract(atan(p.x,p.y)/6.28318+1.),b=abs(fract(a*12.+.5)-.5)/12.*6.283*r,s=abs(fract(a*60.+.5)-.5)/60.*6.283*r;col=vec3(.90,.86,.76);
   col=mix(col,vec3(.05),max(step(.64,r)*step(r,.86)*ln_(b,.030),step(.78,r)*step(r,.86)*ln_(s,.012)));
-  float h=uClk/43200.*6.28318,m=uClk/3600.*6.28318,k=floor(uClk)/60.*6.28318;vec2 H=vec2(sin(h),cos(h)),M=vec2(sin(m),cos(m)),S=vec2(sin(k),cos(k));
+  float T=sd>.5?sd:uClk;float h=T/43200.*6.28318,m=T/3600.*6.28318,k=floor(T)/60.*6.28318;vec2 H=vec2(sin(h),cos(h)),M=vec2(sin(m),cos(m)),S=vec2(sin(k),cos(k));
   col=mix(col,vec3(.05),max(ln_(sg_(p,-H*.1,H*.46),.05),ln_(sg_(p,-M*.12,M*.72),.036)));col=mix(col,vec3(.72,.09,.04),max(ln_(sg_(p,-S*.2,S*.80),.014),ln_(r,.05)));
   col=mix(col,vec3(.05),smoothstep(.90,.925,r));em=.10*(1.-step(.9,r));}
  return vec4(col,em);}
@@ -223,8 +223,9 @@ export class Dials {
   chart(b: Builder, x: number, y: number, z: number, w: number, seed = 0) {
     this.quad(b, x, y, z, w, w / 3, 0, 4, seed);
   }
-  clock(b: Builder, x: number, y: number, z: number, R: number) {
-    this.disc(b, x, y, z, R, 0, 5, 0, 0.05, 30);
+  /** a wall clock that runs. at: one that stopped, at that many seconds past noon or midnight */
+  clock(b: Builder, x: number, y: number, z: number, R: number, at = 0) {
+    this.disc(b, x, y, z, R, 0, 5, at, 0.05, 30);
   }
 }
 // ---------------------------------------------------------------- paper
@@ -424,9 +425,8 @@ export function tidy(b: Builder) {
   for (const [k, g] of out) b.gs.set(k, g);
 }
 /** Everything standing still throws its shadow as one mesh, so each light that has shadows costs one call instead of thirty. Glass lets light through, and triangles smaller than `min` square meters are left out: nobody sees the shadow of a knob */
-export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022) {
-  const p: number[] = [],
-    ix: number[] = [],
+export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022, cell = 0) {
+  const cs = new Map<string, { p: number[]; ix: number[] }>(),
     q = 4 * min * min;
   for (const g of b.gs.values()) {
     const m = g.mat as any;
@@ -434,15 +434,7 @@ export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022) {
     g.cast = false;
     if (m.transparent) continue;
     const a = g.p,
-      to = new Map<number, number>(),
-      at = (i: number) => {
-        let k = to.get(i);
-        if (k === undefined) {
-          to.set(i, (k = p.length / 3));
-          p.push(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
-        }
-        return k;
-      };
+      tos = new Map<string, Map<number, number>>();
     for (let i = 0; i < g.i.length; i += 3) {
       const [e, f, h] = [g.i[i], g.i[i + 1], g.i[i + 2]],
         ux = a[f * 3] - a[e * 3],
@@ -455,28 +447,43 @@ export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022) {
         ny = uz * vx - ux * vz,
         nz = ux * vy - uy * vx;
       if (nx * nx + ny * ny + nz * nz < q) continue;
-      ix.push(at(e), at(f), at(h));
+      const id = cell
+        ? [0, 1, 2].map((c) => Math.floor((a[e * 3 + c] + a[f * 3 + c] + a[h * 3 + c]) / 3 / (c === 1 ? 5 : cell) + (c === 1 ? 0.2 : 0))).join()
+        : '';
+      let o = cs.get(id),
+        to = tos.get(id);
+      if (!o) cs.set(id, (o = { p: [], ix: [] }));
+      if (!to) tos.set(id, (to = new Map()));
+      for (const i of [e, f, h]) {
+        let k = to.get(i);
+        if (k === undefined) {
+          to.set(i, (k = o.p.length / 3));
+          o.p.push(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+        }
+        o.ix.push(k);
+      }
     }
   }
-  if (!ix.length) return null;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setIndex(ix);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-  m.name = 'shadow';
-  m.castShadow = true;
-  m.frustumCulled = false;
-  m.matrixAutoUpdate = false;
-  m.renderOrder = -9;
-  m.onBeforeRender = () => g.setDrawRange(0, 0);
-  m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
-  parent.add(m);
-  return m;
+  const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  for (const { p, ix } of cs.values()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setIndex(ix);
+    const m = new THREE.Mesh(g, mt);
+    m.name = 'shadow';
+    m.castShadow = true;
+    m.frustumCulled = !!cell;
+    m.matrixAutoUpdate = false;
+    m.renderOrder = -9;
+    m.onBeforeRender = () => g.setDrawRange(0, 0);
+    m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
+    parent.add(m);
+  }
 }
-/** the last line of a level: fewer meshes, one shadow, build */
-export function finish(w: World) {
+/** the last line of a level: fewer meshes, one shadow, build. cell: cut that shadow into pieces so many meters wide, for a place too big for one */
+export function finish(w: World, cell = 0) {
   tidy(w.b);
-  castOnce(w.b, w.scene);
+  castOnce(w.b, w.scene, undefined, cell);
   return w.build();
 }
 /** the same for something that has a builder of its own. cast false: throws no shadow at all */
@@ -646,12 +653,22 @@ export function leaf(
     knob?: string;
     more?: (b: Builder, W: number, H: number) => void;
     snd?: number;
+    /** anybody may open and shut it, once doors can do that by themselves */ use?: boolean;
+    /** rattles until somebody calls `open()` on it or sets `locked` to false */ locked?: boolean;
   } = {},
 ) {
   const W = o.w ?? 0.88,
     H = o.h ?? 2.03,
     T = 0.045,
-    d = new N.Door(w, x, y, z, yaw, { w: W, h: H, dir: o.dir }),
+    /* `use` and `kind` belong to the newer doors that anybody may open; the plain ones take no notice of them */
+    d = new N.Door(w, x, y, z, yaw, {
+      w: W,
+      h: H,
+      dir: o.dir,
+      use: o.use,
+      kind: o.steel ? 'metal' : o.pane === null ? 'wood' : 'glass',
+      locked: o.locked,
+    } as any),
     b = new Builder(),
     c = o.col || '#b88a5c',
     p = o.pane === undefined ? ([1.0, 1.82, 0.14] as [number, number, number]) : o.pane;
@@ -689,20 +706,34 @@ export function leaf(
   d.h.clear();
   tidy(b);
   d.h.add(b.build());
+  if (o.locked) {
+    /* whoever opens it from the story has the key: from then on it is an ordinary door */
+    const q = d as any,
+      op = d.open.bind(d);
+    q.locked = true;
+    d.open = (k?: number) => {
+      q.locked = false;
+      return op(k);
+    };
+  }
   const v = o.snd ?? 0.5;
-  d.onSnd = (op) => A.sfx(op ? 'door' : 'shut', { v, p: d.p, r: o.steel ? 0.82 : 1 });
+  d.onSnd = (op) => ((d as any).voice ? (d as any).voice(op) : A.sfx(op ? 'door' : 'shut', { v, p: d.p, r: o.steel ? 0.82 : 1 }));
   return d;
 }
 /** lets the player open and shut a door. Until `N.Door` does that by itself */
-export function doorUse(s: Dir, d: N.Door, o: { r?: number; k?: number; id?: string; name?: string } = {}) {
-  const D = d as any;
-  if (D.use || D.prompt || D.inter) return;
+export function doorUse(s: Dir, d: N.Door, o: { r?: number; k?: number; id?: string; name?: string; locked?: () => Promise<void> | void } = {}) {
+  /* doors that belong to everybody have a prompt of their own */
+  if ((d as any).free) return;
   const id = o.id || `door ${d.p.x.toFixed(1)},${d.p.z.toFixed(1)}`,
-    lab = () => (d.t ? 'Close' : 'Open') + (o.name ? ` the ${o.name}` : ' the door');
+    lab = () => (d.t ? 'Close' : (d as any).locked ? 'Try' : 'Open') + (o.name ? ` the ${o.name}` : ' the door');
   s.side(
     d.p.clone(),
     lab(),
     () => {
+      if (!d.t && (d as any).locked) {
+        A.sfx('rattle', { v: 0.4, p: d.p });
+        return o.locked?.();
+      }
       if (d.t) d.close();
       else d.open(o.k ?? 1.5);
       const i = s.w.inter.find((q) => q.id === id);
@@ -1031,17 +1062,36 @@ export function wire(b: Builder, ax: number, az: number, bx: number, bz: number,
   b.pop();
 }
 
-/** Things you may touch, with a label that says what will happen next. `add` offers one, `off` puts them all away again */
+/** Things you may touch, with a label that says what will happen next. `add` offers one, `off` puts them all away again. Nothing is offered through a wall: a thing belongs to the room of the level's `Plan` that it is in. `at`: another room, or '' for all of them */
 export function touch(s: Dir) {
-  const l: (() => void)[] = [];
+  const l: (() => void)[] = [],
+    O = s.w.obj,
+    plan = [O.house, O.plan].find((p) => p instanceof Plan) as Plan | undefined,
+    all: { id: string; r: number; room: string }[] = [];
+  if (plan)
+    l.push(
+      s.hook(() => {
+        const here = E.player.a ? plan.at(E.player.pos) : '';
+        for (const n of all) {
+          const i = s.w.inter.find((x) => x.id === n.id);
+          if (i) i.r = !n.room || n.room === here ? n.r : 0;
+        }
+      }),
+    );
   return {
     l,
-    add(p: THREE.Vector3, label: string | (() => string), f: () => Promise<void> | void, q: { r?: number; id: string; again?: boolean }) {
+    add(
+      p: THREE.Vector3,
+      label: string | (() => string),
+      f: () => Promise<void> | void,
+      q: { r?: number; id: string; again?: boolean; at?: string },
+    ) {
       const lab = () => (typeof label === 'string' ? label : label()),
         name = () => {
           const i = s.w.inter.find((x) => x.id === q.id);
           if (i) i.label = lab();
         };
+      all.push({ id: q.id, r: q.r ?? 1.35, room: q.at ?? plan?.at(p) ?? '' });
       l.push(
         s.side(
           p.clone(),
@@ -1086,3 +1136,198 @@ export function tinyMoth(w: World, p: THREE.Vector3, R = 0.05, size = 0.011) {
   });
   return s;
 }
+/** something that opens and shuts, with everything a door can do: `open(k)`, `close()`, `snap(k)`, `k`. f puts the parts where they belong at k */
+export interface Moves {
+  k: number;
+  t: number;
+  open(k?: number): void;
+  close(): void;
+  snap(k?: number): void;
+}
+export function mover(w: World, f: (k: number) => void, o: { v?: number; col?: { off?: boolean }; snd?: (open: boolean) => void } = {}): Moves {
+  const m: Moves = {
+    k: 0,
+    t: 0,
+    open(k = 1) {
+      if (k > 0.2 && m.t <= 0.2) o.snd?.(true);
+      if (k <= 0.2 && m.t > 0.2) o.snd?.(false);
+      m.t = k;
+      if (o.col) o.col.off = k > 0.5;
+    },
+    close: () => m.open(0),
+    snap(k = 1) {
+      m.t = m.k = k;
+      if (o.col) o.col.off = k > 0.5;
+      f(k);
+    },
+  };
+  f(0);
+  w.ups.push((dt) => {
+    if (m.k === m.t) return;
+    m.k = damp(m.k, m.t, o.v ?? 5, dt);
+    if (Math.abs(m.k - m.t) < 0.0015) m.k = m.t;
+    f(m.k);
+  });
+  return m;
+}
+/** the light of lamps on a floor, all in one draw call. Each entry: x, y, z, width (, depth). Give it to one of the lamps as its `decal` */
+export function floorLight(w: World, l: number[][], c: any, o = 0.5) {
+  const b = new Builder(),
+    m = new THREE.MeshBasicMaterial({
+      map: poolTex(),
+      color: c,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      opacity: o,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    });
+  b.use(m);
+  for (const [x, y, z, s, d = s] of l)
+    b.quad(
+      [x - s / 2, y + 0.008, z + d / 2],
+      [x + s / 2, y + 0.008, z + d / 2],
+      [x + s / 2, y + 0.008, z - d / 2],
+      [x - s / 2, y + 0.008, z - d / 2],
+      [0, 0, 1, 0, 1, 1, 0, 1],
+    );
+  const q = b.build(w.scene).children[0] as THREE.Mesh;
+  q.userData.o = o;
+  q.renderOrder = 1;
+  q.castShadow = q.receiveShadow = false;
+  return q;
+}
+/** round lamps in cages under a ceiling, one switch for all of them. Each entry: x, y (the ceiling), z. floor: how high the ground is */
+export function jars(
+  w: World,
+  l: number[][],
+  o: {
+    c?: string;
+    i?: number;
+    r?: number;
+    tag?: string;
+    fl?: LightDef['fl'];
+    on?: boolean;
+    k?: number;
+    pri?: number;
+    /** height of the floor, and how wide and bright the light on it is */ floor?: number;
+    size?: number;
+    bright?: number;
+    /** hangs on a rod so long */ rod?: number;
+    shade?: string;
+  } = {},
+) {
+  const b = w.b,
+    c = o.c || '#ffd59a',
+    q = new Builder(),
+    out: LightDef[] = [],
+    R = o.rod ?? 0;
+  q.use(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(o.k ?? 3.2) }));
+  for (const [x, y, z] of l) {
+    b.push().t(x, y - R, z);
+    if (R) {
+      b.use(metalM(), '#3a423c');
+      b.cyl(0, 0, 0, 0.012, 0.012, R, 6);
+    }
+    b.use(metalM(), '#4a544e');
+    b.cyl(0, -0.05, 0, 0.09, 0.09, 0.05, 12);
+    b.use(darkM(), o.shade || '#3f5f52');
+    b.lathe(
+      0,
+      -0.12,
+      0,
+      [
+        [0.25, 0],
+        [0.24, 0.018],
+        [0.09, 0.075],
+      ],
+      18,
+    );
+    b.use(paintM(), '#e8e4d4');
+    b.lathe(
+      0,
+      -0.121,
+      0,
+      [
+        [0.09, 0.07],
+        [0.24, 0.012],
+        [0.25, 0],
+      ],
+      18,
+    );
+    b.use(metalM(), '#4a544e');
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * PI;
+      b.tube(
+        [
+          [Math.cos(a) * 0.095, -0.1, Math.sin(a) * 0.095],
+          [Math.cos(a) * 0.09, -0.2, Math.sin(a) * 0.09],
+          [0, -0.262, 0],
+          [-Math.cos(a) * 0.09, -0.2, -Math.sin(a) * 0.09],
+          [-Math.cos(a) * 0.095, -0.1, -Math.sin(a) * 0.095],
+        ],
+        0.004,
+        4,
+        false,
+      );
+    }
+    q.M.copy(b.M);
+    q.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.001, -0.24],
+        [0.05, -0.222],
+        [0.074, -0.17],
+        [0.07, -0.08],
+      ],
+      14,
+    );
+    const p = b.world(0, -0.34, 0);
+    b.pop();
+    const d = w.light(0, 0, 0, c, o.i ?? 10, o.r ?? 7, { tag: o.tag, fl: o.fl, pri: o.pri });
+    d.p.copy(p);
+    d.on = o.on !== false;
+    out.push(d);
+  }
+  out[0].mesh = q.build(w.scene).children as THREE.Mesh[];
+  if (o.floor !== undefined)
+    out[0].decal = floorLight(
+      w,
+      l.map(([x, , z]) => [x, o.floor!, z, o.size ?? 3.4]),
+      c,
+      o.bright ?? 0.22,
+    );
+  return out;
+}
+/** a wheel to turn a valve with: axis +z, R big */
+export const wheel = (b: Builder, x: number, y: number, z: number, R: number, col = '#b03424', n = 5) => {
+  b.push().t(x, y, z);
+  b.use(metalM(), col);
+  const p: number[][] = [];
+  for (let i = 0; i <= 18; i++) p.push([Math.sin((i / 18) * TAU) * R, Math.cos((i / 18) * TAU) * R, 0]);
+  b.tube(p, R * 0.095, 6, false);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU;
+    b.bar(0, 0, -0.01, Math.sin(a) * R, Math.cos(a) * R, 0, R * 0.06, 5);
+  }
+  b.push()
+    .t(0, 0, -R * 0.5)
+    .rx(PI / 2);
+  b.cyl(0, 0, 0, R * 0.11, R * 0.11, R * 0.62, 8);
+  b.pop();
+  b.pop();
+};
+/** a barrel. Origin on the floor */
+export const drum = (b: Builder, x: number, y: number, z: number, col = '#4a6a78', R = 0.29, H = 0.88, solid = true) => {
+  b.use(metalM(), col);
+  b.cyl(x, y, z, R, R, H, 20, { cap: false, solid: solid ? { nocam: true } : false });
+  for (const q of [0.005, H * 0.33, H * 0.66, H - 0.025]) b.cyl(x, y + q, z, R * 1.035, R * 1.035, 0.022, 20, { cap: false });
+  b.col(new THREE.Color(col).multiplyScalar(0.8));
+  b.cyl(x, y + H - 0.018, z, R * 0.98, R * 0.98, 0.002, 20);
+  b.col('#c8c4b4');
+  b.cyl(x + R * 0.55, y + H - 0.016, z, 0.035, 0.035, 0.018, 10);
+};
