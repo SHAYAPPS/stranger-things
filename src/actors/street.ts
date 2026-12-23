@@ -411,7 +411,7 @@ export class Street {
     for (const a of L) {
       if (a === me || !(a as any).isActor) continue;
       a.easeBack(dt, P.mode === 'none' ? null : P.pos);
-      if (!a.solid || a.parentAct || !a.root.visible || !a.root.parent) continue;
+      if (!a.solid || a.parentAct || a.pair || !a.root.visible || !a.root.parent) continue;
       const p = a.root.position;
       if (!busy && P.mode !== 'none' && P.mode !== 'dog' && Math.abs(p.y - P.pos.y) < 1.3) {
         let dx = P.pos.x - p.x,
@@ -468,7 +468,7 @@ export class Street {
       /* two people who walk, or one who walks past one who stands */
       if (a.speed > 0.25 && !E.cine)
         for (const b of L) {
-          if (b === a || !(b as any).isActor || !b.solid || b.parentAct || !b.root.visible) continue;
+          if (b === a || !(b as any).isActor || !b.solid || b.parentAct || b.pair || !b.root.visible) continue;
           if (b === me && busy) continue;
           const o = b.root.position,
             dx = p.x - o.x,

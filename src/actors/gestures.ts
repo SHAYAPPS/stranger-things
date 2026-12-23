@@ -47,7 +47,13 @@ const down = (b: Body, y: number, z: number) => {
 };
 const wob = (t: number, f: number) => Math.sin(t * f);
 
+/** two people: what their hands do is worked out between them (pair.ts) */
+const both = (hands: Gesture['hands'], out = 0.4): Gesture => ({ in: 0.5, out, hands, full: true, pose: (b) => b.an.pair?.pose(b.an, b) });
 export const GESTURES: Record<string, Gesture> = {
+  hug: both('both'),
+  arm: both('one'),
+  hands: both('one'),
+  carry: both('both'),
   shrug: {
     d: 1.4,
     in: 0.2,

@@ -487,6 +487,7 @@ export interface Dim {
   front(y: number): number;
   back(y: number): number;
   /** middle of the mouth, seen from between the feet */ mouth: [number, number, number];
+  /** where the neck begins, and how far out whatever goes round it has to be to clear the collar */ throat: [number, number];
 }
 /** what somebody looks like: made once, shared by everybody who looks like that */
 export interface Shape {
@@ -1503,6 +1504,7 @@ export function shapeOf(L: Look): Shape {
       front: (y) => skinAt(y, 1),
       back: (y) => skinAt(y, 2),
       mouth: [J.mU.x, J.mU.y, J.mU.z],
+      throat: [nb0, Math.max(L.jacket ? rj - 0.006 : rt, nr + 0.006) * H],
     },
   };
 }

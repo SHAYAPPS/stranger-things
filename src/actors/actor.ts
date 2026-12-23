@@ -5,6 +5,8 @@ import { Anim, type Expr } from './anim';
 import { CAST, LOCALS } from './cast';
 import { closed, SHAPES, type Side } from './limbs';
 import { fit, GRIP, known, prop, thing, type Grip } from './props';
+import { Scarf, type ScarfLook } from './worn';
+import { Pair, partner, TOUCH, type Touch } from './pair';
 import { Bike } from './bike';
 import { WORK } from './work';
 import { lighter, Street, type Walkon } from './street';
@@ -167,6 +169,23 @@ export class Actor {
     }
     for (const h in this.held) this.show(h);
     for (const h in this.tools) this.show(h);
+    this.wrap();
+  }
+  private scarf: Scarf | null = null;
+  /** put on something that has a life of its own. `wear('scarf')` is June's; `{ c, c2, len, over }` changes it (src/actors/worn.ts), `null` takes it off again */
+  wear(_what: 'scarf', o: ScarfLook | null = {}) {
+    this.hush('scarf');
+    this.scarf?.g.removeFromParent();
+    this.scarf = o && new Scarf(this.B, o);
+    this.wrap();
+    return this;
+  }
+  private wrap() {
+    const B = this.B,
+      s = this.scarf;
+    if (!s || !B.street || B.carried?.scarf === s.on) return;
+    s.on.by = this.on;
+    B.street.join(((B.carried ??= {}).scarf = s.on));
   }
   /** stop for good, as they stand (or sit) now: the people of the old town, somebody in a crowd. They cost next to nothing. What comes back is a group to put, turn and hide */
   freeze(w: World) {
@@ -199,6 +218,7 @@ export class Actor {
     }
   }
   remove() {
+    this.pair?.end();
     this.root.removeFromParent();
     if (this.w) this.w.actors = this.w.actors.filter((a) => a !== this);
     if (this.B.street && !this.w.actors.some((a) => a.B === this.B)) this.out();
@@ -468,7 +488,19 @@ export class Actor {
   }
   /** a gesture (gestures.ts). `at` is what it is for: what they point at, reach for or hold something out to. Without it they point at whatever they are looking at */
   do(g: string, at: THREE.Vector3 | Actor | null = null) {
+    if (TOUCH.includes(g)) return this.touch(g as Touch, at instanceof Actor ? at : null);
+    if (g !== 'nod' && g !== 'shake') this.pair?.end();
     this.an.play(g, at instanceof Actor ? at.headPos() : at);
+    return this;
+  }
+  /** somebody they hold, or who holds them (src/actors/pair.ts) */ pair: Pair | null = null;
+  /** two people: 'hug', 'arm' (round the shoulders), 'hands' (hand in hand, they may walk), 'carry' (a sleeping child). It is enough to tell one of them.
+   * Without `b` it is whoever they look at, or whoever is closest in front of them. It ends with `do('')`, or with any other gesture of either */
+  private touch(g: Touch, b: Actor | null) {
+    const has = this.pair;
+    if (has?.kind === g && (!b || b === has.a || b === has.b)) return this;
+    const you = b || (this.w ? partner(this, this.w.actors) : null);
+    if (you && you.w === this.w) new Pair(g, this, you);
     return this;
   }
   /** look at it, point at it, and look back at whoever is being shown it */
@@ -583,6 +615,7 @@ export class Actor {
   update(dt: number, driven = false) {
     const p = this.root.position,
       an = this.an;
+    this.pair?.step(dt, this);
     const y0 = this.yaw;
     if (!driven && !this.parentAct) {
       let want = 0,
@@ -653,6 +686,11 @@ export class Actor {
       this.root.rotation.y = this.yaw;
     }
     an.lookW = this.eyes();
+    if (this.pair) {
+      an.speed = Math.max(an.speed, this.pair.feet(this));
+      /* a head that lies on a shoulder does not look about */
+      if (this.pair.blind(this)) an.lookW = null;
+    }
     this.live(dt);
     this.notice(dt);
     this.meet(dt);
@@ -663,6 +701,7 @@ export class Actor {
     if (this.pace > 1 && ++this.tick % this.pace) return;
     an.update(this.lag, this.root);
     if (this.hangs.length) this.swing(this.lag);
+    this.scarf?.step(this.lag, this.w?.env.interior ? 0 : (this.w?.env.wind ?? 1), !!an.deep);
     if (this.bike) {
       this.bike.v = this.speed;
       this.bike.sync(this.lag);

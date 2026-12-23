@@ -49,7 +49,8 @@ export class Anim {
   speed = 0;
   crouch = 0;
   deep = 0;
-  mode: 'loco' | 'sit' | 'bike' | 'drive' | 'kneel' | 'lie' | 'still' | 'float' | 'crank' | 'curl' | 'doze' = 'loco';
+  mode: 'loco' | 'sit' | 'bike' | 'drive' | 'kneel' | 'lie' | 'still' | 'float' | 'crank' | 'curl' | 'doze' | 'held' = 'loco';
+  /** somebody they hold (see pair.ts) */ pair: { pose(an: Anim, b: Body): void; hand(an: Anim): Side } | null = null;
   /** which way a sleeper leans */ lean = 0;
   /** height of the hip joint above the floor when sitting: a chair by default */ seat = 0.52;
   carry: '' | 'torch' | 'deck' | 'phone' | 'mic' | 'lantern' | 'bell' | 'loop' | 'bikepush' = '';
@@ -396,6 +397,18 @@ export class Anim {
         a(`sh${k}`, 1.55 + 0.38 * c + 0.1 * s);
         a(`ft${k}`, 0.05 + 0.15 * s);
       }
+    } else if (this.mode === 'held') {
+      /* on somebody's arm: the legs hang on both sides of them, and swing a little */
+      const w = 0.05 * Math.sin(t * 1.9);
+      a('thL', -1.12 + w, 0.1, 0.42);
+      a('thR', -1.08 - w, -0.1, -0.42);
+      a('shL', 1.25 - w);
+      a('shR', 1.2 + w);
+      a('ftL', 0.45);
+      a('ftR', 0.45);
+      a('hips', 0.1);
+      a('spine', 0.08);
+      a('chest', 0.06);
     } else if (this.mode === 'crank') {
       a('spine', 0.25);
       a('hips', 0.1);
@@ -665,7 +678,17 @@ export class Anim {
       b.kind = g;
       const x = b.goal?.[0] ?? 0,
         full = G.full && !!H.L !== !!H.R;
-      b.side = full ? (H.L ? 'L' : 'R') : H.R && !H.L ? 'L' : !H.L && !H.R && x > 0.14 && G.hands === 'one' && b.goal![2] < 1.7 * x ? 'L' : 'R';
+      b.side = this.pair
+        ? this.pair.hand(this)
+        : full
+          ? H.L
+            ? 'L'
+            : 'R'
+          : H.R && !H.L
+            ? 'L'
+            : !H.L && !H.R && x > 0.14 && G.hands === 'one' && b.goal![2] < 1.7 * x
+              ? 'L'
+              : 'R';
     }
     b.T = b.t = t;
     b.dt = dt;

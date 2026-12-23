@@ -233,6 +233,18 @@ export class Dir {
     a.stepSnd = (r, q) => A.step(this.w.foot(q), r * 0.7, q, 0.5);
     return a;
   }
+  /** they take each other in their arms, whatever size they are (src/actors/pair.ts). Done when they have; `t`: let go again after so many seconds. `part` ends it, and so does anything else you tell one of them to do */
+  async hug(a: Actor, b: Actor, t = 0) {
+    a.do('hug', b);
+    await this.wait(1.1);
+    if (t) {
+      await this.wait(t);
+      this.part(a);
+    }
+  }
+  part(a: Actor) {
+    a.pair?.end();
+  }
   get(id: string): Actor | undefined {
     return this.w.actors.find((a: any) => a.id === id);
   }
