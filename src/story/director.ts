@@ -350,8 +350,9 @@ export class Dir {
     o.start?.();
     if (this.skipping) return this.wait(0);
     this.lineDone?.();
-    const d = o.dur ?? clamp((0.95 + text.length * 0.056) / ((v as any).pace || 1), 1.5, 7.2);
-    ui.sub(o.name ?? v.n, v.c, text);
+    /* whoever reads slowly can have more time for every line (settings, "Words stay") */
+    const d = (o.dur ?? clamp((0.95 + text.length * 0.056) / ((v as any).pace || 1), 1.5, 7.2)) * settings.stay;
+    ui.sub(o.name ?? v.n, v.c, text, { dur: d, radio: o.radio });
     A.say(v.p, text, d, { ...o, who: id, pace: (v as any).pace, pos: a && !E.cine ? () => a.headPos() : undefined });
     if (a) {
       a.an.talk = 1;
@@ -710,11 +711,14 @@ export class Dir {
     this.goalText = t;
     ui.goal(t, list);
   }
+  /** when the last `mark` was reached, by the engine's clock */
+  markT = 0;
   /** where to begin when this scene is started again: the last `mark` that was reached in it, or '' */
   from = '';
   /** keep this place inside the scene. Whoever comes back later finds it in `s.from`, and the scene has to know what to do with it */
   mark(id: string) {
     this.from = progress.mark = id;
+    this.markT = E.t;
     if (!this.fast) save();
   }
   /** walk somewhere */

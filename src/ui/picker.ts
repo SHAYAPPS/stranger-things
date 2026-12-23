@@ -18,7 +18,20 @@ export interface PickO {
 }
 const seen = (e: number, i: number) => settings.unlock || progress.seen.includes(EPISODES[e - 1].scenes[i].id);
 /** a question before something is lost. The answer that loses nothing has the focus */
-export function ask(o: { title: string; text: string; yes: string; no: string; then: () => void }): Menu {
+export interface AskO {
+  title: string;
+  text: string;
+  /** does it */
+  yes: string;
+  /** leaves everything as it is */
+  no: string;
+  then: () => void;
+  /** instead of going back a page */
+  not?: () => void;
+  /** a third way */
+  more?: [string, () => void];
+}
+export function ask(o: AskO): Menu {
   return {
     el: h(
       'div',
@@ -31,8 +44,9 @@ export function ask(o: { title: string; text: string; yes: string; no: string; t
         h(
           'div',
           { class: 'list' },
-          ui.btn(o.no, () => ui.back(), { 'data-first': true }),
+          ui.btn(o.no, o.not || (() => ui.back()), { 'data-first': true }),
           ui.btn(o.yes, o.then),
+          o.more ? ui.btn(...o.more) : null,
         ),
       ),
     ),

@@ -1,12 +1,14 @@
 import { NAME } from './name';
-import { E, settings } from './core/engine';
+import { E, settings, store } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
 import { plain } from './ui/dom';
 import { clock, loading, porch } from './ui/front';
-import { album } from './play/album';
+import { NUM, ask, seasonTape, tapes, type PickO } from './ui/picker';
+import { album, take } from './play/album';
+import { ahead, finish, note, over, played, reach, shelve, swap, shelf } from './play/tapes';
 import { season } from './play/state';
-import { FINDS } from './play/finds/finds';
+import { FINDS, count, ofEpisode } from './play/finds/finds';
 import { Cancel, Dir, Fail, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import './play/finds/index';
@@ -17,9 +19,7 @@ const BOT = q.has('bot');
 let dir: Dir | null = null,
   tok = 0,
   titleTok = 0;
-const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const log = ((window as any).__log = [] as any[]);
-const seen = (e: number, s: number) => settings.unlock || progress.seen.includes(EPISODES[e - 1].scenes[s].id);
 /** a scene by its place in the episode or by its id */
 const place = (ep: number, sc: number | string) =>
   /^\d+$/.test('' + sc)
@@ -28,9 +28,110 @@ const place = (ep: number, sc: number | string) =>
         0,
         EPISODES[ep - 1].scenes.findIndex((S) => S.id === sc),
       );
-const started = () => progress.seen.length > 0;
+/** the scene after this one */
+const after = (e: number, i: number) =>
+  i + 1 < EPISODES[e - 1].scenes.length ? { ep: e, sc: i + 1 } : e < EPISODES.length ? { ep: e + 1, sc: 0 } : null;
+
+// ---- built by others beside us
+/**
+ * Vite looks for these files when it builds: as long as one is missing, a small stand-in does its job, and nobody has to touch this file when it comes.
+ * A page either opens itself, or gives back a `Menu` for us to open
+ */
+const part = (m: Record<string, () => Promise<any>>, f: string, stand: () => Menu | void) => {
+  const load = Object.values(m)[0];
+  return async () => {
+    const r = load ? await (await load())[f]() : stand();
+    if (r?.el) ui.open(r);
+  };
+};
+/** June's shoebox: everything that has been found (src/ui/shoebox.ts) */
+const openShoebox = part(import.meta.glob('./ui/shoebox.ts'), 'openShoebox', () => ({
+  el: h(
+    'div',
+    { class: 'panel' },
+    h(
+      'div',
+      { class: 'set' },
+      h('h2', {}, 'June’s shoebox'),
+      season.found.length
+        ? h(
+            'div',
+            { class: 'things' },
+            ...season.found.flatMap((id) => (FINDS.get(id) ? [h('b', {}, FINDS.get(id)!.name), h('span', {}, plain(FINDS.get(id)!.text))] : [])),
+          )
+        : h('p', { class: 'where' }, 'Nothing yet. Keep your eyes open.'),
+      h(
+        'div',
+        { class: 'list' },
+        ui.btn('Done', () => ui.back(), { 'data-first': true }),
+      ),
+    ),
+  ),
+}));
+/** the instant camera (src/play/camera.ts) */
+const openCamera = part(import.meta.glob('./play/camera.ts'), 'openCamera', () => {
+  resume();
+  take('own.' + Date.now().toString(36), progress.ep);
+  A.sfx('flash', { v: 0.6 });
+  ui.note('', 'Kept in the shoebox');
+  setTimeout(() => ui.noteOff(), 1800);
+});
+/**
+ * What stands round the scenes (src/ui/season.ts): `seasonFrame.before` runs before every scene (the titles, "previously"; `sat`: somebody has just
+ * sat down), `seasonFrame.after` when an episode is over and the place is safe: the card, "next time", and whether they go on or take a break
+ */
+interface Round {
+  before?: (s: Dir, ep: number, sc: number, sat: boolean) => Promise<void>;
+  after?: (s: Dir, ep: number) => Promise<'on' | 'break'>;
+}
+const frame = Object.values(import.meta.glob('./ui/season.ts'))[0] as (() => Promise<any>) | undefined;
+/** until the closing card is there: the two buttons */
+function interval(ep: number): Promise<'on' | 'break'> {
+  const all = ofEpisode(ep),
+    N = EPISODES[ep];
+  E.cine = true;
+  ui.blockPause = true;
+  ui.fade(1, 0.8);
+  return new Promise((res) => {
+    const go = (r: 'on' | 'break') => () => res(r);
+    ui.open(
+      {
+        el: h(
+          'div',
+          { class: 'panel black' },
+          h(
+            'div',
+            { class: 'pause' },
+            h('h2', {}, `End of episode ${NUM[ep]}`),
+            h('p', { class: 'where' }, all.length ? `${count(all)} of ${all.length} things found. Your place is safe.` : 'Your place is safe.'),
+            h(
+              'div',
+              { class: 'list' },
+              ui.btn('Next episode', go('on'), { 'data-first': true, class: 'wide', small: `${N.title}. ${N.date}` }),
+              ui.btn('Take a break', go('break')),
+            ),
+          ),
+        ),
+      },
+      true,
+    );
+  });
+}
+
+// ---- playing
+/** when the scene began, or the last place in it was kept: what a restart would cost */
+let since = 0,
+  sinceMark = '';
+export interface PlayO {
+  /** go on at the last place that was kept inside the scene */
+  keep?: boolean;
+  /** chosen from the tape: when the scene is over, ask whether the story goes on from here */
+  look?: boolean;
+  /** somebody has just sat down */
+  sat?: boolean;
+}
 /** run the season from a given scene, straight through to the credits */
-export async function play(ep: number, sc0: number | string) {
+export async function play(ep: number, sc0: number | string, o: PlayO = {}) {
   const sc = place(ep, sc0);
   const me = ++tok;
   titleTok++;
@@ -49,20 +150,44 @@ export async function play(ep: number, sc0: number | string) {
   E.paused = false;
   ui.blockPause = false;
   ui.relock();
+  if (!o.keep) progress.mark = '';
+  const round: Round = (!BOT && frame && (await frame()).seasonFrame) || {};
+  /** something that stands round a scene runs like a small scene of its own. A mistake in it never stops the story */
+  const beside = async <T>(f: (s: Dir) => Promise<T>): Promise<T | null> => {
+    const d = (dir = new Dir());
+    d.label = 'frame';
+    try {
+      return await f(d);
+    } catch (err) {
+      if (me === tok && !(err instanceof Cancel)) {
+        console.error(err);
+        remember(err);
+      }
+      return null;
+    } finally {
+      d.end();
+      ui.blockPause = false;
+    }
+  };
   const lastEp = BOT && q.has('only') ? ep : EPISODES.length;
+  let look = o.look,
+    sat = !!o.sat;
   for (let e = ep; e <= lastEp; e++) {
     const P = EPISODES[e - 1];
     for (let i = e === ep ? sc : 0; i < P.scenes.length; i++) {
       const S = P.scenes[i];
-      progress.ep = e;
-      progress.sc = i;
-      progress.at = S.id;
-      if (!progress.seen.includes(S.id)) progress.seen.push(S.id);
-      save();
+      reach(e, i, S.id);
+      if (round.before) {
+        await beside((s) => round.before!(s, e, i, sat));
+        if (me !== tok) return;
+      }
+      sat = false;
       const d = (dir = new Dir());
       d.fast = BOT && !q.has('watch');
       d.label = `${e}.${i} ${S.name}`;
       d.id = S.id;
+      d.from = sinceMark = progress.mark;
+      since = E.t;
       ui.fade(1, 0.2);
       const t0 = performance.now(),
         g0 = E.t;
@@ -87,27 +212,72 @@ export async function play(ep: number, sc0: number | string) {
       }
       if (me !== tok) return;
       ui.saved();
+      const n = after(e, i),
+        far = look && !BOT ? ahead() : null;
+      look = false;
+      /* they have looked at an old scene again: the story is still where it was */
+      if (far && n && (n.ep !== far.ep || n.sc !== far.sc)) {
+        const back = await which(S.name, far.ep);
+        if (me !== tok) return;
+        if (back) return play(far.ep, far.sc);
+      }
     }
+    if (BOT || e >= EPISODES.length) continue;
+    /* the place is safe before anything else is shown */
+    reach(e + 1, 0, EPISODES[e].scenes[0].id);
+    dir = null;
+    const go = round.after ? await beside((s) => round.after!(s, e)) : await interval(e);
+    if (me !== tok) return;
+    if (go === 'break') return void title();
+    ui.close(0.35);
+    ui.blockPause = false;
+    ui.relock();
   }
   if (BOT && !q.has('end')) {
     log.push({ done: true });
     return;
   }
-  progress.done = true;
-  progress.ep = 1;
-  progress.sc = 0;
-  progress.at = EPISODES[0].scenes[0].id;
-  save();
+  finish();
   /* somebody has turned it off on the way out */
   porchOff = true;
   title();
 }
+/** a scene from the tape is over: on from here, or back to where the story is? */
+const which = (name: string, ep: number) =>
+  new Promise<boolean>((res) => {
+    ui.blockPause = true;
+    ui.fade(1, 0.6);
+    const go = (v: boolean) => () => {
+      ui.close(0.3);
+      ui.blockPause = false;
+      ui.relock();
+      res(v);
+    };
+    ui.open(
+      {
+        el: h(
+          'div',
+          { class: 'panel black' },
+          h(
+            'div',
+            { class: 'pause' },
+            h('h2', {}, 'That was the scene'),
+            h('p', { class: 'where' }, `“${name}”. Your story is in episode ${NUM[ep]}.`),
+            h('div', { class: 'list' }, ui.btn(`Back to episode ${NUM[ep]}`, go(true), { 'data-first': true }), ui.btn('Go on from here', go(false))),
+          ),
+        ),
+      },
+      true,
+    );
+  });
 /** the last few things that went wrong, for whoever made this (they can be copied from the settings) */
-const wrong = ((window as any).__wrong = [] as string[]);
+const wrong = ((window as any).__wrong = store.get('wrong', { l: [] as string[] }).l);
 const remember = (err: any) => {
   const t = `${dir?.label || 'title'}: ${String(err?.stack || err?.message || err).slice(0, 600)}`;
-  if (wrong[wrong.length - 1] !== t) wrong.push(t);
+  if (wrong[wrong.length - 1] === t) return;
+  wrong.push(t);
   if (wrong.length > 5) wrong.shift();
+  store.set('wrong', { l: wrong });
 };
 /** how often each scene has broken since the page was opened */
 const jams: Record<string, number> = {};
@@ -115,7 +285,8 @@ const jams: Record<string, number> = {};
 function trouble(e: number, i: number, err?: any) {
   remember(err);
   const id = EPISODES[e - 1].scenes[i].id,
-    again = (jams[id] = (jams[id] || 0) + 1) > 1;
+    again = (jams[id] = (jams[id] || 0) + 1) > 1,
+    n = after(e, i);
   tok++;
   E.input.unlock();
   E.paused = true;
@@ -138,24 +309,18 @@ function trouble(e: number, i: number, err?: any) {
           h(
             'div',
             { class: 'list' },
+            /* the second time not from the middle of it: that may be what breaks */
             ui.btn(
               'Start this scene again',
-              go(() => play(e, i)),
+              go(() => play(e, i, { keep: !again })),
               { 'data-first': !again },
             ),
-            i + 1 < EPISODES[e - 1].scenes.length
-              ? ui.btn(
-                  'Skip to the next scene',
-                  go(() => play(e, i + 1)),
-                  { 'data-first': again },
-                )
-              : e < EPISODES.length
-                ? ui.btn(
-                    'Go to the next episode',
-                    go(() => play(e + 1, 0)),
-                    { 'data-first': again },
-                  )
-                : null,
+            n &&
+              ui.btn(
+                n.ep === e ? 'Skip to the next scene' : 'Go to the next episode',
+                go(() => play(n.ep, n.sc)),
+                { 'data-first': again },
+              ),
             ui.btn(
               'Title screen',
               go(() => title()),
@@ -193,90 +358,24 @@ function lost() {
     true,
   );
 }
-/** the season as a cassette inlay: Side A is episodes one to four, Side B five to eight */
-function tape(): Menu {
-  const sides = [EPISODES.slice(0, 4), EPISODES.slice(4)];
-  let openE = progress.ep;
-  const el = h('div', { class: 'panel' });
-  const draw = () => {
-    el.innerHTML = '';
-    const col = (l: string, eps: typeof EPISODES) =>
-      h(
-        'div',
-        { class: 'side' },
-        h('h3', {}, l),
-        ...eps.map((P) => {
-          const on = P.scenes.some((_, i) => seen(P.n, i)) || P.n === 1;
-          const b = h(
-            'button',
-            {
-              type: 'button',
-              disabled: !on,
-              onclick: () => {
-                A.unlock();
-                A.sfx('uiok');
-                openE = openE === P.n ? 0 : P.n;
-                draw();
-                el.querySelector<HTMLElement>(`[data-e="${P.n}"]`)?.focus();
-              },
-              'data-e': P.n,
-              'aria-expanded': openE === P.n ? 'true' : 'false',
-            },
-            h('em', {}, String(P.n)),
-            h('span', {}, on ? P.title : 'Not recorded yet'),
-            h('small', {}, on ? `${P.date}. ${P.blurb}` : ''),
-          );
-          return h(
-            'div',
-            { class: 'trk' + (on ? '' : ' no') },
-            b,
-            openE === P.n && on
-              ? h(
-                  'div',
-                  { class: 'scn' },
-                  ...P.scenes.map((S, i) =>
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        disabled: !(seen(P.n, i) || (P.n === 1 && i === 0)),
-                        onclick: () => {
-                          A.unlock();
-                          A.sfx('uiok');
-                          play(P.n, i);
-                        },
-                      },
-                      `${S.who}: ${S.name}`,
-                    ),
-                  ),
-                )
-              : null,
-          );
-        }),
-      );
-    el.append(
-      h(
-        'div',
-        { class: 'tape' },
-        h('div', { class: 'spine' }, h('b', {}, NAME)),
-        col('Side A', sides[0]),
-        col('Side B', sides[1]),
-        h(
-          'div',
-          { class: 'tfoot' },
-          h('span', {}, 'Pick a scene to replay it. The story carries on from there.'),
-          h('button', { type: 'button', onclick: () => ui.back() }, 'Close'),
-        ),
-      ),
-    );
-  };
-  draw();
-  return { el };
-}
+
+// ---- menus
+const picker: PickO = {
+  play(ep, sc) {
+    const f = ahead(),
+      far = f && f.ep === ep && f.sc === sc;
+    A.mute(false);
+    play(ep, sc, { look: !far });
+  },
+  fresh() {
+    A.mute(false);
+    porchOff = false;
+    title();
+  },
+};
 function howto(): Menu {
-  const k = E.input;
-  void k;
-  const r = (a: string, b: string) => [h('kbd', {}, a), h('span', {}, b)];
+  const touch = E.input.dev === 'touch' || isTouch(),
+    k = (a: string) => h('i', { html: ui.keycap(a) });
   return {
     el: h(
       'div',
@@ -288,35 +387,31 @@ function howto(): Menu {
         h(
           'div',
           { class: 'how' },
-          ...(isTouch()
-            ? [
-                ['Left thumb', 'Drag to walk. Push further to run, but it can hear you run'],
-                ['Right thumb', 'Drag to look around'],
-                ['Tap', 'Use, talk, hide, step out'],
-                ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your flashlight, when you have one'],
-                ['Moth', 'Lost? It knows the way to where you need to be'],
-                ['Hold to skip', 'Jump past a scene'],
-                ['II', 'Pause'],
-              ]
-            : [
-                ['W A S D', 'Walk'],
-                ['Mouse', 'Look'],
-                ['E', 'Use, talk, hide, step out'],
-                ['Shift', 'Run. It can hear you run'],
-                ['C', 'Crouch. Slower, much quieter'],
-                ['F', 'Flashlight, when you have one'],
-                ['Q', 'Send a moth. It knows the way to where you need to be'],
-                ['Space', 'Hold to skip a scene'],
-                ['Esc', 'Pause'],
-              ]
-          ).flatMap(([a, b]) => r(a, b)),
+          ...(
+            (touch
+              ? [
+                  ['Left thumb', 'Walk. Push to the edge to run, but it can hear you run'],
+                  ['Right thumb', 'Look around'],
+                  ['Big button', 'It says what it would do. Keep it down when a ring fills'],
+                  ['Duck', 'Slower, much quieter'],
+                  ['Light', 'Your flashlight, when you have one'],
+                  ['Lost?', 'Send a moth. It knows the way to where you need to be'],
+                ]
+              : [
+                  [k('W A S D'), 'Walk'],
+                  [k('Mouse'), 'Look'],
+                  [k('use'), 'Use, talk, hide, step out. Keep it down when a ring fills'],
+                  [k('run'), 'Run. It can hear you run'],
+                  [k('crouch'), 'Duck. Slower, much quieter'],
+                  [k('light'), 'Flashlight, when you have one'],
+                  [k('alt'), 'Lost? Send a moth. It knows the way'],
+                  [k('talk'), 'Answer the radio, when you have one'],
+                  [k('skip'), 'Hold it to skip while people are talking'],
+                  [k('pause'), 'Pause'],
+                ]) as [any, string][]
+          ).flatMap(([a, b]) => [typeof a === 'string' ? h('i', {}, h('kbd', {}, a)) : a, h('span', {}, b)]),
         ),
-        h(
-          'p',
-          { class: 'fine' },
-          'You never choose who you are. The story hands you whoever is standing in the worst place at the worst time. Gamepads work too.',
-        ),
+        h('p', { class: 'fine' }, 'You never choose who you are. The story hands you whoever is standing in the worst place at the worst time.'),
         h(
           'div',
           { class: 'list' },
@@ -326,38 +421,36 @@ function howto(): Menu {
     ),
   };
 }
-/**
- * Built by others beside us. Vite looks for these files when it builds: as long as one is missing its line is not in the menus,
- * and nobody has to touch this file when it comes. Each opens a page of its own, or gives back a `Menu` for us to open
- */
-const part = (m: Record<string, () => Promise<any>>, f: string) => {
-  const load = Object.values(m)[0];
-  return (
-    load &&
-    (async () => {
-      const r = await (await load())[f]();
-      if (r?.el) ui.open(r);
-    })
-  );
-};
-const openShoebox = part(import.meta.glob('./ui/shoebox.ts'), 'openShoebox'),
-  openCamera = part(import.meta.glob('./play/camera.ts'), 'openCamera');
+/** from the pause menu back into the game */
+function resume() {
+  ui.close();
+  E.paused = false;
+  A.mute(false);
+  ui.relock();
+}
 function pause() {
   if (!dir || E.paused || ui.blockPause) return;
   E.paused = true;
   A.mute(true);
+  ui.snd('pause', { v: 0.5 });
   const d = dir,
     e = progress.ep,
     i = progress.sc,
     P = EPISODES[e - 1],
-    S = P.scenes[i];
-  const resume = () => {
-    ui.close();
-    E.paused = false;
-    A.mute(false);
-    ui.relock();
-  };
+    S = P.scenes[i],
+    n = after(e, i);
+  if (progress.mark !== sinceMark) {
+    sinceMark = progress.mark;
+    since = d.markT;
+  }
+  /** seconds of play that would have to be done again */
+  const cost = E.t - since;
   const way = d.want?.p && !E.cine && !d.modal && E.player.mode !== 'none';
+  const restart = () => {
+    A.mute(false);
+    play(e, i, { keep: true });
+  };
+  const again = `You start ${progress.mark ? 'where this part began' : 'at the beginning of this scene'}.`;
   ui.open({
     el: h(
       'div',
@@ -370,32 +463,48 @@ function pause() {
         d.goalText ? h('p', { class: 'aim' }, plain(d.goalText)) : null,
         h(
           'div',
-          { class: 'list' },
-          ui.btn('Keep going', resume, { 'data-first': true }),
-          way
-            ? ui.btn('Show me the way', () => {
+          { class: 'cols' },
+          h(
+            'div',
+            { class: 'list' },
+            ui.btn('Keep going', resume, { 'data-first': true }),
+            way &&
+              ui.btn('Show me the way', () => {
                 resume();
                 E.input.press('alt');
                 E.input.release('alt');
-              })
-            : null,
-          openShoebox ? ui.btn("June's shoebox", openShoebox) : null,
-          openCamera ? ui.btn('Take a picture', openCamera) : null,
-          ui.btn('Episodes', () => ui.open(tape())),
-          ui.btn('How to play', () => ui.open(howto())),
-          ui.btn('Settings', () => ui.open(ui.settingsMenu())),
-        ),
-        h(
-          'div',
-          { class: 'list apart' },
-          ui.btn('Restart this scene', () => {
-            A.mute(false);
-            play(e, i);
-          }),
-          ui.btn('Title screen', () => {
-            A.mute(false);
-            title();
-          }),
+              }),
+            d.fails > 2 && n && ui.btn('Skip this scene', () => (A.mute(false), play(n.ep, n.sc))),
+            ui.btn('What did they say?', () => ui.open(ui.saidMenu())),
+            ui.btn('June’s shoebox', openShoebox),
+            ui.btn('Take a picture', openCamera),
+          ),
+          h(
+            'div',
+            { class: 'list' },
+            ui.btn('Episodes', () => ui.open(seasonTape(picker))),
+            ui.btn('How to play', () => ui.open(howto())),
+            ui.btn('Settings', () => ui.open(ui.settingsMenu())),
+            h(
+              'div',
+              { class: 'apart' },
+              ui.btn('Restart this scene', () =>
+                cost > 60
+                  ? ui.open(
+                      ask({ title: 'Start this scene again?', text: again, yes: 'Start it again', no: 'Keep going', then: restart, not: resume }),
+                    )
+                  : restart(),
+              ),
+              ui.btn(
+                'Title screen',
+                () => {
+                  A.mute(false);
+                  title();
+                },
+                cost > 60 ? { small: `Next time: ${again[0].toLowerCase()}${again.slice(1, -1)}` } : {},
+              ),
+            ),
+          ),
         ),
       ),
     ),
@@ -404,8 +513,9 @@ function pause() {
 }
 /** somebody goes, or may be about to: what they were doing stands beside "Continue" next time */
 function leave() {
-  if (!dir || BOT || !dir.goalText) return;
+  if (!dir || BOT || !dir.goalText || progress.done) return;
   progress.aim = dir.goalText;
+  note();
   save();
 }
 /** one small scene from the sandbox, by name */
@@ -433,6 +543,8 @@ async function attempt(name: string) {
   }
 }
 const TRY = import.meta.env.VITE_RELEASE ? null : q.get('try');
+
+// ---- the first screen
 /** the porch light is off when the page is opened after the last episode, and when the last episode ends */
 let porchOff = progress.done;
 /** the first screen (src/ui/front.ts). `L`: the picture that is on the page until this one is ready */
@@ -452,36 +564,60 @@ export async function title(L?: ReturnType<typeof loading>) {
   E.player.release();
   E.ff = 1;
   const again = progress.done,
-    fresh = !started() && !again,
+    fresh = !played() && !again,
     P = EPISODES[progress.ep - 1],
-    morning = clock().getHours() >= 6 && clock().getHours() < 16;
+    far = ahead(),
+    hr = clock().getHours();
+  /** from the beginning. Nobody's story is taped over without a question */
+  const start = () => play(1, 0, { sat: true }),
+    anew = () =>
+      ui.open(
+        ask({
+          title: 'Tape over it?',
+          text: `You are in episode ${NUM[progress.ep]}. The shoebox stays.`,
+          yes: 'Start from the beginning',
+          no: 'Keep my place',
+          then: () => {
+            over();
+            start();
+          },
+          more: ['Use another tape', () => ui.open(tapes(picker))],
+        }),
+      );
   await porch(
     {
       alive: () => me === titleTok,
       fresh,
-      dark: (fresh && !dir) || (again && porchOff),
+      dark: (fresh && !!L) || (again && porchOff),
       far: progress.seen.length / EPISODES.reduce((a, e) => a + e.scenes.length, 0),
       loon: season.found.some((id) => FINDS.get(id)?.kind === 'loon'),
-      switchText: again ? 'Turn it back on' : 'Turn on the porch light' + (morning ? ' anyway' : ''),
+      switchText: again ? 'Turn it back on' : 'Turn on the porch light' + (hr >= 6 && hr < 16 ? ' anyway' : ''),
       greeting: greeting(fresh, again),
       lines: () => [
         fresh
-          ? ui.btn('Start episode one', () => play(1, 0), { 'data-first': true, class: 'wide' })
+          ? ui.btn('Start episode one', start, { 'data-first': true, class: 'wide' })
           : again
-            ? ui.btn('Play it again', () => play(1, 0), { 'data-first': true, class: 'wide', small: 'From the beginning. The shoebox stays yours' })
-            : ui.btn('Continue', () => play(progress.ep, progress.sc), {
+            ? ui.btn('Play it again', () => (over(), start()), {
+                'data-first': true,
+                class: 'wide',
+                small: 'From the beginning. The shoebox stays yours',
+              })
+            : ui.btn(far ? 'Go on from here' : 'Continue', () => play(progress.ep, progress.sc, { keep: true, sat: true }), {
                 'data-first': true,
                 class: 'wide',
                 small: `Episode ${NUM[progress.ep]}, ${P.title}` + (progress.aim ? `<br>${plain(progress.aim)}` : ''),
               }),
-        !fresh && ui.btn('Episodes', () => ui.open(tape())),
-        !fresh && openShoebox && ui.btn('June’s shoebox', openShoebox),
-        !fresh && !again && ui.btn('Start over', () => play(1, 0)),
+        far && ui.btn(`Back to episode ${NUM[far.ep]}`, () => play(far.ep, far.sc, { sat: true })),
+        !fresh && ui.btn('Episodes', () => ui.open(seasonTape(picker))),
+        !fresh && ui.btn('June’s shoebox', openShoebox),
+        !fresh && !again && ui.btn('Start over', anew),
+        fresh && shelf.list.some((t, i) => t && i !== shelf.cur) && ui.btn('Another tape', () => ui.open(tapes(picker))),
         ui.btn('How to play', () => ui.open(howto())),
         ui.btn('Settings', () => ui.open(ui.settingsMenu())),
       ],
       picture: fresh ? null : album[album.length - 1],
-      start: () => play(1, 0),
+      forgetful: !store.ok,
+      start,
       howto: () => ui.open(howto()),
       settings: () => ui.open(ui.settingsMenu()),
     },
@@ -499,18 +635,39 @@ function greeting(fresh: boolean, again: boolean) {
   if (again) return 'It’s Monday in Marrow.';
   return `Welcome back. It’s ${EPISODES[progress.ep - 1].date.split(' ')[0]} in Marrow.`;
 }
+
+// ---- the page
+/**
+ * When a new version of the game is published, every page that is open is loaded anew, also in the middle of a scene. The page that goes leaves a note,
+ * and the one that comes reads it
+ */
+const hot = () => (window as any).claude?.hot;
+interface Note {
+  ep?: number;
+  sc?: string;
+  /** only where this browser keeps nothing: everything */
+  all?: { progress: typeof progress; season: typeof season };
+}
+const left = () =>
+  new Promise<Note>((res) => {
+    const H = hot();
+    if (!H?.ready) return res(H?.data ?? {});
+    setTimeout(() => res({}), 1500);
+    H.ready((d: Note) => res(d ?? {}));
+  });
 async function boot() {
   const L = loading();
   L.set(0.12);
-  const F = [
-    '400 40px Caprasimo',
-    '400 16px Overpass',
-    '600 16px Overpass',
-    '800 16px Overpass',
-    "400 16px 'Courier Prime'",
-    "700 16px 'Courier Prime'",
-    "400 16px 'Permanent Marker'",
-  ];
+  const was = left(),
+    F = [
+      '400 40px Caprasimo',
+      '400 16px Overpass',
+      '600 16px Overpass',
+      '800 16px Overpass',
+      "400 16px 'Courier Prime'",
+      "700 16px 'Courier Prime'",
+      "400 16px 'Permanent Marker'",
+    ];
   await Promise.all(F.map((f) => document.fonts.load(f).catch(() => 0)));
   try {
     E.init(app);
@@ -531,8 +688,22 @@ async function boot() {
     return;
   }
   ui.init(app);
+  const N = await was;
+  if (N.all && !store.ok) {
+    Object.assign(progress, N.all.progress);
+    Object.assign(season, N.all.season);
+  }
   settle(EPISODES);
+  shelve();
+  porchOff = progress.done;
+  hot()?.snapshot?.((): Note => ({
+    ...(dir && !BOT ? { ep: progress.ep, sc: progress.at } : {}),
+    ...(store.ok ? {} : { all: { progress, season } }),
+  }));
   E.late.push((dt) => A.frame(dt, E.cam, !!E.world?.env.deep));
+  E.hooks.push((dt) => {
+    if (!E.paused && !ui.menu && dir && !BOT) ui.lessons.watch(dt, dir);
+  });
   ui.onPause = pause;
   E.broken = (err, what) => {
     remember(err);
@@ -545,7 +716,7 @@ async function boot() {
   };
   addEventListener('error', (e) => remember(e.error || e.message));
   addEventListener('unhandledrejection', (e) => remember(e.reason));
-  (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES };
+  (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES, tape: { swap, shelf, ahead, reach, finish } };
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
     leave();
@@ -569,16 +740,18 @@ async function boot() {
   await nextFrame();
   await nextFrame();
   E.run();
-  if (TRY) {
+  /** straight into the game */
+  const into = (f: () => void) => {
     L.set(1);
     L.done();
-    attempt(TRY);
-    return;
-  }
-  if (q.has('ep')) {
-    L.set(1);
-    L.done();
-    play(+q.get('ep')!, q.get('sc') || 0);
+    f();
+  };
+  if (TRY) return into(() => attempt(TRY));
+  if (q.has('ep')) return into(() => play(+q.get('ep')!, q.get('sc') || 0));
+  if (N.ep) {
+    into(() => play(N.ep!, N.sc || 0, { keep: true }));
+    ui.note('', 'A new version has come in. You are where you were.');
+    setTimeout(() => ui.noteOff(), 4500);
     return;
   }
   L.set(0.7);

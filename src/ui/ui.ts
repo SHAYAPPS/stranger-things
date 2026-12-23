@@ -1,7 +1,7 @@
 import { NAME } from '../name';
 import * as THREE from 'three';
 import './style.css';
-import { E, settings, saveSettings } from '../core/engine';
+import { E, settings } from '../core/engine';
 import { A } from '../core/audio';
 import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
@@ -10,6 +10,8 @@ import { h, fmt, plain, MOTH } from './dom';
 import { PromptView, type Dot, type PromptO } from './prompt';
 import { Teach, type Row } from './teach';
 import { Thumbs } from './touch';
+import { settingsMenu } from './settings';
+import { Talk, listen, type SubO } from './talk';
 export { h };
 /** a line on the slip of paper of a free afternoon: crossed out when it is done, counted when there are several */
 export interface Slip {
@@ -21,7 +23,14 @@ export interface Slip {
 const ACTS = ['use', 'run', 'crouch', 'light', 'act', 'alt', 'talk', 'pause', 'skip'];
 /** what an old hint calls "W A S D" and "Mouse", on a phone */
 const THUMB: Record<string, string> = { Mouse: 'Right thumb' };
-export type Menu = { el: HTMLElement; back?: () => void; /** which line had the focus when another page was opened on top */ at?: number };
+export type Menu = {
+  el: HTMLElement;
+  back?: () => void;
+  /** which line had the focus when another page was opened on top */
+  at?: number;
+  /** the shoulder buttons of a pad: the page before, the page after */
+  turn?: (d: 1 | -1) => void;
+};
 class UI {
   root!: HTMLElement;
   private q: Record<string, HTMLElement> = {};
@@ -30,6 +39,8 @@ class UI {
   /** the first lessons (teach.ts) */
   lessons!: Teach;
   private thumbs: Thumbs | null = null;
+  /** everything somebody says (talk.ts) */
+  talk!: Talk;
   menu: Menu | null = null;
   private stack: Menu[] = [];
   private docRes: (() => void) | null = null;
@@ -42,9 +53,6 @@ class UI {
   private saveT = 0;
   private povT = 0;
   fadeV = 0;
-  /** words that hang in the air where they were said */
-  private air: { el: HTMLElement; at: THREE.Vector3 | (() => THREE.Vector3); n: number; t: number }[] = [];
-  private pv = new THREE.Vector3();
   /** what the notch and the home bar of a phone take away on each side, in pixels */
   margin = { l: 0, t: 0, r: 0, b: 0 };
   init(app: HTMLElement) {
@@ -54,6 +62,8 @@ class UI {
     this.prompts = new PromptView(this, this.root);
     this.lessons = new Teach(this);
     this.q.lesson = this.lessons.el;
+    this.talk = new Talk(this);
+    listen(this.talk);
     this.root.append(
       mk('edge'),
       mk('bt', 'bar t'),
@@ -64,14 +74,15 @@ class UI {
       this.lessons.el,
       mk('ask'),
       mk('pov'),
-      mk('sub'),
+      this.talk.caps,
+      this.talk.sub,
       mk('ring'),
       mk('save'),
       mk('ept'),
       mk('mini'),
-      mk('walk'),
+      this.talk.walk,
       mk('found'),
-      mk('pick'),
+      this.talk.pick,
       mk('doc'),
       mk('menu', 'menu'),
       mk('fade'),
@@ -83,8 +94,6 @@ class UI {
     this.q.ask.textContent = 'Click to look around';
     this.q.menu.hidden = true;
     this.q.cred.hidden = true;
-    this.q.sub.setAttribute('aria-live', 'polite');
-    this.q.sub.setAttribute('role', 'status');
     this.apply();
     if (isTouch()) {
       this.touchOn = true;
@@ -161,16 +170,20 @@ class UI {
     f.style.transitionDuration = dur + 's';
     f.style.opacity = String(v);
   }
-  sub(name: string, color: string, text: string) {
-    this.q.sub.innerHTML = `<span>${name ? `<b style="color:${color}">${name}</b>` : ''}${fmt(text)}</span>`;
-    this.set('sub', true);
+  /** what somebody says. `dur`: seconds it stands there. The director calls this, a scene says `s.say` */
+  sub(name: string, color: string, text: string, o: SubO = {}) {
+    this.talk.say(name, color, text, o);
   }
   subOff() {
-    this.set('sub', false);
+    this.talk.off();
   }
   /** is somebody saying something on the glass? */
   get speaking() {
-    return this.q.sub.classList.contains('v');
+    return this.talk.sub.classList.contains('v');
+  }
+  /** a word for a sound that matters, for whoever cannot hear it: `ui.caption('a bell', p)` gives [a bell, behind you] */
+  caption(text: string, p?: THREE.Vector3 | null) {
+    this.talk.caption(text, p);
   }
   private slips: Record<string, Slip[]> = {};
   /**
@@ -307,31 +320,7 @@ class UI {
    * `hand` is handwriting (a name beside a lamp). Call the result to let them go early.
    */
   heard(text: string, at: THREE.Vector3 | (() => THREE.Vector3), o: { dur?: number; hand?: boolean } = {}) {
-    const a = {
-      el: h('div', { class: 'heard' + (o.hand ? ' hand' : ''), html: fmt(text) }),
-      at,
-      n: 0,
-      t: o.dur ?? clamp(0.9 + text.length * 0.05, 1.5, 5),
-    };
-    a.el.style.opacity = '0';
-    this.root.append(a.el);
-    this.air.push(a);
-    return () => {
-      a.t = Math.min(a.t, a.n + 0.4);
-    };
-  }
-  private hang(dt: number) {
-    for (const a of this.air) {
-      const p = typeof a.at === 'function' ? a.at() : a.at,
-        k = clamp(6 / p.distanceTo(E.cam.position), 0.76, 1.08),
-        v = this.pv.copy(p).project(E.cam),
-        out = v.z > 1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02;
-      a.n += dt;
-      a.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
-      a.el.style.opacity = out ? '0' : clamp(Math.min(a.n / 0.18, (a.t - a.n) / 0.4)).toFixed(2);
-      if (a.n >= a.t) a.el.remove();
-    }
-    if (this.air.length) this.air = this.air.filter((a) => a.n < a.t);
+    return this.talk.heard(text, at, o);
   }
   /** a paper to read. `date` stands on top (in a newspaper: beside its name), `sign` at the bottom right */
   doc(o: { kind: 'typed' | 'news' | 'hand' | 'chalk'; title?: string; date?: string; sign?: string; body: string[] }): Promise<void> {
@@ -386,42 +375,12 @@ class UI {
   }
   // ---- small choices in a conversation
   /** answers with this number; the test player uses it */
-  chosen: ((i: number) => void) | null = null;
+  get chosen() {
+    return this.talk.chosen;
+  }
   /** offer a few answers. Call with null to take them away */
   choose(opts: string[] | null, ask = ''): Promise<number> {
-    const d = this.q.pick;
-    d.innerHTML = '';
-    this.chosen = null;
-    this.set('pick', !!opts);
-    d.classList.toggle('on', !!opts);
-    if (!opts) return Promise.resolve(-1);
-    this.pickN = 0;
-    if (ask) d.append(h('p', { html: fmt(ask) }));
-    return new Promise((res) => {
-      this.chosen = (i) => {
-        this.choose(null);
-        this.relock();
-        res(i);
-      };
-      opts.forEach((o, i) =>
-        d.append(
-          h(
-            'button',
-            { type: 'button', onclick: () => this.chosen?.(i), onpointerenter: () => this.pickAt(i) },
-            h('kbd', {}, String(i + 1)),
-            h('span', { html: fmt(o) }),
-          ),
-        ),
-      );
-      E.input.unlock();
-      this.pickAt(0);
-    });
-  }
-  private pickN = 0;
-  private pickAt(i: number) {
-    const b = [...this.q.pick.querySelectorAll('button')];
-    this.pickN = (i + b.length) % b.length;
-    b.forEach((x, k) => x.classList.toggle('at', k === this.pickN));
+    return this.talk.choose(opts, ask);
   }
   // ---- something found
   private foundRes: (() => void) | null = null;
@@ -464,13 +423,15 @@ class UI {
   }
   /** who is on the other end of the walkie-talkie; null when it is off */
   walkie(name: string | null) {
-    this.onAir = !!name;
-    this.q.walk.innerHTML = name ? `${this.keycap('talk')}<span>${name}</span>` : '';
-    this.q.walk.dataset.n = name || '';
-    this.set('walk', !!name);
+    this.talk.walkie(name);
   }
-  onAir = false;
-  private wdev = '';
+  get onAir() {
+    return this.talk.onAir;
+  }
+  /** whoever is on the radio has something new to say: it lights up and crackles, at most every forty seconds */
+  news() {
+    this.talk.news();
+  }
   // ---- menus
   open(m: Menu, replace = false) {
     if (this.menu && !replace) {
@@ -500,7 +461,9 @@ class UI {
   }
   /** everything in the open menu that can have the focus, from top to bottom */
   private items() {
-    return this.menu ? [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter((e) => e.offsetParent !== null) : [];
+    return this.menu
+      ? [...this.menu.el.querySelectorAll<HTMLElement>('button:not(:disabled),input,[data-scroll]')].filter((e) => e.offsetParent !== null)
+      : [];
   }
   back() {
     const m = this.menu;
@@ -563,54 +526,12 @@ class UI {
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
     this.edgeT = 0;
-    if (this.menu) {
-      const fs = this.items();
-      const a = document.activeElement as HTMLElement;
-      const k = fs.indexOf(a);
-      const mv = (d: number) => {
-        if (!fs.length) return;
-        const n = fs[(k + d + fs.length) % fs.length];
-        n.focus();
-        n.scrollIntoView({ block: 'nearest' });
-        this.snd('ui');
-      };
-      const rg = a?.tagName === 'INPUT',
-        /* what a button of the menu presses in turn ("Show me the way") is for the game and stays */
-        hit = new Set(i.hit);
-      i.hit.clear();
-      if (hit.has('down') || (hit.has('right') && !rg)) mv(1);
-      if (hit.has('up') || (hit.has('left') && !rg)) mv(-1);
-      if (rg && (hit.has('left') || hit.has('right'))) {
-        const r = a as HTMLInputElement;
-        r.value = String(+r.value + (hit.has('right') ? 1 : -1) * (+r.step || 1));
-        r.dispatchEvent(new Event('input'));
-      }
-      if (hit.has('use') && k >= 0) a.click();
-      else if (hit.has('pause')) this.back();
-      return;
-    }
-    this.hang(dt);
-    if (this.chosen) {
-      const n = this.q.pick.querySelectorAll('button').length;
-      if (i.hit.has('up') || i.hit.has('left')) this.pickAt(this.pickN - 1);
-      if (i.hit.has('down') || i.hit.has('right')) this.pickAt(this.pickN + 1);
-      let at = i.hit.has('use') ? this.pickN : -1;
-      (['n1', 'n2', 'n3', 'n4'] as Act[]).forEach((a, k) => {
-        if (i.hit.has(a) && k < n) at = k;
-      });
-      if (at >= 0) this.chosen(at);
-      if (!i.hit.has('pause')) {
-        i.hit.clear();
-        return;
-      }
-    }
+    if (this.menu) return this.nav(dt);
+    if (E.paused) return;
+    if (this.talk.step(dt)) return;
     if (this.foundRes && (i.hit.has('use') || i.hit.has('skip'))) {
       this.found(null);
       i.hit.clear();
-    }
-    if (this.onAir && this.wdev !== i.dev) {
-      this.wdev = i.dev;
-      this.walkie(this.q.walk.dataset.n || null);
     }
     if (this.docRes && (i.hit.has('use') || i.hit.has('pause') || i.hit.has('skip'))) {
       this.closeDoc();
@@ -620,125 +541,95 @@ class UI {
       this.onPause?.();
     }
   }
+  private way = '';
+  private wait = 0;
+  /** keys, a pad, or both: up and down go from line to line, left and right along a line, and what is held goes on by itself */
+  private nav(dt: number) {
+    const i = E.input,
+      /* what a button of the menu presses in turn ("Show me the way") is for the game and stays */
+      hit = new Set(i.hit),
+      a = document.activeElement as HTMLElement | null;
+    i.hit.clear();
+    if (a?.matches('input[type=text],textarea')) return;
+    const all = this.items(),
+      cur = a && all.includes(a) ? a : null,
+      stick = Math.hypot(i.mx, i.my) > 0.55 ? (Math.abs(i.my) > Math.abs(i.mx) ? (i.my > 0 ? 'up' : 'down') : i.mx > 0 ? 'right' : 'left') : '',
+      DIR = ['up', 'down', 'left', 'right'] as const,
+      now = DIR.find((d) => hit.has(d)) || DIR.find((d) => i.down.has(d)) || stick;
+    let go = '';
+    if (now !== this.way || DIR.some((d) => hit.has(d))) {
+      go = now;
+      this.wait = 0.35;
+    } else if (now && (this.wait -= dt) <= 0) {
+      go = now;
+      /* a fader runs, the light on the lines walks */
+      this.wait = cur?.tagName === 'INPUT' && (now === 'left' || now === 'right') ? 0.06 : 0.12;
+    }
+    this.way = now;
+    if (go) this.move(cur, all, go);
+    if ((hit.has('use') || hit.has('skip')) && cur && cur.tagName === 'BUTTON') cur.click();
+    else if (hit.has('pause') || (hit.has('crouch') && i.dev === 'pad')) this.back();
+    else if (this.menu?.turn && i.dev === 'pad' && (hit.has('alt') || hit.has('run'))) this.menu.turn(hit.has('alt') ? -1 : 1);
+  }
+  private move(cur: HTMLElement | null, all: HTMLElement[], way: string) {
+    if (!all.length) return;
+    const y = way === 'up' ? -1 : way === 'down' ? 1 : 0,
+      x = way === 'left' ? -1 : way === 'right' ? 1 : 0;
+    if (cur?.dataset.scroll && y) {
+      const was = cur.scrollTop;
+      cur.scrollTop += y * 90;
+      if (cur.scrollTop !== was) return;
+    }
+    if (cur?.tagName === 'INPUT' && x) {
+      const r = cur as HTMLInputElement;
+      r.value = String(+r.value + x * (+r.step || 1));
+      r.dispatchEvent(new Event('input'));
+      return;
+    }
+    let to: HTMLElement | null = null;
+    if (!cur) to = all[0];
+    else {
+      const c = cur.getBoundingClientRect(),
+        cx = c.left + c.width / 2,
+        cy = c.top + c.height / 2;
+      let best = 1e9;
+      for (const e of all) {
+        if (e === cur) continue;
+        const r = e.getBoundingClientRect(),
+          ex = r.left + r.width / 2,
+          ey = r.top + r.height / 2,
+          along = y ? (ey - cy) * y : (ex - cx) * x,
+          /* how far beside the way it is: nothing when the two overlap */
+          off = y
+            ? Math.max(0, Math.max(r.left, c.left) - Math.min(r.right, c.right))
+            : Math.max(0, Math.max(r.top, c.top) - Math.min(r.bottom, c.bottom));
+        if (along < (y ? 9 : 6)) continue;
+        const q = along + off * (y ? 1.6 : 6) + (y ? Math.abs(ex - cx) * 0.05 : 0);
+        if (q < best) {
+          best = q;
+          to = e;
+        }
+      }
+      /* over the end: round to the other one, but only up and down */
+      if (!to && y) to = y > 0 ? all[0] : all[all.length - 1];
+    }
+    if (!to) return;
+    const set = to.closest('.pno');
+    if (set) {
+      /* along a row of piano keys the next one goes down; coming from another line you land on the one that is down */
+      if (cur?.closest('.pno') === set) to.click();
+      else to = set.querySelector<HTMLElement>('[aria-checked=true]') || to;
+    }
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: 'nearest' });
+    this.snd('ui');
+  }
   settingsMenu(): Menu {
-    const el = h('div', { class: 'panel' }),
-      s: any = settings;
-    const rows: HTMLElement[] = [];
-    const put = () => {
-      saveSettings();
-      this.apply();
-    };
-    const range = (k: string, l: string, a: number, b: number, st: number, n = '') =>
-      rows.push(
-        h(
-          'div',
-          { class: 'row' },
-          h('label', { for: 's' + k }, l, n ? h('small', {}, n) : null),
-          h('input', {
-            id: 's' + k,
-            type: 'range',
-            min: a,
-            max: b,
-            step: st,
-            value: s[k],
-            oninput: (e: any) => {
-              s[k] = +e.target.value;
-              put();
-            },
-          }),
-        ),
-      );
-    const seg = (k: string, l: string, o: [any, string][], n = '', f?: () => void) => {
-      const d = h('div', { class: 'seg', role: 'group', 'aria-label': l });
-      for (const [v, t] of o)
-        d.append(
-          h(
-            'button',
-            {
-              type: 'button',
-              'aria-pressed': s[k] === v || (v === false && !s[k]) ? 'true' : 'false',
-              onclick: (e: any) => {
-                s[k] = v;
-                for (const b of d.children) b.setAttribute('aria-pressed', 'false');
-                e.target.setAttribute('aria-pressed', 'true');
-                A.unlock();
-                A.sfx('ui');
-                put();
-                f?.();
-              },
-            },
-            t,
-          ),
-        );
-      rows.push(h('div', { class: 'row' }, h('label', {}, l, n ? h('small', {}, n) : null), d));
-    };
-    seg(
-      'story',
-      'Difficulty',
-      [
-        [false, 'Normal'],
-        [true, 'Story'],
-      ],
-      'Story: the Lamplighter can scare you but never catch you.',
-    );
-    range('bright', 'Brightness', 0.7, 1.5, 0.05);
-    range('sens', 'Look speed', 0.3, 2.5, 0.05);
-    seg('invY', 'Look up/down', [
-      [false, 'Normal'],
-      [true, 'Inverted'],
-    ]);
-    range('music', 'Music', 0, 1, 0.05);
-    range('sfx', 'World sound', 0, 1, 0.05);
-    range('voice', 'Voices', 0, 1, 0.05);
-    seg(
-      'spoken',
-      'Voice style',
-      [
-        [false, 'Murmured'],
-        [true, 'Read aloud'],
-      ],
-      'Read aloud uses the voices installed on this device.',
-    );
-    seg('subs', 'Subtitle size', [
-      [1, 'Regular'],
-      [1.25, 'Large'],
-      [1.55, 'Huge'],
-    ]);
-    seg('flash', 'Flashing lights', [
-      [true, 'On'],
-      [false, 'Reduced'],
-    ]);
-    range('shake', 'Camera shake', 0, 1, 0.1);
-    seg(
-      'quality',
-      'Picture',
-      [
-        ['auto', 'Auto'],
-        ['low', 'Low'],
-        ['medium', 'Medium'],
-        ['high', 'High'],
-        ['ultra', 'Ultra'],
-      ],
-      'Takes effect the next time the game loads.',
-    );
-    seg('unlock', 'Episodes', [
-      [false, 'As you reach them'],
-      [true, 'All unlocked'],
-    ]);
-    el.append(
-      h(
-        'div',
-        { class: 'set' },
-        h('h2', {}, 'Settings'),
-        ...rows,
-        h(
-          'div',
-          { class: 'list' },
-          this.btn('Done', () => this.back(), { 'data-first': true }),
-        ),
-      ),
-    );
-    return { el };
+    return settingsMenu();
+  }
+  /** "What did they say?" */
+  saidMenu(): Menu {
+    return this.talk.menu();
   }
   /** the scene has a bell for the button */
   hasBell = false;
@@ -771,18 +662,14 @@ class UI {
   }
   clear() {
     this.hasBell = false;
-    this.choose(null);
+    this.talk.clear();
     this.found(null);
-    this.walkie(null);
-    this.subOff();
     this.goal('');
     this.slips = {};
     this.lessons.clear();
     this.prompt(null);
     this.dots([]);
     this.stay(null);
-    for (const a of this.air) a.el.remove();
-    this.air = [];
     this.eptOff();
     this.noteOff();
     this.mini(null);

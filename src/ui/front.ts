@@ -12,7 +12,7 @@ import { glow, mat } from '../gfx/materials';
 import { Dog } from '../actors/creatures';
 import { paint, fit, F } from '../kit/signs';
 import { house } from '../levels/house';
-import { h, fmt, MOTH } from './dom';
+import { h, fmt } from './dom';
 import { bell, four, plate } from './comfort';
 import { ui } from './ui';
 
@@ -143,6 +143,8 @@ export interface Host {
   lines: () => (HTMLElement | null | false)[];
   /** a picture from their own game */
   picture?: { src: string; cap?: string } | null;
+  /** this browser keeps nothing: they should know before they have played for an hour */
+  forgetful: boolean;
   start: () => void;
   howto: () => void;
   settings: () => void;
@@ -219,6 +221,8 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
         )
       : lines;
   if (!step) lines.append(...(o.lines().filter(Boolean) as HTMLElement[]));
+  if (o.forgetful)
+    body.append(h('p', { class: 'fine' }, 'This page can’t remember your place. Open it in a window of its own, or play an episode in one go.'));
   [...(step ? body.querySelectorAll<HTMLElement>('.row, .go, .less') : (lines.children as any))].forEach((e: HTMLElement, i) =>
     e.style.setProperty('--i', String(i)),
   );
@@ -286,12 +290,12 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       hush.textContent = 'No sound here. The words for sounds are on.';
       hush.hidden = false;
     });
-    const own_ = !(A as any).wake;
+    const alone = !(A as any).wake;
     seq = [
       [0.15, () => light(true)],
       [0.5, () => el.classList.add('come')],
       [0.6, () => sw.classList.add('gone')],
-      [0.9, () => own_ && A.music('title', 0.2)],
+      [0.9, () => alone && A.music('title', 0.2)],
       [1.4, () => el.classList.add('named')],
       [
         1.9,
@@ -661,4 +665,3 @@ function wrong(w: World, away: () => boolean) {
     was = a;
   });
 }
-void MOTH;
