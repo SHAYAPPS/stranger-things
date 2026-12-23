@@ -431,12 +431,15 @@ export class Score extends Sound implements Studio {
       B.forEach((m, i) => {
         const q = t + late + i * 0.6;
         if (got[i]) {
-          /* the fourth and the fifth are neighbors: one stops when the other comes */
-          const d = i === 3 && got[4] ? 0.6 : 5;
-          x.note('bell', q, m, d, 1.1);
-          x.note('celesta', q, m + 12, Math.min(d, 3), 1);
-          x.note('felt', q, m - 12, Math.min(d, 3), 0.6);
-        } else x.strike('key', q, 0.75, 1 + i * 0.02);
+          /* the fourth and the fifth are neighbors: one stops when the other comes. And where one is missing, all of them stop: there is a hole, and a hammer on a hand */
+          const gap = got.indexOf(false, i),
+            next = i === 3 && got[4],
+            d = next ? 0.6 : gap < 0 ? 5 : (gap - i) * 0.6 - 0.05,
+            rel = next || gap < 0 ? undefined : 0.05;
+          x.note('bell', q, m, d, 1.1, 0, rel);
+          x.note('celesta', q, m + 12, Math.min(d, 3), 1, 0, rel);
+          x.note('felt', q, m - 12, Math.min(d, 3), 0.6, 0, rel);
+        } else x.strike('key', q, 1.7, 1 + i * 0.02);
       });
       if (!all) return;
       /* what the town says to that */

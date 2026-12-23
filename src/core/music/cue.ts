@@ -96,6 +96,8 @@ interface Ev {
   d: number;
   v: number;
   l: number;
+  /** a hand on the string: seconds until it is quiet, if not the usual ones */
+  rel?: number;
 }
 interface Step {
   sec: string;
@@ -268,8 +270,8 @@ export class Stage {
   }
   // ---- writing
   /** put a note on the clock directly: seconds, not beats */
-  note(who: Inst, t: number, m: number, d: number, v = 1, l = 0) {
-    this.q.push({ t, who, m, d, v, l });
+  note(who: Inst, t: number, m: number, d: number, v = 1, l = 0, rel?: number) {
+    this.q.push({ t, who, m, d, v, l, rel });
   }
   strike(hit: Hit, t: number, v = 1, rate = 1, l = 0) {
     this.q.push({ t, hit, m: rate, d: 9, v, l });
@@ -449,7 +451,8 @@ export class Stage {
       g = c.createGain(),
       t = Math.max(e.t, now + 0.002),
       rate = e.hit ? e.m : 2 ** ((e.m - k.m) / 12),
-      v = e.v * k.k;
+      v = e.v * k.k,
+      rel = e.rel ?? k.rel;
     s.buffer = k.b;
     s.playbackRate.value = rate;
     s.connect(g);
@@ -468,13 +471,13 @@ export class Stage {
       s.loop = true;
       [s.loopStart, s.loopEnd] = k.loop;
       s.start(t, k.t);
-      g.gain.setTargetAtTime(0, t + Math.max(a, e.d), k.rel);
-      s.stop(t + e.d + k.rel * 7);
+      g.gain.setTargetAtTime(0, t + Math.max(a, e.d), rel);
+      s.stop(t + e.d + rel * 7);
     } else {
       s.start(t, k.t, k.len);
       if (e.d < k.len / rate) {
-        g.gain.setTargetAtTime(0, t + Math.max(a, e.d), k.rel);
-        s.stop(t + e.d + k.rel * 7);
+        g.gain.setTargetAtTime(0, t + Math.max(a, e.d), rel);
+        s.stop(t + e.d + rel * 7);
       }
     }
     s.onended = () => g.disconnect();
