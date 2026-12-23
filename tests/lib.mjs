@@ -40,8 +40,20 @@ const alive = (pid) => {
     return e.code === 'EPERM';
   }
 };
+/* notice.txt beside the turns: a word to everybody who is testing on this computer at the moment, said once by every test */
+let read = false;
+const notice = (dir) => {
+  if (read) return;
+  read = true;
+  try {
+    console.log(readFileSync(join(dir, 'notice.txt'), 'utf8').trim());
+  } catch {
+    /* there is none */
+  }
+};
 async function take() {
   const dir = slotDir();
+  notice(dir);
   for (let told = 0, t0 = Date.now(); ;) {
     let aside = 0;
     for (const n of readdirSync(dir))
