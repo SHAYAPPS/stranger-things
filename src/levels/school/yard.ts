@@ -452,7 +452,7 @@ function boilers(c: Ctx, b: Builder) {
   b.use(T.blk(), '#2a2622');
   for (const y of [0.455, 1.555]) b.box(x + 0.037, OUT + y - 0.02, G[0] - 0.2, 0.008, 0.04, 0.42);
   b.box(x + 0.04, OUT + 0.98, G[1] + 0.06, 0.02, 0.09, 0.2);
-  T.at(b, x + 0.04, OUT + 1.22, (G[0] + G[1]) / 2, PI / 2, () => art.hang(b, 'gate', 0, 0, 0, 0.62));
+  T.at(b, x + 0.0135, OUT + 1.34, (z0 + G[0]) / 2, PI / 2, () => art.hang(b, 'gate', 0, 0, 0, 0.62));
   w.phys.box(x, (z0 + z1) / 2, 0.16, z0 - z1 + 0.3, OUT - 0.1, 2.4, 0, { nocam: true });
   /* half of it would do; the Navy paid by the brick */
   b.use(mat('brick'), '#c8a890');
