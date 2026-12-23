@@ -4,7 +4,7 @@ Read this first. It is the same for everybody who works on the game, whatever th
 
 ## 1. What we are making
 
-**Porchlight** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
+**Moths Don’t Lie** is an original eight-episode 3D mystery that plays in a browser. Marrow, Michigan, October 1986.
 `docs/PLAN.md` holds the story, the world rules and the cast. It is the authority: do not contradict it.
 
 The game already plays from start to finish. The job now is to make it something you would send to a friend:
@@ -34,7 +34,7 @@ naming the monster after something in a fantasy board game; a trap built round a
 clocks that mark victims; glowing red outlined serif titles that slide together; a pulsing synthesiser arpeggio as the main theme.
 
 **Use instead** what belongs to nobody, and to us: the drowned town, the bell, the count, the moths, the hour that happens twice; and the
-real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the VFW fish
+real texture of Michigan's Upper Peninsula in 1986: pasties, saunas, Finnish surnames, an iron-ore dock, deer season, smelt runs, the Veterans' Hall fish
 fry, polka hour, school closings read out on the radio, CB handles, the swap shop phone-in, paper rounds, latchkeys, moon boots, corduroy,
 mixtapes, test cards, tracking lines, coupons, hand-drawn maps, a cassette inlay in your best handwriting.
 
