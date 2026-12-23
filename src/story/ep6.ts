@@ -302,7 +302,7 @@ export const EP6: Episode = {
             vic.expr('scared');
             s.shot({ from: [-60.9, 0.95, -11.1], to: [-61.2, 0.95, -11.2], look: [-65.6, 1.1, -11.5], fov: 40, dur: 9, dof: 0.5, range: 2.5 });
             await s.wait(1.4);
-            await s.say('dunn', "Posy? Over here, lovey. It's *bedtime*.", { name: 'The low one', radio: true, after: 0.4 });
+            await s.say('dunn', "Posy? Over here, honey. It's *bedtime*.", { name: 'The low one', radio: true, after: 0.4 });
             s.close(ps, { ang: 0.5, d: 0.95, dur: 5 });
             await s.say('posy', 'It says it knows the way *home*.', { after: 0.3 });
             s.close(vic, { ang: 0.3, d: 1, dur: 5 });
