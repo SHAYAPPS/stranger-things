@@ -421,6 +421,20 @@ kbd {
   width: var(--k, 0%);
   background: var(--lamp);
 }
+.prompt em {
+  font-style: normal;
+  font-weight: 700;
+}
+.prompt::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: var(--h, 0%);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--lamp);
+}
 .save {
   right: var(--edge);
   bottom: var(--edge);
@@ -543,7 +557,7 @@ kbd {
 /* title */
 .menu {
   inset: 0;
-  z-index: 20;
+  z-index: 35;
 }
 .menued > :is(.goal, .hint, .prompt, .pov, .sub, .ring, .mini, .touch, .ept, .note, .walk, .pick, .found) {
   visibility: hidden;
@@ -562,6 +576,7 @@ kbd {
     Georgia,
     serif;
   letter-spacing: -0.012em;
+  text-wrap: balance;
   color: var(--cream);
   text-shadow: 0 0 90px rgba(255, 165, 64, 0.28);
 }

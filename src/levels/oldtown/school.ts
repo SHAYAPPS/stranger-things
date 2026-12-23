@@ -105,7 +105,8 @@ export function school(T: Town) {
 function room(T: Town) {
   const { w, b, v, deep, y, wp } = T;
   {
-    const rules = v === 'deep';
+    // from the year after the last lesson on, somebody has kept the board: four rules, and one stroke for everybody who came down
+    const rules = deep;
     b.push()
       .t(18.38, y + 1.75, -2)
       .ry(-PI / 2);
@@ -121,23 +122,32 @@ function room(T: Town) {
         ['1  It counts us.', '2  Warm lights lie.', '3  It hates bells.', '4  Don’t sit down.'].forEach((l, i) => g.fillText(l, 60, 78 + i * 72));
         g.lineWidth = 3;
         g.strokeStyle = '#c8ccb8';
-        for (let i = 0; i < 35; i++) {
-          const x = 610 + (i % 12) * 30,
-            yy = 60 + Math.floor(i / 12) * 92;
+        // in fives, fifteen to a row, so that a child can count them from the door
+        for (let i = 0; i < (v === 'hour' ? 36 : 35); i++) {
+          const x = 610 + (i % 15) * 26,
+            yy = 34 + Math.floor(i / 15) * 84,
+            j = Math.sin(i * 7.3) * 3;
+          g.beginPath();
           if (i % 5 === 4) {
-            g.beginPath();
-            g.moveTo(x - 126, yy + 48);
-            g.lineTo(x - 14, yy + 6);
-            g.stroke();
+            g.moveTo(x - 114, yy + 48 + j);
+            g.lineTo(x - 14, yy + 6 - j);
+          } else if (i === 35) {
+            // the last one is not in her hand
+            g.lineWidth = 5;
+            g.moveTo(x - 3, yy + 12);
+            g.lineTo(x + 5, yy + 47);
           } else {
-            g.beginPath();
-            g.moveTo(x, yy);
-            g.lineTo(x + 2, yy + 54);
-            g.stroke();
+            g.moveTo(x, yy + j);
+            g.lineTo(x + 2, yy + 54 + j);
           }
+          g.stroke();
         }
         g.font = '30px "Permanent Marker"';
-        g.fillText('W.C.', 930, 318);
+        g.fillText('Wren C.', 880, 318);
+        if (v === 'hour') {
+          g.font = '21px "Permanent Marker"';
+          g.fillText('T.M. was here. Doesn’t count.', 584, 306);
+        }
       } else {
         g.fillText('Goodbye, school.', 80, 110);
         g.fillText('Goodbye, bell.', 80, 200);
