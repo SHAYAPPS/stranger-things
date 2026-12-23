@@ -2,13 +2,18 @@
 import * as THREE from 'three';
 import { instance, shapeOf, type Built, type Look, type Shape } from './character';
 import { Anim, type Expr } from './anim';
-import { CAST, LOCALS } from './cast';
+import { CAST } from './cast';
+import { dressed } from './wardrobe';
 import { closed, SHAPES, type Side } from './limbs';
-import { fit, GRIP, known, prop, thing } from './props';
+import { fit, GRIP, known, prop, thing, type Grip } from './props';
+import { Scarf, type ScarfLook } from './worn';
+import { Pair, partner, TOUCH, type Touch } from './pair';
+import { Bike } from './bike';
 import { WORK } from './work';
 import { lighter, Street, type Walkon } from './street';
 import { clamp, damp, dampA, wrapA } from '../core/util';
 import { E } from '../core/engine';
+import { A } from '../core/audio';
 import type { World } from '../core/world';
 export { prop } from './props';
 export { Bike } from './bike';
@@ -22,7 +27,8 @@ interface Kept {
 const LOOKS = new Map<Look, Kept>(),
   /** whoever is asked for by name alone has one body, wherever they are */ BODY = new Map<string, Built>(),
   SPARE = 24;
-let clock = 0;
+let clock = 0,
+  /** when anybody last did what they always do: never two at once */ lastHabit = 0;
 function look(L: Look): Shape {
   let k = LOOKS.get(L);
   if (!k) LOOKS.set(L, (k = { S: shapeOf(L), n: 0, t: 0 }));
@@ -45,7 +51,15 @@ function tidy() {
     for (const [id, b] of BODY) if (b.shape === k.S) BODY.delete(id);
   }
 }
-const ONE = new THREE.Matrix4();
+const ONE = new THREE.Matrix4(),
+  m_ = new THREE.Matrix4(),
+  at_ = new THREE.Vector3(),
+  d_ = new THREE.Vector3(),
+  x_ = new THREE.Vector3(),
+  y_ = new THREE.Vector3(),
+  z_ = new THREE.Vector3(),
+  q_ = new THREE.Quaternion(),
+  r_ = new THREE.Quaternion();
 
 export class Actor {
   readonly isActor = true;
@@ -85,9 +99,10 @@ export class Actor {
   /** worth a new pose every so many frames */ private pace = 1;
   private lag = 0;
   private tick = Math.floor(Math.random() * 8);
-  constructor(id: string, look_?: Look) {
+  /** `wear`: other clothes than the ones they always wear (wardrobe.ts), one over the other */
+  constructor(id: string, look_?: Look, ...wear: (string | undefined)[]) {
     this.id = id;
-    this.look = look_ || CAST[id] || LOCALS[id];
+    this.look = look_ || dressed(id, ...wear);
     if (!this.look) throw new Error('no cast member ' + id);
     const S = look(this.look);
     let b = look_ ? undefined : BODY.get(id);
@@ -98,6 +113,7 @@ export class Actor {
     this.B = b;
     this.root = b.root;
     this.root.visible = true;
+    this.wet(0);
     this.an = new Anim(b);
     this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position);
     this.an.onJob = () => this.equip();
@@ -156,6 +172,28 @@ export class Actor {
     }
     for (const h in this.held) this.show(h);
     for (const h in this.tools) this.show(h);
+    this.wrap();
+  }
+  private scarf: Scarf | null = null;
+  /** put on something that has a life of its own. `wear('scarf')` is June's; `{ c, c2, len, over }` changes it (src/actors/worn.ts), `null` takes it off again */
+  wear(_what: 'scarf', o: ScarfLook | null = {}) {
+    this.hush('scarf');
+    this.scarf?.g.removeFromParent();
+    this.scarf = o && new Scarf(this.B, o);
+    this.wrap();
+    return this;
+  }
+  /** out of the rain, or out of the lake: 1 is dripping. Hair and clothes get dark and shine */
+  wet(k: number) {
+    this.B.shape.mat.userData.soak.value = k;
+    return this;
+  }
+  private wrap() {
+    const B = this.B,
+      s = this.scarf;
+    if (!s || !B.street || B.carried?.scarf === s.on) return;
+    s.on.by = this.on;
+    B.street.join(((B.carried ??= {}).scarf = s.on));
   }
   /** stop for good, as they stand (or sit) now: the people of the old town, somebody in a crowd. They cost next to nothing. What comes back is a group to put, turn and hide */
   freeze(w: World) {
@@ -188,6 +226,7 @@ export class Actor {
     }
   }
   remove() {
+    this.pair?.end();
     this.root.removeFromParent();
     if (this.w) this.w.actors = this.w.actors.filter((a) => a !== this);
     if (this.B.street && !this.w.actors.some((a) => a.B === this.B)) this.out();
@@ -219,16 +258,10 @@ export class Actor {
       return null;
     }
     const o = prop(n),
-      H = this.look.h,
       B = this.B;
     if (n === 'phone' && carry === 'phone') {
-      const e = B.dim.ear,
-        q = hand === 'L' ? 1 : -1;
       this.an.side = hand;
-      o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
-      o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
-      o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
-      B.bones.head.add(o);
+      this.toEar(o, hand);
     } else {
       fit(o, n, hand === 'L' ? 1 : -1, B.dim.hand);
       B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
@@ -239,6 +272,52 @@ export class Actor {
     if (carry !== undefined) this.an.carry = carry;
     return o;
   }
+  /** a receiver goes with the head, and the hand goes with the receiver */
+  private toEar(o: THREE.Object3D, hand: Side) {
+    const e = this.B.dim.ear,
+      q = hand === 'L' ? 1 : -1,
+      H = this.look.h;
+    o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
+    o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
+    o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
+    this.B.bones.head.add(o);
+  }
+  /** what hangs from a hand, and where its lower end is just now (in the world), and was a moment ago */
+  private hangs: { o: THREE.Object3D; s: Side; g: Grip; a: THREE.Vector3; b: THREE.Vector3; new: boolean }[] = [];
+  /** a lantern hangs straight down and swings a little, whatever the hand does */
+  private swing(dt: number) {
+    const hs = this.B.dim.hand;
+    for (const h of this.hangs) {
+      const hand = this.B.bones[`ha${h.s}`],
+        k = h.s === 'L' ? 1 : -1;
+      hand.updateWorldMatrix(true, false);
+      const P = at_.set(-k * (0.0105 * hs + (h.g.r ?? 0.012)), -0.046 * hs, 0.002 * hs).applyMatrix4(hand.matrixWorld),
+        l = 0.27;
+      if (h.new || h.a.distanceToSquared(P) > 1) {
+        h.a.set(P.x, P.y - l, P.z);
+        h.b.copy(h.a);
+        h.new = false;
+      }
+      const t = Math.min(dt, 0.04);
+      d_.subVectors(h.a, h.b).multiplyScalar(Math.exp(-1.7 * t));
+      h.b.copy(h.a);
+      h.a.add(d_);
+      h.a.y -= 9.8 * t * t;
+      d_.subVectors(h.a, P).setLength(l);
+      h.a.copy(P).add(d_);
+      /* y of the thing points up the string, and it turns with whoever carries it */
+      y_.copy(d_).negate().normalize();
+      x_.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+      x_.addScaledVector(y_, -x_.dot(y_)).normalize();
+      z_.crossVectors(x_, y_);
+      q_.setFromRotationMatrix(m_.makeBasis(x_, y_, z_));
+      hand.getWorldQuaternion(r_).invert();
+      h.o.quaternion.copy(r_.multiply(q_));
+      h.o.position.set(-k * (0.0105 * hs + (h.g.r ?? 0.012)), -0.046 * hs, 0.002 * hs);
+      if (h.g.at) h.o.position.sub(d_.fromArray(h.g.at).applyQuaternion(h.o.quaternion));
+    }
+  }
+  /** a bicycle they push along */ bike: Bike | null = null;
   /** what is in the hands because of the job they are at */ tools: Record<string, THREE.Object3D> = {};
   /** fetch what the job needs, and put away what the last one needed */
   private equip() {
@@ -247,11 +326,20 @@ export class Actor {
       this.tools[k].removeFromParent();
     }
     this.tools = {};
+    this.bike?.g.removeFromParent();
+    this.bike = null;
     const b = this.an.body;
     if (b) {
       const [kind, other] = this.an.job!.split(':'),
-        T = WORK[kind].things || {};
-      let first = true;
+        J = WORK[kind].things,
+        T = typeof J === 'function' ? J(b) : J || {};
+      let first = typeof J !== 'function';
+      if (kind === 'push') {
+        this.bike = new Bike(['#c8402c', '#3f7a72', '#d0a040', '#5a4a8c'][Math.floor(b.s * 997) % 4], { basket: b.s > 0.6 });
+        this.root.add(this.bike.g);
+        this.bike.put(-0.4, 0, 0.12, 0);
+        this.bike.lean = -0.04;
+      }
       for (const k in T) {
         const [n, on] = T[k],
           what = first && other && known(other) ? other : n;
@@ -263,6 +351,7 @@ export class Actor {
           fit(o, what, on === 'L' ? 1 : -1, this.B.dim.hand);
           this.B.bones[`ha${on}`].add(o);
         } else if (on === 'root') this.root.add(o);
+        else if (what === 'phone') this.toEar(o, 'R');
         else this.B.bones[on].add(o);
         o.userData.on = on;
         this.tools[k] = b.things[k] = o;
@@ -273,7 +362,7 @@ export class Actor {
   }
   /** what is round them, for the jobs: a counter in front, a wall or a car to lean on, and how the others near by are standing */
   private feel() {
-    const o = { top: 0, edge: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
+    const o = { top: 0, edge: 0, floor: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
       w = this.w,
       p = this.root.position,
       an = this.an;
@@ -302,6 +391,10 @@ export class Actor {
       o.top = g;
       o.edge = w.phys.ray(at.set(p.x, p.y + g - 0.04, p.z), d, z + 0.1, false);
     }
+    if (an.mode === 'sit' || an.mode === 'doze') {
+      const f = w.phys.ground(p.x + d.x * 0.45, p.z + d.z * 0.45, p.y + 0.1, 0) - p.y;
+      o.floor = f < -0.05 ? Math.max(f, -3) : 0;
+    }
     for (const a of w.actors as Actor[])
       if (a !== this && (a as any).isActor && a.an.body?.way && a.pos.distanceTo(p) < 12) an.taken.push(a.an.body.way);
     return o;
@@ -319,7 +412,10 @@ export class Actor {
       e.since = 0;
     }
     e.since += dt;
-    if (this.lookTgt) near = this.lookTgt instanceof Actor && e.since < 3 ? 1 : 0;
+    an.eyeOn = null;
+    if (me && me !== this && /^(watch|wave)/.test(an.job || '') && me.w === this.w && me.root.visible && me.pos.distanceTo(this.root.position) < 16)
+      an.eyeOn = this.root.worldToLocal(me.headPos(new THREE.Vector3()));
+    if (an.lookW) near = (this.lookTgt || this.soft!.a) instanceof Actor && e.since < 3 ? 1 : 0;
     else if (me && me !== this && !E.cine && P.mode !== 'none' && !P.hidden && E.world === this.w && !this.parentAct && me.w === this.w) {
       const p = this.root.position,
         dx = me.pos.x - p.x,
@@ -334,7 +430,8 @@ export class Actor {
       if (e.t > 0) {
         e.t -= dt;
         near = 1;
-        an.lookW = me.headPos(new THREE.Vector3());
+        an.lookW = me.headPos(this.eyeAt);
+        an.lookK = 0.9;
       }
     }
     an.near = damp(an.near, near, 7, dt);
@@ -375,6 +472,10 @@ export class Actor {
         g = o && GRIP[o.name];
       this.an.holds[s] = o ? o.name || '?' : '';
       this.an.grips[s] = !o ? null : g?.hand ? SHAPES[g.hand] : closed(g?.r ?? 0.016, this.B.dim.hand);
+      const old = this.hangs.find((h) => h.s === s);
+      if (old && old.o === o) continue;
+      this.hangs = this.hangs.filter((h) => h.s !== s);
+      if (o && g?.hang) this.hangs.push({ o, s, g, a: new THREE.Vector3(), b: new THREE.Vector3(), new: true });
     }
   }
   drop(hand: 'L' | 'R' = 'R') {
@@ -393,9 +494,27 @@ export class Actor {
     this.an.expr = e;
     return this;
   }
-  do(g: string) {
-    this.an.play(g);
+  /** a gesture (gestures.ts). `at` is what it is for: what they point at, reach for or hold something out to. Without it they point at whatever they are looking at */
+  do(g: string, at: THREE.Vector3 | Actor | null = null) {
+    if (TOUCH.includes(g)) return this.touch(g as Touch, at instanceof Actor ? at : null);
+    if (g !== 'nod' && g !== 'shake') this.pair?.end();
+    this.an.play(g, at instanceof Actor ? at.headPos() : at);
     return this;
+  }
+  /** somebody they hold, or who holds them (src/actors/pair.ts) */ pair: Pair | null = null;
+  /** two people: 'hug', 'arm' (round the shoulders), 'hands' (hand in hand, they may walk), 'carry' (a sleeping child). It is enough to tell one of them.
+   * Without `b` it is whoever they look at, or whoever is closest in front of them. It ends with `do('')`, or with any other gesture of either */
+  private touch(g: Touch, b: Actor | null) {
+    const has = this.pair;
+    if (has?.kind === g && (!b || b === has.a || b === has.b)) return this;
+    const you = b || (this.w ? partner(this, this.w.actors) : null);
+    if (you && you.w === this.w) new Pair(g, this, you);
+    return this;
+  }
+  /** look at it, point at it, and look back at whoever is being shown it */
+  pointAt(p: THREE.Vector3, who: Actor | null = null) {
+    this.soft = { a: p, k: 1, t: who ? 1.1 : 2.4, then: who };
+    return this.do('point', p);
   }
   /** what they are doing with their hands while nothing else is going on: 'sweep', 'read', 'lean'... It pauses while they walk or talk. null: nothing */
   busy(k: string | null) {
@@ -409,9 +528,62 @@ export class Actor {
   }
   lookAt(t: THREE.Vector3 | Actor | null) {
     this.lookTgt = t;
+    this.lineTgt = null;
     return this;
   }
   lookTgt: THREE.Vector3 | Actor | null = null;
+  /** `lookTgt` came with a line that is over (`to:`): whoever speaks next may have their eyes */ lineTgt: Actor | null = null;
+  /** where they look by themselves: at whoever speaks (src/story/act.ts). What a scene has told them always wins. `t`: seconds until they stop, `then`: who comes next */
+  soft: { a: THREE.Vector3 | Actor; k: number; t?: number; then?: Actor | null } | null = null;
+  private eyeAt = new THREE.Vector3();
+  /** what they look at just now, a place in the world */
+  eyes(): THREE.Vector3 | null {
+    const s = this.soft,
+      own = this.lookTgt,
+      by = s && (!own || own === this.lineTgt),
+      t = by ? s.a : own;
+    this.an.lookK = by ? s.k : 1;
+    if (!t) return null;
+    if (!(t instanceof Actor)) return t;
+    return t.root.parent ? t.headPos(this.eyeAt) : null;
+  }
+  private quiet = 0;
+  private due = 4 + Math.random() * 7;
+  /** everything somebody does by themselves, whoever moves them: the mouth goes with the voice, and now and then they do what they always do */
+  live(dt: number) {
+    const an = this.an,
+      s = this.soft;
+    an.lips = an.talk > 0 ? A.lips(this.id) : null;
+    if (s?.t !== undefined && (s.t -= dt) < 0) this.soft = s.then ? { a: s.then, k: 0.95, t: 2 } : null;
+    this.quiet += dt;
+    if (
+      an.talk > 0 ||
+      an.speed > 0.15 ||
+      an.gesture ||
+      an.busy ||
+      an.crouch > 0.2 ||
+      an.deep ||
+      an.hunch > 0.1 ||
+      an.mode !== 'loco' ||
+      this.parentAct
+    )
+      this.quiet = 0;
+    if (this.quiet < this.due || this.pace > 1) return;
+    /* one at a time, and never in front of somebody who has other worries */
+    if (
+      E.t - lastHabit < 3.5 ||
+      !['neutral', 'happy', 'smirk', 'still', 'proud', 'doubtful', 'relieved', 'polite'].includes(an.expr) ||
+      (an.carry && an.carry !== 'torch')
+    )
+      return;
+    this.quiet = 0;
+    this.due = 8 + Math.random() * 6;
+    const h = an.manner.habit;
+    if (h.length) {
+      lastHabit = E.t;
+      an.play(h[Math.random() < 0.65 ? 0 : Math.floor(Math.random() * h.length)]);
+    }
+  }
   face(t: THREE.Vector3 | Actor | number | null) {
     this.faceT = t instanceof Actor ? t.pos : t;
     return this;
@@ -451,6 +623,7 @@ export class Actor {
   update(dt: number, driven = false) {
     const p = this.root.position,
       an = this.an;
+    this.pair?.step(dt, this);
     const y0 = this.yaw;
     if (!driven && !this.parentAct) {
       let want = 0,
@@ -520,7 +693,13 @@ export class Actor {
       an.yawRate = wrapA(this.yaw - y0) / Math.max(dt, 1e-3);
       this.root.rotation.y = this.yaw;
     }
-    an.lookW = this.lookTgt ? (this.lookTgt instanceof Actor ? this.lookTgt.headPos(new THREE.Vector3()) : this.lookTgt) : null;
+    an.lookW = this.eyes();
+    if (this.pair) {
+      an.speed = Math.max(an.speed, this.pair.feet(this));
+      /* a head that lies on a shoulder does not look about */
+      if (this.pair.blind(this)) an.lookW = null;
+    }
+    this.live(dt);
     this.notice(dt);
     this.meet(dt);
     an.deep = this.w?.env?.deep ? 1 : 0;
@@ -529,6 +708,12 @@ export class Actor {
     this.lag += dt;
     if (this.pace > 1 && ++this.tick % this.pace) return;
     an.update(this.lag, this.root);
+    if (this.hangs.length) this.swing(this.lag);
+    this.scarf?.step(this.lag, this.w?.env.interior ? 0 : (this.w?.env.wind ?? 1), !!an.deep);
+    if (this.bike) {
+      this.bike.v = this.speed;
+      this.bike.sync(this.lag);
+    }
     this.lag = 0;
   }
   /** make room: one step to the side (x, z says which), and back again once there is nobody in the way */

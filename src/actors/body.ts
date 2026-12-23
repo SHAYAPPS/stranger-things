@@ -105,7 +105,7 @@ const PARTS = {
   lids: [0.5, 1],
   lash: [0.5, 0],
   brow: [0.36, 3],
-  mouth: [0.42, 3],
+  mouth: [0.42, 0],
   teeth: [0.5, 0],
   hair: [0.9, 9],
   locks: [0.9, 9],
@@ -484,8 +484,9 @@ export const SHEET = {
   jack: [0, 512, 1024, 512],
   slL: [0, 1024, 512, 256],
   slR: [512, 1024, 512, 256],
-  legL: [0, 1280, 512, 512],
-  legR: [512, 1280, 512, 512],
+  /* both legs wear the same piece */
+  leg: [0, 1280, 512, 512],
+  face: [512, 1280, 512, 512],
   misc: [0, 1792, 992, 256],
 } as const;
 export type SK = keyof typeof SHEET;

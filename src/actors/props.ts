@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { mat, glow } from '../gfx/materials';
-import { PI, TAU, rng } from '../core/util';
+import { PI, TAU, lerp, rng } from '../core/util';
 import { bodyMaterial, geometry, lump, pack, whiteTex, type Pack } from './body';
 export interface Grip {
   /** the middle of the grip in the thing's own space */ at?: number[];
@@ -17,7 +17,7 @@ export interface Grip {
 export const GRIP: Record<string, Grip> = {
   torch: { at: [0, 0, -0.035], rot: [-PI / 2, 0, 0], r: 0.018 },
   micro: { at: [0, 0, -0.005], rot: [-PI / 2, 0, 0], r: 0.013 },
-  deck: { at: [0, -0.112, 0.02], flat: true, hand: 'tray' },
+  deck: { at: [0.012, -0.112, 0.02], rot: [0, PI / 2, 0], flat: true, hand: 'tray' },
   phone: { r: 0.016 },
   mic: { at: [0, -0.035, 0], r: 0.015 },
   bell: { at: [0, -0.045, 0], r: 0.013 },
@@ -39,19 +39,25 @@ export const GRIP: Record<string, Grip> = {
   glass: { r: 0.034 },
   cup: { r: 0.034 },
   thermos: { r: 0.038 },
-  sandwich: { at: [0, 0, 0], hand: 'claw' },
+  sandwich: { at: [0, -0.02, 0.03], rot: [0, PI / 2, 0], hand: 'claw' },
   pasty: { at: [0, -0.05, 0], r: 0.026 },
-  spoon: { pen: true, hand: 'pinch' },
+  spoon: { at: [0, -0.035, 0], hand: 'pinch' },
   pot: { r: 0.014 },
   pole: { r: 0.015 },
   bucket: { r: 0.009, hang: true },
-  needles: { hand: 'pinch' },
+  needles: { hand: 'pinch', rot: [0, PI / 2, 0] },
   needle: { hand: 'pinch' },
   gadget: { at: [0, -0.02, -0.01], r: 0.028 },
   driver: { r: 0.014 },
   stapler: { r: 0.018 },
   cane: { at: [0, 0.075, 0.035], r: 0.013 },
   umbrella: { r: 0.013 },
+  novel: { flat: true, hand: 'tray', rot: [0, -PI / 2, 0] },
+  tablefork: { at: [0, -0.035, 0], hand: 'pinch' },
+  rake: { r: 0.013 },
+  rod: { r: 0.012 },
+  bulb: { hand: 'claw', at: [0, 0.0, 0] },
+  tray: { flat: true, hand: 'flat' },
 };
 const e_ = new THREE.Euler(),
   q_ = new THREE.Quaternion(),
@@ -743,6 +749,203 @@ const P: Record<string, () => THREE.Object3D> = {
     b.box(0, 2.27, 0, 0.38, 0.03, 0.2, { r: 0.005 });
     b.use(mat(null, { rough: 0.4, metal: 0.7 }), '#8f9290');
     for (const q of [1, -1]) b.bar(q * 0.215, 1.1, -0.235, q * 0.215, 1.02, 0.24, 0.005, 5);
+    return b.build();
+  },
+  /** a paperback, open in the middle. Its back lies in the hand, the pages look up */
+  novel: () => {
+    const b = new Builder();
+    for (const q of [1, -1]) {
+      b.use(mat(null, { rough: 0.75 }), '#2f6f73');
+      b.push().rz(q * 0.32);
+      b.box(q * 0.054, 0, 0, 0.108, 0.003, 0.175);
+      b.pop();
+      b.use(mat(null, { rough: 0.95 }), '#ece2c8');
+      const N = 6,
+        up = (u: number) => 0.004 + 0.016 * Math.sin(Math.min(1, u * 1.5) * PI * 0.5) + u * 0.028;
+      for (let i = 0; i < N; i++) {
+        const u0 = i / N,
+          u1 = (i + 1) / N,
+          x0 = q * u0 * 0.099,
+          x1 = q * u1 * 0.099,
+          l = q > 0 ? [x0, x1] : [x1, x0],
+          h = q > 0 ? [up(u0), up(u1)] : [up(u1), up(u0)];
+        b.surf(1, 1, (u, v) => [l[u ? 1 : 0], h[u ? 1 : 0], (0.5 - v) * 0.165], {});
+      }
+      b.col('#9a927c');
+      for (let i = 0; i < 9; i++) {
+        const u = 0.55,
+          w = i === 8 ? 0.03 : 0.066;
+        b.push()
+          .t(q * u * 0.099, up(u) + 0.0012, -0.062 + i * 0.0155)
+          .rz(q * 0.27);
+        b.box(0, 0, 0, w, 0.0008, 0.0035);
+        b.pop();
+      }
+    }
+    return b.build();
+  },
+  tablefork: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.3, metal: 0.8 }), '#c4c4bf');
+    b.bar(0, -0.06, 0, 0, 0.055, 0, 0.0032, 6);
+    b.box(0, 0.05, 0, 0.02, 0.02, 0.0035, { r: 0.001 });
+    for (let i = 0; i < 4; i++) b.bar(-0.0084 + i * 0.0056, 0.068, 0, -0.0084 + i * 0.0056, 0.102, 0.004, 0.0013, 4);
+    return b.build();
+  },
+  rake: () => {
+    const b = new Builder();
+    b.use(mat('wood'), '#b88a52');
+    b.cyl(0, -1.2, 0, 0.0125, 0.0125, 1.32, 8);
+    b.use(mat(null, { rough: 0.5, metal: 0.5 }), '#4f7a4a');
+    b.cyl(0, -1.26, 0, 0.017, 0.017, 0.12, 8);
+    for (let i = 0; i < 13; i++) {
+      const u = (i - 6) / 6;
+      b.tube(
+        [
+          [u * 0.02, -1.24, 0],
+          [u * 0.13, -1.4, 0.004],
+          [u * 0.235, -1.555 + 0.035 * u * u, 0.012],
+          [u * 0.238, -1.575 + 0.035 * u * u, 0.045],
+        ],
+        0.0032,
+        4,
+      );
+    }
+    b.bar(-0.115, -1.38, 0.006, 0.115, -1.38, 0.006, 0.0035, 4);
+    return b.build();
+  },
+  /** a fishing rod with a line that hangs from its tip */
+  rod: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.9 }), '#a47a4c');
+    b.cyl(0, -0.17, 0, 0.012, 0.012, 0.3, 8);
+    b.use(mat(null, { rough: 0.35 }), '#7a2f2a');
+    const l: number[][] = [];
+    for (let i = 0; i <= 8; i++) l.push([0, 0.12 + (i / 8) * 1.75, 0.2 * Math.pow(i / 8, 3)]);
+    b.tube(l, (t: number) => lerp(0.006, 0.0018, t), 5);
+    b.use(mat(null, { rough: 0.35, metal: 0.7 }), '#8f9290');
+    b.push()
+      .t(0, 0.06, 0.035)
+      .rz(PI / 2);
+    b.cyl(0, -0.014, 0, 0.024, 0.024, 0.028, 12);
+    b.pop();
+    b.bar(0.014, 0.06, 0.035, 0.034, 0.075, 0.05, 0.003, 5);
+    b.use(mat(null, { rough: 0.6 }), '#d8d4c8');
+    b.bar(0, 1.868, 0.198, 0, 0.55, 1.75, 0.0009, 3);
+    b.col('#d8432c');
+    b.sphere(0, 0.55, 1.75, 0.02, 0.026, 0.02, 10, 6);
+    return b.build();
+  },
+  bulb: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.3 }), '#f2ead2');
+    b.sphere(0, 0.035, 0, 0.03, 0.034, 0.03, 12, 9);
+    b.use(mat(null, { rough: 0.35, metal: 0.7 }), '#b8a878');
+    b.cyl(0, -0.022, 0, 0.0125, 0.014, 0.03, 10);
+    return b.build();
+  },
+  /** two mugs and a slice on a round tray */
+  tray: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.45, metal: 0.4 }), '#6f7a78');
+    b.cyl(0, 0, 0, 0.17, 0.175, 0.012, 24);
+    b.use(mat(null, { rough: 0.35 }), '#e8dcc0');
+    for (const [x, z] of [
+      [0.07, 0.03],
+      [-0.03, 0.085],
+    ]) {
+      b.cyl(x, 0.012, z, 0.031, 0.034, 0.07, 14);
+      b.col('#4a2f20');
+      b.cyl(x, 0.0785, z, 0.029, 0.029, 0.004, 14);
+      b.col('#e8dcc0');
+    }
+    b.cyl(-0.05, 0.012, -0.055, 0.06, 0.07, 0.01, 18);
+    b.col('#b8463a');
+    b.box(-0.05, 0.022, -0.055, 0.075, 0.03, 0.05, { r: 0.008 });
+    return b.build();
+  },
+  /** an accordion in three pieces: the half with the keys, the half with the buttons, and the bellows, one metre wide until somebody plays */
+  keys: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.28 }), '#8c2430');
+    b.box(-0.05, -0.17, 0, 0.1, 0.34, 0.17, { r: 0.018 });
+    b.use(mat(null, { rough: 0.35, metal: 0.6 }), '#c9b98a');
+    for (let i = 0; i < 5; i++) b.box(-0.05, -0.11 + i * 0.05, 0.0865, 0.062, 0.022, 0.003, { r: 0.001 });
+    b.use(mat(null, { rough: 0.4 }), '#e8e2d0');
+    b.box(-0.118, -0.16, -0.022, 0.05, 0.32, 0.02, { r: 0.003 });
+    b.col('#1d1b19');
+    for (let i = 0; i < 14; i++) if (i % 7 !== 2 && i % 7 !== 6) b.box(-0.108, -0.145 + i * 0.0215, -0.0, 0.028, 0.011, 0.012);
+    return b.build();
+  },
+  buttons: () => {
+    const b = new Builder();
+    b.use(mat(null, { rough: 0.28 }), '#8c2430');
+    b.box(0.04, -0.165, 0, 0.08, 0.33, 0.165, { r: 0.018 });
+    b.use(mat(null, { rough: 0.4 }), '#e8e2d0');
+    for (let i = 0; i < 9; i++)
+      for (let j = 0; j < 4; j++) b.cyl(0.081 + 0.0, -0.12 + i * 0.03 + j * 0.006, -0.045 + j * 0.03, 0.006, 0.006, 0.006, 6);
+    b.use(mat(null, { rough: 0.9 }), '#2a2826');
+    b.tube(
+      [
+        [0.082, -0.15, 0.0],
+        [0.115, -0.06, 0.0],
+        [0.115, 0.06, 0.0],
+        [0.082, 0.15, 0.0],
+      ],
+      0.012,
+      5,
+    );
+    return b.build();
+  },
+  bellows: () => {
+    const b = new Builder(),
+      n = 11;
+    b.use(mat(null, { rough: 0.85 }), '#efe2b8');
+    for (let i = 0; i < n; i++) {
+      const x0 = i / n,
+        x1 = (i + 1) / n;
+      for (const [a, c] of [
+        [x0, (x0 + x1) / 2],
+        [(x0 + x1) / 2, x1],
+      ]) {
+        const o = a === x0 ? [0, 1] : [1, 0];
+        b.col(o[0] ? '#d8c390' : '#efe2b8');
+        const at = (q: number, e: number) => {
+          const w = 0.074 + 0.012 * e,
+            h = 0.148 + 0.012 * e;
+          return [
+            [h, w],
+            [h, -w],
+            [-h, -w],
+            [-h, w],
+            [h, w],
+          ][Math.round(q * 4)];
+        };
+        b.surf(4, 1, (u, v) => {
+          const p = at(u, v > 0.5 ? o[1] : o[0]);
+          return [v > 0.5 ? c : a, p[0], p[1]];
+        });
+      }
+    }
+    return b.build();
+  },
+  crate: () => {
+    const b = new Builder();
+    b.use(mat('wood'), '#b08a58');
+    for (const q of [1, -1]) {
+      for (let i = 0; i < 3; i++) {
+        b.box(0, 0.012 + i * 0.075, q * 0.135, 0.4, 0.056, 0.012);
+        b.box(q * 0.194, 0.012 + i * 0.075, 0, 0.012, 0.056, 0.26);
+      }
+      for (const z of [1, -1]) b.box(q * 0.182, 0, z * 0.122, 0.022, 0.225, 0.022);
+    }
+    b.box(0, 0, 0, 0.38, 0.012, 0.26);
+    b.use(mat(null, { rough: 0.55 }), '#b8463a');
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4;
+      b.col(['#b8463a', '#c8602f', '#a8b04a'][i % 3]);
+      b.sphere(Math.cos(a) * (0.05 + 0.014 * i), 0.17 + 0.03 * Math.sin(i * 1.7), Math.sin(a) * (0.03 + 0.008 * i), 0.042, 0.039, 0.042, 10, 8);
+    }
     return b.build();
   },
   /** what has been knitted so far hangs from the left needle */

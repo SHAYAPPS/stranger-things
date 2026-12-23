@@ -16,6 +16,7 @@ export interface Reach {
   at?: 'grip' | 'palm' | 'tips' | 'wrist';
   /** how thick the thing is */ r?: number;
   /** a shape of the hand, see SHAPES */ hand?: string;
+  /** or the seven numbers themselves, for fingers that do something */ fingers?: number[];
   /** where the elbow is, seen from the shoulder */ el?: number[];
   /** how much of it, 0 to 1 */ w?: number;
   /** how quickly the hand follows (16) */ k?: number;
@@ -31,6 +32,7 @@ export const SHAPES: Record<string, number[]> = {
   claw: [0.55, 0.75, 0.6, 0.8, 0.45, 0.25, 0.3],
   clasp: [0.12, 0.22, 0.16, 0.28, 0.62, 0.1, 0.35],
   hook: [0.9, 1.3, 0.95, 1.35, 0.2, 0.2, 0.2],
+  thumb: [1.35, 1.6, 1.4, 1.62, -0.55, -0.5, -0.1],
   spread: [-0.08, 0.05, 0.02, 0.1, -0.3, -0.25, 0],
 };
 /** the hand that closes round something r metres thick */
@@ -322,8 +324,8 @@ export class Limbs {
         if (!turned) this.B.bones[`ha${s}`].quaternion.slerp(q0.identity(), h.w);
       }
       /* the fingers: round what they hold, or what they were told, or at rest */
-      const to = o?.hand ? SHAPES[o.hand] : o?.r !== undefined ? closed(o.r, this.hs) : (hold[s] ?? h.shape ?? SHAPES.rest),
-        f = 1 - Math.exp(-13 * dt),
+      const to = o?.fingers ? o.fingers : o?.hand ? SHAPES[o.hand] : o?.r !== undefined ? closed(o.r, this.hs) : (hold[s] ?? h.shape ?? SHAPES.rest),
+        f = 1 - Math.exp(-(o?.fingers ? 30 : 13) * dt),
         c = h.curl,
         bones = this.B.bones;
       for (let i = 0; i < 7; i++) c[i] += (to[i] - c[i]) * f;

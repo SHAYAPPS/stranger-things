@@ -116,6 +116,10 @@ export class Talk {
     const l = this.l.get(who);
     return l ? mouthAt(l.p, l.t) : [0, 0];
   }
+  /** what somebody is saying at this moment, and how many seconds of it are over */
+  now(who: string): { p: Plan; t: number } | undefined {
+    return this.l.get(who);
+  }
   /** somebody (or this one) is saying something at this moment, with sound or without */
   talking(who?: string) {
     const f = (l?: Line) => !!l && l.t < l.p.end;

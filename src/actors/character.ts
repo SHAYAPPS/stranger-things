@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import type { Manner } from './anim';
 import { Builder } from '../gfx/builder';
 import { patch } from '../gfx/materials';
 import { canvasTex } from '../gfx/textures';
 import { TAU, PI, clamp, curve, smooth, lerp, rng, canvas, noise2 } from '../core/util';
 import type { Street, Walkon } from './street';
+import { restOf, type Row } from './face';
+import { beard, bow, covers, Groom, hair, hairline, hat, moustache } from './hair';
+import { buildHead, headBones, HeadShape, paintFace, type Face } from './head';
 import { bodyMaterial, geometry, KIND, pack, partId, sheetId, SHEET, surf, WHITE, type Pack, type Part, type SK, type Soup } from './body';
 
 export type Painter = (g: CanvasRenderingContext2D, w: number, h: number, r: ReturnType<typeof rng>) => void;
@@ -27,7 +31,15 @@ export interface Look {
   jaw?: number;
   lips?: string;
   freckles?: boolean;
-  hair: { s: string; c: string; c2?: string; n?: number };
+  /** what makes this face theirs (see head.ts). Whatever is left out follows from age, build and seed */ face?: Partial<Face>;
+  /** the face they have when nothing happens (see face.ts) */ rest?: Row;
+  /** how they talk and how they wait (see anim.ts) */ manner?: Partial<Manner>;
+  /** which way (see hair.ts): short crop side mop fade curly afro bald / bob bobr wave big braids loops bunches bun pony / none */ hair: {
+    s: string;
+    c: string;
+    c2?: string;
+    n?: number;
+  };
   beard?: string;
   stache?: string;
   top: {
@@ -47,16 +59,27 @@ export interface Look {
     hem?: number;
     fit?: number;
     open?: number;
-    collar?: 'fur' | 'flat' | 'hood' | 'none' | 'stand';
+    collar?: 'fur' | 'flat' | 'lapel' | 'hood' | 'none' | 'stand';
     collarC?: string;
     edge?: string;
     sleeve?: number;
   };
   skirt?: { p: Painter; len: number; flare: number };
   pants: { p: Painter; fit?: number; len?: number };
-  shoes?: { c: string; sole?: string; t?: 'sneaker' | 'boot' | 'shoe' };
+  /** `lane` are the ones you borrow at a bowling alley: two colours (`c`, `c2`). `sock` is a foot in a sock */ shoes?: {
+    c: string;
+    c2?: string;
+    sole?: string;
+    t?: 'sneaker' | 'boot' | 'shoe' | 'lane' | 'sock';
+  };
   socks?: string;
-  hat?: { s: 'beanie' | 'cap' | 'patrol' | 'sou'; c: string; c2?: string };
+  /** a blanket round the shoulders, held together in front: its color, and that of the band near the edge */ blanket?: [string, string];
+  /** how many wristwatches: left, right */ watches?: [number, number];
+  /** `patrol` a policeman's, `flat` tweed, `felt` a gentleman's with a brim, `sou` for rain on the lake */ hat?: {
+    s: 'beanie' | 'cap' | 'patrol' | 'flat' | 'felt' | 'sou';
+    c: string;
+    c2?: string;
+  };
   glasses?: { c: string; tint?: boolean; round?: boolean };
   phones?: 'on' | 'neck';
   scarf?: string;
@@ -85,6 +108,12 @@ export const BN = [
   'mD',
   'mL',
   'mR',
+  'jaw',
+  /* cheeks, lower lids */
+  'ckL',
+  'ckR',
+  'llL',
+  'llR',
   'clL',
   'upL',
   'loL',
@@ -129,6 +158,11 @@ const PAR: Record<string, BoneName | null> = {
   mD: 'head',
   mL: 'head',
   mR: 'head',
+  jaw: 'head',
+  ckL: 'head',
+  ckR: 'head',
+  llL: 'head',
+  llR: 'head',
   clL: 'chest',
   upL: 'clL',
   loL: 'upL',
@@ -154,7 +188,7 @@ const PAR: Record<string, BoneName | null> = {
   gyR: 'gxR',
   tmR: 'haR',
 };
-type W = [BoneName, number][];
+export type W = [BoneName, number][];
 type Ring = {
   x?: number;
   y: number;
@@ -179,6 +213,7 @@ const STUFF: Record<string, number[]> = {
   cloth: surf(0.88, 1.1, 0.35, KIND.cloth),
   skin: surf(0.56, 0.9, 0, KIND.skin),
   eye: surf(0.12, 0, 0, KIND.eye),
+  wet: surf(0.34, 0.2),
   hair: surf(0.52, 1.7, 0.5),
   fuzz: surf(1, 1.5, 1.1),
   trim: surf(0.8, 1, 0.3),
@@ -186,7 +221,7 @@ const STUFF: Record<string, number[]> = {
   gloss: surf(0.28, 0.6, 0.65, KIND.metal),
 };
 
-class Rig {
+export class Rig {
   buf: Record<string, Buf> = {};
   J = {} as Record<BoneName, THREE.Vector3>;
   col = new THREE.Color(1, 1, 1);
@@ -385,19 +420,32 @@ class Rig {
       b.sw.push(q[k] ? q[k][1] / s : 0);
     }
   }
-  /** generic grid with per-vertex weights in character space */
-  grid(k: string, nu: number, nv: number, f: (u: number, v: number) => { p: number[]; w: W; c?: THREE.Color; uv?: number[] }, flip = false) {
+  /** generic grid with per-vertex weights in character space. With `rect` its uv (0..1, v down) lies in that piece of the sheet; `round`: the last column is the first one again */
+  grid(
+    k: string,
+    nu: number,
+    nv: number,
+    f: (u: number, v: number) => { p: number[]; w: W; c?: THREE.Color; uv?: number[]; g?: Part },
+    flip = false,
+    rect?: RK,
+    round = false,
+  ) {
     const b = this.b(k),
       base = b.p.length / 3,
-      W1 = nu + 1;
+      W1 = nu + 1,
+      R = rect ? RC[rect] : null,
+      h = sheetId(rect);
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const q = f(i / nu, j / nv);
         b.p.push(q.p[0], q.p[1], q.p[2]);
         b.n.push(0, 0, 0);
-        b.u.push(q.uv ? q.uv[0] : i / nu, q.uv ? q.uv[1] : j / nv);
+        if (R) b.u.push((R[0] + 2 + q.uv[0] * (R[2] - 4)) / 1024, 1 - (R[1] + 2 + q.uv[1] * (R[3] - 4)) / 2048);
+        else b.u.push(q.uv ? q.uv[0] : i / nu, q.uv ? q.uv[1] : j / nv);
         const c = q.c || this.col;
         b.c.push(c.r, c.g, c.b);
+        b.g.push(q.g ? partId(q.g) : this.cur);
+        b.h.push(h);
         this.wt(b, q.w);
       }
     for (let j = 0; j < nv; j++)
@@ -405,8 +453,7 @@ class Rig {
         const q = base + j * W1 + i;
         flip ? b.i.push(q, q + W1, q + W1 + 1, q, q + W1 + 1, q + 1) : b.i.push(q, q + W1 + 1, q + W1, q, q + 1, q + W1 + 1);
       }
-    this.tag(b);
-    this.norm(b, base, nv + 1, W1, false);
+    this.norm(b, base, nv + 1, W1, round);
   }
   /** model a rigid part in the local space of a bone (origin at the joint) */
   part(bone: BoneName, k: string, f: (b: Builder) => void, tint: any = 0xffffff, w?: (p: THREE.Vector3) => W) {
@@ -433,103 +480,6 @@ class Rig {
 }
 const DUMMY = new THREE.MeshBasicMaterial();
 (DUMMY as any).tile = 1;
-/** head shape in head units: y -0.5 chin .. +0.5 crown, +z face */
-const KW = curve([
-  [-0.5, 0],
-  [-0.485, 0.09],
-  [-0.44, 0.16],
-  [-0.36, 0.235],
-  [-0.25, 0.3],
-  [-0.12, 0.35],
-  [0, 0.375],
-  [0.12, 0.378],
-  [0.26, 0.345],
-  [0.38, 0.265],
-  [0.46, 0.15],
-  [0.5, 0],
-]);
-const KF = curve([
-  [-0.5, 0.1],
-  [-0.485, 0.25],
-  [-0.44, 0.315],
-  [-0.36, 0.338],
-  [-0.25, 0.352],
-  [-0.12, 0.372],
-  [0, 0.375],
-  [0.12, 0.385],
-  [0.26, 0.345],
-  [0.38, 0.25],
-  [0.46, 0.13],
-  [0.5, 0],
-]);
-const KB = curve([
-  [-0.5, -0.1],
-  [-0.485, -0.02],
-  [-0.44, 0.06],
-  [-0.36, 0.17],
-  [-0.25, 0.28],
-  [-0.12, 0.38],
-  [0, 0.435],
-  [0.12, 0.45],
-  [0.26, 0.41],
-  [0.38, 0.31],
-  [0.46, 0.18],
-  [0.5, 0],
-]);
-export class HeadShape {
-  EY = -0.015;
-  EX = 0.158;
-  jaw: number;
-  nose: number;
-  round: number;
-  re: number;
-  constructor(public L: Look) {
-    this.jaw = L.jaw ?? 1;
-    this.nose = L.nose ?? 1;
-    this.round = L.age !== undefined && L.age < 14 ? 1 : 0;
-    this.EY = this.round ? -0.05 : -0.01;
-    this.re = (this.round ? 0.092 : 0.078) * (L.eyeR ?? 1);
-    this.EX = this.round ? 0.165 : 0.156;
-  }
-  w(y: number) {
-    return KW(y) * (1 + this.round * 0.05) * (y < 0 ? lerp(1, this.jaw, smooth(0, -0.4, y)) : 1);
-  }
-  feat(x: number, y: number) {
-    const ax = Math.abs(x),
-      g = (cx: number, cy: number, sx: number, sy: number) => Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
-    let z = 0;
-    const ny = this.EY - 0.115;
-    const pr = y > ny ? smooth(this.EY + 0.09, ny + 0.01, y) : smooth(ny - 0.045, ny, y);
-    const sx = lerp(0.032, 0.056, smooth(this.EY + 0.03, ny, y));
-    z += this.nose * (this.round ? 0.082 : 0.108) * Math.pow(pr, 1.35) * Math.exp(-((x / sx) ** 2));
-    z += this.nose * 0.018 * (g(0.048, ny - 0.012, 0.022, 0.022) + g(-0.048, ny - 0.012, 0.022, 0.022));
-    z -= 0.036 * Math.exp(-(((ax - this.EX) / 0.085) ** 2) - ((y - this.EY) / 0.06) ** 2);
-    z += 0.014 * Math.exp(-(((ax - 0.14) / 0.12) ** 2) - ((y - this.EY - 0.105) / 0.035) ** 2);
-    z += (0.014 + this.round * 0.012) * Math.exp(-(((ax - 0.2) / 0.09) ** 2) - ((y + 0.15) / 0.08) ** 2);
-    z += 0.016 * g(0, -0.27, 0.11, 0.06);
-    z -= 0.01 * g(0, -0.335, 0.08, 0.018);
-    z += 0.02 * g(0, -0.41, 0.08, 0.05);
-    return z;
-  }
-  p(a: number, y: number, off = 0): number[] {
-    const w = this.w(y),
-      s = Math.sin(a),
-      c = Math.cos(a),
-      e = 2 / 2.25;
-    const x = w * Math.sign(s) * Math.pow(Math.abs(s), e),
-      d = c > 0 ? KF(y) : KB(y);
-    let z = d * Math.sign(c) * Math.pow(Math.abs(c), e);
-    if (c > 0) z += this.feat(x, y) * smooth(0, 0.35, c);
-    const l = Math.hypot(x, y * 0.8, z) || 1;
-    return [x + (x / l) * off, y + ((y * 0.8) / l) * off, z + (z / l) * off];
-  }
-  fz(x: number, y: number) {
-    const w = this.w(y),
-      n = 2.25,
-      q = clamp(Math.abs(x) / (w || 1e-3), 0, 0.999);
-    return KF(y) * Math.pow(1 - Math.pow(q, n), 1 / n) + this.feat(x, y);
-  }
-}
 type Glass = { geo: THREE.BufferGeometry; mat: THREE.Material };
 export interface Dim {
   up: number;
@@ -544,6 +494,7 @@ export interface Dim {
   front(y: number): number;
   back(y: number): number;
   /** middle of the mouth, seen from between the feet */ mouth: [number, number, number];
+  /** where the neck begins, and how far out whatever goes round it has to be to clear the collar */ throat: [number, number];
 }
 /** what somebody looks like: made once, shared by everybody who looks like that */
 export interface Shape {
@@ -551,6 +502,8 @@ export interface Shape {
   J: Record<BoneName, THREE.Vector3>;
   hh: number;
   dim: Dim;
+  /** the face when nothing happens, and how far the upper lid has to come down */ rest: Row;
+  lids: number;
   /** the full body */ geo: THREE.BufferGeometry;
   mat: THREE.MeshStandardMaterial;
   glass: Glass | null;
@@ -618,24 +571,7 @@ export function shapeOf(L: Look): Shape {
   const HC = v(0, H - hh * 0.5, 0.012 * H),
     hs = new HeadShape(L),
     hp = (q: number[]) => [HC.x + q[0] * hh, HC.y + q[1] * hh, HC.z + q[2] * hh];
-  for (const [s, k] of [
-    ['L', 1],
-    ['R', -1],
-  ] as const) {
-    const ez = hs.fz(hs.EX, hs.EY) - hs.re * 0.62;
-    const e = hp([k * hs.EX, hs.EY, ez]);
-    J[`eye${s}`] = v(e[0], e[1], e[2]);
-    J[`lid${s}`] = J[`eye${s}`].clone();
-    const b = hp([k * (hs.EX + 0.005), hs.EY + 0.128, hs.fz(hs.EX, hs.EY + 0.128) + 0.008]);
-    J[`brow${s}`] = v(b[0], b[1], b[2]);
-    const m = hp([k * 0.1, -0.265, hs.fz(0.1, -0.265)]);
-    J[`m${s}`] = v(m[0], m[1], m[2]);
-  }
-  {
-    const m = hp([0, -0.265, hs.fz(0, -0.265)]);
-    J.mU = v(m[0], m[1], m[2]);
-    J.mD = v(m[0], m[1] - 0.01, m[2]);
-  }
+  headBones(hs, hp, (n, q) => (J[n] = v(q[0], q[1], q[2])));
   // ---- cloth atlas
   const Q = lod >= 0.9 ? 1 : 0.35,
     [cv, g] = canvas(1024 * Q, 2048 * Q);
@@ -652,11 +588,12 @@ export function shapeOf(L: Look): Shape {
     g.restore();
   };
   paint('torso', L.top.p);
-  const sp = L.jacket ? L.jacket.sp || L.jacket.p : L.top.sp || L.top.p;
+  /* whatever is only in front (buttons, pockets, badges) is not on the sleeves as well */
+  const sp = L.jacket ? L.jacket.sp || (L.jacket.p as any).sleeve || L.jacket.p : L.top.sp || (L.top.p as any).sleeve || L.top.p;
   paint('slL', sp);
   paint('slR', sp);
-  paint('legL', L.pants.p);
-  paint('legR', L.pants.p);
+  paint('leg', L.pants.p);
+  paint('face', (g, w, h) => paintFace(g, w, h, hs));
   if (L.jacket) paint('jack', L.jacket.p);
   if (L.skirt) paint('misc', L.skirt.p);
   g.fillStyle = '#fff';
@@ -701,22 +638,55 @@ export function shapeOf(L: Look): Shape {
       [0.95, 0.046],
       [1, 0.033],
     ]);
-  const torso = (k: string, rect: RK, t0: number, t1: number, th: number, o: { open?: number; flare?: number; n?: number; back?: boolean } = {}) => {
+  /** how thick cloth is at a height: loose on the body, close at the neck, or there is a hole round it */
+  const close = (th: number, t: number, at = 0.004) => lerp(th, Math.min(th, at), smooth(0.86, 0.975, t)),
+    /** half the width and half the depth of the body at a height (0 the hem, 1 the neck) under cloth of this thickness, and how far forward its middle is */
+    girth = (t: number, th: number): [number, number, number] => {
+      const q = Math.max(t, 0),
+        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
+        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2));
+      return [X(q) * B + th + be * 0.45, Z(q) * B + th + be * 0.6 + bu * 0.6, be * 0.5 + bu * 0.5 - 0.004];
+    },
+    tuckS = !!L.skirt && (L.top.hem ?? -0.02) >= 0.02,
+    /* where the skirt is, for whatever hangs over it */
+    sk = L.skirt && {
+      y0: legY + 0.09 * H,
+      y1: legY - L.skirt.len * H,
+      at: (y: number): [number, number, number] => {
+        const [a, b, z] = girth((y - T0) / TW, tuckS ? 0.012 : 0.003),
+          t = clamp((legY + 0.05 * H - y) / (legY + 0.05 * H - (legY - L.skirt!.len * H))),
+          f = L.skirt!.flare * Math.pow(t, 0.85) + 0.004 * smooth(0, 0.1, t);
+        return [Math.max(a, 0.088 * hw * B) + f, Math.max(b, 0.064 * B) + f * 0.95, z * (1 - 0.7 * t)];
+      },
+    };
+  const torso = (
+    k: string,
+    rect: RK,
+    t0: number,
+    t1: number,
+    th: number,
+    o: { open?: number; flare?: number; n?: number; over?: number; neck?: number } = {},
+  ) => {
     const n = Math.round((o.n || 26) * Math.sqrt(lod)),
       rs: Ring[] = [];
     for (let i = 0; i <= n; i++) {
       const t = lerp(t1, t0, i / n),
         y = T0 + TW * t,
-        tt = Math.max(t, 0);
-      const fl = (o.flare || 0) * smooth(0.42, t0, t),
-        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
-        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2));
-      const fo = 0.0022 * smooth(0.6, 0.2, t);
+        fl = (o.flare || 0) * smooth(0.42, t0, t),
+        fo = 0.0022 * smooth(0.6, 0.2, t);
+      let [rx, rz, z] = girth(t, close(th, t, o.neck));
+      rx += fl;
+      rz += fl * 0.9;
+      if (sk && o.over !== undefined && y < sk.y0 - 0.01 * H) {
+        const q = sk.at(y);
+        rx = Math.max(rx, q[0] + o.over);
+        rz = Math.max(rz, q[1] + o.over + Math.abs(q[2] - z));
+      }
       rs.push({
         y,
-        z: (be * 0.5 + bu * 0.5 - 0.004) * H,
-        rx: (X(tt) * B + th + fl + be * 0.45) * H,
-        rz: (Z(tt) * B + th + fl * 0.9 + be * 0.6 + bu * 0.6) * H,
+        z: z * H,
+        rx: rx * H,
+        rz: rz * H,
         n: 2.35,
         w: tw(y),
         v: 1 - (t - Math.min(t0, 0)) / (1 - Math.min(t0, 0)),
@@ -725,15 +695,19 @@ export function shapeOf(L: Look): Shape {
         bulge: (a) => 1 + fo * Math.sin((y * 150) / H + Math.sin(a * 2) * 2.4) * 6 * (Math.abs(Math.sin(a)) * 0.6 + 0.4),
       });
     }
+    /* the hem is turned under, so that nobody looks into an empty shell */
+    const l = rs[rs.length - 1];
+    if (!o.open) rs.push({ ...l, rx: l.rx - 0.006 * H, rz: l.rz - 0.006 * H, y: l.y + 0.004 * H });
     // map open jackets so u=.5 is the spine: a0>0 means arc runs right around the back
     rig.loft(k, rs, 36, rect);
   };
   rig.col.set(0xffffff);
   const hem = L.top.hem ?? -0.02,
     tuck = hem >= 0.02 && !L.skirt,
-    th = 0.006 + (L.top.fit ?? 0.3) * (tuck ? 0.012 : 0.02);
+    th = tuckS ? 0.005 + (L.top.fit ?? 0.3) * 0.006 : 0.006 + (L.top.fit ?? 0.3) * (tuck ? 0.012 : 0.02);
   rig.at('body');
-  torso('cloth', 'torso', hem, L.top.collar === 'roll' ? 0.985 : 0.972, th, { flare: L.top.flare });
+  torso('cloth', 'torso', hem, L.top.collar === 'roll' ? 0.985 : 0.972, th, { flare: L.top.flare, over: tuckS ? undefined : 0.006 });
+  const jt0 = th + 0.006 + (L.jacket?.fit ?? 0.3) * 0.013;
   if (L.jacket) {
     /* a shirt under a jacket is only there where it can be seen */
     const b = rig.b('cloth'),
@@ -743,25 +717,20 @@ export function shapeOf(L: Look): Shape {
     for (let i = 0; i < b.g.length; i++)
       if (b.p[i * 3 + 1] > y0 && b.p[i * 3 + 1] < y1 && Math.abs(Math.atan2(b.p[i * 3], b.p[i * 3 + 2])) > wide) b.g[i] = partId('hidden');
     rig.at('jacket');
-    const jt = th + 0.006 + (L.jacket.fit ?? 0.3) * 0.013;
+    const jt = jt0;
     const op = L.jacket.open ?? 0.5;
-    torso('cloth', 'jack', L.jacket.hem ?? -0.05, 0.955, jt, { open: Math.max(0.03, op), flare: 0.006 });
+    torso('cloth', 'jack', L.jacket.hem ?? -0.05, 0.955, jt, { open: Math.max(0.03, op), flare: 0.006, over: 0.012, neck: 0.012 });
     if (L.jacket.edge) {
       for (const s of [1, -1]) {
         rig.col.set(L.jacket.edge);
         rig.grid('trim', 1, 18, (u, w) => {
           const t = lerp(L.jacket!.hem ?? -0.05, 0.93, w),
             y = T0 + TW * t,
-            tt = Math.max(t, 0),
             a = s * (op * smooth(1.02, 0.5, t) * 0.75 + op * 0.25 + (u - 0.5) * 0.09),
-            e = 2 / 2.35;
-          const R = jt + 0.0025;
+            e = 2 / 2.35,
+            [gx, gz, z] = girth(t, close(jt, t, 0.012) + 0.0025);
           return {
-            p: [
-              (X(tt) * B + R) * H * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), e),
-              y,
-              (Z(tt) * B + R) * H * Math.pow(Math.abs(Math.cos(a)), e) - 0.004 * H,
-            ],
+            p: [gx * H * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), e), y, gz * H * Math.pow(Math.abs(Math.cos(a)), e) + z * H],
             w: tw(y),
           };
         });
@@ -788,97 +757,287 @@ export function shapeOf(L: Look): Shape {
     rig.loft('skin', rs, 20);
   }
   // ---- collar
-  const coll = (c: string, r0: number, r1: number, y0: number, y1: number, thk: number, a0 = -PI, a1 = PI, k = 'trim') => {
-    rig.col.set(c);
-    rig.grid(k, 28, 6, (u, w) => {
-      const a = lerp(a0, a1, u),
-        q = w * PI,
-        R = lerp(r0, r1, w) + Math.sin(q) * thk,
-        y = lerp(y0, y1, w) - Math.cos(q) * 0;
+  const nk = Math.sqrt(B),
+    /** half as wide as the neck, and as the hole in the top, and in the jacket */
+    nr = (kid ? 0.029 : 0.034 - fem * 0.004) * nk,
+    rt = girth(0.972, close(th, 0.972))[0],
+    rj = girth(0.955, 0.012)[0],
+    /** 1 in front, 0 at the back: every collar sits lower in front */
+    fore = (a: number) => 0.5 + 0.5 * Math.cos(a),
+    /** something that goes round the neck: `f(a, w)` says how far out it is and how high, w across it. The third number is how much of it the chest carries */
+    round = (
+      k: string,
+      c: string | THREE.Color,
+      nu: number,
+      nv: number,
+      a0: number,
+      a1: number,
+      f: (a: number, w: number) => number[],
+      shade?: (a: number, w: number) => number,
+    ) => {
+      const col = new THREE.Color(c);
+      rig.grid(
+        k,
+        nu,
+        nv,
+        (u, w) => {
+          const a = lerp(a0, a1, u),
+            [R, y, q = 0.6] = f(a, w);
+          return {
+            p: [Math.sin(a) * R * H, nb0 + y * H, (Math.cos(a) * R * 0.95 - 0.004) * H],
+            w: [
+              ['chest', q],
+              ['neck', 1 - q],
+            ],
+            c: shade ? col.clone().multiplyScalar(shade(a, w)) : col,
+          };
+        },
+        false,
+        undefined,
+        a1 - a0 > TAU - 1e-3,
+      );
+    },
+    /** a collar that stands up and folds over: `r` how wide where it stands, `h` how high, `fall` how far down at the back, `out` how far out, `tip` how far down and out its points come, `gap` how far open in front */
+    folded = (
+      k: string,
+      c: string,
+      o: { r: number; h: number; fall: number; out: number; tip: [number, number]; gap: number; thick?: number; base: number },
+    ) =>
+      round(k, c, 34, 9, o.gap, TAU - o.gap, (a, w) => {
+        const q = Math.min(a, TAU - a),
+          /* the points, in front */
+          p = smooth(o.gap + 0.62, o.gap + 0.05, q),
+          top = o.h - 0.014 * fore(a),
+          tk = o.thick ?? 0.0025;
+        if (w < 0.34) return [lerp(o.r - 0.002, o.r, w / 0.34), lerp(o.base - 0.012 * fore(a), top - 0.002, w / 0.34), 0.5];
+        const t = (w - 0.34) / 0.66,
+          R = lerp(o.r + o.out, o.tip[1], p),
+          y = lerp(top - o.fall, o.tip[0], p);
+        return [
+          lerp(o.r, R, Math.sin(t * PI * 0.5)) + tk * Math.sin(t * PI),
+          lerp(top, y, 1 - Math.cos(t * PI * 0.5)) + (tk + 0.002) * Math.sin(Math.min(1, t * 2.2) * PI),
+          lerp(0.55, 0.95, Math.max(p, t * 0.6)),
+        ];
+      });
+  const cc = L.top.collarC || '#888',
+    shut = !!L.tie;
+  rig.at('collar');
+  if (L.top.collar === 'crew')
+    round('trim', cc, 34, 6, -PI, PI, (a, w) => {
+      const e = lerp(-0.5, PI * 0.9, w);
+      return [lerp(rt + 0.003, nr + 0.0035, w) + 0.0052 * Math.sin(e), lerp(-0.013, 0.004, w) - 0.011 * fore(a) + 0.002 * Math.sin(e)];
+    });
+  else if (L.top.collar === 'roll')
+    /* up, over and down again */
+    round(
+      'fuzz',
+      cc,
+      44,
+      8,
+      -PI,
+      PI,
+      (a, w) => {
+        const rib = 1 + 0.018 * Math.sin(a * 22);
+        if (w > 0.8) return [nr + 0.0035, 0.024 - 0.006 * fore(a), 0.4];
+        const e = w / 0.8;
+        return [
+          (nr + 0.0065 + 0.0085 * Math.sin(lerp(0.35, PI * 0.98, e))) * rib + (rt - nr - 0.004) * (1 - smooth(0, 0.3, e)),
+          lerp(-0.016, 0.028, e) - 0.008 * fore(a),
+          0.55,
+        ];
+      },
+      (a, w) => (0.86 + 0.14 * Math.sin(a * 22)) * (w < 0.12 ? 0.8 : 1),
+    );
+  else if (L.top.collar === 'shirt')
+    folded('trim', cc, {
+      r: nr + 0.0045,
+      h: 0.022,
+      fall: 0.021,
+      out: 0.011,
+      tip: shut ? [-0.036, 0.062] : [-0.034, 0.07],
+      gap: shut ? 0.07 : 0.3,
+      base: -0.014,
+    });
+  if (L.jacket) {
+    const q = L.jacket.collarC || '#666',
+      gap = Math.max(0.3, (L.jacket.open ?? 0.5) * 0.62);
+    if (L.jacket.collar === 'fur')
+      /* bunches of it, thicker at the back */
+      round('fuzz', q, 44, 9, gap, TAU - gap, (a, w) => {
+        const e = lerp(-0.7, PI * 1.05, w),
+          m = 1 + 0.09 * Math.sin(a * 17) * Math.sin(w * 9) + 0.05 * Math.sin(a * 31 + w * 5),
+          en = Math.sqrt(smooth(0, 0.22, Math.min(a, TAU - a) - gap + 0.03));
+        return [rj + 0.002 - 0.004 * w + 0.021 * Math.sin(e) * m * en, -0.006 - 0.021 * fore(a) - 0.019 * Math.cos(e) * m * en, 0.75];
+      });
+    else if (L.jacket.collar === 'flat')
+      folded('trim', q, {
+        r: Math.max(rj - 0.004, nr + 0.012),
+        h: 0.026,
+        fall: 0.035,
+        out: 0.026,
+        tip: [-0.056, 0.088],
+        gap,
+        thick: 0.004,
+        base: -0.02,
+      });
+    else if (L.jacket.collar === 'stand')
+      round('trim', q, 34, 6, gap * 0.8, TAU - gap * 0.8, (a, w) => {
+        const t = Math.min(1, w * 1.25),
+          y = lerp(-0.02, 0.031, t) - 0.012 * fore(a);
+        return w > 0.8
+          ? [rj - 0.004 - (w - 0.8) * 0.015, y - (w - 0.8) * 0.1, 0.6]
+          : [lerp(rj + 0.001, rj + 0.003, t) + 0.003 * Math.sin(t * PI), y, 0.6];
+      });
+    else if (L.jacket.collar === 'lapel') {
+      folded('trim', q, {
+        r: Math.max(rj - 0.005, nr + 0.01),
+        h: 0.022,
+        fall: 0.03,
+        out: 0.02,
+        tip: [-0.036, 0.075],
+        gap: gap + 0.1,
+        thick: 0.003,
+        base: -0.02,
+      });
+      /* and the two halves in front, folded back down to the button */
+      const op = L.jacket.open ?? 0.5,
+        c = new THREE.Color(q);
+      for (const s of [1, -1])
+        rig.grid(
+          'trim',
+          6,
+          14,
+          (u, w) => {
+            const t = lerp(0.42, 0.93, w),
+              wide = 0.34 * Math.pow(smooth(0, 0.86, w), 0.8) * (1 - 0.35 * smooth(0.9, 1, w)),
+              a = s * (op * smooth(1.02, 0.5, t) * 0.75 + op * 0.25 - 0.03 + u * wide),
+              e = 2 / 2.35,
+              [gx, gz, z] = girth(t, close(jt0, t, 0.012) + 0.004 + 0.004 * Math.sin(u * PI));
+            return {
+              p: [
+                gx * H * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), e),
+                T0 + TW * t,
+                gz * H * Math.pow(Math.abs(Math.cos(a)), e) + z * H,
+              ],
+              w: tw(T0 + TW * t),
+              c: c.clone().multiplyScalar(u > 0.9 ? 0.8 : 1),
+            };
+          },
+          s < 0,
+        );
+    } else if (L.jacket.collar === 'hood')
+      /* it lies on the shoulders like a bag */
+      round('trim', q, 34, 12, gap, TAU - gap, (a, w) => {
+        const bk = 1 - fore(a),
+          e = lerp(-0.55, PI * 1.12, w),
+          en = Math.sqrt(smooth(0, 0.3, Math.min(a, TAU - a) - gap + 0.02)),
+          R = 0.012 + 0.03 * bk;
+        return [
+          rj - 0.004 + (R * 0.5 + R * 0.95 * Math.sin(e)) * en,
+          -0.012 - 0.012 * fore(a) - 0.016 * bk - (0.013 + 0.026 * bk) * Math.cos(e) * en + 0.004 * Math.sin(a * 5) * w,
+          0.85,
+        ];
+      });
+  }
+  if (L.scarf) wrap(L.scarf);
+  /** a scarf: once round the neck and once more over it, a knot, two ends */
+  function wrap(c: string) {
+    const R0 = Math.max(L.jacket ? rj - 0.006 : rt, nr + 0.006),
+      col = new THREE.Color(c),
+      front = (y: number) => {
+        const t = (y - T0) / TW,
+          g = girth(t, L.jacket && (L.jacket.open ?? 0.5) < 0.3 ? close(jt0, t, 0.012) : close(th, t));
+        return (g[1] + g[2]) * H;
+      };
+    rig.at('scarf');
+    for (const [y, r, thk, tilt, ph] of [
+      [-0.004, R0 + 0.004, 0.0125, 0.02, 0],
+      [0.013, R0 - 0.002, 0.0135, 0.008, 2],
+    ])
+      round(
+        'fuzz',
+        c,
+        40,
+        9,
+        -PI,
+        PI,
+        (a, w) => {
+          const e = lerp(-0.9, PI * 1.1, w),
+            m = 1 + 0.1 * Math.sin(a * 3 + ph) + 0.07 * Math.sin(w * 14 + a * 2 + ph);
+          return [r + thk * Math.sin(e) * m, y - tilt * fore(a) - thk * 1.05 * Math.cos(e) * m, 0.6];
+        },
+        (a, w) => 0.82 + 0.18 * Math.sin(w * 14 + a * 2 + ph),
+      );
+    const kx = 0.026 * H,
+      ky = nb0 - 0.034 * H,
+      kz = Math.max(front(ky), (R0 * 0.95 + 0.006) * H) + 0.012 * H;
+    rig.grid('fuzz', 10, 7, (u, w) => {
+      const a = u * TAU,
+        e = (w - 0.5) * PI,
+        m = 1 + 0.1 * Math.sin(a * 3);
       return {
-        p: [Math.sin(a) * R * H, nb0 + y * H, (Math.cos(a) * R * 0.95 - 0.004) * H],
-        w: [
-          ['chest', 0.6],
-          ['neck', 0.4],
-        ],
+        p: [kx + Math.sin(a) * Math.cos(e) * 0.017 * H * m, ky + Math.sin(e) * 0.016 * H, kz + Math.cos(a) * Math.cos(e) * 0.013 * H * m],
+        w: [['chest', 1]],
+        c: col.clone().multiplyScalar(0.8 + 0.2 * Math.sin(a * 3)),
       };
     });
-  };
-  const cc = L.top.collarC || '#888';
-  rig.at('collar');
-  if (L.top.collar === 'crew') coll(cc, 0.047, 0.036, -0.012, 0.004, 0.005);
-  else if (L.top.collar === 'roll') {
-    coll(cc, 0.045, 0.034, -0.012, 0.022, 0.009);
-  } else if (L.top.collar === 'shirt') {
-    coll(cc, 0.058, 0.036, -0.022, 0.012, 0.002, 0.32, TAU - 0.32);
-    for (const s of [1, -1])
-      rig.part(
-        'neck',
-        'trim',
-        (b) =>
-          b.quad(
-            [s * 0.004 * H, -0.004 * H, 0.043 * H],
-            [s * 0.034 * H, 0.006 * H, 0.03 * H],
-            [s * 0.044 * H, -0.02 * H, 0.05 * H],
-            [s * 0.02 * H, -0.038 * H, 0.066 * H],
-          ),
-        cc,
-        () => [['chest', 1]],
-      );
-  }
-  if (L.jacket) {
-    const q = L.jacket.collarC || '#666';
-    if (L.jacket.collar === 'fur') coll(q, 0.085, 0.046, -0.035, 0.014, 0.016, 0.42, TAU - 0.42, 'fuzz');
-    else if (L.jacket.collar === 'flat') coll(q, 0.092, 0.044, -0.034, 0.012, 0.005, 0.45, TAU - 0.45);
-    else if (L.jacket.collar === 'stand') coll(q, 0.056, 0.05, -0.02, 0.026, 0.006, 0.3, TAU - 0.3);
-    else if (L.jacket.collar === 'hood') {
-      rig.col.set(q);
-      rig.grid('trim', 22, 10, (u, w) => {
-        const a = lerp(0.75, TAU - 0.75, u),
-          b = w * PI * 1.25,
-          bk = 0.5 - 0.5 * Math.cos(a),
-          R = 0.05 + 0.03 * bk + (0.014 + 0.022 * bk) * Math.sin(b);
+    for (const [x1, len, s] of [
+      [0.012, 0.15, 1],
+      [0.052, 0.19, -1],
+    ])
+      rig.grid('fuzz', 10, 14, (u, w) => {
+        const e = u * TAU,
+          y = ky - w * len * H,
+          half = lerp(0.011, 0.021, smooth(0, 0.3, w)) * H,
+          /* it folds along its length, and the fringe is thinner */
+          fr = w > 0.93 ? 0.35 : 1,
+          x = lerp(kx, x1 * H, smooth(0, 0.35, w)) + Math.sin(e) * half,
+          z =
+            Math.max(front(y), front(y + 0.03 * H)) +
+            0.006 * H +
+            0.004 * H * Math.sin(Math.sin(e) * 5 + s) +
+            0.0055 * H * fr * (1 + Math.cos(e)) +
+            (kz - front(ky) - 0.006 * H) * smooth(0.3, 0, w);
         return {
-          p: [Math.sin(a) * R * H * 1.05, nb0 + (-0.012 - 0.02 * bk + (0.012 + 0.022 * bk) * -Math.cos(b)) * H, (Math.cos(a) * R - 0.006) * H],
-          w: [
-            ['chest', 0.85],
-            ['neck', 0.15],
-          ],
+          p: [x, y, z],
+          w: tw(y),
+          c: col.clone().multiplyScalar((w > 0.93 ? 0.82 : 1) * (0.86 + 0.14 * Math.sin(Math.sin(e) * 5 + s)) * (w > 0.74 && w < 0.86 ? 0.72 : 1)),
         };
       });
-    }
+    rig.at('collar');
   }
-  if (L.scarf) rig.at('scarf');
-  if (L.scarf) coll(L.scarf, 0.062, 0.046, -0.02, 0.022, 0.02, -PI, PI, 'fuzz');
-  if (L.scarf)
-    rig.part(
-      'chest',
-      'fuzz',
-      (b) => b.box(0.03 * H, nb0 - J.chest.y - 0.15 * H, 0.078 * H * B + 0.02 * H, 0.05 * H, 0.14 * H, 0.014 * H, { r: 0.006 * H }),
-      L.scarf,
-    );
-  rig.at('collar');
-  if (L.tie)
-    rig.part(
-      'chest',
-      'trim',
-      (b) => {
-        const y = nb0 - J.chest.y;
-        b.prism(
-          [
-            [-0.012 * H, y - 0.022 * H],
-            [-0.02 * H, y - 0.17 * H],
-            [0, y - 0.19 * H],
-            [0.02 * H, y - 0.17 * H],
-            [0.012 * H, y - 0.022 * H],
-          ],
-          0.066 * H,
-          0.075 * H,
-        );
-        b.sphere(0, y - 0.018 * H, 0.056 * H, 0.013 * H, 0.012 * H, 0.012 * H, 8, 6);
+  if (L.tie) {
+    /* it lies on the shirt, all the way down */
+    const c = new THREE.Color(L.tie),
+      f = (t: number) => {
+        const g = girth(t, close(th, t) + 0.0035);
+        return (g[1] + g[2]) * H;
       },
-      L.tie,
-    );
+      top = nb0 - 0.026 * H,
+      end = T0 + TW * 0.3;
+    rig.grid('trim', 6, 14, (u, w) => {
+      const y = lerp(top, end, w),
+        x = (u - 0.5) * 2,
+        half = (w > 0.9 ? lerp(0.0205, 0.001, (w - 0.9) / 0.1) : lerp(0.0085, 0.0205, w / 0.9)) * H;
+      return {
+        p: [x * half, y, Math.max(f((y - T0) / TW), f((y + 0.02 * H - T0) / TW) - 0.002 * H) + 0.003 * H * (1 - x * x)],
+        w: tw(y),
+        c: c.clone().multiplyScalar(w * 40 > 1 && Math.floor((w * 14 + x * 1.2) * 1.0) % 3 === 0 ? 0.8 : 1),
+      };
+    });
+    rig.grid('trim', 8, 5, (u, w) => {
+      const a = u * TAU,
+        half = lerp(0.0145, 0.0085, w) * H;
+      return {
+        p: [Math.sin(a) * half, lerp(nb0 - 0.006 * H, nb0 - 0.031 * H, w), (nr + 0.013) * 0.95 * H + Math.cos(a) * 0.0075 * H + w * 0.006 * H],
+        w: [
+          ['chest', 0.8],
+          ['neck', 0.2],
+        ],
+        c,
+      };
+    });
+  }
   // ---- arms
   const as = (kid ? 0.92 : 1) * Math.sqrt(B) * (1 - fem * 0.1),
     jk = L.jacket ? 0.004 + (L.jacket.fit ?? 0.3) * 0.008 : 0,
@@ -968,6 +1127,30 @@ export function shapeOf(L: Look): Shape {
     } else {
       rig.col.copy(skin);
       rig.loft('skin', mk(0.88, 1.03, 0, 4, 0), 12);
+    }
+    /* one watch after the other, over the sleeve if there is one */
+    const wn = L.watches?.[s === 'L' ? 0 : 1] || 0;
+    for (let i = 0; i < wn; i++) {
+      const t = 0.965 - i * 0.052,
+        R = (AR(t) * as * 1.02 + (t < sl ? st + 0.001 : 0.001)) * H,
+        band = ['#2a2320', '#c9b26a', '#6b3a24', '#b8bcc0'][i % 4],
+        q = [0.9, -0.5, 0.35, -0.15][i % 4],
+        at = [cx(t) - J[`lo${s}`].x, S0.y - t * tot - J[`lo${s}`].y, cz(t) - J[`lo${s}`].z];
+      rig.at('gear').part(`lo${s}`, i % 2 ? 'gloss' : 'trim', (b) => {
+        const o = [];
+        for (let a = 0; a <= 18; a++) o.push([Math.sin((a / 18) * TAU) * R, 0, Math.cos((a / 18) * TAU) * R]);
+        b.t(at[0], at[1], at[2])
+          .ry(k * (PI / 2 + q * 0.4))
+          .rz(0.06 * q);
+        b.col(band).tube(o, 0.0032 * H, 5, false);
+        b.t(0, 0, R).rx(PI / 2);
+        b.col('#d8d2c2').cyl(0, 0, 0, 0.0092 * H, 0.0086 * H, 0.0062 * H, 14);
+        b.col('#f6f1e2').cyl(0, 0.0062 * H, 0, 0.0068 * H, 0.0068 * H, 0.0006 * H, 14);
+        b.col('#1c1a18');
+        b.bar(0, 0.0072 * H, 0, 0.0036 * H, 0.0072 * H, 0.0028 * H, 0.0006 * H, 4);
+        b.bar(0, 0.0072 * H, 0, -0.001 * H, 0.0072 * H, -0.0054 * H, 0.0005 * H, 4);
+      });
+      rig.at(`arm${s}`);
     }
     // hand: modelled at the wrist, fingers down, thumb forward
     const hs2 = H * (kid ? 0.98 : 0.94) * (1 - fem * 0.06),
@@ -1111,7 +1294,7 @@ export function shapeOf(L: Look): Shape {
     const rs = mk(-0.07, end, pf, Math.round(34 * Math.sqrt(lod)), 1);
     const l = rs[rs.length - 1];
     rs.push({ ...l, rx: l.rx * 0.85, rz: l.rz * 0.85, y: l.y + 0.006 * H });
-    rig.loft('cloth', rs, 20, s === 'L' ? 'legL' : 'legR');
+    rig.loft('cloth', rs, 20, 'leg');
     if (pl < 0.97) {
       rig.col.set(L.socks || L.skin);
       rig.loft(L.socks ? 'fuzz' : 'skin', mk(Math.max(0, pl - 0.08), 1.02, 0.001, 14, 0), 14);
@@ -1144,21 +1327,36 @@ export function shapeOf(L: Look): Shape {
           [0.88, 0.4],
           [1, 0.12],
         ]);
-      const top = ank * 1.08 + up1 * 0.4,
-        sh = 0.012 * H;
-      b.col(S.c);
-      b.surf(
-        14,
-        18,
-        (u, w) => {
-          const a = u * TAU,
-            y = Math.max(0, Math.cos(a)),
-            hgt = ht(w) * top;
-          return [Math.sin(a) * fw * wd(w) * (1 - 0.25 * y * smooth(0.6, 0.2, w)), a0 + sh * 0.8 + y * hgt * (0.9 + 0.1 * y), zc(w)];
-        },
-        { closed: true, flip: true },
-      );
-      b.col(S.sole || '#d8d2c4');
+      const sock = ft === 'sock',
+        top = ank * 1.08 + up1 * 0.4,
+        sh = (sock ? 0.004 : 0.012) * H,
+        upper = (w0: number, w1: number, n: number, c: string, out = 0) => {
+          b.col(c);
+          b.surf(
+            14,
+            n,
+            (u, q) => {
+              const w = lerp(w0, w1, q),
+                a = u * TAU,
+                y = Math.max(0, Math.cos(a)),
+                hgt = ht(w) * top * (sock ? 0.92 : 1) + out;
+              return [
+                Math.sin(a) * (fw * wd(w) * (sock ? 0.9 : 1) + out) * (1 - 0.25 * y * smooth(0.6, 0.2, w)),
+                a0 + sh * 0.8 + y * hgt * (0.9 + 0.1 * y),
+                zc(w),
+              ];
+            },
+            { closed: true, flip: true },
+          );
+        };
+      if (ft === 'lane') {
+        const c2 = S.c2 || '#e6dcc4';
+        upper(0, 0.3, 6, k > 0 ? S.c : c2);
+        upper(0.3, 0.7, 7, k > 0 ? c2 : S.c);
+        upper(0.7, 1, 6, k > 0 ? S.c : c2);
+        for (const q of [0.3, 0.7]) upper(q - 0.012, q + 0.012, 1, '#f2ead8', 0.0012 * H);
+      } else upper(0, 1, 18, S.c);
+      b.col(S.sole || (sock ? S.c : '#d8d2c4'));
       b.surf(
         16,
         1,
@@ -1170,21 +1368,21 @@ export function shapeOf(L: Look): Shape {
         {},
       );
       b.surf(8, 6, (u, w) => [(u - 0.5) * 2 * fw * wd(w) * 1.1, a0 + sh, lerp(zc(0) - 0.003 * H, zc(1) + 0.004 * H, w)], { flip: true });
-      if (ft === 'sneaker') {
+      if (ft === 'sneaker' || ft === 'lane') {
         b.col('#efeae0');
         for (let i = 0; i < 4; i++) {
           const w = 0.4 + i * 0.075;
           b.bar(-fw * 0.45, a0 + sh + ht(w) * top * 0.97, zc(w), fw * 0.45, a0 + sh + ht(w) * top * 0.97, zc(w), 0.0018 * H, 4);
         }
       }
-      if (ft === 'boot') {
+      if (ft === 'boot' || sock) {
         b.col(S.c);
         b.surf(
           14,
           3,
           (u, w) => {
             const a = u * TAU,
-              R = (0.028 + 0.002 * w) * H * ls;
+              R = ((sock ? 0.0245 : 0.028) + 0.002 * w) * H * ls;
             return [Math.sin(a) * R, lerp(-0.02 * H, up1 + 0.012 * H, w), Math.cos(a) * R * 1.05 - 0.002 * H];
           },
           { closed: true },
@@ -1214,7 +1412,7 @@ export function shapeOf(L: Look): Shape {
         rs[i].rx *= 0.86 + i * 0.04;
         rs[i].rz *= 0.86 + i * 0.04;
       }
-    rig.loft('cloth', rs, 26, 'legL');
+    rig.loft('cloth', rs, 26, 'leg');
     if (tuck) {
       rig.col.set('#2a1d12');
       const br = 0.0915 * hw * B + th + 0.0085,
@@ -1236,22 +1434,16 @@ export function shapeOf(L: Look): Shape {
   if (L.skirt) {
     rig.at('skirt').col.set(0xffffff);
     const n = 18,
-      y0 = legY + 0.09 * H,
-      y1 = legY - L.skirt.len * H;
+      { y0, y1, at } = sk!;
     const rs: Ring[] = [];
     for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      rs.push({
-        y: lerp(y0, y1, t),
-        z: -0.002 * H,
-        rx: (0.088 * hw * B + 0.012 + (L.jacket ? 0.008 : 0) + L.skirt.flare * Math.pow(t, 0.85)) * H,
-        rz: (0.066 * B + 0.014 + (L.jacket ? 0.008 : 0) + L.skirt.flare * 0.95 * Math.pow(t, 0.85)) * H,
-        n: 2.1,
-        w: [['hips', 1]],
-        v: t,
-        bulge: (a) => 1 + 0.05 * t * Math.sin(a * 11),
-      });
+      const t = i / n,
+        y = lerp(y0, y1, t),
+        [rx, rz, z] = at(y);
+      rs.push({ y, z: z * H, rx: rx * H, rz: rz * H, n: lerp(2.35, 2.1, t), w: [['hips', 1]], v: t, bulge: (a) => 1 + 0.05 * t * Math.sin(a * 11) });
     }
+    const l = rs[n];
+    rs.push({ ...l, rx: l.rx * 0.955, rz: l.rz * 0.955, y: l.y + 0.006 * H });
     const b = rig.b('cloth'),
       base = b.p.length / 3;
     rig.loft('cloth', rs, 44, 'misc');
@@ -1273,250 +1465,115 @@ export function shapeOf(L: Look): Shape {
       }
     }
   }
-  // ---- head
-  rig.at('head');
-  const lc = new THREE.Color(L.lips ?? '#b5695c'),
-    tmp = new THREE.Color();
-  {
-    const nu = Math.round(56 * Math.sqrt(lod)),
-      nv = Math.round(44 * Math.sqrt(lod));
-    rig.grid('skin', nu, nv, (u, w) => {
-      const t = u * 2 - 1,
-        a = Math.sign(t) * PI * Math.pow(Math.abs(t), 1.45),
-        y = lerp(-0.5, 0.5, 0.5 - 0.5 * Math.cos(w * PI) * 0.35 - (0.5 - w) * 0.65),
-        q = hs.p(a, y),
-        x = q[0],
-        fr = q[2] > 0 ? 1 : 0;
-      tmp.copy(skin);
-      const bl =
-        fr *
-        (0.55 * Math.exp(-(((Math.abs(x) - 0.2) / 0.08) ** 2) - ((q[1] + 0.13) / 0.06) ** 2) +
-          0.4 * Math.exp(-((x / 0.05) ** 2) - ((q[1] - hs.EY + 0.12) / 0.035) ** 2));
-      tmp.lerp(blush, clamp(bl));
-      const so = fr * Math.exp(-(((Math.abs(x) - hs.EX) / 0.09) ** 2) - ((q[1] - hs.EY + 0.01) / 0.055) ** 2);
-      tmp.multiplyScalar(1 - 0.22 * so);
-      if (L.freckles && fr && noise2(x * 90 + 7, q[1] * 90) > 0.74 && Math.abs(q[1] + 0.12) < 0.09) tmp.multiplyScalar(0.8);
-      return { p: hp(q), w: [['head', 1]], c: tmp.clone() };
-    });
-    /* nobody sees the skull under a full head of hair */
-    if (!['none', 'bald'].includes(L.hair.s)) {
-      const b = rig.b('skin'),
-        b0 = b.g.length - (nu + 1) * (nv + 1);
-      for (let j = 0, i = b0; j <= nv; j++)
-        for (let k = 0; k <= nu; k++, i++) {
-          const t = (k / nu) * 2 - 1,
-            y = b.p[i * 3 + 1] / hh - HC.y / hh;
-          if (y > hairline(L.hair.s, Math.sign(t) * PI * Math.pow(Math.abs(t), 1.45)) + 0.05) b.g[i] = partId('hidden');
-        }
-    }
-  }
-  for (const s of ['L', 'R'] as const) {
-    const k = s === 'L' ? 1 : -1,
-      R = hs.re * hh;
-    rig.at('head');
-    rig.part(
-      'head',
-      'skin',
-      (b) => {
-        b.t(HC.x - J.head.x + k * hs.w(-0.02) * 0.985 * hh, HC.y - J.head.y + (hs.EY - 0.005) * hh, HC.z - J.head.z - 0.035 * hh).ry(k * 0.42);
-        b.surf(
-          10,
-          8,
-          (u, w) => {
-            const a = u * TAU,
-              q = w * PI,
-              e = Math.sin(q);
-            return [
-              k * (0.02 + 0.018 * Math.cos(q)) * hh,
-              Math.cos(a) * e * 0.092 * hh * (1 + 0.12 * Math.cos(a)),
-              Math.sin(a) * e * 0.056 * hh * (1 + 0.1 * Math.cos(a)) - 0.01 * hh,
-            ];
-          },
-          { flip: k < 0 },
-        );
-        b.col(blush.clone().multiplyScalar(0.7));
-        b.surf(
-          8,
-          4,
-          (u, w) => {
-            const a = u * TAU,
-              e = 0.3 + 0.7 * w;
-            return [k * 0.0392 * hh - k * 0.006 * hh * (1 - w), Math.cos(a) * e * 0.05 * hh + 0.008 * hh, Math.sin(a) * e * 0.028 * hh - 0.01 * hh];
-          },
-          { flip: k > 0 },
-        );
-      },
-      skin,
-    );
-    /* the front of the ball only. The point's colour is the iris, its place on the ball says where the pupil is */
-    rig.at('eyes');
-    rig.part(
-      `eye${s}`,
-      'eye',
-      (b) => {
-        b.surf(18, 14, (u, w) => {
-          const a = (u - 0.5) * PI * 1.24,
-            q = (w - 0.5) * PI;
-          return [Math.sin(a) * Math.cos(q) * R, Math.sin(q) * R, Math.cos(a) * Math.cos(q) * R];
-        });
-      },
-      L.eye || '#5a4632',
-    );
-    {
-      const b = rig.b('eye'),
-        n = 19 * 15;
-      for (let i = b.p.length / 3 - n; i < b.p.length / 3; i++) {
-        const x = (b.p[i * 3] - J[`eye${s}`].x) / R,
-          y = (b.p[i * 3 + 1] - J[`eye${s}`].y) / R,
-          z = b.p[i * 3 + 2] - J[`eye${s}`].z;
-        b.u[i * 2] = z < 0 ? (x < 0 ? 0 : 1) : 0.5 + x * 0.5;
-        b.u[i * 2 + 1] = 0.5 + y * 0.5;
-      }
-    }
-    rig.at('lids');
-    const lidc = skin.clone().lerp(blush, 0.2).multiplyScalar(0.86),
-      Rl = R * 1.075;
-    const lid = (e0: number, e1: number, dir: number) => (b: Builder) => {
-      b.surf(
-        16,
-        8,
-        (u, w) => {
-          const a = (u - 0.5) * PI * 1.12,
-            el = lerp(e0 + dir * 0.13 * (1 - Math.cos(a)) * -1, e1, w);
-          return [Math.sin(a) * Math.cos(el) * Rl, Math.sin(el) * Rl, Math.cos(a) * Math.cos(el) * Rl];
-        },
-        { flip: dir < 0 },
-      );
+  /* the outside of whatever they wear, for hands that rest on it and for what goes over it */
+  const out = th + (L.jacket ? 0.006 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
+    skinAt = (y: number, k: number) => {
+      const t = clamp((y - T0) / TW),
+        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
+        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
+        fl = L.jacket ? 0.006 : L.top.flare || 0,
+        hipped = y < legY ? 0.01 : 0;
+      return k === 0
+        ? (X(t) * B + out + fl * 0.5 + be * 0.45 + hipped) * H
+        : (Z(t) * B + out + fl * 0.4 + be * 0.6 + bu * 0.6 + (k === 1 ? 1 : -1) * (be * 0.5 + bu * 0.5 - 0.004)) * H;
     };
-    rig.part(`lid${s}`, 'skin', lid(0.5, 1.75, 1), lidc);
-    rig.part(
-      'head',
-      'skin',
-      (b) => {
-        b.t(J[`eye${s}`].x - J.head.x, J[`eye${s}`].y - J.head.y, J[`eye${s}`].z - J.head.z);
-        lid(-0.56, -1.7, -1)(b);
-      },
-      lidc,
-    );
-    rig.at('lash');
-    rig.part(
-      `lid${s}`,
-      'hair',
-      (b) => {
-        const pts: number[][] = [];
-        for (let i = 0; i <= 12; i++) {
-          const a = (i / 12 - 0.5) * PI * 0.92,
-            el = 0.5 - 0.13 * (1 - Math.cos(a)),
-            q = Rl * 1.012;
-          pts.push([Math.sin(a) * Math.cos(el) * q, Math.sin(el) * q, Math.cos(a) * Math.cos(el) * q]);
+  // ---- a blanket round the shoulders. The arms are inside, the hands hold it together in front
+  if (L.blanket) {
+    const [c1, c2] = L.blanket.map((c) => new THREE.Color(c)),
+      y0 = nb0 + 0.012 * H,
+      y1 = legY - 0.15 * H,
+      sx = J.upL.x / H,
+      aR = 0.0315 * as + st,
+      cv3 = (p: number[][]) => curve(p as [number, number][]),
+      BX = cv3([
+        [0, 0.047],
+        [0.05, 0.062],
+        [0.11, sx + 0.012],
+        [0.2, sx + 0.06],
+        [0.42, sx + 0.08],
+        [0.7, sx + 0.07],
+        [1, sx + 0.07],
+      ]),
+      BF = cv3([
+        [0, 0.045],
+        [0.08, 0.062],
+        [0.2, 0.093],
+        [0.4, 0.135],
+        [0.6, 0.128],
+        [1, 0.118],
+      ]),
+      BB = cv3([
+        [0, 0.05],
+        [0.08, 0.066],
+        [0.25, 0.088],
+        [0.6, 0.1],
+        [1, 0.128],
+      ]);
+    rig.at('jacket');
+    rig.grid(
+      'fuzz',
+      58,
+      40,
+      (u, w) => {
+        const q = Math.min(u, 1 - u) * 2,
+          /* the corners fall open below the hands */
+          gap = 0.1 + 0.34 * smooth(0.12, 0, w) + 0.42 * Math.pow(smooth(0.42, 1, w), 1.4),
+          a = lerp(gap, TAU - gap, u),
+          fold = (0.0035 + 0.011 * smooth(0.12, 0.9, w)) * Math.sin(a * 9 + 1.4 * Math.sin(a * 2 + w * 2)),
+          e = 2 / 2.3,
+          si = Math.sin(a),
+          co = Math.cos(a),
+          turn = 0.008 * smooth(0.045, 0, q),
+          y = lerp(y0, y1, w) + 0.012 * H * smooth(0, 0.1, w) * smooth(0.25, 0.1, w) * Math.abs(si),
+          /* over the shoulders, the sleeves and the coat, whatever they have on */
+          up_ = clamp((y - J.upL.y) / (aR * 0.66 * H)),
+          over = 0.013 * smooth(0, 0.08, w) + 0.014 * smooth(0.15, 0.3, w),
+          rx = Math.max(BX(w), up_ < 1 ? sx + aR * Math.sqrt(1 - up_ * up_) + over : 0, skinAt(y, 0) / H + over) + fold - turn,
+          rz = Math.max(co > 0 ? BF(w) : BB(w), skinAt(y, co > 0 ? 1 : 2) / H + over) + fold - turn + (co > 0 ? (L.belly || 0) * 0.6 : 0),
+          band = (w > 0.86 && w < 0.92) || (w > 0.945 && w < 0.965);
+        let W: W = tw(Math.max(y, legY + 0.02 * H));
+        if (y < legY + 0.04 * H) {
+          const t = smooth(legY + 0.04 * H, y1, y) * 0.7,
+            sd = smooth(-0.06, 0.06, si * rx);
+          W = [
+            ['hips', 1 - t],
+            ['thL', t * sd],
+            ['thR', t * (1 - sd)],
+          ];
         }
-        b.tube(pts, (t) => (0.004 + 0.0075 * Math.sin(t * PI) * (fem ? 1.25 : 0.9)) * hh, 5);
-      },
-      '#1a1210',
-    );
-    rig.at('brow');
-    rig.part(
-      `brow${s}`,
-      'hair',
-      (b) => {
-        const bt = (L.browT ?? 1) * 0.0165 * hh,
-          pts: number[][] = [];
-        for (let i = 0; i <= 8; i++) {
-          const t = i / 8,
-            x = k * lerp(-0.078, 0.088, t),
-            yy = 0.012 * Math.sin(t * PI * 0.8) - 0.014 * t * t;
-          const wx = k * (hs.EX + 0.005) + x;
-          pts.push([x * hh, yy * hh, (hs.fz(wx, hs.EY + 0.128 + yy) - hs.fz(hs.EX, hs.EY + 0.128) + 0.002) * hh]);
-        }
-        b.tube(pts, (t) => bt * (0.45 + 0.75 * Math.sin(Math.min(1, 0.25 + t * 0.9) * PI)), 6);
-      },
-      L.brow || L.hair.c,
-    );
-  }
-  {
-    // mouth: lips weighted to corner / upper / lower bones, dark interior and teeth hidden until they part
-    const mw = kid ? 0.092 : 0.108,
-      my = -0.265,
-      bw = (s: number, m: BoneName, k: number): W => {
-        const c = Math.pow(Math.abs(s), 2.2);
-        return [
-          ['head', 1 - k],
-          [m, k * (1 - c)],
-          [s > 0 ? 'mL' : 'mR', k * c],
-        ];
-      };
-    const pt = (s: number, dy: number, dz: number) => {
-      const x = s * mw,
-        y = my + dy + 0.006 * s * s;
-      return hp([x, y, hs.fz(x, y) + dz]);
-    };
-    const th2 = (s: number) => Math.sqrt(Math.max(0.012, 1 - s * s));
-    const NU = 14;
-    rig.at('mouth');
-    const lip = lc,
-      edge = skin.clone().lerp(lc, 0.35);
-    rig.grid(
-      'skin',
-      NU,
-      4,
-      (u, w) => {
-        const s = u * 2 - 1,
-          t = th2(s),
-          cu = 1 - 0.3 * Math.exp(-((s / 0.16) ** 2));
-        const dy = lerp(0.034 * t * cu, 0, w),
-          dz = 0.0035 + 0.0115 * Math.sin(w * PI * 0.85 + 0.1) * t;
-        return { p: pt(s, dy, dz), w: bw(s, 'mU', smooth(0, 1, w)), c: w < 0.2 ? edge : lip };
-      },
-      true,
-    );
-    rig.grid(
-      'skin',
-      NU,
-      4,
-      (u, w) => {
-        const s = u * 2 - 1,
-          t = th2(s);
-        const dy = lerp(-0.001, -0.042 * t, w),
-          dz = 0.0035 + 0.0155 * Math.sin((1 - w) * PI * 0.85 + 0.1) * t;
-        return { p: pt(s, dy, dz), w: bw(s, 'mD', smooth(1.15, 0.2, w)), c: w > 0.8 ? edge : lip };
-      },
-      true,
-    );
-    rig.at('teeth');
-    const dk = new THREE.Color('#1c0708'),
-      tooth = new THREE.Color('#d9d2c2');
-    rig.grid(
-      'skin',
-      NU,
-      1,
-      (u, w) => {
-        const s = u * 2 - 1;
-        return { p: pt(s * 0.985, w ? -0.0015 : 0.0005, 0.0022), w: bw(s, w ? 'mD' : 'mU', 1), c: dk };
-      },
-      true,
-    );
-    rig.grid(
-      'skin',
-      NU,
-      1,
-      (u, w) => {
-        const s = (u * 2 - 1) * 0.72;
         return {
-          p: pt(s, w ? -0.0004 : 0.0006, 0.0032),
-          w: w
-            ? [
-                ['mU', 0.72],
-                ['mD', 0.28],
-              ]
-            : [['mU', 1]],
-          c: tooth,
+          p: [rx * H * Math.sign(si) * Math.pow(Math.abs(si), e), y, rz * H * Math.sign(co) * Math.pow(Math.abs(co), e) - 0.002 * H],
+          w: W,
+          c: (band ? c2 : c1).clone().multiplyScalar(0.84 + 0.16 * Math.sin(a * 9 + 1.4 * Math.sin(a * 2 + w * 2)) - (w > 0.985 ? 0.12 : 0)),
         };
       },
-      true,
+      false,
     );
+    /* and it lies round the neck in a thick fold */
+    round('fuzz', c1, 40, 8, 0.32, TAU - 0.32, (a, w) => {
+      const e = lerp(-0.7, PI * 1.05, w),
+        en = Math.sqrt(smooth(0, 0.3, Math.min(a, TAU - a) - 0.3)),
+        m = 1 + 0.12 * Math.sin(a * 5 + 1);
+      return [0.05 + 0.017 * Math.sin(e) * m * en, 0.012 - 0.02 * fore(a) - 0.015 * Math.cos(e) * m * en, 0.8];
+    });
   }
-  rig.at('hair');
-  hair(rig, L, hs, hp, hh, J, H, r, nb0, lod);
+  // ---- head
+  buildHead(rig, hs, {
+    hh,
+    HC,
+    lod,
+    skin,
+    blush,
+    /* nobody sees the skull under a full head of hair */
+    hidden: ['none', 'bald'].includes(L.hair.s) ? () => false : (a, y) => y > hairline(L.hair.s, a) + 0.05,
+    noEars: covers(L.hair.s, L.fem ?? 0),
+  });
+  const groom = new Groom(rig, L, hs, hp, r, lod, H, nb0);
+  hair(groom);
+  if (L.beard) beard(groom);
+  if (L.beard || L.stache) moustache(groom, !!L.beard);
+  if (L.hat) hat(groom);
+  if (L.ribbon) bow(groom);
   rig.at('gear');
   gear(rig, L, hs, hp, hh, J, HC, H, nb0, B, shX, T0, TW, X, Z);
   const gb = rig.buf.glass,
@@ -1531,32 +1588,22 @@ export function shapeOf(L: Look): Shape {
     ge.setIndex(gb.i);
     glass = {
       geo: ge,
+      /* clear glass is only what it mirrors: black, and added to what is behind it. Tinted glass darkens as well */
       mat: patch(
         new THREE.MeshStandardMaterial({
-          color: L.glasses?.tint ? 0x2a1c10 : 0xbfd4d8,
-          roughness: 0.16,
-          metalness: 0.1,
+          color: L.glasses?.tint ? 0x2a1c10 : 0x000000,
+          roughness: 0.06,
+          metalness: 0,
           transparent: true,
-          opacity: L.glasses?.tint ? 0.72 : 0.2,
+          opacity: L.glasses?.tint ? 0.72 : 1,
+          blending: L.glasses?.tint ? THREE.NormalBlending : THREE.AdditiveBlending,
           depthWrite: false,
         }),
         { nodeep: true },
       ),
     };
   }
-  const tex = canvasTex(cv),
-    /* the outside of whatever they wear, for hands that rest on it */
-    out = th + (L.jacket ? 0.006 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
-    skinAt = (y: number, k: number) => {
-      const t = clamp((y - T0) / TW),
-        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
-        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
-        fl = L.jacket ? 0.006 : L.top.flare || 0,
-        hipped = y < legY ? 0.01 : 0;
-      return k === 0
-        ? (X(t) * B + out + fl * 0.5 + be * 0.45 + hipped) * H
-        : (Z(t) * B + out + fl * 0.4 + be * 0.6 + bu * 0.6 + (k === 1 ? 1 : -1) * (be * 0.5 + bu * 0.5 - 0.004)) * H;
-    };
+  const tex = canvasTex(cv);
   return {
     L,
     J,
@@ -1568,6 +1615,8 @@ export function shapeOf(L: Look): Shape {
     tex,
     cv,
     mat: bodyMaterial(tex),
+    rest: restOf(L),
+    lids: hs.lids[0] + hs.lids[1] + 0.02,
     inv: BN.map((n) => new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z)),
     dim: {
       up,
@@ -1581,6 +1630,7 @@ export function shapeOf(L: Look): Shape {
       front: (y) => skinAt(y, 1),
       back: (y) => skinAt(y, 2),
       mouth: [J.mU.x, J.mU.y, J.mU.z],
+      throat: [nb0, Math.max(L.jacket ? rj - 0.006 : rt, nr + 0.006) * H],
     },
   };
 }
@@ -1621,508 +1671,6 @@ export function instance(S: Shape): Built {
 }
 export const buildCharacter = (L: Look): Built => instance(shapeOf(L));
 
-/** how low the hair comes, all round the head */
-const hairline = (S: string, a: number) => {
-  const q = Math.abs(a);
-  return S === 'bald'
-    ? q < 1.15
-      ? 0.6
-      : lerp(0.06, 0.12, smooth(1.2, 2.6, q))
-    : q < 0.75
-      ? 0.285 - 0.03 * Math.cos(q * 4)
-      : q < 1.2
-        ? lerp(0.27, 0.05, smooth(0.75, 1.15, q))
-        : q < 1.6
-          ? lerp(0.05, -0.05, smooth(1.2, 1.6, q))
-          : lerp(-0.05, -0.34, smooth(1.6, 2.4, q));
-};
-function hair(
-  rig: Rig,
-  L: Look,
-  hs: HeadShape,
-  hp: (q: number[]) => number[],
-  hh: number,
-  J: any,
-  H: number,
-  r: ReturnType<typeof rng>,
-  nb0: number,
-  lod: number,
-) {
-  const S = L.hair.s,
-    c0 = new THREE.Color(L.hair.c),
-    c1 =
-      S === 'big' || !L.hair.c2
-        ? new THREE.Color(L.hair.c).lerp(new THREE.Color('#ffd9a8'), 0.1)
-        : new THREE.Color(L.hair.c).lerp(new THREE.Color(L.hair.c2), 0.6),
-    dark = c0.clone().multiplyScalar(0.45),
-    tmp = new THREE.Color();
-  const hd: W = [['head', 1]];
-  if (S === 'none') return;
-  const hl = (a: number) => hairline(S, a);
-  const cap = (thk: (a: number, v: number) => number, top = 0.5, lo = 0) =>
-    rig.grid('hair', Math.round(48 * Math.sqrt(lod)), Math.round(18 * Math.sqrt(lod)), (u, v) => {
-      const a = (u * 2 - 1) * PI,
-        y0 = hl(a) + lo,
-        y = lerp(y0, top, Math.pow(v, 0.8));
-      const p = hs.p(a, Math.min(y, 0.4999), thk(a, v));
-      return {
-        p: hp(p),
-        w: hd,
-        c: tmp
-          .copy(dark)
-          .lerp(c0, 0.35 + 0.5 * noise2(a * 14, y * 5))
-          .clone(),
-      };
-    });
-  const hatted = !!L.hat; /** a tapered clump that follows the skull until it runs out, then hangs */
-  const lock = (
-    a0: number,
-    y0: number,
-    a1: number,
-    y1: number,
-    w: number,
-    o: { th?: number; off?: number; flick?: number; wave?: number; c?: THREE.Color; out?: number; n?: number; root?: number } = {},
-  ) => {
-    const n = Math.max(4, Math.round((o.n || 8) * Math.sqrt(lod))),
-      P: THREE.Vector3[] = [],
-      th = o.th ?? 0.028,
-      ph = r() * 6;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n,
-        y = lerp(y0, y1, t),
-        a = lerp(a0, a1, t) + (o.wave || 0) * Math.sin(t * 11 + ph) * t;
-      const yy = Math.max(y, -0.17),
-        off = Math.min(
-          (o.off ?? 0.035) + (o.out || 0) * Math.sin(t * PI * 0.8) + (o.flick || 0) * Math.pow(t, 4),
-          hatted ? 0.006 + 0.09 * smooth(0.2, -0.05, y) : 9,
-        );
-      const q = hs.p(a, Math.min(yy, 0.495), off);
-      P.push(new THREE.Vector3(q[0] * (y < -0.17 ? 1 - (-0.17 - y) * 0.25 : 1), y < yy ? q[1] + (y - yy) : q[1], q[2]));
-    }
-    tube(P, w, th, (o.c || (r() < 0.4 ? c1 : c0)).clone().multiplyScalar(r.r(0.9, 1.06)), o.root ?? 0.62);
-  };
-  const tube = (P: THREE.Vector3[], w: number, th: number, cl: THREE.Color, root: number) => {
-    const n = P.length - 1,
-      seg = 4,
-      T = new THREE.Vector3(),
-      N = new THREE.Vector3(),
-      Bn = new THREE.Vector3();
-    /* only the outside of it: the side towards the head is never seen */
-    rig.at('locks').locks.push([rig.b('hair').p.length / 3, seg, n]);
-    rig.grid('hair', seg, n, (u, v) => {
-      const i = Math.round(v * n),
-        A = P[Math.max(0, i - 1)],
-        Bq = P[Math.min(n, i + 1)],
-        C = P[i];
-      T.subVectors(Bq, A).normalize();
-      N.set(C.x, C.y * 0.4, C.z).normalize();
-      Bn.crossVectors(T, N).normalize();
-      N.crossVectors(Bn, T);
-      const q = -0.32 + u * (PI + 0.64),
-        k = Math.sin(Math.min(1, 0.28 + v * 0.55) * PI) * (v > 0.99 ? 0.12 : 1),
-        x = Math.cos(q) * w * k,
-        z = Math.sin(q) * (hatted && C.y > 0.02 ? Math.min(th, 0.012) : th) * k;
-      return {
-        p: hp([C.x + Bn.x * x + N.x * z, C.y + Bn.y * x + N.y * z, C.z + Bn.z * x + N.z * z]),
-        w: hd,
-        c: tmp
-          .copy(cl)
-          .multiplyScalar(lerp(root, 1.08, Math.pow(v, 0.6)) * (0.9 + 0.1 * Math.sin(q)))
-          .clone(),
-      };
-    });
-    rig.at('hair');
-  };
-  /** a darker layer beneath the clumps so gaps read as shadowed hair, never as scalp */
-  const under = (a0: number, y1: number, off = 0.02, k = 0.6) =>
-    rig.grid('hair', Math.round(34 * Math.sqrt(lod)), 8, (u, v) => {
-      const a = lerp(a0, TAU - a0, u),
-        q = a > PI ? a - TAU : a,
-        y = lerp(0.4, y1, v),
-        yy = Math.max(y, -0.17),
-        p = hs.p(q, yy, off + 0.006 * Math.sin(v * PI));
-      if (y < yy) {
-        const m = 1 - (yy - y) * 0.25;
-        p[0] *= m;
-        p[1] += y - yy;
-      }
-      return {
-        p: hp(p),
-        w: hd,
-        c: tmp
-          .copy(c0)
-          .multiplyScalar(k * (0.78 + 0.4 * noise2(q * 26, y * 2.5)))
-          .clone(),
-      };
-    });
-  const N = (n: number) => Math.round(n * (lod < 0.9 ? 0.55 : 1) * (L.hair.n ?? 1)),
-    hat = !!L.hat;
-  /** strands fanning out from the whorl, so the top and the back of a head never read as a bare dome */
-  const crown = (n: number, off: number, y1 = 0.16, w = 0.07, back = 0, th = 0.026) => {
-    if (hatted) return;
-    for (let i = 0; i < N(n); i++) {
-      const q = ((i + r() * 0.6) / N(n)) * TAU - PI,
-        f = Math.abs(q);
-      lock(
-        q + 0.35 * Math.sign(q),
-        0.492 - r() * 0.012,
-        q,
-        (f < 0.9 ? 0.34 : y1) + r.r(-0.05, 0.05) - back * smooth(1.6, 2.8, f),
-        w * r.r(0.85, 1.2),
-        {
-          off: off + r() * 0.012,
-          th,
-          n: 7,
-          root: 0.86,
-          c: c0
-            .clone()
-            .lerp(c1, r() * 0.5)
-            .multiplyScalar(r.r(0.92, 1.05)),
-        },
-      );
-    }
-  };
-  if (S === 'wave') {
-    cap((a, v) => 0.02 + 0.035 * smooth(0, 0.4, v));
-    under(1.0, -0.5);
-    crown(34, 0.052, 0.2, 0.072, 0.1);
-    for (let i = 0; i < N(74); i++) {
-      const t = i / N(74),
-        a = lerp(0.92, TAU - 0.92, t),
-        q = a > PI ? a - TAU : a;
-      lock(
-        lerp(Math.abs(q) < 1.7 ? 0.1 : q * 0.8, q, 0.4),
-        0.47 - r() * 0.05,
-        q + r.r(-0.08, 0.08),
-        -0.6 + r.r(-0.07, 0.07) + 0.06 * Math.cos(q),
-        0.07,
-        { off: 0.055 + r() * 0.025, flick: r.r(0.02, 0.13), th: 0.044, out: 0.055, wave: 0.075, n: 13 },
-      );
-    }
-    for (const s of [1, -1])
-      for (let i = 0; i < N(9); i++) {
-        const t = i / N(9);
-        lock(0.12 + s * 0.05, 0.482, s * lerp(0.42, 1.0, t), lerp(0.24, 0.02, t) + r.r(-0.02, 0.02), 0.058, {
-          off: 0.06,
-          th: 0.03,
-          flick: 0.06,
-          out: 0.03,
-          wave: 0.03,
-        });
-      }
-  } else if (S === 'bob' || S === 'bobr') {
-    crown(34, 0.05, 0.2, 0.07, 0.1);
-    cap((a, v) => 0.018 + 0.03 * smooth(0, 0.4, v));
-    const pr = S === 'bobr' ? 0.02 : 0.32,
-      len = S === 'bobr' ? -0.4 : -0.47;
-    under(1.16, len + 0.05);
-    for (let i = 0; i < N(78); i++) {
-      const t = i / N(78),
-        a = lerp(1.2, TAU - 1.2, t),
-        q = a > PI ? a - TAU : a;
-      const st = Math.abs(q) < 1.7 ? pr * 0.5 : q * lerp(0.8, 1, smooth(1.7, 2.9, Math.abs(q)));
-      /* the front strands are tucked back, so a cheek and both eyes stay clear from the side */ lock(
-        lerp(st, q, Math.abs(q) < 1.7 ? 0.58 : 0.35),
-        0.47 - r() * 0.05,
-        q + r.r(-0.06, 0.06),
-        len + r.r(-0.05, 0.06) + 0.05 * Math.cos(q),
-        0.066,
-        { off: 0.05 + r() * 0.02, flick: S === 'bobr' ? -0.05 : r.r(-0.01, 0.11), th: 0.044, out: 0.045, wave: S === 'bobr' ? 0.01 : 0.028, n: 12 },
-      );
-    }
-    for (let i = 0; i < N(17); i++) {
-      const t = i / N(17),
-        a = lerp(-0.72, 0.72, t);
-      lock(pr + (a - pr) * 0.35, 0.475, a + r.r(-0.05, 0.05), 0.15 + r.r(-0.03, 0.05) + 0.03 * Math.abs(a), 0.05, {
-        off: 0.055,
-        th: 0.026,
-        flick: 0.02,
-      });
-    }
-  } else if (S === 'mop') {
-    crown(32, 0.05, 0.12, 0.064, 0.2, 0.028);
-    cap((a, v) => 0.02 + 0.03 * v);
-    for (let i = 0; i < N(70); i++) {
-      const q = r.r(-PI, PI),
-        f = Math.abs(q),
-        y1 = f < 0.8 ? 0.15 : f < 1.4 ? lerp(0.12, -0.12, inv01(0.8, 1.3, f)) : -0.3;
-      lock(q * 0.55 + 0.3, hat ? 0.32 : 0.485 - r() * 0.09, q + r.r(-0.18, 0.18), y1 + r.r(-0.05, 0.05), 0.055, {
-        off: hat ? 0.026 : 0.048 + r() * 0.02,
-        flick: r.r(0, 0.05),
-        th: hat ? 0.018 : 0.028,
-      });
-    }
-    if (!hat) lock(2.6, 0.49, 2.2, 0.42, 0.03, { off: 0.09, flick: 0.12 });
-  } else if (S === 'afro') {
-    cap((a, v) => 0.03 + 0.085 * smooth(0, 0.35, v) + 0.03 * smooth(0.55, 1, v) + 0.012 * noise2(a * 9, v * 18));
-    const m = N(280);
-    for (let i = 0; i < m; i++) {
-      const t = (i + 0.5) / m,
-        a = i * 2.39996,
-        v = 1 - t;
-      const aa = ((a + PI) % TAU) - PI,
-        y0 = hl(aa),
-        y = lerp(y0 + 0.01, 0.5, Math.pow(v, 0.75)),
-        of = 0.022 + 0.085 * smooth(0, 0.35, v) + 0.03 * smooth(0.55, 1, v),
-        q = hp(hs.p(aa, Math.min(y, 0.499), of)),
-        R = r.r(0.032, 0.044) * hh;
-      const cl = c0.clone().multiplyScalar(r.r(0.88, 1.14));
-      rig.grid('fuzz', 6, 4, (u, w) => {
-        const p = u * TAU,
-          z = (w - 0.5) * PI;
-        return { p: [q[0] + Math.sin(p) * Math.cos(z) * R, q[1] + Math.sin(z) * R, q[2] + Math.cos(p) * Math.cos(z) * R], w: hd, c: cl };
-      });
-    }
-  } else if (S === 'braids') {
-    crown(30, 0.034, 0.12, 0.066, 0.2, 0.02);
-    cap((a, v) => 0.016 + 0.028 * smooth(0, 0.4, v) - 0.02 * Math.exp(-((a / 0.05) ** 2)) * (Math.abs(a) < PI / 2 ? 1 : 1));
-    for (const s of [1, -1]) {
-      for (let i = 0; i < N(20); i++) {
-        const t = i / N(20),
-          a = lerp(0.1, 2.95, t);
-        lock(s * (0.03 + 0.05 * t), 0.485 - 0.05 * t, s * lerp(a, 1.75, 0.55), lerp(0.02, -0.2, t) + r.r(-0.02, 0.02), 0.055, {
-          off: 0.036,
-          th: 0.022,
-        });
-      }
-      for (let i = 0; i < N(7); i++) lock(s * 0.02, 0.48, s * (0.25 + i * 0.1), 0.24 - i * 0.02, 0.04, { off: 0.034, th: 0.018 });
-      /* each braid is looped up and tied beside the ear, the way it was done for school in 1951 */
-      const p0 = hp([s * 0.37, -0.12, -0.03]),
-        n = 15,
-        long = 0.098 * H,
-        wide = 0.03 * H,
-        at = (t: number) => {
-          const f = t * TAU;
-          const o = wide * Math.sin(f);
-          return new THREE.Vector3(p0[0] + s * (0.01 * H + 0.72 * o), p0[1] - (long * (1 - Math.cos(f))) / 2, p0[2] + 0.004 * H + 0.69 * o);
-        },
-        side = new THREE.Vector3(-0.69 * s, 0, 0.72);
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.4) / n,
-          C = at(t),
-          T = at(t + 0.01)
-            .sub(at(t - 0.01))
-            .normalize(),
-          Nn = new THREE.Vector3().crossVectors(side, T).normalize(),
-          R = 0.0138 * H;
-        for (const q of [-1, 1]) {
-          const cl = c0.clone().multiplyScalar(r.r(0.78, 1.2));
-          rig.grid('hair', 8, 5, (u, w) => {
-            const a = u * TAU,
-              b = (w - 0.5) * PI,
-              X0 = Math.sin(a) * Math.cos(b),
-              Y0 = Math.sin(b),
-              Z0 = Math.cos(a) * Math.cos(b),
-              v = C.clone()
-                .addScaledVector(Nn, q * R * 0.42 + X0 * R * 0.8 + Y0 * q * R * 0.4)
-                .addScaledVector(T, (q > 0 ? -R * 0.6 : 0) + Y0 * R * 1.1)
-                .addScaledVector(side, Z0 * R * 0.75);
-            return { p: [v.x, v.y, v.z], w: hd, c: cl.clone().multiplyScalar(0.8 + 0.25 * Y0) };
-          });
-        }
-      }
-      /* the bow */
-      const K = at(0).add(new THREE.Vector3(s * 0.008 * H, -0.004 * H, 0.004 * H)),
-        blob = (x: number, y: number, z: number, a: number, b: number, d: number) =>
-          rig.grid('trim', 8, 5, (u, w) => {
-            const f = u * TAU,
-              e = (w - 0.5) * PI;
-            return { p: [K.x + x + Math.sin(f) * Math.cos(e) * a, K.y + y + Math.sin(e) * b, K.z + z + Math.cos(f) * Math.cos(e) * d], w: hd };
-          });
-      rig.col.set(L.ribbon || '#8c2f2a');
-      blob(0, 0, 0, 0.0085 * H, 0.0085 * H, 0.0085 * H);
-      for (const q of [-1, 1]) {
-        blob(s * 0.004 * H, 0.003 * H, q * 0.017 * H, 0.0045 * H, 0.0105 * H, 0.0125 * H);
-        blob(s * 0.005 * H, -0.018 * H, q * 0.008 * H, 0.003 * H, 0.014 * H, 0.005 * H);
-      }
-    }
-  } else if (S === 'big') {
-    crown(44, 0.098, 0.16, 0.078, 0.22, 0.036);
-    cap((a, v) => 0.03 + 0.06 * smooth(0, 0.5, v));
-    const st = new THREE.Color(L.hair.c2 || '#e9c46a');
-    for (let i = 0; i < N(84); i++) {
-      const t = i / N(84),
-        a = lerp(1.02, TAU - 1.02, t),
-        q = a > PI ? a - TAU : a;
-      const s = i % 14 === 3;
-      lock(lerp(-0.4, q, 0.4), 0.49 - r() * 0.08, q + r.r(-0.12, 0.12), r.r(-0.72, -0.42) + 0.1 * Math.cos(q), r.r(0.05, 0.075), {
-        off: s ? 0.142 : 0.075 + r() * 0.05,
-        flick: s ? 0.1 : r.r(0.02, 0.14),
-        th: s ? 0.03 : 0.04,
-        out: 0.07,
-        wave: s ? 0.05 : 0.11,
-        c: s ? st : undefined,
-        n: s ? 16 : 13,
-        root: s ? 0.9 : 0.62,
-      });
-    }
-    for (let i = 0; i < N(20); i++) {
-      const t = i / N(20),
-        a = lerp(-0.7, 0.75, t);
-      lock(-0.5 + a * 0.25, 0.48, a + 0.12, 0.2 + r.r(-0.02, 0.1), 0.05, {
-        off: i === 13 || i === 14 ? 0.156 : 0.1 + r() * 0.035,
-        th: i === 13 || i === 14 ? 0.028 : 0.035,
-        flick: 0.05,
-        out: 0.05,
-        wave: i === 13 || i === 14 ? 0.03 : 0.07,
-        n: 12,
-        c: i === 13 || i === 14 ? st : undefined,
-        root: i === 13 || i === 14 ? 0.9 : 0.62,
-      });
-    }
-  } else if (S === 'short' || S === 'crop' || S === 'side') {
-    crown(34, 0.034, 0.1, 0.062, 0.2, 0.022);
-    cap((a, v) => 0.016 + 0.025 * v);
-    const cr = S === 'crop';
-    for (let i = 0; i < N(76); i++) {
-      const q = r.r(-PI, PI),
-        f = Math.abs(q);
-      if (hat && f < 0.7) continue;
-      const y1 = f < 0.75 ? (cr ? 0.2 : 0.27) : f < 1.3 ? lerp(0.2, 0.0, inv01(0.75, 1.2, f)) : f < 1.75 ? -0.05 : -0.3;
-      if (f < 0.75 && !cr) lock(q, 0.29, q * 0.8 + 0.25, 0.44, 0.05, { off: 0.05 + r() * 0.03, th: 0.03, flick: 0.02 });
-      else
-        lock(q * 0.7 + (cr ? 0.35 : 0.1), hat ? 0.25 : 0.47 - r() * 0.12, q + r.r(-0.1, 0.1), y1 + r.r(-0.03, 0.04), 0.052, {
-          off: 0.032 + r() * 0.012,
-          th: 0.022,
-          flick: r.r(0, 0.02),
-        });
-    }
-  } else if (S === 'bald') {
-    rig.col.copy(c0);
-    rig.grid('hair', 40, 8, (u, v) => {
-      const a = lerp(1.2, TAU - 1.2, u),
-        q = a > PI ? a - TAU : a,
-        y = lerp(-0.26, 0.1, v);
-      return { p: hp(hs.p(q, y, 0.02 * Math.sin(v * PI) + 0.004)), w: hd, c: c0.clone().multiplyScalar(0.8 + 0.3 * noise2(q * 20, y * 9)) };
-    });
-    for (let i = 0; i < N(44); i++) {
-      const a = r.r(1.25, TAU - 1.25),
-        q = a > PI ? a - TAU : a;
-      lock(q - Math.sign(q) * 0.12, 0.1 - r() * 0.1, q + Math.sign(q) * 0.1, -0.22 + r.r(-0.05, 0.05), 0.042, {
-        off: 0.03,
-        th: 0.02,
-        flick: 0.03,
-        root: 0.9,
-      });
-    }
-    const scalp = (x: number, z: number, off: number) => {
-      const a = Math.atan2(x, z),
-        R = Math.hypot(x, z);
-      let lo = 0.02,
-        hi = 0.4995;
-      for (let k = 0; k < 18; k++) {
-        const m = (lo + hi) / 2,
-          q = hs.p(a, m, 0);
-        if (Math.hypot(q[0], q[2]) > R) lo = m;
-        else hi = m;
-      }
-      const q = hs.p(a, lo, off);
-      return new THREE.Vector3(q[0], q[1], q[2]);
-    };
-    for (let i = 0; i < 17; i++) {
-      const z = 0.2 - i * 0.021 + r.r(-0.006, 0.006),
-        x1 = r.r(0.2, 0.31),
-        P: THREE.Vector3[] = [];
-      for (let k = 0; k <= 12; k++) {
-        const t = k / 12;
-        P.push(scalp(lerp(-0.335, x1, t), z - 0.05 * Math.sin(t * PI) + 0.02 * t, 0.006 + 0.008 * Math.sin(t * PI)));
-      }
-      tube(P, 0.0115, 0.0045, c0.clone().multiplyScalar(r.r(0.86, 1.05)), 0.9);
-    }
-  } else if (S === 'bun' || S === 'pony') {
-    crown(34, 0.036, 0.1, 0.066, 0.12, 0.022);
-    cap((a, v) => 0.018 + 0.03 * smooth(0, 0.4, v));
-    for (let i = 0; i < N(44); i++) {
-      const q = r.r(-PI, PI),
-        y0 = Math.max(hl(q) + 0.02, -0.25);
-      lock(q, y0, PI * Math.sign(q || 1) * 0.96, L.badge ? -0.08 : S === 'bun' ? 0.3 : 0.22, 0.05, { off: 0.03, th: 0.02 });
-    }
-    if (L.badge)
-      for (let i = 0; i < N(26); i++) {
-        const q = r.s() * r.r(0.3, 1.5);
-        lock(q * 0.4 + 0.25, 0.47 - r() * 0.04, q, lerp(0.24, -0.02, smooth(0.6, 1.4, Math.abs(q))) + r.r(-0.03, 0.03), 0.06, {
-          off: 0.045,
-          th: 0.026,
-          flick: 0.02,
-          out: 0.02,
-        });
-      }
-    const low = L.badge ? -0.1 : 0.27,
-      c = hp([0, low, -0.47]);
-    if (S === 'bun')
-      for (let i = 0; i < 16; i++) {
-        const a = r() * TAU,
-          b = r.r(-1, 1),
-          R = 0.095 * hh;
-        rig.grid('hair', 6, 4, (u, w) => {
-          const p = u * TAU,
-            z = (w - 0.5) * PI,
-            k = 0.055 * hh;
-          return {
-            p: [
-              c[0] + Math.cos(a) * R * 0.6 + Math.sin(p) * Math.cos(z) * k,
-              c[1] + b * R * 0.5 + Math.sin(z) * k,
-              c[2] - Math.abs(Math.sin(a)) * R * 0.5 + Math.cos(p) * Math.cos(z) * k,
-            ],
-            w: hd,
-            c: c0.clone().multiplyScalar(r.r(0.8, 1.15)),
-          };
-        });
-      }
-    else
-      for (let i = 0; i < 14; i++) {
-        const dx = r.r(-0.04, 0.04) * hh,
-          ln = r.r(0.42, 0.6) * hh;
-        rig.grid(
-          'hair',
-          5,
-          6,
-          (u, w) => {
-            const a = u * TAU,
-              R = 0.035 * hh * Math.sin(Math.min(1, 0.25 + 0.7 * w) * PI) + 0.003 * hh;
-            return {
-              p: [
-                c[0] + dx * (0.4 + w) + Math.sin(a) * R,
-                c[1] - ln * w * w * 0.9 + 0.05 * hh * w,
-                c[2] - 0.12 * hh * Math.sin(w * PI * 0.6) + Math.cos(a) * R,
-              ],
-              w: hd,
-              c: c0.clone().multiplyScalar(0.7 + 0.45 * w),
-            };
-          },
-          true,
-        );
-      }
-  }
-  if (L.beard) {
-    const bc = new THREE.Color(L.beard);
-    const reg = (q: number) => lerp(-0.2, 0.0, smooth(0.45, 1.25, Math.abs(q)));
-    rig.grid('hair', 40, 10, (u, v) => {
-      const a = lerp(-1.5, 1.5, u),
-        y = lerp(-0.495, reg(a), v),
-        mo = Math.exp(-((a / 0.34) ** 2) - ((y + 0.265) / 0.05) ** 2);
-      return {
-        p: hp(hs.p(a, y, (0.012 + 0.032 * Math.sin(clamp(v * 1.15) * PI)) * (1 - mo) - 0.012 * mo)),
-        w: hd,
-        c: bc.clone().multiplyScalar(0.45 + 0.3 * noise2(a * 30, y * 20)),
-      };
-    });
-    for (let i = 0; i < N(74); i++) {
-      const a = r.r(-1.35, 1.35),
-        y0 = lerp(reg(a) - 0.03, -0.36, r());
-      if (Math.abs(a) < 0.36 && y0 > -0.34) continue;
-      lock(a, y0, a * 0.92, y0 - r.r(0.09, 0.15), 0.028, { off: 0.03, th: 0.016, flick: 0.012, c: bc, n: 5 });
-    }
-  }
-  if (L.stache || L.beard) {
-    const bc = new THREE.Color(L.stache || L.beard);
-    for (const s of [1, -1])
-      for (let i = 0; i < 6; i++)
-        lock(s * 0.03, -0.196 - i * 0.003, s * (0.3 + i * 0.045), -0.245 - i * 0.012, 0.02, { off: 0.016, th: 0.016, c: bc, n: 6 });
-  }
-}
-const inv01 = (a: number, b: number, v: number) => clamp((v - a) / (b - a));
-
 function gear(
   rig: Rig,
   L: Look,
@@ -2141,76 +1689,6 @@ function gear(
   Z: any,
 ) {
   const hd: W = [['head', 1]];
-  const T = L.hat;
-  if (T) rig.at('hat');
-  if (T?.s === 'beanie') {
-    rig.col.set(T.c);
-    const rib = (a: number) => 1 + 0.02 * Math.sin(a * 34);
-    rig.grid('fuzz', 68, 18, (u, v) => {
-      const a = (u * 2 - 1) * PI,
-        y = lerp(0.17, 0.5, Math.pow(v, 0.8)),
-        q = hs.p(a, Math.min(y, 0.4995), 0.075 * rib(a) + 0.03 * smooth(0.6, 1, v));
-      q[1] += 0.045 * v;
-      const st = T.c2 && v > 0.42 && v < 0.6;
-      return { p: hp(q), w: hd, c: new THREE.Color(st ? T.c2 : T.c).multiplyScalar(0.8 + 0.2 * Math.sin(a * 34)) };
-    });
-    rig.grid('fuzz', 68, 6, (u, v) => {
-      const a = (u * 2 - 1) * PI,
-        q = hs.p(a, lerp(0.13, 0.25, v) - 0.02 * Math.cos(a), 0.085 * rib(a) + 0.022 * Math.sin(v * PI));
-      return { p: hp(q), w: hd, c: new THREE.Color(T.c2 || T.c).multiplyScalar(0.75 + 0.25 * Math.sin(a * 34)) };
-    });
-    const c = hp([0, 0.63, -0.02]);
-    for (let i = 0; i < 46; i++) {
-      const a = i * 2.4,
-        z = 1 - (2 * (i + 0.5)) / 46,
-        q = Math.sqrt(1 - z * z),
-        R = 0.07 * hh;
-      const o = [c[0] + Math.cos(a) * q * R, c[1] + z * R, c[2] + Math.sin(a) * q * R];
-      rig.grid('fuzz', 5, 3, (u, w) => {
-        const p = u * TAU,
-          e = (w - 0.5) * PI,
-          k = 0.035 * hh;
-        return {
-          p: [o[0] + Math.sin(p) * Math.cos(e) * k, o[1] + Math.sin(e) * k, o[2] + Math.cos(p) * Math.cos(e) * k],
-          w: hd,
-          c: new THREE.Color(T.c2 || '#fff').multiplyScalar(0.8 + (0.3 * ((i * 7) % 5)) / 5),
-        };
-      });
-    }
-  }
-  if (T?.s === 'cap' || T?.s === 'patrol') {
-    const c = new THREE.Color(T.c),
-      c2 = new THREE.Color(T.c2 || T.c);
-    rig.grid('trim', 40, 14, (u, v) => {
-      const a = (u * 2 - 1) * PI,
-        y = lerp(0.2, 0.5, Math.pow(v, 0.75)),
-        q = hs.p(a, Math.min(y, 0.4995), 0.055 + 0.035 * Math.sin(v * PI * 0.8));
-      q[1] += 0.03 * v;
-      return { p: hp(q), w: hd, c: Math.abs(a) < 0.85 ? c : c2 };
-    });
-    rig.grid(
-      'trim',
-      20,
-      6,
-      (u, v) => {
-        const a = (u - 0.5) * 1.9,
-          e = hs.p(a, 0.21, 0.06),
-          R = 1 + 0.52 * v * Math.cos(a * 0.9);
-        return {
-          p: hp([e[0] * (1 + 0.1 * v), 0.215 - 0.05 * v - 0.05 * (1 - Math.cos(a)) - 0.0 * v, e[2] * R]),
-          w: hd,
-          c: c.clone().multiplyScalar(0.8),
-        };
-      },
-      true,
-    );
-    rig.grid('trim', 20, 6, (u, v) => {
-      const a = (u - 0.5) * 1.9,
-        e = hs.p(a, 0.21, 0.06),
-        R = 1 + 0.52 * v * Math.cos(a * 0.9);
-      return { p: hp([e[0] * (1 + 0.1 * v), 0.2 - 0.05 * v - 0.05 * (1 - Math.cos(a)), e[2] * R]), w: hd, c: c.clone().multiplyScalar(0.5) };
-    });
-  }
   if (L.glasses) {
     rig.at('specs');
     const z = hs.fz(0.12, hs.EY) + 0.055,
@@ -2341,23 +1819,4 @@ function gear(
       b.cyl(0, -0.013 * H, 0, 0.0075 * H, 0.0075 * H, 0.026 * H, 10);
       b.pop();
     });
-  if (L.ribbon && L.hair.s !== 'braids')
-    rig.part(
-      'head',
-      'trim',
-      (b) => {
-        b.t(0, HC.y - J.head.y + 0.46 * hh, HC.z - J.head.z + 0.06 * hh);
-        for (const s of [1, -1])
-          b.surf(
-            8,
-            4,
-            (u, w) => {
-              const a = u * TAU;
-              return [s * w * 0.16 * hh + 0.1 * hh, (0.03 + 0.05 * w) * hh * Math.cos(a) + 0.03 * hh, 0.02 * hh * Math.sin(a)];
-            },
-            {},
-          );
-      },
-      L.ribbon,
-    );
 }

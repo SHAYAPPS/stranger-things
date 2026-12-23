@@ -196,8 +196,8 @@ export const jerseySl =
     }
     shade(g, w, h, 0.12);
   };
-export const shirt =
-  (c: string, btn = '#eee', pocket = true): Painter =>
+const shirtFront =
+  (c: string, btn: string, pocket: boolean): Painter =>
   (g, w, h) => {
     g.fillStyle = c;
     g.fillRect(0, 0, w, h);
@@ -217,7 +217,20 @@ export const shirt =
       for (const x of [0.405, 0.545]) g.strokeRect(w * x, h * 0.26, w * 0.055, h * 0.15);
     }
   };
-export const workJacket =
+export const shirt = (c: string, btn = '#eee', pocket = true): Painter => front(shirtFront(c, btn, pocket), cuffed(c, 'rgba(0,0,0,.22)', 0.14));
+/** cloth with something in front: the sleeves get the second one */
+export const front = (p: Painter, sleeve: Painter): Painter => Object.assign(p, { sleeve });
+/** a sleeve with a cuff */
+const cuffed =
+  (c: string, d = 'rgba(0,0,0,.3)', soft = 0.18): Painter =>
+  (g, w, h, r) => {
+    plain(c, soft)(g, w, h, r);
+    g.fillStyle = d;
+    g.fillRect(0, h * 0.9, w, 3);
+    g.fillRect(w * 0.74, h * 0.9, 3, h * 0.1);
+  };
+export const workJacket = (c: string, d: string): Painter => front(workFront(c, d), cuffed(c, d));
+const workFront =
   (c: string, d: string): Painter =>
   (g, w, h) => {
     g.fillStyle = c;
@@ -239,28 +252,42 @@ export const workJacket =
     g.fillStyle = d;
     g.fillRect(0, h * 0.955, w, h * 0.045);
   };
-const denimJ: Painter = (g, w, h, r) => {
-  denim('#4e6d93')(g, w, h, r);
-  g.strokeStyle = 'rgba(30,45,75,.65)';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(0, h * 0.27);
-  g.lineTo(w, h * 0.27);
-  g.stroke();
-  const pins = ['#e4572e', '#f2c14e', '#efefe9', '#5fb49c', '#d64161'];
-  [0.14, 0.17, 0.155, 0.85, 0.865].forEach((x, i) => {
-    g.fillStyle = pins[i];
+const denimJ: Painter = front(
+  (g, w, h, r) => {
+    denim('#4e6d93')(g, w, h, r);
+    g.strokeStyle = 'rgba(30,45,75,.65)';
+    g.lineWidth = 3;
     g.beginPath();
-    g.arc(w * x, h * (0.36 + (i % 3) * 0.075), 11, 0, TAU);
-    g.fill();
-    g.fillStyle = 'rgba(0,0,0,.55)';
-    g.fillRect(w * x - 5, h * (0.36 + (i % 3) * 0.075) - 1.5, 10, 3);
-  });
-  g.fillStyle = 'rgba(30,45,75,.5)';
-  g.fillRect(0, h * 0.95, w, h * 0.05);
-};
+    g.moveTo(0, h * 0.27);
+    g.lineTo(w, h * 0.27);
+    g.stroke();
+    const pins = ['#e4572e', '#f2c14e', '#efefe9', '#5fb49c', '#d64161'];
+    [0.14, 0.17, 0.155, 0.85, 0.865].forEach((x, i) => {
+      g.fillStyle = pins[i];
+      g.beginPath();
+      g.arc(w * x, h * (0.36 + (i % 3) * 0.075), 11, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(0,0,0,.55)';
+      g.fillRect(w * x - 5, h * (0.36 + (i % 3) * 0.075) - 1.5, 10, 3);
+    });
+    g.fillStyle = 'rgba(30,45,75,.5)';
+    g.fillRect(0, h * 0.95, w, h * 0.05);
+  },
+  cuffed('#4e6d93', 'rgba(30,45,75,.6)', 0.2),
+);
+const wool =
+  (c: string): Painter =>
+  (g, w, h) => {
+    g.fillStyle = c;
+    g.fillRect(0, 0, w, h);
+    shade(g, w, h, 0.2);
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)';
+      g.fillRect((i * 71.7) % w, (i * 39.1) % h, 3, 2);
+    }
+  };
 /** oatmeal tweed with a wine-red edge and big wooden buttons: Wren's coat, and nobody else's */
-const tweed = (g: CanvasRenderingContext2D, w: number, h: number, k: number) => {
+const tweed = (g: CanvasRenderingContext2D, w: number, h: number, k: number, edge = true) => {
   g.fillStyle = '#bda988';
   g.fillRect(0, 0, w, h);
   shade(g, w, h, k);
@@ -269,6 +296,7 @@ const tweed = (g: CanvasRenderingContext2D, w: number, h: number, k: number) => 
     g.fillStyle = flecks[i % 4];
     g.fillRect((i * 71.7) % w, (i * 39.1 + (i % 7) * 13) % h, 2 + (i % 3), 2);
   }
+  if (!edge) return;
   g.fillStyle = '#6e2a33';
   g.fillRect(w * 0.53, 0, 5, h);
   g.fillStyle = 'rgba(0,0,0,.22)';
@@ -292,25 +320,45 @@ const woodButton = (g: CanvasRenderingContext2D, x: number, y: number, r: number
   g.fillRect(x - 3.5, y - 1, 2.5, 2.5);
   g.fillRect(x + 1.5, y - 1, 2.5, 2.5);
 };
-const coatW: Painter = (g, w, h) => {
-  tweed(g, w, h, 0.18);
-  for (let i = 0; i < 3; i++) woodButton(g, w * 0.5, h * (0.18 + i * 0.27), 13);
-};
+const coatW: Painter = front(
+  (g, w, h) => {
+    tweed(g, w, h, 0.18);
+    for (let i = 0; i < 3; i++) woodButton(g, w * 0.5, h * (0.18 + i * 0.27), 13);
+  },
+  (g, w, h) => {
+    tweed(g, w, h, 0.18, false);
+    g.fillStyle = '#6e2a33';
+    g.fillRect(0, h * 0.95, w, h * 0.05);
+  },
+);
 const skirtCoat: Painter = (g, w, h) => {
   tweed(g, w, h, 0.2);
   woodButton(g, w * 0.5, h * 0.2, 11);
 };
-const cardigan: Painter = (g, w, h) => {
-  g.fillStyle = '#6b6047';
-  g.fillRect(0, 0, w, h);
-  for (let i = 0; i < w; i += 10) {
-    g.fillStyle = 'rgba(0,0,0,.14)';
-    g.fillRect(i, 0, 4, h);
-  }
-  shade(g, w, h, 0.16);
-  g.fillStyle = '#4a4231';
-  g.fillRect(0, h * 0.94, w, h * 0.06);
-};
+const cardigan: Painter = front(
+  (g, w, h) => {
+    g.fillStyle = '#6b6047';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 10) {
+      g.fillStyle = 'rgba(0,0,0,.14)';
+      g.fillRect(i, 0, 4, h);
+    }
+    shade(g, w, h, 0.16);
+    g.fillStyle = '#4a4231';
+    g.fillRect(0, h * 0.94, w, h * 0.06);
+  },
+  (g, w, h) => {
+    g.fillStyle = '#6b6047';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 14) {
+      g.fillStyle = 'rgba(0,0,0,.14)';
+      g.fillRect(i, 0, 5, h);
+    }
+    shade(g, w, h, 0.16);
+    g.fillStyle = 'rgba(40,34,20,.4)';
+    g.fillRect(0, h * 0.93, w, h * 0.07);
+  },
+);
 
 export const CAST: Record<string, Look> = {
   june: {
@@ -324,6 +372,37 @@ export const CAST: Record<string, Look> = {
     build: 0.96,
     fem: 0.25,
     seed: 11,
+    face: {
+      jaw: 0.93,
+      chin: 0.15,
+      cheek: 0.75,
+      nose: 0.92,
+      noseW: 0.9,
+      noseL: -0.5,
+      tip: 0.85,
+      bridge: 0.15,
+      eyeR: 1.02,
+      eyeX: 0,
+      eyeY: 0,
+      tilt: 0.05,
+      hood: 0,
+      bag: 0,
+      mouth: 1.08,
+      mouthY: 0,
+      upLip: 0.95,
+      loLip: 1.05,
+      ear: 1,
+      earOut: 0.2,
+      browT: 1.12,
+      browY: -0.002,
+      browA: -0.07,
+      browL: 1.05,
+      freckles: 0.9,
+      tired: 0.1,
+      ruddy: 0.35,
+    },
+    manner: { hands: 0.55, head: 1, side: 'R', habit: ['phones', 'warm', 'scuff'], stance: 'loose' },
+    rest: { bi: -0.1, bo: 0.05, up: [0.24, 0.02] },
     hair: { s: 'bob', c: '#7a5230', c2: '#a87a48' },
     top: {
       p: knit('#2f4a4f', '#e9dfc8', '#c8553d'),
@@ -346,6 +425,37 @@ export const CAST: Record<string, Look> = {
     lips: '#c67a6a',
     build: 0.98,
     seed: 5,
+    face: {
+      jaw: 1.07,
+      chin: -0.5,
+      cheek: 1.3,
+      nose: 0.72,
+      noseW: 0.95,
+      noseL: -1,
+      tip: 1,
+      bridge: 0,
+      eyeX: 0.006,
+      eyeY: 0,
+      tilt: -0.04,
+      hood: -0.03,
+      bag: 0,
+      mouth: 1.06,
+      mouthY: 0,
+      upLip: 0.8,
+      loLip: 0.85,
+      ear: 1.16,
+      earOut: 0.8,
+      browT: 0.85,
+      browY: 0.012,
+      browA: 0.1,
+      browL: 0.92,
+      freckles: 0.75,
+      tired: 0,
+      ruddy: 0.55,
+      gap: [2, 0],
+    },
+    manner: { hands: 1, head: 1.35, side: 'both', habit: ['bounce', 'sniff', 'scuff'], stance: 'fidget' },
+    rest: { bi: 0.22, bo: 0.2, up: 0.25, lid: -0.14 },
     eyeR: 1.06,
     freckles: true,
     hair: { s: 'mop', c: '#8a5c30', c2: '#b07f47' },
@@ -373,6 +483,37 @@ export const CAST: Record<string, Look> = {
     brow: '#17100c',
     build: 0.94,
     seed: 9,
+    face: {
+      jaw: 0.96,
+      chin: 0.2,
+      cheek: 0.55,
+      nose: 1.02,
+      noseW: 1.36,
+      noseL: -0.15,
+      tip: 0.1,
+      bridge: 0,
+      eyeR: 1.02,
+      eyeX: 0.004,
+      eyeY: 0,
+      tilt: 0.04,
+      hood: 0,
+      bag: 0,
+      mouth: 1.14,
+      mouthY: 0,
+      upLip: 1.45,
+      loLip: 1.4,
+      ear: 1,
+      earOut: 0.25,
+      browT: 1.2,
+      browY: 0.008,
+      browA: 0,
+      browL: 1.1,
+      tired: 0.05,
+      ruddy: 0.1,
+      freckles: 0,
+    },
+    manner: { hands: 0.95, head: 0.9, side: 'R', habit: ['glasses', 'glasses', 'count'], stance: 'hip' },
+    rest: { bi: [0.2, -0.05], bo: [0.4, 0], up: [0, 0.12], low: 0.12 },
     hair: { s: 'afro', c: '#1d1512' },
     glasses: { c: '#7a5a24', round: false },
     top: { p: stripes('#e6d7b0', '#b3472c', 6, 0.36), fit: 0.3, collar: 'crew', collarC: '#b3472c' },
@@ -392,7 +533,39 @@ export const CAST: Record<string, Look> = {
     build: 0.9,
     fem: 0.25,
     seed: 21,
-    hair: { s: 'braids', c: '#7d5a36', c2: '#a8804e' },
+    face: {
+      jaw: 0.85,
+      chin: 0.25,
+      cheek: 0.3,
+      bone: 0.3,
+      nose: 0.88,
+      noseW: 0.78,
+      noseL: 0.15,
+      tip: 0.25,
+      bridge: 0.35,
+      eyeR: 1.12,
+      eyeX: 0.002,
+      eyeY: 0,
+      tilt: 0.03,
+      hood: 0,
+      bag: 0,
+      mouth: 0.86,
+      mouthY: 0.004,
+      upLip: 0.9,
+      loLip: 0.95,
+      ear: 0.95,
+      earOut: 0.1,
+      browT: 0.62,
+      browY: 0.006,
+      browA: 0.1,
+      browL: 0.95,
+      tired: 1,
+      ruddy: 0,
+      freckles: 0,
+    },
+    manner: { hands: 0.2, head: 0.6, side: 'R', habit: ['braid', 'shiver'], stance: 'front' },
+    rest: { bi: 0.3, bo: -0.05, up: -0.1 },
+    hair: { s: 'loops', c: '#73553a', c2: '#a07c52' },
     ribbon: '#6e2a33',
     top: { p: coatW, fit: 0.55, collar: 'shirt', collarC: '#6e2a33', hem: 0.05 },
     skirt: { p: skirtCoat, len: 0.2, flare: 0.045 },
@@ -406,11 +579,46 @@ export const CAST: Record<string, Look> = {
     h: 1.69,
     skin: '#dcaa8a',
     eye: '#5a7d94',
-    lips: '#ab6557',
+    lips: '#a8705e',
     build: 1.06,
     fem: 0.8,
     hip: 1.08,
     seed: 31,
+    face: {
+      jaw: 1.08,
+      chin: 0.5,
+      cheek: 0.15,
+      bone: 0.85,
+      ridge: 0.75,
+      nose: 1.08,
+      noseW: 0.98,
+      noseL: 0.45,
+      tip: -0.2,
+      bridge: 0.8,
+      bump: 0.35,
+      eyeR: 0.96,
+      eyeX: 0,
+      eyeY: 0,
+      tilt: 0.05,
+      hood: 0.12,
+      bag: 0.4,
+      mouth: 1.1,
+      mouthY: 0,
+      upLip: 0.66,
+      loLip: 0.8,
+      ear: 1.02,
+      earOut: 0.15,
+      browT: 1,
+      browY: -0.004,
+      browA: -0.05,
+      browL: 1,
+      lines: 0.36,
+      tired: 0.35,
+      ruddy: 0.4,
+      freckles: 0,
+    },
+    manner: { hands: 0.4, head: 0.75, side: 'R', habit: ['watch', 'stretch'], stance: 'behind' },
+    rest: { bi: -0.2, bo: 0, up: [-0.14, 0.06], press: 0.22 },
     hair: { s: 'bun', c: '#a89a80', c2: '#d6ccb4' },
     brow: '#8a7f6c',
     top: { p: shirt('#b9aa86', '#6b5a3a'), fit: 0.35, collar: 'shirt', collarC: '#b9aa86', hem: 0.05 },
@@ -430,6 +638,44 @@ export const CAST: Record<string, Look> = {
     build: 0.92,
     fem: 0.75,
     seed: 41,
+    face: {
+      jaw: 0.92,
+      chin: 0.15,
+      cheek: 0.25,
+      bone: 0.8,
+      ridge: 0.25,
+      nose: 0.92,
+      noseW: 0.9,
+      noseL: 0,
+      tip: 0.4,
+      bridge: 0.45,
+      bump: 0,
+      eyeR: 1.1,
+      eyeX: 0.002,
+      eyeY: 0,
+      tilt: 0.11,
+      hood: 0.15,
+      bag: 0,
+      mouth: 1.02,
+      mouthY: 0,
+      upLip: 1.3,
+      loLip: 1.3,
+      ear: 0.95,
+      earOut: 0.1,
+      browT: 0.8,
+      browY: 0.014,
+      browA: -0.12,
+      browL: 1.18,
+      lines: 0,
+      tired: 0.25,
+      ruddy: 0,
+      freckles: 0,
+      shadow: '#6a4a7c',
+      liner: 1,
+      mole: [0.125, -0.215],
+    },
+    manner: { hands: 0.7, head: 0.8, side: 'L', habit: ['strand', 'yawn', 'tap'], stance: 'folded' },
+    rest: { lid: 0.2, bi: -0.05, bo: [0.3, 0.15], up: [0.02, 0.22] },
     hair: { s: 'big', c: '#3a1f1a', c2: '#e6b84f' },
     brow: '#2a1613',
     top: { p: stripes('#efe8da', '#22242c', 9, 0.42), fit: 0.2, collar: 'crew', collarC: '#22242c' },
@@ -449,6 +695,41 @@ export const CAST: Record<string, Look> = {
     belly: 0.018,
     sh: 1.08,
     seed: 51,
+    face: {
+      jaw: 1.12,
+      chin: 0.4,
+      cheek: 0.3,
+      bone: 0.35,
+      ridge: 1.15,
+      nose: 1.18,
+      noseW: 1.18,
+      noseL: 0.35,
+      tip: -0.1,
+      bridge: 0.65,
+      bump: 0.9,
+      eyeR: 0.94,
+      eyeX: -0.004,
+      eyeY: 0,
+      tilt: -0.1,
+      hood: 0.1,
+      bag: 0.7,
+      mouth: 1.05,
+      mouthY: 0,
+      upLip: 0.7,
+      loLip: 0.85,
+      ear: 1.1,
+      earOut: 0.25,
+      browT: 1.5,
+      browY: -0.008,
+      browA: 0.08,
+      browL: 1.12,
+      lines: 0.42,
+      tired: 0.8,
+      ruddy: 0.65,
+      freckles: 0,
+    },
+    manner: { hands: 0.3, head: 0.7, side: 'R', habit: ['neck', 'neck', 'pat'], stance: 'pockets' },
+    rest: { bi: 0.25, bo: -0.15, up: 0.08, lid: 0.1 },
     hair: { s: 'short', c: '#5a3d24' },
     beard: '#5a3a22',
     hat: { s: 'cap', c: '#2f4636', c2: '#d8cfb8' },
@@ -476,6 +757,41 @@ export const CAST: Record<string, Look> = {
     lips: '#a8786c',
     build: 0.92,
     seed: 61,
+    face: {
+      jaw: 0.86,
+      chin: 0.35,
+      cheek: -0.3,
+      bone: 1,
+      ridge: 0.9,
+      nose: 1.28,
+      noseW: 0.86,
+      noseL: 1,
+      tip: -0.9,
+      bridge: 1,
+      bump: 0,
+      eyeR: 0.92,
+      eyeX: -0.008,
+      eyeY: 0,
+      tilt: -0.04,
+      hood: 0.18,
+      bag: 0.55,
+      mouth: 0.95,
+      mouthY: -0.006,
+      upLip: 0.4,
+      loLip: 0.55,
+      ear: 1.3,
+      earOut: 0.4,
+      browT: 1.3,
+      browY: 0,
+      browA: 0,
+      browL: 1.05,
+      lines: 1,
+      tired: 0.6,
+      ruddy: 0,
+      freckles: 0,
+    },
+    manner: { hands: 0.85, head: 0.8, side: 'both', habit: ['cuffs', 'watch'], stance: 'behind' },
+    rest: { bi: 0.05, bo: 0.2, up: -0.14, press: 0.4, lid: 0.1 },
     nose: 1.15,
     hair: { s: 'bald', c: '#d8d4ca' },
     brow: '#d0cabd',
@@ -496,6 +812,42 @@ export const CAST: Record<string, Look> = {
     lips: '#a8675a',
     build: 1.0,
     seed: 71,
+    face: {
+      jaw: 1.06,
+      chin: -0.55,
+      cheek: 1,
+      bone: 0,
+      ridge: 0.5,
+      nose: 0.95,
+      noseW: 1.15,
+      noseL: -0.2,
+      tip: 0.45,
+      bridge: 0.2,
+      bump: 0,
+      eyeR: 0.9,
+      eyeX: -0.012,
+      eyeY: 0,
+      tilt: -0.02,
+      hood: 0,
+      bag: 0.15,
+      mouth: 0.94,
+      mouthY: 0,
+      upLip: 0.7,
+      loLip: 0.95,
+      ear: 1.16,
+      earOut: 0.8,
+      browT: 1,
+      browY: 0.01,
+      browA: 0.18,
+      browL: 0.9,
+      lines: 0,
+      stubble: 0.35,
+      tired: 0.15,
+      ruddy: 0.55,
+      freckles: 0,
+    },
+    manner: { hands: 1, head: 1.1, side: 'both', habit: ['cap', 'heels'], stance: 'hip' },
+    rest: { bi: 0.4, bo: 0.05, up: 0.12 },
     hair: { s: 'short', c: '#3b2618' },
     stache: '#3b2618',
     hat: { s: 'patrol', c: '#5a4a34', c2: '#5a4a34' },
@@ -515,6 +867,41 @@ export const CAST: Record<string, Look> = {
     build: 0.98,
     fem: 0.85,
     seed: 81,
+    face: {
+      jaw: 0.94,
+      chin: 0.15,
+      cheek: 0.45,
+      bone: 0.35,
+      ridge: 0.3,
+      nose: 0.96,
+      noseW: 0.9,
+      noseL: -0.2,
+      tip: 0.75,
+      bridge: 0.3,
+      bump: 0,
+      eyeR: 1.05,
+      eyeX: 0,
+      eyeY: 0,
+      tilt: 0.05,
+      hood: 0.03,
+      bag: 0.05,
+      mouth: 1.1,
+      mouthY: 0,
+      upLip: 1,
+      loLip: 1.1,
+      ear: 0.98,
+      earOut: 0.15,
+      browT: 0.88,
+      browY: 0.004,
+      browA: -0.05,
+      browL: 1.05,
+      lines: 0.1,
+      tired: 0.2,
+      ruddy: 0.2,
+      freckles: 0.3,
+    },
+    manner: { hands: 0.75, head: 1, side: 'L', habit: ['scarf', 'warm'], stance: 'loose' },
+    rest: { bi: 0.05, bo: 0.1, up: [0.32, 0.2], low: 0.2 },
     hair: { s: 'wave', c: '#7a4a28', c2: '#a8713c' },
     top: { p: shirt('#dfe6e4', '#9ab', true), fit: 0.35, collar: 'shirt', collarC: '#e8eeec', hem: 0.05 },
     skirt: { p: plain('#dfe6e4'), len: 0.2, flare: 0.05 },
@@ -533,6 +920,39 @@ export const CAST: Record<string, Look> = {
     build: 0.98,
     fem: 0.25,
     seed: 91,
+    face: {
+      jaw: 1,
+      chin: 0.3,
+      cheek: 0.7,
+      bone: 0.1,
+      nose: 0.97,
+      noseW: 0.92,
+      noseL: 0,
+      tip: 0.1,
+      bridge: 0.5,
+      bump: 0.15,
+      eyeR: 1,
+      eyeX: 0,
+      eyeY: 0,
+      tilt: 0.05,
+      hood: 0,
+      bag: 0,
+      mouth: 1.08,
+      mouthY: 0,
+      upLip: 0.75,
+      loLip: 0.88,
+      ear: 1.02,
+      earOut: 0.2,
+      browT: 0.95,
+      browY: -0.004,
+      browA: -0.05,
+      browL: 1,
+      freckles: 0.4,
+      tired: 0,
+      ruddy: 0.4,
+    },
+    manner: { hands: 0.45, head: 0.85, side: 'R', habit: ['heels', 'sniff'], stance: 'behind' },
+    rest: { bi: -0.18, bo: 0.1, up: [-0.05, 0.14] },
     freckles: true,
     hair: { s: 'bobr', c: '#c79f5c', c2: '#e2c27e' },
     brow: '#9a7a44',
@@ -554,6 +974,43 @@ export const CAST: Record<string, Look> = {
     belly: 0.02,
     hip: 1.12,
     seed: 101,
+    face: {
+      jaw: 1.02,
+      chin: 0,
+      cheek: 0.75,
+      bone: 0.2,
+      ridge: 0.3,
+      nose: 0.92,
+      noseW: 1,
+      noseL: -0.2,
+      tip: 0.5,
+      bridge: 0.25,
+      bump: 0,
+      eyeR: 1.05,
+      eyeX: 0,
+      eyeY: 0,
+      tilt: 0.1,
+      hood: 0.06,
+      bag: 0.3,
+      mouth: 1.22,
+      mouthY: 0,
+      upLip: 1.05,
+      loLip: 1.15,
+      ear: 1,
+      earOut: 0.1,
+      browT: 0.62,
+      browY: 0.016,
+      browA: -0.08,
+      browL: 1.12,
+      lines: 0.42,
+      tired: 0.2,
+      ruddy: 0.45,
+      freckles: 0,
+      shadow: '#6f9a9c',
+      liner: 0.6,
+    },
+    manner: { hands: 1, head: 1.15, side: 'both', habit: ['glasses', 'tap'], stance: 'hip' },
+    rest: { bi: 0.05, bo: 0.3, up: 0.36, low: 0.25 },
     hair: { s: 'bun', c: '#a8472e', c2: '#c4643f' },
     glasses: { c: '#8c2f4a', round: false },
     top: { p: shirt('#8fb0a8', '#fff'), fit: 0.4, collar: 'shirt', collarC: '#f0ece0', hem: 0.05 },
@@ -570,6 +1027,27 @@ export const CAST: Record<string, Look> = {
     eye: '#4a5a68',
     build: 1.02,
     seed: 111,
+    face: {
+      jaw: 1.1,
+      chin: 0.6,
+      cheek: 0.2,
+      bone: 0.4,
+      nose: 1,
+      noseL: 0.1,
+      tip: 0,
+      eyeR: 0.94,
+      hood: 0.06,
+      mouth: 0.98,
+      upLip: 0.75,
+      loLip: 0.85,
+      browT: 1.2,
+      browA: -0.06,
+      stubble: 0.45,
+      lines: 0,
+      tired: 0.4,
+    },
+    manner: { hands: 0.3, head: 0.6, side: 'R', habit: ['yawn', 'heels', 'warm'], stance: 'back' },
+    rest: { bi: -0.15, up: -0.12, lid: 0.12 },
     hair: { s: 'short', c: '#6b4a2a' },
     hat: { s: 'cap', c: '#22314a', c2: '#22314a' },
     top: { p: shirt('#8ea4b8', '#dde'), fit: 0.35, collar: 'shirt', collarC: '#8ea4b8', hem: 0.05 },
@@ -579,10 +1057,8 @@ export const CAST: Record<string, Look> = {
   },
 };
 function coatK(): Painter {
-  return (g, w, h) => {
-    g.fillStyle = '#9c3b2c';
-    g.fillRect(0, 0, w, h);
-    shade(g, w, h, 0.2);
+  return front((g, w, h, r) => {
+    wool('#9c3b2c')(g, w, h, r);
     g.fillStyle = 'rgba(0,0,0,.28)';
     g.fillRect(w * 0.52, 0, 3, h);
     for (let i = 0; i < 4; i++) {
@@ -591,7 +1067,7 @@ function coatK(): Painter {
       g.arc(w * 0.505, h * (0.14 + i * 0.2), 10, 0, TAU);
       g.fill();
     }
-  };
+  }, wool('#9c3b2c'));
 }
 
 /** townsfolk: seeded, era-aware. era 50..86 dresses the Stills by the decade that took them. */
@@ -622,7 +1098,7 @@ function stranger(seed: number, era: number, lod: number): Look {
     hairC = old ? r.pick(['#b8b4aa', '#d8d4ca', '#8a857a']) : r.pick(['#2a1e18', '#5a3d24', '#8a5c30', '#c79f5c', '#1d1512', '#7a3a20']);
   const pats: Painter[] = [plain(c), stripes(c, c2, r.i(5, 9)), plaid(c, c2, '#e8e0cc', r.i(6, 10), 6), shirt(c)];
   const skirt = fem && (era < 65 || r() < 0.3);
-  return {
+  return groomed(seed, era, {
     age,
     lod,
     seed,
@@ -666,7 +1142,29 @@ function stranger(seed: number, era: number, lod: number): Look {
       fit: skirt ? 0 : 0.4,
     },
     shoes: { c: r.pick(['#2a1c14', '#4a2c1c', '#e8e2d2', '#34506e']), t: r.pick(['shoe', 'boot', 'sneaker']) },
-  };
+  });
+}
+/** hair and hats that go with the rest of somebody. It has dice of its own, so that a stranger keeps everything else */
+function groomed(seed: number, era: number, L: Look): Look {
+  const q = rng(seed * 131 + 7),
+    kid = L.age < 14,
+    fem = (L.fem ?? 0) > 0.1,
+    old = L.age > 58,
+    dark = ['#a8704a', '#7a4a2e'].includes(L.skin),
+    h = L.hair;
+  if (dark) {
+    h.c = old ? q.pick(['#8a857a', '#6e6a62']) : q.pick(['#1d1512', '#241a15', '#2a1e18']);
+    if (h.s !== 'bald') h.s = kid && fem ? 'bunches' : fem ? q.pick(['curly', 'afro', 'bun', 'curly']) : q.pick(['fade', 'fade', 'afro', 'crop']);
+  } else if (kid) h.s = fem ? q.pick(['bunches', 'pony', 'bob', 'braids']) : q.pick(['mop', 'mop', 'crop', 'curly']);
+  else if (era >= 80 && q() < (fem ? 0.3 : 0.12)) h.s = h.s === 'bald' ? 'bald' : 'curly';
+  if (L.beard && L.stache) L.stache = undefined;
+  if (kid) L.ribbon = q.pick(['#c8553d', '#e8b43a', '#2f5d62', '#8c2f4a']);
+  /* nobody wore a baseball cap to work in 1951 */
+  if (L.hat && era < 65)
+    L.hat = fem
+      ? undefined
+      : { s: q.pick(['felt', 'flat', 'flat']), c: q.pick(['#4a4438', '#3a3a34', '#5c4a3a']), c2: q.pick(['#2a2620', '#3a342a', '#6b5a48']) };
+  return L;
 }
 /** people who only live in one episode */
 export const LOCALS: Record<string, Look> = {
@@ -726,7 +1224,7 @@ export const LOCALS: Record<string, Look> = {
     stache: '#d8d4ca',
     glasses: { c: '#3a3028', round: false },
     skirt: undefined,
-    hat: { s: 'cap', c: '#4a4438', c2: '#3a342a' },
+    hat: { s: 'flat', c: '#4a4438', c2: '#3a342a' },
   } as any,
 };
 /** subtitle colours */

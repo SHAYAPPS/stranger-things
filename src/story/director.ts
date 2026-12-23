@@ -5,12 +5,15 @@ import { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
 import { Actor } from '../actors/actor';
+import { EPISODE, has, onDay } from '../actors/wardrobe';
+import { DAYS, type Day } from '../kit/current';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 import type { SayO } from '../core/sound';
+import { Acting } from './act';
 export class Cancel extends Error {}
 export class Fail extends Error {}
 export interface Want {
@@ -66,6 +69,7 @@ export class Dir {
   private quiet = [0, 0, 0];
   goalText = '';
   talkers = new Set<Actor>();
+  /** what everybody does while somebody speaks */ readonly act = new Acting();
   private me: (dt: number) => void;
   fails = 0;
   prefix = '';
@@ -213,9 +217,26 @@ export class Dir {
   yawOf(p: P3) {
     return typeof p === 'string' ? this.w.marks[p][3] : 0;
   }
+  private day: Day | null = null;
+  private worn: Record<string, string> = {};
+  /** what people wear in this scene, from here on (whoever is there already keeps what they have on). By itself it is what they wear on the day of the episode.
+   * `dress('week')` another day, `dress('night')` or `dress('coat')` everybody who has that, `dress({ june: 'night', wren: 'blanket' })` one or two of them (src/actors/wardrobe.ts) */
+  dress(o: string | Record<string, string>) {
+    if (typeof o !== 'string') Object.assign(this.worn, o);
+    else if (DAYS.includes(o as Day)) {
+      this.day = o as Day;
+      this.worn = {};
+    } else this.worn['*'] = o;
+  }
+  private clothes(id: string): string[] {
+    const d = this.day ?? EPISODE[+this.label.split('.')[0]] ?? 'mon',
+      all = this.worn['*'],
+      o = this.worn[id] ?? (all && has(id, all) ? all : '');
+    return [onDay(id, d), o];
+  }
   actor(id: string, at: P3, yaw?: number, look?: any): Actor {
     const p = this.pt(at);
-    const a = new Actor(id, look);
+    const a = new Actor(id, look, ...this.clothes(id));
     a.empty();
     a.an.mode = 'loco';
     a.an.expr = 'neutral';
@@ -230,6 +251,18 @@ export class Dir {
     a.add(this.w).put(p.x, p.y, p.z, yaw ?? this.yawOf(at));
     a.stepSnd = (r, q) => A.step(this.w.foot(q), r * 0.7, q, 0.5);
     return a;
+  }
+  /** they take each other in their arms, whatever size they are (src/actors/pair.ts). Done when they have; `t`: let go again after so many seconds. `part` ends it, and so does anything else you tell one of them to do */
+  async hug(a: Actor, b: Actor, t = 0) {
+    a.do('hug', b);
+    await this.wait(1.1);
+    if (t) {
+      await this.wait(t);
+      this.part(a);
+    }
+  }
+  part(a: Actor) {
+    a.pair?.end();
   }
   get(id: string): Actor | undefined {
     return this.w.actors.find((a: any) => a.id === id);
@@ -358,6 +391,7 @@ export class Dir {
       a.an.talk = 1;
       this.talkers.add(a);
     }
+    if (!this.fast) this.act.line(id, a, o, this.w.actors);
     const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
     this.line = me;
     let last = true;
@@ -989,6 +1023,7 @@ export class Dir {
     this.t += dt;
     for (const h of [...this.hooks]) h(dt);
     if (this.dead || !this.w) return;
+    this.act.step(dt, this.w.actors);
     const P = E.player,
       i = E.input,
       w = this.w;

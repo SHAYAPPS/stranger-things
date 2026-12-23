@@ -1082,6 +1082,10 @@ export class Sound extends Syn {
   lips(who: string) {
     return this.talk.mouth(who);
   }
+  /** the line somebody is in the middle of, worked out (words, clauses, beats: see `Plan`), and how far they are. Works without any sound as well */
+  said(who: string) {
+    return this.talk.now(who);
+  }
   /** quieten the world while paused */
   mute(on: boolean) {
     this.muted = on;
