@@ -139,7 +139,9 @@ export class Seats {
       this.pan(i);
     });
     for (const m of [fr, cu, this.pans]) {
-      m.castShadow = m.receiveShadow = true;
+      /* right behind the cushion is the shell, and one shadow is enough for both */
+      m.castShadow = m !== cu;
+      m.receiveShadow = true;
       m.computeBoundingSphere();
       this.g.add(m);
     }

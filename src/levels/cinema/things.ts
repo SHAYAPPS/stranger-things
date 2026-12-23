@@ -308,8 +308,14 @@ export function popcornSky(h: House, g: THREE.Object3D) {
   const k = new Builder(),
     m = mat(null, { rough: 0.95, key: 'cinsky', emissive: '#d8e8c8', ei: 0.16 });
   k.use(m, '#ffffff');
-  k.box(-0.005, -0.006, 0, 0.018, 0.014, 0.016, { r: 0.006 });
-  k.box(0.007, -0.004, 0.004, 0.014, 0.017, 0.014, { r: 0.006 });
+  /* three small lumps grown together. Nobody gets nearer to it than four metres */
+  k.box(-0.005, -0.013, 0, 0.018, 0.014, 0.016);
+  k.push().t(0.007, -0.004, 0.004).rz(0.6).ry(0.5);
+  k.box(0, -0.0085, 0, 0.014, 0.017, 0.014);
+  k.pop();
+  k.push().t(-0.001, 0.004, -0.007).rx(0.7).ry(-0.4);
+  k.box(0, -0.007, 0, 0.012, 0.014, 0.013);
+  k.pop();
   const n = 620,
     im = new THREE.InstancedMesh(k.merged(), m, n),
     r = rng(35),

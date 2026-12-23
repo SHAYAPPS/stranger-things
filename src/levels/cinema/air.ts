@@ -40,6 +40,8 @@ export class Airs {
   private skies = new Map<string, THREE.Texture>();
   /** how long a change takes when somebody walks */
   secs = 0.9;
+  /** what throws a shadow, by the name of the air it stands in. The other rooms are not asked */
+  cast = new Map<string, THREE.Mesh[]>();
   constructor(
     public w: World,
     public list: Air[],
@@ -63,6 +65,34 @@ export class Airs {
         E.late.push(late);
       }
     });
+  }
+  /** everything that throws a shadow does it in its own room. Call it once, when the furniture is in */
+  sort(also: (m: THREE.Mesh) => void) {
+    const box = new THREE.Box3(),
+      mid = new THREE.Vector3();
+    this.w.scene.updateMatrixWorld(true);
+    this.w.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.castShadow) return;
+      const bs = (m as unknown as THREE.SkinnedMesh).isSkinnedMesh ? (m as unknown as THREE.SkinnedMesh).boundingSphere : null;
+      if (bs) mid.copy(bs.center);
+      else box.setFromObject(m).getCenter(mid);
+      const n = this.of(mid).n,
+        l = this.cast.get(n);
+      if (l) l.push(m);
+      else this.cast.set(n, [m]);
+      also(m);
+    });
+    this.shade();
+  }
+  private shade() {
+    const at = this.at.n,
+      up = at.endsWith('.stairs') ? at.replace('stairs', 'foyer') : at,
+      near = at.endsWith('.foyer') ? at.replace('foyer', 'stairs') : at;
+    for (const [n, l] of this.cast) {
+      const on = n === at || n === up || n === near;
+      for (const m of l) m.castShadow = on;
+    }
   }
   /** which air is it here? */
   of(p: THREE.Vector3) {
@@ -168,6 +198,7 @@ export class Airs {
       }
       if (a !== this.at || cut) A.amb(a.env.amb || 'dead');
       this.at = a;
+      this.shade();
     }
     this.last.copy(c);
     if (this.k < 1 && this.from) {

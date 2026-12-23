@@ -9,6 +9,7 @@ import { canvasTex } from '../../gfx/textures';
 import { canvas, clamp, damp, lerp, PI, rng, smooth, TAU, wrapA } from '../../core/util';
 import type { World } from '../../core/world';
 import { FOG_PARS } from '../../gfx/materials';
+import { lean } from './beam';
 import { lastOf, type Show } from './film';
 import { HALL, LENS, PER_ROW, PICTURE, SEATS, slope, type House } from './plan';
 type Hair = 'short' | 'bald' | 'long' | 'bob' | 'bun' | 'curl' | 'afro' | 'wave' | 'slick';
@@ -421,6 +422,8 @@ class Mesher {
   c = new THREE.Color(1, 1, 1);
   /** cell of the atlas: x, y, w, h in 0..1 */
   cell = [0, 0, 1, 1];
+  /** fewer corners */
+  lean = lean();
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, w: Wt, c = this.c) {
     const l = Math.hypot(nx, ny, nz) || 1,
       q = this.cell;
@@ -483,6 +486,7 @@ class Mesher {
   }
   /** a tube through rings, open at both ends unless told otherwise */
   loft(rings: Ring[], seg: number, o: { cap0?: boolean; cap1?: boolean; us?: number; v0?: number; v1?: number; a0?: number; arc?: number } = {}) {
+    if (this.lean) seg = Math.max(5, Math.round(seg * 0.68));
     const st: number[] = [],
       arc = o.arc ?? TAU,
       a0 = o.a0 ?? 0,
@@ -1666,7 +1670,11 @@ export class Crowd {
       if (r() < 0.86) hats.push({ s: s.i, c: new THREE.Color(r.pick(COL)).multiplyScalar(r.r(0.7, 1.2)), k: r.r(0.95, 1.08), y: r.r(-0.3, 0.3) });
     });
     const st = b.build(G);
-    st.traverse((q: any) => q.isMesh && (q.material.side = THREE.FrontSide));
+    st.traverse((q: any) => {
+      if (!q.isMesh) return;
+      q.castShadow = !lean();
+      q.material.side = THREE.FrontSide;
+    });
     /* the hats lie on top, and do what the screen says like everybody else's */
     const q = new Mesher();
     q.base = 0;
@@ -1686,7 +1694,8 @@ export class Crowd {
     /* and one on somebody small at the end of row C. It is a size too big */
     hm.setColorAt(hats.length, new THREE.Color('#6a5638'));
     this.kept.push({ seat: FREE.loon, tilt: 0.16, off: 0, on: [0, 0.825, 0.395], to: [0, 0.995, -0.105], s: 0.86 });
-    hm.castShadow = hm.receiveShadow = true;
+    hm.castShadow = !q.lean;
+    hm.receiveShadow = true;
     G.add(hm);
     this.hang(0, true);
     hm.computeBoundingSphere();

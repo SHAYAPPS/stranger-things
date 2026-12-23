@@ -8,7 +8,7 @@ import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { loon } from '../kit/landmarks';
 import { Airs, type Air } from './cinema/air';
-import { lamp } from './cinema/beam';
+import { lamp, under } from './cinema/beam';
 import { booth, type BoothKit, type Machine } from './cinema/booth';
 import { Crowd, FREE, TWO } from './cinema/crowd';
 import { foyer, type Foyer } from './cinema/foyer';
@@ -209,6 +209,7 @@ export function cinema(_v: CinemaWhen = 'both') {
   for (const h of [lyric, vista]) places(w, h, cams, aud);
   Object.assign(w.obj, { foyers: F, show, lit, lyric: L, vista: V, aud, machine, booths: [LB, VB], reel: LB.reel, ticket, duane, cams });
   w.build();
+  w.obj.airs.sort(under);
   return w;
 }
 export interface Cam {

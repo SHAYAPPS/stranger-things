@@ -47,6 +47,30 @@ const cloth = () => {
   g.restore();
   return (_cloth = canvasTex(c));
 };
+/** a machine that wants less to do (`q=low`): people with fewer corners, fewer trees behind the fence */
+export const lean = () => (E.q?.dens ?? 1) < 0.6;
+/**
+ * The beam passes a good metre and a half over the heads of the front row. What can never reach up into it need not be drawn a second time for its
+ * shadows: everything that came with the house, and the people in it. Whoever walks over the stage can, and is
+ */
+export function under<T extends THREE.Mesh>(m: T): T {
+  const im = m as unknown as THREE.InstancedMesh,
+    inst = im.isInstancedMesh,
+    g = m.geometry;
+  let n = 0,
+    a = 0;
+  m.onBeforeShadow = (_r, _o, _c, from) => {
+    if (from !== E.pool?.key.shadow.camera) return;
+    if (inst) ((n = im.count), (im.count = 0));
+    else ((a = g.drawRange.start), (n = g.drawRange.count), g.setDrawRange(0, -1));
+  };
+  m.onAfterShadow = (_r, _o, _c, from) => {
+    if (from !== E.pool?.key.shadow.camera) return;
+    if (inst) im.count = n;
+    else g.setDrawRange(a, n);
+  };
+  return m;
+}
 export interface Lit {
   /** put this into every frame; both houses share it */
   up(): void;

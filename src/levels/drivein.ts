@@ -14,7 +14,7 @@ import type { Day } from '../kit/current';
 import * as X from '../kit/ext';
 import { loon } from '../kit/landmarks';
 import { Flora } from '../kit/flora';
-import { beam, lamp } from './cinema/beam';
+import { beam, lamp, lean } from './cinema/beam';
 import { Show } from './cinema/film';
 import { bigSign, fences, land, playground, posts, wallysSeat, type Field, type Gate, type Play } from './drivein/field';
 import { houses, inBar, inBooth, type Houses } from './drivein/houses';
@@ -93,11 +93,23 @@ export interface Drive {
   trail: string[];
   cams: Record<string, Cam>;
 }
+/** the lake comes as twenty-five thousand squares, all of them level. They matter along the beach, where it gets shallow; further out, large ones do */
+function coarse(m: THREE.Mesh, N = 160, near = 16, step = 8) {
+  const ix: number[] = [],
+    at_ = (i: number, j: number) => j * (N + 1) + i,
+    sq = (i: number, j: number, d: number) => ix.push(at_(i, j), at_(i, j + d), at_(i + d, j), at_(i, j + d), at_(i + d, j + d), at_(i + d, j));
+  for (let j = 0; j < N; j += j < near ? 1 : step) {
+    const d = j < near ? 1 : step;
+    for (let i = 0; i < N; i += d) sq(i, j, d);
+  }
+  m.geometry.setIndex(ix);
+}
 export function drivein(v: DriveV = 'wed'): World {
   const w = new World(),
     b = w.b,
     day = v === 'day',
-    cal: Day = v === 'sun' ? 'sun' : 'wed';
+    cal: Day = v === 'sun' ? 'sun' : 'wed',
+    few = lean();
   w.name = 'drivein';
   w.env = ENV[v];
   w.phys.height = ground;
@@ -145,6 +157,7 @@ export function drivein(v: DriveV = 'wed'): World {
       ];
   const lk = lake(620, 420, { ...L, chop: day ? 1.3 : 0.85, lamps: [...far, [LP.x, LP.y, LP.z, 0, 0, 0]] });
   lk.fit(0, WATER, 258, ground);
+  coarse(lk);
   w.scene.add(lk);
   const hc = day ? '#8a9898' : v === 'wed' ? '#101d2a' : '#0b1520';
   X.hills(w, 270, 24, hc, -1.5, 1.5, WATER - 2, 5);
@@ -172,6 +185,7 @@ export function drivein(v: DriveV = 'wed'): World {
   /* it is one field: few big patches cost less than many small ones */
   f.cell = 76;
   for (let i = 0; i < 128; i++) {
+    if (few && i % 3 === 2) continue;
     const s = i % 2 ? 1 : -1,
       top = i > 86,
       x = top ? r.s() * 62 : s * r.r(43.5, 62),
@@ -510,7 +524,7 @@ function places(w: World, cams: Record<string, Cam>) {
   cam('lake', [-4, 9, 66], [0, 9, 40], 52);
   const I = (n: string, from: THREE.Vector3, look: THREE.Vector3, fov: number) =>
     (cams[n] = { from: from.toArray() as [number, number, number], look: look.toArray() as [number, number, number], fov });
-  I('booth', inBooth(1.95, 1.7, -0.95), inBooth(-1.35, 1.0, 0.45), 66);
+  I('booth', inBooth(2.0, 1.72, 0.42), inBooth(-1.4, 1.02, -0.12), 68);
   I('nest', inBooth(-0.55, 0.72, -0.95), inBooth(-1.95, 0.28, -1.12), 58);
   I('bench', inBooth(-0.35, 1.6, -0.3), inBooth(-2.1, 1.3, -0.75), 56);
   I('port', inBooth(1.1, 1.72, 0.7), inBooth(0.0, 1.5, 6), 50);
