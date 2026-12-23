@@ -476,10 +476,7 @@ export class HoldStill {
     this.dab = this.at(this.nose, 'head', 0.03);
     this.itch = 0.6;
     this.live = false;
-    ui.hint(
-      this.rows([['A+D', '']], [['Let go', 'and sneeze']], [['Let go', 'and sneeze']]).filter((q) => q[1]),
-      3,
-    );
+    if (!this.bot) ui.hint(this.rows([['use', 'Let go, and sneeze']], [['Finger up', 'Sneeze']], [['use', 'Let go, and sneeze']]), 3);
     let t = 0;
     await s.until(() => {
       t += E.dt;
@@ -515,20 +512,20 @@ export class HoldStill {
   }
   private teach() {
     if (this.bot) return;
-    const b = this.o.bell === false ? 'steady hand' : 'steady bell';
+    const b = this.o.bell === false ? 'Keep your hand still' : 'Keep the bell still';
     ui.hint(
       this.rows(
         [
           ['Mouse', b],
-          ['use', 'hold: no breath'],
+          ['use', 'Hold your breath'],
         ],
         [
           ['Slide', b],
-          ['Hold', 'no breath'],
+          ['Press and hold', 'Hold your breath'],
         ],
         [
           ['Left stick', b],
-          ['use', 'hold: no breath'],
+          ['use', 'Hold your breath'],
         ],
       ),
       8,
@@ -556,10 +553,12 @@ export class HoldStill {
     if (i.dev === 'touch' && this.touch.id >= 0) stick = 0;
     this.kick *= Math.exp(-dt * 5);
     if (this.live && !this.bot) {
-      const calm = this.held ? 0.5 : 1,
+      /* a thumb that is not there cannot help: while she breathes, the bell hangs by itself */
+      const free = i.dev === 'touch' && this.touch.id < 0,
+        calm = this.held || free ? 0.5 : 1,
         tired = 1 + 0.6 * smooth(5, 45, this.t),
         a =
-          1.5 * hard * this.x +
+          (free ? -1.2 : 1.5 * hard) * this.x +
           (noise2(this.t * 0.8, 3.3) - 0.5) * 5.2 * tired * calm * hard +
           (noise2(this.t * 3.1, 9.1) - 0.5) * 3 * calm * hard +
           this.kick * hard +

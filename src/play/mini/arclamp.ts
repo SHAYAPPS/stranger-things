@@ -448,12 +448,15 @@ export class ArcLamp extends Bench<ArcOut> {
     this.keys(
       [
         ['A+D', 'Rods together, apart'],
-        ['E', 'Switch'],
+        ['use', 'Switch'],
       ],
-      [['Drag', 'the knob, tap the rest']],
       [
-        ['L', 'Rods together, apart'],
-        ['A', 'Switch'],
+        ['Drag', 'Turn the knob'],
+        ['Tap', 'The rest'],
+      ],
+      [
+        ['Left stick', 'Rods together, apart'],
+        ['use', 'Switch'],
       ],
     );
     if (this.o.mode === 'out') for (let i = 0; i < (this.o.moths ?? 5); i++) this.come(true);
@@ -615,12 +618,12 @@ export class ArcLamp extends Bench<ArcOut> {
         this.keys(
           [
             ['A+D', 'Keep them on the marks'],
-            ['E', 'Shutter'],
+            ['use', 'Shutter'],
           ],
-          [['Tap', 'the shutter']],
+          [['Tap', 'Open the shutter']],
           [
-            ['L', 'Keep them on the marks'],
-            ['A', 'Shutter'],
+            ['Left stick', 'Keep them on the marks'],
+            ['use', 'Shutter'],
           ],
         );
       }
@@ -689,12 +692,15 @@ export class ArcLamp extends Bench<ArcOut> {
     this.keys(
       [
         ['A+D', 'Keep them on the marks'],
-        ['E', 'Shoo'],
+        ['use', 'Shoo'],
       ],
-      [['Drag', 'keep them on the marks']],
       [
-        ['L', 'Keep them on the marks'],
-        ['A', 'Shoo'],
+        ['Drag', 'Keep them on the marks'],
+        ['Tap', 'Shoo'],
+      ],
+      [
+        ['Left stick', 'Keep them on the marks'],
+        ['use', 'Shoo'],
       ],
     );
     this.o.onBeam?.();

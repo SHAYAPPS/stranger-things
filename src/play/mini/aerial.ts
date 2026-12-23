@@ -136,16 +136,19 @@ export class Aerial extends Bench<AerialOut> {
     this.prepare();
   }
   private tell() {
-    const pad = (s: string): [string, string][] => [['Stick', s]];
+    const pad = (s: string): [string, string][] => [['Left stick', s]];
     if (this.st === 'wind')
       this.keys(
         [
           ['Mouse', 'Round and round'],
           ['use', 'Or just hold'],
         ],
-        [['Thumb', 'Round and round, or just hold']],
         [
-          ['Stick', 'Round and round'],
+          ['Drag', 'Round and round'],
+          ['Hold', 'Works too'],
+        ],
+        [
+          ['Left stick', 'Round and round'],
           ['use', 'Or just hold'],
         ],
       );
@@ -155,7 +158,7 @@ export class Aerial extends Bench<AerialOut> {
           ['Mouse', 'Scrape'],
           ['A+D', 'Back and forth'],
         ],
-        [['Thumb', 'Scrape']],
+        [['Rub', 'Scrape']],
         pad('Scrape'),
       );
     else if (this.st === 'tune')
@@ -164,7 +167,7 @@ export class Aerial extends Bench<AerialOut> {
           ['Mouse', 'Slide the hanger'],
           ['A+D', 'Wire by wire'],
         ],
-        [['Thumb', 'Slide the hanger']],
+        [['Drag', 'Slide the hanger']],
         pad('Slide the hanger'),
       );
     else this.keys([], []);
@@ -371,7 +374,7 @@ export class Aerial extends Bench<AerialOut> {
     K.k = damp(K.k, by ? 1 : 0, 18, dt);
     const px = lerp(X, at[0], K.k),
       py = lerp(Y, at[1], K.k);
-    K.a = damp(K.a, clamp((px - K.x) * 0.012, -0.22, 0.22), 9, dt);
+    K.a = damp(K.a, clamp((px - K.x) * 0.012, -0.22, 0.22) - (this.tall ? 0.46 * smoothstep((K.y - 540) / 110) : 0), 9, dt);
     K.x = px;
     K.y = py;
     if (by) {

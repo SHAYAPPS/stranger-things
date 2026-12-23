@@ -520,7 +520,7 @@ export function whisperers(s: Dir, posts: Post[], real: number | number[], o: Wh
         await s.wait(0.45);
         if (t) {
           res.said.push(t);
-          await s.say(o.who ?? 'speaker', t, { radio: true, name: (o.name ?? ((r, n) => `Speaker, row ${r}`))(P[i].row, P[i].n), after: 0.15 });
+          await s.say(o.who ?? 'radio', t, { radio: true, name: (o.name ?? ((r, n) => `Speaker, row ${r}`))(P[i].row, P[i].n), after: 0.15 });
         } else await s.wait(0.9);
         await o.onWrong?.(i, res.wrong);
       }

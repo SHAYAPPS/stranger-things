@@ -49,6 +49,8 @@ export abstract class Bench<T> extends Mini<T> {
     c.style.maxHeight = '78vh';
     this.g.setTransform(q, 0, 0, q, 0, 0);
     this.byKeys = E.input.dev === 'pad';
+    /* a tap must not come a second time, as a mouse */
+    c.addEventListener('pointerdown', (e) => e.pointerType !== 'mouse' && e.preventDefault());
   }
   /** what to press, for each way of playing. The line under the picture follows the hand that is being used */
   protected keys(kb: Row[], touch: Row[], pad: Row[] = kb) {

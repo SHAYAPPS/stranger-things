@@ -59,9 +59,9 @@ export interface SlidesOpts {
   boy?: boolean;
   /** a lamp that burns down meanwhile, and has to be looked after */
   arc?: Arc;
-  /** what somebody drew on a slide with a finger, long ago: words, or nothing for a game of noughts and crosses. It shows when you breathe on it */
+  /** what somebody drew on a slide with a finger, long ago: words, or nothing for a game of tic-tac-toe. It shows when you breathe on it */
   ghost?: string | false;
-  /** how long an audience is watched, in seconds */
+  /** how long an audience is watched, in seconds. 5.4 if you do not say */
   look?: number;
   onPick?: (id: string) => void;
   onGhost?: () => void;
@@ -334,35 +334,36 @@ export class Slides extends Bench<SlidesOut> {
   }
   // ---- what to press
   private help0() {
-    const arc: [string, string][] = this.o.arc ? [['Q', 'rods together']] : [],
-      arcT: [string, string][] = this.o.arc ? [['Tap the lamp', 'rods together']] : [],
-      arcP: [string, string][] = this.o.arc ? [['LB', 'rods together']] : [];
+    const arc: [string, string][] = this.o.arc ? [['alt', 'Rods together']] : [],
+      arcT: [string, string][] = this.o.arc ? [['Tap the lamp', 'Rods together']] : [],
+      arcP: [string, string][] = this.o.arc ? [['alt', 'Rods together']] : [];
     if (this.st === 'box')
       this.keys(
-        [['A+D', 'look through the box'], ['E', 'take it'], ...arc],
-        [['Slide along the box', 'look'], ['Tap the slide', 'take it'], ...arcT],
-        [['Left stick', 'look through the box'], ['A', 'take it'], ...arcP],
+        [['A+D', 'Look through the box'], ['use', 'Take it'], ...arc],
+        [['Slide', 'Look through the box'], ['Tap', 'Take it'], ...arcT],
+        [['Left stick', 'Look through the box'], ['use', 'Take it'], ...arcP],
       );
     else if (this.st === 'clean')
       this.keys(
-        [['Hold E', 'breathe'], ['Mouse', 'wipe'], ['R', 'good enough'], ...arc],
-        [['Hold still', 'breathe'], ['Rub', 'wipe'], ...arcT],
-        [['Hold A', 'breathe'], ['Left stick', 'wipe'], ['X', 'good enough'], ...arcP],
+        [['use', 'Hold to breathe on it'], ['Mouse', 'Wipe'], ['act', 'Good enough'], ...arc],
+        [['Hold still', 'Breathe on it'], ['Rub', 'Wipe'], ...arcT],
+        [['use', 'Hold to breathe on it'], ['Left stick', 'Wipe'], ['act', 'Good enough'], ...arcP],
       );
     else if (this.st === 'write')
       this.keys(
-        this.text === '' ? [['Hold and move', 'draw'], ['R', 'done'], ...arc] : [['Mouse', 'write'], ...arc],
-        this.text === '' ? [['Drag', 'draw'], ...arcT] : [['Rub', 'write'], ...arcT],
-        this.text === '' ? [['A+Left stick', 'draw'], ['X', 'done'], ...arcP] : [['Left stick', 'write'], ...arcP],
+        this.text === '' ? [['use', 'Hold and draw'], ['act', 'Done'], ...arc] : [['Mouse', 'Write'], ...arc],
+        this.text === '' ? [['Drag', 'Draw'], ...arcT] : [['Rub', 'Write'], ...arcT],
+        this.text === '' ? [['use+Left stick', 'Hold and draw'], ['act', 'Done'], ...arcP] : [['Left stick', 'Write'], ...arcP],
       );
     else if (this.st === 'turn')
       this.keys(
-        [['A+D', 'turn over'], ['W+S', 'upside down'], ['E', 'drop it in'], ...arc],
-        [['Swipe the slide', 'turn it'], ['Tap the slot', 'drop it in'], ...arcT],
-        [['Left stick', 'turn it'], ['A', 'drop it in'], ...arcP],
+        [['A+D', 'Turn over'], ['W+S', 'Upside down'], ['use', 'Drop it in'], ...arc],
+        [['Swipe the slide', 'Turn it'], ['Tap the slot', 'Drop it in'], ...arcT],
+        [['Left stick', 'Turn it'], ['use', 'Drop it in'], ...arcP],
       );
-    else if (this.st === 'push') this.keys([['E', 'push'], ...arc], [['Tap or drag', 'push'], ...arcT], [['A', 'push'], ...arcP]);
-    else if (this.st === 'wrong') this.keys([['E', 'pull it back'], ...arc], [['Tap', 'pull it back'], ...arcT], [['A', 'pull it back'], ...arcP]);
+    else if (this.st === 'push') this.keys([['use', 'Push'], ...arc], [['Tap or drag', 'Push'], ...arcT], [['use', 'Push'], ...arcP]);
+    else if (this.st === 'wrong')
+      this.keys([['use', 'Pull it back'], ...arc], [['Tap', 'Pull it back'], ...arcT], [['use', 'Pull it back'], ...arcP]);
     else this.keys(arc, arcT, arcP);
   }
   private to(st: St) {
@@ -393,7 +394,7 @@ export class Slides extends Bench<SlidesOut> {
       if (first && g !== false) {
         mark = g
           ? strokes(g, 200, 118, 62, { w: 300, seed: 5 }).list.map((l) => l.p)
-          : /* a game of noughts and crosses, against himself. He is losing */
+          : /* a game of tic-tac-toe, against himself. He is losing */
             [
               ...[-24, 24].map(
                 (d) =>
