@@ -8,7 +8,7 @@ import { glow } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { C, canvas, fbm, lerp, noise2, rng, smooth, V } from '../../core/util';
 import type { World } from '../../core/world';
-import { F, HATCH, LoftV, ROUND, Z } from './plan';
+import { LoftV } from './plan';
 import { M } from './mats';
 /** the light out there: where it comes from, how strong, and what the sky gives back. In the afternoon the sun is behind the house */
 const LIGHT: Record<LoftV, { d: number[]; c: string; k: number; up: string; side: string; far: string; win: number }> = {
@@ -382,11 +382,6 @@ export function outside(w: World, v: LoftV): Outside {
       if (++run.i >= 10) run = null;
     }
   });
-  void gm;
-  void ROUND;
-  void Z;
-  void HATCH;
-  void F;
   return o;
 }
 /** behind the house: a fence, two cars asleep under tarps, a boat nobody has come for, and the woods */
@@ -496,5 +491,4 @@ function yard(
       }
     }
   }
-  void v;
 }

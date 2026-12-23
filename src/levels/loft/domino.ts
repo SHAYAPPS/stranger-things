@@ -4,16 +4,11 @@ import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
-import { C, clamp, damp, PI, rng, TAU, V } from '../../core/util';
+import { C, canvas, clamp, damp, PI, rng, TAU, V } from '../../core/util';
+import { canvasTex } from '../../gfx/textures';
 import type { World } from '../../core/world';
 import { F, lay, LINE, PIECE, SHELF, type Leg, type On, type Stand } from './plan';
 
-/** six points in a rough circle: enough for a pip */
-function pip(b: Builder, x: number, y: number, z: number, r: number, s = 1) {
-  const i = b.v(x, y, z, 0, 0, s, 0, 0);
-  for (let k = 0; k < 6; k++) b.v(x + Math.sin((k / 6) * TAU) * r, y + Math.cos((k / 6) * TAU) * r, z, 0, 0, s, 0, 0);
-  for (let k = 0; k < 6; k++) s > 0 ? b.tri(i, i + 1 + ((k + 1) % 6), i + 1 + k) : b.tri(i, i + 1 + k, i + 1 + ((k + 1) % 6));
-}
 const DOTS: Record<number, number[][]> = {
   0: [],
   1: [[0, 0]],
@@ -48,19 +43,114 @@ const DOTS: Record<number, number[][]> = {
     [1, -1],
   ],
 };
-/** one piece standing on the floor, showing its pips to +z. `r` rounds it, for close-ups */
-export function piece(b: Builder, top: number, low: number, body: string, dots: string, r = 0) {
-  const { h, w, d } = PIECE;
-  b.use(mat(null, { rough: 0.42, key: 'domino' }), body);
-  b.box(0, 0, 0, w, h, d, { r });
-  b.col(dots);
-  const z = d / 2 + 0.0004;
-  b.quad([-w * 0.38, h / 2 - 0.0009, z], [w * 0.38, h / 2 - 0.0009, z], [w * 0.38, h / 2 + 0.0009, z], [-w * 0.38, h / 2 + 0.0009, z]);
-  for (const [n, cy] of [
-    [top, h * 0.75],
-    [low, h * 0.25],
-  ])
-    for (const [x, y] of DOTS[n]) pip(b, x * w * 0.27, cy + y * h * 0.135, z, 0.0042);
+/** the four faces there are: how many pips above and below the line, the body, the pips. White bodies are tinted piece by piece */
+const LOOK: [number, number, string, string][] = [
+  [3, 5, '#ffffff', '#1c1712'],
+  [6, 1, '#ffffff', '#1c1712'],
+  [4, 2, '#1a1816', '#efe8d8'],
+  [2, 6, '#1a1816', '#efe8d8'],
+];
+let ink: THREE.MeshStandardMaterial | null = null;
+/** all of them on one small picture: faces above, backs below. Drilled pips, a brass pin in the two real sets, and edges that have been in pockets */
+export function pieceMat() {
+  if (ink) return ink;
+  const [cv, g] = canvas(512, 512),
+    W = 128,
+    H = 256,
+    r = rng(28);
+  LOOK.forEach(([top, low, body, dots], s) => {
+    for (const back of [0, 1]) {
+      g.save();
+      g.translate(s * W, back * H);
+      g.beginPath();
+      g.rect(0, 0, W, H);
+      g.clip();
+      g.fillStyle = body;
+      g.fillRect(0, 0, W, H);
+      for (let k = 0; k < 26; k++) {
+        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(60,40,20,.06)';
+        g.fillRect(r() * W, r() * H, r.r(8, 70), r.r(1, 4));
+      }
+      const rim = (x0: number, y0: number, x1: number, y1: number) => {
+        const q = g.createLinearGradient(x0, y0, x1, y1);
+        q.addColorStop(0, s < 2 ? 'rgba(70,45,20,.34)' : 'rgba(255,240,215,.2)');
+        q.addColorStop(1, 'rgba(120,90,60,0)');
+        g.fillStyle = q;
+        g.fillRect(0, 0, W, H);
+      };
+      rim(0, 0, 11, 0);
+      rim(W, 0, W - 11, 0);
+      rim(0, 0, 0, 11);
+      rim(0, H, 0, H - 11);
+      if (!back) {
+        g.fillStyle = dots;
+        g.fillRect(16, H / 2 - 2.5, W - 32, 5);
+        for (const [n, cy] of [
+          [top, H * 0.25],
+          [low, H * 0.75],
+        ])
+          for (const [x, y] of DOTS[n]) {
+            const X = W / 2 + x * W * 0.27,
+              Y = cy - y * H * 0.135;
+            g.fillStyle = dots;
+            g.beginPath();
+            g.arc(X, Y, 13, 0, TAU);
+            g.fill();
+            g.lineWidth = 2.6;
+            g.strokeStyle = 'rgba(0,0,0,.45)';
+            g.beginPath();
+            g.arc(X, Y, 12, PI * 1.05, PI * 1.95);
+            g.stroke();
+            g.strokeStyle = 'rgba(255,255,255,.34)';
+            g.beginPath();
+            g.arc(X, Y, 12, PI * 0.1, PI * 0.9);
+            g.stroke();
+          }
+        if (s > 1) {
+          g.fillStyle = '#c49a48';
+          g.beginPath();
+          g.arc(W / 2, H / 2, 7, 0, TAU);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,.5)';
+          g.beginPath();
+          g.arc(W / 2 - 2, H / 2 - 2, 2.4, 0, TAU);
+          g.fill();
+        }
+      } else if (s > 1) {
+        /* the back of a real one: a lozenge in a frame */
+        g.strokeStyle = 'rgba(239,232,216,.5)';
+        g.lineWidth = 3;
+        g.strokeRect(18, 20, W - 36, H - 40);
+        g.beginPath();
+        g.moveTo(W / 2, 52);
+        g.lineTo(W - 34, H / 2);
+        g.lineTo(W / 2, H - 52);
+        g.lineTo(34, H / 2);
+        g.closePath();
+        g.stroke();
+      }
+      g.restore();
+    }
+  });
+  return (ink = mat(null, { rough: 0.4, map: canvasTex(cv), key: 'domino' }));
+}
+/** one piece standing on the floor, showing its pips to +z: twelve triangles, the rest is on the picture */
+export function piece(b: Builder, s: number) {
+  const { h, w, d } = PIECE,
+    a = w / 2,
+    c = d / 2,
+    /* u and v of a face, and one plain spot for the sides */
+    f = (row: number) => [s / 4 + 0.002, 1 - (row + 1) / 2 + 0.002, s / 4 + 0.248, 1 - row / 2 - 0.002],
+    pic = ([u0, v0, u1, v1]: number[]) => [u0, v0, u1, v0, u1, v1, u0, v1],
+    [x, y] = [s / 4 + 0.03, 0.75 - 0.03],
+    plain = [x, y, x, y, x, y, x, y];
+  b.use(pieceMat(), '#ffffff');
+  b.quad([-a, 0, c], [a, 0, c], [a, h, c], [-a, h, c], pic(f(0)));
+  b.quad([a, 0, -c], [-a, 0, -c], [-a, h, -c], [a, h, -c], pic(f(1)));
+  b.quad([a, 0, c], [a, 0, -c], [a, h, -c], [a, h, c], plain);
+  b.quad([-a, 0, -c], [-a, 0, c], [-a, h, c], [-a, h, -c], plain);
+  b.quad([-a, h, c], [a, h, c], [a, h, -c], [-a, h, -c], plain);
+  b.quad([-a, 0, -c], [a, 0, -c], [a, 0, c], [-a, 0, c], plain);
 }
 /** what Toby had: two real sets that went missing from the church hall, lath from the garage, and one good afternoon with the paint */
 const PAINT = ['#b8402e', '#c8662c', '#d99a34', '#d8c04a', '#8aa04a', '#4a8a68', '#3f7f8c', '#4a6a9a', '#6a5a94', '#9a5a7a'];
@@ -143,18 +233,12 @@ export class Domino {
       this.who.push([s, lists[s].length]);
       lists[s].push({ i, c });
     });
-    const LOOK: [number, number, string, string][] = [
-      [3, 5, '#ffffff', '#1c1712'],
-      [6, 1, '#ffffff', '#1c1712'],
-      [4, 2, '#1a1816', '#efe8d8'],
-      [2, 6, '#1a1816', '#efe8d8'],
-    ];
-    LOOK.forEach((l, s) => {
+    LOOK.forEach((_l, s) => {
       const b = new Builder();
-      piece(b, ...l);
-      const m = new THREE.InstancedMesh(b.merged(), mat(null, { rough: 0.42, key: 'domino' }), Math.max(1, lists[s].length));
+      piece(b, s);
+      const m = new THREE.InstancedMesh(b.merged(), pieceMat(), Math.max(1, lists[s].length));
       m.count = lists[s].length;
-      lists[s].forEach((q, j) => m.setColorAt(j, s < 2 ? C(q.c) : q.c === '#ffffff' ? C('#ffffff') : C('#ffffff')));
+      lists[s].forEach((q, j) => m.setColorAt(j, C(s < 2 ? q.c : '#ffffff')));
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;

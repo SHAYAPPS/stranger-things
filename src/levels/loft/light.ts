@@ -6,7 +6,7 @@ import { clamp, damp, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import type { Actor } from '../../actors/actor';
 import { cone, halo } from '../../gfx/fx';
-import { F, LAMP, LoftV, ROUND, X, Z } from './plan';
+import { F, LAMP, LoftV, ROUND, Z } from './plan';
 import { SUN } from './shell';
 interface Src {
   p: THREE.Vector3;
@@ -89,6 +89,8 @@ export function light(w: World, v: LoftV, o: { head: LightDef; stove: THREE.Vect
         k = 0;
       }
     } else k = damp(k, 1, 9, dt);
+    /* a lamp that is off throws no shadows, so they are not drawn either */
+    key.shadow.autoUpdate = !!cur && k > 0.004;
     if (!cur) {
       key.intensity = 0;
       return;
@@ -109,10 +111,14 @@ export function light(w: World, v: LoftV, o: { head: LightDef; stove: THREE.Vect
     w.light(ROUND.x, F + 1.35, Z - 1.25, v === 'mon' ? '#ffe0b4' : '#fff0dc', 4, 5.5, { tag: 'daylight', pri: 1.1 });
     w.light(0.6, F + 1.15, -Z + 0.8, '#c4dcf4', 6, 5, { tag: 'daylight', pri: 1 });
   } else if (v === 'tue') {
-    w.light(ROUND.x, F + 1.35, Z - 1.35, '#d4e0e4', 9, 8, { tag: 'daylight', pri: 1.2 });
+    /* no sun to land anywhere: a grey that comes in, gets as far as the bridge, and gives up */
+    w.light(ROUND.x, F + 0.95, Z - 1.75, '#d4e0e4', 7.5, 7.5, { tag: 'daylight', pri: 1.2 });
+    w.light(0.6, F + 1.0, -Z + 0.7, '#c4d4de', 3.4, 4.6, { tag: 'daylight', pri: 0.9 });
   } else if (v === 'night') {
     w.light(land.x, F + 0.7, land.z, '#86a6e4', 7, 8, { tag: 'daylight', pri: 1 });
-    w.light(ROUND.x, F + 1.2, Z - 0.7, '#ffb566', 0.9, 3, { tag: 'daylight', pri: 0.8 });
+    /* the street lamps are lower than the window, so what they send up lands under the roof */
+    w.light(ROUND.x, F + 2.35, Z - 1.5, '#ffb566', 4.2, 6.5, { tag: 'daylight', pri: 1.05 });
+    w.light(-2.2, F + 1.7, -0.6, '#8ea4d4', 3.2, 6.5, { tag: 'daylight', pri: 0.7 });
   }
   /**
    * Lights without shadows shine through floors. So each floor has its own: whoever is upstairs only gets as much of the garage as comes up through
@@ -128,6 +134,5 @@ export function light(w: World, v: LoftV, o: { head: LightDef; stove: THREE.Vect
     for (const l of low) l.noPool = !!f;
     for (const l of high) l.noPool = !f;
   });
-  void X;
   return below;
 }

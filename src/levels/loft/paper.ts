@@ -1199,6 +1199,17 @@ PARTS.forEach(
       (g, w, h) => (sheet(g, w, h, '#f1ead6', 130 + i, 2), hand(g, 'mom', t, w / 2, h / 2, 24, { align: 'center', w: w - 16 })),
     ]),
 );
+/* the crate, a week later. It was one short, and now it is not */
+P.count = [
+  330,
+  150,
+  (g, w, h) => {
+    sheet(g, w, h, '#e4d4ac', 31);
+    hand(g, 'toby', '371. I COUNTED.', w / 2, 42, 34, { align: 'center' });
+    hand(g, 'wren', 'So did I. It is 371.', w / 2, 84, 26, { align: 'center' });
+    hand(g, 'dez', 'CONFIRMED', w / 2, 122, 22, { align: 'center', col: '#2f5a8a' });
+  },
+];
 TAGS.forEach(
   (t, i) =>
     (P['tag' + i] = [

@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { A } from '../../core/audio';
 import { E } from '../../core/engine';
-import { damp, PI, V } from '../../core/util';
+import { PI, V } from '../../core/util';
 import type { Dog } from '../../actors/creatures';
 import type { Dir } from '../../story/director';
 import { flag, season, setFlag } from '../../play/state';
-import { FINDS, ofKind } from '../../play/finds';
+import { ofKind } from '../../play/finds';
 import { phone } from '../../play/phone';
 import { pick } from '../../play/talk';
 import { ui } from '../../ui/ui';
@@ -18,7 +18,7 @@ import type { Domino } from './domino';
 import type { Garage } from './garage';
 import { hold } from './hold';
 import { hand } from './paper';
-import { F, HOLE, LoftV, X, Z } from './plan';
+import { F, HOLE, LoftV, Z } from './plan';
 import type { Shelf } from './shelf';
 import type { Things } from './things';
 import { here, type Line, lookOut, me, measure, playTape, ride, spyDown, tell, trick, tuneIn, type Who } from './toys';
@@ -30,6 +30,10 @@ export interface Life {
   off(t?: Toy): void;
   /** what has been touched so far */
   used: Set<Toy>;
+  /** which ones there are on this day */
+  toys: Toy[];
+  /** touch it now, from wherever they stand. Resolves when it is over */
+  touch(t: Toy): Promise<void>;
 }
 /** the tenth rule: three to choose from, and the one that was chosen is on the board ever after */
 export const TENTH = ['10. Say so when you leave.', '10. Moose has a vote.', '10. No running over the truck.'];
@@ -56,6 +60,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     S: Shelf = w.obj.shelf,
     skip = new Set(o.skip || []),
     offs = new Map<Toy, () => void>(),
+    acts = new Map<Toy, () => Promise<void>>(),
     used = new Set<Toy>(),
     n: Partial<Record<Toy, number>> = {};
   const toy = (
@@ -66,19 +71,13 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     q: { r?: number; hold?: number; once?: boolean } = {},
   ) => {
     if (skip.has(id)) return;
-    offs.set(
-      id,
-      s.side(
-        at as any,
-        label,
-        async () => {
-          used.add(id);
-          n[id] = (n[id] ?? 0) + 1;
-          await f(n[id]! - 1);
-        },
-        { id: 'loft.' + id, r: q.r ?? 1.2, hold: q.hold, again: !q.once },
-      ),
-    );
+    const go = async () => {
+      used.add(id);
+      n[id] = (n[id] ?? 0) + 1;
+      await f(n[id]! - 1);
+    };
+    acts.set(id, go);
+    offs.set(id, s.side(at as any, label, go, { id: 'loft.' + id, r: q.r ?? 1.2, hold: q.hold, again: !q.once }));
   };
   /** a different line each time, then only the thing itself */
   const say = (k: number, by: Partial<Record<Who, Line[][]>>) => {
@@ -319,33 +318,51 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     async (k) => {
       await ride(s);
       await say(k, {
-        june: day === 'tue' ? [] : [[['toby', 'Three weeks.'], ['toby', 'It fell down twice. Once was a *cough*.']]],
-        toby: [['Three weeks. It fell down twice. Once was a *cough*.']],
-        dez: [['Three hundred and seventy-one, and a space.']],
-        wren: [["It wants one more. Doesn't it?"]],
+        june: day === 'tue' ? [] : day === 'week' ? [[['toby', 'This one goes over the *canoe*.'], 'Of course it does.']] : [[['toby', 'Three weeks.'], ['toby', 'It fell down twice. Once was a *cough*.']]],
+        toby: day === 'week' ? [['This one goes over the *canoe*.']] : [['Three weeks. It fell down twice. Once was a *cough*.']],
+        dez: day === 'week' ? [["This one goes over the canoe. I've seen the drawings."]] : [['Three hundred and seventy, and a space.']],
+        wren: day === 'week' ? [['I did four of these. He let me.']] : [["It wants one more. Doesn't it?"]],
       }); // prettier-ignore
     },
     { r: 1.2 },
   );
-  // ---------- a dress in a bag. Nobody says anything
-  toy(
-    'dress',
-    [-1.52, up(1.2), -3.95],
-    'Straighten it',
-    async () => {
-      const a = E.player.a!;
-      a.lookAt(V(-1.52, up(1.35), -4.1));
-      a.do('reach');
-      await s.wait(0.5);
-      A.sfx('paper', { p: V(-1.52, up(1.2), -4.1), v: 0.28, r: 0.7 });
-      await s.wait(0.8);
-      A.sfx('paper', { p: V(-1.52, up(0.9), -4.1), v: 0.18, r: 0.6 });
-      A.sfx('glass', { p: V(-1.9, up(1.2), -4.2), v: 0.03, r: 0.6 });
-      await s.wait(1.5);
-      a.lookAt(null);
-    },
-    { r: 1.1 },
-  );
+  // ---------- a dress in a bag. Nobody says anything. A week later it hangs there without the bag, and there is a moth on the collar
+  if (day === 'week')
+    toy(
+      'dress',
+      [-1.52, up(1.4), -3.95],
+      'Look',
+      async (k) => {
+        w.obj.moth?.stir();
+        await look([-1.34, up(1.63), -3.5], [-1.5, up(1.6), -4.05], 34, 2.5);
+        await say(k, {
+          june: [['Dad took the bag off.', 'He says if a moth wants it, it can *have* it.']],
+          toby: [["It's allowed out of the bag now. It was *good*."]],
+          dez: [['I never asked. On Monday Mr. Maki told me anyway. It took an hour.']],
+          wren: [['I straightened it, once. I hope that was all right.']],
+        }); // prettier-ignore
+      },
+      { r: 1.1 },
+    );
+  else
+    toy(
+      'dress',
+      [-1.52, up(1.2), -3.95],
+      'Straighten it',
+      async () => {
+        const a = E.player.a!;
+        a.lookAt(V(-1.52, up(1.35), -4.1));
+        a.do('reach');
+        await s.wait(0.5);
+        A.sfx('paper', { p: V(-1.52, up(1.2), -4.1), v: 0.28, r: 0.7 });
+        await s.wait(0.8);
+        A.sfx('paper', { p: V(-1.52, up(0.9), -4.1), v: 0.18, r: 0.6 });
+        A.sfx('glass', { p: V(-1.9, up(1.2), -4.2), v: 0.03, r: 0.6 });
+        await s.wait(1.5);
+        a.lookAt(null);
+      },
+      { r: 1.1 },
+    );
   toy(
     'maps',
     [2.42, up(1.35), -2.72],
@@ -449,30 +466,22 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
   // ---------- Moose does what he is told, in his own time
   if (o.dog && !skip.has('moose')) {
     const d = o.dog,
-      it = w.use(
-        'loft.moose',
-        d.pos,
-        'Moose, *bridge*'.replace(/\*/g, ''),
-        () => {
-          it.on = false;
-          used.add('moose');
-          s.bg(
-            (async () => {
-              await tell(s, {
-                june: ['Moose. Bridge.'],
-                toby: ['Moose, sir. The bridge, please.'],
-                dez: ['Moose. Execute.'],
-                wren: ['Go on, then. Show me.'],
-              });
-              await trick(s, d);
-              await tell(s, { june: [['toby', 'He has *never* knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. *Good* boy.'] }); // prettier-ignore
-              await s.wait(1);
-              it.on = true;
-            })(),
-          );
-        },
-        { obj: d.head, r: 1.3 },
-      );
+      go = async () => {
+        it.on = false;
+        used.add('moose');
+        await tell(s, {
+          june: ['Moose. Bridge.'],
+          toby: ['Moose, sir. The bridge, please.'],
+          dez: ['Moose. Execute.'],
+          wren: ['Go on, then. Show me.'],
+        });
+        await trick(s, d);
+        await tell(s, { june: [['toby', 'He has *never* knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. *Good* boy.'] }); // prettier-ignore
+        await s.wait(1);
+        it.on = true;
+      },
+      it = w.use('loft.moose', d.pos, 'Moose, bridge', () => s.bg(go()), { obj: d.head, r: 1.3 });
+    acts.set('moose', go);
     offs.set('moose', () => w.unuse('loft.moose'));
   }
   // ---------- down
@@ -515,7 +524,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
         dez: [[day === 'sat' ? 'Seven hundred and thirty.' : day === 'week' ? 'He stopped on Sunday.' : 'Seven hundred and twenty-five. I counted while he was on the phone.']],
       }); // prettier-ignore
     },
-    { r: 0.95 },
+    { r: 1.3 },
   );
   toy(
     'keys',
@@ -649,10 +658,10 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       },
       { r: 1.05 },
     );
-  void X;
-  void damp;
   return {
     used,
+    toys: [...acts.keys()],
+    touch: (t) => acts.get(t)?.() ?? Promise.resolve(),
     off(t) {
       if (t) offs.get(t)?.();
       else for (const f of offs.values()) f();
@@ -736,4 +745,3 @@ export async function along(s: Dir) {
     ui.subOff();
   }
 }
-void FINDS;

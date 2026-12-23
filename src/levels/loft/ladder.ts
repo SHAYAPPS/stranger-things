@@ -39,7 +39,7 @@ export class Ladder {
   onClimb: ((a: Actor, up: boolean) => void) | null = null;
   private go: Going[] = [];
   private cam = { on: false, k: 0, p: V(), q: new THREE.Quaternion(), fov: 50, key: '' };
-  constructor(private w: World) {
+  constructor(w: World) {
     const up = w.use('ladder', [LX, 1.05, Z0 - 0.02], 'Climb up', () => this.mine(true), { r: 1.15 }),
       down = w.use('ladder.down', [LX, F + 0.55, Z1 - 0.05], 'Climb down', () => this.mine(false), { r: 0.95 });
     this.uses = [up, down];
@@ -192,7 +192,6 @@ export class Ladder {
     c.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(to.p, to.a, V(0, 1, 0)));
     /* the ordinary camera takes over behind them, looking into the loft */
     if (u > 0.9) c.on = false;
-    void P;
   }
 }
 /** a goal for a scene: the player climbs up (or down), the test player too */
@@ -375,4 +374,3 @@ export function crawl(w: World, den: { p: THREE.Vector3; under: THREE.Vector3; b
     },
   } as any);
 }
-void damp;

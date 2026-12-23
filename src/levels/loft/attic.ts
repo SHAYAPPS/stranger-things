@@ -7,9 +7,10 @@ import { glow, mat } from '../../gfx/materials';
 import { C, clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import { lantern } from '../../kit/signs';
-import { F, HIGH, HOLE, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, X, Z } from './plan';
+import { F, HIGH, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, Z } from './plan';
 import { lit, M } from './mats';
 import { paperMat, stick, uv } from './paper';
+import { stood } from './days';
 type B = Builder;
 const TILT = PI / 2 - Math.atan(SLOPE);
 /** draw something flat on the underside of the roof: `s` 1 is the side of Dez's table, -1 the side of the sofa. `x` how far from the middle, `off` how far below the boards. Up is towards the ridge */
@@ -455,13 +456,11 @@ export function attic(w: World, v: LoftV): Attic {
   w.phys.box(1.7, 3.4, 0.2, 0.9, F, F + 0.6, 0, { nocam: true });
   /* what is on the lower board: games with a piece missing each, a skate, a roll of wire */
   {
-    let x = 1.12;
     for (const [bw, bh, c] of [
       [0.3, 0.05, '#a83226'],
       [0.28, 0.045, '#2f5a6a'],
       [0.26, 0.06, '#c89a3c'],
     ] as [number, number, string][]) {
-      void x;
       b.use(M.paint(), c);
       b.box(1.3, 0.18 + (c === '#a83226' ? 0 : c === '#2f5a6a' ? 0.051 : 0.097), 4.14, bw, bh, 0.24, { r: 0.004 });
     }
@@ -665,8 +664,6 @@ export function attic(w: World, v: LoftV): Attic {
   // ---------- the armchair that lost its legs
   b.push().t(-1.45, 0, 2.5).ry(1.15);
   {
-    const c = '#6f7a4a',
-      d = C(c).multiplyScalar(0.86);
     b.use(mat('floral', { rough: 1, bump: 0.6 }), '#b9b890');
     b.box(0, 0, -0.02, 0.86, 0.14, 0.78, { r: 0.03 });
     b.box(0, 0.12, 0.05, 0.56, 0.16, 0.62, { r: 0.06 });
@@ -688,7 +685,6 @@ export function attic(w: World, v: LoftV): Attic {
     b.pop();
     b.use(M.cloth(), '#b8402e');
     b.box(-0.15, 0.282, 0.12, 0.13, 0.005, 0.11, { r: 0.002 });
-    void d;
   }
   b.pop();
   w.phys.box(-1.45, 2.5, 0.84, 0.76, F, F + 0.7, 1.15, { nocam: true });
@@ -705,20 +701,22 @@ export function attic(w: World, v: LoftV): Attic {
     b.box(0, 0.4205, 0.02 + 0.15, 0.004, 0.0008, 0.3);
     b.pop();
   }
-  for (const [x, z, c] of [
-    [-0.18, 0.12, '#b8402e'],
-    [-0.1, 0.2, '#e0b13c'],
-    [-0.22, 0.0, '#3f7f8c'],
-  ] as [number, number, string][]) {
-    b.use(M.steel(), '#b8b4a8');
-    b.cyl(x, 0.42, z, 0.032, 0.032, 0.06, 14);
-    b.use(M.paint(), c);
-    b.cyl(x, 0.4805, z, 0.029, 0.029, 0.001, 12);
-    b.push()
-      .t(x + 0.03, 0.45, z)
-      .rz(0.18);
-    b.box(0, 0, 0, 0.012, 0.03, 0.0335);
-    b.pop();
+  if (!tue && !sat) {
+    for (const [x, z, c] of [
+      [-0.18, 0.12, '#b8402e'],
+      [-0.1, 0.2, '#e0b13c'],
+      [-0.22, 0.0, '#3f7f8c'],
+    ] as [number, number, string][]) {
+      b.use(M.steel(), '#b8b4a8');
+      b.cyl(x, 0.42, z, 0.032, 0.032, 0.06, 14);
+      b.use(M.paint(), c);
+      b.cyl(x, 0.4805, z, 0.029, 0.029, 0.001, 12);
+      b.push()
+        .t(x + 0.03, 0.45, z)
+        .rz(0.18);
+      b.box(0, 0, 0, 0.012, 0.03, 0.0335);
+      b.pop();
+    }
   }
   b.use(M.wood(), '#c8a878');
   b.bar(-0.05, 0.425, 0.05, 0.12, 0.43, 0.16, 0.004, 5);
@@ -729,7 +727,7 @@ export function attic(w: World, v: LoftV): Attic {
     b.box(0, 0, s * 0.088, 0.24, 0.05, 0.005);
     b.box(s * 0.118, 0, 0, 0.005, 0.05, 0.18);
   }
-  b.use(mat(null, { rough: 0.42, key: 'domino' }));
+  b.use(M.paint());
   for (let i = 0; i < 16; i++) {
     b.col(['#efe6d0', '#1c1a18', '#b8402e', '#4a8a68', '#c9a878'][i % 5]);
     b.push()
@@ -739,7 +737,7 @@ export function attic(w: World, v: LoftV): Attic {
     b.pop();
   }
   b.pop();
-  if (v !== 'tue') {
+  if (!tue && !sat) {
     b.use(M.paint(), '#e8e0c8');
     b.box(0.05, 0.421, 0.2, 0.13, 0.002, 0.13);
     b.use(M.cloth(), '#c08a4a');
@@ -840,19 +838,29 @@ export function attic(w: World, v: LoftV): Attic {
   b.box(0, 0, -0.006, 0.2, 0.12, 0.004);
   b.pop();
   if (tue) {
-    /* and June's, for when he is not here to say it: on a chair turned round, right at the first piece */
+    /* and June's, for when he is not here to say it: a broom in a paint can, right at the first piece */
     b.pop();
-    N.chair(w, [-1.02, F, 3.1, PI + 0.2], '#8a5a3a');
-    b.push().t(0, F, 0);
     b.push()
-      .t(-1.02, 0, 3.1)
-      .ry(PI + 0.2);
+      .t(-0.84, F, 3.57)
+      .ry(PI - 0.35);
+    b.use(M.steel(), '#a8a498');
+    b.cyl(0, 0, 0, 0.09, 0.09, 0.19, 18);
+    b.use(M.paint(), '#c8662c');
+    b.cyl(0, 0.004, 0, 0.0915, 0.0915, 0.09, 18, { cap: false });
+    b.use(M.concrete(), '#c8b89a');
+    b.cyl(0, 0.186, 0, 0.084, 0.084, 0.006, 14);
+    b.use(M.wood(), '#c89a5a');
+    b.bar(0, 0.05, 0, 0.03, 1.16, -0.02, 0.012, 7);
     b.use(M.card(), '#e0c8a0');
-    b.box(0, 0.5, -0.318, 0.44, 0.3, 0.006);
-    b.push().t(0, 0.65, -0.322).ry(PI);
-    stick(b, 'nobody', 0, 0, 0, 0.43);
+    b.push().t(0.02, 0.86, 0.004).rz(-0.05).rx(-0.06);
+    b.box(0, -0.15, 0, 0.46, 0.31, 0.005);
+    b.push().t(0, 0, 0.0058);
+    stick(b, 'nobody', 0, 0, 0, 0.44);
     b.pop();
     b.pop();
+    b.pop();
+    b.push().t(0, F, 0);
+    w.phys.cyl(-0.84, 3.57, 0.1, F, F + 1.1, { nocam: true });
   }
   // ---------- June's corner: a door on two crates, and quiet
   slats(b, 3.9, 0, 2.3, 0, 0.6, 0.38, 0.34, '#9a7a52');
@@ -1043,6 +1051,67 @@ export function attic(w: World, v: LoftV): Attic {
   b.box(0, 0.05, -0.05, 0.2, 0.012, 0.06, { r: 0.004 });
   b.pop();
   N.stool(w, [2.78, F, -2.5, 0], 0.5);
+  /* the big walkie at home: it has a handle, a lamp that means yes, and a coat hanger for an aerial */
+  b.push()
+    .t(3.76, 0.716, -3.2)
+    .ry(-PI / 2 + 0.25);
+  b.use(M.steel(), '#5a6a58');
+  b.box(0, 0, 0, 0.27, 0.12, 0.17, { r: 0.008 });
+  b.use(M.dark(), '#1c1b1a');
+  b.box(-0.055, 0.02, 0.086, 0.12, 0.08, 0.004);
+  for (const [x, q] of [
+    [0.045, 0.014],
+    [0.095, 0.018],
+  ]) {
+    b.push()
+      .t(x, 0.055, 0.086)
+      .rx(PI / 2);
+    b.cyl(0, 0, 0, q, q * 0.9, 0.016, 12);
+    b.pop();
+  }
+  b.use(M.chrome(), '#b8b4a8');
+  b.tube(
+    [
+      [-0.09, 0.12, 0],
+      [-0.08, 0.155, 0],
+      [0.08, 0.155, 0],
+      [0.09, 0.12, 0],
+    ],
+    0.006,
+    5,
+  );
+  b.tube(
+    [
+      [0.11, 0.12, -0.06],
+      [0.115, 0.44, -0.08],
+      [0.06, 0.52, -0.08],
+      [0.12, 0.6, -0.09],
+      [0.175, 0.52, -0.09],
+      [0.12, 0.45, -0.08],
+    ],
+    0.0028,
+    4,
+    false,
+  );
+  b.use(M.shine(), lit('#7ae08a', v === 'night' ? 0.5 : 1.6));
+  b.sphere(0.07, 0.098, 0.086, 0.0042, 0.0042, 0.0042, 7, 5);
+  b.push().t(-0.055, 0.108, 0.0885);
+  stick(b, 'tag9', 0, 0, 0, 0.055);
+  b.pop();
+  /* its microphone lies in front of it, on a curly cord */
+  b.use(M.dark(), '#262422');
+  b.box(-0.02, 0.0, 0.18, 0.05, 0.022, 0.075, { r: 0.007 });
+  b.tube(
+    Array.from({ length: 40 }, (_, i) => [
+      -0.08 + 0.06 * (i / 39) + 0.007 * Math.sin(i * 1.6),
+      0.02 + 0.007 * Math.cos(i * 1.6) + 0.012 * Math.sin((i / 39) * PI),
+      0.09 + 0.085 * (i / 39),
+    ]),
+    0.0026,
+    4,
+    false,
+  );
+  b.pop();
   b.pop();
   // the maps: on the rafters, so that you have to look up to find out where you are
   onSlope(b, 1, 2.72, -2.72, () => {
@@ -1123,14 +1192,19 @@ export function attic(w: World, v: LoftV): Attic {
     night.p.set(-3.0, F + 0.95, -3.6);
   }
   /* cartons in Ray's writing */
-  carton(b, -2.62, 0, -4.12, 0.03, 0.56, 0.4, 0.42, 'box0');
-  carton(b, -2.6, 0.4, -4.13, -0.06, 0.5, 0.34, 0.4, 'box1', week);
+  if (week) {
+    /* on Sunday they ran out of plates, so KITCHEN (L.) went down the ladder, and her books after it. The dust knows where they stood */
+    stood(b, -2.62, 0.001, -4.12, 0.03, 0.56, 0.42);
+  } else {
+    carton(b, -2.62, 0, -4.12, 0.03, 0.56, 0.4, 0.42, 'box0');
+    carton(b, -2.6, 0.4, -4.13, -0.06, 0.5, 0.34, 0.4, 'box1');
+  }
+  carton(b, -4.2, 0.42, -1.66, PI / 2 - 0.05, 0.42, 0.26, 0.36, 'box6', week);
+  carton(b, 4.22, 0, -1.2, -PI / 2 - 0.04, 0.46, 0.5, 0.42, 'box7');
   carton(b, -4.1, 0, -4.15, 0.0, 0.5, 0.36, 0.4, 'box2');
   carton(b, -4.22, 0, -1.62, PI / 2 + 0.08, 0.6, 0.42, 0.44, 'box3');
-  carton(b, -4.2, 0.42, -1.66, PI / 2 - 0.05, 0.42, 0.26, 0.36, 'box6');
   carton(b, -4.28, 0, -0.92, PI / 2, 0.5, 0.34, 0.4, 'box4');
   carton(b, 4.2, 0, -0.62, -PI / 2 + 0.1, 0.56, 0.4, 0.44, 'box5', true);
-  carton(b, 4.22, 0, -1.2, -PI / 2 - 0.04, 0.46, 0.5, 0.42, 'box7');
   /* the broomstick rail: winter coats, and the dress in its bag. Hub caps all round */
   b.use(M.wood(), '#b8905c');
   b.bar(-2.3, 1.78, -4.1, -1.02, 1.78, -4.1, 0.014, 8);
@@ -1170,26 +1244,34 @@ export function attic(w: World, v: LoftV): Attic {
     closed: true,
     us: 3,
   });
-  b.cast = false;
-  b.use(mat(null, { rough: 0.12, transparent: true, opacity: 0.2, env: 1.8, side: THREE.DoubleSide, key: 'drybag' }), '#e4eef0');
-  b.surf(
-    18,
-    8,
-    (u, k) => {
-      const a = u * TAU,
-        sh = clamp(k * 5);
-      return [
-        -1.52 + Math.sin(a) * lerp(0.03, 0.25, Math.sqrt(sh)) * lerp(1, 1.42, k),
-        1.775 - k * 1.48,
-        -4.1 + Math.cos(a) * (0.03 + 0.075 * sh) * (1 + 0.16 * Math.sin(a * 7 + k * 8)),
-      ];
-    },
-    { closed: true },
-  );
-  b.cast = true;
-  b.push().t(-1.52, 1.5, -3.995).rx(-0.02);
-  stick(b, 'cleaners', 0, 0, 0, 0.3);
-  b.pop();
+  if (!week) {
+    b.cast = false;
+    b.use(mat(null, { rough: 0.12, transparent: true, opacity: 0.2, env: 1.8, side: THREE.DoubleSide, key: 'drybag' }), '#e4eef0');
+    b.surf(
+      18,
+      8,
+      (u, k) => {
+        const a = u * TAU,
+          sh = clamp(k * 5);
+        return [
+          -1.52 + Math.sin(a) * lerp(0.03, 0.25, Math.sqrt(sh)) * lerp(1, 1.42, k),
+          1.775 - k * 1.48,
+          -4.1 + Math.cos(a) * (0.03 + 0.075 * sh) * (1 + 0.16 * Math.sin(a * 7 + k * 8)),
+        ];
+      },
+      { closed: true },
+    );
+    b.cast = true;
+    b.push().t(-1.52, 1.5, -3.995).rx(-0.02);
+    stick(b, 'cleaners', 0, 0, 0, 0.3);
+    b.pop();
+  } else {
+    /* he has taken the bag off. The ticket is still on the hanger */
+    b.push().t(-1.36, 1.68, -4.085).rz(-0.14); // prettier-ignore
+    b.bar(-0.1, 0.055, 0, 0, 0.028, 0, 0.001, 3);
+    stick(b, 'cleaners', 0, 0, 0, 0.1);
+    b.pop();
+  }
   let k = 0;
   for (const [x, y, q] of [
     [-0.72, 1.92, 0.19],
@@ -1365,9 +1447,6 @@ export function attic(w: World, v: LoftV): Attic {
       V(-0.98, F + 2.34, ties[0]),
     ];
   if (week) lanterns(w, hooks);
-  void damp;
-  void HOLE;
-  void X;
   return { lamps: { head, bulb, june: jl, dez: dl, ...(night ? { bed: night } : {}) }, lanterns: hooks, drawer: dr, basket: basket(w), hum };
 }
 /** six paper lanterns, each on its own string from the ties, each by somebody else */

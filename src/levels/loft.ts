@@ -1,15 +1,17 @@
 // The loft over Maki Towing: the kids' own place, and the garage under it. Everything that scenes need is on `w.obj` and in the marks at the end;
 // what can be touched when nobody is in a hurry is in `loftLife` (src/levels/loft/life.ts). The handbook page is docs/handbook/loft.md.
+import type * as THREE from 'three';
 import { World } from '../core/world';
 import { PI, V } from '../core/util';
 import { attic } from './loft/attic';
+import { days } from './loft/days';
 import { Domino } from './loft/domino';
 import { envOf } from './loft/env';
 import { garage } from './loft/garage';
 import { crawl, creaks, Ladder, wayUp } from './loft/ladder';
 import { light } from './loft/light';
 import { outside } from './loft/outside';
-import { F, LoftV, X, Z } from './loft/plan';
+import { F, LINE, LoftV, X, Z } from './loft/plan';
 import { shelf } from './loft/shelf';
 import { shell } from './loft/shell';
 import { things } from './loft/things';
@@ -31,13 +33,18 @@ export function loft(day: string = 'mon'): World {
   w.obj.ladder = new Ladder(w);
   w.obj.creaks = creaks(w);
   crawl(w, G.den);
-  new Domino(w, {
-    /* the bridge, and the crate that is a tunnel */
-    open: [
-      [-0.45, 0.2, 0.45, 1.2],
-      [1.4, 2.12, 2.0, 2.88],
-    ],
-  });
+  if (v === 'week') {
+    /* a new one, a week old: along the floor, up the books, and as far as the sofa. It still wants its last piece */
+    new Domino(w, { line: LINE.slice(0, 3), missing: 9 });
+  } else
+    new Domino(w, {
+      /* the bridge, and the crate that is a tunnel */
+      open: [
+        [-0.45, 0.2, 0.45, 1.2],
+        [1.4, 2.12, 2.0, 2.88],
+      ],
+    });
+  days(w, v);
   w.obj.shelf = shelf(w, v);
   w.obj.beeps = Q.beeps;
   w.obj.things = Q;
@@ -52,7 +59,20 @@ export function loft(day: string = 'mon'): World {
   S.hatch.snap(v === 'mon' || v === 'sat' ? 1 : 0);
   marks(w);
   w.build();
+  casters(w);
   return w;
+}
+/** every shadow is drawn a second time. So only what is big, or stands in the light, throws one: no jars, no hub caps, no screws */
+function casters(w: World) {
+  const big = /^(wood|board|plank|plaster|concrete|metal|kraft|fabric|floral|curtain|ipaint|iblack|rubber|afghan|carpaint|domino|enamel|stripes)/;
+  w.scene.updateMatrixWorld(true);
+  w.scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.castShadow || (m as THREE.InstancedMesh).isInstancedMesh) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const n = (m.material as THREE.Material).name || '';
+    if (!big.test(n) || m.geometry.boundingSphere!.radius < 0.16) m.castShadow = false;
+  });
 }
 function marks(w: World) {
   // ---------- up
@@ -73,11 +93,11 @@ function marks(w: World) {
   m('basket', 0.98, 0.18, -0.5);
   m('map', 1.95, -2.86, PI / 2);
   m('shelf', -1.5, 3.42, 0);
-  m('cards', 2.42, 1.0, PI / 2);
+  m('cards', 2.1, 0.05, PI / 2);
   m('drawer', 2.2, -3.5, PI);
   m('dress', -1.52, -3.42, PI);
-  m('jars', -2.6, 3.75, 0);
-  m('table', -1.62, 1.6, -PI / 2);
+  m('jars', -2.6, 3.3, 0);
+  m('table', -1.4, 1.6, -PI / 2);
   m('spy', -0.36, -2.3, PI);
   m('beep.watch', 2.8, -2.0, PI / 2);
   m('beep.phone', 1.75, -1.5, -PI / 2);
@@ -121,7 +141,7 @@ function marks(w: World) {
     fov,
   });
   w.obj.cams = {
-    room: c([3.55, 1.5, -1.2], [-1.6, 0.75, 1.3], 50),
+    room: c([2.95, 1.46, -1.3], [-1.6, 0.72, 1.35], 56),
     eye: c([0.6, 1.25, -1.5], [-0.35, 0.72, 2.9], 58),
     back: c([0.5, 1.35, 3.95], [-0.4, 0.7, -3], 56),
     window: c([0.05, 1.62, 3.55], [-0.4, 1.35, 9], 46),

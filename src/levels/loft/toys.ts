@@ -13,7 +13,7 @@ import type { Dir } from '../../story/director';
 import { glide } from '../../story/kit';
 import { hold } from './hold';
 import { M } from './mats';
-import { F, ROUND, X, Z } from './plan';
+import { F, ROUND, Z } from './plan';
 import type { Domino } from './domino';
 import type { Outside } from './outside';
 import type { Things } from './things';
@@ -227,7 +227,7 @@ export async function spyDown(s: Dir) {
 /** what is in the air over Marrow, for somebody with a coil, a stone and no battery */
 const AIR: Record<string, string[]> = {
   mon: [
-    "...and the lake is down nine feet. If you find an anchor out there, it's green, and it's mine.",
+    "...the lake is down nine feet. If you find an anchor out there, it's green and it's mine.",
     'Church supper Thursday. Bring a dish. Not the one from last time.',
     "Four oh nine. Forty-six degrees. That's all the degrees we've got today.",
   ],
@@ -554,4 +554,3 @@ export async function trick(s: Dir, d: Dog) {
   }
   d.wag = w0;
 }
-void X;

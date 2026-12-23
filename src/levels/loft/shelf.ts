@@ -2,11 +2,11 @@
 // Until something is found its place is taken by whatever was there before.
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
-import { halo } from '../../gfx/fx';
+
 import { mat } from '../../gfx/materials';
-import { C, canvas, PI, rng, TAU, V } from '../../core/util';
+import { canvas, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
-import { type Find, FINDS, ofKind, picture } from '../../play/finds';
+import { type Find, ofKind, picture } from '../../play/finds';
 import { season } from '../../play/state';
 import { F as FONT, fit } from '../../kit/signs';
 import { canvasTex } from '../../gfx/textures';
@@ -38,6 +38,228 @@ export const LAMPS: [number, number][] = [
 type R = ReturnType<typeof rng>;
 /** what stood there before: nobody throws anything away up here */
 const JUNK: Record<number, (b: Builder, r: R) => void> = {
+  /* bottle caps, for when there is something to buy with bottle caps */
+  0: (b, r) => {
+    b.use(M.paint());
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.4,
+        R = 0.034 * Math.sqrt(((i * 7) % 10) / 10);
+      b.col(['#a83a2c', '#d8b040', '#3f6a8a', '#d8d0bc', '#3f7a58'][i % 5]);
+      b.push().t(Math.sin(a) * R, 0.008 + i * 0.0032, Math.cos(a) * R).rx(r.r(-0.8, 0.8));
+      b.cyl(0, 0, 0, 0.0135, 0.0125, 0.005, 8);
+      b.pop();
+    }
+    b.use(M.glass(), '#d8e8e4');
+    b.lathe(0, 0, 0, [[0.001, 0.002], [0.05, 0.002], [0.05, 0.1], [0.038, 0.112], [0.038, 0.13]], 14);
+    b.use(M.chrome(), '#b8a878');
+    b.cyl(0, 0.126, 0, 0.041, 0.041, 0.014, 14);
+  },
+  /* a thistle in a soda bottle. It was for somebody */
+  2: (b) => {
+    b.use(M.glass(), '#7ab08a');
+    b.lathe(0, 0, 0, [[0.001, 0], [0.03, 0.002], [0.03, 0.1], [0.012, 0.16], [0.012, 0.2]], 12);
+    b.use(M.paint(), '#8a7a4a');
+    b.tube([[0, 0.02, 0], [0.004, 0.2, 0], [0.02, 0.3, 0.01]], 0.0025, 4);
+    b.tube([[0.003, 0.2, 0], [-0.02, 0.25, 0.01], [-0.03, 0.27, 0.012]], 0.002, 4);
+    b.sphere(0.021, 0.305, 0.01, 0.014, 0.014, 0.014, 8, 6);
+    b.col('#a88ab0');
+    b.sphere(0.022, 0.322, 0.01, 0.013, 0.011, 0.013, 8, 5);
+    b.sphere(-0.031, 0.278, 0.012, 0.009, 0.01, 0.009, 7, 5);
+  },
+  /* half an argument between two deer */
+  5: (b) => {
+    b.use(M.paint(), '#c8b48c');
+    b.tube([[-0.1, 0.02, 0], [-0.03, 0.03, 0.02], [0.05, 0.07, 0.01], [0.09, 0.15, -0.01], [0.075, 0.24, -0.02]], (t) => 0.012 * (1 - 0.7 * t), 7);
+    b.tube([[-0.03, 0.03, 0.02], [-0.045, 0.09, 0.03], [-0.03, 0.14, 0.035]], (t) => 0.009 * (1 - 0.75 * t), 6);
+    b.tube([[0.045, 0.066, 0.01], [0.02, 0.13, 0.015], [0.03, 0.19, 0.015]], (t) => 0.009 * (1 - 0.75 * t), 6);
+    b.sphere(-0.103, 0.02, 0, 0.018, 0.017, 0.018, 8, 6);
+  },
+  /* a glove that is waiting for April */
+  7: (b) => {
+    b.use(mat(null, { rough: 0.6, key: 'leather' }), '#8a5a34');
+    b.push().t(0, 0.075, 0.01).rx(-0.35);
+    b.sphere(0, -0.01, 0, 0.075, 0.07, 0.028, 14, 8);
+    for (let i = 0; i < 4; i++) b.tube([[-0.05 + i * 0.03, 0.02, 0], [-0.062 + i * 0.037, 0.085, 0.006], [-0.056 + i * 0.034, 0.12 - Math.abs(i - 1.4) * 0.012, 0.02]], 0.0155, 6);
+    b.tube([[0.055, -0.02, 0], [0.1, 0.03, 0.01], [0.098, 0.075, 0.024]], 0.0165, 6);
+    b.use(M.paint(), '#ece4d0');
+    b.sphere(0.022, 0.025, 0.036, 0.036, 0.036, 0.036, 14, 10);
+    b.pop();
+  },
+  /* it has never been watered. It has a flower */
+  8: (b) => {
+    b.use(M.steel(), '#b84a34');
+    b.cyl(0, 0, 0, 0.05, 0.05, 0.1, 18);
+    b.use(M.chrome(), '#b8b0a0');
+    b.cyl(0, 0.1, 0, 0.051, 0.051, 0.004, 18);
+    b.use(M.paint(), '#4a7a50');
+    b.surf(20, 6, (u, k) => {
+      const a = u * TAU,
+        R = 0.034 * (1 + 0.12 * Math.cos(a * 10)) * Math.sqrt(Math.max(0, 1 - (k * 1.02 - 0.02) ** 4));
+      return [Math.sin(a) * R, 0.1 + k * 0.125, Math.cos(a) * R];
+    }, { closed: true, flip: true });
+    b.col('#d8607a');
+    b.sphere(0.012, 0.226, 0.008, 0.013, 0.009, 0.013, 8, 5);
+  },
+  /* one roller skate. The other one knows what it did */
+  10: (b) => {
+    b.push().ry(0.5);
+    b.use(M.chrome(), '#b0aca0');
+    b.box(0, 0.036, 0, 0.19, 0.006, 0.062);
+    b.box(-0.085, 0.042, 0, 0.006, 0.045, 0.06, { r: 0.002 });
+    for (const x of [-0.06, 0.06]) for (const s of [1, -1]) {
+      b.push().t(x, 0.018, s * 0.034).rx(PI / 2);
+      b.cyl(0, -0.008, 0, 0.018, 0.018, 0.016, 12);
+      b.pop();
+    }
+    b.use(mat(null, { rough: 0.6, key: 'leather' }), '#a83a2c');
+    b.tube([[0.03, 0.045, 0.036], [0.03, 0.082, 0], [0.03, 0.045, -0.036]], 0.005, 5);
+    b.pop();
+  },
+  /* a stable lantern without its glass */
+  12: (b) => {
+    b.use(M.steel(), '#5a6a5e');
+    b.lathe(0, 0, 0, [[0.001, 0], [0.062, 0.002], [0.064, 0.03], [0.05, 0.05], [0.026, 0.056], [0.026, 0.07], [0.001, 0.07]], 16);
+    b.lathe(0, 0.165, 0, [[0.03, 0], [0.034, 0.012], [0.02, 0.034], [0.02, 0.05], [0.001, 0.052]], 14);
+    for (const s of [1, -1]) b.tube([[s * 0.056, 0.03, 0], [s * 0.066, 0.1, 0], [s * 0.05, 0.18, 0], [s * 0.02, 0.196, 0]], 0.0055, 5);
+    b.tube([[-0.05, 0.18, 0], [-0.05, 0.25, 0.02], [0, 0.275, 0.026], [0.05, 0.25, 0.02], [0.05, 0.18, 0]], 0.0025, 4);
+  },
+  /* a decoy. It has fooled one goose, and Moose */
+  15: (b) => {
+    b.push().ry(-0.35);
+    b.use(M.wood(), '#8a6a44');
+    b.sphere(0, 0.042, 0, 0.105, 0.046, 0.05, 16, 9);
+    b.col('#6a5238');
+    b.sphere(-0.105, 0.058, 0, 0.034, 0.012, 0.022, 8, 5);
+    b.use(M.paint(), '#2f5a44');
+    b.sphere(0.078, 0.112, 0, 0.036, 0.031, 0.027, 12, 8);
+    b.lathe(0.07, 0.06, 0, [[0.03, 0], [0.021, 0.035], [0.022, 0.05]], 10);
+    b.col('#d8a83a');
+    b.sphere(0.12, 0.106, 0, 0.022, 0.007, 0.013, 8, 5);
+    b.col('#e8e0cc');
+    b.lathe(0.07, 0.066, 0, [[0.0295, 0], [0.027, 0.009]], 10);
+    b.pop();
+  },
+  /* a box camera with nine pictures still in it */
+  17: (b) => {
+    b.use(M.dark(), '#262220');
+    b.box(0, 0, 0, 0.082, 0.108, 0.13, { r: 0.004 });
+    b.use(M.chrome(), '#a8a49a');
+    b.push().t(0, 0.06, 0.065).rx(PI / 2);
+    b.cyl(0, 0, 0, 0.018, 0.018, 0.004, 14);
+    b.pop();
+    b.box(0.024, 0.092, 0.0655, 0.018, 0.01, 0.001);
+    b.use(M.glass(), '#1c2a34');
+    b.push().t(0, 0.06, 0.0692).rx(PI / 2);
+    b.cyl(0, 0, 0, 0.011, 0.011, 0.001, 12);
+    b.pop();
+    b.use(mat(null, { rough: 0.6, key: 'leather' }), '#3a2a20');
+    b.tube([[0, 0.108, -0.045], [0, 0.128, -0.03], [0, 0.128, 0.03], [0, 0.108, 0.045]], 0.005, 5);
+  },
+  /* a magnet, and what came to it */
+  19: (b, r) => {
+    b.push().t(0, 0.085, 0).rx(-0.12);
+    b.use(M.paint(), '#b8382c');
+    b.tube(Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * PI - PI / 2) * 0.05, Math.cos((i / 12) * PI - PI / 2) * 0.05 + 0.01, 0]), 0.0125, 6);
+    b.bar(-0.05, 0.01, 0, -0.05, -0.03, 0, 0.0125, 6);
+    b.bar(0.05, 0.01, 0, 0.05, -0.03, 0, 0.0125, 6);
+    b.use(M.chrome(), '#c0bcb0');
+    for (const s of [1, -1]) {
+      b.bar(s * 0.05, -0.03, 0, s * 0.05, -0.052, 0, 0.0125, 6);
+      for (let i = 0; i < 6; i++) b.bar(s * 0.05 + r.r(-0.008, 0.008), -0.05, r.r(-0.008, 0.008), s * 0.05 + r.r(-0.035, 0.035), r.r(-0.082, -0.066), r.r(-0.03, 0.03), 0.0014, 4);
+    }
+    b.pop();
+  },
+  /* an owl. It has seen most of it */
+  21: (b) => {
+    b.use(M.paint(), '#a8927a');
+    b.lathe(0, 0, 0, [[0.001, 0], [0.045, 0.002], [0.056, 0.05], [0.052, 0.1], [0.045, 0.125], [0.05, 0.155], [0.04, 0.19], [0.001, 0.2]], 16);
+    b.push().t(0, 0.19, 0);
+    for (const s of [1, -1]) b.bar(s * 0.028, -0.004, 0.012, s * 0.036, 0.024, 0.01, 0.007, 5);
+    b.pop();
+    b.col('#e8dcc0');
+    for (const s of [1, -1]) {
+      b.push().t(s * 0.02, 0.153, 0.043).rx(PI / 2 - 0.12);
+      b.cyl(0, 0, 0, 0.0175, 0.016, 0.005, 12);
+      b.pop();
+    }
+    b.use(M.glass(), '#c8862a');
+    b.sphere(0.02, 0.154, 0.047, 0.009, 0.009, 0.005, 8, 6);
+    b.use(M.dark(), '#1c1a18');
+    b.sphere(0.02, 0.154, 0.0505, 0.0045, 0.0045, 0.003, 7, 5);
+    b.bar(-0.026, 0.146, 0.05, -0.014, 0.161, 0.05, 0.0014, 4);
+    b.bar(-0.026, 0.161, 0.05, -0.014, 0.146, 0.05, 0.0014, 4);
+    b.use(M.paint(), '#5a4632');
+    b.sphere(0, 0.137, 0.05, 0.006, 0.011, 0.007, 7, 5);
+  },
+  /* ten pine cones, sorted */
+  25: (b, r) => {
+    const q = [[-0.066, 0, 0], [-0.022, 0, 0.012], [0.022, 0, -0.006], [0.066, 0, 0.004], [-0.044, 1, 0], [0, 1, 0.006], [0.044, 1, 0], [-0.022, 2, 0], [0.022, 2, 0.004], [0, 3, 0]];
+    b.use(M.wood());
+    for (const [x, k, z] of q) {
+      b.col(r.pick(['#6a4a2e', '#7a5634', '#5a4028']));
+      b.push().t(x, 0.022 + k * 0.036, z).rx(PI / 2 + r.r(-0.2, 0.2)).ry(r.r(0, 3));
+      b.lathe(0, -0.032, 0, [[0.001, 0], [0.016, 0.006], [0.0225, 0.02], [0.017, 0.026], [0.02, 0.036], [0.013, 0.042], [0.014, 0.052], [0.001, 0.066]], 7);
+      b.pop();
+    }
+  },
+  /* Bus 2, before Dez painted the number on it, and after */
+  28: (b) => {
+    b.push().ry(0.25);
+    b.use(M.paint(), '#d8a02c');
+    b.box(-0.012, 0.02, 0, 0.17, 0.062, 0.066, { r: 0.008 });
+    b.box(0.088, 0.02, 0, 0.036, 0.034, 0.058, { r: 0.006 });
+    b.use(M.dark(), '#23201e');
+    b.box(-0.012, 0.05, 0, 0.146, 0.02, 0.0672);
+    b.col('#d8a02c');
+    for (let i = 0; i < 5; i++) b.box(-0.058 + i * 0.024, 0.049, 0, 0.004, 0.022, 0.0676);
+    b.use(M.dark(), '#1c1a18');
+    for (const x of [-0.06, 0.066]) for (const s of [1, -1]) {
+      b.push().t(x, 0.018, s * 0.031).rx(PI / 2);
+      b.cyl(0, -0.006, 0, 0.018, 0.018, 0.012, 12);
+      b.pop();
+    }
+    b.pop();
+  },
+  /* something that fell off a boat, or a plane, or the moon */
+  30: (b) => {
+    b.use(M.chrome(), '#9a968a');
+    b.push().t(0, 0.075, 0).rx(PI / 2 - 0.2);
+    b.lathe(0, -0.01, 0, [[0.03, 0], [0.074, 0], [0.076, 0.012], [0.03, 0.02], [0.03, 0]], 20);
+    for (let i = 0; i < 6; i++) b.cyl(Math.sin((i / 6) * TAU) * 0.056, 0.004, Math.cos((i / 6) * TAU) * 0.056, 0.006, 0.006, 0.012, 6);
+    b.pop();
+  },
+  /* it snows on a cabin nobody can find */
+  32: (b) => {
+    b.use(M.dark(), '#4a3426');
+    b.lathe(0, 0, 0, [[0.001, 0], [0.046, 0], [0.042, 0.022], [0.001, 0.022]], 16);
+    b.use(M.paint(), '#e8ecec');
+    b.sphere(0, 0.02, 0, 0.036, 0.014, 0.036, 12, 5);
+    b.col('#7a4a30');
+    b.box(0, 0.03, 0, 0.022, 0.014, 0.018);
+    b.col('#e8ecec');
+    b.push().t(0, 0.044, 0).rz(PI / 4);
+    b.box(0, -0.008, 0, 0.016, 0.016, 0.021);
+    b.pop();
+    b.use(M.glass(), '#dce8f0');
+    b.sphere(0, 0.056, 0, 0.042, 0.042, 0.042, 16, 11);
+  },
+  /* brushes. They were washed once */
+  35: (b, r) => {
+    b.use(M.steel(), '#8a9aa0');
+    b.cyl(0, 0, 0, 0.042, 0.042, 0.1, 16);
+    b.use(M.paint(), '#b8402e');
+    b.sphere(0.03, 0.085, 0.03, 0.01, 0.03, 0.007, 7, 5);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + 0.3,
+        X = Math.sin(a) * 0.052,
+        Z1 = Math.cos(a) * 0.052,
+        h = r.r(0.19, 0.25);
+      b.use(M.wood(), ['#c8a46c', '#a83a2c', '#d8c49a', '#3f5a6a', '#c89a3c', '#8a6a46'][i]);
+      b.bar(X * 0.3, 0.03, Z1 * 0.3, X, h, Z1, 0.0042, 5);
+      b.use(M.paint(), ['#8a7a5a', '#4a6a9a', '#5a4a3a', '#8aa04a', '#b8402e', '#d8c04a'][i]);
+      b.bar(X, h, Z1, X * 1.16, h + 0.034, Z1 * 1.16, 0.0085, 5);
+    }
+  },
   /* a trophy: most improved */
   1: (b) => {
     b.use(M.paint(), '#3a2a20');
@@ -374,8 +596,5 @@ export function shelf(w: World, v: LoftV): Shelf {
     };
   w.disposables.push({ dispose: () => tex?.dispose() });
   o.putFinds(v === 'mon' && !season.found.length ? [] : season.found);
-  void FINDS;
-  void C;
-  void halo;
   return o;
 }

@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import * as N from '../../kit/int';
 import { Builder } from '../../gfx/builder';
-import { halo } from '../../gfx/fx';
-import { glow, mat } from '../../gfx/materials';
-import { carBody, parkedCar } from '../../kit/cars';
-import { C, damp, lerp, PI, rng, TAU, V } from '../../core/util';
+
+import { mat } from '../../gfx/materials';
+import { parkedCar } from '../../kit/cars';
+import { lerp, PI, rng, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
-import { F, HOLE, LoftV, X, Z } from './plan';
+import { F, LoftV, X, Z } from './plan';
 import { lit, M } from './mats';
 import { stick } from './paper';
 import { jar, slats } from './attic';
@@ -743,12 +743,6 @@ export function garage(w: World, v: LoftV): Garage {
   const fr = frog(w, V(2.32, -1.2, 3.18));
   /* what the street sends in under the door when it is half up */
   if (v === 'tue') w.light(-2.6, 1.0, Z - 0.5, skyC, 9, 6.5, { tag: 'daylight', pri: 1 });
-  void HOLE;
-  void carBody;
-  void C;
-  void k;
-  void halo;
-  void glow;
   return {
     lamps: { bench, desk, pit },
     p: {
@@ -809,4 +803,3 @@ function frog(w: World, p: THREE.Vector3) {
   });
   return st;
 }
-void damp;

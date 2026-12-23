@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import * as N from '../../kit/int';
 import { Builder } from '../../gfx/builder';
-import { cone, motes, pool } from '../../gfx/fx';
-import { glow, mat } from '../../gfx/materials';
-import { C, clamp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
+import { cone, motes } from '../../gfx/fx';
+import { mat } from '../../gfx/materials';
+import { C, clamp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { F, HATCH, HOLE, KNEE, LoftV, RAFTERS, RIDGE, roofAt, ROUND, SLOPE, X, Z } from './plan';
 import { lit, M } from './mats';
-import { stick } from './paper';
+
 /**
  * The light in the round window: towards it. The window looks east, down the whole of Main Street, so the morning sun comes in by itself (`sat`).
  * At four in the afternoon the sun is behind the house; what comes in then is the west window of the church, handing it back.
@@ -545,7 +545,3 @@ export function shell(w: World, v: LoftV): Shell {
   w.scene.add(dust);
   return { door, hatch: hs, beam, dust };
 }
-void smooth;
-void pool;
-void glow;
-void stick;
