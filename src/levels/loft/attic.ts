@@ -346,7 +346,7 @@ export function attic(w: World, v: LoftV): Attic {
           q = clamp((x + 0.98) / 0.24),
           tip = q * q * 0.13,
           W = 0.072 * (q > 0.6 ? 1 - ((q - 0.6) / 0.4) ** 2 * 0.86 : 1) * (1 + 0.06 * Math.cos(k * 9));
-        return [x, tip, (0.5 - u) * W];
+        return [x, tip, (u - 0.5) * W];
       },
       { us: 0.05, vs: 1.6 },
     );
@@ -359,7 +359,7 @@ export function attic(w: World, v: LoftV): Attic {
           q = clamp((x + 0.98) / 0.24),
           tip = q * q * 0.13,
           W = 0.072 * (q > 0.6 ? 1 - ((q - 0.6) / 0.4) ** 2 * 0.86 : 1);
-        return [x, tip - 0.014 - 0.012 * Math.sin(k * PI), (u - 0.5) * W];
+        return [x, tip - 0.014 - 0.012 * Math.sin(k * PI), (0.5 - u) * W];
       },
       { us: 0.05, vs: 1.6 },
     );
@@ -759,7 +759,7 @@ export function attic(w: World, v: LoftV): Attic {
   for (let i = 0; i < 16; i++) {
     b.col(['#efe6d0', '#1c1a18', '#b8402e', '#4a8a68', '#c9a878'][i % 5]);
     b.push()
-      .t(r.r(-0.08, 0.08), 0.014 + (i % 3) * 0.012, r.r(-0.055, 0.055))
+      .t(r.r(-0.08, 0.08), 0.0125 + i * 0.0023, r.r(-0.055, 0.055))
       .ry(r.r(0, 6));
     b.box(0, 0, 0, PIECE.w, PIECE.d, PIECE.h);
     b.pop();
@@ -908,7 +908,6 @@ export function attic(w: World, v: LoftV): Attic {
   b.box(0, 0, 0, 0.44, 0.15, 0.26, { r: 0.006 });
   b.use(M.dark(), '#191715');
   b.box(-0.1, 0.03, 0.1305, 0.17, 0.09, 0.004);
-  b.box(0, -0.0, 0, 0.42, 0.012, 0.25);
   b.use(M.shine(), lit('#f0c070', v === 'mon' || week ? 0.9 : 0.08));
   for (const x of [0.06, 0.15]) b.box(x, 0.075, 0.1305, 0.07, 0.045, 0.003);
   b.use(M.dark(), '#201812');
@@ -1199,7 +1198,7 @@ export function attic(w: World, v: LoftV): Attic {
       .rx(PI / 2);
     b.cyl(0, -0.24, 0, 0.12, 0.12, 0.48, 16);
     b.use(M.cloth(), '#d8b060');
-    b.cyl(0, -0.2401, 0, 0.09, 0.09, 0.4802, 14);
+    b.cyl(0, -0.244, 0, 0.09, 0.09, 0.488, 14);
     b.pop();
     if (sat) {
       b.use(M.cloth(), '#5a7a84');
@@ -1429,9 +1428,9 @@ export function attic(w: World, v: LoftV): Attic {
       return [Math.sin(a) * Math.max(0.004, hw), Math.pow(Math.cos(a), 0.7) * (deep(t) - g), (t * L) / 2];
     };
     b.use(mat(null, { rough: 0.4, key: 'canoe' }), '#7a2f28');
-    b.surf(12, 28, hull(0), { us: 1, vs: 2 });
+    b.surf(12, 28, hull(0), { flip: true, us: 1, vs: 2 });
     b.use(M.wood(), '#c89a5c');
-    b.surf(12, 28, hull(0.012), { flip: true, us: 1.6, vs: 4 });
+    b.surf(12, 28, hull(0.012), { us: 1.6, vs: 4 });
     b.col('#b88c50');
     for (let i = 3; i < 22; i++) {
       const q = i / 24,
@@ -1495,7 +1494,7 @@ export function attic(w: World, v: LoftV): Attic {
   tag(1, 0.4, F + 2.42, RAFTERS[1] + 0.0735, 0, 0.13);
   tag(0, 0, F + ROUND.y + ROUND.r + 0.16, Z - 0.012, PI, 0.14);
   tag(3, -0.75, F + 1.42, -3.95 + 0.0795, 0, 0.1);
-  tag(6, 2.28, F + 0.78, -4.13 + 0.232, 0, 0.18);
+  tag(6, 2.28, F + 0.78, -4.13 + 0.2338, 0, 0.18);
   // ---------- light
   const bulb = N.lamp(w, [0, F + RIDGE - 0.2, -1.0, 0], 'bare', { i: 15, r: 9, c: '#ffc27c', drop: RIDGE - 2.22, on: false, tag: 'loft' });
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#d8c8a0');

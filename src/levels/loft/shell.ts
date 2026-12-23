@@ -286,7 +286,7 @@ export function shell(w: World, v: LoftV): Shell {
       b.box((a + c) / 2, F - 0.21, z, c - a, 0.18, 0.05);
   }
   b.use(M.wood(), '#7a5c3c');
-  for (const x of [HOLE.x0 - 0.045, HOLE.x1 + 0.045]) b.box(x, F - 0.21, (HOLE.z0 + HOLE.z1) / 2, 0.05, 0.18, HOLE.z1 - HOLE.z0 + 0.6);
+  for (const x of [HOLE.x0 - 0.045, HOLE.x1 + 0.045]) b.box(x, F - 0.2085, (HOLE.z0 + HOLE.z1) / 2, 0.05, 0.177, HOLE.z1 - HOLE.z0 + 0.6);
   for (const z of [HOLE.z0 - 0.045, HOLE.z1 + 0.045]) b.box((HOLE.x0 + HOLE.x1) / 2, F - 0.21, z, 0.98, 0.18, 0.05);
   b.use(M.steel(), '#6a4a3c');
   b.box(-0.35, F - 0.43, 0, 0.14, 0.02, 2 * Z);

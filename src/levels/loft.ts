@@ -123,7 +123,8 @@ function marks(w: World) {
   g('truck', -1.22, 2.0, -PI / 2);
   g('bay', -2.6, 2.4, 0);
   g('bench', -2.7, -3.3, PI);
-  g('desk', 3.2, -3.18, PI);
+  /* a little behind the middle of the chair, so that whoever gets up is let out at the back */
+  g('desk', 3.2, -3.15, PI);
   g('counter', 2.35, -3.25, PI);
   g('stove', -0.5, -3.05, PI);
   g('pit', 1.72, 1.7, PI / 2);
