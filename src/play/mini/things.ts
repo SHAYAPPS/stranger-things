@@ -1328,12 +1328,13 @@ const LIST: Thing[] = [
         g.fill();
       }
       if (k > 0 && k < 1)
-        for (let i = 0; i < 3; i++) {
-          const q = (k * 1.6 + i * 0.33) % 1;
-          g.fillStyle = '#c08a28';
-          g.beginPath();
-          g.ellipse(100, 128 + 64 * q * q, 3.6, 5.4, 0, 0, TAU);
-          g.fill();
+        for (let i = 0; i < 5; i++) {
+          /* it says glug */
+          const q = (k * 1.7 + i * 0.2) % 1,
+            r = 4 + 5 * q + (i % 2) * 2;
+          g.globalAlpha = 1 - q * q;
+          thing(g, ring(76 + i * 12 + 4 * Math.sin(q * 7 + i), 58 - 46 * q, r, r, 10), 'rgba(224,168,58,.75)', { w: 1.8 });
+          g.globalAlpha = 1;
         }
       words(g, 'OIL', 104, 112, { px: 20, font: CP, wt: 700, col: 'rgba(24,20,16,.7)', align: 'center', rot: -0.05 });
     },

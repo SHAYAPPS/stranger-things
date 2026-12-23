@@ -1,6 +1,6 @@
 // An audience, seen from the booth: twenty-odd heads in the dark, who do what the slide says. Or only their seats.
 import { smooth } from '../../core/util';
-import { clamp, damp, ink, lerp, rng, snd, TAU, type G } from './bench';
+import { clamp, damp, ink, lerp, rng, snd, OV, TAU, type G } from './bench';
 import type { Does } from './courtesy';
 type Hat = '' | 'felt' | 'cloche' | 'pheasant' | 'cap' | 'scarf' | 'bowler';
 interface Pose {
@@ -332,6 +332,9 @@ export class House {
     if (p.dy < -1.6) return;
     g.save();
     g.translate(x, y);
+    const boy = p.who === 'boy',
+      lit = (r: number, a: number, b: number) => `rgb(${r * (0.22 + 0.7 * l)},${a * (0.22 + 0.7 * l)},${b * (0.24 + 0.7 * l)})`;
+    if (boy) col = lit(226, 218, 200);
     /* shoulders */
     g.fillStyle = col;
     g.beginPath();
@@ -348,9 +351,17 @@ export class House {
     g.moveTo(R * 1.6, R * 2);
     g.quadraticCurveTo(R * 1.35, R * 1.2, R * 0.5, R * 1.04);
     g.stroke();
+    if (boy) {
+      /* his number */
+      g.fillStyle = lit(31, 92, 70);
+      g.font = `800 ${R * 1.25}px ${OV}`;
+      g.textAlign = 'center';
+      g.fillText('14', 0, R * 2.75);
+    }
     if (p.arm > 0.04) {
       const hx = p.ax * R * 1.1,
         hy = lerp(R * 2.2, p.ay * R, p.arm);
+      if (boy) col = lit(31, 92, 70);
       g.strokeStyle = col;
       g.lineCap = 'round';
       g.lineWidth = R * 0.56;
@@ -358,6 +369,7 @@ export class House {
       g.moveTo(R * 1.25, R * 1.75);
       g.quadraticCurveTo(R * 1.75, lerp(R * 1.8, hy + R * 0.7, 0.6), hx + R * 0.2, hy);
       g.stroke();
+      if (boy) g.fillStyle = lit(236, 189, 156);
       g.beginPath();
       g.arc(hx + R * 0.15, hy, R * 0.34, 0, TAU);
       g.fill();
@@ -376,6 +388,7 @@ export class House {
     g.translate(0, R * 1.05);
     g.rotate(p.tilt);
     g.translate(0, -R * 1.05);
+    if (boy) return this.boy(g, R, l);
     g.fillStyle = col;
     g.fillRect(-R * 0.34, R * 0.5, R * 0.68, R * 0.8);
     /* the head, and what grows on it */
@@ -431,6 +444,64 @@ export class House {
       g.globalAlpha = 1;
     }
     if (p.hatK) this.hat(g, p, R, rim, l);
+    g.restore();
+  }
+  /** somebody we know. The only face down there that is glad of the light */
+  private boy(g: G, R: number, l: number) {
+    const lit = (r: number, a: number, b: number) => `rgb(${r * (0.3 + 0.7 * l)},${a * (0.3 + 0.7 * l)},${b * (0.32 + 0.68 * l)})`;
+    g.fillStyle = lit(214, 166, 134);
+    g.fillRect(-R * 0.3, R * 0.5, R * 0.6, R * 0.6);
+    for (const d of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(d * R * 0.9, R * 0.12, R * 0.17, R * 0.25, 0, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = lit(240, 194, 160);
+    g.beginPath();
+    g.ellipse(0, R * 0.04, R * 0.88, R * 0.98, 0, 0, TAU);
+    g.fill();
+    /* hair, cap with a bobble */
+    g.fillStyle = lit(138, 92, 48);
+    g.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const X = -R * 0.84 + i * R * 0.28;
+      g.moveTo(X - R * 0.2, -R * 0.5);
+      g.lineTo(X, -R * (0.12 + 0.1 * (i % 2)));
+      g.lineTo(X + R * 0.2, -R * 0.5);
+    }
+    g.fill();
+    g.fillStyle = lit(31, 100, 76);
+    g.beginPath();
+    g.arc(0, -R * 0.42, R * 0.96, Math.PI, 0);
+    g.fill();
+    g.beginPath();
+    g.arc(0, -R * 1.45, R * 0.24, 0, TAU);
+    g.fill();
+    g.fillStyle = lit(232, 224, 204);
+    g.beginPath();
+    g.roundRect(-R, -R * 0.62, R * 2, R * 0.32, R * 0.12);
+    g.fill();
+    g.fillStyle = '#1c1210';
+    for (const d of [-1, 1]) (g.beginPath(), g.ellipse(d * R * 0.32, 0, R * 0.1, R * 0.14, 0, 0, TAU), g.fill());
+    /* freckles, and a grin with a gap in it */
+    g.fillStyle = 'rgba(150,84,50,.7)';
+    for (const [X, Y] of [
+      [-0.46, 0.26],
+      [-0.32, 0.33],
+      [0.34, 0.32],
+      [0.48, 0.25],
+    ])
+      g.fillRect(X * R, Y * R, Math.max(1, R * 0.07), Math.max(1, R * 0.07));
+    g.fillStyle = '#4a1814';
+    g.beginPath();
+    g.moveTo(-R * 0.42, R * 0.42);
+    g.quadraticCurveTo(0, R * 0.52, R * 0.42, R * 0.42);
+    g.quadraticCurveTo(R * 0.3, R * 0.82, 0, R * 0.82);
+    g.quadraticCurveTo(-R * 0.3, R * 0.82, -R * 0.42, R * 0.42);
+    g.fill();
+    g.fillStyle = lit(250, 246, 236);
+    g.fillRect(-R * 0.3, R * 0.46, R * 0.22, R * 0.12);
+    g.fillRect(R * 0.06, R * 0.47, R * 0.22, R * 0.12);
     g.restore();
   }
   private hat(g: G, p: Head, R: number, rim: string, l: number) {

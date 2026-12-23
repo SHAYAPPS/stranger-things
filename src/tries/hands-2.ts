@@ -7,12 +7,17 @@ import { lake } from '../gfx/sky';
 import { Flora } from '../kit/flora';
 import * as X from '../kit/ext';
 import { emptyRoom } from '../levels/empty';
+import { still } from '../levels/oldtown';
+import { folk } from '../actors/cast';
+import { decal } from '../story/kit';
+import * as N from '../kit/int';
 import { ui } from '../ui/ui';
 import { Aerial } from '../play/mini/aerial';
 import { Arc, ArcLamp } from '../play/mini/arclamp';
 import { whisperers, type Post } from '../play/mini/speaker';
 import { Slides } from '../play/mini/slides';
 import { Labels } from '../play/mini/labels';
+import { HoldStill, type HoldStillOut } from '../play/mini/holdstill';
 /** a room, somebody in it, and a note with what the game gave back */
 async function bare(s: Dir, who: string) {
   await s.level(() => emptyRoom('museum', 'day'));
@@ -168,4 +173,144 @@ async function labels3(s: Dir) {
   await told(s, await run(s, new Labels({ things: ['snowshoe', 'curler', 'beater', 'tongs'], plate: 'CASE 1. WINTER', mitten: false })));
   await told(s, await run(s, new Labels({ things: ['trap', 'funnel', 'jack', 'trumpet'], plate: 'CASE 8. VARIOUS', mitten: false })));
 }
-export const tries = { aerial, speakerpost, arclamp, arcout, slides, slidelast, slideseats, labels, labels2, labels3 };
+/** a corner of a town hall with a schoolroom behind glass: three pupils of plaster, and room for one more */
+function glassroom() {
+  const w = new World(0),
+    H = 3,
+    wall = mat('plaster'),
+    b = w.b;
+  w.name = 'glassroom';
+  w.env = {
+    interior: true,
+    bg: '#0a0c0e',
+    fog: { c: '#2a221a', d: 0.012, max: 0.6 },
+    hemi: { s: '#d8d2c0', g: '#6a5238', i: 0.75 },
+    env: 0.45,
+    amb: 'house',
+    surface: 'wood',
+    post: { exposure: 1.05 },
+  };
+  w.phys.height = () => -2;
+  w.phys.bounds = [-5.2, -4.2, 5.2, 4.2];
+  N.floor(w, -5, -4, 5, 4, 0, mat('parquet'), '#a8805a');
+  N.ceil(w, -5, -4, 5, 4, H, wall, '#cfc4ac');
+  N.wall(w, -5, -4, 5, -4, H, { in_: wall, ic: '#8f9a7c' });
+  N.wall(w, 5, -4, 5, 4, H, { in_: wall, ic: '#c9b48c' });
+  N.wall(w, 5, 4, -5, 4, H, { in_: wall, ic: '#c9b48c' });
+  N.wall(w, -5, 4, -5, -4, H, {
+    in_: wall,
+    ic: '#c9b48c',
+    ops: [2.2, 5.4].map((u) => ({ k: 'win' as const, u, w: 1.3, y0: 0.9, y1: 2.5, sky: '#ffc878', lit: 2.2 })),
+  });
+  /* the case: a step, four posts, a rail, glass from end to end */
+  const oak = mat('wood');
+  b.use(oak, '#7a5030');
+  b.box(0, 0, -2.75, 5.2, 0.1, 2.5);
+  b.solid(0, 0, -2.75, 5.2, 0.1, 2.5);
+  for (const x of [-2.6, -0.87, 0.87, 2.6]) b.box(x, 0.1, -1.52, 0.07, 2.35, 0.07);
+  b.box(0, 2.42, -1.52, 5.3, 0.09, 0.1);
+  b.box(0, 0.1, -1.52, 5.2, 0.1, 0.07);
+  for (const x of [-2.6, 2.6]) {
+    b.box(x, 2.42, -2.76, 0.08, 0.08, 2.5);
+    b.use(mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.1, env: 2.6, key: 'caseglass' }), '#bcd0d0');
+    b.box(x, 0.2, -2.76, 0.012, 2.22, 2.4);
+    b.use(oak, '#7a5030');
+  }
+  b.use(mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.09, env: 2.6, key: 'caseglass2' }), '#cfe0de');
+  b.box(0, 0.2, -1.52, 5.1, 2.22, 0.012);
+  w.phys.box(0, -1.52, 5.2, 0.06, 0, 2.4, 0, { nocam: true } as any);
+  /* the board, two rows of desks, a stove that is not lit */
+  b.use(mat(null, { rough: 0.9 }), '#22302a');
+  b.box(0.3, 1.25, -3.89, 2.6, 1.1, 0.03);
+  b.use(oak, '#8a6038');
+  for (const y of [1.2, 2.35]) b.box(0.3, y, -3.87, 2.74, 0.06, 0.06);
+  const desk = (x: number, z: number) => {
+    b.use(oak, '#a8743e');
+    b.box(x, 0.68, z + 0.42, 0.62, 0.035, 0.42);
+    b.box(x, 0.52, z + 0.42, 0.56, 0.16, 0.36);
+    b.box(x, 0.48, z, 0.46, 0.04, 0.36);
+    b.box(x, 0.72, z - 0.17, 0.46, 0.22, 0.03);
+    b.use(mat(null, { rough: 0.5, metal: 0.5 }), '#2c2824');
+    for (const d of [-0.24, 0.24]) {
+      b.box(x + d, 0.1, z + 0.42, 0.03, 0.42, 0.3);
+      b.box(x + d * 0.8, 0.1, z, 0.03, 0.4, 0.24);
+    }
+    N.paper(b, x - 0.05, 0.716, z + 0.4, 0.1, 0.2, 0.26);
+  };
+  desk(-1.25, -2.65);
+  desk(1.5, -2.95);
+  /* the label, on a stand, where a grown-up can read it */
+  b.use(oak, '#6b4322');
+  b.box(0.0, 0, -0.98, 0.06, 0.86, 0.06);
+  b.push().t(0, 0.88, -0.98).rx(0.62);
+  b.box(0, 0, 0, 0.5, 0.02, 0.34);
+  b.use(mat(null, { rough: 0.9 }), '#efe6cc');
+  b.box(0, 0.021, 0, 0.44, 0.004, 0.28);
+  b.pop();
+  /* what else a History Room has */
+  N.shelf(w, [4.7, 0, -1, -Math.PI / 2], 1.4, 1.9);
+  N.chair(w, [4.4, 0, 1.6, -Math.PI / 2]);
+  w.light(-3.4, 2, 0.9, '#ffb866', 26, 8);
+  w.light(-1.2, 2.3, -2.3, '#ffd9a0', 9, 4.5);
+  w.light(2.6, 2.4, 0.8, '#a8c4d8', 7, 7);
+  w.mark('girl', 0.05, -2.2, 0);
+  w.mark('glass', 0, -0.42, Math.PI);
+  w.mark('door', 4.3, 3.2, -2.4);
+  w.mark('desk', 3.6, 0.4, -2);
+  w.b.build(w.scene);
+  decal(w, [0.3, 1.8, -3.86], [2.4, 0.95], 0, (g, W, h) => {
+    g.fillStyle = 'rgba(240,240,226,.8)';
+    g.font = `${h * 0.17}px 'Permanent Marker'`;
+    g.fillText('7 x 8 = 56', W * 0.06, h * 0.3);
+    g.fillText('Ore. Pine. Fish. School.', W * 0.06, h * 0.62);
+    g.fillText('No bell before 3.', W * 0.06, h * 0.9);
+  });
+  const child = (seed: number, h: number) => ({
+    ...folk(seed, 50),
+    age: 10,
+    h,
+    skin: '#dccfbc',
+    blush: '#d09a88',
+    lips: '#b87a70',
+    glasses: undefined,
+    beard: undefined,
+    stache: undefined,
+    hat: undefined,
+  });
+  still(w, -1.25, -2.6, 0, 3, 50, child(11, 1.36), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
+  still(w, 1.5, -2.9, 0, 4, 50, child(24, 1.32), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
+  still(w, -2.0, -3.4, 0.9, 5, 50, child(37, 1.4), (a) => ((a.an.mode = 'loco'), a.do('hips'), a.expr('neutral')));
+  return w;
+}
+async function hold(s: Dir, o: { bell?: boolean; keeper?: boolean; hard?: number } = {}) {
+  await s.level(glassroom);
+  const wren = s.play(s.actor('wren', 'girl')),
+    vale = s.actor('vale', 'door'),
+    keeper = o.keeper === false ? undefined : s.actor('kivela', 'desk', -2, { ...folk(77, 86), name: 'Mrs. Kivela', age: 71, h: 1.58 });
+  await s.fadeIn(0.3);
+  const r = await run<HoldStillOut>(
+    s,
+    new HoldStill(s, {
+      who: wren,
+      reader: vale,
+      at: 'glass',
+      from: 'door',
+      keeper,
+      keeperName: 'Mrs. Kivela',
+      others: [
+        [-2, 1.3, -3.4],
+        [-1.25, 1.1, -2.6],
+        [1.5, 1.1, -2.9],
+      ],
+      glass: 0.6,
+      bell: o.bell,
+      hard: o.hard,
+    }),
+  );
+  await told(s, r);
+}
+/** the glass schoolroom: a bell, a breath, a moth */
+const holdstill = (s: Dir) => hold(s);
+/** the same with nobody to explain it away, and nothing in her hand */
+const holdstill2 = (s: Dir) => hold(s, { bell: false, keeper: false, hard: 1.3 });
+export const tries = { aerial, speakerpost, arclamp, arcout, slides, slidelast, slideseats, labels, labels2, labels3, holdstill, holdstill2 };

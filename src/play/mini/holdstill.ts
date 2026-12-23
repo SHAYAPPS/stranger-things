@@ -1,0 +1,1124 @@
+// WREN. Be a dummy. Somebody comes into the History Room, and the only place to be is the glass schoolroom, among the figures, with the school bell in
+// a raised hand. The bell wants to ring, breath shows on the glass, a moth sits down on her nose. In the 3D view, not in a panel: the clapper is the
+// meter for the hand, the glass is the meter for the breath, and his head tells you when it matters.
+import * as THREE from 'three';
+import { E, settings } from '../../core/engine';
+import { A } from '../../core/audio';
+import { V, clamp, damp, lerp, noise2, smooth, PI, TAU } from '../../core/util';
+import { Builder } from '../../gfx/builder';
+import { mat } from '../../gfx/materials';
+import { oneMoth } from '../../story/kit';
+import { ui } from '../../ui/ui';
+import type { Dir } from '../../story/director';
+import type { Actor } from '../../actors/actor';
+import { snd } from './bench';
+type At = THREE.Vector3 | number[] | string;
+export interface HoldStillOpts {
+  /** who comes, looks and reads */
+  reader: Actor;
+  /** who holds still. Whoever is being played, if you do not say */
+  who?: Actor;
+  /** where he stands to read: 1.6 m in front of her, if you do not say */
+  at?: At;
+  /** where he comes in, and goes out again. Without it he is there already, and stays */
+  from?: At;
+  /** the one with the feather duster. She explains away what he hears, and dusts everybody in the end */
+  keeper?: Actor;
+  /** a name for her, if her voice has none */
+  keeperName?: string;
+  /** where she stands to dust the girl */
+  dustAt?: At;
+  /** the figures that really are plaster (their heads), from left to right. He counts them, she dusts them */
+  others?: At[];
+  /** how far the glass is in front of her nose: breath shows on it. false: there is no glass */
+  glass?: number | false;
+  /** false: her hand is empty, and shakes */
+  bell?: boolean;
+  /** what stands on the label, a line at a time */
+  label?: string[];
+  /** he counts the figures after this line (0 is the first); -1 never */
+  count?: number;
+  /** what he says to her, when he has read enough */
+  quiet?: string[];
+  /** what the keeper says the first, the second, the third time he hears or sees something */
+  cover?: string[];
+  /** the keeper, dusting: to the figures; about her if nothing rang; about her if it did; when she sneezes; on her way out */
+  words?: { hello?: string; good?: string; rang?: string; bless?: string; bye?: string };
+  /** false: no moth, and no sneeze */
+  moth?: boolean;
+  /** 1 as it should be, 0.5 for somebody with a cold hand */
+  hard?: number;
+  /** he looks at her: the first time, the second time */
+  onLook?: (n: number) => void;
+  onRing?: (n: number) => void;
+  /** he has noticed something, and the keeper has an answer */
+  onCover?: (n: number) => void;
+  onMoth?: () => void;
+  /** she could not hold it. The big one at the end does not count */
+  onSneeze?: () => void;
+  onQuiet?: () => void;
+  onDust?: () => void;
+}
+export interface HoldStillOut {
+  /** how often the bell was heard */
+  rang: number;
+  /** how often he saw breath on the glass */
+  breaths: number;
+  sneezed: boolean;
+  /** how often somebody had to explain it away */
+  covers: number;
+  /** nothing at all: a better dummy than the dummies */
+  perfect: boolean;
+  secs: number;
+}
+const LABEL = [
+    '"A schoolroom in Old Marrow, the spring of 1951."',
+    '"The bell is real. The children are plaster."',
+    '"Three pupils, waiting for their teacher."',
+  ],
+  QUIET = ['I *did* count.', 'I should like you to know that I counted.'],
+  COVER = ["That's only the wind. It comes in to read the labels.", 'Dust. Every afternoon at four.', 'That one never could sit still.'],
+  NUMBERS = ['One.', 'Two.', 'Three.', 'Four.', 'Five.'];
+type View = 'wide' | 'front' | 'face' | 'his' | 'dust';
+export class HoldStill {
+  t = 0;
+  bot = false;
+  /** where the bell leans, -1 to 1. It rings a little before that */
+  x = 0;
+  /** breath left, 1 to 0; on the glass, 0 to 1; what he suspects, 0 to 1; the sneeze, 0 to 1 */
+  air = 1;
+  fog = 0;
+  sus = 0;
+  itch = 0;
+  /** what his eyes are on */
+  eyes: 'away' | 'label' | 'her' | THREE.Vector3 = 'away';
+  /** what the scene is doing: come, read, moth, quiet, dust */
+  st = 'come';
+  private v = 0;
+  private live = false;
+  private held = false;
+  private holdT = 0;
+  private gasp = 0;
+  private cyc = 0;
+  private clap = { a: 0, v: 0, hot: 0 };
+  private eyesT = 0;
+  private alarm = 0;
+  private caught = false;
+  private looks = 0;
+  private kick = 0;
+  private tick = 0;
+  private beat = 0;
+  private tt = -1;
+  private surge = 0;
+  private sn = { t: 9, k: 0 };
+  private an0 = 0;
+  private hpNow = V();
+  private out: HoldStillOut = { rang: 0, breaths: 0, sneezed: false, covers: 0, perfect: true, secs: 0 };
+  private offs: (() => void)[] = [];
+  private view: View = 'wide';
+  private cp = V();
+  private cl = V();
+  private cf = 40;
+  private cutNow = true;
+  private touch = { id: -1, x: 0, dx: 0 };
+  private mx0 = -1;
+  private mouseHeld = false;
+  // the place
+  private who: Actor;
+  private f = V();
+  private r = V();
+  /** her head, as it was when she stopped moving */
+  private hp = V();
+  private spot = V();
+  private nose = V();
+  private lapel = V();
+  private base = 0;
+  private lean = 0;
+  private bell: { g: THREE.Group; c: THREE.Object3D } | null = null;
+  private pane: THREE.Mesh | null = null;
+  private moth: ReturnType<typeof oneMoth> | null = null;
+  private mothOn: 'air' | 'nose' | 'coat' = 'air';
+  private duster: THREE.Group | null = null;
+  private dab: THREE.Vector3 | null = null;
+  private motes: { m: THREE.Points; v: Float32Array; t: number } | null = null;
+  private dead = false;
+  constructor(
+    public s: Dir,
+    public o: HoldStillOpts,
+  ) {
+    this.who = o.who ?? E.player.a!;
+  }
+  auto() {
+    this.bot = true;
+  }
+  run(): Promise<HoldStillOut> {
+    this.start();
+    return this.script().then(() => {
+      this.out.secs = Math.round(this.t);
+      this.out.perfect = !this.out.rang && !this.out.breaths && !this.out.sneezed;
+      return this.out;
+    });
+  }
+  // ---- setting up
+  private start() {
+    const { who, s, o } = this,
+      R = o.reader,
+      H = who.look.h;
+    who.root.updateWorldMatrix(true, true);
+    who.root.getWorldDirection(this.f).setY(0).normalize();
+    this.r.set(-this.f.z, 0, this.f.x);
+    who.headPos(this.hp);
+    if (o.at) this.spot.copy(s.pt(o.at));
+    else {
+      this.spot.copy(who.pos).addScaledVector(this.f, 1.6);
+      this.spot.y = s.w.phys.ground(this.spot.x, this.spot.z, who.pos.y + 0.5);
+    }
+    this.nose.copy(front(who, 'head', 0, noseY(who), 0.05));
+    this.lapel.copy(front(R, 'chest', 0.062 * R.look.h, R.B.J.chest.y + 0.075 * R.look.h, 0.03));
+    who.drop('R');
+    who.an.carry = '';
+    who.an.gesture = '';
+    who.expr('worried');
+    who.lookAt(this.hp.clone().addScaledVector(this.f, 4));
+    if (o.bell !== false) {
+      this.bell = schoolBell();
+      who.B.bones.haR.add(this.bell.g);
+    }
+    this.an0 = who.an.t;
+    if (o.glass !== false) {
+      this.pane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: cloud(), transparent: true, opacity: 0, depthWrite: false, color: '#dfe8ea' }),
+      );
+      this.pane.renderOrder = 6;
+      s.w.scene.add(this.pane);
+    }
+    this.offs.push(s.hook((dt) => this.step(dt)));
+    const late = (dt: number) => this.late(dt);
+    E.late.push(late);
+    this.offs.push(() => (E.late = E.late.filter((f) => f !== late)));
+    /* one thumb does both: it lies on the glass while she holds her breath, and it slides to keep the hand steady */
+    const dn = (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') this.mouseHeld = e.button === 0;
+        else if (this.touch.id < 0) this.touch = { id: e.pointerId, x: e.clientX, dx: 0 };
+      },
+      mv = (e: PointerEvent) => {
+        if (e.pointerId !== this.touch.id) return;
+        this.touch.dx += e.clientX - this.touch.x;
+        this.touch.x = e.clientX;
+      },
+      up = (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') this.mouseHeld = false;
+        else if (e.pointerId === this.touch.id) this.touch.id = -1;
+      },
+      L: [string, any][] = [
+        ['pointerdown', dn],
+        ['pointermove', mv],
+        ['pointerup', up],
+        ['pointercancel', up],
+      ];
+    for (const [n, h] of L) addEventListener(n, h, true);
+    this.offs.push(() => L.forEach(([n, h]) => removeEventListener(n, h, true)));
+  }
+  stop() {
+    if (this.dead) return;
+    this.dead = true;
+    for (const f of this.offs) f();
+    this.offs = [];
+    const { who, o } = this;
+    this.bell?.g.removeFromParent();
+    this.duster?.removeFromParent();
+    this.pane?.removeFromParent();
+    this.motes?.m.removeFromParent();
+    this.moth?.off();
+    who.an.reach = {};
+    who.an.breathe = 1;
+    who.lookAt(null);
+    who.expr('neutral');
+    o.reader.an.hunch = 0;
+    o.reader.an.reach = {};
+    if (o.keeper) o.keeper.an.reach = {};
+    E.pool.face.i = 0;
+    A.tension = 0;
+    ui.hintOff();
+  }
+  private cut(v: View) {
+    this.view = v;
+    this.cutNow = true;
+  }
+  // ---- what happens
+  private async script() {
+    const { s, o, who } = this,
+      R = o.reader,
+      label = o.label ?? LABEL,
+      say = (id: string, t: string, q: any = {}) => s.say(id, t, q);
+    this.teach();
+    await s.wait(0.7);
+    this.live = true;
+    if (o.from) {
+      const p = s.pt(o.from);
+      R.put(p.x, p.y, p.z, Math.atan2(this.spot.x - p.x, this.spot.z - p.z));
+      snd.clunk({ v: 0.5, r: 0.8 });
+    }
+    if (R.pos.distanceTo(this.spot) > 0.3) await s.walk(R, this.spot, 1.15);
+    R.face(Math.atan2(who.pos.x - this.spot.x, who.pos.z - this.spot.z));
+    this.base = 1;
+    this.view = 'front';
+    this.st = 'read';
+    await s.wait(0.7);
+    await this.gaze(1.5);
+    const n = o.count ?? (o.others?.length ? label.length - 1 : -1);
+    for (const [i, t] of label.entries()) {
+      this.eyes = 'label';
+      await s.wait(0.35);
+      await say(R.id, t);
+      if (i === n) await this.count();
+      const last = i === label.length - 1;
+      if (last && o.moth !== false) break;
+      await this.gaze(1.7 + 0.35 * i);
+      await this.mend();
+    }
+    if (o.moth !== false) await this.tickle();
+    await this.mend();
+    /* the part that is not a game. Nothing can go wrong in it */
+    this.live = false;
+    if ((o.quiet ?? QUIET).length) {
+      this.st = 'quiet';
+      this.eyes = 'her';
+      await s.wait(0.8);
+      this.cut('his');
+      o.onQuiet?.();
+      await s.wait(1);
+      const q = o.quiet ?? QUIET;
+      for (const [i, t] of q.entries()) {
+        if (i === q.length - 1 && this.pane)
+          R.an.reach.R = this.hp
+            .clone()
+            .addScaledVector(this.f, this.glass() + 0.035)
+            .addScaledVector(this.r, 0.16)
+            .setY(this.hp.y - 0.05);
+        await say(R.id, t, { sad: true, after: i === q.length - 1 ? 1.5 : 0.6 });
+      }
+      R.an.reach = {};
+    }
+    if (o.from) {
+      this.eyes = 'away';
+      this.base = 0;
+      await s.wait(0.5);
+      const go = s.walk(R, o.from, 1.05);
+      await s.wait(1.1);
+      this.cut('wide');
+      await go;
+      R.root.visible = false;
+      this.offs.push(() => (R.root.visible = true));
+    }
+    if (o.keeper) await this.dusting();
+  }
+  /** he looks at her for so long, and a little longer when he has a reason */
+  private async gaze(d: number) {
+    this.eyes = 'her';
+    this.o.onLook?.(++this.looks);
+    if (this.looks === 1) this.teach();
+    let t = 0;
+    const want = this.s.fast ? 0.1 : d;
+    await this.s.until(() => (t += E.dt) > want + this.sus * 0.9 || this.caught);
+  }
+  /** one, two, three. He looks at each of them, and then at her, and does not say it */
+  private async count() {
+    const { s, o } = this;
+    for (const [i, p] of (o.others ?? []).slice(0, 5).entries()) {
+      const q = s.pt(p).clone();
+      if (typeof p === 'string' || (Array.isArray(p) && p.length < 3)) q.y += 1.2;
+      this.eyes = q;
+      await s.wait(0.5);
+      await s.say(o.reader.id, NUMBERS[i], { after: 0.1, dur: 0.9 });
+    }
+    this.sus = Math.max(this.sus, 0.2);
+    await this.gaze(2.6);
+    await this.mend();
+  }
+  /** he has heard something, or seen something. Somebody has an answer to that */
+  private async mend() {
+    if (!this.caught) return;
+    const { s, o } = this,
+      R = o.reader,
+      n = this.out.covers++;
+    this.caught = false;
+    this.live = false;
+    this.eyes = 'her';
+    this.sus = 1;
+    await s.wait(0.9);
+    this.eyes = this.spot
+      .clone()
+      .addScaledVector(this.r, 3)
+      .setY(this.spot.y + 1.5);
+    const c = o.cover ?? COVER;
+    if (o.keeper) await s.say(o.keeper.id, c[Math.min(n, c.length - 1)], { name: o.keeperName });
+    else {
+      /* it is a town hall. It has radiators */
+      for (let i = 0; i < 4; i++) {
+        snd.clunk({ v: 0.7 - i * 0.1, r: 1.1 + 0.1 * (i % 2) });
+        await s.wait(0.22);
+      }
+      await s.say(R.id, 'Radiators.');
+    }
+    o.onCover?.(n + 1);
+    this.sus = 0.1;
+    this.alarm = 0;
+    this.live = true;
+    await s.wait(0.3);
+  }
+  private async tickle() {
+    const { s, o, who } = this,
+      w = s.w,
+      p0 = this.spot
+        .clone()
+        .addScaledVector(this.r, 0.7)
+        .setY(this.hp.y + 0.85);
+    this.st = 'moth';
+    this.eyes = 'her';
+    const m = (this.moth = oneMoth(w, p0, 0.62));
+    A.sfx('moth', { v: 0.7, p: p0 });
+    const g = this.hp.clone().addScaledVector(this.f, 0.34);
+    this.view = 'face';
+    await this.until(
+      m.go(
+        [
+          g
+            .clone()
+            .addScaledVector(this.r, 0.34)
+            .setY(g.y + 0.3),
+          g
+            .clone()
+            .addScaledVector(this.r, -0.2)
+            .setY(g.y + 0.12),
+          this.at(this.nose, 'head', 0.02),
+        ],
+        s.fast ? 0.1 : 2.6,
+      ),
+    );
+    this.mothOn = 'nose';
+    m.fly = false;
+    m.h.visible = false;
+    o.onMoth?.();
+    this.teach();
+    this.tt = 0;
+    const long = s.fast ? 0.2 : 8.2;
+    await s.until(() => this.itch >= 1 || this.tt > long);
+    this.tt = -1;
+    const lost = this.itch >= 1;
+    this.surge = 0;
+    /* it has seen what it came for. It goes to somebody who holds as still as she does */
+    this.mothOn = 'air';
+    m.fly = true;
+    m.h.visible = true;
+    if (lost) {
+      this.achoo(0.35);
+      this.out.sneezed = true;
+      this.caught = true;
+      o.onSneeze?.();
+    }
+    A.sfx('moth', { v: 0.6, p: this.hp });
+    const over = this.hp
+        .clone()
+        .addScaledVector(this.f, 0.7)
+        .setY(this.hp.y + 0.7),
+      fly = m.go([over, this.at(this.lapel, 'chest', 0.02, o.reader)], s.fast ? 0.1 : 2.2);
+    who.expr('neutral');
+    await s.wait(lost ? 0.5 : 0.8);
+    this.view = 'front';
+    await this.until(fly);
+    this.itch = 0;
+    this.mothOn = 'coat';
+    m.fly = false;
+    this.eyes = this.at(this.lapel, 'chest', 0, o.reader);
+    await s.wait(1.1);
+  }
+  private async dusting() {
+    const { s, o, who } = this,
+      K = o.keeper!,
+      say = (t?: string) => (t ? s.say(K.id, t, { name: o.keeperName }) : s.wait(0)),
+      W = {
+        hello: 'Good afternoon, children.',
+        good: 'Now *that* one has good posture.',
+        rang: 'They fidget. It comes on around four.',
+        bless: 'Bless you.',
+        bye: 'We close at five.',
+        ...o.words,
+      },
+      dp = o.dustAt ? s.pt(o.dustAt) : who.pos.clone().addScaledVector(this.r, -0.62).addScaledVector(this.f, 0.42),
+      p0 = K.pos.clone();
+    this.st = 'dust';
+    o.onDust?.();
+    this.duster = featherDuster();
+    K.empty();
+    K.B.bones.haR.add(this.duster);
+    this.cut('dust');
+    const walk = s.walk(K, dp, 1.1);
+    s.bg(say(W.hello));
+    await walk;
+    K.face(Math.atan2(who.pos.x - dp.x, who.pos.z - dp.z));
+    await s.wait(0.25);
+    /* the shoulder, the bell, the shoulder */
+    const near = (a: number, b: number) =>
+      this.hp
+        .clone()
+        .addScaledVector(this.r, a)
+        .addScaledVector(this.f, 0.08)
+        .setY(this.hp.y + b);
+    this.dab = near(-0.16, -0.24);
+    s.bg(say(this.out.rang || this.out.sneezed ? W.rang : W.good));
+    await s.wait(1.5);
+    this.dab = near(0.1, 0.16);
+    await s.wait(0.9);
+    /* and the nose */
+    this.view = 'face';
+    this.dab = this.at(this.nose, 'head', 0.03);
+    this.itch = 0.6;
+    this.live = false;
+    ui.hint(
+      this.rows([['A+D', '']], [['Let go', 'and sneeze']], [['Let go', 'and sneeze']]).filter((q) => q[1]),
+      3,
+    );
+    let t = 0;
+    await s.until(() => {
+      t += E.dt;
+      this.itch = Math.min(1, this.itch + E.dt * 0.4);
+      this.surge = this.itch;
+      return t > (s.fast ? 0.1 : this.held ? 4 : 1.5);
+    });
+    this.surge = 0;
+    this.itch = 0;
+    this.dab = null;
+    this.cut('dust');
+    this.achoo(1);
+    K.lookAt(this.hp);
+    /* nothing in the room moves. Least of all the one with the duster */
+    await s.wait(1.5);
+    await say(W.bless);
+    await s.wait(0.5);
+    K.lookAt(null);
+    const back = s.walk(K, p0, 1);
+    await s.wait(1.2);
+    await say(W.bye);
+    await s.wait(0.2);
+    s.bg(back);
+  }
+  /** wait for something of the kit that does not know about scenes that end */
+  private until(p: Promise<void>) {
+    return this.s.p<void>((res) => {
+      p.then(() => res());
+    });
+  }
+  private rows(kb: [string, string][], touch: [string, string][], pad: [string, string][]) {
+    return E.input.dev === 'touch' ? touch : E.input.dev === 'pad' ? pad : kb;
+  }
+  private teach() {
+    if (this.bot) return;
+    const b = this.o.bell === false ? 'steady hand' : 'steady bell';
+    ui.hint(
+      this.rows(
+        [
+          ['Mouse', b],
+          ['use', 'hold: no breath'],
+        ],
+        [
+          ['Slide', b],
+          ['Hold', 'no breath'],
+        ],
+        [
+          ['Left stick', b],
+          ['use', 'hold: no breath'],
+        ],
+      ),
+      8,
+    );
+  }
+  // ---- every step, before anybody moves
+  private step(dt: number) {
+    const { who, o } = this,
+      R = o.reader,
+      i = E.input,
+      hard = (o.hard ?? 1) * (settings.story ? 0.6 : 1) * Math.pow(0.72, this.out.covers);
+    this.t += dt;
+    this.eyesT = this.eyes === 'her' ? this.eyesT + dt : 0;
+    this.alarm = Math.max(0, this.alarm - dt);
+    const sees = this.live && ((this.eyes === 'her' && this.eyesT > 0.45) || this.alarm > 0);
+    // --- the hand
+    let px = 0,
+      stick = i.mx;
+    if (i.dev === 'pad') stick = clamp(i.mx + clamp(i.lx / (dt * 3.1 * i.sens || 1), -1, 1), -1, 1);
+    else if (i.dev === 'touch') px = this.touch.dx * 1.9;
+    else if (i.locked) px = i.lx / (0.0023 * i.sens);
+    else if (this.mx0 >= 0) px = i.mouse.x - this.mx0;
+    this.mx0 = i.mouse.x;
+    this.touch.dx = 0;
+    if (i.dev === 'touch' && this.touch.id >= 0) stick = 0;
+    this.kick *= Math.exp(-dt * 5);
+    if (this.live && !this.bot) {
+      const calm = this.held ? 0.5 : 1,
+        tired = 1 + 0.6 * smooth(5, 45, this.t),
+        a =
+          1.5 * hard * this.x +
+          (noise2(this.t * 0.8, 3.3) - 0.5) * 5.2 * tired * calm * hard +
+          (noise2(this.t * 3.1, 9.1) - 0.5) * 3 * calm * hard +
+          this.kick * hard +
+          stick * 5;
+      this.v = (this.v + a * dt) * Math.exp(-1.4 * dt);
+      if (px) this.v *= Math.exp(-dt * 6);
+      this.x += this.v * dt + clamp(px, -60, 60) * 0.0032;
+      if (Math.abs(this.x) > 1.08) {
+        this.x = Math.sign(this.x) * 1.08;
+        this.v *= -0.3;
+      }
+    } else {
+      this.v = 0;
+      this.x = damp(this.x, this.bot && this.live ? 0.12 * Math.sin(this.t * 0.9) : 0, 3, dt);
+    }
+    this.clapper(dt);
+    // --- the breath
+    const was = this.held,
+      want = this.bot ? (this.eyes === 'her' || this.tt >= 0) && this.air > 0.08 : i.down.has('use') || this.mouseHeld || this.touch.id >= 0;
+    this.gasp = Math.max(0, this.gasp - dt);
+    this.held = want && this.gasp <= 0 && this.air > 0;
+    if (this.held) {
+      if (!was) {
+        A.nz(A.node({ v: 0.5, p: this.hp }), 0, 0.28, 0.1, { k: 'pink', f: 1500, to: 2300, q: 0.8, a: 0.12 });
+        this.holdT = 0;
+      }
+      this.holdT += dt;
+      this.air = Math.max(0, this.air - dt / 9.5);
+      if (this.air <= 0) {
+        /* there is always a next breath, and it is always loud */
+        this.gasp = 0.9;
+        this.fog = 1;
+        this.kick += 2.5 * (Math.random() < 0.5 ? -1 : 1);
+        A.sfx('breath', { v: 1.6, r: 1.3, p: this.hp });
+      }
+    } else {
+      if (was && this.live) {
+        const k = clamp(0.16 + this.holdT * 0.1);
+        this.fog = Math.min(1, this.fog + k);
+        A.nz(A.node({ v: 0.6, p: this.hp }), 0, 0.3 + this.holdT * 0.07, 0.06 + 0.07 * k, { k: 'pink', f: 1100, to: 600, q: 0.7, a: 0.08 });
+        this.cyc = 0.5;
+      }
+      this.air = Math.min(1, this.air + dt / 1.7);
+      const c0 = this.cyc;
+      this.cyc = (this.cyc + dt / 2.7) % 1;
+      if (c0 < 0.55 && this.cyc >= 0.55 && this.live)
+        A.nz(A.node({ v: 0.3, p: this.hp }), 0, 0.7, 0.05, { k: 'pink', f: 900, to: 600, q: 0.7, a: 0.2 });
+      if (this.cyc > 0.55 && this.cyc < 0.85) this.fog = Math.min(1, this.fog + dt * 0.62);
+    }
+    this.fog *= Math.exp(-dt * 0.62);
+    // --- the sneeze
+    if (this.tt >= 0) {
+      const t0 = this.tt;
+      this.tt += dt;
+      const p = 2.6,
+        u = (this.tt % p) / p;
+      this.surge = damp(this.surge, u > 0.32 && u < 0.78 ? 1 : 0, 6, dt);
+      if (Math.floor((t0 + p * 0.68) / p) !== Math.floor((this.tt + p * 0.68) / p) || (t0 < p * 0.32 && this.tt >= p * 0.32)) {
+        this.kick += (Math.random() < 0.5 ? -1 : 1) * 3;
+        if (!this.s.fast) this.ah(0.5 + 0.2 * Math.floor(this.tt / p));
+      }
+      this.itch = clamp(this.itch + dt * (this.held ? 0.015 : 0.05 + 0.34 * this.surge) * hard - dt * (this.surge < 0.2 ? 0.03 : 0));
+    }
+    this.sn.t += dt;
+    // --- what he makes of it
+    if (sees) {
+      if (this.fog > 0.3) {
+        const s0 = this.sus;
+        this.sus += dt * 0.95 * this.fog * hard;
+        if (s0 < 0.45 && this.sus >= 0.45) this.out.breaths++;
+      }
+    } else this.sus = Math.max(0, this.sus - dt * 0.06);
+    if (this.sus >= 1 && this.live && this.st !== 'moth') this.caught = true;
+    this.sus = clamp(this.sus);
+    A.tension = this.live ? Math.max(this.sus * 0.9, sees ? 0.25 : 0.1, this.itch * 0.8) : 0;
+    this.pulse(dt, sees);
+    // --- him
+    const aim = this.alarm > 0 ? 'her' : this.eyes;
+    if (this.base) {
+      R.lookAt(
+        aim === 'her'
+          ? this.hpNow.copy(this.hp)
+          : aim === 'label'
+            ? this.spot
+                .clone()
+                .lerp(who.pos, 0.42)
+                .setY(this.spot.y + 0.62)
+            : aim === 'away'
+              ? null
+              : aim,
+      );
+      R.an.hunch = damp(R.an.hunch, aim === 'label' ? 0.55 : 0.12, 4, dt);
+      this.lean = damp(this.lean, aim === 'her' ? 0.05 + 0.2 * this.sus : 0, 3, dt);
+      R.root.position.set(this.spot.x - this.f.x * this.lean, R.root.position.y, this.spot.z - this.f.z * this.lean);
+    } else {
+      R.lookAt(null);
+      R.an.hunch = damp(R.an.hunch, 0, 4, dt);
+    }
+    // --- her: the pose, and what is alive in it
+    const H = who.look.h,
+      up = smooth(0, 0.6, this.t),
+      T = (who.an.reach.R ??= V());
+    T.copy(this.hp)
+      .addScaledVector(this.r, H * lerp(0.2, 0.205, up) + this.x * 0.055)
+      .addScaledVector(this.f, H * 0.155);
+    T.y = this.hp.y + H * lerp(-0.3, 0.095, up) - Math.abs(this.x) * 0.02;
+    /* nothing moves in a dummy. The chest does, unless she holds her breath */
+    const an = who.an;
+    if (this.st !== 'come' || this.t > 0.9) {
+      if (!this.held) this.an0 += dt * (this.gasp > 0 ? 2.4 : 1);
+      an.t = this.an0 - dt;
+      an.breathe = 1.6;
+    }
+    if (sees || this.held) an.blinkT = 2;
+    if (this.st !== 'dust') who.expr(this.surge > 0.3 ? 'worried' : sees || this.live === false ? 'still' : 'worried');
+    const F = an.face;
+    if (this.surge > 0.05) {
+      F.open = Math.max(F.open, 0.5 * this.surge);
+      F.lid = Math.max(F.lid, 1.25 * this.surge);
+    }
+    // --- the one with the duster
+    if (o.keeper && this.duster) {
+      const K = o.keeper;
+      if (this.dab) {
+        const q = 0.05 * Math.sin(this.t * 11),
+          d = K.pos
+            .clone()
+            .setY(this.dab.y - 0.12)
+            .sub(this.dab)
+            .normalize();
+        (K.an.reach.R ??= V())
+          .copy(this.dab)
+          .addScaledVector(d, 0.44)
+          .addScaledVector(this.f, 0.05)
+          .add(V(this.r.x * q, 0.5 * Math.abs(q), this.r.z * q));
+        if (Math.floor(this.t * 3.5) !== Math.floor((this.t - dt) * 3.5) && !this.s.fast) snd.slide({ v: 0.35, len: 0.12, r: 2.1 });
+      } else if (K.an.reach.R) delete K.an.reach.R;
+    }
+  }
+  /** a pendulum in a bell in a hand */
+  private clapper(dt: number) {
+    const c = this.clap,
+      th = this.x * 0.46,
+      max = 0.34,
+      n = Math.max(1, Math.ceil(dt / 0.008)),
+      h = dt / n;
+    c.hot = Math.max(0, c.hot - dt);
+    for (let i = 0; i < n; i++) {
+      c.v += (-92 * Math.sin(c.a) - 3.2 * c.v) * h;
+      c.a += c.v * h;
+      const rel = c.a - th;
+      if (Math.abs(rel) > max) {
+        const hit = Math.abs(c.v) + Math.abs(this.v) * 0.5;
+        c.a = th + Math.sign(rel) * max;
+        c.v *= -0.35;
+        if (this.live && c.hot <= 0 && this.o.bell !== false) {
+          c.hot = 0.3;
+          /* the first touch only says be careful */
+          if (Math.abs(this.x) > 0.86 || hit > 1.7) this.ring();
+          else ting(0.1, this.hp);
+        }
+      }
+    }
+    if (this.o.bell === false && this.live && Math.abs(this.x) > 0.95 && c.hot <= 0) {
+      c.hot = 0.6;
+      this.ring();
+    }
+  }
+  private ring() {
+    this.out.rang++;
+    if (this.o.bell === false) snd.squeak({ v: 1.1, len: 0.2, r: 0.7 });
+    else ting(0.55, this.hp);
+    if (this.st !== 'come') this.alarm = 1.3;
+    this.sus += (this.st === 'come' ? 0.15 : 0.42) * (this.o.hard ?? 1);
+    this.o.onRing?.(this.out.rang);
+    if (this.out.rang === 1) this.teach();
+  }
+  /** a clock in an empty room, and a heart */
+  private pulse(dt: number, sees: boolean) {
+    if (this.s.fast) return;
+    this.tick += dt;
+    if (this.tick > 1) {
+      this.tick -= 1;
+      snd.tick({ v: 0.16, r: this.beat % 2 ? 0.42 : 0.5 });
+    }
+    const k = Math.max(sees ? this.sus : 0, 1 - this.air * 1.6, this.itch);
+    this.beat += dt * (this.live && k > 0.15 ? 1 + k * 1.1 : 0);
+    if (this.beat >= 1) {
+      this.beat -= 1;
+      A.sfx('heart', { v: 0.25 + 0.75 * k });
+    }
+  }
+  private ah(k: number) {
+    A.nz(A.node({ v: k, p: this.hp }), 0, 0.42, 0.22, { k: 'pink', f: 900, to: 2600, q: 1.1, a: 0.3 });
+    A.osc(A.node({ v: k * 0.5, p: this.hp }), 0.1, 420, 0.26, 0.09, { to: 640, a: 0.16, w: 'triangle' });
+  }
+  private achoo(k: number) {
+    this.sn = { t: 0, k };
+    const d = A.node({ v: 0.5 + k, p: this.hp, rev: 0.3 });
+    A.nz(d, 0, 0.05, 0.5, { ty: 'highpass', f: 2600 });
+    A.nz(d, 0.045, 0.16 + 0.22 * k, 0.55, { k: 'pink', f: 2900, to: 700, q: 0.8 });
+    A.osc(d, 0.03, 760, 0.16 + 0.12 * k, 0.16, { to: 330, w: 'triangle' });
+    this.fog = 1;
+    if (this.bell)
+      for (const q of k > 0.5 ? [0.05, 0.19, 0.31, 0.44] : [0.06]) this.s.bg(this.s.wait(q).then(() => ting(k > 0.5 ? 0.9 - q : 0.4, this.hp)));
+    this.clap.v += 9 * k;
+    if (k > 0.5) {
+      E.shake = 0.5;
+      this.dust(this.hp, 70);
+    }
+  }
+  /** what was in the feathers */
+  private dust(p: THREE.Vector3, n: number) {
+    const g = new THREE.BufferGeometry(),
+      a = new Float32Array(n * 3),
+      v = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      a.set([p.x + this.f.x * 0.1, p.y - 0.04, p.z + this.f.z * 0.1], i * 3);
+      const q = Math.random() * TAU,
+        u = 0.25 + Math.random() * 1.5;
+      v.set([this.f.x * u + Math.cos(q) * 0.45, 0.5 * Math.sin(q) + 0.12, this.f.z * u + Math.sin(q * 1.7) * 0.45], i * 3);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    const m = new THREE.Points(
+      g,
+      new THREE.PointsMaterial({ map: cloud(), color: '#f2e6cc', size: 0.075, transparent: true, opacity: 0.85, depthWrite: false }),
+    );
+    m.frustumCulled = false;
+    this.motes?.m.removeFromParent();
+    this.motes = { m, v, t: 0 };
+    this.s.w.scene.add(m);
+  }
+  private glass() {
+    return this.o.glass === false ? 0.5 : (this.o.glass ?? 0.6);
+  }
+  /** a place on somebody, out in the world */
+  private at(p: THREE.Vector3, bone: 'head' | 'chest', off = 0, a: Actor = this.who) {
+    const b = a.B.bones[bone],
+      v = b.localToWorld(p.clone());
+    return off ? v.add(V(0, 0, off).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()))) : v;
+  }
+  // ---- after everybody has moved: small bones, the bell, the moth, the camera
+  private late(dt: number) {
+    const { who, o } = this,
+      B = who.B.bones,
+      sn = this.sn.k * smooth(0, 0.07, this.sn.t) * (1 - smooth(0.16, 0.95, this.sn.t));
+    who.root.visible = true;
+    /* she leans with the bell, bends with the sneeze */
+    B.spine.rotation.z -= this.x * 0.035;
+    B.spine.rotation.x += 0.5 * sn;
+    B.head.rotation.z += this.x * 0.03;
+    B.head.rotation.x += 0.45 * sn - 0.2 * this.surge;
+    /* only the eyes go to him, to the bell, or both to one nose */
+    const seen = this.eyes === 'her' || this.alarm > 0,
+      q = this.mothOn === 'nose' ? 1 : 0;
+    B.eyeL.rotation.y += -0.34 * q;
+    B.eyeR.rotation.y += 0.34 * q;
+    for (const e of [B.eyeL, B.eyeR]) {
+      e.rotation.x += 0.2 * q;
+      if (!q && !seen && this.live) e.rotation.y += Math.sin(this.t * 0.9) > 0.2 ? -0.3 : 0.05;
+    }
+    who.root.updateMatrixWorld(true);
+    if (this.bell) {
+      const h = B.haR,
+        k = this.t < 0.6 ? 0 : this.x * 0.46;
+      Q0.setFromAxisAngle(this.f, k + 0.3 * sn * Math.sin(this.sn.t * 40)).multiply(Q1.setFromAxisAngle(UP, Math.atan2(this.f.x, this.f.z)));
+      h.getWorldQuaternion(Q1).invert();
+      this.bell.g.quaternion.copy(Q1.multiply(Q0));
+      this.bell.g.position.set(0, -0.05 * who.look.h, 0.012 * who.look.h);
+      this.bell.c.rotation.z = this.clap.a - this.x * 0.46;
+      this.bell.g.updateMatrixWorld(true);
+    }
+    if (this.moth && this.mothOn !== 'air') {
+      const [a, b, p] = this.mothOn === 'nose' ? [who, 'head' as const, this.nose] : [o.reader, 'chest' as const, this.lapel];
+      a.root.updateMatrixWorld(true);
+      a.B.bones[b].getWorldQuaternion(Q0);
+      this.moth.g.position.copy(this.at(p, b, 0.007, a));
+      /* it sits against the face, head up, and opens and shuts like a book */
+      this.moth.g.quaternion
+        .copy(Q0)
+        .multiply(Q1.setFromAxisAngle(RIGHT, PI / 2))
+        .multiply(Q2.setFromAxisAngle(UP, this.mothOn === 'nose' ? 0 : 0.5));
+    }
+    if (this.duster && o.keeper) {
+      const K = o.keeper;
+      K.root.updateMatrixWorld(true);
+      const h = K.B.bones.haR,
+        p = h.getWorldPosition(V()),
+        d = this.dab ? this.dab.clone().sub(p).normalize() : V(0, 0.75, 0).addScaledVector(K.root.getWorldDirection(V()), 0.65).normalize();
+      Q0.setFromUnitVectors(UP, d);
+      h.getWorldQuaternion(Q1).invert();
+      this.duster.quaternion.copy(Q1.multiply(Q0));
+      this.duster.position.set(0, -0.05 * K.look.h, 0.012 * K.look.h);
+      this.duster.updateMatrixWorld(true);
+    }
+    if (this.motes) {
+      const { m, v } = this.motes,
+        a = m.geometry.attributes.position as THREE.BufferAttribute;
+      this.motes.t += dt;
+      for (let i = 0; i < a.count; i++) {
+        const k = Math.exp(-dt * 3.2);
+        for (let j = 0; j < 3; j++) {
+          v[i * 3 + j] *= k;
+          a.array[i * 3 + j] += v[i * 3 + j] * dt + (j === 1 ? -0.02 * dt : 0.02 * dt * Math.sin(this.t + i));
+        }
+      }
+      a.needsUpdate = true;
+      (m.material as THREE.PointsMaterial).opacity = 0.85 * (1 - smooth(0.6, 3.2, this.motes.t));
+      if (this.motes.t > 3.3) {
+        m.removeFromParent();
+        this.motes = null;
+      }
+    }
+    if (this.pane) {
+      const m = this.at(this.nose, 'head', 0);
+      m.y -= 0.035;
+      this.pane.position.copy(m).addScaledVector(this.f, this.glass() - 0.02);
+      this.pane.lookAt(m.addScaledVector(this.f, 9));
+      const k = Math.pow(this.fog, 0.8);
+      this.pane.scale.setScalar(0.17 + 0.2 * k);
+      (this.pane.material as THREE.MeshBasicMaterial).opacity = 0.85 * k;
+    }
+    this.camera(dt);
+  }
+  private camera(dt: number) {
+    const c = E.cam,
+      { hp, f, r, spot } = this,
+      R = this.o.reader,
+      G = this.glass(),
+      tall = c.aspect < 1,
+      p = V(),
+      l = V();
+    let fov = 34,
+      range = 1.4,
+      rate = 2.6;
+    const back = (b: number, side: number, y: number) => {
+      /* behind his shoulder, and never through a wall */
+      const o = spot.clone().setY(spot.y + y),
+        d = V().addScaledVector(f, b).addScaledVector(r, side),
+        L = d.length();
+      d.normalize();
+      const q = E.world?.phys.ray(o, d, L + 0.15, true) ?? L;
+      return o.addScaledVector(d, Math.max(0.2, Math.min(L, q - 0.15)));
+    };
+    if (this.view === 'wide') {
+      p.copy(back(0.55, tall ? 0.3 : 0.62, 1.5));
+      l.copy(hp)
+        .addScaledVector(r, tall ? 0.08 : 0.02)
+        .setY(hp.y - 0.12);
+      fov = 38;
+      range = 3;
+    } else if (this.view === 'front') {
+      p.copy(back(0.5, tall ? 0.36 : 0.5, 1.55));
+      l.copy(hp)
+        .addScaledVector(r, tall ? 0.1 : 0.07)
+        .setY(hp.y - 0.05);
+      fov = 31 - 5 * this.sus;
+    } else if (this.view === 'face') {
+      p.copy(hp)
+        .addScaledVector(f, G + 0.2)
+        .addScaledVector(r, 0.08);
+      p.y += 0.02;
+      l.copy(hp)
+        .addScaledVector(r, 0.05)
+        .setY(hp.y - 0.035);
+      fov = 36 - 6 * this.itch;
+      range = 0.5;
+      rate = 2.2;
+    } else if (this.view === 'his') {
+      p.copy(hp)
+        .addScaledVector(f, -0.42)
+        .addScaledVector(r, tall ? 0.2 : 0.3);
+      p.y += 0.07;
+      R.headPos(l);
+      l.addScaledVector(r, tall ? 0.03 : 0.02);
+      l.y -= 0.05;
+      fov = 30;
+      range = 0.9;
+    } else {
+      p.copy(hp).addScaledVector(f, 1.5).addScaledVector(r, 0.75);
+      p.y += 0.12;
+      l.copy(hp)
+        .addScaledVector(r, -0.2)
+        .setY(hp.y - 0.1);
+      fov = 38;
+      range = 2;
+    }
+    if (this.cutNow) {
+      this.cp.copy(p);
+      this.cl.copy(l);
+      this.cf = fov;
+      this.cutNow = false;
+    } else {
+      const k = 1 - Math.exp(-rate * dt);
+      this.cp.lerp(p, k);
+      this.cl.lerp(l, k);
+      this.cf = damp(this.cf, fov, rate, dt);
+    }
+    const t = this.t;
+    c.position.copy(this.cp);
+    c.position.x += 0.006 * Math.sin(t * 0.8);
+    c.position.y += 0.005 * Math.sin(t * 1.1 + 1);
+    c.up.set(0, 1, 0);
+    c.lookAt(this.cl);
+    const sh = E.shake * settings.shake;
+    if (sh > 0.001) {
+      c.rotateX(sh * 0.02 * Math.sin(E.t * 31));
+      c.rotateY(sh * 0.02 * Math.sin(E.t * 40 + 2));
+    }
+    c.fov = this.cf * (tall ? clamp(1.25 / c.aspect, 1, 1.9) : 1);
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    const P = E.post.p;
+    P.dof = damp(P.dof, 0.75, 12, dt);
+    P.focus = c.position.distanceTo(this.view === 'his' ? this.cl : hp);
+    P.range = range;
+    /* a little light on whoever this is about */
+    const q = E.pool.face,
+      at = this.view === 'his' ? this.cl : hp;
+    q.p
+      .copy(at)
+      .addScaledVector(f, this.view === 'his' ? -0.6 : 0.75)
+      .addScaledVector(r, 0.5);
+    q.p.y += 0.35;
+    q.i = 1.35 * E.pool.faceK;
+    q.r = 3;
+  }
+}
+const UP = V(0, 1, 0),
+  RIGHT = V(1, 0, 0),
+  Q0 = new THREE.Quaternion(),
+  Q1 = new THREE.Quaternion(),
+  Q2 = new THREE.Quaternion();
+/** how high a nose is, on a body that stands upright */
+const noseY = (a: Actor) => lerp(a.B.J.eyeL.y, a.B.J.mU.y, 0.52);
+/** the foremost point of somebody near x, y, as a place on that bone */
+function front(a: Actor, bone: 'head' | 'chest', x: number, y: number, tol: number) {
+  const best = V(x, y, -9),
+    p = V(),
+    J = a.B.J[bone];
+  for (const m of a.B.meshes) {
+    const P = m.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      p.fromBufferAttribute(P as THREE.BufferAttribute, i);
+      if (Math.abs(p.x - x) < tol * 0.4 && Math.abs(p.y - y) < tol * 0.6 && p.z > best.z) best.copy(p);
+    }
+  }
+  if (best.z < -8) best.z = J.z + 0.1;
+  return best.sub(J);
+}
+/** soft and round, for breath and dust */
+let cloudT: THREE.CanvasTexture | null = null;
+function cloud() {
+  if (cloudT) return cloudT;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!,
+    q = g.createRadialGradient(64, 64, 4, 64, 64, 63);
+  q.addColorStop(0, 'rgba(255,255,255,.95)');
+  q.addColorStop(0.45, 'rgba(255,255,255,.6)');
+  q.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = q;
+  g.fillRect(0, 0, 128, 128);
+  cloudT = new THREE.CanvasTexture(c);
+  cloudT.colorSpace = THREE.SRGBColorSpace;
+  return cloudT;
+}
+/** struck once with a small thing */
+function ting(v: number, p: THREE.Vector3) {
+  const d = A.node({ v, p, ref: 3, rev: 0.45 });
+  for (const [f, k, t] of [
+    [1, 0.3, 1.6],
+    [2.02, 0.16, 1.1],
+    [2.94, 0.13, 0.7],
+    [4.4, 0.08, 0.35],
+  ])
+    A.osc(d, 0, 1320 * f, t * (0.5 + 0.5 * v), k, { w: 'sine', a: 0.002 });
+  A.nz(d, 0, 0.012, 0.2, { f: 5200, q: 0.8 });
+}
+/** what a teacher rings when it is over. The grip is at 0, 0, 0; the clapper is a thing of its own */
+function schoolBell() {
+  const g = new THREE.Group(),
+    b = new Builder();
+  b.use(mat('wood'), '#5c3219');
+  b.lathe(
+    0,
+    -0.075,
+    0,
+    [
+      [0.009, 0],
+      [0.014, 0.02],
+      [0.011, 0.055],
+      [0.015, 0.095],
+      [0.012, 0.125],
+      [0.001, 0.135],
+    ],
+    12,
+  );
+  b.use(mat(null, { rough: 0.28, metal: 0.85 }), '#d3a548');
+  b.lathe(
+    0,
+    -0.205,
+    0,
+    [
+      [0.074, 0],
+      [0.071, 0.012],
+      [0.054, 0.04],
+      [0.045, 0.085],
+      [0.03, 0.118],
+      [0.012, 0.13],
+      [0.001, 0.132],
+    ],
+    22,
+  );
+  b.use(mat(null, { rough: 0.8 }), '#1c1410');
+  b.lathe(
+    0,
+    -0.2,
+    0,
+    [
+      [0.066, 0.002],
+      [0.05, 0.036],
+      [0.036, 0.09],
+      [0.001, 0.1],
+    ],
+    18,
+  );
+  g.add(b.build());
+  const c = new THREE.Group(),
+    k = new Builder();
+  k.use(mat(null, { rough: 0.4, metal: 0.6 }), '#3a2c1c');
+  k.cyl(0, -0.105, 0, 0.0035, 0.0035, 0.105, 6);
+  k.sphere(0, -0.118, 0, 0.0165);
+  c.add(k.build());
+  c.position.y = -0.1;
+  g.add(c);
+  return { g, c };
+}
+/** a stick, and what was once most of a rooster */
+function featherDuster() {
+  const g = new THREE.Group(),
+    b = new Builder();
+  b.use(mat('wood'), '#8a5a30');
+  b.cyl(0, -0.05, 0, 0.009, 0.011, 0.3, 8);
+  b.use(mat(null, { rough: 0.5 }), '#b8402f');
+  b.cyl(0, 0.24, 0, 0.014, 0.017, 0.03, 10);
+  b.use(mat(null, { rough: 1 }), '#4a3528');
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4,
+      u = i / 26,
+      s = 0.24 + 0.62 * u;
+    b.col(['#4a3528', '#6b4a34', '#8a6a4a', '#3a2a24'][i % 4]);
+    b.push()
+      .t(0, 0.262 + 0.015 * (1 - u), 0)
+      .ry(a)
+      .rx(s);
+    b.sphere(0, 0.085, 0, 0.021, 0.085, 0.009, 7, 6);
+    b.pop();
+  }
+  g.add(b.build());
+  return g;
+}

@@ -490,7 +490,7 @@ export class Slides extends Bench<SlidesOut> {
     this.cam = damp(this.cam, far, 5.5, dt);
     if (Math.abs(this.cam - far) < 0.002) this.cam = far;
     this.zoom = damp(this.zoom, this.st === 'show' || this.st === 'wrong' ? 1 : 0, 4.2, dt);
-    this.dip = damp(this.dip, (this.st === 'show' && this.at > 1.15) || (this.st === 'wrong' && this.at > 0.7) ? 1 : 0, 3.2, dt);
+    this.dip = damp(this.dip, (this.st === 'show' && this.at > 1.95) || (this.st === 'wrong' && this.at > 0.7) ? 1 : 0, 3.2, dt);
     this.hand = Math.max(0, this.hand - dt / 1.5);
     this.lift.forEach((v, i) => (this.lift[i] = damp(v, i === this.cur ? 1 : 0, 14, dt)));
     this.rise = damp(this.rise, 1, 11, dt);
@@ -909,6 +909,8 @@ export class Slides extends Bench<SlidesOut> {
       d: Does = this.slide?.does ?? 'talk';
     this.picture();
     this.house.read(d, sx, sy);
+    /* somebody has to read it first */
+    this.house.q = ok ? -0.9 : -0.3;
     if (sy < 0) this.bad.up = true;
     if (sx * sy < 0) this.bad.mir = true;
     if (ok) {
@@ -926,8 +928,8 @@ export class Slides extends Bench<SlidesOut> {
   private showing() {
     const n = this.o.need,
       ok = !n || (typeof n === 'string' ? n === this.id : n.includes(this.id)),
-      full = this.at > (this.o.look ?? 4.4) && (!this.wait || this.wait.done || this.at > 25);
-    if (!full && !(this.at > 1.6 && this.press && !this.wait)) return;
+      full = this.at > (this.o.look ?? 5.4) && (!this.wait || this.wait.done || this.at > 25);
+    if (!full && !(this.at > 2.8 && this.press && !this.wait)) return;
     if (ok) {
       this.win(
         {
@@ -1797,7 +1799,7 @@ export class Slides extends Bench<SlidesOut> {
     g.roundRect(x, y, w, h, 16);
     g.clip();
     /* closer to the people, who are what this is about */
-    const dp = 1 + 0.52 * smooth(0, 1, this.dip);
+    const dp = 1 + (this.tall ? 0.1 : 0.52) * smooth(0, 1, this.dip);
     g.translate(x + w / 2, y + h);
     g.scale(dp, dp);
     g.translate(-x - w / 2, -y - h);

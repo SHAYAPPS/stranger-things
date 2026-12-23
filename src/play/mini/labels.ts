@@ -103,6 +103,8 @@ export class Labels extends Bench<LabelsOut> {
   private sun = 0;
   private near = 0;
   private second = 0;
+  /** a thing that moves because somebody touched it, or because it is tired of waiting */
+  private shy = { i: -1, k: 0 };
   private swing = 0;
   private todo: { t: number; f: () => void }[] = [];
   private places: Place[] = [];
@@ -183,6 +185,7 @@ export class Labels extends Bench<LabelsOut> {
       for (const q of now) q.f();
     }
     this.swing = damp(this.swing, 0, 1.1, dt);
+    this.shy.k = Math.max(0, this.shy.k - dt / 0.7);
     if (this.st === 'glass') this.glass(dt);
     else if (this.st === 'sort') this.sort(dt);
     else if (this.st === 'look') this.look(dt);
@@ -332,6 +335,16 @@ export class Labels extends Bench<LabelsOut> {
     }
   }
   private sort(dt: number) {
+    if (this.idle > 13 && this.allT < 0) {
+      /* the card that stands wrong, and the thing it belongs to, both at once */
+      const c = this.hold >= 0 ? this.hold : this.slot.find((c, i) => c !== i);
+      this.idle -= 4.5;
+      if (c !== undefined) {
+        this.shy = { i: c, k: 1 };
+        for (const q of [0, 0.16]) this.later(q, () => snd.knock({ v: 0.5, r: 1.5 - q }));
+        if (this.hold < 0) this.card[c].r += 0.16;
+      }
+    }
     if (this.allT > 0) {
       this.hov = -1;
       if (this.t - this.allT > (this.o.mitten === false ? 1.6 : 2.1)) this.to(this.o.mitten === false ? 'close' : 'look');
@@ -375,6 +388,16 @@ export class Labels extends Bench<LabelsOut> {
     }
     h.x = this.cx;
     h.y = this.cy;
+    if (this.click && this.hold < 0 && this.under(this.cx, this.cy) < 0) {
+      /* she touches it. It says on the sign that one does not */
+      const i = this.places.findIndex((p) => Math.abs(this.cx - p.x) < 88 * this.size && this.cy > p.y - 190 * this.size && this.cy < p.y);
+      if (i >= 0) {
+        this.shy = { i, k: 1 };
+        this.swing = 1.6;
+        snd.clunk({ v: 0.45, r: 1.9 });
+        snd.squeak({ v: 0.6, len: 0.3, r: 0.4 });
+      }
+    }
     const at = this.under(this.cx, this.cy, this.hold >= 0 ? 1.25 : 1);
     this.hover(at, dt);
     if (at >= 0) this.foc = at;
@@ -499,8 +522,9 @@ export class Labels extends Bench<LabelsOut> {
       const x = this.tall ? 392 : 872,
         y = this.tall ? 366 : 320;
       g.save();
-      g.globalAlpha = 0.6 + 0.35 * Math.sin(this.t * 4.6);
-      arrow(g, [x - 26, y], [x - 110, y], { w: 6, col: '#ffe9c4', head: 19, seed: 3 });
+      const s = 8 * Math.sin(this.t * 4.6);
+      arrow(g, [x - 30 - s, y], [x - 130 - s, y], { w: 14, col: 'rgba(20,14,8,.75)', head: 27, seed: 3 });
+      arrow(g, [x - 30 - s, y], [x - 128 - s, y], { w: 7, col: '#ffe9c4', head: 22, seed: 3 });
       g.restore();
     }
     this.bg.pool ??= this.bake(W, H, (k) => {
@@ -523,8 +547,11 @@ export class Labels extends Bench<LabelsOut> {
       k = this.joy[i],
       lively = this.right[i] && k < 1;
     shadow(g, p.x + 12 * s, p.y + 1, 88 * s, 17 * s, 0.55);
+    const hop = this.shy.i === i ? this.shy.k : 0,
+      hy = -9 * s * Math.abs(Math.sin(hop * PI * 2)),
+      hx = 2.5 * s * Math.sin(hop * PI * 6);
     g.save();
-    g.translate(p.x - 100 * s, p.y - 196 * s);
+    g.translate(p.x - 100 * s + hx, p.y - 196 * s + hy);
     if (lively) {
       g.scale(s, s);
       t.draw(g, k);
@@ -558,7 +585,7 @@ export class Labels extends Bench<LabelsOut> {
       }));
       g.setTransform(this.q, 0, 0, this.q, 0, 0);
       g.globalAlpha = 1 - this.glad[i];
-      if (!lively) g.drawImage(d, p.x - 130 * s, p.y - 236 * s, 260 * s, 260 * s);
+      if (!lively) g.drawImage(d, p.x - 130 * s + hx, p.y - 236 * s + hy, 260 * s, 260 * s);
     }
     g.restore();
   }
@@ -669,8 +696,8 @@ export class Labels extends Bench<LabelsOut> {
         Y = y + r() * h * 0.6,
         R = r.r(40, 130),
         c = g.createRadialGradient(X, Y, R * 0.5, X, Y, R);
-      c.addColorStop(0, 'rgba(70,60,30,.14)');
-      c.addColorStop(0.9, 'rgba(70,56,24,.2)');
+      c.addColorStop(0, 'rgba(70,60,30,.1)');
+      c.addColorStop(0.55, 'rgba(70,56,24,.12)');
       c.addColorStop(1, 'rgba(70,60,30,0)');
       g.fillStyle = c;
       g.fillRect(X - R, Y - R, R * 2, R * 2);
@@ -835,38 +862,10 @@ export class Labels extends Bench<LabelsOut> {
         wy = h * (tall ? 0.1 : 0.2);
       for (const i of [0, 1]) for (const j of [0, 1, 2]) k.fillRect(wx + i * 62, wy + j * 66, 55, 59);
       k.restore();
-      const s = tall ? 1 : 1.12;
-      k.translate(w * (tall ? 0.36 : 0.38), h + 6);
+      const s = tall ? 1 : 1.16;
+      k.translate(w * (tall ? 0.36 : 0.5), h + 8);
       k.scale(s, s);
-      k.fillStyle = 'rgba(24,30,40,.4)';
-      k.beginPath();
-      k.moveTo(-112, 0);
-      k.quadraticCurveTo(-104, -128, -36, -144);
-      k.lineTo(36, -144);
-      k.quadraticCurveTo(104, -128, 112, 0);
-      k.fill();
-      k.fillStyle = 'rgba(38,26,22,.46)';
-      k.beginPath();
-      k.ellipse(0, -204, 47, 56, 0, 0, TAU);
-      k.fill();
-      for (const d of [-1, 1]) {
-        k.fillStyle = 'rgba(38,26,22,.46)';
-        for (let i = 0; i < 6; i++) {
-          k.beginPath();
-          k.ellipse(d * (46 + i * 2.6), -168 + i * 17, 11, 11, 0, 0, TAU);
-          k.fill();
-        }
-        k.fillStyle = 'rgba(190,60,54,.55)';
-        k.beginPath();
-        k.ellipse(d * 62, -66, 12, 6, d * 0.4, 0, TAU);
-        k.fill();
-      }
-      k.fillStyle = 'rgba(240,210,190,.3)';
-      k.beginPath();
-      k.ellipse(0, -194, 33, 42, 0, 0, TAU);
-      k.fill();
-      k.fillStyle = 'rgba(20,20,26,.6)';
-      for (const d of [-1, 1]) (k.beginPath(), k.ellipse(d * 12, -198, 3, 4, 0, 0, TAU), k.fill());
+      this.girl(k);
     });
     g.save();
     g.beginPath();
@@ -891,6 +890,87 @@ export class Labels extends Bench<LabelsOut> {
     g.fillStyle = 'rgba(220,240,232,.24)';
     g.fill();
     g.restore();
+  }
+  /** a girl of eleven in a glass pane: parting, braids, ribbons, a coat that was new once */
+  private girl(k: G) {
+    const hair = 'rgba(42,28,22,.58)',
+      coat = 'rgba(30,42,62,.5)';
+    k.fillStyle = coat;
+    k.beginPath();
+    k.moveTo(-122, 0);
+    k.bezierCurveTo(-120, -96, -92, -120, -34, -138);
+    k.lineTo(34, -138);
+    k.bezierCurveTo(92, -120, 120, -96, 122, 0);
+    k.fill();
+    /* neck, collar */
+    k.fillStyle = 'rgba(226,192,170,.36)';
+    k.fillRect(-14, -164, 28, 34);
+    k.fillStyle = 'rgba(52,70,100,.62)';
+    for (const d of [-1, 1]) {
+      k.beginPath();
+      k.moveTo(d * 3, -120);
+      k.lineTo(d * 20, -148);
+      k.lineTo(d * 56, -128);
+      k.lineTo(d * 34, -98);
+      k.fill();
+    }
+    k.fillStyle = 'rgba(214,188,140,.7)';
+    for (const y of [-84, -44]) for (const d of [-1, 1]) (k.beginPath(), k.arc(d * 20, y, 5, 0, TAU), k.fill());
+    /* the back of her hair, then her face */
+    k.fillStyle = hair;
+    k.beginPath();
+    k.ellipse(0, -212, 50, 56, 0, 0, TAU);
+    k.fill();
+    k.fillStyle = 'rgba(238,206,184,.5)';
+    k.beginPath();
+    k.moveTo(-37, -218);
+    k.bezierCurveTo(-38, -178, -22, -157, 0, -156);
+    k.bezierCurveTo(22, -157, 38, -178, 37, -218);
+    k.bezierCurveTo(30, -246, 8, -254, 0, -256);
+    k.bezierCurveTo(-8, -254, -30, -246, -37, -218);
+    k.fill();
+    k.fillStyle = 'rgba(24,18,18,.75)';
+    for (const d of [-1, 1]) {
+      k.beginPath();
+      k.ellipse(d * 14, -205, 3.4, 4.8, 0, 0, TAU);
+      k.fill();
+      k.strokeStyle = 'rgba(42,28,22,.6)';
+      k.lineWidth = 2.2;
+      k.beginPath();
+      k.moveTo(d * 8, -217);
+      k.quadraticCurveTo(d * 15, -221, d * 22, -216);
+      k.stroke();
+    }
+    k.beginPath();
+    k.moveTo(-8, -174);
+    k.quadraticCurveTo(0, -171, 9, -175);
+    k.stroke();
+    /* braids */
+    for (const d of [-1, 1]) {
+      k.fillStyle = hair;
+      for (let i = 0; i < 7; i++) {
+        const X = d * (45 + 7 * Math.sin(i * 0.5)),
+          Y = -186 + i * 16;
+        k.beginPath();
+        k.ellipse(X - 4, Y, 9, 11, 0.6, 0, TAU);
+        k.ellipse(X + 4, Y + 5, 9, 11, -0.6, 0, TAU);
+        k.fill();
+      }
+      k.fillStyle = 'rgba(196,58,50,.72)';
+      const X = d * 47,
+        Y = -72;
+      for (const q of [-1, 1]) {
+        k.beginPath();
+        k.moveTo(X, Y);
+        k.lineTo(X + q * 17, Y - 9);
+        k.lineTo(X + q * 17, Y + 9);
+        k.fill();
+      }
+      k.fillStyle = hair;
+      k.beginPath();
+      k.ellipse(X, Y + 18, 6, 13, 0, 0, TAU);
+      k.fill();
+    }
   }
   private sunlight(g: G) {
     const { W, H, tall } = this,
@@ -936,16 +1016,18 @@ export class Labels extends Bench<LabelsOut> {
       [
         [-4, 104],
         [62, 86],
-        [110, 220],
-        [190, 420],
-        [60, 460],
-        [16, 240],
+        [116, 220],
+        [236, 520],
+        [470, 1000],
+        [300, 1080],
+        [112, 560],
+        [20, 240],
       ],
       COAT,
       {
         w: 3.2,
         inside: () => {
-          hatch(g, 0, 90, 180, 330, { gap: 9, ang: 0.9, col: 'rgba(255,255,255,.06)', w: 2 });
+          hatch(g, 0, 90, 460, 960, { gap: 9, ang: 0.9, col: 'rgba(255,255,255,.06)', w: 2 });
           for (const [X, Y] of [
             [24, 128],
             [32, 156],
@@ -1016,7 +1098,7 @@ export class Labels extends Bench<LabelsOut> {
     const { W, H, tall } = this,
       k = smooth(0, 1, this.near),
       [nx, ny, ns] = this.nail(),
-      x = lerp(nx, tall ? 190 : 330, k),
+      x = lerp(nx, tall ? 190 : this.o.mitten === 'pair' ? 250 : 330, k),
       y = lerp(ny, tall ? 232 : 280, k),
       s = lerp(ns, tall ? 1.5 : 2, k),
       two = this.second;
@@ -1063,7 +1145,7 @@ export class Labels extends Bench<LabelsOut> {
       words(q, m.t, w / 2, tall ? 38 : 42, { px: 22, font: CP, wt: 700, col: '#231d1a', align: 'center' });
       words(q, m.b, w / 2, tall ? 66 : 74, { px: 19, font: CP, col: '#231d1a', align: 'center', max: w - 36, lh: 1.24 });
     });
-    const cx = tall ? 230 : this.o.mitten === 'pair' ? 724 : 640,
+    const cx = tall ? 230 : this.o.mitten === 'pair' ? 718 : 640,
       cy = tall ? 510 : 300,
       a = clamp(k * 1.6 - 0.6);
     g.save();
