@@ -29,6 +29,7 @@ export function west(T: Town) {
   L.add('police', 'third', [p.light], p.door);
   w.mark('police', -60.6, -41, PI / 2, w.phys.height(-60.6, -41));
   w.obj.policedoor = p.door;
+  w.obj.lostbox = p.lost;
   T.keep.push([-63, -48, -48, -34]);
   X.strip(w, [[-61.2, -46.6], [-61.2, -35.4]], 2.4, { m: mat('concrete'), y: 0.05, crown: 0, col: '#d8d2c4' }); // prettier-ignore
   if (!T.fest) {

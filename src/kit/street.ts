@@ -297,7 +297,15 @@ export function springHorse(w: World, x: number, y: number, z: number, yaw: numb
     q.cyl(0, -0.17, 0, 0.014, 0.014, 0.34, 6);
     q.pop();
   });
-  w.obj.horse = { p: b.world(0, 0.9, 0), g };
+  /* `push(k)` makes it rock; it settles by itself */
+  const h = { p: b.world(0, 0.9, 0), g, a: 0, v: 0, push: (k = 1.6) => void (h.v += k) };
+  w.obj.horse = h;
+  w.ups.push((dt) => {
+    if (Math.abs(h.a) + Math.abs(h.v) < 0.002) return;
+    h.v += (-52 * h.a - 1.1 * h.v) * dt;
+    h.a += h.v * dt;
+    g.rotation.x = h.a;
+  });
   b.pop();
 }
 /** a blue collection of bicycles is somebody else's; this is where they lean */

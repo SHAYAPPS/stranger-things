@@ -49,6 +49,8 @@ export function lamps(T: Town) {
     out.push(l);
     L.add('third.' + n++, 'third', [l]);
   }
+  /* the one nobody put up: none on some nights, none after the last one */
+  w.obj.extraLamp = null;
   if (day === 'week') {
     /* The county's first lamp since 1979: where the old road goes into the lake, so that people see the water. Seen from here it is one point of light with a moth */
     const p = V(196, 3.6, 121),
@@ -61,7 +63,6 @@ export function lamps(T: Town) {
     return;
   }
   const s = lampFor(v, day);
-  w.obj.extraLamp = null;
   if (!s) return;
   const [x, z, yaw] = s.at,
     all = [...out, ...main].sort((a, c) => Math.hypot(a.p.x - x, a.p.z - z) - Math.hypot(c.p.x - x, c.p.z - z)),

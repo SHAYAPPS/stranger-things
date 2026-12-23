@@ -15,15 +15,20 @@ import { clamp, damp, lerp, smooth, V, wrapA } from '../../core/util';
 import type { Dir } from '../../story/director';
 import { ui } from '../../ui/ui';
 import { glowsOf } from '../../kit/glows';
+import type { Day } from '../../kit/current';
 import { HOUSES, TOWER } from './plan';
-type Who = 'june' | 'toby' | 'dez' | 'wren';
+/** Monday, while Toby is missing (Tuesday to Friday), from Saturday on */
+export const mood = (d: Day) => (d === 'mon' ? 'mon' : d === 'sat' || d === 'sun' || d === 'week' ? 'back' : 'gone');
+/** what somebody has to say on that day: 'june.wed' before 'june.gone' before 'june'. `m` goes behind the key */
+export const words = <T>(t: Record<string, T> | undefined, who: string, d: Day, m = ''): T | undefined =>
+  t && (t[`${who}.${d}${m}`] ?? t[`${who}.${mood(d)}${m}`] ?? t[who + m]);
 export interface Sight {
   id: string;
   p: THREE.Vector3;
   /** how wide it is, in meters */
   s: number;
   name: string;
-  say?: Partial<Record<Who, string>>;
+  say?: Record<string, string>;
 }
 interface Scope {
   head: THREE.Group;
@@ -41,11 +46,13 @@ export function sights(w: World): Sight[] {
     all: (Sight | null)[] = [
       {
         id: 'pier',
-        p: at(12, 0.6, 68),
+        p: at(12, 0.9, 75),
         s: 9,
         name: 'The pier',
         say: {
           june: 'You can almost hear it from here. Almost doesn’t record.',
+          'june.gone': 'Nobody on it. There’s never *nobody* on it.',
+          'toby.back': 'I’m not going on it. I’m only looking.',
           toby: 'I’ve jumped off that. In my *head*.',
           dez: 'One more foot down and they’ll have to call it a bridge.',
           wren: 'We never had one. We had a rock.',
@@ -58,6 +65,7 @@ export function sights(w: World): Sight[] {
         name: 'The ore dock',
         say: {
           june: 'Dad says it used to be loud.',
+          'june.gone': 'They’ve done the ore dock. They did it twice.',
           toby: 'That’s where the big boats come. *Came*.',
           dez: 'Four hundred feet of nobody needing it.',
           wren: 'It’s still up? They said it’d be down by *Christmas*.',
@@ -82,6 +90,7 @@ export function sights(w: World): Sight[] {
         name: 'Maki Towing',
         say: {
           june: 'The round window’s ours. You can’t see in. I checked from here.',
+          'june.gone': 'Dad hasn’t moved the truck. He’s walking. Everybody’s walking.',
           toby: 'Hi, Dad!',
           dez: 'If I’d left the iron on, there’d be smoke. No smoke.',
         },
@@ -94,7 +103,9 @@ export function sights(w: World): Sight[] {
         say: fin
           ? {}
           : {
-              june: 'The porch light’s round the other side. It’s on.',
+              june: 'The porch light’s around the other side. It’s on.',
+              'june.gone': 'It’s on. It’s always on. He *knows* that.',
+              'toby.back': 'It’s on.',
               toby: 'That’s our house. I could put it in my pocket.',
               dez: 'You can’t see the light from up here. You just know.',
               wren: 'It looked bigger from below.',
@@ -162,6 +173,7 @@ export function sights(w: World): Sight[] {
         name: 'The drive-in',
         say: {
           june: 'Closed till May. It’s always closed till May.',
+          'june.gone': 'Nobody’s looked in there. There’s a chain on it.',
           toby: 'It’s the biggest nothing in the county.',
           dez: 'Mr. Pelto paints it every spring. White. Then he stands back.',
         },
@@ -206,6 +218,8 @@ export function sights(w: World): Sight[] {
         name: 'Old Marrow, straight down',
         say: {
           june: 'Just water. It’s always just water.',
+          'june.gone': 'It’s just water. It’s *got* to be just water.',
+          'toby.back': 'I can see where I was.',
           toby: 'I can’t see it. So it can’t see *me*.',
           dez: 'Nine feet less of it than last month. Still too much.',
           wren: 'Left a bit. There. That’s us.',
@@ -218,25 +232,21 @@ export function sights(w: World): Sight[] {
         name: 'The far shore',
         say: {
           june: 'Nobody lives over there. I’ve asked.',
+          'june.gone': 'Nobody lives over there. I looked anyway.',
           toby: 'There’s a hill with a kid on it. No. There’s a hill.',
           dez: 'I listened to it all of August. It’s very good at nothing.',
           wren: 'That used to be *up*. You had to walk all morning.',
         },
       },
-      o.lights?.where?.('road9') && {
+      o.lights?.ids?.().includes('road9') && {
         id: 'road9',
         p: o.lights.where('road9').clone(),
         s: 3,
         name: 'A street lamp, end of Old Road 9',
         say: { june: 'That one’s real. It’s got one.', toby: 'It’s so nobody walks *in*.' },
       },
-      o.extraLamp && {
-        id: 'extra',
-        p: o.extraLamp.top.clone(),
-        s: 3,
-        name: 'A street lamp',
-        say: { june: 'I don’t remember that one.', toby: 'Eleven.', dez: 'That’s not on my map.', wren: 'Don’t look at that one.' },
-      },
+      /* nobody says a word about this one */
+      o.extraLamp && { id: 'extra', p: o.extraLamp.top.clone(), s: 3, name: 'A street lamp' },
     ],
     eye = (o.telescope as Scope).eye;
   return all.filter((q): q is Sight => {
@@ -259,7 +269,8 @@ export async function lookThrough(s: Dir, o: { secs?: number; first?: string } =
   const w = E.world!,
     T = w.obj.telescope as Scope,
     P = E.player,
-    who = P.a?.id as Who,
+    who = P.a?.id || '',
+    day = (w.obj.day as Day) ?? 'mon',
     S = sights(w),
     secs = o.secs ?? 60,
     got: string[] = [],
@@ -344,8 +355,8 @@ export async function lookThrough(s: Dir, o: { secs?: number; first?: string } =
       if (!got.includes(cur.id)) got.push(cur.id);
       if (!T.seen.has(cur.id)) {
         T.seen.add(cur.id);
-        const line = cur.say?.[who];
-        if (line && !auto) s.bark(who, line);
+        const line = words(cur.say, who, day);
+        if (line && !auto) s.bark(who, line, { pri: 1 });
       }
     } else if (!cur && last) {
       last = '';

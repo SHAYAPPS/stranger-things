@@ -501,7 +501,7 @@ export function police(w: World, x: number, z: number, yaw: number, o: { lit?: b
     b.use(paint());
     for (let i = 0; i < 4; i++) b.col(['#a8342c', '#4a6a8a', '#3f6a44', '#c8a028'][i]).box(2.0 + i * 0.13, 0.5, 0.55, 0.09, 0.05, 0.16, { r: 0.02 });
   });
-  const out = { light: l, door: b.world(0, 0, 2.9), W };
+  const out = { light: l, door: b.world(0, 0, 2.9), W, lost: b.world(2.2, 0.7, 0.75) };
   b.pop();
   return out;
 }

@@ -5,8 +5,10 @@
 //   west     station, church, police, the garage     hill     water tower, the plow, the overlook
 //   east     school, square, boat for sale, park     harbor   promenade, pier, tug, bandstand
 //   nature   trees, grass, leaves, smoke, water      spots    places for things to find, bottles
-//   life     cars, the bus, gulls far away           touch    what can be touched: `townLife(s)`
-//   lights   every lamp by name                      ../festival   Lantern Night on top of all this
+//   lamps    street lamps, and the one too many      lights   every light by name, for the last night
+//   posters  "Missing", with tape                    life     cars, the bus, gulls far away
+//   touch    what can be touched: `townLife(s)`      telescope, perch   the telescope; benches, swings, things to ride
+//   ../festival   Lantern Night on top of all this
 import { World } from '../../core/world';
 import type { Builder } from '../../gfx/builder';
 import { Flora } from '../../kit/flora';

@@ -162,6 +162,7 @@ function playground(T: Town) {
   b.bar(-3.35, 2.7, 0, 3.35, 2.7, 0, 0.055, 6);
   const sw = [-2.4, -0.8, 0.8];
   sw.forEach((x, i) => {
+    if (i === 1) return;
     const k = [0.1, -0.06, 0.0][i];
     b.use(iron(), '#8a908e');
     for (const s of [1, -1]) b.bar(x + s * 0.24, 2.7, 0, x + s * 0.24, 0.48, k, 0.008, 3);
@@ -185,6 +186,19 @@ function playground(T: Town) {
     pend.a += pend.v * dt;
     tire.rotation.x = pend.a;
     tire.rotation.z = pend.a * 0.18 * Math.sin(t * 0.5);
+  });
+  /* the middle one swings: `w.obj.swing`, `push(k)`. `a` is how far it is out, `v` how fast */
+  const board = part(w, sw[1], 2.7, 0, 0, (q) => {
+    q.use(paint(), '#8a908e');
+    for (const s of [1, -1]) q.bar(s * 0.24, 0, 0, s * 0.24, -2.22, 0, 0.008, 3);
+    q.col('#8a7658').box(0, -2.25, 0, 0.56, 0.035, 0.2);
+  });
+  const swing = { g: board, p: b.world(sw[1], 0.6, 0), a: -0.02, v: 0, push: (k = 0.9) => void (swing.v += k) };
+  w.obj.swing = swing;
+  w.ups.push((dt, t) => {
+    swing.v += (-4.36 * Math.sin(swing.a) - swing.v * 0.11 + 0.03 * Math.sin(t * 0.6 + 1) * Math.sin(t * 1.9)) * dt;
+    swing.a += swing.v * dt;
+    board.rotation.x = -swing.a;
   });
   w.obj.swings = sw.map((x) => b.world(x, 0.5, 0));
   b.pop();
@@ -218,6 +232,22 @@ function playground(T: Town) {
   }); // prettier-ignore
   b.solid(0, 0, 0.1, 0.8, 2.5, 1.9, { nocam: true });
   b.solid(0, 0, 2.4, 0.7, 0.9, 3.0, { nocam: true });
+  /* up the ladder and down: `foot` is where you start, `rung(0..1)` the way up, `at(0..1)` the way down, `yaw` where it points */
+  {
+    const M = b.M.clone(),
+      to = (y: number, z: number) => new THREE.Vector3(0, y, z).applyMatrix4(M);
+    w.obj.slide = {
+      p: to(1, -1.0),
+      foot: to(0, -1.35),
+      off: to(0, 4.95),
+      yaw: Math.atan2(M.elements[8], M.elements[10]),
+      rung: (u: number) => to(lerp(0, 2.42, u), lerp(-1.1, 0.05, u)),
+      at: (u: number) => {
+        const [z, y] = sl(u);
+        return to(y, z);
+      },
+    };
+  }
   b.pop();
   /* the merry-go-round, which has been oiled once */
   b.push().t(74.2, 0, 2.2);

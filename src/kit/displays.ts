@@ -262,7 +262,7 @@ const drugs = (s: Stage) => {
       prop(s, '#7a2430', (b) => b.box(x, y, -0.62, 0.25, 0.165, 0.14));
       flat(s, cb, x, y + 0.002, -0.547, 0.25, 0.162);
     }
-  tag(s, 'Winter is coming|Your chest knows', W * 0.33, 0.72, -0.6, 0.62, 0.24);
+  tag(s, 'A long one this year|Your chest knows', W * 0.33, 0.72, -0.6, 0.62, 0.24);
   tag(s, 'Flu shots Thursday|be brave|bring the kids', -W * 0.4, 0, -0.16, 0.44, 0.34, '#ffffff', '#23583e');
 };
 
@@ -975,7 +975,7 @@ const bakery = (s: Stage) => {
       for (let k = 0; k < 6; k++) b.sphere(x - 0.085 + k * 0.034, 0.485 + 0.014 * Math.sin((k / 5) * PI), z, 0.017, 0.015, 0.017, 5, 3);
     });
   }
-  tag(s, 'Pasties 95¢|with rutabaga|without: also 95¢', -W * 0.3 - 0.36, 0.42, -0.2, 0.42, 0.27);
+  tag(s, 'Pasties, cold|with rutabaga|without: same price', -W * 0.3 - 0.36, 0.42, -0.2, 0.42, 0.27);
   /* the cake for Friday: the pier, the lake and one bell */
   table(W * 0.1, 0.34, -0.6, 0.8, 0.7);
   prop(s, '#fbf4e6', (b) => {

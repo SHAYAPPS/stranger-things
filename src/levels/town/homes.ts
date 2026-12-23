@@ -215,6 +215,10 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.use(wood(), '#a88a5c').cyl(0.95, 0, 2.2, 0.17, 0.2, 0.3, 9);
     b.solid(0, 0, 0, 3.4, 3, 4);
     w.obj.sauna = b.world(0.7, 4.3, -0.9);
+    {
+      const d = b.world(0, 0, 2.9);
+      w.mark('sauna', d.x, d.z, PI + 0.5, 0);
+    }
     b.pop();
     T.keep.push([L.x - 14, L.z - 5, L.x - 7, L.z + 2]);
     woodpile(T, -6.6, 2.4, PI / 2, 4.6, 1.5);

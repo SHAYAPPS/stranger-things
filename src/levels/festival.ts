@@ -330,7 +330,7 @@ const pasties: Goods = ({ b }) => {
       b.col('#c08238').tube([[X0 - 0.09, Y + 0.05, Z], [X0 - 0.04, Y + 0.082, Z], [X0 + 0.04, Y + 0.082, Z], [X0 + 0.09, Y + 0.05, Z]], 0.012, 5); // prettier-ignore
     }
   }
-  small(b, () => price(b, 'Pasty 75¢|with rutabaga.|Do not start.', 0, 0.62, 0.875, 0.7, 0.42));
+  small(b, () => price(b, 'Pasty $1.45|with rutabaga.|Do not start.', 0, 0.62, 0.875, 0.7, 0.42));
 };
 const rings: Goods = ({ b, w }) => {
   /* pegs on a sloping board, and what you can win: a loon, a loon, a bear, a loon */
