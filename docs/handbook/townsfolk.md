@@ -41,8 +41,8 @@ dunn: {
   hair: { s: 'pony', c: '#2a1e18' },
   beard: undefined, stache: undefined, glasses: undefined, hat: undefined, // whatever the stranger had stays unless you say so
 } as any,
-// VOICE: subtitle name, subtitle colour, pitch. 0.6 is Ray, 1 is Mom, 1.72 is Posy
-dunn: { n: 'Mrs. Dunn', c: '#c9b8a0', p: 1.08 },
+// VOICE: subtitle name, subtitle colour, pitch (0.6 is Ray, 1 is Mom, 1.72 is Posy), and who that is, for the first two times
+dunn: { n: 'Mrs. Dunn', c: '#c9b8a0', p: 1.08, who: 'from next door' },
 ```
 
 | Field | Meaning |
