@@ -181,7 +181,8 @@ export class NameTag extends Bench<TagOut> {
         d = i % 2 ? -1 : 1,
         want = this.code[i];
       if (this.away === i) return this.turn(-d * 24 * dt);
-      if (this.n === want && this.dir === d) {
+      /* somebody else may have begun the wrong way round. Then he lifts it all the same, and starts again */
+      if (this.n === want && (this.dir === d || i === 2)) {
         if (this.rest < 0.5) return;
         if (i === 2) this.tap = true;
         else this.away = i;
