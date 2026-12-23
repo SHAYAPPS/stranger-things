@@ -42,6 +42,14 @@ export const settings = store.get('settings', {
   bright: 1,
   /** the picture as an old video tape would show it */
   tape: false,
+  /** the keys the player has changed (see `KEYS` and `bind` in input.ts) */
+  keys: {} as Record<string, string[]>,
+  /** running: 'both' (hold it, or tap it to keep running), 'hold', 'tap' */
+  run: 'both' as 'both' | 'hold' | 'tap',
+  /** prompts that want a key held down take one press instead */
+  press: false,
+  /** small knocks in the hand, on phones and pads */
+  buzz: true,
 });
 export const saveSettings = () => store.set('settings', settings);
 type Shot = {
@@ -129,6 +137,8 @@ class Engine {
     this.input = new Input(el);
     this.input.sens = settings.sens;
     this.input.invY = settings.invY;
+    this.input.load(settings.keys);
+    this.input.runs = settings.run;
     this.pool = new LightPool(this.q.pts, this.q.sh);
     this.player = new Player();
     addEventListener('resize', () => this.size());

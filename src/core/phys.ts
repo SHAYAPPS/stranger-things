@@ -88,15 +88,16 @@ export class Phys {
     });
     return g;
   }
-  /** push a vertical capsule out of everything solid. returns true if it touched something */
-  resolve(p: Vector3, r: number, h: number, step = 0.42) {
+  /** push a vertical capsule out of everything solid. returns true if it touched something. `low`: how wide it is where only something low stands in the way, a chair or a crate */
+  resolve(p: Vector3, r0: number, h: number, step = 0.42, low = r0) {
     let hit = false;
     for (let it = 0; it < 3; it++) {
       let any = false;
-      this.each(p.x, p.z, r + 0.05, (c) => {
+      this.each(p.x, p.z, r0 + 0.05, (c) => {
         if (c.k === 2 || c.y1 <= p.y + step || c.y0 >= p.y + h) return;
         const dx = p.x - c.x,
-          dz = p.z - c.z;
+          dz = p.z - c.z,
+          r = c.y1 < p.y + 1.25 ? low : r0;
         if (c.k === 1) {
           const R = c.hw + r,
             d = Math.hypot(dx, dz);
@@ -155,7 +156,8 @@ export class Phys {
       mz = o.z + d.z * max * 0.5,
       r = Math.hypot(d.x, d.z) * max * 0.5 + 0.1;
     this.each(mx, mz, r, (c) => {
-      if (c.k === 2 || (cam && c.nocam)) return;
+      /* a camera looks past posts and table legs instead of jumping at you */
+      if (c.k === 2 || (cam && (c.nocam || (c.k === 1 && c.hw < 0.16)))) return;
       const dx = o.x - c.x,
         dz = o.z - c.z;
       let t0 = 0,
@@ -214,6 +216,37 @@ export class Phys {
     if (l < 0.01) return true;
     d.divideScalar(l);
     return this.ray(a, d, l) >= l - 0.05;
+  }
+  /** does a wall stand between two points at chest height? Only what is taller than a person and is passed right through: neither furniture nor the wall a thing hangs on */
+  wall(a: Vector3, b: Vector3) {
+    const l = Math.hypot(b.x - a.x, b.z - a.z);
+    if (l < 0.2) return false;
+    const dx = (b.x - a.x) / l,
+      dz = (b.z - a.z) / l;
+    let hit = false;
+    this.each((a.x + b.x) / 2, (a.z + b.z) / 2, l / 2 + 0.1, (c) => {
+      if (hit || c.k !== 0 || c.y0 > a.y - 0.6 || c.y1 < a.y + 0.7) return;
+      const ox = a.x - c.x,
+        oz = a.z - c.z,
+        p = [ox * c.c - oz * c.s, ox * c.s + oz * c.c],
+        v = [dx * c.c - dz * c.s, dx * c.s + dz * c.c],
+        h = [c.hw, c.hd];
+      let t0 = 0,
+        t1 = 1e9;
+      for (let i = 0; i < 2; i++) {
+        if (Math.abs(v[i]) < 1e-7) {
+          if (Math.abs(p[i]) > h[i]) return;
+          continue;
+        }
+        const m = (-h[i] - p[i]) / v[i],
+          n = (h[i] - p[i]) / v[i];
+        t0 = Math.max(t0, Math.min(m, n));
+        t1 = Math.min(t1, Math.max(m, n));
+      }
+      /* a line that ends inside has reached the thing itself */
+      if (t0 > 0 && t1 > t0 && t1 < l - 0.03) hit = true;
+    });
+    return hit;
   }
   /** A* over a half-metre grid; understands stairs. Used by NPCs, the creature, and the automated playtester. */
   path(a: Vector3, b: Vector3, r = 0.3, lim = 60000): Vector3[] | null {

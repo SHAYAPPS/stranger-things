@@ -34,8 +34,11 @@ export interface Inter {
   face?: boolean;
   mark?: boolean;
   obj?: THREE.Object3D;
+  /** no dot from afar: it is only noticed by somebody who stands in front of it */
   quiet?: boolean;
   key?: string;
+  /** the scene is waiting for this one: it comes before everything that may be done and need not (`s.use` and `s.all` set it) */
+  must?: boolean;
 }
 export interface Env {
   /** strength of the soft close-up light, when the level needs to set it by hand */ face?: number;

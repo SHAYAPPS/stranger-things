@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { E, settings, store } from '../core/engine';
-import { World, Inter } from '../core/world';
+import type { World, Inter } from '../core/world';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
-import { Actor } from '../actors/actor';
+import { Actor, type Bike } from '../actors/actor';
 import { VOICE } from '../actors/cast';
 import { Lamplighter } from '../actors/creatures';
 import { take } from '../play/album';
+import { Prompts } from './prompts';
+import { Help, type Hints } from './help';
+import { wheels } from '../play/bike';
 import { clamp, damp, lerp, smooth, wrapA, V, PI } from '../core/util';
 import type { Expr } from '../actors/anim';
 export class Cancel extends Error {}
@@ -37,6 +40,15 @@ export interface Episode {
   /** "Next time": one or two lines from the episode after this one */
   next?: { who: string; text: string }[];
 }
+/** a conversation that goes on while the player moves (see `chat` in kit.ts) */
+export interface Talk {
+  /** seconds until everything in it has been said */
+  left: () => number;
+  /** say no more after this line */
+  stop: () => void;
+}
+/** how long a line stays: long enough to read it */
+export const lineTime = (text: string, o: { dur?: number; after?: number } = {}) => o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
 type P3 = THREE.Vector3 | number[] | string;
 type ShotO = Parameters<typeof E.move>[0];
 /** One running scene. Every wait goes through here so a scene can be cancelled, failed, skipped or fast-forwarded. */
@@ -63,7 +75,6 @@ export class Dir {
   fails = 0;
   prefix = '';
   near: Inter | null = null;
-  hintMoth: THREE.Object3D | null = null;
   failT = 0;
   beats = 0;
   onBeat: ((n: string) => void) | null = null;
@@ -75,12 +86,27 @@ export class Dir {
   levels = 0;
   /** called whenever a scene has opened a level (src/play/finds/index.ts puts the hidden things in) */
   static opened: ((s: Dir) => void)[] = [];
+  /** which of the things around you the key is for */
+  prompts = new Prompts(this);
+  /** a word, a thought, a moth: for those who ask, and for those who have been going nowhere */
+  help = new Help(this);
+  /** conversations that are going on */
+  chats = new Set<Talk>();
+  /** friends who are riding along */
+  pals: Bike[] = [];
+  /** how often the player has come off the bike */
+  fell = 0;
+  /** what has to be put back when the level or the scene ends */
+  offs = new Set<() => void>();
+  /** nobody jogs in this scene, though it is outdoors and nobody is after them: a night in the fog, a funeral, somebody by the hand */
+  stroll = false;
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
     /* everybody can run and crouch, and nobody has a torch, until a scene says otherwise */
     E.player.canRun = E.player.canCrouch = true;
     E.player.canLight = false;
+    wheels(this);
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -91,15 +117,22 @@ export class Dir {
     for (const l of this.loops) l.stop(0.5);
     this.loops = [];
     this.hooks = [];
+    this.tidy();
     E.cine = false;
     E.shot = null;
     E.player.frozen = false;
     E.player.camLock = null;
     E.fovAdd = 0;
+    E.input.cut = E.input.panel = E.input.holds = false;
     E.ff = this.fast ? E.ff : 1;
     ui.clear();
     A.hush();
     A.tension = 0;
+  }
+  private tidy() {
+    for (const f of [...this.offs]) f();
+    this.offs.clear();
+    this.pals = [];
   }
   private abort(e: any) {
     for (const r of [...this.rej]) r(e);
@@ -174,9 +207,9 @@ export class Dir {
   // ---- world
   /** swap in a level. dispose the last one */
   async level(make: () => World): Promise<World> {
-    E.input.unlock;
     this.lamp = null;
     this.stealth = false;
+    this.tidy();
     E.player.release();
     const w = make();
     this.w = w;
@@ -302,7 +335,7 @@ export class Dir {
     }
     if (this.skipping) return this.wait(0);
     this.lineDone?.();
-    const d = o.dur ?? clamp(0.95 + text.length * 0.056, 1.5, 7.2);
+    const d = lineTime(text, o);
     ui.sub(o.name ?? v.n, v.c, text);
     A.say(v.p, text, d, { radio: o.radio, whisper: o.whisper, pos: a && !E.cine ? a.headPos() : undefined, sad: o.sad });
     if (a) {
@@ -340,11 +373,31 @@ export class Dir {
   async lines(...l: [string, string, any?][]) {
     for (const [i, t, o] of l) await this.say(i, t, o || {});
   }
+  /** seconds until everybody has said what they have to say */
+  get talkLeft() {
+    let l = 0;
+    for (const c of this.chats) l = Math.max(l, c.left());
+    return l;
+  }
+  /**
+   * You are there, and nobody has anything left to say: for the end of a walk or a ride with somebody. No longer than `max` seconds.
+   * `await s.go(...); await s.talkDone();` and no line is ever lost because somebody was quick
+   */
+  async talkDone(max = 12) {
+    if (this.fast) return;
+    const t0 = this.t;
+    await this.until(() => this.t - t0 > max || (!this.chats.size && !ui.speaking));
+  }
   bark(id: string, text: string, o: any = {}) {
     this.bg(this.say(id, text, o));
   }
   // ---- cutscenes
-  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean } = {}) {
+  /** the game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set */
+  async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean } = {}) {
+    if (!o.now && !this.cine && !this.stealth && !this.fast && ui.speaking) {
+      const t0 = this.t;
+      await this.until(() => !ui.speaking || this.t - t0 > 2.5);
+    }
     this.cine++;
     E.cine = true;
     if (o.bars !== false) ui.bars(true);
@@ -652,9 +705,17 @@ export class Dir {
     this.goalText = t;
     ui.goal(t);
   }
+  /**
+   * What helps with the goal that is on now, from a nudge to plain directions: `s.hints('dez', 'Behind the counter.', 'The grey box.', 'Hold it down.')`.
+   * 'me' is a thought. Without any, people tell themselves something. `go`, `use` and `all` take the same as `hints: ['dez', ...]`
+   */
+  hints(...h: Hints) {
+    this.help.set(h);
+  }
   /** walk somewhere */
-  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean } = {}) {
+  async go(t: string | null, at: P3 | (() => THREE.Vector3), r = 1.6, o: { ride?: boolean; hints?: Hints } = {}) {
     if (t !== null) this.goal(t);
+    if (o.hints) this.hints(...o.hints);
     const f = typeof at === 'function' ? at : () => p,
       p = typeof at === 'function' ? V() : this.pt(at);
     await this.until(
@@ -667,14 +728,19 @@ export class Dir {
     );
   }
   /** interact with something once */
-  async use(at: P3, label: string, o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string } = {}) {
+  async use(
+    at: P3,
+    label: string,
+    o: { r?: number; goal?: string; id?: string; hold?: number; keep?: boolean; h?: number; g?: string; hints?: Hints } = {},
+  ) {
     if (o.goal) this.goal(o.goal);
+    if (o.hints) this.hints(...o.hints);
     const p = this.pt(at).clone();
     if (typeof at === 'string' || (Array.isArray(at) && at.length < 3)) p.y += o.h ?? 1;
     const id = o.id || 'u' + label;
     try {
       await this.p<void>((res) => {
-        this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold });
+        this.w.use(id, p, label, () => res(), { r: o.r ?? 1.7, hold: o.hold, must: true });
         this.want = { k: 'use', p, r: (o.r ?? 1.7) * 0.75, id };
         return () => {
           this.want = null;
@@ -718,10 +784,18 @@ export class Dir {
     return () => w.unuse(id);
   }
   /** any order: use every one of these */
-  async all(items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[], goal?: (n: number) => string) {
+  async all(
+    items: { at: P3; label: string; f?: () => Promise<void> | void; r?: number; h?: number }[],
+    goal?: (n: number) => string,
+    o: { hints?: Hints } = {},
+  ) {
     let n = items.length;
-    const left = new Set(items.map((_, i) => i));
-    if (goal) this.goal(goal(n));
+    const left = new Set(items.map((_, i) => i)),
+      say = () => {
+        if (goal && n) this.goal(goal(n));
+        if (o.hints) this.hints(...o.hints);
+      };
+    say();
     while (left.size) {
       const i = await this.p<number>((res) => {
         const ids: string[] = [];
@@ -731,7 +805,7 @@ export class Dir {
           if (typeof it.at === 'string' || (Array.isArray(it.at) && it.at.length < 3)) p.y += it.h ?? 1;
           const id = 'all' + k;
           ids.push(id);
-          this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7 });
+          this.w.use(id, p, it.label, () => res(k), { r: it.r ?? 1.7, must: true });
         }
         const u = E.player.pos;
         const best = [...left]
@@ -745,7 +819,7 @@ export class Dir {
       });
       left.delete(i);
       n--;
-      if (goal && n) this.goal(goal(n));
+      say();
       const it = items[i];
       if (E.player.a) E.player.a.do('reach');
       await it.f?.();
@@ -911,6 +985,9 @@ export class Dir {
   }
   // ---- every frame
   private step(dt: number) {
+    /* Space skips a cutscene. In a menu, and whenever nothing is running, it is one more key for "use" */
+    E.input.cut = this.cine > 0 && !E.paused;
+    E.input.panel = this.modal > 0;
     if (E.paused) return;
     this.t += dt;
     for (const h of [...this.hooks]) h(dt);
@@ -918,68 +995,8 @@ export class Dir {
     const P = E.player,
       i = E.input,
       w = this.w;
-    // prompts
-    let best: Inter | null = null;
-    if (!E.cine && !this.modal && P.mode !== 'none' && !ui.docOpen) {
-      let bs = 1e9;
-      const fx = Math.sin(P.cy),
-        fz = Math.cos(P.cy);
-      for (const n of w.inter) {
-        if (!n.on) continue;
-        const p = n.obj ? n.obj.getWorldPosition(V()) : n.p,
-          dx = p.x - P.pos.x,
-          dz = p.z - P.pos.z,
-          d = Math.hypot(dx, dz);
-        if (d > n.r || Math.abs(p.y - P.pos.y - 0.9) > 1.9) continue;
-        const s = d - 0.9 * ((dx * fx + dz * fz) / (d || 1));
-        if (s < bs) {
-          bs = s;
-          best = n;
-        }
-      }
-    }
-    this.near = best;
-    if (P.hidden && !E.cine) {
-      ui.prompt(P.pos.clone().setY(P.pos.y + 1), 'Step out');
-      if (i.hit.has('use')) {
-        P.hide(null);
-        A.sfx('creak', { v: 0.15 });
-        i.hit.delete('use');
-      }
-    } else if (best) {
-      const p = best.obj ? best.obj.getWorldPosition(V()) : best.p;
-      ui.prompt(p, best.label);
-      if (best.hold) {
-        if (i.down.has('use')) {
-          this.hold += dt;
-          if (this.hold > best.hold) {
-            this.hold = 0;
-            i.down.delete('use');
-            best.cb();
-          }
-        } else this.hold = Math.max(0, this.hold - dt * 2);
-        ui.skipRing(0);
-      } else if (i.hit.has('use')) {
-        i.hit.delete('use');
-        if (P.a && !P.bike) {
-          const a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z);
-          if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) > 0.35) P.yaw = P.yaw + clamp(wrapA(a - P.yaw), -1.2, 1.2) * 0.7;
-        }
-        best.cb();
-      }
-    } else {
-      let hd: any = null;
-      if (this.stealth && !E.cine && !this.modal && P.mode === 'foot')
-        for (const q of w.hides) if (Math.hypot(q.p.x - P.pos.x, q.p.z - P.pos.z) < q.r && Math.abs(q.p.y - P.pos.y) < 1.2) hd = q;
-      if (hd) {
-        ui.prompt(hd.p.clone().setY(hd.p.y + 0.9), 'Hide');
-        if (i.hit.has('use')) {
-          i.hit.delete('use');
-          P.hide(hd);
-          A.sfx('creak', { v: 0.12 });
-        }
-      } else ui.prompt(null);
-    }
+    P.jog = !this.stealth && !this.stroll && !w.env.deep && !(w.here ? w.here.interior : w.env.interior);
+    this.prompts.step(dt);
     // the thing with the lamp
     const L = this.lamp;
     if (L && L.vis && L.w === w && this.stealth && !E.cine) {
@@ -1007,63 +1024,7 @@ export class Dir {
       }
       if (P.noise > 0.5 && P.a && P.a.speed > 3) L.hear(P.pos, P.noise * 0.75);
     } else if (P.mode !== 'none' && !E.cine) P.lookTgt = null;
-    // hold Q: a moth that knows the way
-    const wn = this.want;
-    const gp = wn?.p ? (typeof wn.p === 'function' ? wn.p() : wn.p) : null;
-    if (!E.cine && i.hit.has('alt') && gp && P.mode !== 'none' && !this.modal) this.sendMoth(gp);
-  }
-  private mothT = 0;
-  private sendMoth(to: THREE.Vector3) {
-    if (this.mothT > 0) return;
-    this.mothT = 1;
-    const P = E.player,
-      start = P.pos.clone();
-    const q = this.w.phys.path(start, to, 0.28, 16000) || [start, to];
-    const m = new THREE.Group();
-    const g = new THREE.PlaneGeometry(0.075, 0.1);
-    g.translate(0.038, 0, 0);
-    const mt = new THREE.MeshBasicMaterial({ color: '#fff0cf', side: THREE.DoubleSide, fog: false }),
-      a = new THREE.Mesh(g, mt),
-      b = new THREE.Mesh(g, mt);
-    b.scale.x = -1;
-    const hs = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        color: '#ffcf8a',
-        transparent: true,
-        opacity: 0.35,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    hs.scale.setScalar(0.12);
-    m.add(a, b);
-    this.w.scene.add(m);
-    A.sfx('moth', { v: 0.6 });
-    let k = 0,
-      d = 0;
-    const pos = start.clone().add(V(Math.sin(P.cy) * 0.6, P.mode === 'dog' ? 0.5 : 1.25, Math.cos(P.cy) * 0.6));
-    const off = this.hook((dt) => {
-      d += dt;
-      k = Math.min(q.length - 1, k);
-      const T = q[k].clone().setY(q[k].y + 1.2 + 0.25 * Math.sin(d * 5));
-      const v = T.sub(pos),
-        L = Math.hypot(v.x, v.z);
-      if (L < 0.8 && k < q.length - 1) k++;
-      const lead = pos.distanceTo(P.pos);
-      v.normalize().multiplyScalar((lead > 7 ? 0.6 : 4.6) * dt);
-      pos.add(v);
-      m.position.copy(pos).add(V(0.12 * Math.sin(d * 7.3), 0.08 * Math.sin(d * 9.1), 0.12 * Math.cos(d * 6.1)));
-      m.rotation.set(-0.9, Math.atan2(v.x, v.z), 0, 'YXZ');
-      const f = Math.sin(d * 46) * 1.1;
-      a.rotation.y = -f;
-      b.rotation.y = f;
-      if (d > 6 || (k === q.length - 1 && L < 0.8)) {
-        off();
-        m.removeFromParent();
-        this.mothT = 0;
-      }
-    });
+    this.help.step(dt);
   }
 }
 /** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
