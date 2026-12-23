@@ -1582,7 +1582,8 @@ export class Slides extends Bench<SlidesOut> {
     for (let i = 0; i < n; i++) {
       const up = this.lift[i],
         gone = i === this.cur && this.st !== 'box' && this.st !== 'home',
-        j = i === need ? 5 * Math.max(0, Math.sin(this.t * 24)) * (this.t % 2.6 < 0.5 ? 1 : 0) : 0,
+        /* the one that is wanted: it rattles now and then, or stands out if somebody has asked */
+        j = i !== need ? 0 : shown > 0 ? 16 * Math.min(1, shown * 1.4) : 5 * Math.max(0, Math.sin(this.t * 24)) * (this.t % 2.6 < 0.5 ? 1 : 0),
         lean = Math.sin(i * 2.3) * 1.6;
       if (gone) continue;
       g.drawImage(this.spine(i), x0 + i * w, y0 + lean - (tall ? 40 : 44) * up - j, w, y1 - y0 + 60);
@@ -1595,7 +1596,7 @@ export class Slides extends Bench<SlidesOut> {
         g.restore();
       }
       if (i === need)
-        for (const q of [0.15, 0.5, 0.85]) glow(g, x0 + (i + 0.5) * w, y0 + lean - (tall ? 40 : 44) * up + (y1 - y0) * q, w * 1.7, shown);
+        for (const q of [0.1, 0.45, 0.8]) glow(g, x0 + (i + 0.5) * w, y0 + lean - (tall ? 40 : 44) * up - j + (y1 - y0) * q, w * 2.4, shown * 1.3);
     }
     /* the front of the box */
     this.bg.front ??= this.bake(W, H - y1 + 12, (k) => {
