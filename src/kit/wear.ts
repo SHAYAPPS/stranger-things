@@ -388,10 +388,16 @@ export const basket = (b: B, x: number, y: number, z: number, yaw = 0, o: { W?: 
     };
     b.surf(18, 5, side(1, 0), { closed: true, shade: (u, v) => (Math.round(v * 5 + u * 18) % 2 ? 0.78 : 1) });
     b.surf(18, 1, side(0.97, 0.1), { closed: true, flip: true, shade: (u) => (Math.round(u * 18) % 2 ? 0.5 : 0.62) });
+    b.col('#a87a40');
+    b.tube(
+      [...Array(19)].map((_, i) => side(0.985, 0)(i / 18, 1)),
+      0.0115,
+      5,
+    );
     b.use(blk(), '#5a4226');
     b.box(0, 0.004, 0, W * 0.72, 0.004, W * 0.46);
     (o.full || []).forEach((c, i) => {
-      b.use(cloth(), c);
+      b.use(linen(), c);
       const px = Math.sin(i * 2.4) * W * 0.2,
         pz = Math.cos(i * 3.7) * W * 0.12,
         s = 0.6 + 0.3 * Math.abs(Math.sin(i * 5));
@@ -400,8 +406,8 @@ export const basket = (b: B, x: number, y: number, z: number, yaw = 0, o: { W?: 
         5,
         (u, v) => {
           const a = u * TAU,
-            r = Math.sin(v * PI * 0.5 + 0.1) * 0.13 * s * (1 + 0.22 * Math.sin(a * 3 + i));
-          return [px + Math.sin(a) * r, 0.19 + 0.13 * s * Math.cos(v * PI * 0.5) + 0.012 * Math.sin(a * 4 + i * 2), pz + Math.cos(a) * r * 0.85];
+            r = Math.sin(v * PI * 0.5) * 0.13 * s * (1 + 0.22 * Math.sin(a * 3 + i));
+          return [px + Math.sin(a) * r, 0.19 + 0.13 * s * Math.cos(v * PI * 0.5) + 0.02 * v * Math.sin(a * 4 + i * 2), pz + Math.cos(a) * r * 0.85];
         },
         { closed: true, flip: true },
       );
