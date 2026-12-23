@@ -42,11 +42,11 @@ export const EP1: Episode = {
           wren.lookAt(w.obj.ropeP.clone().add(V(0, 1.2, 0)));
           wren.expr('sad');
           await s.wait(0.6);
-          await s.say('wren', "Papa says there's nobody left to ring it for.");
+          await s.say('wren', "Da says there's nobody left to ring it for.");
           await s.say('wren', "But the town can hear it. I think it would notice if we didn't say goodnight.");
         });
         s.play(wren);
-        s.pov('wren', "Eleven. The bell-ringer's daughter. For one more night.");
+        s.pov('wren', "Twelve. The bell-ringer's daughter. For one more night.");
         await s.wait(1.2);
         E.player.cy = 0;
         const rp = w.obj.ropeP.clone();

@@ -511,7 +511,7 @@ export const EP2: Episode = {
         await s.cut(async () => {
           s.shot({ from: [1.2, 2.5, 13], to: [0.7, 2.2, 10.6], look: [-2.6, 1.6, 3.2], fov: 38, dur: 6, dof: 0.2 });
           await s.fadeIn(1.4);
-          await Vq("This is Dead Air, on WMRW thirteen-ten. It's eleven fifty-eight. If you're awake, that makes two of us.", {
+          await Vq("This is Dead Air, on WMRW thirteen-ten. It's two minutes to midnight. If you're awake, that makes two of us.", {
             radio: true,
             name: 'Vic, on the radio',
           });
