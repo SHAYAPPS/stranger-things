@@ -333,10 +333,10 @@ export function scoreWall(w: World, at: THREE.Vector3, yaw: number, width = 3.6,
   w.disposables.push(s);
   /* it lights up the faces of whoever sits in front of it */
   const n = V(Math.sin(yaw), 0, Math.cos(yaw)),
-    l = w.light(at.x + n.x * 0.9, at.y - 0.1, at.z + n.z * 0.9, '#ffe6bc', 0, width * 2.4, { tag: 'sheet', pri: 1.5 });
+    l = w.light(at.x + n.x * 1.5, at.y - 0.2, at.z + n.z * 1.5, '#ffe6bc', 0, width * 2.4, { tag: 'sheet', pri: 1.5 });
   w.ups.push((dt) => {
     s.tick(dt);
-    l.i = 9 * s.lit * (width / 3.6);
+    l.i = 8 * s.lit * (width / 3.6);
   });
   return Object.assign(s, { light: l });
 }

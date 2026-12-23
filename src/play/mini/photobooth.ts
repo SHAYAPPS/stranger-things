@@ -254,8 +254,18 @@ export function stripTexture(c: HTMLCanvasElement) {
 }
 
 // ---------------------------------------------------------------- the booth from outside
-/** The booth itself, for a level: 1.7 wide, 0.86 deep, 2.2 high, its long side with the curtain looks along `yaw`. */
-export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0) {
+export interface Booth {
+  g: THREE.Group;
+  light: ReturnType<World['light']>;
+  /** in front of the curtain, and the way somebody looks who stands there and is about to go in */
+  front: THREE.Vector3;
+  into: number;
+  /** the floor under the stool, and the way they look who sit on it: sideways, at the machine */
+  inside: THREE.Vector3;
+  yaw: number;
+}
+/** The booth itself, for a level: 1.7 wide, 0.86 deep, 2.2 high, its long side with the curtain looks along `yaw`. Hand it to PhotoBooth */
+export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0): Booth {
   const p = Array.isArray(at) ? V(at[0], at[1], at[2]) : at,
     g = new THREE.Group(),
     b = new Builder(),
@@ -339,13 +349,7 @@ export function photoBooth(w: World, at: THREE.Vector3 | number[], yaw = 0) {
   l.halo = h as any;
   w.phys.box(p.x, p.z, 1.7, 0.86, p.y, p.y + 2.2, yaw);
   w.disposables.push(tex, fr.material as THREE.Material);
-  return {
-    g,
-    light: l,
-    /** in front of the curtain */ front: W(0.45, 0, 1.0),
-    yaw: yaw + PI,
-    /** hand it to PhotoBooth as `at` */ inside: W(0.42, 0, 0),
-  };
+  return { g, light: l, front: W(0.45, 0, 1.0), into: yaw + PI, inside: W(0.42, 0, 0), yaw: yaw - PI / 2 };
 }
 const patch2 = (t: THREE.Texture) => {
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.25 });
@@ -382,7 +386,9 @@ export interface Snapped {
 export interface BoothOpts {
   /** two or three; the first one is the player */
   who: (Actor | Sitter)[];
-  /** the floor under the stool, and the way they look. Without it: somewhere nobody can see */
+  /** the booth in the level (see photoBooth). It is not in the way while they sit in it */
+  booth?: Booth;
+  /** or the floor under the stool, and the way they look. Without any of it: somewhere nobody can see */
   at?: THREE.Vector3;
   yaw?: number;
   /** what the four directions do */
@@ -477,9 +483,11 @@ export class PhotoBooth extends Stage<Snapped> {
   }
   protected build() {
     const root = this.root,
-      at = this.o.at ?? V(E.cam.position.x, E.cam.position.y - 60, E.cam.position.z);
+      o = this.o,
+      at = o.at ?? o.booth?.inside ?? V(E.cam.position.x, E.cam.position.y - 60, E.cam.position.z);
     root.position.copy(at);
-    root.rotation.y = this.o.yaw ?? 0;
+    root.rotation.y = o.yaw ?? o.booth?.yaw ?? 0;
+    if (o.booth) o.booth.g.visible = false;
     root.updateMatrixWorld(true);
     const b = new Builder(),
       cl = mat('curtain', { side: THREE.DoubleSide });
@@ -555,6 +563,7 @@ export class PhotoBooth extends Stage<Snapped> {
   protected sweep() {
     this.hum?.stop(0.2);
     E.cam.clearViewOffset();
+    if (this.o.booth) this.o.booth.g.visible = true;
     for (const s of this.seats) {
       const a = s.a,
         w = s.was;

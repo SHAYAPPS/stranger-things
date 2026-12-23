@@ -7,7 +7,7 @@ import { canvas, clamp, damp, lerp, rng, PI } from '../../core/util';
 import { mid } from './h3-bench';
 
 /** the cloth of somebody's arm: what they wear over everything else */
-export function sleeveTexture(L: Look | null | undefined, col = '#2c4a5c') {
+export function sleeveArt(L: Look | null | undefined, col = '#2c4a5c') {
   const [c, g] = canvas(256, 256),
     p = L?.jacket ? (L.jacket.sp ?? L.jacket.p) : (L?.top.sp ?? L?.top.p);
   if (p) p(g, 256, 256, rng(L!.seed ?? 3));
@@ -15,13 +15,122 @@ export function sleeveTexture(L: Look | null | undefined, col = '#2c4a5c') {
     g.fillStyle = col;
     g.fillRect(0, 0, 256, 256);
   }
-  const t = new THREE.CanvasTexture(c);
+  return c;
+}
+export function sleeveTexture(L: Look | null | undefined, col = '#2c4a5c') {
+  const t = new THREE.CanvasTexture(sleeveArt(L, col));
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
 /** near a lamp skin is brighter than it is on a street */
 export const skinOf = (L: Look | null | undefined, k = 0.8) => '#' + new THREE.Color(L?.skin ?? '#d9a883').multiplyScalar(k).getHexString();
+
+/** The same hand for the drawn games: thumb and finger meet at (0, 0), and the arm goes to +x. `k` 0 to 1: how firmly they hold */
+export function pinch(g: CanvasRenderingContext2D, skin: string, sleeve: HTMLCanvasElement, k = 1) {
+  const C = new THREE.Color(skin),
+    at = (m: number, w = 0) => '#' + C.clone().multiplyScalar(m).lerp(new THREE.Color('#ffe9d0'), w).getHexString(),
+    limb = (p: number[], w0: number, w1: number, tone = 1) => {
+      /* a tube along a bent line: an edge, the skin, and the light on one side of it */
+      const q: number[][] = [];
+      for (let i = 0; i + 5 < p.length + 2; i += 2) {
+        const n = p.length / 2,
+          a = i / 2,
+          P = (j: number) => {
+            const m = clamp(j, 0, n - 1);
+            return [p[m * 2], p[m * 2 + 1]];
+          },
+          [x0, y0] = P(a - 1),
+          [x1, y1] = P(a),
+          [x2, y2] = P(a + 1),
+          [x3, y3] = P(a + 2);
+        for (let u = 0; u < 12; u++) {
+          const t = u / 12,
+            h = (a0: number, a1: number, a2: number, a3: number) =>
+              0.5 * (2 * a1 + (a2 - a0) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t * t + (3 * a1 - a0 - 3 * a2 + a3) * t * t * t);
+          q.push([h(x0, x1, x2, x3), h(y0, y1, y2, y3)]);
+        }
+      }
+      const run = (d: number, r: number, c: string) => {
+        g.fillStyle = c;
+        g.beginPath();
+        q.forEach(([x, y], i) => {
+          const w = (lerp(w0, w1, i / (q.length - 1)) / 2) * r;
+          g.moveTo(x + w, y + d * w);
+          g.arc(x, y + d * w, w, 0, 7);
+        });
+        g.fill();
+      };
+      run(0, 1.13, at(0.5 * tone));
+      run(0, 1, at(0.86 * tone));
+      run(-0.16, 0.76, at(1 * tone));
+      run(-0.42, 0.34, at(1.05 * tone, 0.24));
+    };
+  g.save();
+  /* the ones that have nothing to do */
+  limb([62, -92, 92, -100, 128, -86, 158, -58], 20, 27, 0.86);
+  limb([40, -72, 74, -86, 120, -76, 158, -44], 22, 29, 0.92);
+  limb([24, -46, 60, -66, 112, -60, 158, -30], 23, 30, 0.96);
+  /* wrist and back of the hand */
+  limb([150, -26, 200, -16, 262, -6], 104, 74);
+  limb([132, -34, 168, -22], 74, 98, 1);
+  /* thumb and first finger */
+  const o = lerp(9, 0, k);
+  limb([1, 11 + o, 38, 28 + o, 84, 36, 140, 20], 24, 38);
+  limb([-3, -9 - o, 32, -28 - o, 82, -40, 144, -34], 23, 34);
+  for (const [x, y, a] of [
+    [3, -13 - o, -0.5],
+    [6, 14 + o, 0.42],
+  ]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.fillStyle = at(1.02, 0.55);
+    g.strokeStyle = at(0.62);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.roundRect(-8, -5.5, 15, 11, 5);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  /* cloth */
+  const arm = () => {
+    g.beginPath();
+    g.moveTo(232, -56);
+    g.quadraticCurveTo(222, -8, 234, 42);
+    g.lineTo(640, 74);
+    g.lineTo(640, -92);
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.5)';
+  g.shadowBlur = 12;
+  g.shadowOffsetX = -5;
+  arm();
+  g.fillStyle = '#1a1512';
+  g.fill();
+  g.restore();
+  g.save();
+  arm();
+  g.clip();
+  g.fillStyle = g.createPattern(sleeve, 'repeat')!;
+  g.fillRect(200, -100, 460, 200);
+  const s = g.createLinearGradient(0, -86, 0, 72);
+  s.addColorStop(0, 'rgba(0,0,0,.42)');
+  s.addColorStop(0.3, 'rgba(255,236,206,.12)');
+  s.addColorStop(1, 'rgba(0,0,0,.6)');
+  g.fillStyle = s;
+  g.fillRect(200, -100, 460, 200);
+  g.strokeStyle = 'rgba(0,0,0,.45)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(256, -60);
+  g.quadraticCurveTo(246, -8, 258, 46);
+  g.stroke();
+  g.restore();
+  g.restore();
+}
 
 export class Fingers {
   g = new THREE.Group();
@@ -129,11 +238,11 @@ export class Fingers {
     c.tube(
       [
         [0.013, 0.062, 0.143],
-        [0.014, 0.084, 0.24],
-        [0.02, 0.15, 0.5],
-        [0.03, 0.26, 0.95],
+        [0.014, 0.078, 0.24],
+        [0.018, 0.124, 0.5],
+        [0.024, 0.2, 0.95],
       ],
-      (t) => 0.0275 + 0.026 * Math.min(1, t * 1.6),
+      (t) => 0.0262 + 0.0125 * Math.min(1, t * 1.8),
       18,
     );
     c.tube(
@@ -141,7 +250,7 @@ export class Fingers {
         [0.013, 0.0605, 0.137],
         [0.013, 0.0645, 0.158],
       ],
-      0.0302,
+      0.0288,
       18,
     );
     c.build(dark);

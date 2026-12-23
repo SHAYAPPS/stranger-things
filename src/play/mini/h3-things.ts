@@ -159,7 +159,7 @@ const stamp = (
   g.save();
   g.translate(x, y);
   g.rotate(o.rot ?? 0);
-  g.font = `${s}px ${o.f ?? OV}`;
+  g.font = o.f ?? `${s}px ${OV}`;
   g.textAlign = o.al ?? 'center';
   g.textBaseline = 'middle';
   if (o.hi) {
@@ -169,6 +169,21 @@ const stamp = (
   g.fillStyle = o.c ?? '#1c1712';
   g.fillText(t, 0, 0);
   g.restore();
+};
+/** written by hand, and never wider than there is room */
+const scrawl = (
+  g: G,
+  t: string,
+  x: number,
+  y: number,
+  room: number,
+  w: Parameters<typeof write>[1] & { size: number },
+  how: Parameters<typeof ink>[4],
+  mid = false,
+) => {
+  let q = write(t, w);
+  if (q.w > room) q = write(t, { ...w, size: (w.size * room) / q.w });
+  ink(g, q.strokes, mid ? x + (room - q.w) / 2 : x, y, how);
 };
 
 function rule(): Model {
@@ -198,7 +213,7 @@ function rule(): Model {
           stamp(g, String(((i >> 1) * 5 + q + 1) * (i % 2 ? 1 : 1)), 10 + ((q * 16 + 13) * (w - 20)) / 80, y + 74, 40, { f: `700 40px ${OV}` });
       }
       /* the back of the first leaf: burnt in with a hot wire, by somebody whose tools had walked off before */
-      ink(g, write('W. TUNSTALL', { size: 46, seed: 4, wild: 0.5, slant: 0, gap: 3 }).strokes, 60, 172, { w: 7, col: '#3a1e0a', tool: 'pen' });
+      scrawl(g, 'W. TUNSTALL', 60, 172, 380, { size: 46, seed: 4, wild: 0.5, slant: 0, gap: 3 }, { w: 7, col: '#3a1e0a', tool: 'pen' });
       stamp(g, 'STATE SURVEY', 560, 152, 40, { f: `800 40px ${OV}`, c: 'rgba(58,30,10,.8)' });
     }),
     m = k.face(t, { rough: 0.5 }),
@@ -515,11 +530,15 @@ function roadMap(): Model {
       /* the back: everybody who stopped for her. Everybody but herself */
       const list = ['Thank:', 'egg man (Toledo)', 'Mrs. Burke + dog', '2 nuns', 'the milk truck', 'Ed, who sang', 'lady w/ twins'];
       list.forEach((s, i) =>
-        ink(g, write(s, { size: i ? 43 : 58, seed: 20 + i, slant: 0.1, wild: 0.6 }).strokes, W - q + 34 + (i ? 14 : 0), 118 + i * 98 - (i ? 12 : 0), {
-          tool: 'pencil',
-          w: 6.5,
-          col: '#33323a',
-        }),
+        scrawl(
+          g,
+          s,
+          W - q + 30,
+          118 + i * 98 - (i ? 12 : 0),
+          q - 58,
+          { size: i ? 43 : 58, seed: 20 + i, slant: 0.1, wild: 0.6 },
+          { tool: 'pencil', w: 6.5, col: '#33323a' },
+        ),
       );
       g.fillStyle = 'rgba(80,54,24,.2)';
       for (let i = 1; i < 4; i++) g.fillRect(q * i - 3, 0, 6, H);
@@ -721,7 +740,7 @@ function boots(): Model {
     g.lineWidth = 4;
     g.strokeRect(9, 9, 366, 142);
     g.setLineDash([]);
-    ink(g, write('D. PRUETT', { size: 64, seed: 6, wild: 0.4 }).strokes, 34, 112, { tool: 'pen', w: 9, col: '#23306a' });
+    scrawl(g, 'D. PRUETT', 34, 110, 316, { size: 64, seed: 6, wild: 0.4 }, { tool: 'pen', w: 9, col: '#23306a' }, true);
   });
   k.pic(b, k.face(t), [0, 0.168, 0.0135], 0.036, 0.0155, [0, 0.42, -1], [0, 1, 0.4]);
   let full = true,
@@ -773,7 +792,7 @@ function pitchPipe(): Model {
           g.stroke();
         }
         if (back) {
-          ink(g, write('E. Calloway', { size: 62, seed: 5, slant: 0.2, wild: 0.2 }).strokes, 92, 262, { tool: 'pen', w: 6, col: '#2b241a' });
+          scrawl(g, 'E. Calloway', 84, 264, 344, { size: 62, seed: 5, slant: 0.2, wild: 0.2 }, { tool: 'pen', w: 6, col: '#2b241a' }, true);
           stamp(g, 'from the choir', 256, 330, 36, { f: `600 36px ${OV}`, c: '#4a4030' });
         } else {
           notes.forEach((n, i) => {
@@ -899,7 +918,7 @@ function mitten(): Model {
   const t = k.tex(384, 128, (g) => {
     g.fillStyle = '#ece4d0';
     g.fillRect(0, 0, 384, 128);
-    ink(g, write('W. CALLOWAY', { size: 50, seed: 2, wild: 0.2, slant: 0 }).strokes, 26, 88, { tool: 'pen', w: 6, col: '#8c2f24' });
+    scrawl(g, 'W. CALLOWAY', 26, 84, 332, { size: 50, seed: 2, wild: 0.2, slant: 0 }, { tool: 'pen', w: 6, col: '#8c2f24' }, true);
   });
   k.pic(k.g, k.face(t), [0, -0.0122, 0.061], 0.042, 0.0125, [0, -1, 0.05], [0, 0, -1]);
   let sq = 0;
@@ -983,7 +1002,7 @@ function burner(): Model {
   });
   const t = k.tex(256, 256, (g) => {
     g.clearRect(0, 0, 256, 256);
-    ink(g, write('E.K.', { size: 92, seed: 9, wild: 1, slant: 0 }).strokes, 56, 150, { tool: 'pen', w: 8, col: '#e8cf8a' });
+    scrawl(g, 'E.K.', 52, 150, 152, { size: 92, seed: 9, wild: 1, slant: 0 }, { tool: 'pen', w: 8, col: '#e8cf8a' }, true);
   });
   k.pic(k.g, k.face(t, { cut: true, rough: 0.4 }), [0, -0.0242, 0], 0.026, 0.026, [0, -1, 0], [0, 0, -1]);
   let up = 0,
@@ -1058,7 +1077,7 @@ function cup(): Model {
   });
   const t = k.tex(256, 256, (g) => {
     g.clearRect(0, 0, 256, 256);
-    ink(g, write('J.B.', { size: 96, seed: 14, wild: 1.1, slant: 0 }).strokes, 58, 158, { tool: 'pen', w: 9, col: '#4a453c' });
+    scrawl(g, 'J.B.', 48, 158, 160, { size: 96, seed: 14, wild: 1.1, slant: 0 }, { tool: 'pen', w: 9, col: '#4a453c' }, true);
   });
   k.pic(k.g, k.face(t, { cut: true, rough: 0.5 }), [0, -0.0364, 0], 0.044, 0.044, [0, -1, 0], [0, 0, -1]);
   return k.make({

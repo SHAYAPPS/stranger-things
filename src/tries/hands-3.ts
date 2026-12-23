@@ -133,7 +133,7 @@ async function ringtoss(s: Dir) {
 async function photobooth(s: Dir) {
   const w = await s.level(() => LEVELS.town('fest')),
     b = photoBooth(w, [-7.4, 0.03, -15.3], 0),
-    wren = s.actor('wren', [b.front.x, b.front.z + 0.9], Math.PI);
+    wren = s.actor('wren', [b.front.x, b.front.z + 0.9], b.into);
   s.play(wren);
   const june = s.actor('june', [b.front.x - 0.9, b.front.z + 0.5], 2.4),
     dez = s.actor('dez', [b.front.x + 0.9, b.front.z + 0.6], -2.4),
@@ -150,8 +150,7 @@ async function photobooth(s: Dir) {
     play(
       new PhotoBooth({
         who: q.get('n') === '2' ? [wren, dez] : [wren, { a: june, habit: 'copy' }, { a: dez, habit: 'late' }],
-        at: b.inside,
-        yaw: 0,
+        booth: b,
         onFlash: (_n, f) => all.push(f[0]),
         onEarly: () => s.bark('dez', "That wasn't four! That was *not* four!", { e: 'surprised' }),
       }),
@@ -211,14 +210,15 @@ async function scoresheet(s: Dir) {
       b.build(r.scene);
       return r;
     }),
-    wall = scoreWall(w, V(0.1, 1.58, -3.93), 0, 3.4);
-  s.play(s.actor('ada', [2.6, -2.5], -2.4));
+    wall = scoreWall(w, V(0.1, 1.58, -3.88), 0, 3.4);
+  s.play(s.actor('ada', V(2.6, 0, -2.5), -2.4));
   const crowd = Array.from({ length: 15 }, (_, i) => {
     const x = -2 + (i % 5) * 0.86 + (Math.floor(i / 5) % 2) * 0.3,
       z = -0.9 + Math.floor(i / 5) * 1.05,
       id = ['gil', '', 'koski', '', 'dunn', '', 'dez', '', 'june', '', '', 'vic', '', 'ray', ''][i],
-      a = id ? s.actor(id, [x, z], Math.PI) : s.actor('sat' + i, [x, z], Math.PI, folk(i + 3, 86, 0.6));
-    sit(s, a, [x, z], Math.PI);
+      at = V(x, 0, z),
+      a = id ? s.actor(id, at, Math.PI) : s.actor('sat' + i, at, Math.PI, folk(i + 3, 86, 0.6));
+    sit(s, a, at, Math.PI);
     a.lookAt(V(0.1, 1.5, -4));
     return a;
   });
@@ -273,7 +273,7 @@ async function tablecloth(s: Dir) {
   const r = await s.mini(
     play(
       new Tablecloth({
-        at: V(at.x, 0.752, at.z),
+        at: V(at.x, 0.757, at.z),
         yaw: Math.PI,
         people: { june, vic, ray, ada, dez, vale },
         hide: [june],

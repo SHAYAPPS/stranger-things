@@ -1,5 +1,6 @@
 // A cassette that the machine has eaten. Ease the loop off the roller, wind it back in with a pencil, and then look for the place on it:
 // by eye (a counter, a needle, a list in somebody's handwriting) and by ear, because at sixty times the speed people chatter and songs warble.
+import { pinch, skinOf, sleeveArt } from './h3-fingers';
 import { A } from '../../core/audio';
 import { SONGS } from '../../core/songs';
 import type { Loop } from '../../core/sound';
@@ -221,17 +222,17 @@ function shellArt(label: string[]) {
   g.fillText('A', -254, -104);
   g.strokeStyle = 'rgba(70,104,120,.45)';
   g.lineWidth = 1;
-  for (const y of [-118, -90]) {
+  for (const y of [-118, -89]) {
     g.beginPath();
     g.moveTo(-214, y);
     g.lineTo(254, y);
     g.stroke();
   }
   label.slice(0, 2).forEach((t, i) => {
-    const w = write(t, { size: 27, seed: 21 + i, wild: 0.35, slant: 0.14 }),
+    const w = write(t, { size: 21, seed: 21 + i, wild: 0.35, slant: 0.14 }),
       k = Math.min(1, 450 / w.w);
     g.save();
-    g.translate(-206, -119 + i * 28);
+    g.translate(-206, -121 + i * 29);
     g.scale(k, 1);
     ink(g, w.strokes, 0, 0, { tool: 'pen', w: 3, col: i ? '#7a2f22' : '#23386a' });
     g.restore();
@@ -579,8 +580,11 @@ export class PencilTape extends Bench<Wound> {
     this.ox = this.W / 2;
     this.oy = this.H * (tall ? 0.42 : 0.47);
     if (first) {
-      this.cx = this.ox + 214 * this.s;
-      this.cy = this.oy + 156 * this.s;
+      /* on a phone the way out is down */
+      if (tall) this.P = [172, 212];
+      const p = this.shift('loop');
+      this.cx = this.ox + (this.P[0] + p[0]) * this.s;
+      this.cy = this.oy + (this.P[1] + p[1]) * this.s;
     }
   }
   /** the cursor, in the room */
@@ -591,7 +595,7 @@ export class PencilTape extends Bench<Wound> {
   /** where the middle of each picture is */
   private shift(p: Part): [number, number] {
     const tall = upright();
-    return p === 'loop' ? [tall ? 0 : -60, tall ? 0 : -30] : p === 'wind' ? [0, tall ? -40 : -52] : [0, 0];
+    return p === 'loop' ? [tall ? 0 : -92, tall ? 0 : 20] : p === 'wind' ? [0, tall ? -40 : -56] : [0, 0];
   }
   private next() {
     const i = this.parts.indexOf(this.part) + 1;
@@ -741,7 +745,7 @@ export class PencilTape extends Bench<Wound> {
     this.bt += dt;
     if (this.bt < (this.quick ? 0 : 0.5)) return;
     this.has = true;
-    const a = 0.42,
+    const a = upright() ? 1.32 : 0.3,
       want = this.stuck ? this.free - 20 : this.free + 40,
       p = this.shift('loop');
     this.cx = damp(this.cx, this.ox + (RX + Math.cos(a) * want + p[0]) * this.s, 7, dt);
@@ -890,7 +894,7 @@ export class PencilTape extends Bench<Wound> {
       p: number[][] = [],
       n = 92,
       tall = upright(),
-      dn = tall ? 330 : 214,
+      dn = tall ? 330 : 178,
       sd = tall ? 60 : 190;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1),
@@ -1396,28 +1400,17 @@ export class PencilTape extends Bench<Wound> {
       g.stroke();
     }
     if (this.has) {
-      /* two fingertips hold it */
-      for (const s of [-1, 1]) {
-        g.save();
-        g.translate(this.P[0] + ux * 6 + nx * s * 9, this.P[1] + uy * 6 + ny * s * 9);
-        g.rotate(ang + s * 0.24);
-        g.shadowColor = 'rgba(0,0,0,.45)';
-        g.shadowBlur = 8;
-        g.shadowOffsetY = 4;
-        const f = g.createLinearGradient(0, -13, 0, 13);
-        f.addColorStop(0, '#f0c6a0');
-        f.addColorStop(1, '#c08a62');
-        g.fillStyle = f;
-        rr(g, -12, -12, 200, 24, 12);
-        g.fill();
-        g.shadowColor = 'transparent';
-        g.fillStyle = 'rgba(255,238,222,.75)';
-        rr(g, -8, -7, 17, 14, 6);
-        g.fill();
-        g.restore();
-      }
+      g.save();
+      g.translate(this.P[0] + ux * 6, this.P[1] + uy * 6);
+      /* the arm comes from below, whichever way it pulls */
+      g.rotate(lerp(ang, 0.9, 0.35));
+      g.scale(0.94, 0.94);
+      pinch(g, (this.skin ??= skinOf(E.player.a?.look, 1.02)), (this.cloth ??= sleeveArt(E.player.a?.look)), 1);
+      g.restore();
     }
   }
+  private skin?: string;
+  private cloth?: HTMLCanvasElement;
   // ---- the desk
   private drawWind(g: G) {
     const o = Math.max(0, this.o_),
@@ -1736,17 +1729,20 @@ export class PencilTape extends Bench<Wound> {
     const tall = upright(),
       t = this.line.replace(/\*/g, ''),
       s = clamp(this.W * 0.026, 16, 24),
-      max = this.W * (tall ? 0.8 : 0.52);
+      max = this.W * (tall ? 0.8 : 0.4),
+      /* over the label of the cassette: nobody needs it now, and people who talk have the top of the picture */
+      x = tall ? this.W / 2 : this.ox - 197 * this.s,
+      y = tall ? this.H * 0.075 : this.oy - 168 * this.s;
     g.font = `${s}px ${PM}`;
     /* on a narrow window in two lines */
     const w = g.measureText(t).width;
     if (w <= max) {
-      slip(g, t, this.W / 2, this.H * (tall ? 0.09 : 0.07) + 6, { size: s, rot: -0.012, tape: false });
+      slip(g, t, x, y + s * 0.9, { size: s, rot: -0.012, tape: false });
       return;
     }
     let k = t.lastIndexOf(' ', Math.floor(t.length / 2) + 4);
     if (k < 0) k = t.length;
-    slip(g, t.slice(0, k), this.W / 2 - 8, this.H * 0.075, { size: s, rot: -0.02, tape: false, max });
-    slip(g, t.slice(k + 1), this.W / 2 + 10, this.H * 0.075 + s * 1.75, { size: s, rot: 0.012, tape: false, max });
+    slip(g, t.slice(0, k), x - 8, y, { size: s, rot: -0.02, tape: false, max });
+    slip(g, t.slice(k + 1), x + 10, y + s * 1.75, { size: s, rot: 0.012, tape: false, max });
   }
 }

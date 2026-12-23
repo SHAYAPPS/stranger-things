@@ -13,7 +13,7 @@ import { Fingers } from './h3-fingers';
 
 // ---------------------------------------------------------------- the plan
 export type PieceKind = 'salt' | 'pepper' | 'cap' | 'battery' | 'lipstick' | 'pencil' | 'button' | 'biscuit';
-export type PlaceKind = 'sugar' | 'opener' | 'spoon' | 'butter' | 'fork' | 'candle' | 'pasty' | 'none';
+export type PlaceKind = 'sugar' | 'opener' | 'spoon' | 'butter' | 'fork' | 'candle' | 'pasty' | 'ring' | 'none';
 export interface Piece {
   id: string;
   /** on the slip of paper beside it */
@@ -62,11 +62,11 @@ export const ONE_OCLOCK: Plan = {
       at: [-0.07, -0.18],
       tall: [-0.02, -0.15],
       spots: [
-        [-0.095, 0.045],
-        [-0.045, 0.095],
+        [-0.108, 0.022],
+        [-0.028, 0.104],
       ],
     },
-    { id: 'down', name: 'Old Marrow', thing: 'none', at: [0.11, -0.1], tall: [0.115, -0.07] },
+    { id: 'down', name: 'Old Marrow', thing: 'ring', at: [0.11, -0.1], tall: [0.115, -0.07] },
     { id: 'landing', name: 'Landing', thing: 'opener', at: [0.43, 0.15], tall: [0.25, 0.16], yaw: 0.5, spots: [[-0.085, -0.02]] },
     { id: 'pier', thing: 'spoon', at: [0.265, 0.055], tall: [0.16, 0.07], yaw: 0.55 },
     { id: 'power', name: 'Generator', thing: 'butter', at: [-0.47, 0.15], tall: [-0.245, 0.09], yaw: 0.18, spots: [[0.13, 0.005]] },
@@ -352,12 +352,11 @@ export function pieceModel(k: PieceKind): Stand {
     top = 0.011;
     r = 0.024;
   } else if (k === 'battery') {
-    b.use(mat(null, { rough: 0.35, key: 'h3button' }), '#1b1a1d').cyl(0, 0.001, 0, 0.0172, 0.0172, 0.036, 22);
+    b.use(mat(null, { rough: 0.5, key: 'h3hide' }), '#26231f').cyl(0, 0.001, 0, 0.0172, 0.0172, 0.036, 22);
     b.col('#b8301f').cyl(0, 0.037, 0, 0.0172, 0.0172, 0.019, 22);
-    b.col('#e8d9ae').cyl(0, 0.0352, 0, 0.0174, 0.0174, 0.0022, 22);
-    b.use(mat(null, { rough: 0.36, metal: 0.85, key: 'h3brass' }), '#c9b074')
-      .cyl(0, 0.056, 0, 0.0162, 0.015, 0.0018, 20)
-      .cyl(0, 0.0578, 0, 0.0052, 0.0046, 0.0042, 14);
+    b.col('#e8d9ae').cyl(0, 0.0352, 0, 0.0174, 0.0174, 0.0022, 22).cyl(0, 0.0555, 0, 0.0174, 0.0166, 0.0016, 22);
+    b.col('#3a3028').cyl(0, 0.0568, 0, 0.0136, 0.0132, 0.001, 20);
+    b.use(mat(null, { rough: 0.5, metal: 0.4, key: 'h3nub' }), '#c4b48c').cyl(0, 0.0575, 0, 0.0056, 0.005, 0.0046, 14);
     /* a bolt of lightning, because it is that sort of battery */
     b.use(dull(), '#f0c23c').push().t(0, 0.018, 0.0172);
     b.prism(
@@ -575,10 +574,11 @@ function placeModel(k: PlaceKind): Stand {
     top = 0.032;
     r = 0.07;
   } else if (k === 'spoon') {
-    b.use(chrome(), '#cfcdc4');
+    const tin = mat(null, { rough: 0.34, metal: 0.45, env: 1.2, key: 'h3spoon' });
+    b.use(tin, '#d6d2c6');
     b.push().t(-0.082, 0.0062, 0).s(1.5, 0.26, 1).sphere(0, 0, 0, 0.0185, 0.0185, 0.0185, 18, 10).pop();
-    b.use(steel(), '#7d7b74').push().t(-0.082, 0.0094, 0).s(1.38, 0.1, 0.86).sphere(0, 0, 0, 0.0185, 0.0185, 0.0185, 18, 8).pop();
-    b.use(chrome(), '#cfcdc4').tube(
+    b.use(tin, '#a5a196').push().t(-0.082, 0.0094, 0).s(1.38, 0.1, 0.86).sphere(0, 0, 0, 0.0185, 0.0185, 0.0185, 18, 8).pop();
+    b.use(tin, '#d6d2c6').tube(
       [
         [-0.056, 0.0058, 0],
         [-0.02, 0.01, 0],
@@ -642,6 +642,38 @@ function placeModel(k: PlaceKind): Stand {
     part = q;
     top = 0.08;
     r = 0.03;
+  } else if (k === 'ring') {
+    /* a wet glass has stood here */
+    const [c, q] = canvas(256, 256),
+      n = rng(51);
+    for (const [x, y, R, o] of [
+      [128, 128, 92, 0.6],
+      [139, 121, 92, 0.3],
+    ])
+      for (let i = 0; i < 90; i++) {
+        q.strokeStyle = `rgba(14,44,72,${o * n.r(0.1, 0.34)})`;
+        q.lineWidth = n.r(2, 11);
+        const a = n() * TAU;
+        q.beginPath();
+        q.arc(x, y, R + n.r(-3, 3), a, a + n.r(0.4, 2.2));
+        q.stroke();
+      }
+    const t = new THREE.CanvasTexture(c),
+      m = new THREE.MeshStandardMaterial({
+        map: t,
+        transparent: true,
+        roughness: 0.4,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+      q3 = new THREE.Mesh(new THREE.PlaneGeometry(0.108, 0.108).rotateX(-PI / 2), m);
+    t.colorSpace = THREE.SRGBColorSpace;
+    patch(m, {});
+    q3.position.y = 0.0014;
+    q3.userData.flat = true;
+    g.add(q3);
+    top = 0.012;
   } else if (k === 'pasty') {
     pasty(b, false);
     const l = mid(),
@@ -655,7 +687,7 @@ function placeModel(k: PlaceKind): Stand {
     r = 0.1;
   }
   b.build(g);
-  g.traverse((q: any) => q.isMesh && (q.castShadow = q.receiveShadow = true));
+  g.traverse((q: any) => q.isMesh && ((q.castShadow = !q.userData.flat), (q.receiveShadow = true)));
   if (k === 'candle' && part) part.castShadow = false;
   return { g, top, r, part };
 }
@@ -819,6 +851,8 @@ export class Tablecloth extends Stage<Planned> {
       root.position.set(f.x + Math.sin(a) * 0.72, f.y + 0.75, f.z + Math.cos(a) * 0.72);
       o.yaw ??= a;
     }
+    /* a cloth has a thickness */
+    root.position.y += 0.004;
     root.rotation.y = (o.yaw ?? 0) + PI;
     root.updateMatrixWorld(true);
     this.gone = o.hide ?? [];
@@ -846,7 +880,9 @@ export class Tablecloth extends Stage<Planned> {
     });
     if (!this.cloth.hills.length) this.st = 'people';
     // ---- thirty-six lumps of sugar round the church, and one of them a little apart
-    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.0125, 0.0105, 0.0125), mat(null, { rough: 0.7, key: 'h3sugar' }), 36);
+    const lump = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 });
+    patch(lump, {});
+    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.0125, 0.0105, 0.0125), lump, 36);
     this.cubes.castShadow = this.cubes.receiveShadow = true;
     this.cubes.frustumCulled = false;
     root.add(this.cubes);
@@ -1498,10 +1534,10 @@ export class Tablecloth extends Stage<Planned> {
       root = this.root,
       Wo = (x: number, y: number, z: number) => root.localToWorld(V(x, y, z));
     this.fov = tall ? 55 : 40;
-    const d = tall ? this.fit(0.76, 0.98) : this.fit(1.36, 0.83),
+    const d = tall ? this.fit(0.76, 0.98) : this.fit(1.44, 0.94),
       end = this.st === 'end' ? smooth(0, 1.6, this.hops) : 0;
-    this.eye = Wo(0, d * (0.79 + 0.05 * end), 0.05 + d * (0.6 - 0.03 * end));
-    this.look = Wo(0, 0, tall ? 0.012 : -0.035);
+    this.eye = Wo(0, d * (0.8 + 0.05 * end), 0.06 + d * (0.59 - 0.03 * end));
+    this.look = Wo(0, 0, tall ? 0.012 : 0.03);
     this.focus = d;
     this.range = 1.1;
     // ---- places
@@ -1598,7 +1634,7 @@ export class Tablecloth extends Stage<Planned> {
     } else if (this.near) open = 0.6;
     this.handP.lerp(to, 1 - Math.exp(-(this.got || this.lifting ? 40 : 18) * dt));
     h.g.visible = show;
-    h.put(this.handP, 0.62 - 0.35 * clamp(this.handP.x / 0.6, -1, 1), open, dt);
+    h.put(this.handP, 0.2 - 0.17 * clamp(this.handP.x / 0.55, -1, 1), open, dt);
     // ---- everybody looks at it
     this.eyes.copy(root.localToWorld(V().copy(this.handP)));
     for (const a of Object.values(this.o.people ?? {})) if (!a.lookTgt || a.lookTgt === this.eyes) a.lookTgt = this.eyes;
