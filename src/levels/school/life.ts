@@ -6,9 +6,8 @@ import { PI } from '../../core/util';
 import type { Actor } from '../../actors/actor';
 import type { Dir } from '../../story/director';
 import type { Kids } from './kids';
+import { sides } from './side';
 import type { Strip } from './six';
-type Who = 'dez' | 'june' | 'toby' | 'wren';
-type Lines = Partial<Record<Who, (string | null)[]>>;
 /** the names of everything here, for `not` */
 export type SchoolThing =
   'fountain' | 'tall' | 'locker' | 'percy' | 'mittens' | 'globe' | 'moth' | 'gordon' | 'leaves' | 'mimeo' | 'microphone' | 'bell';
@@ -40,29 +39,8 @@ export function schoolLife(
     kids = q.kids as Kids,
     strip = q.strip as Strip | undefined,
     mon = q.day === 'mon',
-    off: (() => void)[] = [],
-    who = () => (E.player.a?.id || '') as Who,
-    /** what the one who is played says the n-th time. After the last line: nothing */
-    say = async (l: Lines, n = 0) => {
-      const t = l[who()]?.[n];
-      if (t) await s.say(who(), t);
-    },
-    child = (id: string, t: string) => (kids.get(id) ? s.say(id, t) : Promise.resolve()),
-    add = (n: SchoolThing, at: number[], label: string, f: (k: number) => Promise<void> | void, times = 1, e: { r?: number; hold?: number } = {}) => {
-      if (o.not?.includes(n)) return;
-      let k = 0;
-      const stop = s.side(
-        at,
-        label,
-        async () => {
-          await f(k++);
-          if (k >= times) stop();
-        },
-        { again: times > 1, id: 'school.' + n, ...e },
-      );
-      off.push(stop);
-    },
-    turn = (yaw: number) => E.player.a?.face(yaw);
+    { add, say, who, turn, off } = sides<SchoolThing>(s, 'school', o.not),
+    child = (id: string, t: string) => (kids.get(id) ? s.say(id, t) : Promise.resolve());
   // ---- the corridor
   add(
     'fountain',
@@ -347,5 +325,5 @@ export function schoolLife(
       },
       99,
     );
-  return () => off.splice(0).forEach((f) => f());
+  return off;
 }
