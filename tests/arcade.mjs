@@ -24,13 +24,15 @@ let bad = 0;
 const no = (t) => (bad++, console.log('  WRONG: ' + t));
 try {
   const { known } = await load('noises'),
-    list = readdirSync(join(src, 'games'))
-      .map((f) => f.replace('.ts', ''))
-      .filter((f) => !ids || ids.split(',').includes(f));
+    all = readdirSync(join(src, 'games')).map((f) => f.replace('.ts', '')),
+    list = all.filter((f) => !ids || ids.split(',').includes(f));
+  /* a name that nobody knows is a mistake, not a pass */
+  for (const id of ids.split(',').filter((i) => i && !list.includes(i))) no('there is no machine ' + id + '. There are ' + all.join(', '));
   for (const id of list) {
     const cart = Object.values(await load('games/' + id)).find((c) => c?.id === id);
+    if (!cart) no(id + ' has no cart of that name');
+    if (cart) console.log(cart.name + (cart.dead || cart.shut ? ': out of order, there is nothing to play' : ''));
     if (!cart || cart.dead || cart.shut) continue;
-    console.log(cart.name);
     const quiet = new Set();
     for (const k of skills.split(',').map(Number)) {
       const T = [],

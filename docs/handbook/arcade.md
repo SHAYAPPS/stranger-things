@@ -29,6 +29,7 @@ await insertCoin(s, 'sawmill', { on: (n, k) => n === 'over' && ... }); // hears 
 - `Coin` options: `short`, `who` (whose initials are there already; without it, whoever is being played), `on(name, number, machine)`, `late` and `waves` (it knows both by itself, see below), `skill` (0 to 1: a pretend player plays, for looking at it).
 - Names that `on` hears on every machine: `page:play`, `page:over`, `page:sign` and so on for every page that comes up, `over` (points), `place` (only if it was good enough; 0 is the top). Each game has its own as well: `grep -n "this.ev(" src/play/arcade/games/mothrun.ts`.
 - `short` brings Toby (`toby.ts`): his elbow creeps into the picture until June says something, he points, and he has close to ninety lines, each tied to something that has just happened. He is only there if he is not the one who plays.
+- What somebody says during a game never covers it: `lay()` in `machine.ts` puts the subtitles over the sign, and on a phone that lies on its side beside the tube, in smaller letters (on top of the tube only where the column beside it is too narrow).
 
 **In the room.** `attract(id)` gives the picture for a cabinet that nobody stands at:
 
