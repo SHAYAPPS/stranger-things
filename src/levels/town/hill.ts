@@ -148,7 +148,7 @@ function overlook(T: Town) {
     b.push()
       .t(x - 3.69, y + 0.8, z + 0.4)
       .ry(-PI / 2);
-    price(b, 'Telescope: turn it|gently. It has seen|a lot. H. Hale, Mayor', 0, 0, 0, 0.34, 0.24);
+    price(b, 'Telescope: turn it|gently. It has seen|a lot. D. Hale, Mayor', 0, 0, 0, 0.34, 0.24);
     b.pop();
   });
   T.keep.push([x - 6, z - 5, x + 6, z + 8]);

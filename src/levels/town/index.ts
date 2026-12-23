@@ -12,7 +12,7 @@ import type { Builder } from '../../gfx/builder';
 import { Flora } from '../../kit/flora';
 import { glowsOf } from '../../kit/glows';
 import * as X from '../../kit/ext';
-import { cutOf, board, missing } from '../../kit/signs';
+import { board } from '../../kit/signs';
 import { Cloths } from '../../kit/street';
 import { mat } from '../../gfx/materials';
 import { festival } from '../festival';
@@ -30,7 +30,9 @@ import { nature } from './nature';
 import { spots } from './spots';
 import { life } from './life';
 import { PI } from '../../core/util';
-export { HOUSES, type Day, type TownV } from './plan';
+export { HOUSES, LAMPS, type Day, type TownV } from './plan';
+export type { Poster, Posters } from './posters';
+export type { Extra } from './lamps';
 export { tower } from './west';
 export function town(hour: string = 'day', which?: string): World {
   const [v, day] = parse(hour, which),
@@ -52,15 +54,12 @@ export function town(hour: string = 'day', which?: string): World {
       lit: !sun,
       fest: v === 'fest',
       fin,
-      miss: null,
       keep: [],
     };
   T.fl.cell = 88;
   w.name = 'town';
   w.env = envOf(v, day);
   w.phys.bounds = BOUNDS;
-  /* he has been gone since Monday night. By Saturday noon he is taking them down himself */
-  if (['tue', 'wed', 'thu', 'fri'].includes(day) || (day === 'sat' && sun)) T.miss = cutOf(missing());
   w.obj.lights = T.L;
   w.obj.moths = G.moths;
   w.obj.day = day;
@@ -134,4 +133,3 @@ function fewer(b: Builder, small = 900) {
     for (const g of big) b.gs.set('m' + n++, g);
   }
 }
-export type Variant = [TownV, Day];

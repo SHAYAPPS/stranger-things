@@ -4,6 +4,7 @@ import { Builder as B2 } from '../gfx/builder';
 import { mat, glow } from '../gfx/materials';
 import { board, curtainTex, cut, fit, F, age, neonCut, stick, windowCut } from './signs';
 import { glowsOf, shared } from './glows';
+import type { Day } from './current';
 import { SHOWS, type Stage } from './displays';
 import { clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../core/util';
 import type { World, LightDef } from '../core/world';
@@ -462,6 +463,8 @@ export interface HouseO {
   bare?: boolean;
   /** its windows can be lit, but start dark */
   asleep?: boolean;
+  /** windows of one room share its lamp: five rooms on a floor */
+  rooms?: boolean;
 }
 /** a whole house facing +z (front). returns the porch light and useful points */
 export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {}) {
@@ -558,20 +561,27 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
     /* windows have luck of their own: pumpkins and porch swings must not come and go with the lights */
     wr = rng((o.seed ?? 1) * 131 + 9),
     PICS = ['plain', 'plain', 'lamp', 'lamp', 'cat', 'plant', 'stairs', 'kitchen', 'bats', 'tv'],
-    wins: LightDef[] = [];
+    wins: LightDef[] = [],
+    rooms = new Map<string, LightDef>();
   const win = (px: number, py: number, pz: number, a: number, ww = 1.0, wh = 1.4) => {
     b.push().t(px, py, pz).ry(a);
     const lit = !o.ruin && wr() < L,
+      room = `${py > base + fh ? 1 : 0}${pz > 0 ? 'f' : 'b'}${Math.sign(Math.round(px))}`,
+      by = o.rooms ? rooms.get(room) : undefined,
       q = window_(b, w, 0, 0, 0.03, ww, wh, {
         trim,
         lit: lit ? wr.pick(['#b0793a', '#a8573a', '#8a7a4a', '#c79a5a']) : undefined,
-        tag: lit ? tag : undefined,
+        tag: lit && !by ? tag : undefined,
+        by,
         pic: PICS[Math.floor(pr() * PICS.length)],
         off: o.asleep,
         shut: o.shut && a === 0 ? o.shut : undefined,
         dark: o.ruin ? '#050708' : undefined,
       });
-    if (q) wins.push(q);
+    if (q && !by) {
+      wins.push(q);
+      rooms.set(room, q);
+    }
     b.pop();
   };
   const doorX = o.porch === 'stoop' ? 0 : r.pick([-1, 1]) * W * 0.16;
@@ -864,7 +874,7 @@ export interface ShopO {
   /** has everything that shines, but starts with the lights off: they can be switched on one by one */
   asleep?: boolean;
   /** which day it is, for windows that change */
-  day?: string;
+  day?: Day;
   seed?: number;
   tag?: string;
   font?: string;

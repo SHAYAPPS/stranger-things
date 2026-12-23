@@ -201,7 +201,7 @@ function ridge(T: Town, o: { R: number; a0: number; a1: number; h: number; y: nu
     n = o.n ?? 260;
   b.chunk = 0;
   b.cast = false;
-  b.use(mat(null, { rough: 1, key: 'hills', side: THREE.DoubleSide }), o.col);
+  b.use(mat(null, { rough: 1, key: 'ridge', side: THREE.DoubleSide }), o.col);
   b.surf(n, 2, (u, k) => {
     const a = lerp(o.a0, o.a1, u),
       e = smooth(0, 0.16, u) * smooth(1, 0.84, u),
@@ -226,25 +226,27 @@ function horizon(T: Town) {
 }
 
 // ---------------------------------------------------------------- smoke
-/** one draw for every chimney in town */
+/** one draw for every chimney in town, and for the kettles on Lantern Night */
 function chimneys(T: Town) {
   const { w, v } = T,
     late = v === 'late' || v === 'final',
-    all: THREE.Vector3[] = [];
-  const add = (p?: THREE.Vector3) => p && all.push(p.clone());
+    all: THREE.Vector3[] = [],
+    size: number[] = [];
+  const add = (p?: THREE.Vector3, s = 1) => p && (all.push(p.clone()), size.push(s));
   /* the bakery starts at three; the sauna has been going since Friday; the Makis' stove is out */
   const C = w.obj.chimneys as THREE.Vector3[];
   C.forEach((p, i) => (late ? i % 9 === 4 : i % 3 === 1) && add(p));
   add(w.obj.sauna);
   add(w.obj.smokehouse);
   if (!late) (w.obj.houses as any[]).forEach((h, i) => i !== 2 && i !== 6 && h.smoke && add(h.smoke));
+  for (const p of (w.obj.steam || []) as THREE.Vector3[]) add(p, 0.17);
   if (!all.length) return;
   const N = 9,
     n = all.length * N,
     g = new THREE.InstancedBufferGeometry(),
     q = new THREE.PlaneGeometry(1, 1),
     a = new Float32Array(n * 3),
-    k = new Float32Array(n * 2),
+    k = new Float32Array(n * 3),
     r = rng(88);
   g.index = q.index;
   g.setAttribute('position', q.attributes.position);
@@ -252,11 +254,11 @@ function chimneys(T: Town) {
   all.forEach((p, i) => {
     for (let j = 0; j < N; j++) {
       a.set([p.x, p.y, p.z], (i * N + j) * 3);
-      k.set([j / N + i * 0.37, r()], (i * N + j) * 2);
+      k.set([j / N + i * 0.37, r(), size[i]], (i * N + j) * 3);
     }
   });
   g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 3));
-  g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 2));
+  g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 3));
   g.instanceCount = n;
   const night = !T.sun && v !== 'dusk',
     m = new THREE.ShaderMaterial({
@@ -268,10 +270,11 @@ function chimneys(T: Town) {
       } as any,
       transparent: true,
       depthWrite: false,
-      vertexShader: `attribute vec3 aP;attribute vec2 aK;uniform float uTime,uWind;varying vec2 vU;varying float vF;varying vec3 vWP;
-       void main(){float t=fract(aK.x+uTime*.055),s=.35+t*2.6;vec3 p=aP;p.y+=t*4.6-1.1*t*t;p.x+=(t*t*4.6+.25*sin(t*9.+aK.y*20.))*(.5+.5*uWind);p.z+=t*1.1+.2*cos(t*8.+aK.y*30.);
-        float a=aK.y*6.28+t*1.4;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy;vec4 w=viewMatrix*vec4(p,1.);vF=smoothstep(0.,.08,t)*pow(1.-t,1.5)*smoothstep(1.,5.,-w.z);w.xy+=q*s;vU=uv;vWP=p;gl_Position=projectionMatrix*w;}`,
-      fragmentShader: `varying vec2 vU;varying float vF;varying vec3 vWP;uniform sampler2D tM;uniform vec3 uC;uniform float uOp;${FOG_PARS}void main(){float a=texture2D(tM,vU).a*vF*uOp;if(a<.004)discard;gl_FragColor=vec4(fogApply(uC,vWP),a);}`,
+      /* aK: when, which one, how big. Below a half it is a kettle: quicker, and lit by the stall it stands in */
+      vertexShader: `attribute vec3 aP,aK;uniform float uTime,uWind;varying vec2 vU;varying float vF,vS;varying vec3 vWP;
+       void main(){float S=aK.z,t=fract(aK.x+uTime*(S<.5?.21:.055)),s=(.35+t*2.6)*S;vec3 p=aP;vS=step(S,.5);p.y+=(t*4.6-1.1*t*t)*S;p.x+=(t*t*4.6+.25*sin(t*9.+aK.y*20.))*(.5+.5*uWind)*S;p.z+=(t*1.1+.2*cos(t*8.+aK.y*30.))*S;
+        float a=aK.y*6.28+t*1.4;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy;vec4 w=viewMatrix*vec4(p,1.);vF=smoothstep(0.,.08,t)*pow(1.-t,1.5)*smoothstep(S,5.*S,-w.z);w.xy+=q*s;vU=uv;vWP=p;gl_Position=projectionMatrix*w;}`,
+      fragmentShader: `varying vec2 vU;varying float vF,vS;varying vec3 vWP;uniform sampler2D tM;uniform vec3 uC;uniform float uOp;${FOG_PARS}void main(){float a=texture2D(tM,vU).a*vF*mix(uOp,.42,vS);if(a<.004)discard;gl_FragColor=vec4(fogApply(mix(uC,vec3(.62,.47,.32),vS),vWP),a);}`,
     });
   const me = new THREE.Mesh(g, m);
   me.frustumCulled = false;

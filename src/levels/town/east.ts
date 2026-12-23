@@ -5,7 +5,7 @@ import * as X from '../../kit/ext';
 import { cruiser } from '../../kit/harbour';
 import { clinic, driveScreen, memorial, school } from '../../kit/landmarks';
 import { cut, fit, F, age, stick } from '../../kit/signs';
-import { bicycle, bikeRack, logBench, price, small } from '../../kit/street';
+import { bicycle, bikeRack, logBench, part, price, small } from '../../kit/street';
 import { clock, type Town } from './plan';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
@@ -167,13 +167,25 @@ function playground(T: Town) {
     for (const s of [1, -1]) b.bar(x + s * 0.24, 2.7, 0, x + s * 0.24, 0.48, k, 0.008, 3);
     b.use(wood(), ['#a8402c', '#8a7658', '#3f6a8a'][i]).box(x, 0.45, k, 0.56, 0.035, 0.2);
   });
-  b.use(mat(null, { rough: 0.8, key: 'wire' }), '#8a8a80').bar(2.4, 2.7, 0, 2.4, 1.1, 0.04, 0.012, 3);
-  b.use(mat(null, { rough: 0.85 }), '#1a1c1c');
-  b.push()
-    .t(2.4, 0.78, 0.04)
-    .rx(PI / 2);
-  b.lathe(0, -0.1, 0, [[0.19, 0.02], [0.27, 0], [0.33, 0.05], [0.33, 0.15], [0.27, 0.2], [0.19, 0.18], [0.19, 0.02]], 14); // prettier-ignore
-  b.pop();
+  /* The tire hangs by itself: `w.obj.tire`, `push(k)` */
+  const tire = part(w, 2.4, 2.7, 0, 0, (q) => {
+    q.use(paint(), '#8a8a80').bar(0, 0, 0, 0, -1.6, 0.0, 0.012, 3);
+    q.col('#1c1e1e')
+      .push()
+      .t(0, -1.92, 0)
+      .rx(PI / 2);
+    q.lathe(0, -0.1, 0, [[0.19, 0.02], [0.27, 0], [0.33, 0.05], [0.33, 0.15], [0.27, 0.2], [0.19, 0.18], [0.19, 0.02]], 14); // prettier-ignore
+    q.pop();
+  });
+  const pend = { g: tire, p: b.world(2.4, 0.8, 0), a: 0.05, v: 0, push: (k = 1.1) => void (pend.v += k) };
+  w.obj.tire = pend;
+  w.ups.push((dt, t) => {
+    /* 1.9 meters of rope, a little wind */
+    pend.v += (-5.1 * Math.sin(pend.a) - pend.v * 0.16 + 0.07 * Math.sin(t * 0.7) * Math.sin(t * 2.3)) * dt;
+    pend.a += pend.v * dt;
+    tire.rotation.x = pend.a;
+    tire.rotation.z = pend.a * 0.18 * Math.sin(t * 0.5);
+  });
   w.obj.swings = sw.map((x) => b.world(x, 0.5, 0));
   b.pop();
   w.mark('swings', 63.4, 10.4, 0, 0);
@@ -209,12 +221,24 @@ function playground(T: Town) {
   b.pop();
   /* the merry-go-round, which has been oiled once */
   b.push().t(74.2, 0, 2.2);
-  b.use(iron(), '#3f6a8a').cyl(0, 0.28, 0, 1.25, 1.25, 0.06, 20);
   b.use(iron(), steel).cyl(0, 0, 0, 0.11, 0.09, 0.9, 8);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU;
-    b.tube([[Math.cos(a) * 0.1, 0.88, Math.sin(a) * 0.1], [Math.cos(a) * 0.75, 0.94, Math.sin(a) * 0.75], [Math.cos(a) * 1.14, 0.84, Math.sin(a) * 1.14], [Math.cos(a) * 1.16, 0.32, Math.sin(a) * 1.16]], 0.022, 5); // prettier-ignore
-  }
+  const go = part(w, 0, 0, 0, 0, (b) => {
+    b.use(iron(), '#3f6a8a').cyl(0, 0.28, 0, 1.25, 1.25, 0.06, 20);
+    /* somebody painted one eighth of it and was called in for supper */
+    b.col('#d9a03a').quad([0, 0.342, 0], [Math.cos(-0.1) * 1.2, 0.342, -Math.sin(-0.1) * 1.2], [Math.cos(0.3) * 1.2, 0.342, -Math.sin(0.3) * 1.2], [Math.cos(0.68) * 1.2, 0.342, -Math.sin(0.68) * 1.2]); // prettier-ignore
+    b.col(steel);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      b.tube([[Math.cos(a) * 0.1, 0.88, Math.sin(a) * 0.1], [Math.cos(a) * 0.75, 0.94, Math.sin(a) * 0.75], [Math.cos(a) * 1.14, 0.84, Math.sin(a) * 1.14], [Math.cos(a) * 1.16, 0.32, Math.sin(a) * 1.16]], 0.022, 5); // prettier-ignore
+    }
+  });
+  const wheel = { g: go, p: b.world(0, 0.9, 0), v: 0, push: (k = 2.4) => void (wheel.v = Math.min(5, wheel.v + k)) };
+  w.obj.carousel = wheel;
+  w.ups.push((dt) => {
+    if (Math.abs(wheel.v) < 0.01) return;
+    go.rotation.y += wheel.v * dt;
+    wheel.v *= Math.exp(-dt * (0.22 + 0.25 / (0.3 + Math.abs(wheel.v))));
+  });
   w.phys.cyl(74.2, 2.2, 1.2, -1, 0.34);
   w.phys.cyl(74.2, 2.2, 0.2, -1, 1);
   b.pop();

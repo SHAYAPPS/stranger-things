@@ -4,6 +4,7 @@ import type { Vector3 } from 'three';
 import type { LightDef, World } from '../../core/world';
 import { F } from '../../kit/signs';
 import { lit, plain, type Lot, type When } from './shell';
+import type { Day } from '../../kit/current';
 import { arcade } from './arcade';
 import { hall } from './hall';
 import { reel } from './reel';
@@ -18,7 +19,7 @@ import { hobby } from './hobby';
 import { bakery } from './bakery';
 import { roses } from './roses';
 import { vista } from './vista';
-type Build = (w: World, l: Lot, v: When, day?: string) => unknown;
+type Build = (w: World, l: Lot, v: When, day?: Day) => unknown;
 /** `early`: shut and dark by the time the sun is down. The rest of the street keeps its lights on until six */
 const front =
   (o: Parameters<typeof plain>[2], early = false): Build =>
@@ -139,7 +140,7 @@ export interface Front {
   /** somewhere you can go in */
   open: boolean;
 }
-export function mainStreet(w: World, v: When, day?: string): Front[] {
+export function mainStreet(w: World, v: When, day?: Day): Front[] {
   const all: Front[] = [];
   /* in the last night everything that can shine is there, and dark */
   w.obj.asleep = v === 'final';

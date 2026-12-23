@@ -10,6 +10,7 @@ import type { Builder } from '../gfx/builder';
 import type { LightDef } from '../core/world';
 import type { Glows } from './glows';
 import { cut, fit, F, type Cut } from './signs';
+import { current, DAYS, type Day } from './current';
 import { PI, rng, TAU, type RNG } from '../core/util';
 export interface Stage {
   G: Glows;
@@ -22,8 +23,8 @@ export interface Stage {
   r: RNG;
   /** how bright it is without the light */
   dim: number;
-  /** which day it is: 'mon', 'wed', 'sat' */
-  day?: string;
+  /** which day it is */
+  day?: Day;
   name: string;
   /** under water everything takes this color */
   hue?: string;
@@ -266,7 +267,7 @@ const drugs = (s: Stage) => {
 };
 
 /** the Marrow Current: a week of front pages and the machine they come from */
-const current = (s: Stage) => {
+const newsroom = (s: Stage) => {
   room(s, '#4a4038', '#8a7a62');
   wall(s, 'current', (g, w, h) => {
     g.fillStyle = '#a8804e';
@@ -293,21 +294,20 @@ const current = (s: Stage) => {
       g.fill();
     }
   });
-  const heads = [
-    ['Council votes on lamps', 'again'],
-    ['Pike, 41 inches', '“It looked at me,” says angler'],
-    ['Ore dock: fence repaired', 'second time this fall'],
-    ['Lantern Night at 35', 'two hundred lanterns, one bell'],
-    ['Lake down nine feet', 'old fence posts seen off the pier'],
-  ];
-  heads.forEach(([a, c], i) => {
-    const x = -s.W * 0.42 + i * 0.68;
-    if (x > s.W / 2 - 2.2) return;
-    flat(s, page(a, c, i), x + 0.1, 0.92 + (i % 2) * 0.05, -s.D + 0.05, 0.56);
-  });
+  /* this week's, on a line, one peg after the other. The empty pegs are for the rest of it */
+  const today = DAYS.indexOf(s.day ?? 'mon'),
+    n = 7,
+    span = Math.min(s.W * 0.86, 5.4);
+  prop(s, '#d8d0ba', (b) => b.bar(-span / 2 - 0.2, 1.86, -s.D + 0.09, span / 2 + 0.2, 1.86, -s.D + 0.09, 0.004, 4));
+  for (let i = 0; i < n; i++) {
+    const x = -span / 2 + ((i + 0.5) * span) / n;
+    prop(s, '#b08a58', (b) => b.box(x, 1.82, -s.D + 0.1, 0.018, 0.08, 0.02));
+    /* none on Sundays. A week later the line starts again */
+    if (i > (today > 6 ? 4 : today) || DAYS[i] === 'sun') continue;
+    flat(s, frontPage(today > 6 && i === 4 ? 'week' : DAYS[i], true), x, 1.2, -s.D + 0.085, 0.46);
+  }
   /* the big one, today's, on an easel */
-  const [t, u] = headline(s.day);
-  flat(s, page(t, u, 9, true), s.W * 0.13, 0.52, -0.5, 0.74);
+  flat(s, frontPage(s.day ?? 'mon'), s.W * 0.13, 0.52, -0.5, 0.74);
   prop(s, '#6a4a2c', (b) => {
     b.box(s.W * 0.13, 0.47, -0.5, 0.84, 0.04, 0.09);
     for (const k of [1, -1]) b.bar(s.W * 0.13 + k * 0.32, 0, -0.42, s.W * 0.13 + k * 0.1, 1.72, -0.58, 0.016, 5);
@@ -328,45 +328,10 @@ const current = (s: Stage) => {
   }
   tag(s, 'Back issues|1889 to last week|ask inside', s.W * 0.36, 0.5, -0.5, 0.42, 0.3);
 };
-/** the front page for a day. Newspaper box, shop windows and doorsteps all show the same one */
-export const headline = (day?: string): [string, string] =>
-  day === 'wed'
-    ? ['Boy, 9, still missing', 'Whole town out looking. Bring a light']
-    : day === 'sat'
-      ? ['Found', 'Toby Maki is home. Nobody asks how']
-      : day === 'fri'
-        ? ['Lantern Night, again', 'Council: “It was an accident. We think”']
-        : ['Lake down nine feet', 'Old Marrow’s fence posts seen off the pier'];
-export const page = (head: string, sub: string, seed = 1, big = false): Cut =>
-  cut('page' + head + (big ? 'B' : ''), big ? 224 : 150, big ? 300 : 200, (g, w, h) => {
-    const r = rng(seed * 13 + 3);
-    g.fillStyle = '#efe8d2';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1f1c18';
-    fit(g, 'Marrow Current', w / 2, h * 0.075, w * 0.88, h * 0.1, F.cap);
-    g.fillRect(w * 0.05, h * 0.135, w * 0.9, 1.5);
-    const long = head.length > 15,
-      cutAt = long ? head.lastIndexOf(' ', Math.ceil(head.length * 0.62)) : -1;
-    if (cutAt > 0) {
-      fit(g, head.slice(0, cutAt), w / 2, h * 0.21, w * 0.9, h * 0.11, F.ov, 800);
-      fit(g, head.slice(cutAt + 1), w / 2, h * 0.31, w * 0.9, h * 0.11, F.ov, 800);
-    } else fit(g, head, w / 2, h * 0.255, w * 0.9, h * 0.19, F.ov, 800);
-    fit(g, sub, w / 2, h * 0.4, w * 0.9, h * 0.045, F.ov, 600);
-    g.fillStyle = '#a89c82';
-    g.fillRect(w * 0.06, h * 0.45, w * 0.5, h * 0.27);
-    g.fillStyle = 'rgba(40,34,26,.55)';
-    g.beginPath();
-    g.moveTo(w * 0.06, h * 0.66);
-    g.lineTo(w * 0.24, h * 0.56);
-    g.lineTo(w * 0.38, h * 0.62);
-    g.lineTo(w * 0.56, h * 0.54);
-    g.lineTo(w * 0.56, h * 0.72);
-    g.lineTo(w * 0.06, h * 0.72);
-    g.fill();
-    g.fillStyle = 'rgba(40,36,30,.62)';
-    for (let c = 0; c < 3; c++)
-      for (let y = c < 2 ? h * 0.76 : h * 0.46; y < h * 0.95; y += h * 0.024) g.fillRect(w * (0.06 + c * 0.31), y, w * 0.26 * r.r(0.6, 1), 1.6);
-  });
+/** the front page of a day as one of our pictures: newspaper box, shop windows, doorsteps. `small` is for pages nobody can read from there */
+export const frontPage = (day: Day, small = false): Cut =>
+  small ? cut('currentS' + day, 168, 224, (g, w, h) => current(g, w, h, day)) : cut('current' + day, 330, 440, (g, w, h) => current(g, w, h, day));
+
 const typewriter = (s: Stage, x: number, y: number, z: number) => {
   prop(s, '#22282a', (b) => {
     b.push().t(x, y, z).ry(-0.25);
@@ -475,7 +440,7 @@ const bank = (s: Stage) => {
         b.cyl(x + a * k, 0, -0.4 + c * k, 0.02, 0.022, 0.06, 5);
     });
   }
-  tag(s, 'Limit one|per family|(yes, Eino)', -s.W * 0.42, 0, -0.3, 0.36, 0.3);
+  tag(s, 'Limit one|per family|(yes, Urho)', -s.W * 0.42, 0, -0.3, 0.36, 0.3);
 };
 
 /** Ideal Cleaners: numbers, shirts, and one dress nobody came back for */
@@ -1240,7 +1205,7 @@ const pinestar = (s: Stage) => {
 export const SHOWS: Record<string, (s: Stage) => void> = {
   boxes: dry,
   drugs,
-  current,
+  current: newsroom,
   bank,
   cleaners,
   dentist,

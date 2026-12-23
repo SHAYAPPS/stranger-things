@@ -7,7 +7,7 @@ import { mat, glow, U } from '../gfx/materials';
 import * as X from '../kit/ext';
 import { board, cut, fit, F, paint, stick } from '../kit/signs';
 import { bottles, crate, price, small } from '../kit/street';
-import type { Town } from './town/plan';
+import { KERB, LAMPS, type Town } from './town/plan';
 import type { LightDef } from '../core/world';
 import { canvas, lerp, PI, rng, TAU, V } from '../core/util';
 /** one lantern for every house the lake took, in the order of the old plat map (the same list as Lorraine Whitlock's) */
@@ -282,7 +282,7 @@ function stalls(T: Town) {
   stall('cider', -42, -14.9, 0.05, 'Hot cider', 'Capt. Lund · 25¢ · bring your own mug', '#8c2f24', '#efe2c4', cider);
   stall('pasties', -30, -9.0, PI - 0.05, 'Pasties', 'one kind. the right kind', '#2f5a5a', '#efe2c4', pasties);
   stall('rings', -14, -15, 0, 'Ring toss', 'three for a quarter', '#d9a03a', '#efe2c4', rings);
-  stall('donuts', 2, -9.0, PI, 'Donuts', 'two hundred. ask him tomorrow', '#7a3a4a', '#efe2c4', donuts);
+  stall('donuts', 2, -9.0, PI, 'Donuts', 'two hundred. ask her tomorrow', '#7a3a4a', '#efe2c4', donuts);
   stall('lanterns', 16, -15, 0.04, 'Paper lanterns', 'write somebody’s name on it', '#c8502f', '#efe2c4', lanternStall);
   stall('boats', 30.5, -9.0, PI + 0.03, 'Paper boats', 'folded while you wait', '#3a5a8a', '#efe2c4', boats);
   /* the bench beside the cider, for a man with a lamp in a shoebox */
@@ -859,6 +859,6 @@ function warmth(T: Town) {
     X.pumpkin(b, x + 0.42, 0.14, z + (z < -12 ? -0.28 : 0.28), 0.19);
     X.pumpkin(b, x - 0.4, 0.14, z + (z < -12 ? -0.2 : 0.2), 0.14);
   };
-  for (const [x, z] of [[-59.4, -17.02], [-27.4, -17.02], [6.4, -17.02], [28.2, -17.02], [-48.6, -6.98], [-12.2, -6.98], [17.3, -6.98], [36.2, -6.98]]) stalks(x, z); // prettier-ignore
+  LAMPS.forEach((x, i) => i % 9 && stalks(x, KERB[-1]));
   bottles(b, -38.9, 0.03, -15.6, 3, 71);
 }

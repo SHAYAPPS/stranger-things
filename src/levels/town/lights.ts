@@ -15,7 +15,7 @@ export type Kind = 'house' | 'porch' | 'shop' | 'main' | 'shore' | 'third' | 'pl
 /**
  *     const L = w.obj.lights as Lights;
  *     L.on('maki', 2);                    // in two seconds: the porch, then the windows one by one
- *     L.on('126');                        // the same house by its number
+ *     L.on('114');                        // the same house by its number
  *     L.off('drugs');
  *     L.wave('main', { from: june.pos }); // every lamp on Main Street, the nearest first. Returns the seconds it takes
  *     L.where('lamp.3');                  // a point to look at

@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, stick } from '../../kit/signs';
-import { bicycle, crate, ladder, price, small } from '../../kit/street';
+import { bicycle, crate, ladder, part, price, small } from '../../kit/street';
 import { parkedCar } from '../../kit/cars';
 import { loon } from '../../kit/landmarks';
 import { BACK, FAMILY, HOUSES, number, type Town } from './plan';
 import { PI, rng, TAU } from '../../core/util';
 import type { LightDef } from '../../core/world';
+import type { Extra } from './lamps';
 const COLS: [wall: string, trim: string][] = [
   ['#a9b8a8', '#efe8d6'],
   ['#c4b48c', '#efe8d6'],
@@ -48,6 +49,7 @@ export function homes(T: Town) {
       /* Mr. Brandt reads the meters. He knows what a lamp costs */
       lit: i === 6 ? (fin ? 1 : 0) : sun ? 0 : v === 'dusk' ? 0.32 : v === 'fest' ? 0.24 : v === 'late' ? 0.2 : 0.42,
       asleep: fin,
+      rooms: fin,
       porchOn: !fin && (maki || (T.on && !!PORCH[i])),
       tag: 'win',
       shut: i % 3 === 0 ? '#3c5048' : undefined,
@@ -56,6 +58,8 @@ export function homes(T: Town) {
       pumpkin: i === 6 ? false : undefined,
     });
     P.push(h);
+    /* the Aho sisters, each at her own window. They have not agreed on anything since 1951 but this */
+    if (i === 0 && sun) for (const k of [1, -1]) (w.obj.curtains ||= []).push({ p: new THREE.Vector3(x + k * 3.15, 4.85, z + 4.015), yaw: 0, W: 1, H: 1.4 }); // prettier-ignore
     w.mark('house' + i, h.step.x, h.step.z, PI, 0);
     w.obj['porch' + i] = h.light;
     X.strip(
@@ -220,10 +224,11 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
   (T, L) => {
     const { w, b } = T,
       s = -Math.sign(L.dx) || 1;
-    /* Gerald. He is not always here */
-    loon(b, L.dx + s * 3.0, 0, 6.7, s * 0.5);
-    w.mark('gerald', L.x + L.dx + s * 3.0, L.z + 6.7, 0, 0);
-    w.obj.gerald = b.world(L.dx + s * 3.0, 0.3, 6.7);
+    /* Duane. He is not always here (`w.obj.duane.visible`), and he never looks at whoever looks at him: he looks at the lamp that has no moths */
+    const q = b.world(L.dx + s * 3.0, 0, 6.7),
+      ex = w.obj.extraLamp as Extra | null;
+    w.obj.duane = part(w, L.dx + s * 3.0, 0, 6.7, ex ? Math.atan2(ex.p.x - q.x, ex.p.z - q.z) : s * 0.5, (c) => loon(c, 0, 0, 0));
+    w.mark('duane', q.x, q.z + 0.9, PI, 0);
     /* a paddling pool, full of maple leaves */
     b.push().t(-6.6, 0, 4.6);
     b.use(paint(), '#6a9ab0');
@@ -398,6 +403,8 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     for (let i = 0; i < 3; i++) for (const k of [1, -1]) out.push(pathLamp(T, L.dx + k * 0.95, 7.3 + i * 0.95, 0.55));
     for (const k of [1, -1]) out.push(pathLamp(T, k * 4.9, 6.6, 1.9, true));
     out.push(pathLamp(T, s * 7.6, 4.2, 1.3));
+    /* one for the mailman, who comes at noon */
+    out.push(pathLamp(T, L.dx + 2.2, 33.35 - L.z, 0.85));
     /* the birdhouse */
     b.push().t(s * 6.9, 0, 7.2);
     b.use(wood(), '#8a7458').cyl(0, 0, 0, 0.045, 0.04, 1.7, 6);

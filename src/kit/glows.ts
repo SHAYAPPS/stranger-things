@@ -16,7 +16,8 @@ import type { World, LightDef } from '../core/world';
  *
  * Each of these belongs to a `LightDef` (or to nothing: always on) and follows it by itself: `l.on = false`,
  * `w.setLights(...)`, a flickering tube, a black-out. Nobody has to touch a material.
- * A light with `l.moths` gets its moths a few seconds after it comes on, and loses them when it goes out.
+ * A light with `l.moths` gets its moths a few seconds after it comes on, and loses them when it goes out. Further than about forty meters away one
+ * flickering dot goes round its halo instead, so that an honest lamp never looks like the wrong one, however far off it is.
  */
 export const glowsOf = (w: World) => {
   let g = all.get(w);
@@ -24,6 +25,15 @@ export const glowsOf = (w: World) => {
   return g;
 };
 const all = new WeakMap<World, Glows>();
+/**
+ * Moths for any lamp in any level: a porch, a work lamp, a bulb on a wire. `X.streetLamp` does it by itself.
+ *
+ *     honest(w, l);                                  // they fly round the light
+ *     honest(w, l, bulb);                            // or round the bulb, if the light hangs lower than that
+ *     honest(w, l, bulb, { size: 0.9, c: '#ffc98a' });  // and a soft halo with the far dot in it, if it has none yet
+ */
+export const honest = (w: World, l: LightDef, bulb?: THREE.Vector3, halo?: { size?: number; c?: any; o?: number }) =>
+  glowsOf(w).honest(l, bulb, halo);
 /** can this builder's lights go on the shared meshes? Rooms that are switched off with their shop keep their own */
 export const shared = (w: World | null | undefined, b: Builder) => {
   if (!w) return false;
@@ -71,14 +81,16 @@ let _quads: THREE.ShaderMaterial, _cones: THREE.ShaderMaterial;
 const quadMat = () =>
   (_quads ??= new THREE.ShaderMaterial({
     uniforms: { ...U, tV } as any,
-    /* aS: size, 0 halo or 1 pool, strength, light. aT: which way the ground leans */
-    vertexShader: `attribute vec3 aP,aC;attribute vec4 aS;attribute vec2 aT;varying vec3 vC,vWP;varying vec3 vU;${LIGHT}
-     void main(){float v=lightV(aS.w)*aS.z;if(v<.003){gl_Position=vec4(2.,2.,2.,1.);return;}vC=aC*v;vU=vec3(uv*2.-1.,aS.y);vWP=aP;
-      if(aS.y<.5){vec4 q=viewMatrix*vec4(aP,1.);float d=max(-q.z,.01),s=max(aS.x,d*.011);q.xyz*=1.-min(.3/d,.4);q.xy+=position.xy*s;gl_Position=projectionMatrix*q;}
+    /* aS: size, 0 halo or 1 pool, strength, light. aT: which way the ground leans, or for a halo: does this lamp have moths */
+    vertexShader: `attribute vec3 aP,aC;attribute vec4 aS;attribute vec2 aT;varying vec3 vC,vWP;varying vec3 vU,vM;uniform float uTime;${LIGHT}
+     void main(){vM=vec3(0.);float v=lightV(aS.w)*aS.z;if(v<.003){gl_Position=vec4(2.,2.,2.,1.);return;}vC=aC*v;vU=vec3(uv*2.-1.,aS.y);vWP=aP;
+      if(aS.y<.5){vec4 q=viewMatrix*vec4(aP,1.);float d=max(-q.z,.01),s=max(aS.x,d*.011);
+      if(aT.x>.5&&d>38.){float h=fract(sin(dot(aP.xz,vec2(12.9898,78.233)))*43758.5453),t=uTime*(.8+.5*h)+h*40.,a=t*2.4+1.4*sin(t*1.1),r=.34+.17*sin(t*1.7+h*6.);
+       vM=vec3(cos(a)*r,sin(a)*r*.8+.06,smoothstep(38.,54.,d)*(.6+.4*sin(t*15.+3.*sin(t*6.))));}q.xyz*=1.-min(.3/d,.4);q.xy+=position.xy*s;gl_Position=projectionMatrix*q;}
       else{vec2 o=position.xy*aS.x;vec3 p=aP+vec3(o.x,dot(o,aT),o.y);vWP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}}`,
-    fragmentShader: `varying vec3 vC,vWP,vU;${FOG_PARS}${FADE}
+    fragmentShader: `varying vec3 vC,vWP,vU,vM;${FOG_PARS}${FADE}
      void main(){float r=length(vU.xy);if(r>=1.)discard;float f=fogAt(vWP),a;
-      if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
+      if(vU.z<.5)a=(1.-r*r)/(1.+pow(r/.09,1.62))*(1.-.5*f)+vM.z*.8*(1.-smoothstep(.02,.085,length(vU.xy-vM.xy)))*(1.-.5*f);else a=.9*(1.-r)*(1.-r)*(1.+.4*r)*(1.-.85*f);
       gl_FragColor=vec4(vC*a,1.);}`,
     transparent: true,
     depthWrite: false,
@@ -187,6 +199,14 @@ export class Glows {
     this.q.push([q.x, q.y, q.z, size, 0, o, this.id(l), col.r, col.g, col.b, 0, 0]);
     this.dirty.q = true;
     return this;
+  }
+  /** see `honest` above */
+  honest(l: LightDef, bulb?: THREE.Vector3, halo?: { size?: number; c?: any; o?: number }) {
+    l.moths = true;
+    if (bulb) this.bulbs.set(l, bulb.clone());
+    if (halo) this.halo(l, (bulb || l.p).clone(), halo.size ?? 1.2, halo.c ?? l.c, halo.o ?? 0.7);
+    this.dirty.q = this.q.length > 0;
+    return l;
   }
   /** light on the ground. It leans with the hill it lies on */
   pool(l: LightDef | null, p: P3, size: number, c: any, o = 0.24) {
@@ -302,6 +322,7 @@ export class Glows {
     }
     if (this.dirty.q) {
       this.dirty.q = false;
+      for (const r of this.q) if (r[4] === 0) r[10] = this.lights[r[6]]?.moths ? 1 : 0;
       const g = new THREE.InstancedBufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));

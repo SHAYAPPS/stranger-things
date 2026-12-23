@@ -1,5 +1,5 @@
 // The big things you find your way by, and one small one: a church without a bell, a water tower with an opinion, a school, a police station,
-// a war memorial with tenants, the old barge dock, the county's plow, a telescope on a post. And Gerald.
+// a war memorial with tenants, the old barge dock, the county's plow, a telescope on a post. And Duane.
 // Everything stands on the ground at (x, z) and faces +z before it is turned.
 import * as THREE from 'three';
 import type { Builder } from '../gfx/builder';
@@ -17,7 +17,7 @@ const stone = () => mat('stone');
 const dark = () => mat(null, { rough: 0.05, metal: 0.4, env: 1.6, key: 'glassdark' });
 type P2 = [number, number][];
 
-/** Gerald, a plastic lawn loon. Origin on the grass under him, beak towards +z. For lawns, roofs, lake beds and wherever else he turns up */
+/** Duane, a plastic lawn loon. Origin on the grass under him, beak towards +z. For lawns, roofs, lake beds and wherever else he turns up */
 export function loon(b: Builder, x: number, y: number, z: number, yaw = 0, s = 1) {
   b.push().t(x, y, z).ry(yaw).s(s);
   b.use(mat(null, { rough: 0.34, env: 1.3, key: 'loon' }), '#191c20');
@@ -528,13 +528,11 @@ export function memorial(w: World, x: number, z: number, yaw: number) {
     g.strokeRect(9, 9, W - 18, h - 18);
     g.fillStyle = '#ecd8a0';
     fit(g, 'They went from Marrow', W / 2, 42, W * 0.84, 30, F.cap);
-    ['1917', 'E. Laine', 'T. Halvorsen', 'J. Pascoe', '1942', 'W. Niemi', 'A. Koski', 'R. Ruiz', 'O. Brandt, Jr.', '1967', 'D. Kivela'].forEach(
-      (t, i) => {
-        const yr = /^\d/.test(t);
-        g.fillStyle = yr ? '#c8ac6a' : '#ecd8a0';
-        fit(g, t, W / 2, 84 + i * 29, W * 0.7, yr ? 21 : 25, F.cp, 700);
-      },
-    );
+    ['1917', 'E. Laine', 'T. Halvorsen', 'J. Pascoe', '1942', 'W. Niemi', 'A. Koski', 'R. Ruiz', 'H. Brandt', '1967', 'D. Kivela'].forEach((t, i) => {
+      const yr = /^\d/.test(t);
+      g.fillStyle = yr ? '#c8ac6a' : '#ecd8a0';
+      fit(g, t, W / 2, 84 + i * 29, W * 0.7, yr ? 21 : 25, F.cp, 700);
+    });
     fit(g, 'and the lake went over the rest', W / 2, h - 34, W * 0.8, 20, F.cp, 700);
     age(g, W, h, 0.6);
   });

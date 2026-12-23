@@ -30,7 +30,9 @@ import {
 } from '../../kit/street';
 import { mainStreet, type Front } from '../shops/index';
 import { FRONT } from '../shops/shell';
-import { clock, EXTRA, KERB, LAMPS, type Town } from './plan';
+import { clock, LAMPS, type Town } from './plan';
+import { lamps } from './lamps';
+import { posters } from './posters';
 import type { LightDef } from '../../core/world';
 import { damp, lerp, PI, rng, V } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
@@ -50,64 +52,19 @@ export function street(T: Town) {
   w.mark('hall.door', 56, -18.4, PI, 0.14).mark('vista.door', -7.8, -18.6, PI, 0.14);
   roofs(T, fronts);
   lamps(T);
-  curb(T);
+  const poles = curb(T);
   shopside(T);
   alley(T, fronts);
   overhead(T);
   parked(T);
   w.obj.fronts = fronts;
+  posters(T, fronts, poles);
 }
 const pick = (m: [number, number, number, number]): [number, number, number, number] => [m[0], m[2], m[3], m[1]];
 
-// ---------------------------------------------------------------- lamps
-function lamps(T: Town) {
-  const { w, L, v, day, on } = T,
-    out: LightDef[] = [],
-    main: LightDef[] = [];
-  w.obj.lamps = out;
-  w.obj.main = main;
-  let n = 1;
-  for (let x = 126; x > -116; x -= 22)
-    if (Math.abs(x + 66) > 5 && Math.abs(x - 84) > 5) {
-      const l = X.streetLamp(w, x, 36, 0, { on, tag: 'street', y: 0 });
-      out.push(l);
-      L.add('shore.' + n++, 'shore', [l]);
-    }
-  LAMPS.forEach(([x, s], i) => {
-    const l = X.streetLamp(w, x, KERB[s], s > 0 ? 0 : PI, { on, tag: 'street', y: 0.14 });
-    main.push(l);
-    L.add('lamp.' + (i + 1), 'main', [l]);
-  });
-  n = 1;
-  for (const [x, z, y] of [
-    [-70.4, 12, PI / 2],
-    [-61.6, -30, -PI / 2],
-    [-70.4, -46, PI / 2],
-  ]) {
-    const l = X.streetLamp(w, x, z, y, { on, tag: 'street' });
-    out.push(l);
-    L.add('third.' + n++, 'third', [l]);
-  }
-  /* The one too many. It does what its neighbor does, a moment later, and nothing ever flies to it. By day it is only a lamp that was not there yesterday */
-  const [x, z, yaw, y] = EXTRA(v, day),
-    l = X.streetLamp(w, x, z, yaw, { on, tag: 'extra', y, moths: false }),
-    all = [...out, ...main];
-  all.sort((a, b) => Math.hypot(a.p.x - x, a.p.z - z) - Math.hypot(b.p.x - x, b.p.z - z));
-  const by = all[0],
-    ex = { light: l, p: V(x, 0, z), top: l.p.clone(), yaw, by, follow: !T.sun };
-  w.obj.extraLamp = ex;
-  w.mark('extralamp', x + Math.sin(yaw) * 1.6, z + Math.cos(yaw) * 1.6, yaw + PI);
-  let t = 0;
-  w.ups.push((dt) => {
-    if (!ex.follow || l.on === by.on) return void (t = 0);
-    if ((t += dt) > 0.9) l.on = by.on;
-  });
-  T.keep.push([x - 2, z - 2, x + 2, z + 2]);
-}
-
 // ---------------------------------------------------------------- along the curbs
-function curb(T: Town) {
-  const { w, b, G, L, on, fest, v, day } = T;
+function curb(T: Town): [number, number, number][] {
+  const { w, b, L, on, v, day } = T;
   /* meters on the hill side. Somebody has knitted for one of them; one is always out */
   let i = 0;
   for (let x = -56; x < 74; x += 6.4) {
@@ -118,7 +75,7 @@ function curb(T: Town) {
     if (i === 6) w.obj.sock = V(x - 0.35, 1.45, -17.02);
   }
   i = 0;
-  for (let x = -53.8; x < 72; x += 6.4) if (++i % 2) meter(b, x - 0.35, 0.14, -6.98, 0, { late: i === 7 });
+  LAMPS.slice(1).forEach((x, k) => meter(b, x - 7.1, 0.14, -6.98, 0, { late: k === 3 }));
   /* three poles, each with everything that has happened in town since August on it */
   const P = [
     [-39.2, -7.0],
@@ -126,13 +83,38 @@ function curb(T: Town) {
     [61.4, -7.0],
   ].map(([x, z], k) => {
     const p = X.pole(w, x, z, PI / 2, 9);
-    notices(b, x, 0.14, z, 0.14, 11 + k * 5, { yaw: z < -12 ? 0 : PI, miss: T.miss, n: 5 });
+    notices(b, x, 0.14, z, 0.14, 11 + k * 5, { yaw: z < -12 ? 0 : PI, n: 5 });
     w.mark('pole' + (k + 1), x + 0.2, z + (z < -12 ? -0.75 : 0.75), z < -12 ? 0 : PI, 0.14);
     return p;
   });
   X.wires(w, P[0], P[1], 0.9);
   X.wires(w, P[1], P[2], 0.9);
   X.hydrant(b, 20, 0.14, -16.95);
+  /* where the bus stops, when it does */
+  const stop = cut('busstop', 190, 250, (g, a, h) => {
+    g.fillStyle = '#2f5a4a';
+    g.fillRect(0, 0, a, h);
+    g.fillStyle = '#f0e6cc';
+    g.fillRect(9, 9, a - 18, 104);
+    fit(g, 'Weekdays', a / 2, 142, a * 0.8, 32, F.ov, 700);
+    fit(g, '4:05', a / 2, 178, a * 0.8, 40, F.ov, 800);
+    fit(g, 'or when it gets here', a / 2, 220, a * 0.86, 22, F.mk);
+    g.fillStyle = '#23302c';
+    fit(g, 'Bus', a / 2, 64, a * 0.7, 84, F.ov, 800);
+  });
+  b.use(iron(), '#8a908c').cyl(27.9, 0.14, -17.1, 0.032, 0.028, 2.45, 6, { solid: { nocam: true } });
+  small(b, () => {
+    for (const s of [1, -1]) {
+      b.push()
+        .t(27.9, 2.26, -17.1)
+        .ry((s * PI) / 2);
+      stick(b, stop, 0, 0, 0.034, 0.42, 0.55);
+      b.pop();
+    }
+  });
+  w.mark('busstop', 27.2, -17.8, 0, 0.14);
+  /* two rooms over shops where somebody has time */
+  if (T.sun) for (const [x, z, yaw] of [[20.88, -20.189, 0], [-5.4, -3.811, PI]]) (w.obj.curtains ||= []).push({ p: V(x, 5.365, z), yaw, W: 1.05, H: 1.75 }); // prettier-ignore
   for (const [k, x] of [-47, -13, 29, 51].entries()) {
     X.bench(b, x, 0.14, -18.6, 0);
     w.mark('bench' + (k + 1), x, -17.9, PI, 0.14)
@@ -174,8 +156,12 @@ function curb(T: Town) {
         b.pop();
       }
   }
-  void G;
-  void fest;
+  /* where his face goes: looking along the sidewalk, so that whoever walks there meets it */
+  return [
+    [-39.2, -7.0, -1.265],
+    [2.4, -17.05, 1.876],
+    [61.4, -7.0, -1.265],
+  ];
 }
 const name = (t: string) =>
   cut('st' + t, 200, 44, (g, a, h) => {
@@ -331,7 +317,7 @@ function shopside(T: Town) {
   b.pop();
   w.mark('bank.side', -59.6, -2, -PI / 2, 0);
   /* the cork board in front of the town hall */
-  noticeboard(w, 66.4, 0.14, -19.4, 0, { miss: T.miss });
+  noticeboard(w, 66.4, 0.14, -19.4, 0);
   w.mark('noticeboard', 66.4, -18.2, PI, y);
 }
 

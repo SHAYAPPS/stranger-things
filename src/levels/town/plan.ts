@@ -9,12 +9,12 @@ import type { Builder } from '../../gfx/builder';
 import type { Flora } from '../../kit/flora';
 import type { Glows } from '../../kit/glows';
 import type { Cloths } from '../../kit/street';
-import type { Cut } from '../../kit/signs';
 import type { When } from '../shops/shell';
+import type { Day } from '../../kit/current';
 import type { Lights } from './lights';
 import { fbm, smooth } from '../../core/util';
 export type TownV = When;
-export type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun' | 'week';
+export type { Day };
 /** what day it is when nobody says */
 const DAY: Record<TownV, Day> = { day: 'mon', dusk: 'mon', night: 'tue', fest: 'fri', late: 'sat', final: 'sun' };
 /** the hands of every clock in town */
@@ -46,8 +46,6 @@ export interface Town {
   lit: boolean;
   fest: boolean;
   fin: boolean;
-  /** a boy is missing: his face is on every pole */
-  miss: Cut | null;
   /** ground with something on it: no tree, no grass. [x0, z0, x1, z1] */
   keep: number[][];
 }
@@ -60,29 +58,9 @@ export const FAMILY = ['aho', 'dunn', 'maki', 'whitlock', 'peltier', 'koski', 'b
 export const number = (i: number) => String(114 + (i - 2) * 6);
 
 // ---------------------------------------------------------------- Main Street
-/** the ten real street lamps: x, and which side of the street (1 = under the hill) */
-export const LAMPS: [x: number, side: 1 | -1][] = [
-  [-59.4, 1],
-  [-48.6, -1],
-  [-27.4, 1],
-  [-12.2, -1],
-  [6.4, 1],
-  [17.3, -1],
-  [28.2, 1],
-  [36.2, -1],
-  [64.2, 1],
-  [75.4, -1],
-];
+/** The ten real street lamps, evenly spaced along the lake-side curb. Whoever stands anywhere on Main Street can count them, and one day there are eleven */
+export const LAMPS = Array.from({ length: 10 }, (_, i) => -62 + i * 14.2);
 export const KERB = { 1: -17.02, [-1]: -6.98 } as Record<1 | -1, number>;
-/** The eleventh. No moths, never lit by day, and each time nearer to the Makis' house at (-30, 26) */
-export const EXTRA = (v: TownV, d: Day): [x: number, z: number, yaw: number, y: number] => {
-  if (v === 'day') return d === 'mon' || d === 'tue' ? [55.6, -6.98, Math.PI, 0.14] : d === 'sat' ? [-4.6, 36, 0, 0] : [31.4, 36, 0, 0];
-  if (v === 'dusk') return d === 'mon' ? [47, 44.6, Math.PI, 0] : [24.6, 44.6, Math.PI, 0];
-  if (v === 'night') return d === 'tue' ? [36, 44.6, Math.PI, 0] : [15, 36, 0, 0];
-  if (v === 'fest') return [-40.2, 9.2, Math.PI, 0];
-  if (v === 'late') return [-14.4, 44.6, Math.PI, 0];
-  return [-30, 44.6, Math.PI, 0];
-};
 
 // ---------------------------------------------------------------- the ground
 /** the overlook, the water tower, the county's yard with the plow: level ground on the hill. x, z, radius, height */

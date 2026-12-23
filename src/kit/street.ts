@@ -7,7 +7,8 @@ import type { World, LightDef } from '../core/world';
 import { mat, patch } from '../gfx/materials';
 import { U } from '../gfx/materials';
 import { cut, fit, F, age, stick, lay, sheetTex, WHITE, type Cut } from './signs';
-import { headline, page } from './displays';
+import { frontPage } from './displays';
+import type { Day } from './current';
 import { glowsOf } from './glows';
 import { PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
@@ -64,9 +65,8 @@ export function meter(b: Builder, x: number, y: number, z: number, yaw: number, 
   b.pop();
 }
 /** the newspaper box: today's front page behind the glass */
-export function newsbox(w: World, x: number, y: number, z: number, yaw: number, day?: string) {
-  const b = w.b,
-    [h, s] = headline(day);
+export function newsbox(w: World, x: number, y: number, z: number, yaw: number, day: Day = 'mon') {
+  const b = w.b;
   b.push().t(x, y, z).ry(yaw);
   b.use(paint(), '#2f5a86');
   for (const k of [1, -1]) b.box(k * 0.19, 0, 0, 0.05, 0.42, 0.3);
@@ -77,7 +77,7 @@ export function newsbox(w: World, x: number, y: number, z: number, yaw: number, 
   b.col('#c9cfd0');
   b.box(0.0, 1.14, 0.046, 0.2, 0.08, 0.012);
   b.box(-0.1, 0.585, 0.21, 0.24, 0.03, 0.03);
-  stick(b, page(h, s, 9, true), 0, 0.85, 0.205, 0.33, 0.44);
+  stick(b, frontPage(day), 0, 0.85, 0.205, 0.33, 0.44);
   const t = cut('newsbox', 230, 60, (g, a, e) => {
     g.fillStyle = '#2f5a86';
     g.fillRect(0, 0, a, e);
@@ -554,7 +554,7 @@ const NOTES: Note[] = [
   ['bear', '#f4efdc', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['To whoever', 'feeds the bear', 'behind the', 'bakery: STOP'])],
   ['choir', '#dcd6ea', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Choir needs', 'one bass.', 'We have', 'eleven altos.'], F.cap, '#4a3a6a')],
   ['kittens', '#f6e6b8', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Kittens', 'were 6', 'now 1', '(he bites)'])],
-  ['shovel', '#e6ecf0', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Will shovel', 'roofs', 'Not yours, Eino', '555-0177'])],
+  ['shovel', '#e6ecf0', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Will shovel', 'roofs', 'Not yours, Urho', '555-0177'])],
   ['clocks', '#f0e8d0', (g, w, h) => lines(g, w, h * 0.05, h * 0.9, ['Sunday 2 am', 'Clocks go back', 'one hour.', 'So do you?'], F.ov, '#7a2a20')],
 ];
 const lanternBill = () =>
@@ -579,7 +579,7 @@ const lanternBill = () =>
     g.fillStyle = '#fff0cc';
     fit(g, 'Lantern', w / 2, 44, w * 0.86, 48, F.cap);
     fit(g, 'Night', w / 2, 88, w * 0.7, 48, F.cap);
-    fit(g, 'Friday 24 October', w / 2, h - 40, w * 0.88, 23, F.ov, 800);
+    fit(g, 'Friday, October 24', w / 2, h - 40, w * 0.88, 23, F.ov, 800);
     fit(g, 'Main Street, at dusk', w / 2, h - 17, w * 0.8, 17, F.ov, 700);
   });
 /** the cut of one notice. `k` runs through all there are; -1 is the bill for Lantern Night */
@@ -602,21 +602,13 @@ export const note = (k: number): Cut => {
   });
 };
 /** papers round a telephone pole or a post of radius r: a few of them, each a little crooked, and the staples of all the others */
-export function notices(
-  b: Builder,
-  x: number,
-  y: number,
-  z: number,
-  r: number,
-  seed: number,
-  o: { yaw?: number; bill?: boolean; miss?: Cut | null; n?: number } = {},
-) {
+export function notices(b: Builder, x: number, y: number, z: number, r: number, seed: number, o: { yaw?: number; bill?: boolean; n?: number } = {}) {
   const q = rng(seed * 19 + 3);
   small(b, () => {
     for (let i = 0; i < (o.n ?? 3); i++) {
-      const c = i === 0 && o.miss ? o.miss : i === 1 && o.bill !== false ? note(-1) : note(seed * 3 + i),
+      const c = i === 1 && o.bill !== false ? note(-1) : note(seed * 3 + i),
         a = (o.yaw ?? 0) + (i - 1) * 1.75 + q.r(-0.25, 0.25),
-        h = i === 0 && o.miss ? 0.44 : 0.36;
+        h = 0.36;
       b.push()
         .t(x, y + q.r(1.35, 1.75), z)
         .ry(a);
@@ -627,7 +619,7 @@ export function notices(
   });
 }
 /** a cork board under a little roof, two sides */
-export function noticeboard(w: World, x: number, y: number, z: number, yaw: number, o: { miss?: Cut | null } = {}) {
+export function noticeboard(w: World, x: number, y: number, z: number, yaw: number) {
   const b = w.b;
   b.push().t(x, y, z).ry(yaw);
   b.use(wood(), '#5a4632');
@@ -646,7 +638,7 @@ export function noticeboard(w: World, x: number, y: number, z: number, yaw: numb
     for (const s of [0, 1]) {
       b.push().ry(s * PI);
       for (let i = 0; i < 7; i++) {
-        const c = i === 3 ? (o.miss ?? note(-1)) : note(i + s * 6);
+        const c = i === 3 ? note(-1) : note(i + s * 6);
         stick(
           b,
           c,
