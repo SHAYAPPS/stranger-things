@@ -1,0 +1,488 @@
+// What stands round an episode, as data: what was said ("previously"), what will be said ("next time") with a picture for each line,
+// and what June writes on the inlay of the tape. Nothing in "next" gives away a turn of the story.
+// An episode's own `before` and `next` (src/story/director.ts) win over the lines in here; the pictures stay.
+import type { World } from '../core/world';
+import type { Actor } from '../actors/actor';
+import type { Dir } from './director';
+import { PI, V } from '../core/util';
+import { shore } from '../levels/shore';
+import { house } from '../levels/house';
+import { town } from '../levels/town';
+import { station } from '../levels/station';
+import { oldtown } from '../levels/oldtown';
+import { archive } from '../levels/archive';
+import { dam } from '../levels/dam';
+import { car, decal, sit, twin } from './kit';
+import { F, fit } from '../kit/signs';
+
+/** a line somebody really said */
+export interface Said {
+  who: string;
+  text: string;
+  /** the scene it was said in: somebody who comes back in the middle of an episode only hears what they have played */
+  at: string;
+  /** a picture of this name in the album (`s.snap('name')`) goes with it. Without one: any picture from the same scene, then from the same episode */
+  pic?: string;
+}
+/** a picture for "next time", taken in the real level just before it is shown */
+export interface Shot {
+  /** the scene it belongs to */
+  scene: string;
+  level: () => World;
+  /** who is in it: id, where (a mark, or metres), which way */
+  cast?: [id: string, at: string | number[], yaw?: number][];
+  /** the camera: where from, what it looks at, width of view in degrees. Or leave it out and place it in `set` (`s.two`, `s.close`) */
+  cam?: [from: number[], look: number[], fov: number];
+  /** whatever else is needed: props, faces, who looks at whom */
+  set?: (s: Dir, w: World, a: Record<string, Actor>) => void;
+  /** seconds of life before the picture is taken */
+  wait?: number;
+}
+export interface Next extends Shot {
+  who: string;
+  text: string;
+}
+export interface Frame {
+  /** the scene the opening titles stand in front of */
+  titles: string;
+  /** what was said in this episode */
+  said: Said[];
+  /** what June writes at the bottom of the inlay */
+  note: string;
+  /** three lines and three pictures from the episode after this one */
+  next: Next[];
+}
+
+const seat = (s: Dir, a: Actor, at: string) => sit(s, a, at);
+export const FRAME: Record<number, Frame> = {
+  1: {
+    titles: 'three-dollars',
+    said: [
+      { at: 'last-goodnight', who: 'wren', text: 'Nobody takes the dog and forgets the light.' },
+      { at: 'road-into-the-lake', who: 'june', text: 'Just go home. Okay? Go home, and be there before the lights come on.' },
+      { at: 'three-plates', who: 'toby', text: "I found a shortcut. There's a light on." },
+      { at: 'twelve-past-three', who: 'wren', text: 'It was the only one with moths.' },
+    ],
+    note: 'Lake. Flagpole. Sign. Bell. Not in that order.',
+    next: [
+      {
+        who: 'ada',
+        text: "Then we've got till noon to find him somewhere *dry*.",
+        scene: 'fourteen-hours',
+        level: () => shore('grey'),
+        cast: [
+          ['ada', [0.6, -5.4], 0],
+          ['gil', [-1.2, -4.6], 0.2],
+        ],
+        cam: [[6.4, 2.1, -15.5], [-1.4, 1.2, 4], 40],
+        set: (s, w, a) => {
+          car(w, 'cruiser', '#22312c', 4.6, -12.5, PI * 0.96);
+          a.ada.lookAt(V(0, 0.6, 14));
+          a.gil.lookAt(a.ada);
+        },
+      },
+      {
+        who: 'wren',
+        text: "Who's the fourth one for?",
+        scene: 'toast',
+        level: () => house('day'),
+        cast: [
+          ['wren', 'chairA'],
+          ['june', [-3.75, 0, -2.6], 0.3],
+        ],
+        set: (s, _w, a) => {
+          seat(s, a.wren, 'chairA');
+          a.wren.lookAt(a.june);
+          a.june.lookAt(a.wren);
+          s.two(a.june, a.wren, { side: 1, dur: 60 });
+        },
+      },
+      {
+        who: 'wren',
+        text: 'Somebody else is listening too.',
+        scene: 'midnight-to-six',
+        level: () => station('night'),
+        cast: [
+          ['vic', 'chair'],
+          ['june', 'window'],
+        ],
+        cam: [[0.9, 1.55, 5.0], [0.1, 1.25, 2.6], 40],
+        set: (s, w, a) => {
+          seat(s, a.vic, 'chair');
+          a.june.put(-1.15, 0, 3.55, 2.4);
+          a.june.lookAt(a.vic);
+          w.obj.vuL = 0.7;
+          if (w.obj.onair) w.obj.onair.on = true;
+        },
+      },
+    ],
+  },
+  2: {
+    titles: 'fourteen-hours',
+    said: [
+      { at: 'fourteen-hours', who: 'ada', text: 'Straight down the middle of the road and into the lake. No skid. No wobble.' },
+      { at: 'toast', who: 'wren', text: "It counts us, you see. It doesn't like to be one short." },
+      { at: 'three-gardens', who: 'wren', text: 'There are moths on all the *others*.' },
+      { at: 'midnight-to-six', who: 'toby', text: 'I can see your lights.' },
+    ],
+    note: 'Wren eats more than Toby. Nobody tell Toby.',
+    next: [
+      {
+        who: 'vic',
+        text: 'That was a forty-dollar *jacket*.',
+        scene: 'one-coat-hanger',
+        level: () => station('day'),
+        cast: [
+          ['vic', [3.5, 0, 1.75], 0.7],
+          ['dez', 'tableL'],
+          ['wren', 'tableR'],
+        ],
+        cam: [[6.1, 1.75, 0.95], [3.7, 1.1, 2.75], 46],
+        set: (_s, _w, a) => {
+          a.vic.lookAt(a.dez);
+          a.dez.lookAt(V(4.4, 0.8, 2.6));
+          a.wren.lookAt(a.vic);
+          a.vic.do('hips');
+        },
+      },
+      {
+        who: 'ray',
+        text: "There's nobody *out* there.",
+        scene: 'shoreline-road',
+        level: () => shore('night'),
+        cast: [['ray', [-1.2, -8.2], 0]],
+        cam: [[-4.4, 1.9, -14.6], [0.4, 1.0, 6], 38],
+        set: (_s, _w, a) => a.ray.lookAt(V(0, 0.4, 40)),
+      },
+      {
+        who: 'dez',
+        text: "What's four?",
+        scene: 'one-coat-hanger',
+        level: () => station('day'),
+        cast: [
+          ['wren', 'tableR'],
+          ['dez', 'tableL'],
+        ],
+        set: (s, _w, a) => {
+          a.dez.lookAt(a.wren);
+          a.wren.lookAt(a.dez);
+          s.two(a.dez, a.wren, { side: 1, dur: 60 });
+        },
+      },
+    ],
+  },
+  3: {
+    titles: 'have-you-seen-him',
+    said: [
+      { at: 'one-coat-hanger', who: 'wren', text: 'Two. Warm lights lie.' },
+      { at: 'three-bearings', who: 'june', text: "Ninety feet. It's right on top of the old church." },
+      { at: 'on-the-line', who: 'ray', text: 'Where are the *moths*, Lin?' },
+      { at: 'third-plate', who: 'ray', text: "And I think it *wasn't* her. And that's how it got her, too." },
+    ],
+    note: "One antenna, sixty cents. One jacket, forty dollars. It works great.",
+    next: [
+      {
+        who: 'toby',
+        text: "I'm *not* going to eat the pie.",
+        scene: 'somebody-elses-house',
+        level: () => oldtown('deep'),
+        cast: [['toby', 'lindkit']],
+        set: (s, _w, a) => {
+          s.close(a.toby, { ang: 0.6, d: 1.5, dur: 60, fov: 38 });
+        },
+      },
+      {
+        who: 'The screen',
+        text: 'PLEASE REMOVE YOUR HATS',
+        scene: 'same-projector',
+        level: () => archive(),
+        cam: [[-3.2, 1.5, 3.4], [-6.6, 1.5, 1.6], 40],
+      },
+      {
+        who: 'ada',
+        text: 'They all point the same way. *Down the road*.',
+        scene: 'thirty-five-octobers',
+        level: () => archive(),
+        cast: [['ada', 'map']],
+        set: (s, w, a) => {
+          a.ada.lookAt(V(-7.4, 1.5, 1.2));
+          const p = w.at('map');
+          s.shot({ from: [p.x + 2.1, 1.7, p.z + 1.5], look: [p.x - 0.9, 1.45, p.z - 0.2], fov: 44, dur: 60 });
+        },
+      },
+    ],
+  },
+  4: {
+    titles: 'somebody-elses-house',
+    said: [
+      { at: 'somebody-elses-house', who: 'toby', text: "These people look nice. They all look like they're waiting for something." },
+      { at: 'thirty-five-octobers', who: 'ada', text: "Every place somebody left their boots. I've been putting the pins in since 1976." },
+      { at: 'grade-six', who: 'linnea', text: 'Hide, baby.' },
+      { at: 'you-got-old', who: 'wren', text: 'I was so *worried* about you.' },
+    ],
+    note: 'Nobody at the archive was crying. It is dusty down there.',
+    next: [
+      {
+        who: 'marcus',
+        text: 'Did you check your grounds?',
+        scene: 'forty-lanterns',
+        level: () => house('evening'),
+        cast: [
+          ['dez', 'chairB'],
+          ['marcus', 'chairC'],
+        ],
+        set: (s, _w, a) => {
+          seat(s, a.dez, 'chairB');
+          s.two(a.marcus, a.dez, { side: 1, dur: 60 });
+        },
+      },
+      {
+        who: 'dez',
+        text: "He's going to be *so* mad.",
+        scene: 'key-card',
+        level: () => dam('inside'),
+        cast: [['dez', 'entry']],
+        cam: [[-15.4, 1.55, 1.0], [-19.6, 1.35, -0.1], 38],
+        set: (_s, _w, a) => {
+          a.dez.expr('worried');
+          a.dez.do('torch');
+        },
+      },
+      {
+        who: 'dez',
+        text: "That's not a bell. That's a *building*.",
+        scene: 'man-with-the-clipboard',
+        level: () => dam('shaft'),
+        cast: [
+          ['wren', [0.1, -8.6], 0],
+          ['june', [-0.9, -9.4], 0],
+          ['dez', [1.0, -9.6], 0],
+        ],
+        cam: [[1.6, 0.9, -13.6], [0, 2.7, 0], 52],
+      },
+    ],
+  },
+  5: {
+    titles: 'forty-lanterns',
+    said: [
+      { at: 'key-card', who: 'dez', text: "He moved us seven hundred miles for this job, June. He's going to be *so* mad." },
+      { at: 'man-with-the-clipboard', who: 'wren', text: "You're the man with the clipboard." },
+      { at: 'the-sum', who: 'june', text: 'I sent *one* person off on their own this week.' },
+      { at: 'seventy-yards', who: 'ada', text: "And I'm going to read you thirty-six *names*." },
+    ],
+    note: "Dad's truck has a heater. It has had one this whole time.",
+    next: [
+      {
+        who: 'fern',
+        text: 'Pie, honey.',
+        scene: 'one-with-your-name-on-it',
+        level: () => town('fest'),
+        cast: [
+          ['fern', [-30, -8.3], PI],
+          ['june', [-30.4, -10.4], 0.2],
+        ],
+        set: (s, _w, a) => {
+          a.fern.lookAt(a.june);
+          a.june.lookAt(a.fern);
+          s.close(a.fern, { ang: 0.5, d: 1.5, dur: 60, fov: 36 });
+        },
+      },
+      {
+        who: 'wren',
+        text: "It's for *us*, isn't it? All this.",
+        scene: 'live-for-once',
+        level: () => town('fest'),
+        cast: [
+          ['wren', [-24, -12.4], PI / 2],
+          ['june', [-24.4, -11.4], PI / 2],
+        ],
+        cam: [[-29.6, 1.9, -13.8], [8, 3.6, -11.8], 44],
+      },
+      {
+        who: 'vic',
+        text: "If you're standing under a lantern, look *up*.",
+        scene: 'live-for-once',
+        level: () => town('fest'),
+        cast: [['vic', 'remote']],
+        set: (s, _w, a) => {
+          a.vic.hold('mic', 'R');
+          a.vic.lookAt(V(a.vic.pos.x + 3, 4.6, a.vic.pos.z + 1));
+          s.close(a.vic, { ang: 0.55, d: 1.25, dur: 60, fov: 38 });
+        },
+      },
+    ],
+  },
+  6: {
+    titles: 'a-small-room',
+    said: [
+      { at: 'live-for-once', who: 'posy', text: 'Not *that* one. The one that says my name.' },
+      { at: 'quarter-moon', who: 'june', text: 'It hates a clean note. This place is *eight* of them.' },
+      { at: 'tidy', who: 'wren', text: "I'm coming because I can *count*." },
+      { at: 'very-small-dog', who: 'toby', text: "I didn't sit down, June." },
+    ],
+    note: 'Moose gets whatever he wants. From now on. Forever.',
+    next: [
+      {
+        who: 'june',
+        text: "It's a normal amount of nice.",
+        scene: 'normal-amount-of-nice',
+        level: () => house('home'),
+        cast: [
+          ['ray', 'stove', PI * 0.2],
+          ['june', [-3.6, 0, -1.32], 0.6],
+          ['vic', [-1.55, 0, -2.3], -0.4],
+          ['dez', [-3.57, 0, -2.7], 0.3],
+        ],
+        cam: [[-2.1, 1.4, 1.1], [-2.9, 1.15, -2.2], 48],
+        set: (_s, _w, a) => {
+          const at = V(-2.1, 1.2, 1.4);
+          for (const x of Object.values(a)) {
+            x.lookAt(at);
+            x.expr('happy');
+          }
+        },
+      },
+      {
+        who: 'toby',
+        text: "That's not even a good one of *me*.",
+        scene: 'twenty-two-cents',
+        level: () => town('day'),
+        cast: [['toby', [-31.6, -17.2], PI]],
+        set: (s, w, a) => {
+          a.toby.lookAt(V(-31.6, 1.45, -18.5));
+          s.shot({ from: s.up(-29.7, -15.4, 1.35), look: s.up(-31.8, -17.7, 1.25), fov: 40, dur: 60, dof: 0.5 });
+          void w;
+        },
+      },
+      {
+        who: 'ray',
+        text: 'Clocks go back tonight.',
+        scene: 'hour-nobody-counts',
+        level: () => house('evening'),
+        cast: [['ray', 'stove']],
+        set: (s, _w, a) => {
+          a.ray.do('reach');
+          s.close(a.ray, { ang: 0.9, d: 1.5, dur: 60, fov: 38 });
+        },
+      },
+    ],
+  },
+  7: {
+    titles: 'normal-amount-of-nice',
+    said: [
+      { at: 'normal-amount-of-nice', who: 'toby', text: "She wasn't lost. She was looking for *our light*." },
+      { at: 'under-the-blanket', who: 'ada', text: 'I could have gone and looked. It was *thirty yards*.' },
+      { at: 'hour-nobody-counts', who: 'vale', text: 'For one hour, Miss Maki, nobody is being *counted*.' },
+      { at: 'by-the-door', who: 'ray', text: "It stays on till everybody's home." },
+    ],
+    note: 'Dad set the clocks back. Then he set the oven back. Then he sat down.',
+    next: [
+      {
+        who: 'ray',
+        text: "Four's a *fish*.",
+        scene: 'thirty-yards',
+        level: () => shore('night'),
+        cast: [
+          ['ada', [0.55, -9.4], 0],
+          ['june', [1.75, -9.7], -0.3],
+          ['ray', [-0.55, -10.2], 0.7],
+        ],
+        set: (s, _w, a) => {
+          a.ray.lookAt(a.ada);
+          a.ada.lookAt(a.ray);
+          a.june.lookAt(a.ray);
+          s.two(a.ray, a.ada, { side: 1, dur: 60 });
+        },
+      },
+      {
+        who: 'dez',
+        text: 'Nobody has turned this on since 1951.',
+        scene: 'somebody-wrote-sorry',
+        level: () => station('final'),
+        cast: [['dez', 'parts', PI / 2]],
+        cam: [[1.5, 1.62, -3.9], [2.95, 1.25, -1.6], 46],
+        set: (_s, w, a) => {
+          a.dez.put(3.0, 0, -2.45, 0);
+          a.dez.hold('torch', 'R', 'torch');
+          a.dez.lookAt(w.at('breaker').setY(1.4));
+        },
+      },
+      {
+        who: 'vic',
+        text: 'It is one o’clock in the morning. *Again*.',
+        scene: 'if-you-can-hear-this',
+        level: () => station('final'),
+        cast: [['vic', 'chair', 0]],
+        cam: [[0.6, 1.5, 5.3], [0.05, 1.25, 3.1], 38],
+        set: (s, w, a) => {
+          seat(s, a.vic, 'chair');
+          if (w.obj.onair) w.obj.onair.on = true;
+        },
+      },
+    ],
+  },
+  8: {
+    titles: 'thirty-yards',
+    said: [
+      { at: 'thirty-yards', who: 'vic', text: 'It is one o’clock in the morning. *Again*.' },
+      { at: 'somebody-wrote-sorry', who: 'marcus', text: 'I am *so* mad. Nine. Eight. Did you check your grounds?' },
+      { at: 'if-you-can-hear-this', who: 'dez', text: "That's everybody. That's the whole *shoreline*." },
+      { at: 'goodnight-again', who: 'wren', text: 'I was in the back the *whole* time.' },
+    ],
+    note: 'Both sides full. I need another tape.',
+    /* there is no next time after the last one. These stand under "Any time": the town goes on without you, and would like to see you */
+    next: [
+      {
+        who: 'toby',
+        text: 'Is it on? Is it on *now?*',
+        scene: 'road-into-the-lake',
+        level: () => shore('gold'),
+        cast: [
+          ['toby', [0.3, -7.2], 0.5],
+          ['june', [1.5, -6.4], -1.2],
+        ],
+        set: (s, _w, a) => {
+          a.toby.lookAt(a.june);
+          a.june.lookAt(a.toby);
+          s.two(a.toby, a.june, { side: 1, dur: 60 });
+        },
+      },
+      {
+        who: 'fern',
+        text: 'Pie, honey.',
+        scene: 'three-dollars',
+        level: () => town('day'),
+        cast: [['fern', [-34.4, -16.6], 0]],
+        set: (s, _w, a) => {
+          s.close(a.fern, { ang: 0.4, d: 1.7, dur: 60, fov: 38 });
+        },
+      },
+      {
+        who: 'ray',
+        text: 'You can come in, you know.',
+        scene: 'everybodys-home',
+        level: () => house('dawn'),
+        cast: [['ray', [0.6, 0, 4.7], 0]],
+        cam: [[2.6, 1.55, 8.6], [0.9, 1.5, 4.6], 38],
+      },
+    ],
+  },
+};
+void twin;
+void decal;
+void F;
+void fit;
+/** names of the side stories (`advance('koski', 1)` in src/play/state.ts), as June would write them after "You helped" */
+export const HELPED: Record<string, string> = {
+  koski: 'Mr. Koski',
+  fern: 'Fern',
+  pelto: 'Wally and Tina',
+  gil: 'Deputy Gil',
+  dunn: 'Posy and her mom',
+  vic: "Vic's insomniacs",
+  brandt: 'Mr. Brandt',
+  aho: 'the Aho sisters',
+  peltier: 'Mr. Peltier',
+  whitlock: 'the Whitlocks',
+  tierney: 'somebody we never met',
+};
