@@ -78,7 +78,7 @@ neighbours({
     mon: { at: 'lanes.door', or: [-20.3, -4.9], yaw: Math.PI, do: 'wipe' },
     wed: { at: 'lanes.door', or: [-20.3, -4.9], yaw: Math.PI, do: 'wipe' },
     fri: { at: 'rings.keep', or: [-14, -15.9], yaw: 0, do: 'stand' },
-    sat: { at: [-19.2, -6.2], yaw: Math.PI, do: 'carry' },
+    sat: { at: [-19.2, -6.2], yaw: Math.PI, do: 'stand' },
     satdusk: { at: 'lanes.dot', or: [-20.3, -4.9], do: 'write' },
     week: { at: 'rings.keep', or: [-14, -15.9], yaw: 0, do: 'stand' },
   },
@@ -128,7 +128,7 @@ neighbours({
   talk: (c: Ctx) => {
     const l = says(DOT)(c);
     if (c.day !== 'wed') return l;
-    return { ...l, talks: poster(c, 'lanes', ['dot', 'At the shoe counter. They all stand there in their socks.'], ['me', 'How many people is that?'], ['dot', 'In their socks? Everybody, hon.', { after: 0.4 }]) }; // prettier-ignore
+    return { ...l, talks: poster(c, 'lanes', ['dot', 'At the shoe counter. They all stand there in their socks.'], ['me', 'How many people is that?'], ['dot', 'In their socks? Everybody.', { after: 0.4 }]) }; // prettier-ignore
   },
 });
 /* her sentence about the coffee is for everybody, on Saturday evening. This is for whoever has the cup in their hand */

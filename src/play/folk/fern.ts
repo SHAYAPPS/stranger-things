@@ -23,7 +23,7 @@ import { advance, fav, flag, has, setFlag } from '../state';
 import { define } from '../finds';
 import { LIGHTS, neighbours, TOWN, type Ctx } from './who';
 import type { Line, Talk } from '../talk';
-import { asker, carry, carrying, gain, hang, hold, remembers, saw, scene, walkingOff, wear } from './kit-a';
+import { asker, baked, carry, carrying, gain, gives, hang, hold, remembers, saw, scene, walkingOff, wear } from './kit-a';
 import * as T from './things-a';
 
 define({
@@ -297,7 +297,7 @@ const five = (c: Ctx): Talk =>
     c,
     async (t) => {
       const { s } = c;
-      setFlag('pie.fern');
+      gives(c);
       await t.say(
         ['fern', OPEN[flag('fern.napkins')] || "I've been meaning to say something. For two years I've been meaning to."],
         ['fern', 'She ordered four, that night. There was a light she wanted to look at.'],
@@ -334,7 +334,7 @@ neighbours({
     tue: { at: [6.4, -12.6], yaw: -0.5, do: 'pour' },
     wed: { at: 'heron.counter', or: [-33, -18], yaw: 0, do: 'wipe' },
     fri: { at: 'pasties.keep', or: [-30, -8.2], yaw: Math.PI, do: 'warm' },
-    sat: { at: [-32.8, -18.1], yaw: 0.5, do: 'carry' },
+    sat: { at: [-32.8, -18.1], yaw: 0.5, do: 'stand' },
     satdusk: { at: 'lanes.seat2', do: 'sit' },
     week: { at: 'pasties.keep', or: [-30, -8.2], yaw: Math.PI, do: 'warm' },
   },
@@ -365,6 +365,7 @@ neighbours({
       b.pop();
     });
   },
+  here: (c) => baked(c, (b) => T.pie(b, 'blueberry')),
   talk(c) {
     const me = asker(c);
     switch (c.day) {

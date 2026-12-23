@@ -17,7 +17,7 @@ export const TAPE: Line[] = [
 ];
 export const CORINNE: Lines = {
   mon: ["If there's an accordion on it, it's in the back. With the shame.", '~In the back.'],
-  wed: ["The Lanterns canceled. Out of respect. I didn't know they had any.", '~Not a note since Tuesday.'],
+  wed: ["The Steam Room Six canceled. Out of respect. I didn't know they had any.", '~Not a note since Tuesday.'],
   fri: {
     wren: [
       [

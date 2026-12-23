@@ -13,22 +13,37 @@
 // Every step can be somebody's first. On Saturday the box stands on the bench whatever happened before.
 import * as THREE from 'three';
 import type { Dir } from '../../story/director';
-import type { Actor } from '../../actors/actor';
 import { folk, plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { V } from '../../core/util';
+import { rise, seat } from '../folk';
 import { thing } from '../../story/kit';
 import type { Talk } from '../talk';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { FINDS } from '../finds';
 import { LIGHTS, neighbours, type Ctx } from './who';
-import { asker, carry, carrying, hold, offer, scene, walkingOff } from './kit-a';
+import { asker, carry, carrying, hold, offer, scene, task, walkingOff } from './kit-a';
 import * as T from './things-a';
-/** his bench is the one furthest west. This is where the box stands on it: to his left */
-export const BENCH = [-47.36, 0.14, -18.5],
-  BOX = [-46.7, 0.624, -18.56];
+/**
+ * his bench is the one furthest west, and on Lantern Night the one beside the cider. `at(left, up, out)`: metres from the middle of it, seen by somebody
+ * who sits there. On Monday the pie has room on his right; on Friday the box stands in the middle, and there is a place left on the other side of it
+ */
+export function bench(s: Dir) {
+  const m = s.w.marks['cider.bench'],
+    p = m ? s.w.at('cider.bench') : V(-47, 0.14, -18.5),
+    yaw = m ? m[3] : 0;
+  return {
+    p,
+    yaw,
+    at: (left = 0, up = 0, out = 0) =>
+      V(p.x + Math.cos(yaw) * left + Math.sin(yaw) * out, p.y + up, p.z - Math.sin(yaw) * left + Math.cos(yaw) * out),
+  };
+}
+/** how high the seat is, and where he and the box are on it: Monday, Lantern Night */
+const SEAT = 0.484,
+  SITS = { mon: [-0.05, 0.38], fri: [-0.48, -0.05] };
 /** what the lake took from his father, if somebody has found it: a burner with E. K. on it, and his matches with it */
 const eino = () => [...FINDS.values()].find((f) => f.kind === 'keep' && /1953|eino/i.test(f.id + f.name + f.text) && has(f.id)),
   matches = () => /match/i.test((eino()?.name || '') + eino()?.text);
@@ -41,7 +56,7 @@ const pie = (c: Ctx): Talk =>
       const kid = t.or('toby'),
         slid = flag('pie.slid');
       await t.say(['me', 'Fern sent you a pie.'], ['koski', 'What did I do?', { e: 'worried' }], ['me', "I think it's just pie."]);
-      carrying(c.s, 'pie')?.put([BENCH[0] - 0.44, 0.624, BENCH[2] + 0.02], 0.4);
+      carrying(c.s, 'pie')?.put(bench(c.s).at(-0.55, SEAT, -0.03), 0.4);
       A.sfx('tap', { v: 0.3 });
       await c.s.wait(0.5);
       if (slid)
@@ -52,7 +67,7 @@ const pie = (c: Ctx): Talk =>
           ['koski', "Then I'm hungry.", { after: 0.5 }],
         );
       setFlag('pie.mon', 'given');
-      c.a.busy('eat');
+      task(c.a, 'eat', 'sit:box');
     },
     ['toby'],
   );
@@ -163,6 +178,21 @@ const elias = (c: Ctx): Talk =>
       ['me', 'It was a turnip, Mr. Koski.', { after: 1.1 }],
       ['koski', '...Sit down. You must be tired.', { after: 0.9 }],
     );
+    /* two people from the same street, and a shoebox. There has always been room for one more on that bench */
+    const { s, a } = c,
+      m = E.player.a!,
+      B = bench(s),
+      was = m.pos.clone(),
+      yaw = m.yaw,
+      p = B.at(0.42);
+    m.put(p.x, p.y, p.z, B.yaw);
+    seat(m);
+    m.lookAt(null);
+    a.lookAt(null);
+    s.bg(s.shot({ from: B.at(0.25, 1.02, 3.1), to: B.at(0.15, 0.98, 2.6), look: B.at(0, 0.78), fov: 36, dur: 7, dof: 1, range: 2 }));
+    await s.wait(4.2);
+    rise(m);
+    m.put(was.x, was.y, was.z, yaw);
     setFlag('koski.wren');
   });
 /** the late show at the Vista: the print stops before the end, nobody has ever seen it, and everybody can tell you how it goes */
@@ -222,10 +252,23 @@ const back = (c: Ctx): Talk =>
     await t.say(['me', "Are you hungry? I've got a lot of pie."], ['koski', '...Yes. I believe I am.', { after: 0.8 }]);
     advance('koski', 3);
   });
-/** the box alone on his bench: for `quarter-moon`, once he has run with everybody else, and for the morning after */
-export const boxOnBench = (s: Dir) => (s.w.obj.koskiBox = thing(s.w, BOX, (b) => T.shoebox(b), 0.05));
+/** the box alone on his bench: for `quarter-moon`, once he has run with everybody else, and for the morning after. Asking twice gives the same one */
+export function boxOnBench(s: Dir, left = SITS[s.w.marks['cider.bench'] ? 'fri' : 'mon'][1]) {
+  const B = bench(s);
+  return (s.w.obj.koskiBox ??= thing(s.w, B.at(left, SEAT, -0.04), (b) => T.shoebox(b), B.yaw + 0.05)) as THREE.Object3D;
+}
 /** the box, wherever it stands in the level that is open */
 export const box = (s: Dir) => s.w.obj.koskiBox as THREE.Object3D | undefined;
+
+/** `saturday-league`: what he says when he stands up. He can say all of it if Toby has brought him his box at noon */
+export const LEAGUE = {
+  who: 'koski',
+  get text() {
+    return fav('koski') >= 3
+      ? 'He went back for a lamp. I had it in my suitcase. You can write that down, too.'
+      : 'He went back for something. I never told anybody what.';
+  },
+};
 
 const cardigan: Painter = (g, w, h, r) => {
   plain('#85847e', 0.24)(g, w, h, r);
@@ -236,10 +279,6 @@ const cardigan: Painter = (g, w, h, r) => {
   for (const x of [0.13, 0.87]) g.fillRect(w * (x - 0.055), h * 0.68, w * 0.11, 5);
   g.fillStyle = '#6c6b66';
   g.fillRect(0, h * 0.945, w, h * 0.055);
-};
-/** one hand stays on the lid, as if it might open by itself */
-const mind = (a: Actor, b: THREE.Object3D) => {
-  a.an.reach = { L: b.position.clone().add(V(-0.1, 0.128, 0.03)) };
 };
 neighbours({
   id: 'koski',
@@ -275,19 +314,31 @@ neighbours({
   pace: 0.85,
   light: 5,
   days: {
-    mon: { at: BENCH, yaw: 0, do: 'sit' },
+    mon: { at: 'bench1', or: [-47.08, 0.14, -18.5], yaw: 0, do: 'sit' },
     tue: { at: [-3.4, -9.6], yaw: 0.2 },
-    wed: { at: 'barber.seat1', do: 'sit' },
-    fri: { at: BENCH, yaw: 0, do: 'sit' },
+    wed: { at: 'barber.chair1', or: [-6.7, 0.14, -4.75], do: 'sit' },
+    fri: { at: 'cider.bench', or: [-47.5, 0.14, -18.5], do: 'sit' },
     sat: { at: [-45.2, -6.3], yaw: Math.PI + 0.1 },
     satdusk: { at: 'lanes.seat1', do: 'sit' },
-    week: { at: BENCH, yaw: 0, do: 'sit' },
+    week: { at: 'cider.bench', or: [-47.08, 0.14, -18.5], do: 'sit' },
   },
   here(c) {
     const { s, day, a } = c;
-    if (day === 'mon' || day === 'fri') mind(a, boxOnBench(s));
+    if (day === 'mon' || day === 'fri' || day === 'week') {
+      const B = bench(s),
+        p = B.at(SITS[day === 'fri' ? 'fri' : 'mon'][0]);
+      a.put(p.x, p.y, p.z, B.yaw);
+      seat(a);
+    }
+    /* one hand stays on the lid, as if it might open by itself */
+    if (day === 'mon' || day === 'fri') (boxOnBench(s), a.busy('sit:box'));
     if (day === 'mon') offer(s, a, 'Give Mr. Koski the pie', pie(c), { on: () => carrying(s, 'pie') });
     if (day === 'wed') {
+      /* as long as there is no barber's shop round him, Toivo has put a chair out */
+      if (!s.w.marks['barber.chair1']) {
+        a.put(a.pos.x, a.pos.y, a.pos.z, Math.PI);
+        thing(s.w, a.pos, T.chair, Math.PI);
+      }
       /* on his knees, both hands on it */
       const f = V(Math.sin(a.yaw), 0, Math.cos(a.yaw)),
         x = V(f.z, 0, -f.x).multiplyScalar(0.175),
@@ -311,7 +362,7 @@ neighbours({
     }
     if (day === 'sat' && fav('koski') < 3) {
       const b = boxOnBench(s);
-      s.side([BOX[0], BOX[1] + 0.15, BOX[2]], 'Pick up the shoebox', () => {
+      s.side(b.position.clone().add(V(0, 0.15, 0)), 'Pick up the shoebox', () => {
         b.removeFromParent();
         s.w.obj.koskiBox = undefined;
         A.sfx('paper', { v: 0.25 });

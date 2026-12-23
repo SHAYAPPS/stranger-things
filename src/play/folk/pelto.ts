@@ -29,7 +29,7 @@ import { define } from '../finds';
 import { seat } from '../folk';
 import { LIGHTS, neighbours, type Ctx } from './who';
 import type { Line, Talk } from '../talk';
-import { asker, gain, hang, headOf, hold, once, remembers, saw, scene, walkingOff, wear } from './kit-a';
+import { asker, gain, hang, headOf, hold, once, remembers, saw, scene, task, walkingOff, wear } from './kit-a';
 import { cord } from './cloth-a';
 import * as T from './things-a';
 
@@ -381,13 +381,16 @@ const chairAt = (s: Dir) => (s.w.marks['reel.out'] ? s.w.at('reel.out') : V(5.4,
     const p = chairAt(s);
     s.w.obj.reelChair ??= thing(s.w, [p.x, p.y, p.z + 0.05], (b) => T.chair(b), PI);
   };
-/** her feet are on the fourth rung: the ladder stands to the left of the place from which somebody holds it */
-function upTheLadder(a: Actor) {
-  const m = a.w.marks['reel.ladder'];
-  if (!m) return;
-  const p = a.w.at('reel.ladder');
-  a.put(p.x + 0.6, p.y + 1.17, p.z + 0.13, 0);
+/**
+ * She is up under her own sign and he stands beside her with a hand on each rail. The ladder comes with the job. `x`: along the front of the shop, as
+ * somebody inside sees it, `z`: out onto the sidewalk
+ */
+function atTheLadder(a: Actor, job: string, x: number, z: number, yaw: number) {
+  const R = a.w.obj.reel,
+    p = R?.at ? R.at(x, 0, z) : V(3.4 - x, 0.14, -4.6 - z);
+  a.put(p.x, a.w.phys.ground(p.x, p.z, 0.4), p.z, yaw);
   a.ground = false;
+  task(a, job, 'watch');
 }
 
 neighbours(
@@ -425,7 +428,7 @@ neighbours(
       mon: { at: [8.7, -17.35], yaw: -0.39, do: 'read' },
       tue: { at: [9.4, -9.2], yaw: 0.2 },
       fri: { at: 'projector.keep', or: [51.4, -14.1], yaw: PI, do: 'tinker' },
-      sat: { at: 'reel.ladder', or: [4.6, -5.4], yaw: -PI / 2 - 0.3, do: 'watch' },
+      sat: { at: 'reel.ladder', or: [2.5, -5.2], yaw: PI / 2, do: 'watch' },
       satdusk: { at: 'lanes.seat3', do: 'sit' },
       week: { at: 'reel.out', or: [5.4, -5.0], yaw: PI, do: 'sit', sits: 0.45 },
     },
@@ -466,8 +469,9 @@ neighbours(
         shop(s).chair ? shop(s).chair!(true) : chairOut(s);
         const p = chairAt(s);
         a.put(p.x, p.y, p.z, PI);
+        a.busy('sit');
         seat(a, 0.45);
-      }
+      } else if (day === 'sat') atTheLadder(a, 'ladder:hold', 0.94, 0.64, PI / 2);
     },
     talk(c) {
       const dad = flag('pelto.said') === 'dad',
@@ -547,7 +551,7 @@ neighbours(
     days: {
       mon: { at: 'reel.counter', or: [2.6, -5.1], yaw: PI, do: 'write' },
       wed: { at: 'reel.work', or: [2.6, -5.1], yaw: PI, do: 'tinker' },
-      fri: { at: 'projector.plug', or: [49.3, -14.4], yaw: PI, do: 'watch' },
+      fri: { at: 'projector.plug', or: [49.3, -14.4], yaw: PI, do: 'tinker' },
       sat: { at: 'reel.door', or: [3.4, -4.9], yaw: 0, do: 'ladder' },
       satdusk: { at: 'lanes.seat5', do: 'sit' },
       week: { at: 'reel.door', or: [3.9, -5.2], yaw: PI, do: 'lean' },
@@ -580,11 +584,12 @@ neighbours(
       if (day === 'mon') propped(s, true);
       if (day === 'wed') propped(s, !flag('pelto.can'));
       if (day === 'fri' && !flag('pelto.can')) a.put(41.5, a.w.phys.ground(41.5, -7.6, 0.6), -7.6, 2.4);
-      if (day === 'fri' && flag('pelto.can')) hold(a, 'R', plug, { rx: 1.4 });
-      if (day === 'sat') {
-        shop(s).ladder?.(true);
-        upTheLadder(a);
+      if (day === 'fri' && flag('pelto.can')) {
+        /* one half in each hand, held together in front of her */
+        hold(a, 'L', (b) => plug(b, true), { rx: 1.4 });
+        hold(a, 'R', plug, { rx: 1.4 });
       }
+      if (day === 'sat') atTheLadder(a, 'ladder', 0.35, 1.04, 0);
     },
     talk(c) {
       const n = fav('pelto');
@@ -620,10 +625,10 @@ neighbours(
     },
   },
 );
-/** the end of an extension cord, held together by hand */
-function plug(b: import('../../gfx/builder').Builder) {
-  b.use(T.M.paint(), '#c8502f');
-  b.box(0, -0.02, 0, 0.034, 0.05, 0.024, { r: 0.006 });
+/** the end of an extension cord: the plug, or the half it goes into */
+function plug(b: import('../../gfx/builder').Builder, socket = false) {
+  b.use(T.M.paint(), socket ? '#2a2622' : '#c8502f');
+  b.box(0, -0.02, 0, socket ? 0.04 : 0.034, 0.05, 0.026, { r: 0.006 });
   b.tube(
     [
       [0, -0.02, 0],

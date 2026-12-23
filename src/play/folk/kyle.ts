@@ -2,6 +2,8 @@
 // What neither of them will say: that they have not been talking since the evening he told her she was the best thing about the whole town.
 import { met } from '../state';
 import { denim, plain, stripes } from '../../actors/cast';
+import type { Actor } from '../../actors/actor';
+import { WORK } from '../../actors/work';
 import { LIGHTS, neighbours } from './who';
 import { hold, says, wear, type Lines } from './kit-a';
 import * as T from './things-a';
@@ -24,7 +26,23 @@ export const CONNIE: Lines = {
   sat: ["There's tape in my hair because of you. ...Hi.", '~Hi.'],
   week: ["He asked me what my favorite kind of tape is. Nobody's ever asked me that.", '~The wide kind.'],
 };
-/** where they are on a day they spend taping his face to things: he stands behind her, because he can reach over her */
+/**
+ * Where they are on the day they spend taping his face to things: at the pole in the middle of the street, she in front of it with the tape, he next to her
+ * with the rest, because he can reach. Hers is not up yet: she is just doing it
+ */
+function taping(a: Actor, side: number, back: number) {
+  const q = a.w.obj.posters?.at?.('pole2') as { p: { x: number; z: number }; yaw: number; take(): void } | undefined;
+  if (!q) return false;
+  const n = [Math.sin(q.yaw), Math.cos(q.yaw)],
+    x = q.p.x + n[0] * back - n[1] * side,
+    z = q.p.z + n[1] * back + n[0] * side;
+  a.put(x, a.w.phys.ground(x, z, 0.4), z, q.yaw + Math.PI);
+  if (!side && WORK.poster) {
+    q.take();
+    a.busy('poster');
+  }
+  return true;
+}
 neighbours(
   {
     id: 'kyle',
@@ -72,7 +90,9 @@ neighbours(
       week: { at: [-12.0, -13.9], yaw: 0.9, do: 'talk' },
     },
     dress({ a, day }) {
-      if (day === 'wed') hold(a, 'R', T.poster, { rx: 0.1, y: -0.1 });
+      if (day !== 'wed') return;
+      taping(a, 0.62, 0.74);
+      hold(a, 'R', T.poster, { rx: 0.1, y: -0.1 });
     },
     talk: says(KYLE),
   },
@@ -110,6 +130,7 @@ neighbours(
       sat: { at: [-13.6, -6.2], yaw: Math.PI - 0.25, do: 'stand' },
       week: { at: [-11.2, -13.2], yaw: -2.2, do: 'talk' },
     },
+    here: ({ a, day }) => void (day === 'wed' && taping(a, 0, 0.6)),
     /* a roll of tape on her wrist, as if it were a bracelet */
     dress({ s, a }) {
       const J = a.B.J;

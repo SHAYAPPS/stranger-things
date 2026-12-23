@@ -33,7 +33,7 @@ export const TOIVO: Lines = {
     vic: ["It's about the walk home. I take the long way.", '~The long way.'],
     any: ["He's half a beat behind. He was half a beat behind in 1958.", '~Half a beat.'],
   },
-  sat: ['On the house. You went a long way round for it.', '~Nine on Monday. Bring the head.'],
+  sat: ['On the house. You went a long way around for it.', '~Nine on Monday. Bring the head.'],
   week: ['I dreamed about that step. It was dry.', '~Bone dry.'],
 };
 neighbours({

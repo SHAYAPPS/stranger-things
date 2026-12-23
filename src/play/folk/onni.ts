@@ -17,10 +17,10 @@ export const CARDS: Line[] = [
   ['onni', "That's what the back is for."],
 ];
 export const ONNI: Lines = {
-  mon: ["He's been by every day this week. He knows the timetable better than I do.", '~I close at five.'],
-  wed: ['I let it run at night now. It only goes round. But it goes.', '~It only goes round.'],
+  mon: ['He comes by every day at four. He knows the timetable better than I do.', '~I close at five.'],
+  wed: ['I let it run at night now. It only goes around. But it goes.', '~It only goes around.'],
   fri: {
-    vic: ["They all get across. I go round with a net in the morning. Don't put that on.", "~Don't put that on."],
+    vic: ["They all get across. I go around with a net in the morning. Don't put that on.", "~Don't put that on."],
     any: ['Push it off gently. It wants to go. They all want to go.', '~Gently.'],
   },
   sat: ["The train's been slow all week. Go see if it's better.", "~It's been asking for you."],
@@ -74,7 +74,7 @@ neighbours({
   days: {
     mon: { at: 'hobby.work', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
     wed: { at: 'hobby.work', or: [13.0, -5.0], yaw: Math.PI, do: 'tinker' },
-    fri: { at: 'boats.keep', or: [30.5, -8.2], yaw: Math.PI, do: 'pole' },
+    fri: { at: 'boats.keep', or: [30.5, -8.2], yaw: Math.PI, do: 'watch' },
     sat: { at: [13.6, -6.1], yaw: Math.PI, do: 'stand' },
     week: { at: 'boats.keep', or: [30.5, -8.2], yaw: Math.PI, do: 'stand' },
   },

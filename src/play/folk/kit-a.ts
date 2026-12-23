@@ -11,6 +11,8 @@ import { V, wrapA } from '../../core/util';
 import { missing } from '../../kit/signs';
 import { thing } from '../../story/kit';
 import { TOWN, type Ctx, type Day } from './who';
+import { seat } from '../folk';
+import { WORK } from '../../actors/work';
 import { converse, pick, type Line, type Says, type Talk } from '../talk';
 import { FINDS, show } from '../finds';
 import { flag, has, keep, meet, setFlag } from '../state';
@@ -80,14 +82,20 @@ export const poster = (c: Ctx, shop: string, ...l: Hole[]) =>
     await t.say(...l);
     await hang(c.s, shop, t);
   });
-/** the poster goes up inside a shop, where its owner wants it, and one looks at it for a moment. Without the shop round them nothing happens */
+/**
+ * The poster goes up inside a shop, where its owner wants it, and one looks at it for a moment; there is one in the window too from now on
+ * (`w.obj.posters`). Where nobody can go in, the window is the place
+ */
 export async function hang(s: Dir, shop: string, t?: Telling) {
   const X = s.w.obj[shop]?.obj,
-    at = X?.posters?.inside,
+    P = s.w.obj.posters,
+    glass = P?.ids.includes(shop) ? (P.at(shop) as { p: THREE.Vector3; yaw: number; put(): void }) : undefined,
+    at = X?.posters?.inside ?? glass,
     p: THREE.Vector3 | undefined = X?.poster ? X.posterAt : at?.p;
+  glass?.put();
   if (!p) return;
   if (X.poster) X.poster.visible = true;
-  else
+  else if (at !== glass)
     s.w.obj['poster ' + shop] ??= thing(
       s.w,
       p,
@@ -125,6 +133,8 @@ export function remembers(id: string, year: number, ...l: Hole[]) {
   n.talk = (c) => plus(was?.(c) ?? null, recall(c, year, ...l));
 }
 // ---------- a talk in which things happen
+/** which of the answers the test player gives (src/tries/folk-a.ts tries them all) */
+export const bot = { pick: 0 };
 type How = Omit<NonNullable<Line[2]>, 'to'> & { to?: string };
 export type Hole = [who: string, text: string, how?: How] | false | null | undefined | 0 | '';
 export interface Telling {
@@ -196,7 +206,7 @@ export const scene = ({ s, a }: Pick<Ctx, 's' | 'a'>, f: (t: Telling) => Promise
         s.close(m, { ang: -0.4, d: 1.2, dur: 60, push: 0.06 });
         k = Math.max(k, 1);
         last = '';
-        return pick(s, opts, { ask });
+        return pick(s, opts, { ask, bot: bot.pick % opts.length });
       },
       async hold(id, secs, how = {}) {
         const w = here(id);
@@ -307,6 +317,15 @@ export function follow(s: Dir, f: () => Promise<void>) {
     })(),
   );
 }
+/**
+ * Another job in the middle of a scene. Whoever sits stays on their chair, which a job that is not done sitting would get them up from. If hands have
+ * not learned it, they do `or` instead
+ */
+export function task(a: Actor, job: string, or = 'stand') {
+  const sat = a.an.mode === 'sit' ? a.an.seat - 0.07 : null;
+  a.busy(WORK[job.split(':')[0]] ? job : or);
+  return sat === null ? a : seat(a, sat);
+}
 // ---------- things to wear
 const seen = new WeakMap<Dir, [THREE.Object3D, Actor, number][]>();
 /**
@@ -399,6 +418,8 @@ export function hold(
   g.rotation.set(o.rx ?? 1.2, o.ry ?? 0, o.rz ?? 0);
   a.B.bones[hand === 'R' ? 'haR' : 'haL'].add(g);
   a.held[hand] = g;
+  /* somebody who stands about puts his hands in his pockets, and this would go in with them */
+  if (!a.an.carry && a.an.busy === 'stand') a.busy('stand:loose');
   /* fingers that close, as soon as they have learned it */
   (a as any).grip?.();
   return g;
@@ -478,6 +499,19 @@ export function carry(s: Dir, a: Actor, name: string, o: THREE.Object3D | ((b: B
   m.set(name, load);
   load.to(a);
   return load;
+}
+/** Saturday: everybody has baked, and stands there with it in both hands until Toby has come by. `flag('pie.<id>')`: he has theirs */
+export function baked({ s, a, day }: Ctx, draw: (b: Builder) => void) {
+  if (day === 'sat' && !flag('pie.' + a.id)) carry(s, a, 'pie ' + a.id, draw);
+}
+/** in a talk: he takes it, and has it in his arms until they have finished. Where he puts nine of them is his business */
+export function gives({ s, a }: Pick<Ctx, 's' | 'a'>) {
+  const p = carrying(s, 'pie ' + a.id);
+  setFlag('pie.' + a.id);
+  if (!p) return;
+  p.to(E.player.a!);
+  A.sfx('tap', { v: 0.25 });
+  s.bg(s.until(() => !E.cine).then(() => p.off()));
 }
 /**
  * Something you can do with somebody instead of only talking: hand them the pie, ask for a burner. While it is possible (`on`), the ordinary

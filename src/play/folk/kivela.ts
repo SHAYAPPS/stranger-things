@@ -3,12 +3,12 @@
 //
 // pie.kivela   Toby has his pie from her (Saturday)
 import type { Dir } from '../../story/director';
-import { plain } from '../../actors/cast';
+import { CAST, plain } from '../../actors/cast';
 import { met } from '../state';
 import type { Line } from '../talk';
 import { thing } from '../../story/kit';
-import { LIGHTS, neighbours, type Ctx } from './who';
-import { asker, cloth, hold, once, remembers, says, wear, type Lines } from './kit-a';
+import { LIGHTS, neighbours, TOWN, type Ctx } from './who';
+import { asker, baked, cloth, gives, once, remembers, says, wear, type Lines } from './kit-a';
 import { cardigan, flowers } from './cloth-a';
 import * as T from './things-a';
 export const HILDA: Lines = {
@@ -19,7 +19,7 @@ export const HILDA: Lines = {
       [
         ['kivela', 'They let you out for the evening.'],
         ['me', '...Yes. Only till ten.'],
-        ['kivela', 'Quite right. You want airing.'],
+        ['kivela', 'Quite right. You needed airing out.'],
       ],
       "~I'll do your sleeves on Monday.",
     ],
@@ -84,8 +84,8 @@ neighbours({
   pace: 0.85,
   light: 'hardware',
   days: {
-    mon: { at: 'hardware.a', or: [-47.4, -18.6], yaw: 0.6, do: 'watch' },
-    wed: { at: 'hardware.a', or: [-47.4, -18.6], yaw: 0.6, do: 'knit' },
+    mon: { at: 'hardware.seat1', or: [-47.4, -18.6], do: 'watch', sits: true },
+    wed: { at: 'hardware.seat1', or: [-47.4, -18.6], do: 'knit', sits: true },
     fri: { at: [63.4, -18.3], yaw: 0.35, do: 'watch' },
     sat: { at: [-41.8, -17.6], yaw: 0.2, do: 'stand' },
     week: { at: 'scales.keep', or: [66.2, -18.3], yaw: 0, do: 'watch' },
@@ -116,13 +116,15 @@ neighbours({
         );
       b.box(x, yy - 0.0125, z + 0.004, 0.009, 0.003, 0.003);
     });
-    if (day === 'sat') hold(a, 'R', (b) => T.pie(b, 'pumpkin'), { x: -0.08, y: -0.045, z: 0.1, rx: 0 });
   },
-  here({ s, day, a }) {
-    /* it is brought in from the cold in the week, and sat with. In the shop it is there already */
+  here(c) {
+    const { s, day, a } = c;
+    baked(c, (b) => T.pie(b, 'pumpkin'));
+    /* it is brought in from the cold in the week, and sat with. In the shop there is a chair next to it already */
     if ((day === 'mon' || day === 'wed') && !s.w.obj.hardware?.obj?.pumpkin) {
       const f = a.yaw + 1.1;
       pumpkin(s, [a.pos.x + Math.sin(f) * 0.95, a.pos.y, a.pos.z + Math.cos(f) * 0.95], a.yaw);
+      s.w.obj.hildaChair ??= thing(s.w, [a.pos.x, a.pos.y, a.pos.z], (b) => T.chair(b), a.yaw);
     }
   },
   talk: (c: Ctx) => {
@@ -136,12 +138,14 @@ neighbours({
             ['me', 'What kind is it?'],
             ['kivela', "It's pumpkin. What else would it be?", { after: 0.5 }],
           );
-          c.a.drop('R');
+          gives(c);
         }),
       };
     return l;
   },
 });
+/* whoever needs her in a room of their own (Thursday, among the wax people) gets the same woman */
+CAST.kivela = TOWN.kivela.look;
 remembers('kivela', 1968, ['kivela', 'It was very close.', { after: 0.9 }], ['kivela', "It wasn't close. I leaned on the scale.", { after: 0.6 }]);
 LIGHTS.kivela = {
   order: 120,

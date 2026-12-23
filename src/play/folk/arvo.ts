@@ -12,7 +12,7 @@ import { flag, met, setFlag } from '../state';
 import type { Line, Talk } from '../talk';
 import { thing } from '../../story/kit';
 import { LIGHTS, neighbours, type Ctx } from './who';
-import { headOf, hold, offer, poster, remembers, says, scene, walkingOff, wear, type Lines } from './kit-a';
+import { carry, headOf, hold, offer, poster, remembers, says, scene, walkingOff, wear, type Lines } from './kit-a';
 import { apron } from './cloth-a';
 import * as T from './things-a';
 /** June and Toby at his counter on Monday. The scene puts the bulb on the counter itself */
@@ -117,8 +117,8 @@ neighbours({
   days: {
     mon: { at: 'hardware.counter', or: [-43.4, -18.7], yaw: 0, do: 'write' },
     wed: { at: 'hardware.counter', or: [-43.4, -18.7], yaw: 0, do: 'write' },
-    fri: { at: 'scales', or: [64.8, -16.6], yaw: 0.2, do: 'carry' },
-    sat: { at: [-40.0, -17.7], yaw: 0, do: 'carry' },
+    fri: { at: 'scales', or: [64.8, -16.6], yaw: 0.2 },
+    sat: { at: [-40.0, -17.7], yaw: 0 },
     week: { at: 'scales', or: [64.8, -16.6], yaw: 0.2, do: 'stand' },
   },
   /* a carpenter's pencil behind the ear. There is another one behind the other ear. He has not noticed yet */
@@ -140,6 +140,8 @@ neighbours({
   here(c) {
     const { s, day, a } = c;
     if (day === 'sat' || day === 'week') few(s, a, 3);
+    /* he has one with him for whoever stands still */
+    if (day === 'fri' || day === 'sat') carry(s, a, 'arvo', (b) => T.pumpkin(b, 0.145, 4), { y: 0.02, z: 0.1 });
     if (day === 'wed')
       offer(s, a, 'Ask about the burner', wick(c), { r: 2.6, on: () => flag('koski.asked') && !flag('koski.part') && !flag('koski.burner') });
   },

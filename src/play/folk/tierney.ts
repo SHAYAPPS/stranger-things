@@ -7,7 +7,7 @@
 // tierney.toby    Della has told Toby about the coat, and there is a telephone in the door of the cleaner's
 // tierney.name    set by the call: she has a name, also in the credits
 // tierney.ticket  Della has written it on the ticket
-// della.pie       Toby has his box from her
+// pie.della       Toby has his box from her
 // della.wren      Wren was in the booth
 // Things to find: `tierney-notebook`, a page with a number and no name beside it, a strip from the photo booth and half a ticket, No. 413.
 // Whoever has not found it by Saturday gets it from Della. The painters `strip` and `notes` can be used for anything else of hers.
@@ -23,7 +23,7 @@ import { advance, fav, flag, has, keep, season, setFlag } from '../state';
 import { phone } from '../phone';
 import { converse, type Talk } from '../talk';
 import { LIGHTS, neighbours, type Ctx } from './who';
-import { asker, follow, hold, once, scene, walkingOff, wear } from './kit-a';
+import { asker, baked, follow, gives, hold, once, scene, walkingOff, wear } from './kit-a';
 import { smock } from './cloth-a';
 import * as T from './things-a';
 type G = CanvasRenderingContext2D;
@@ -337,10 +337,9 @@ const saturday = (c: Ctx): Talk =>
     c,
     async (t) => {
       const { s, a } = c;
-      if (!flag('della.pie')) {
+      if (!flag('pie.della')) {
         await t.say(['della', "Ready Saturday. That's what the ticket says.", { g: 'offer' }], ['me', 'It smells like pie.'], ['della', 'It would.']);
-        a.empty();
-        setFlag('della.pie');
+        gives(c);
       }
       if (found())
         await t.say(
@@ -474,10 +473,10 @@ neighbours({
           4,
         );
     });
-    if (day === 'sat' && !flag('della.pie')) hold(a, 'R', T.pieBox, { x: -0.1, y: -0.07, z: 0.12, rx: 0 });
   },
   here(c) {
-    const { s, day, a } = c;
+    const { s, day } = c;
+    baked(c, T.pieBox);
     if (day === 'mon' || day === 'wed' || day === 'sat') {
       s.w.obj.dellaRack = thing(s.w, [-24.3, 0.14, -5.0], (b) => T.rack(b, { red: true }), PI);
       s.w.phys.box(-24.3, -5.0, 1.62, 0.5, 0, 1.6);
