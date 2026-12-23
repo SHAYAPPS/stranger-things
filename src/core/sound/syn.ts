@@ -9,7 +9,7 @@ export const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 /** The five bell notes belong to people as well: the bell on their bicycle, how their name rings when something of theirs is found */
 export const OWN_NOTE: Record<string, number> = { june: BELLS[0], dez: BELLS[1], toby: BELLS[2], vic: BELLS[3], wren: BELLS[4] };
 export type Colour = 'white' | 'pink' | 'brown' | 'dust';
-/** what a thing is made of, for `hit` */
+/** what a thing is made of, for `knock` */
 export type Stuff =
   'wood' | 'hollow' | 'ply' | 'steel' | 'tin' | 'iron' | 'brass' | 'glass' | 'china' | 'coin' | 'plastic' | 'stone' | 'card' | 'soft';
 /** what rings when it is struck: [times the lowest note, how loud, seconds until it is gone], the lowest note it is worked out for, and the knock itself */
@@ -212,7 +212,7 @@ export function noise(c: BaseAudioContext, k: Colour, sec: number, seed = 1) {
 }
 const struck = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 /** the sound of one knock on a material, worked out once: a click, and a few notes that die away. Three ways of hitting it */
-function knock(c: BaseAudioContext, s: Stuff, way: number) {
+function struckOn(c: BaseAudioContext, s: Stuff, way: number) {
   let m = struck.get(c);
   if (!m) struck.set(c, (m = new Map()));
   const key = s + way,
@@ -377,11 +377,11 @@ export class Syn {
     this.nz(d, t, 0.05, v * 0.4, { f: f * 5, q: 1 });
   }
   /** something is struck. `f` is its lowest note in hertz (the size of the thing), `v` how hard. Two nodes, however much rings */
-  hit(d: Node_, t: number, s: Stuff, f: number, v: number, o: { cut?: number } = {}) {
+  knock(d: Node_, t: number, s: Stuff, f: number, v: number, o: { cut?: number } = {}) {
     const c = this.c!,
       b = c.createBufferSource(),
       g = c.createGain();
-    b.buffer = knock(c, s, Math.floor(this.r() * 3));
+    b.buffer = struckOn(c, s, Math.floor(this.r() * 3));
     b.playbackRate.value = Math.max(0.05, (f / STUFF[s].f) * (0.985 + 0.03 * this.r()));
     g.gain.setValueAtTime(v * (0.88 + 0.24 * this.r()), t);
     /* a hand on it: cut off the ringing */
