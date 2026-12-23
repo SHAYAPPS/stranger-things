@@ -24,8 +24,8 @@ export interface Porches {
 export class Refrain implements Porches {
   on = true;
   readonly len: number;
-  /** `v` is how loud somebody plays, `fresh` until when they stand out */
-  private l: { t: Tune; v: number; fresh: number; radio?: boolean }[] = [];
+  /** `v` is how loud somebody plays, `k` what their loudspeaker does to it, `fresh` until when they stand out */
+  private l: { t: Tune; v: number; k: number; fresh: number; radio?: boolean }[] = [];
   private t0: number;
   private spb: number;
   private k = 1;
@@ -47,22 +47,23 @@ export class Refrain implements Porches {
     const p = this.l.reduce((a, x) => a + (x.radio ? 0 : x.v ** 2), 0);
     return Math.min(1, Math.sqrt(1 / Math.max(p, 1e-6)));
   }
-  private level(x: { v: number; fresh: number; radio?: boolean }) {
-    return x.v * this.k * (x.radio || x.fresh > this.H.now() ? 1 : this.crowd() * (this.l.some((y) => y.radio) ? 0.3 : 1));
+  private level(x: { v: number; k: number; fresh: number; radio?: boolean }) {
+    return x.v * x.k * this.k * (x.radio || x.fresh > this.H.now() ? 1 : this.crowd() * (this.l.some((y) => y.radio) ? 0.3 : 1));
   }
   add(who: string, p: THREE.Vector3, v = 0.5) {
     const now = this.H.now(),
       t = this.t0 + Math.ceil((now + 0.12 - this.t0) / this.spb) * this.spb,
-      [by, medium] = plays(who),
+      [by, medium, k] = plays(who),
       x = {
         v,
+        k,
         fresh: t + 4,
         t: new Recorded(this.H, this.id, {
           p,
           by,
           form: this.form,
           medium,
-          v: v * this.k,
+          v: v * k * this.k,
           sync: this.t0,
           late: t - now,
           ref: 5,
@@ -79,6 +80,7 @@ export class Refrain implements Porches {
       const far = from ? Math.min(0.7, p.distanceTo(from) / 120) : 0;
       this.l.push({
         v: v / Math.sqrt(Math.max(1, at.length / 3)),
+        k: 1,
         fresh: 0,
         radio: true,
         t: new Recorded(this.H, this.id, { p, form: this.form, medium: 'am', v: 0, sync: this.t0 + far, ref: 4, rev: 0.4, again: true }),

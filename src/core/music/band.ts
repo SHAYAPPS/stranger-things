@@ -3,7 +3,7 @@
 import type { Part, Song } from '../songs';
 import { Desk } from './desk';
 import { sing, type Sung, type Voice } from './singer';
-import { FINE, NEIGHBORS } from './neighbors';
+import { FINE, LEVEL, NEIGHBORS } from './neighbors';
 import { STYLES } from './styles';
 import { bars, beside, dice, line, type Chord, type Note } from './theory';
 /** seconds of air after the last bar, so that the reverb of one part can die away under the next */
@@ -143,6 +143,7 @@ export async function press(S: Song, name: string, by?: string, solo?: string): 
   };
   await rest(0.5);
   const B = new Band(c, S, P, name.charCodeAt(0) + n, solo);
+  if (by) B.out.gain.value *= LEVEL[who] ?? 1;
   await rest(0.5);
   for (const _ of STYLES[who](B)) await rest(2.5);
   tick();

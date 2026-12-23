@@ -28,6 +28,43 @@ const sung = (b: Band, first: string, rest: string, lines = [0, 1, 2, 3]) => {
 };
 /** how fine a recording has to be, in Hz: they stand on the other side of a street, and some of them have nothing up there at all */
 export const FINE: Record<string, number> = { hum: 11025, couple: 11025, sisters: 11025, bench: 11025, street: 11025, tuba: 11025, foghorn: 11025 };
+/** how far each of them is turned up, so that all are equally loud: -26 LUFS alone on a porch, three meters away. `tests/music.mjs porches` measures it */
+export const LEVEL: Record<string, number> = {
+  glock: 3.47,
+  cups: 3.24,
+  snare: 4.59,
+  kantele: 12.6,
+  couple: 2.79,
+  beeps: 8.13,
+  sisters: 2.57,
+  whistle: 2.65,
+  keys: 5.79,
+  clocks: 5.89,
+  mandolin: 11.9,
+  piano: 3.47,
+  hum: 2.74,
+  harmonica: 2.88,
+  bench: 4.37,
+  saw: 1.84,
+  buckets: 3.36,
+  squeeze: 4.07,
+  train: 9.77,
+  chip: 3.88,
+  pins: 4.17,
+  kyle: 7.41,
+  connie: 1.97,
+  tuba: 2.4,
+  foghorn: 2.11,
+  glasses: 3.94,
+  recorder: 1.93,
+  guitar: 3.8,
+  accordion: 3.27,
+  hallelujah: 2.66,
+  brass: 3.16,
+  comb: 0.822,
+  street: 3.05,
+  parlor: 3.59,
+};
 export const NEIGHBORS: Record<string, Style> = {
   /** Posy, six, on toy bars of steel */
   *glock(b) {
@@ -231,10 +268,12 @@ export const NEIGHBORS: Record<string, Style> = {
     const d = b.bus('buckets', 0.7, 0.3);
     for (const [, t, , i, j] of b.each()) {
       if (j) continue;
-      b.drum('tom', b.T(t), 0.9, d, 0.75);
-      b.drum('tom', b.T(t + 1.5), 0.45, d, 1.1);
+      /* plastic: more of a tock than a boom */
+      const hit = (q: number, v: number, r: number) => (b.drum('tom', b.T(t + q), v * 0.55, d, r), b.drum('block', b.T(t + q), v * 1.3, d, r * 0.62));
+      hit(0, 0.9, 0.75);
+      hit(1.5, 0.45, 1.1);
       for (const q of [1, 2, 2.5]) b.drum('rim', b.T(t + q) + b.hum(), q > 2 ? 0.2 : 0.4, d, 0.8);
-      if (i % 4 === 3) [2, 2.25, 2.5, 2.75].forEach((q, k) => b.drum('tom', b.T(t + q), 0.5 + k * 0.1, d, 1.5 - k * 0.2));
+      if (i % 4 === 3) [2, 2.25, 2.5, 2.75].forEach((q, k) => hit(q, 0.5 + k * 0.1, 1.5 - k * 0.2));
       yield;
     }
   },
@@ -309,6 +348,8 @@ export const NEIGHBORS: Record<string, Style> = {
     const u = b.brass(b.bus('tuba', 1, 0.25), 0.3, -6);
     for (const [ch, t, n, i, j] of b.each()) {
       u(b.T(t), low(ch.b, 33), n * b.spb * 0.6);
+      /* and for everybody who listens on a telephone, the same an octave up */
+      u(b.T(t), low(ch.b, 33) + 12, n * b.spb * 0.5, 0.6);
       if (!j && i % 4 === 3) u(b.T(t + b.beats - 1), low((ch.b + 7) % 12, 33), 0.5 * b.spb, 0.7);
       yield;
     }
@@ -383,21 +424,21 @@ export const NEIGHBORS: Record<string, Style> = {
     yield;
   },
 };
-/** who plays what: an arrangement, and what it comes out of if that is not the porch itself. The names are those of `LIGHTS` and of the cast */
-export const PORCH: Record<string, string | [string, Medium]> = {
+/** who plays what: an arrangement, and if that is not the porch itself, what it comes out of and how much that has to be turned down. The names are those of `LIGHTS` and of the cast */
+export const PORCH: Record<string, string | [string, Medium, number]> = {
   posy: 'glock',
   fern: 'cups',
   gil: 'snare',
   koski: 'kantele',
-  dunn: ['hum', 'phone'],
+  dunn: ['hum', 'phone', 0.73],
   whitlock: 'couple',
   dez: 'beeps',
   aho: 'sisters',
-  wally: ['whistle', 'drivein'],
+  wally: ['whistle', 'drivein', 0.45],
   tina: 'keys',
   peltier: 'clocks',
   lou: 'mandolin',
-  tierney: ['piano', 'phone'],
+  tierney: ['piano', 'phone', 0.83],
   della: 'hum',
   vera: 'harmonica',
   toivo: 'bench',
@@ -405,7 +446,7 @@ export const PORCH: Record<string, string | [string, Medium]> = {
   arvo: 'buckets',
   corinne: 'squeeze',
   onni: 'train',
-  curtis: ['chip', 'cabinet'],
+  curtis: ['chip', 'cabinet', 0.8],
   dot: 'pins',
   kyle: 'kyle',
   connie: 'connie',
@@ -445,10 +486,10 @@ const SAME: Record<string, string> = {
   urho: 'toivo',
 };
 /** what somebody plays: `who` is a person, or the arrangement itself. Whoever is not in the list picks something that is lying about, and always the same */
-export const plays = (who: string): [string, Medium] => {
+export const plays = (who: string): [string, Medium, number] => {
   const q =
     who in NEIGHBORS || who === 'squeeze'
       ? who
       : (PORCH[who] ?? PORCH[SAME[who]] ?? ['hum', 'guitar', 'whistle', 'recorder', 'glock'][[...who].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]);
-  return typeof q === 'string' ? [q, 'air'] : q;
+  return typeof q === 'string' ? [q, 'air', 1] : [q[0], q[1], q[2] ?? 1];
 };

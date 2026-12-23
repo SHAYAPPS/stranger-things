@@ -55,8 +55,8 @@ const everybody = (b: Bar) => {
   b.hit('low', 0, 1);
   if (!stop) for (const q of [1, 2]) b.hit('tom', q, 0.4, 1.3);
   else for (let q = 0; q < 6; q++) b.hit('snare', q / 2, 0.1 + q * 0.05, 0.8);
-  sing(b, 'strings', 0, 1.5, 1.05);
-  sing(b, 'strings', 12, 0.9, 1.05);
+  sing(b, 'strings', 0, 1.4, 1.05);
+  sing(b, 'strings', 12, 0.65, 1.05);
   sing(b, 'horn', -12, 0.9);
   if (!n) b.hit('crash', 0, 0.6);
 };
@@ -65,7 +65,11 @@ const church = (b: Bar, first: number) => {
   for (const [i, q] of FIVE.entries()) {
     const x = (b.all - first) * 3;
     /* the fourth is damped when the fifth comes: they are neighbors. And the fifth when everything stops */
-    if (q >= x && q < x + 3 && first + Math.floor(q / 3) === b.all) b.play('bell', q - x, [69, 76, 74, 71, 72][i] + 12, [5, 4, 5, 1, 3][i], 0.55);
+    if (q < x || q >= x + 3 || first + Math.floor(q / 3) !== b.all) continue;
+    const m = [69, 76, 74, 71, 72][i];
+    b.play('bell', q - x, m + 12, [5, 4, 5, 1, 3][i], 0.95);
+    /* what cuts through a whole orchestra is the clapper, two octaves up */
+    b.play('celesta', q - x, m + 24, 2, 1.5);
   }
 };
 /** 'Good- night, Mar- row': the last two bars of the theme, bells in the dark. The third one is the porch light, and the name. `from`: how much of it has been said already */
@@ -74,7 +78,11 @@ const goodnight = (b: Bar, from = 0) => {
     const t = beat - from - b.n * 3;
     if (beat >= from && t >= 0 && t < 3) f(t);
   };
-  say(0, (t) => b.play('celesta', t, 86, 2, 1.1));
+  /* the orchestra is still in the walls */
+  say(0, (t) => {
+    b.play('celesta', t, 86, 2, 2);
+    b.play('felt', t, 74, 2, 1.2);
+  });
   say(2, (t) => b.play('celesta', t, 83, 1, 1.4));
   say(3, (t) => {
     b.play('celesta', t, 84, 8, 1.6);
@@ -212,29 +220,41 @@ export const TITLES: Record<string, Cue> = {
   },
 };
 /** a cue remembered: its tune and its chords on the felt piano alone, slower, on an old tape */
-export const remembered = (q: Cue): Cue => ({
-  bpm: q.bpm > 160 ? q.bpm / 2 : Math.min(96, q.bpm * 0.92),
-  beats: q.beats > 4 && q.bpm > 160 ? q.beats / 2 : q.beats,
-  key: q.key,
-  form: q.form.split(' ').find((x) => x[0] !== 'Q' && x[0] !== 'W' && q.tune?.[x[0]]) ?? q.form.split(' ')[0],
-  once: true,
-  ch: q.ch,
-  tune: q.beats > 4 && q.bpm > 160 ? half(q.tune) : q.tune,
-  seats: { felt: [1.1, -0.1, 0.5] as [number, number, number] },
-  wobble: 3,
-  bar: (b) => {
-    b.play('felt', 0, low(b.c.b, 36), b.beats * 0.95, 0.6);
-    for (let i = 1; i < b.beats; i++) {
-      const V = voice(chordAt(b, i), 55, 3);
-      b.play('felt', i, V[i % V.length], 0.95, 0.34);
-    }
-    for (const n of b.tune) {
-      let m = n.m;
-      while (m > 81) m -= 12;
-      b.play('felt', n.t, m, n.d * 1.3, 1);
-    }
-  },
-});
+export const remembered = (q: Cue): Cue => {
+  const fast = q.beats > 4 && q.bpm > 160,
+    bpm = q.bpm > 160 ? q.bpm / 2 : Math.min(96, q.bpm * 0.92),
+    beats = fast ? q.beats / 2 : q.beats,
+    tune = fast ? half(q.tune) : q.tune,
+    form = q.form.split(' ').find((x) => x[0] !== 'Q' && x[0] !== 'W' && q.tune?.[x[0]]) ?? q.form.split(' ')[0],
+    T = tune?.[form[0]] ?? '',
+    notes = T.split(/\s+/).filter((x) => x && !'|-'.includes(x[0])).length,
+    bars = T.split('|').length;
+  return {
+    bpm,
+    beats,
+    key: q.key,
+    form,
+    once: true,
+    ch: q.ch,
+    tune,
+    seats: { felt: [0.78, -0.1, 0.5] },
+    /* many notes are louder than few. Somebody reads while this plays: all of them end up at -26 LUFS, half a decibel more or less */
+    v: 1 / Math.sqrt((bpm / 60 / beats) * (notes / bars + (beats - 1) * 0.34 ** 2 + 0.6 ** 2)),
+    wobble: 3,
+    bar: (b) => {
+      b.play('felt', 0, low(b.c.b, 36), b.beats * 0.95, 0.6);
+      for (let i = 1; i < b.beats; i++) {
+        const V = voice(chordAt(b, i), 55, 3);
+        b.play('felt', i, V[i % V.length], 0.95, 0.34);
+      }
+      for (const n of b.tune) {
+        let m = n.m;
+        while (m > 81) m -= 12;
+        b.play('felt', n.t, m, n.d * 1.3, 1);
+      }
+    },
+  };
+};
 const half = (t?: Record<string, string>) =>
   t &&
   Object.fromEntries(

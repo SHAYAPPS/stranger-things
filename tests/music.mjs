@@ -19,12 +19,12 @@ async function page() {
     G.E.ff = 0;
     G.E.draw = false;
     G.E.paused = true;
-    /** a sound system of its own on an offline recording; at(t) sets its clock. `before(X)` happens while there is no sound yet */
+    /** a sound system of its own on an offline recording. `before(X)` happens while there is no sound yet */
     window.make = (sec, rate = 32000, before = () => {}) => {
-      const c = new OfflineAudioContext(2, Math.round(rate * sec), rate);
-      let now = 0;
+      const c = new OfflineAudioContext(2, Math.round(rate * sec), rate),
+        on = c.resume.bind(c);
       Object.defineProperty(c, 'state', { value: 'running', configurable: true });
-      Object.defineProperty(c, 'currentTime', { get: () => now, configurable: true });
+      c.resume = async () => {};
       window.AudioContext = function () {
         return c;
       };
@@ -32,15 +32,7 @@ async function page() {
       before(X);
       X.unlock();
       window.AudioContext = Real;
-      return {
-        c,
-        X,
-        at: (t) => (now = t),
-        go: () => {
-          delete c.currentTime;
-          return c.startRendering();
-        },
-      };
+      return { c, X, on };
     };
     /** loudness as people hear it (LUFS); `small`: through a speaker without any bass, like a phone or a laptop */
     window.loud = async (b, small = false, from = 0) => {
@@ -93,10 +85,11 @@ async function page() {
         for (let k = 0; k < W; k++) x += (L[i + k] + R[i + k] - L[i + k - 1] - R[i + k - 1]) ** 2;
         e.push(10 * Math.log10(x / W + 1e-11));
       }
-      const o = [];
+      const o = [],
+        top = Math.max(...e);
       for (let i = 4; i < e.length - 2; i++) {
         const was = Math.max(e[i - 2], e[i - 3], e[i - 4]);
-        if (e[i] - was > 2.5 && e[i] > e[i - 1] && !(o.length && i / hz - o.at(-1) < 0.06)) o.push(i / hz);
+        if (e[i] - was > 2.5 && e[i] > e[i - 1] && e[i] > top - 45 && !(o.length && i / hz - o.at(-1) < 0.06)) o.push(i / hz);
       }
       return o;
     };
@@ -120,22 +113,33 @@ async function page() {
       for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
       return { rate: b.sampleRate, data: btoa(s) };
     };
-    /** let `f(X, c)` start something, run the clock for `sec` seconds, and give back the recording */
+    /** let `f(X, c)` start something, listen for `sec` seconds, and give back the recording. Twenty times a second it stops, and the music goes on writing, as it does in the game */
     window.play = async (sec, f, each = () => {}, o = {}) => {
       const keep = G.settings.music;
       if (o.music !== undefined) G.settings.music = o.music;
-      const m = window.make(sec, undefined, o.before);
-      const r = f(m.X, m.c);
-      let ms = 0;
-      for (let t = 0; t < sec; t += 0.05) {
-        m.at(t);
-        each(m.X, t, r);
-        const a = performance.now();
-        m.X.seq();
-        ms += performance.now() - a;
-      }
-      const b = await m.go();
+      const { c, X, on } = window.make(sec, undefined, o.before),
+        r = f(X, c);
+      let ms = 0,
+        err;
+      const step = (t) => {
+        try {
+          each(X, t, r);
+          const a = performance.now();
+          X.seq();
+          ms += performance.now() - a;
+        } catch (e) {
+          err ??= e;
+        }
+      };
+      step(0);
+      for (let i = 1; i * 0.05 < sec - 0.01; i++)
+        c.suspend(i * 0.05).then(() => {
+          step(i * 0.05);
+          on();
+        });
+      const b = await c.startRendering();
       G.settings.music = keep;
+      if (err) throw err;
       return { b, r, ms: +(ms / sec).toFixed(2) };
     };
   });
@@ -517,7 +521,7 @@ if (what.includes('rules'))
             (_, t, r) => Math.abs(t - 4) < 0.02 && at.push(r.pos()),
             { before: (X) => ((r = X.song('smelt')), Array.from({ length: 100 }, () => X.frame(0.05, cam, false))) },
           ),
-          with_ = await window.play(8, (X) => X.song('smelt', { sync: -4.92 })),
+          with_ = await window.play(8, (X) => X.song('smelt', { sync: 4 - at[0] })),
           a = window.onsets(early.b).filter((x) => x > 1),
           b = window.onsets(with_.b),
           same = a.filter((x) => b.some((y) => Math.abs(x - y) < 0.021)).length / Math.max(1, a.length);
