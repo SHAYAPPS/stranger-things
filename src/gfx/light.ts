@@ -18,6 +18,7 @@ const thin = (s: THREE.LightShadow) => {
   d.compareFunction = THREE.LessEqualCompare;
   d.minFilter = d.magFilter = THREE.LinearFilter;
   s.map = m;
+  (s.camera as THREE.OrthographicCamera | THREE.PerspectiveCamera).updateProjectionMatrix();
 };
 /** Fixed-size pool of real lights handed to whichever fixtures matter most this frame, so shaders never recompile. */
 export class LightPool {

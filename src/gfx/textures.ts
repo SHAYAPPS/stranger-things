@@ -70,8 +70,8 @@ export const RECIPES: Record<string, Recipe> = {
     tile: 2.4,
     bump: 2.4,
     g: `float y=u.y*18.,ry=mod(floor(y),18.),b=fract(y),cx=u.x*8.+.5*mod(ry,2.)+.10*h1(vec2(ry,2.)),bx=fract(cx);vec2 t=vec2(mod(floor(cx),8.),ry);float id=h1(t),cu=ss(.72,1.,h1(t+31.))*(1.-b)*(bx>.5?bx-.5:0.);
-   float gap=ss(.012,.03,min(bx,1.-bx)),un=ss(1.,.90,b),gr=vn(u*512.,vec2(512.)),n=fb(u,150.,2),st=fb(u,vec2(17.,2.),4),mo=ss(.58,.72,fb(u+.3,11.,4))*ss(.45,.0,b);
-   vec3 c=vec3(.50)*(.72+.42*id)*(.72+.55*gr)*(.72+.5*st);c=mix(c,vec3(.60,.57,.50)*c*2.2,step(.90,h1(t+7.))*.6);c=mix(c,vec3(.20,.24,.11),mo*.7);c*=(.38+.62*un)*(.30+.70*gap);
+   float gap=ss(.012,.03,min(bx,1.-bx)),un=ss(1.08,.55,b)*(.45+.55*ss(1.,.955,b)),gr=vn(u*512.,vec2(512.)),n=fb(u,150.,2),st=fb(u,vec2(17.,2.),4),mo=ss(.58,.72,fb(u+.3,11.,4))*ss(.45,.0,b);
+   vec3 c=vec3(.50)*(.72+.42*id)*(.72+.55*gr)*(.72+.5*st);c=mix(c,vec3(.60,.57,.50)*c*2.2,step(.90,h1(t+7.))*.6);c=mix(c,vec3(.20,.24,.11),mo*.7);c*=(.34+.74*un)*(.42+.58*gap);
    return S(c,(1.-b)*.42*gap+cu*.9+n*.025+mo*.05,.95,0.);`,
   },
   brick: {
