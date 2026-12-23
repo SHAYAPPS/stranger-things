@@ -370,6 +370,39 @@ export const nowOf = (p?: Place) => words(p?.now).map(([n, lv, far, lo, hi]) => 
 const WALL: [number, number] = [-13, 750];
 /** something walks among the lamps that is no lamp: what is alive stops, the wind steps back */
 const HUSH = { alive: -42, rest: -11 };
+const apart = new Map<string, number>();
+/**
+ * A wide thing is the same loop twice, from two places in it. How far apart they are, as a part of the loop: so far that the left ear and the right one have
+ * nothing to do with each other, and never so that one takes away what the other has when both come out of the same loudspeaker
+ */
+function twice(n: string, b: AudioBuffer) {
+  const was = apart.get(n);
+  if (was !== undefined) return was;
+  const x = b.getChannelData(0),
+    m = Math.floor(x.length / 48),
+    y = new Float32Array(m);
+  let e = 1e-9,
+    best = 0.41,
+    off = 9;
+  for (let i = 0; i < m; i++) {
+    let s = 0;
+    for (let j = 0; j < 48; j++) s += x[i * 48 + j];
+    y[i] = s;
+    e += s * s;
+  }
+  for (const q of [0.41, 0.37, 0.46, 0.33, 0.53, 0.29, 0.58, 0.64]) {
+    const d = Math.floor(q * m);
+    let s = 0;
+    for (let i = 0; i < m; i++) s += y[i] * y[(i + d) % m];
+    const k = Math.abs(s / e - 0.15);
+    if (k < off - 0.05) {
+      off = k;
+      best = q;
+    }
+  }
+  apart.set(n, best);
+  return best;
+}
 type Row = { s: AudioBufferSourceNode[]; g: GainNode[]; v: number; wide: boolean; dead?: boolean };
 /** the sounds of one place. `set` moves over to another one: what both have goes on, only louder or softer */
 export class Air {
@@ -451,20 +484,20 @@ export class Air {
     const go = (b: AudioBuffer) => {
       if (r.dead || !S.c) return;
       const at = S.rand(0, b.duration),
-        two = wide && this.pans.length;
+        two = wide && this.pans.length,
+        by = two ? twice(n, b) : 0;
       for (let i = 0; i < (two ? 2 : 1); i++) {
         const s = c.createBufferSource(),
           g = c.createGain();
         s.buffer = b;
         s.loop = true;
         g.gain.value = 0;
-        /* a wide thing is the same loop twice, from two places in it: what the left ear hears comes to the right one some seconds later */
         const t = c.currentTime,
           late = this.from[i] > t;
         g.gain.setTargetAtTime(r.v * this.quiet(n), late ? this.from[i] : t, late ? 0.8 : k);
         s.connect(g);
         g.connect(two ? this.pans[i] : this.lp);
-        s.start(c.currentTime, (at + i * 0.41 * b.duration) % b.duration);
+        s.start(c.currentTime, (at + i * by * b.duration) % b.duration);
         r.s.push(s);
         r.g.push(g);
       }

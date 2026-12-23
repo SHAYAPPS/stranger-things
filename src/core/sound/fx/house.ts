@@ -113,7 +113,7 @@ export const HOUSE: Table = {
   ],
   /* a clean note has got into it: one crack that runs all the way round, and then it is two pieces */
   glasscrack: [
-    -23,
+    -19,
     0.25,
     (S, d, t, r, R) => {
       S.knock(d, t, 'glass', 2300 * r, 1, { cut: 0.05 });

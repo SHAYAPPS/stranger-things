@@ -17,6 +17,7 @@ import { outside } from './sound/places';
 import { Rooms } from './sound/rooms';
 import { Glass, type GlassO } from './sound/glass';
 import { LampSound } from './sound/lamp';
+import { asked } from './sound/asked';
 import { furnish } from './sound/things';
 import { BELLS, hz, OWN_NOTE, Syn, type Node_ } from './sound/syn';
 import { floorOf, step, type Shoe } from './sound/steps';
@@ -390,6 +391,10 @@ export class Sound extends Syn {
     return {
       loops: Object.fromEntries(Object.entries(LOOPS).map(([k, x]) => [k, [x.lv, x.near ?? 1] as [number, number]])),
       fx: Object.fromEntries(Object.entries(FX).map(([k, x]) => [k, [x[0], !!x[3]] as [number, boolean]])),
+      places: Object.keys(PLACES),
+      same: Object.keys(SAME),
+      floors: Object.keys(STEPTRIM),
+      asked: asked(),
     };
   }
   private told = new Set<string>();
@@ -421,6 +426,7 @@ export class Sound extends Syn {
   readonly oven = new Oven(this);
   /** something that goes on until it is stopped: see sound/loops.ts for the names */
   loop(n: string, o: LoopO = {}): Loop {
+    if (n === 'counting') return this.counting(o.from ?? 1, o as CountO);
     if (!LOOPS[n]) {
       this.unknown('loop', n);
       n = 'hum';

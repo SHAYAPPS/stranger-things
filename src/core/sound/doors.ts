@@ -144,6 +144,8 @@ const DOORS: Record<DoorKind, Partial<Record<DoorWhat, Row>>> = {
   garage: { open: [['garage', 1]], shut: [['garage', 1, 0.93]], rattle: [['rattle', 1, 0.75]] },
 };
 export const DOORKINDS = Object.keys(DOORS) as DoorKind[];
+/** the names of all effects that doors are made of */
+export const asks = () => [ANY, ...Object.values(DOORS)].flatMap((d) => Object.values(d).flatMap((r) => r.map((x) => x[0])));
 /** see A.door */
 export function door(S: Sound, kind: DoorKind | string, what: DoorWhat, p?: THREE.Vector3, v = 1, r = 1) {
   const l = DOORS[kind as DoorKind]?.[what] ?? ANY[what] ?? ANY.open;

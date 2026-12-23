@@ -1,6 +1,6 @@
 // Listens to the whole sound system on a clock that runs as fast as it can, and holds it to the level plan in src/core/sound/mix.ts.
 //   node tests/sound.mjs                    everything
-//   node tests/sound.mjs moments            one part: fx loops places steps voices moments names
+//   node tests/sound.mjs moments            one part: fx loops places steps voices doors moments names
 //   node tests/sound.mjs fx till,ding       one part, only these
 //   node tests/sound.mjs marks              builds every level: what is looking for a mark that is not there? (only when asked for: it takes minutes)
 //   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
@@ -42,11 +42,16 @@ await p.waitForFunction(() => window.__g?.A && window.__g?.E, null, { timeout: 6
 const e = await (await import('./ear.mjs')).ear(p),
   N = await p.evaluate(() => window.__g.A.names);
 
+/** somebody walks, or runs */
+const walk = (f, run, gap, w) => `for (let i = 0; i < 9; i++) at(0.1 + i * ${gap}, () => X.step('${f}', ${run}, undefined, ${w}))`;
 if (part === 'trim') {
   /* everything is multiplied until it is as loud as its table says, unless its first click would hurt before that */
   const F = 'src/core/sound/trims.ts',
     src = readFileSync(F, 'utf8'),
-    [T, LT] = src.split('LOOPTRIM').map((s) => Object.fromEntries([...s.matchAll(/^ {2}(\w+): ([\d.]+),/gm)].map((m) => [m[1], +m[2]])));
+    part = (n) => src.slice(src.indexOf('export const ' + n)).split('};')[0],
+    [T, ST, LT] = ['TRIM', 'STEPTRIM', 'LOOPTRIM'].map((n) =>
+      Object.fromEntries([...part(n).matchAll(/^ {2}(\w+): ([\d.e-]+),/gm)].map((m) => [m[1], +m[2]])),
+    );
   const find = async (n, T, lv, cap, sec, o, play) => {
     const was = T[n] ?? 1;
     for (let i = 0; i < 4; i++) {
@@ -66,6 +71,8 @@ if (part === 'trim') {
   /* loops are measured at a quarter, or their neighbors in the desk would squeeze them */
   for (const [n, [lv]] of Object.entries(N.loops))
     if (!list || list.includes(n)) await find(n, LT, lv - 12, 0.7, 8, { from: 1.2 }, (v) => `X.loop('${n}', { v: ${0.25 * v} })`);
+  /* nine steps in a row, as somebody walks */
+  for (const n of N.floors) if (!list || list.includes(n)) await find(n, ST, -35, 0.5, 5.2, {}, (v) => walk(n, 0, 0.55, 0.8 * v));
   const rows = (N, T) =>
     Object.keys(N)
       .filter((n) => T[n] !== undefined)
@@ -75,10 +82,12 @@ if (part === 'trim') {
     F,
     `// Written by \`node tests/sound.mjs trim\`, do not change by hand: what each effect is multiplied by, so that it is as loud as its table says.
 export const TRIM: Record<string, number> = {\n${rows(N.fx, T)}\n};
+/** for a step on each floor */
+export const STEPTRIM: Record<string, number> = {\n${rows(Object.fromEntries(N.floors.map((n) => [n])), ST)}\n};
 /** the same for the loops */
 export const LOOPTRIM: Record<string, number> = {\n${rows(N.loops, LT)}\n};\n`,
   );
-  say(`${Object.keys(T).length} effects, ${Object.keys(LT).length} loops`);
+  say(`${Object.keys(T).length} effects, ${Object.keys(ST).length} floors, ${Object.keys(LT).length} loops`);
 }
 if (want('fx')) {
   let n = 0;
@@ -107,6 +116,55 @@ if (want('loops')) {
   }
   say(`loops: ${n}`);
 }
+if (want('places')) {
+  let n = 0;
+  for (const k of pick(N.places)) {
+    if (k === 'silence') continue;
+    /* only what goes on all the time; the small things now and then are effects like all the others */
+    const r = await e.hear(9, `X.amb('${k}')`, { from: 4, ...file('place-' + k) });
+    n++;
+    if (list) say(k, r);
+    if (r.avg > -29 || r.avg < -46) no(`the place ${k}: ${r.avg}, meant to be between -30 and -45`);
+    if (r.lr < -0.25) no(`the place ${k} loses itself on one loudspeaker: ${r.lr}`);
+  }
+  say(`places: ${n}`);
+}
+if (want('steps')) {
+  for (const f of pick(N.floors)) {
+    const a = await e.hear(5.2, walk(f, 0, 0.55, 0.8), file('step-' + f)),
+      b = await e.hear(3.6, walk(f, 1, 0.33, 0.8));
+    if (list) say(f, a, b);
+    if (Math.abs(a.mom + 35) > 2.5) no(`a step on ${f}: ${a.mom}, meant to be -35`);
+    if (b.mom > -24 || b.mom < a.mom + 2) no(`running on ${f}: ${b.mom}, walking is ${a.mom}`);
+  }
+  say(`floors: ${N.floors.length}`);
+}
+if (want('doors'))
+  for (const k of pick([
+    'wood',
+    'heavy',
+    'metal',
+    'glass',
+    'screen',
+    'sauna',
+    'shop',
+    'car',
+    'truck',
+    'cupboard',
+    'locker',
+    'fridge',
+    'gate',
+    'hatch',
+    'garage',
+  ])) {
+    let s = k.padEnd(10);
+    for (const q of ['open', 'shut', 'rattle', 'thump', 'burst']) {
+      const r = await e.hear(3.2, `X.door('${k}', '${q}')`, file(`door-${k}-${q}`));
+      s += ` ${q} ${r.mom}`;
+      if (r.mom > -17 || r.mom < -38) no(`a door, ${k} ${q}: ${r.mom}`);
+    }
+    say(s);
+  }
 if (want('voices')) {
   const L = "It's not a light, Dez. It's *looking* for one.",
     at = (o) => `X.say(${o.p ?? 1}, ${JSON.stringify(L)}, 3.5, ${JSON.stringify(o)})`;
@@ -115,10 +173,12 @@ if (want('voices')) {
     say(`${who.padEnd(8)} ${r.mom} small ${r.small} over at ${r.len} s`);
     if (Math.abs(r.mom + 18) > 2.5) no(`${who} speaks at ${r.mom}`);
   }
-  for (const o of [{ whisper: true }, { radio: true }, { dev: 'phone' }, { dev: 'pa' }]) {
+  const devs = ['radio', 'phone', 'pa', 'tape', 'tv', 'car', 'wall', 'water', 'can', 'drivein'].map((dev) => ({ dev }));
+  for (const o of list ? [] : [{ whisper: true }, { shout: true }, ...devs]) {
     const r = await e.hear(4.4, at({ who: 'june', ...o }), file('voice-' + Object.keys(o)[0] + (o.dev || '')));
     say(`june ${JSON.stringify(o)} ${r.mom}`);
-    if (Math.abs(r.mom + 18) > 5) no(`${JSON.stringify(o)}: ${r.mom}`);
+    /* what comes through a wall or a tin may be softer, but never louder */
+    if (r.mom > -13 || r.mom < -25) no(`${JSON.stringify(o)}: ${r.mom}`);
   }
 }
 /* real moments of the game, everything together: [what, seconds, script, what to load first, may it be this loud] */
@@ -181,8 +241,16 @@ if (want('names')) {
         }
       say(`${what}: ${n} calls`);
     };
-  look(/\bA\.sfx\(\s*'(\w+)'/g, new Set(Object.keys(N.fx)), 'effect');
-  look(/\b(?:A|s)\.loop\(\s*'(\w+)'|\bloop: '(\w+)'/g, new Set(Object.keys(N.loops)), 'loop');
+  const fx = new Set(Object.keys(N.fx)),
+    loops = new Set([...Object.keys(N.loops), 'counting']);
+  look(/\bsfx\(\s*'(\w+)'/g, fx, 'effect');
+  look(/\bloop\(\s*'(\w+)'|\bloop: '(\w+)'/g, loops, 'loop');
+  look(/\bamb: '(\w+)'|\bamb\('(\w+)'\)/g, new Set([...N.places, ...N.same]), 'place');
+  /* things that make a noise now and then: by their own name, or by another one */
+  look(/\bsound\(\s*'(\w+)',(?![^;]*\b(?:loop|name): )[^;]*\bevery: /g, fx, 'thing');
+  look(/\bevery: \[[^;{}]*\bname: '(\w+)'|\bname: '(\w+)', every: /g, fx, 'thing');
+  for (const [who, kind, x] of N.asked) if (!(kind === 'fx' ? fx : loops).has(x)) no(`${who} asks for the ${kind} "${x}", which there is not`);
+  say(`tables: ${N.asked.length} names`);
 }
 for (const x of p.errs || []) no(x);
 await p.close();

@@ -14,6 +14,7 @@ export type LoopO = {
   ref?: number;
   /** nothing above so many hertz */ dull?: number;
   /** it comes off a cassette */ tape?: boolean;
+  /** only for 'counting': the first number */ from?: number;
 };
 export interface Loop {
   /** how loud, and in how many seconds it gets there */ vol(v: number, t?: number): Loop;

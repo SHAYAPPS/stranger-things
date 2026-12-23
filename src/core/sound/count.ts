@@ -105,7 +105,16 @@ export interface Voice {
   seed?: number;
 }
 /** what is said, as sound: samples at 16 kHz, and how loud it is 60 times a second (for needles and mouths) */
-export function utter(text: string, o: Voice = {}): { x: Float32Array<ArrayBuffer>; amp: number[]; sec: number } {
+export type Said = { x: Float32Array<ArrayBuffer>; amp: number[]; sec: number };
+export function utter(text: string, o: Voice = {}): Said {
+  const g = uttering(text, o);
+  for (;;) {
+    const q = g.next();
+    if (q.done) return q.value;
+  }
+}
+/** the same a tenth of a second at a time, so that no picture has to wait for it */
+export function* uttering(text: string, o: Voice = {}): Generator<void, Said, void> {
   const R = rng(o.seed ?? 5),
     size = o.size ?? 1.24,
     slow = o.slow ?? 1,
@@ -197,6 +206,7 @@ export function utter(text: string, o: Voice = {}): { x: Float32Array<ArrayBuffe
     loud = 0;
   set(3, 3500 * size, 260);
   for (let i = 0; i < n; i++) {
+    if (i % 1600 === 1599) yield;
     const s = i / SR,
       j = s * 200,
       a = Math.min(F - 2, Math.floor(j)),
@@ -267,8 +277,13 @@ export class Counting implements Loop {
   dead = false;
   private r: RNG;
   private t = 0;
-  private wait = 0.05;
-  private say: ReturnType<typeof utter> | null = null;
+  private wait = 0.2;
+  private say: Said | null = null;
+  /** the next number is made while he says this one, a little in every picture */ private ahead?: {
+    n: number;
+    g: Generator<void, Said, void>;
+    x?: Said;
+  };
   private src?: AudioBufferSourceNode;
   private out?: GainNode;
   private box?: { into: Node_; end(): void };
@@ -286,11 +301,19 @@ export class Counting implements Loop {
     this.r = rng(from + 3);
     this.v = o.v ?? 1;
   }
+  private prepare(n: number) {
+    if (this.ahead?.n !== n) this.ahead = { n, g: uttering(spell(n), { seed: n, ...this.o.voice }) };
+    if (this.ahead.x) return this.ahead.x;
+    const q = this.ahead.g.next();
+    if (q.done) this.ahead.x = q.value;
+    return this.ahead.x;
+  }
   private begin() {
     this.text = spell(this.n);
     this.k = this.t = 0;
     const c = this.S.c;
-    this.say = this.text ? utter(this.text, { seed: this.n, ...this.o.voice }) : null;
+    this.say = null;
+    while (this.text && !this.say) this.say = this.prepare(this.n) ?? null;
     if (this.text) this.text = this.text[0].toUpperCase() + this.text.slice(1) + '.';
     this.o.on?.(this.n, this.text);
     if (!c || c.state !== 'running' || this.S.muted) return;
@@ -322,7 +345,7 @@ export class Counting implements Loop {
       this.k = Math.min(1, this.t / sec);
       this.amp = this.say ? (this.say.amp[Math.floor(this.t * 60)] ?? 0) : 0.5 * this.r();
       if (this.breaks && this.k > 0.55) return this.stop(0);
-      if (this.k < 1) return;
+      if (this.k < 1) return void (this.o.next ? 0 : this.prepare(this.n + 1));
       this.amp = 0;
       this.done++;
       this.wait = (this.o.gap ?? 0.55) * this.r.r(0.85, 1.2) + (this.n % 7 ? 0 : 0.5);
@@ -335,6 +358,7 @@ export class Counting implements Loop {
         this.done = 0;
       }
     } else if ((this.wait -= dt) <= 0) this.begin();
+    else this.prepare(this.n);
   }
   /** he stops in the middle of the next number, wherever he is by then */
   breakOff() {
