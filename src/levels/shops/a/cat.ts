@@ -5,6 +5,7 @@ import type { Shop } from '../shell';
 import type { Loop } from '../../../core/audio';
 import { mat } from '../../../gfx/materials';
 import { clamp, damp, PI, TAU } from '../../../core/util';
+import { flag, setFlag } from '../../../play/state';
 import { alive, bed, Builder, M, part } from './parts';
 export interface Cat {
   /** where to put a hand */
@@ -134,7 +135,7 @@ export function herring(w: World, S: Shop, x: number, y: number, z: number, yaw 
     }
   });
   w.disposables.push({ dispose: () => purr?.stop(0.1) });
-  return {
+  const cat: Cat = {
     p,
     o,
     show(v) {
@@ -144,6 +145,8 @@ export function herring(w: World, S: Shop, x: number, y: number, z: number, yaw 
     },
     stroke() {
       if (had++) return false;
+      /* he remembers, all over town (play/folk/pets.ts) */
+      setFlag('herring', (flag('herring') || 0) + 1);
       up = 7;
       purr = bed(
         'purr',
@@ -169,4 +172,7 @@ export function herring(w: World, S: Shop, x: number, y: number, z: number, yaw 
       return true;
     },
   };
+  /* the town has a cat of its own on other days, and looks here first, so that he is not in two places */
+  (S as { cat?: Cat }).cat = cat;
+  return cat;
 }
