@@ -14,7 +14,10 @@ import { archive } from '../levels/archive';
 import { dam } from '../levels/dam';
 import { flag, has } from '../play/state';
 import { ofEpisode } from '../play/finds/finds';
-import { car, sit } from './kit';
+import { cable, car, sit } from './kit';
+import { prop } from '../actors/props';
+import { clock } from '../kit/int';
+import { hats, pole } from '../ui/season/painted';
 
 /** a line somebody really said */
 export interface Said {
@@ -29,7 +32,9 @@ export interface Said {
 export interface Shot {
   /** the scene it belongs to */
   scene: string;
-  level: () => World;
+  level?: () => World;
+  /** instead of a level: a picture that is painted, for what no camera in the game can see. If the words are on it, they are not written under it again */
+  paint?: (w: number, h: number) => HTMLCanvasElement;
   /** who is in it: id, where (a mark, or metres), which way */
   cast?: [id: string, at: string | number[], yaw?: number][];
   /** the camera: where from, what it looks at, width of view in degrees. Or leave it out and place it in `set` (`s.two`, `s.close`) */
@@ -93,11 +98,11 @@ export const FRAME: Record<number, Frame> = {
           ['ada', [0.6, -5.4], 0],
           ['gil', [-1.2, -4.6], 0.2],
         ],
-        cam: [[6.4, 2.1, -15.5], [-1.4, 1.2, 4], 40],
-        set: (_s, w, a) => {
-          car(w, 'cruiser', '#22312c', 4.6, -12.5, PI * 0.96);
-          a.ada.lookAt(V(0, 0.6, 14));
+        set: (s, w, a) => {
+          car(w, 'cruiser', '#22312c', -3.4, -11.4, PI * 0.8);
+          a.ada.lookAt(V(-0.6, 0.4, 14));
           a.gil.lookAt(a.ada);
+          s.shot({ from: s.up(2.3, -2.3, 1.45), look: s.up(-0.75, -6.6, 1.3), fov: 38, dur: 60, hand: 0 });
         },
       },
       {
@@ -157,7 +162,7 @@ export const FRAME: Record<number, Frame> = {
           ['dez', 'tableL'],
           ['wren', 'tableR'],
         ],
-        cam: [[6.1, 1.75, 0.95], [3.7, 1.1, 2.75], 46],
+        cam: [[5.05, 1.6, 4.1], [3.55, 1.22, 1.9], 48],
         set: (_s, _w, a) => {
           a.vic.lookAt(a.dez);
           a.dez.lookAt(V(4.4, 0.8, 2.6));
@@ -170,9 +175,11 @@ export const FRAME: Record<number, Frame> = {
         text: "There's nobody *out* there.",
         scene: 'shoreline-road',
         level: () => shore('night'),
-        cast: [['ray', [-1.2, -8.2], 0]],
-        cam: [[-4.4, 1.9, -14.6], [0.4, 1.0, 6], 38],
-        set: (_s, _w, a) => a.ray.lookAt(V(0, 0.4, 40)),
+        cast: [['ray', [0.3, -6.0], 0]],
+        set: (s, _w, a) => {
+          a.ray.lookAt(V(-2, 0.6, 40));
+          s.shot({ from: s.up(-2.3, -5.6, 1.5), look: s.up(0.85, -4.85, 1.5), fov: 38, dur: 60, hand: 0 });
+        },
       },
       {
         who: 'dez',
@@ -212,17 +219,16 @@ export const FRAME: Record<number, Frame> = {
         scene: 'somebody-elses-house',
         level: () => oldtown('deep'),
         cast: [['toby', 'lindkit']],
-        set: (s, _w, a) => {
-          s.close(a.toby, { ang: 0.6, d: 1.5, dur: 60, fov: 38 });
+        set: (s, w, a) => {
+          const y = w.at('lindkit').y,
+            pie = prop('pie');
+          pie.position.set(-12.45, y + 0.757, -23.32);
+          w.scene.add(pie);
+          a.toby.lookAt(pie.position);
+          s.shot({ from: V(-11.72, y + 1.2, -22.3), look: V(-12.98, y + 0.98, -23.88), fov: 40, dur: 60, hand: 0 });
         },
       },
-      {
-        who: 'The screen',
-        text: 'PLEASE REMOVE YOUR HATS',
-        scene: 'same-projector',
-        level: () => archive(),
-        cam: [[-3.2, 1.5, 3.4], [-6.6, 1.5, 1.6], 40],
-      },
+      { who: 'The screen', text: 'PLEASE REMOVE YOUR HATS', scene: 'same-projector', paint: hats },
       {
         who: 'ada',
         text: 'They all point the same way. *Down the road*.',
@@ -232,7 +238,7 @@ export const FRAME: Record<number, Frame> = {
         set: (s, w, a) => {
           a.ada.lookAt(V(-7.4, 1.5, 1.2));
           const p = w.at('map');
-          s.shot({ from: [p.x + 2.1, 1.7, p.z + 1.5], look: [p.x - 0.9, 1.45, p.z - 0.2], fov: 44, dur: 60 });
+          s.shot({ from: [p.x + 0.9, 1.6, p.z + 2.1], look: [p.x - 0.85, 1.45, p.z - 0.1], fov: 44, dur: 60, hand: 0 });
         },
       },
     ],
@@ -268,7 +274,7 @@ export const FRAME: Record<number, Frame> = {
         scene: 'key-card',
         level: () => dam('inside'),
         cast: [['dez', 'entry']],
-        cam: [[-15.4, 1.55, 1.0], [-19.6, 1.35, -0.1], 38],
+        cam: [[-17.1, 1.4, 0.85], [-19.5, 1.32, -0.12], 38],
         set: (_s, _w, a) => {
           a.dez.expr('worried');
           a.dez.do('torch');
@@ -284,7 +290,7 @@ export const FRAME: Record<number, Frame> = {
           ['june', [-0.9, -9.4], 0],
           ['dez', [1.0, -9.6], 0],
         ],
-        cam: [[1.6, 0.9, -13.6], [0, 2.7, 0], 52],
+        cam: [[0.35, 0.8, -13.6], [0, 2.5, 0], 50],
       },
     ],
   },
@@ -304,14 +310,13 @@ export const FRAME: Record<number, Frame> = {
         text: 'Pie, honey.',
         scene: 'one-with-your-name-on-it',
         level: () => town('fest'),
-        cast: [
-          ['fern', [-30, -8.3], PI],
-          ['june', [-30.4, -10.4], 0.2],
-        ],
+        cast: [['fern', [-25.4, -13], -PI / 2]],
         set: (s, _w, a) => {
-          a.fern.lookAt(a.june);
-          a.june.lookAt(a.fern);
-          s.close(a.fern, { ang: 0.5, d: 1.5, dur: 60, fov: 36 });
+          a.fern.hold('pie', 'R');
+          a.fern.do('offer');
+          a.fern.expr('happy');
+          a.fern.lookAt(s.up(-28, -12.6, 1.4));
+          s.shot({ from: s.up(-27.5, -13.7, 1.48), look: s.up(-25.1, -12.8, 1.34), fov: 38, dur: 60, hand: 0 });
         },
       },
       {
@@ -361,9 +366,9 @@ export const FRAME: Record<number, Frame> = {
           ['vic', [-1.55, 0, -2.3], -0.4],
           ['dez', [-3.57, 0, -2.7], 0.3],
         ],
-        cam: [[-2.1, 1.4, 1.1], [-2.9, 1.15, -2.2], 48],
+        cam: [[-1.75, 1.42, 0.75], [-2.85, 1.16, -2.3], 50],
         set: (_s, _w, a) => {
-          const at = V(-2.1, 1.2, 1.4);
+          const at = V(-1.75, 1.3, 0.9);
           for (const x of Object.values(a)) {
             x.lookAt(at);
             x.expr('happy');
@@ -375,10 +380,13 @@ export const FRAME: Record<number, Frame> = {
         text: "That's not even a good one of *me*.",
         scene: 'twenty-two-cents',
         level: () => town('day'),
-        cast: [['toby', [-31.6, -17.2], PI]],
-        set: (s, _w, a) => {
-          a.toby.lookAt(V(-31.6, 1.45, -18.5));
-          s.shot({ from: s.up(-29.7, -15.4, 1.35), look: s.up(-31.8, -17.7, 1.25), fov: 40, dur: 60, dof: 0.5 });
+        cast: [['toby', [-30.88, -16.35], -PI / 2]],
+        set: (s, w, a) => {
+          const p = s.up(-31.6, -16.3);
+          pole(w, p, 0.62);
+          a.toby.lookAt(V(p.x + 0.1, p.y + 1.3, p.z + 0.12));
+          a.toby.do('hips');
+          s.shot({ from: V(p.x + 1.0, p.y + 1.24, p.z + 2.3), look: V(p.x + 0.26, p.y + 1.2, p.z), fov: 40, dur: 60, hand: 0, dof: 0.4 });
         },
       },
       {
@@ -386,10 +394,15 @@ export const FRAME: Record<number, Frame> = {
         text: 'Clocks go back tonight.',
         scene: 'hour-nobody-counts',
         level: () => house('evening'),
-        cast: [['ray', 'stove']],
-        set: (s, _w, a) => {
-          a.ray.do('reach');
-          s.close(a.ray, { ang: 0.9, d: 1.5, dur: 60, fov: 38 });
+        cast: [['ray', 'chairA']],
+        /* every clock of the house on the kitchen table, and no two of them agree */
+        set: (s, w, a) => {
+          seat(s, a.ray, 'chairA');
+          clock(w, [-3.3, 0.915, -1.92, 2.75], 8, 10, 0.145);
+          clock(w, [-2.98, 0.83, -2.05, 2.3], 8, 13, 0.065, '#a8402c');
+          clock(w, [-3.62, 0.84, -2.02, 3.3], 8, 4, 0.075, '#3f6a5c');
+          a.ray.lookAt(V(-3.3, 0.9, -1.92));
+          s.shot({ from: V(-2.75, 1.3, -3.15), look: V(-3.42, 1.05, -1.5), fov: 40, dur: 60, hand: 0 });
         },
       },
     ],
@@ -411,15 +424,22 @@ export const FRAME: Record<number, Frame> = {
         scene: 'thirty-yards',
         level: () => shore('night'),
         cast: [
-          ['ada', [0.55, -9.4], 0],
-          ['june', [1.75, -9.7], -0.3],
-          ['ray', [-0.55, -10.2], 0.7],
+          ['ada', [1.05, -9.3], -0.7],
+          ['june', [-1.15, -9.0], 0.95],
+          ['ray', [0.1, -8.1], PI],
         ],
         set: (s, _w, a) => {
-          a.ray.lookAt(a.ada);
+          a.ray.lookAt(a.june);
           a.ada.lookAt(a.ray);
           a.june.lookAt(a.ray);
-          s.two(a.ray, a.ada, { side: 1, dur: 60 });
+          a.ray.do('pull');
+          cable(
+            s,
+            () => V(0.1, a.ray.pos.y + 1.0, -8.3),
+            () => V(0.6, 0.02, 9),
+            { r: 0.013, sag: 0.7, c: '#b9a67e' },
+          );
+          s.shot({ from: s.up(-1.75, -11.9, 1.62), look: s.up(0.05, -8.6, 1.34), fov: 38, dur: 60, hand: 0 });
         },
       },
       {
@@ -473,16 +493,18 @@ export const FRAME: Record<number, Frame> = {
         set: (s, _w, a) => {
           a.toby.lookAt(a.june);
           a.june.lookAt(a.toby);
-          s.two(a.toby, a.june, { side: 1, dur: 60 });
+          s.two(a.toby, a.june, { side: -1, dur: 60 });
         },
       },
       {
         who: 'fern',
-        text: 'Pie, honey.',
+        text: 'I kept you one.',
         scene: 'three-dollars',
         level: () => town('day'),
         cast: [['fern', [-34.4, -16.6], 0]],
         set: (s, _w, a) => {
+          a.fern.hold('pie', 'R');
+          a.fern.do('offer');
           s.close(a.fern, { ang: 0.4, d: 1.7, dur: 60, fov: 38 });
         },
       },
@@ -492,7 +514,7 @@ export const FRAME: Record<number, Frame> = {
         scene: 'everybodys-home',
         level: () => house('dawn'),
         cast: [['ray', [0.6, 0, 4.7], 0]],
-        cam: [[2.6, 1.55, 8.6], [0.9, 1.5, 4.6], 38],
+        cam: [[1.55, 1.5, 7.5], [0.72, 1.46, 4.6], 38],
       },
     ],
   },

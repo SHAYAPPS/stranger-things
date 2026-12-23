@@ -101,6 +101,11 @@ she found, one row for each of the five kinds, on five bells 0.6 seconds apart, 
 }
 ```
 
+What no camera in the game can see is painted: `paint: (w, h) => canvas` instead of `level`, in the shape of the window (`src/ui/season/painted.ts`: the courtesy slide in the drowned picture
+house, and `pole()`, a telephone pole with the poster of Toby on it). If the words are on the picture, they are not written under it a second time.
+
+An upright phone only sees the middle third of such a picture. Whoever speaks stands there. `s.two` looks after that by itself.
+
 **Nobody waits for a picture that does not come.** A line is shown without one after `PATIENCE` seconds; if the picture is there later, it slips in behind the words. Somebody
 the town does not know yet is left out of the picture, with a warning in the console, so a line may be written before its person is built.
 

@@ -17,6 +17,11 @@ export const PATIENCE = 12;
 
 /** take one of the pictures: open its level, put everybody in their place, let them live for a second, and press the button. null if it could not be taken */
 export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> {
+  if (!q.level) {
+    /* painted, in the shape of the window */
+    const k = Math.min(1, 1600 / Math.max(innerWidth, innerHeight));
+    return q.paint ? q.paint(Math.round(innerWidth * k), Math.round(innerHeight * k)) : null;
+  }
   const x = E as any,
     was = x.tape;
   try {
@@ -62,8 +67,10 @@ export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> 
   }
 }
 
-/** who says it, and in which colour */
-export const speaker = (who: string) => VOICE[who] || { n: who, c: '#cfc8ba', p: 1 };
+/** what everybody else calls somebody who is only "Dad" to the one he talks to */
+const CALLED: Record<string, string> = { marcus: 'Mr. Whitlock', linnea: 'June’s mom' };
+/** who says it, and in which color */
+export const speaker = (who: string) => (VOICE[who] ? { ...VOICE[who], n: CALLED[who] || VOICE[who].n } : { n: who, c: '#cfc8ba', p: 1 });
 
 /**
  * Three pictures on the whole screen, each with its line, and buttons with the last one. `pics` may still be on their way: a picture is shown when it is there.
@@ -84,7 +91,11 @@ export async function pages(
 ) {
   const pg = o.lines.map((l, i) => {
       const v = speaker(l.who);
-      return h('div', { class: 'pg p' + (i % 3) }, h('p', { class: 'ln', html: `<b style="color:${v.c}">${v.n}</b><span>${say(l.text)}</span>` }));
+      return h(
+        'div',
+        { class: 'pg p' + (i % 3) + (l.paint ? ' said' : '') },
+        h('p', { class: 'ln', html: `<b style="color:${v.c}">${v.n}</b><span>${say(l.text)}</span>` }),
+      );
     }),
     root = h(
       'div',
@@ -149,7 +160,9 @@ export async function pages(
       pg[i].classList.add('on');
       const v = speaker(o.lines[i].who),
         t = o.lines[i].text;
-      A.say(v.p, t, Math.min(2.7, 0.8 + t.length * 0.05), { radio: true, who: o.lines[i].who, pace: (v as any).pace } as any);
+      /* a slide says nothing. It clicks */
+      if (o.lines[i].paint) A.sfx('click', { v: 0.7 } as any);
+      else A.say(v.p, t, Math.min(2.7, 0.8 + t.length * 0.05), { radio: true, who: o.lines[i].who, pace: (v as any).pace } as any);
       await upTo(s, i === pg.length - 1 ? 0.9 : PAGE_LEN, () => hurry);
       if (i === 0 && o.under) o.under.remove();
     }

@@ -939,6 +939,16 @@
 .sea-next .pg.on .ln {
   animation: sea-up 0.32s ease-out 0.1s both;
 }
+/* the words are on the picture already: these are only for somebody who has the page read to them */
+.sea-next .pg.said .ln {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sea-next .pg.said::after {
+  background: linear-gradient(rgba(4, 7, 9, 0.34), transparent 20%);
+}
 .sea .lb {
   position: absolute;
   z-index: 2;
