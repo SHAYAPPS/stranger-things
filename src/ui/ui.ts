@@ -1,7 +1,7 @@
 import { NAME } from '../name';
 import * as THREE from 'three';
 import './style.css';
-import { E, settings } from '../core/engine';
+import { E, saveSettings, settings } from '../core/engine';
 import { A } from '../core/audio';
 import { clamp, damp, isTouch } from '../core/util';
 import type { Act } from '../core/input';
@@ -135,7 +135,17 @@ class UI {
     root.style.setProperty('--sub', String(settings.subs));
     root.dataset.plate = settings.plate;
     root.classList.toggle('pattern', settings.pattern);
-    E.input && ((E.input.sens = settings.sens), (E.input.invY = settings.invY));
+    const i = E.input as any;
+    if (i) {
+      i.sens = settings.sens;
+      i.invY = settings.invY;
+      /* how to run, the knocks in the hand and the keys: as soon as the input knows about them */
+      if (i.load) {
+        i.runs = settings.run;
+        i.buzzes = settings.buzz;
+        i.load(settings.keys);
+      }
+    }
     if (E.pool) E.pool.steady = !settings.flash;
     A.levels();
     this.loud = -1;
@@ -215,6 +225,13 @@ class UI {
       this.set('goal', true);
     }, 260);
   }
+  /** "look here": once, when nobody has got any further for a while */
+  breathe() {
+    const g = this.q.goal;
+    g.classList.remove('breathe');
+    void g.offsetWidth;
+    g.classList.add('breathe');
+  }
   /** pencil on paper. `fresh`: what is already done was crossed out before */
   private slip(l: Slip[], fresh = false) {
     const g = this.q.goal;
@@ -246,6 +263,28 @@ class UI {
   }
   hintOff() {
     this.lessons.off();
+  }
+  private mild = false;
+  /**
+   * Caught again and again in the same place: one key, and until the scene is over nothing here can catch them. `n`: how often it has happened.
+   * It says nothing to somebody who has the easy way already
+   */
+  tooHard(n = 2) {
+    if (settings.story) return;
+    const rows: Row[] = [['talk', 'Make it only scare me']];
+    if (n > 2) rows.push(['pause', 'Skip this scene']);
+    this.lessons.teach(
+      '',
+      rows,
+      () => {
+        if (!E.input.hit.has('talk')) return false;
+        E.input.hit.delete('talk');
+        this.mild = settings.story = true;
+        return true;
+      },
+      14,
+      'talk',
+    );
   }
   /** "We are two": the story waits until the computer has changed hands */
   private pass(name: string, color: string, line: string) {
@@ -688,6 +727,10 @@ class UI {
   }
   clear() {
     this.hasBell = false;
+    if (this.mild) {
+      this.mild = settings.story = false;
+      saveSettings();
+    }
     this.talk.clear();
     this.found(null);
     this.goal('');

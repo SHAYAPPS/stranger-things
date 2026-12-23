@@ -902,7 +902,7 @@ export class Dir {
         await this.wait(1.5);
         E.player.frozen = false;
         this.failT = 0;
-        if (n === 1 && !settings.story && !this.fast) ui.note('', '');
+        if (n && !this.fast) ui.tooHard(n + 1);
         setTimeout(() => !this.dead && ui.fade(0, 0.7), 500);
       }
     }

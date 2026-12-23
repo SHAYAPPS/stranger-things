@@ -24,6 +24,10 @@
   visibility: visible;
   transform: translate(-50%, 0);
 }
+.lesson.tap {
+  pointer-events: auto;
+  cursor: pointer;
+}
 .lesson .les {
   display: flex;
   align-items: center;

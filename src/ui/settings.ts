@@ -225,6 +225,17 @@ const PAGE: Record<Page, () => (HTMLElement | null)[]> = {
             { note: 'Tap: you keep running until you stop.' },
           )
         : null,
+      (settings as any).follow === undefined
+        ? null
+        : keys(
+            'follow',
+            'The view',
+            [
+              [true, 'follows'],
+              [false, 'stays'],
+            ],
+            { note: 'Walk on without looking around, and it swings round behind you.' },
+          ),
       keys(
         'buzz',
         'Knocks in the hand',

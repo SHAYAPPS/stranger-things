@@ -224,22 +224,24 @@ export async function play(ep: number, sc0: number | string, o: PlayO = {}) {
         if (back) return play(far.ep, far.sc);
       }
     }
-    if (BOT || e >= EPISODES.length) continue;
+    if (BOT) continue;
+    const last = e >= EPISODES.length;
     /* the place is safe before anything else is shown */
-    reach(e + 1, 0, EPISODES[e].scenes[0].id);
+    if (last) finish();
+    else reach(e + 1, 0, EPISODES[e].scenes[0].id);
     dir = null;
-    const go = round.after ? await beside((s) => round.after!(s, e)) : await interval(e);
+    const go = round.after ? await beside((s) => round.after!(s, e)) : last ? null : await interval(e);
     if (me !== tok) return;
+    if (last) break;
     if (go === 'break') return void title();
     ui.close(0.35);
     ui.blockPause = false;
     ui.relock();
   }
-  if (BOT && !q.has('end')) {
-    log.push({ done: true });
-    return;
+  if (BOT) {
+    if (!q.has('end')) return void log.push({ done: true });
+    finish();
   }
-  finish();
   /* somebody has turned it off on the way out */
   porchOff = true;
   title();

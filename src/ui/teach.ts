@@ -2,6 +2,7 @@
 // The first ones come by themselves (`watch`); a scene can ask for one with `ui.teach('duck')`, or for one of its own.
 import './teach.css';
 import { E, store } from '../core/engine';
+import type { Act } from '../core/input';
 import type { Dir } from '../story/director';
 import { clamp } from '../core/util';
 import { h, fmt } from './dom';
@@ -17,6 +18,8 @@ interface Lesson {
   max: number;
   t: number;
   end: (ok: boolean) => void;
+  /** a finger on the lesson itself presses this */
+  tap?: Act;
 }
 const I = () => E.input as any,
   P = () => E.player;
@@ -45,7 +48,7 @@ const SAME: Record<string, string> = {
   'crouch Keep low': 'duck',
   'use Hide': 'hide',
   'act Ring the bell': 'bell',
-  'light Torch': 'light',
+  'light Flashlight': 'light',
 };
 const LEG = /^[WASD]( [WASD])*$/;
 export class Teach {
@@ -56,7 +59,14 @@ export class Teach {
   private hands = '';
   /** by device, then by lesson. Somebody who can do it with keys still has to find it on a pad */
   private known: Record<string, Record<string, 1>> = store.get('learned', { kb: {}, pad: {}, touch: {} } as any);
-  constructor(private ui: typeof UI) {}
+  constructor(private ui: typeof UI) {
+    this.el.onclick = () => {
+      const a = !this.bye && this.cur?.tap;
+      if (!a) return;
+      E.input.press(a);
+      E.input.release(a);
+    };
+  }
   knows = (id: string) => !!this.known[E.input.dev]?.[id];
   private learn(id: string) {
     if (!id || this.knows(id)) return;
@@ -72,11 +82,11 @@ export class Teach {
    * A lesson at the bottom of the picture that stays until `done` says yes. `id`: one of the usual ones, or a name of your own (it is only ever
    * shown once per device), or '' for something that is worth saying every time. True when it was learned, false when the scene went on without it
    */
-  teach(id: string, rows: Row[] = USUAL[id]?.rows || [], done: Test = USUAL[id]?.done || (() => false), max = 1e9): Promise<boolean> {
+  teach(id: string, rows: Row[] = USUAL[id]?.rows || [], done: Test = USUAL[id]?.done || (() => false), max = 1e9, tap?: Act): Promise<boolean> {
     if (id && this.knows(id)) return Promise.resolve(true);
     if (id && [this.cur, ...this.q].some((l) => l?.id === id)) return Promise.resolve(false);
     return new Promise((end) => {
-      const l = { id, rows: rows.slice(0, 2), done, max, t: 0, end };
+      const l = { id, rows: rows.slice(0, 2), done, max, t: 0, end, tap };
       if (this.cur) this.q.push(l);
       else this.show(l);
     });
@@ -86,6 +96,8 @@ export class Teach {
    * are shown together, until they have been used
    */
   rows(l: Row[], t: number) {
+    /* what a scene says about the easier way belongs to one place */
+    if (l.some(([k, x]) => k === 'pause' && x.startsWith('Too hard'))) return void this.ui.tooHard();
     /* the first four things anybody has to know come one by one, when they are needed */
     if (l.some((r) => SAME[r.join(' ')] === 'walk')) return;
     const own: Row[] = [],
@@ -124,6 +136,7 @@ export class Teach {
     this.cur = l;
     this.bye = 0;
     this.el.classList.toggle('v', !!l);
+    this.el.classList.toggle('tap', !!l?.tap);
     if (!l) return;
     this.hands = this.ui.prompts.hands;
     this.el.classList.remove('ok');
@@ -194,6 +207,8 @@ export class Teach {
   private slow = 0;
   private near = 1e9;
   private lost = 0;
+  private stuck = 0;
+  private aim = '';
   private last = { x: 0, z: 0, d: null as Dir | null };
   /**
    * Watches what the player does and brings the first lessons at the right moment: look, walk, run on a long road, the moth when they
@@ -207,7 +222,7 @@ export class Teach {
     if (this.last.d !== s) {
       this.last = { x: p.pos.x, z: p.pos.z, d: s };
       this.near = 1e9;
-      this.lost = this.slow = turned = walked = ran = 0;
+      this.lost = this.slow = this.stuck = turned = walked = ran = 0;
     }
     const step = Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z);
     this.last.x = p.pos.x;
@@ -225,10 +240,21 @@ export class Teach {
     const w = s.want?.p,
       g = w ? (typeof w === 'function' ? (w as any)() : w) : null,
       d = g ? Math.hypot(g.x - p.pos.x, g.z - p.pos.z) : 0;
+    if (this.aim !== s.goalText) {
+      this.aim = s.goalText;
+      this.near = 1e9;
+      this.stuck = 0;
+    }
     if (g && d < this.near - 1) {
       this.near = d;
-      this.lost = 0;
+      this.lost = this.stuck = 0;
     } else if (g && d > 4) this.lost += dt;
+    /* nothing has happened for a while: the line that says what to do breathes once. The words of a friend and the moth come later (gameplay) */
+    if (n.hit.has('use') || this.ui.speaking || this.ui.chosen) this.stuck = 0;
+    else if (this.aim && (this.stuck += dt) > 25) {
+      this.stuck = -35;
+      this.ui.breathe();
+    }
     if (this.cur || this.q.length || p.mode !== 'foot') return;
     if (this.free < 1.1) return;
     if (!this.knows('look')) this.teach('look');

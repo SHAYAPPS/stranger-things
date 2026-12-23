@@ -417,9 +417,19 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     light(!on);
     if (!on) stage.until(0.9).then(() => !on && stage.say('ray', 'Leave it *on*.', 2.6));
   };
+  let last = -9,
+    strokes = 0;
   const typed = (e: KeyboardEvent) => {
     if (!o.alive()) return removeEventListener('keydown', typed);
-    if (e.key.length !== 1 || body.hidden || el.offsetParent === null) return;
+    if (e.key.length !== 1 || e.repeat || body.hidden || el.offsetParent === null) return;
+    const i = E.input,
+      n = ++strokes;
+    /* E presses what the light stands on, and it is a letter of many words: here it waits a moment whether another letter follows */
+    if (/^Key/.test(e.code) && i.hit.delete('use')) {
+      i.down.delete('use');
+      if (T - last > 1.5) stage.until(0.35).then(() => n === strokes && i.hit.add('use'));
+    }
+    last = T;
     word = (word + e.key.toUpperCase()).slice(-12);
     if (/LAMP$|LIGHT$/.test(word)) flip();
     const k = Object.keys(all).find((x) => word.endsWith(x));
