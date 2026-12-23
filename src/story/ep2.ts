@@ -554,7 +554,7 @@ export const EP2: Episode = {
           s.shot({ from: [1.5, 1.5, 4.1], to: [1.2, 1.42, 4.15], look: [0.05, 1.16, 3.0], fov: 38, dur: 14 });
           w.obj.vuL = 0.7;
           await Vq(
-            "Forty-one degrees at the harbour, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
+            "Forty-one degrees at the harbor, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
           );
           await Vq("And if anybody's seen Toby Maki, he's nine, he's got a hockey sweater that's too big for him, and he'll talk your ear off.", {
             e: 'sad',
@@ -608,7 +608,7 @@ export const EP2: Episode = {
         dez.put(3.2, 0, 1.9, -0.6);
         s.goal('Look out of the window');
         for (const a of [june, wren, dez]) a.lookAt(V(1, 1.6, 16));
-        await s.use('window', 'Look at the car park', { r: 1.5, h: 1.4, g: '' });
+        await s.use('window', 'Look at the parking lot', { r: 1.5, h: 1.4, g: '' });
         await s.cut(async () => {
           s.shot({ from: [0.5, 1.62, 4.74], to: [0.6, 1.62, 4.95], look: [1.2, 1.7, 18], fov: 46, dur: 6, dof: 0 });
           await s.wait(1.2);

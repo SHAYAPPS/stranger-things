@@ -1,237 +1,54 @@
+// Somebody: a body, how it moves, what it holds, where it is going. Scenes make them with `s.actor(id, mark)`.
 import * as THREE from 'three';
-import { buildCharacter, Built, Look } from './character';
-import { Anim, Expr } from './anim';
+import { instance, shapeOf, type Built, type Look, type Shape } from './character';
+import { Anim, type Expr } from './anim';
 import { CAST, LOCALS } from './cast';
-import { Builder } from '../gfx/builder';
-import { mat, glow, patch } from '../gfx/materials';
-import { clamp, damp, dampA, wrapA, PI, TAU, lerp } from '../core/util';
+import { closed, SHAPES, type Side } from './limbs';
+import { fit, GRIP, known, prop, thing } from './props';
+import { WORK } from './work';
+import { lighter, Street, type Walkon } from './street';
+import { clamp, damp, dampA, wrapA } from '../core/util';
+import { E } from '../core/engine';
 import type { World } from '../core/world';
-// ---------- things people hold (origin = grip)
-const P: Record<string, () => THREE.Object3D> = {
-  torch: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.35, metal: 0.7 }), '#b8b4ac');
-    b.rx((PI / 2) * 1);
-    b.cyl(0, -0.09, 0, 0.017, 0.017, 0.15, 12);
-    b.col('#c8402c');
-    b.cyl(0, 0.055, 0, 0.017, 0.032, 0.05, 14);
-    b.use(glow('#fff2cc', 6));
-    b.cyl(0, 0.103, 0, 0.027, 0.027, 0.004, 14);
-    return b.build();
-  },
-  deck: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.42, metal: 0.1 }), '#d9682b');
-    b.box(0, -0.11, 0.02, 0.24, 0.16, 0.055, { r: 0.012 });
-    b.col('#1d1b19');
-    b.box(0, -0.085, 0.049, 0.15, 0.075, 0.008, { r: 0.003 });
-    b.col('#e8e0cc');
-    b.box(0, -0.075, 0.0535, 0.1, 0.045, 0.004);
-    b.col('#2a2826');
-    for (const s of [-1, 1]) {
-      b.push()
-        .t(s * 0.026, -0.052, 0.058)
-        .rx(PI / 2);
-      b.cyl(0, 0, 0, 0.014, 0.014, 0.004, 12);
-      b.pop();
-    }
-    b.col('#cfc9bb');
-    for (let i = 0; i < 5; i++) b.box(-0.05 + i * 0.026, 0.05, 0.03, 0.02, 0.008, 0.022, { r: 0.002 });
-    b.use(glow('#ff4433', 2.5));
-    b.box(0.095, 0.02, 0.05, 0.012, 0.012, 0.004);
-    b.use(mat(null, { rough: 0.6 }), '#1d1b19');
-    b.tube(
-      [
-        [-0.1, 0.04, 0.02],
-        [-0.09, 0.1, 0.02],
-        [0.09, 0.1, 0.02],
-        [0.1, 0.04, 0.02],
-      ],
-      0.007,
-      6,
-    );
-    return b.build();
-  },
-  micro: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.4, metal: 0.5 }), '#2a2826');
-    b.rx(PI / 2);
-    b.cyl(0, -0.05, 0, 0.012, 0.014, 0.12, 10);
-    b.use(mat(null, { rough: 0.9 }), '#d9682b');
-    b.sphere(0, 0.095, 0, 0.026, 0.032, 0.026, 12, 8);
-    return b.build();
-  },
-  phone: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.35 }), '#c9b98a');
-    b.tube(
-      [
-        [0, -0.09, 0.03],
-        [0, -0.075, 0],
-        [0, 0.075, 0],
-        [0, 0.09, 0.03],
-      ],
-      0.015,
-      8,
-    );
-    b.push()
-      .t(0, 0.09, 0.03)
-      .rx(PI / 2);
-    b.cyl(0, -0.012, 0, 0.026, 0.03, 0.024, 14);
-    b.pop();
-    b.push()
-      .t(0, -0.09, 0.03)
-      .rx(PI / 2);
-    b.cyl(0, -0.012, 0, 0.026, 0.03, 0.024, 14);
-    b.pop();
-    return b.build();
-  },
-  bell: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.3, metal: 0.85 }), '#c89a42');
-    b.lathe(
-      0,
-      -0.2,
-      0,
-      [
-        [0.058, 0],
-        [0.055, 0.01],
-        [0.042, 0.035],
-        [0.034, 0.075],
-        [0.02, 0.1],
-        [0.001, 0.105],
-      ],
-      18,
-    );
-    b.use(mat('wood'), '#6b3f22');
-    b.lathe(
-      0,
-      -0.1,
-      0,
-      [
-        [0.008, 0],
-        [0.013, 0.03],
-        [0.011, 0.08],
-        [0.015, 0.115],
-        [0.001, 0.125],
-      ],
-      10,
-    );
-    b.use(mat(null, { rough: 0.4, metal: 0.7 }), '#4a3a24');
-    b.sphere(0, -0.195, 0, 0.012);
-    return b.build();
-  },
-  lantern: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.5, metal: 0.6 }), '#4a4034');
-    b.tube(
-      [
-        [-0.06, -0.12, 0],
-        [-0.055, -0.01, 0],
-        [0.055, -0.01, 0],
-        [0.06, -0.12, 0],
-      ],
-      0.004,
-      5,
-    );
-    b.cyl(0, -0.15, 0, 0.055, 0.03, 0.035, 14);
-    b.cyl(0, -0.32, 0, 0.065, 0.065, 0.03, 14);
-    for (let i = 0; i < 4; i++) {
-      const a = (i * TAU) / 4 + 0.6;
-      b.bar(Math.sin(a) * 0.055, -0.29, Math.cos(a) * 0.055, Math.sin(a) * 0.05, -0.15, Math.cos(a) * 0.05, 0.003, 4);
-    }
-    b.use(glow('#ffb454', 5));
-    b.sphere(0, -0.225, 0, 0.026, 0.042, 0.026);
-    return b.build();
-  },
-  loop: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.3, metal: 0.8 }), '#b8b0a0');
-    const c: number[][] = [];
-    for (let i = 0; i <= 28; i++) {
-      const a = (i / 28) * TAU;
-      c.push([Math.sin(a) * 0.24, 0.33 + Math.cos(a) * 0.24, 0]);
-    }
-    b.tube(c, 0.006, 6, false);
-    const d = c.map((p) => [p[0] * 0.95, 0.33 + (p[1] - 0.33) * 0.95, 0.012]);
-    b.use(mat(null, { rough: 0.5 }), '#c8553d');
-    b.tube(d, 0.0035, 5, false);
-    b.use(mat('wood'), '#8a6a44');
-    b.box(0, -0.1, 0, 0.035, 0.68, 0.022, { r: 0.004 });
-    b.box(0, -0.02, 0.03, 0.12, 0.09, 0.045, { r: 0.006 });
-    b.use(glow('#f3b562', 2));
-    b.box(0, 0.02, 0.054, 0.07, 0.024, 0.002);
-    return b.build();
-  },
-  mic: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.3, metal: 0.8 }), '#a8a49a');
-    b.cyl(0, -0.09, 0, 0.012, 0.016, 0.13, 12);
-    b.sphere(0, 0.055, 0, 0.026, 0.028, 0.026, 12, 9);
-    return b.build();
-  },
-  key: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.5 }), '#e6e2d4');
-    b.box(0, -0.05, 0.02, 0.055, 0.085, 0.003, { r: 0.001 });
-    b.col('#22314a');
-    b.box(0, 0.015, 0.0225, 0.055, 0.016, 0.001);
-    return b.build();
-  },
-  book: () => {
-    const b = new Builder();
-    b.use(mat('kraft'), '#5a2f28');
-    b.box(0, -0.12, 0.03, 0.2, 0.27, 0.035, { r: 0.004 });
-    b.col('#efe6cc');
-    b.box(0.004, -0.115, 0.03, 0.19, 0.26, 0.026);
-    return b.build();
-  },
-  fork: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.22, metal: 0.9 }), '#c4c8c8');
-    b.tube(
-      [
-        [0, -0.07, 0],
-        [0, 0.03, 0],
-      ],
-      0.0055,
-      8,
-    );
-    for (const q of [1, -1])
-      b.tube(
-        [
-          [0, 0.03, 0],
-          [q * 0.012, 0.042, 0],
-          [q * 0.014, 0.06, 0],
-          [q * 0.014, 0.17, 0],
-        ],
-        0.0042,
-        6,
-      );
-    return b.build();
-  },
-  mug: () => {
-    const b = new Builder();
-    b.use(mat(null, { rough: 0.3 }), '#b8412f');
-    b.cyl(0, -0.05, 0.03, 0.036, 0.04, 0.09, 14);
-    return b.build();
-  },
-};
-const pc = new Map<string, THREE.Object3D>();
-export const prop = (n: string) => {
-  let o = pc.get(n);
-  if (!o) {
-    o = P[n]();
-    o.traverse((m: any) => {
-      if (m.geometry) m.geometry.userData.keep = true;
-    });
-    pc.set(n, o);
-  }
-  return o.clone();
-};
+export { prop } from './props';
+export { Bike } from './bike';
 
-const builtCache = new Map<string, Built>();
+// ---------- looks that have been made already. Whoever is in no level any more is kept for a while, then forgotten
+interface Kept {
+  S: Shape;
+  /** how many levels have them in it */ n: number;
+  t: number;
+}
+const LOOKS = new Map<Look, Kept>(),
+  /** whoever is asked for by name alone has one body, wherever they are */ BODY = new Map<string, Built>(),
+  SPARE = 24;
+let clock = 0;
+function look(L: Look): Shape {
+  let k = LOOKS.get(L);
+  if (!k) LOOKS.set(L, (k = { S: shapeOf(L), n: 0, t: 0 }));
+  k.t = ++clock;
+  return k.S;
+}
+function free(S: Shape) {
+  S.geo.dispose();
+  S.tex.dispose();
+  S.mat.dispose();
+  S.glass?.geo.dispose();
+  S.glass?.mat.dispose();
+}
+/** let go of the looks nobody has worn for the longest time */
+function tidy() {
+  const idle = [...LOOKS].filter(([, k]) => !k.n).sort((a, b) => a[1].t - b[1].t);
+  for (const [L, k] of idle.slice(0, Math.max(0, idle.length - SPARE))) {
+    free(k.S);
+    LOOKS.delete(L);
+    for (const [id, b] of BODY) if (b.shape === k.S) BODY.delete(id);
+  }
+}
+const ONE = new THREE.Matrix4();
+
 export class Actor {
+  readonly isActor = true;
   B: Built;
   an: Anim;
   root: THREE.Group;
@@ -254,27 +71,50 @@ export class Actor {
   sway = 0;
   r = 0.28;
   private stuck = 0;
-  solidCol: any = null;
-  constructor(id: string, look?: Look) {
+  /** nobody can walk through somebody solid. Switch it off for people who have to stand close (they never block during a cutscene) */ solid = true;
+  /** how long the player has been leaning on them */ bump = 0;
+  /** above 0: they let the player through */ ghost = 0;
+  /** where they stood before they made room, so that they can go back */ private away: {
+    x: number;
+    z: number;
+    yaw: number;
+    t: number;
+    back: boolean;
+  } | null = null;
+  /** the light version of them, for the street */ private on: Walkon;
+  /** worth a new pose every so many frames */ private pace = 1;
+  private lag = 0;
+  private tick = Math.floor(Math.random() * 8);
+  constructor(id: string, look_?: Look) {
     this.id = id;
-    this.look = look || CAST[id] || LOCALS[id];
+    this.look = look_ || CAST[id] || LOCALS[id];
     if (!this.look) throw new Error('no cast member ' + id);
-    const key = look ? '' : id;
-    let b = key ? builtCache.get(key) : undefined;
-    if (!b) {
-      b = buildCharacter(this.look);
-      if (key) {
-        builtCache.set(key, b);
-        b.meshes.forEach((m) => (m.geometry.userData.keep = true));
-      }
+    const S = look(this.look);
+    let b = look_ ? undefined : BODY.get(id);
+    if (!b || b.shape !== S) {
+      b = instance(S);
+      if (!look_) BODY.set(id, b);
     }
     this.B = b;
     this.root = b.root;
     this.root.visible = true;
     this.an = new Anim(b);
     this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position);
+    this.an.onJob = () => this.equip();
+    this.an.probe = () => this.feel();
+    for (const h in b.carried) this.hush(h);
     for (const k of ['haL', 'haR', 'head', 'chest'] as const) for (const c of [...b.bones[k].children]) if (!(c as any).isBone) b.bones[k].remove(c);
-    for (const m of b.meshes) m.visible = true;
+    for (const o of [b.root, ...Object.values(b.bones)]) for (const c of [...o.children]) if (c.userData.on) o.remove(c);
+    this.on = b.on ??= {
+      root: b.root,
+      bones: b.meshes[0].skeleton.bones,
+      inv: b.shape.inv,
+      lods: [],
+      h: this.look.h,
+      own: b.meshes,
+      star: !look_ && CAST[id] ? 1 : 0,
+    };
+    this.on.pace = (n) => (this.pace = n);
   }
   get pos() {
     return this.root.position;
@@ -286,6 +126,7 @@ export class Actor {
     this.path = [];
     this.speed = 0;
     this.faceT = null;
+    this.away = null;
     const d = this.done;
     this.done = null;
     d?.();
@@ -295,14 +136,82 @@ export class Actor {
     this.w = w;
     w.scene.add(this.root);
     if (!w.actors.includes(this)) w.actors.push(this);
+    this.in(w);
     return this;
+  }
+  /** from now on the street of this level draws them */
+  private in(w: World) {
+    const B = this.B;
+    if (B.street && B.street.w !== w) this.out();
+    if (!B.street) {
+      this.on.lods = lighter(B.shape);
+      this.on.tile = B.shape.tile;
+      B.street = Street.of(w);
+      B.street.join(this.on);
+      const k = LOOKS.get(this.look);
+      if (k) k.n++;
+      /* the level is thrown away: so is whatever only this level needed */
+      w.disposables.push({ dispose: () => this.out(w) });
+      tidy();
+    }
+    for (const h in this.held) this.show(h);
+    for (const h in this.tools) this.show(h);
+  }
+  /** stop for good, as they stand (or sit) now: the people of the old town, somebody in a crowd. They cost next to nothing. What comes back is a group to put, turn and hide */
+  freeze(w: World) {
+    const g = new THREE.Group();
+    this.root.position.set(0, 0, 0);
+    this.root.rotation.set(0, 0, 0);
+    for (let i = 0; i < 3; i++) this.an.update(0.4, this.root);
+    g.add(this.root);
+    this.root.traverse((o) => {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+    });
+    w.scene.add(g);
+    this.in(w);
+    return g;
+  }
+  /** no longer drawn by the street of a level */
+  private out(w?: World) {
+    const B = this.B;
+    if (!B.street || (w && B.street.w !== w)) return;
+    for (const h in B.carried) this.hush(h);
+    B.street.leave(this.on);
+    B.street = undefined;
+    for (const m of B.meshes) m.visible = true;
+    B.meshes[0].skeleton.dispose();
+    const k = LOOKS.get(this.look);
+    if (k) {
+      k.n = Math.max(0, k.n - 1);
+      k.t = ++clock;
+    }
   }
   remove() {
     this.root.removeFromParent();
     if (this.w) this.w.actors = this.w.actors.filter((a) => a !== this);
+    if (this.B.street && !this.w.actors.some((a) => a.B === this.B)) this.out();
     const d = this.done;
     this.done = null;
     d?.();
+  }
+  /** what they hold is drawn by the street too */
+  private show(hand: string) {
+    const o = this.held[hand] || this.tools[hand],
+      B = this.B,
+      st = B.street;
+    if (!o || !st || !known(o.name) || B.carried?.[hand]?.root === o) return;
+    this.hush(hand);
+    st.join(((B.carried ??= {})[hand] = { root: o, bones: [o], inv: [ONE], lods: [thing(o.name)], h: 0.3, by: this.on }));
+    for (const c of o.children) c.visible = false;
+  }
+  private hush(hand: string) {
+    const B = this.B,
+      c = B.carried?.[hand];
+    if (!c) return;
+    B.street?.leave(c);
+    for (const m of c.root.children) m.visible = true;
+    delete B.carried![hand];
   }
   hold(n: string, hand: 'L' | 'R' = 'R', carry?: any) {
     this.drop(hand);
@@ -310,36 +219,169 @@ export class Actor {
       return null;
     }
     const o = prop(n),
-      H = this.look.h;
-    o.position.set(0, -0.052 * H, 0.012 * H);
-    if (n === 'torch' || n === 'micro') {
-      o.rotation.set(1.35, 0, 0);
-    } else if (n === 'phone' && carry === 'phone') {
-      const e = this.B.dim.ear,
+      H = this.look.h,
+      B = this.B;
+    if (n === 'phone' && carry === 'phone') {
+      const e = B.dim.ear,
         q = hand === 'L' ? 1 : -1;
       this.an.side = hand;
       o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
       o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
       o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
-      this.B.bones.head.add(o);
-      this.held[hand] = o;
-      this.an.carry = 'phone';
-      return o;
-    } else if (n === 'mic') o.rotation.set(-2.6, 0, 0);
-    else if (n === 'deck') {
-      o.rotation.set(1.1, 0, 0);
-      o.position.y -= 0.02;
-    } else if (n === 'loop') o.rotation.set(1.9, 0, 0);
-    else if (n === 'lantern' || n === 'bell') o.rotation.set(1.4, 0, 0);
-    else if (n === 'mug') o.rotation.set(1.3, 0, 0);
-    this.B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
+      B.bones.head.add(o);
+    } else {
+      fit(o, n, hand === 'L' ? 1 : -1, B.dim.hand);
+      B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
+    }
     this.held[hand] = o;
+    this.show(hand);
+    this.grip();
     if (carry !== undefined) this.an.carry = carry;
     return o;
   }
+  /** what is in the hands because of the job they are at */ tools: Record<string, THREE.Object3D> = {};
+  /** fetch what the job needs, and put away what the last one needed */
+  private equip() {
+    for (const k in this.tools) {
+      this.hush(k);
+      this.tools[k].removeFromParent();
+    }
+    this.tools = {};
+    const b = this.an.body;
+    if (b) {
+      const [kind, other] = this.an.job!.split(':'),
+        T = WORK[kind].things || {};
+      let first = true;
+      for (const k in T) {
+        const [n, on] = T[k],
+          what = first && other && known(other) ? other : n;
+        first = false;
+        /* they brought something of their own */
+        if ((on === 'L' || on === 'R') && this.held[on]) continue;
+        const o = prop(what);
+        if (on === 'L' || on === 'R') {
+          fit(o, what, on === 'L' ? 1 : -1, this.B.dim.hand);
+          this.B.bones[`ha${on}`].add(o);
+        } else if (on === 'root') this.root.add(o);
+        else this.B.bones[on].add(o);
+        o.userData.on = on;
+        this.tools[k] = b.things[k] = o;
+        this.show(k);
+      }
+    }
+    this.grip();
+  }
+  /** what is round them, for the jobs: a counter in front, a wall or a car to lean on, and how the others near by are standing */
+  private feel() {
+    const o = { top: 0, edge: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
+      w = this.w,
+      p = this.root.position,
+      an = this.an;
+    an.taken = [];
+    if (!w) return o;
+    const s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw),
+      at = new THREE.Vector3(),
+      d = new THREE.Vector3();
+    for (const [k, x, z] of [
+      ['back', 0, -1],
+      ['left', 1, 0],
+      ['right', -1, 0],
+      ['front', 0, 1],
+    ] as const) {
+      d.set(x * c + z * s, 0, -x * s + z * c);
+      o.wall[k] = w.phys.ray(at.set(p.x, p.y + 0.8, p.z), d, 1.2, false);
+      o.high[k] = w.phys.ray(at.set(p.x, p.y + Math.min(1.45, this.look.h * 0.82), p.z), d, 1.2, false);
+      if (o.wall[k] >= 1.2) o.wall[k] = 9;
+      if (o.high[k] >= 1.2) o.high[k] = 9;
+    }
+    /* d is straight ahead now: is there something to put the hands on? */
+    for (let z = 0.15; z < 0.85 && !o.top; z += 0.1) {
+      const g = w.phys.ground(p.x + d.x * z, p.z + d.z * z, p.y + 1.22, 0) - p.y;
+      if (g < 0.42) continue;
+      o.top = g;
+      o.edge = w.phys.ray(at.set(p.x, p.y + g - 0.04, p.z), d, z + 0.1, false);
+    }
+    for (const a of w.actors as Actor[])
+      if (a !== this && (a as any).isActor && a.an.body?.way && a.pos.distanceTo(p) < 12) an.taken.push(a.an.body.way);
+    return o;
+  }
+  private seen = { t: 0, next: 0.5, who: null as unknown, since: 0 };
+  /** somebody who comes close gets a glance; whoever is being looked at makes the hands stop for a moment */
+  private notice(dt: number) {
+    const e = this.seen,
+      an = this.an,
+      P = E.player,
+      me = P?.a;
+    let near = 0;
+    if (this.lookTgt !== e.who) {
+      e.who = this.lookTgt;
+      e.since = 0;
+    }
+    e.since += dt;
+    if (this.lookTgt) near = this.lookTgt instanceof Actor && e.since < 3 ? 1 : 0;
+    else if (me && me !== this && !E.cine && P.mode !== 'none' && !P.hidden && E.world === this.w && !this.parentAct && me.w === this.w) {
+      const p = this.root.position,
+        dx = me.pos.x - p.x,
+        dz = me.pos.z - p.z,
+        d = Math.hypot(dx, dz);
+      e.next -= dt;
+      if (d > 5) e.next = Math.min(e.next, 0.2 + an.seed * 0.5);
+      else if (e.t <= 0 && e.next <= 0 && d < 3.4 && Math.abs(wrapA(Math.atan2(dx, dz) - this.yaw)) < 1.75 && Math.abs(me.pos.y - p.y) < 1.5) {
+        e.t = 1.2 + Math.random() * 1.4;
+        e.next = 8 + Math.random() * 9;
+      }
+      if (e.t > 0) {
+        e.t -= dt;
+        near = 1;
+        an.lookW = me.headPos(new THREE.Vector3());
+      }
+    }
+    an.near = damp(an.near, near, 7, dt);
+  }
+  private pal: Actor | null = null;
+  private palT = 0;
+  /** two people whose job is to talk find each other */
+  private meet(dt: number) {
+    const an = this.an;
+    if (!an.job?.startsWith('talk')) {
+      an.mate = this.pal = null;
+      return;
+    }
+    const p = this.root.position;
+    if ((this.palT -= dt) < 0) {
+      this.palT = 0.7;
+      let best = 2.6;
+      this.pal = null;
+      for (const a of (this.w?.actors || []) as Actor[]) {
+        if (a === this || !(a as any).isActor || !a.an.job?.startsWith('talk') || !a.root.parent) continue;
+        const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z);
+        if (d < best) {
+          best = d;
+          this.pal = a;
+        }
+      }
+    }
+    const q = this.pal;
+    if (!q) return void (an.mate = null);
+    const h = this.root.worldToLocal(q.headPos(new THREE.Vector3())),
+      k = Math.sin((p.x + q.pos.x) * 12.9 + (p.z + q.pos.z) * 78.2) * 437.5;
+    an.mate = { x: h.x, y: h.y, z: h.z, pair: k - Math.floor(k), time: E.t, first: p.x + p.z * 0.31 < q.pos.x + q.pos.z * 0.31 };
+  }
+  /** how the fingers close round what is in the hands */
+  private grip() {
+    for (const s of ['L', 'R'] as Side[]) {
+      const o = this.held[s] || Object.values(this.tools).find((t) => t.userData.on === s),
+        g = o && GRIP[o.name];
+      this.an.holds[s] = o ? o.name || '?' : '';
+      this.an.grips[s] = !o ? null : g?.hand ? SHAPES[g.hand] : closed(g?.r ?? 0.016, this.B.dim.hand);
+    }
+  }
   drop(hand: 'L' | 'R' = 'R') {
+    this.hush(hand);
     this.held[hand]?.removeFromParent();
     delete this.held[hand];
+    this.grip();
   }
   empty() {
     this.drop('L');
@@ -357,8 +399,12 @@ export class Actor {
   }
   /** what they are doing with their hands while nothing else is going on: 'sweep', 'read', 'lean'... It pauses while they walk or talk. null: nothing */
   busy(k: string | null) {
-    this.an.busy = k === 'stand' ? null : k;
-    if (k === 'sit') this.an.mode = 'sit';
+    const an = this.an,
+      m = k && WORK[k.split(':')[0]]?.mode,
+      was = an.busy && WORK[an.busy.split(':')[0]]?.mode;
+    an.busy = k;
+    if (m) an.mode = m;
+    else if (was && an.mode === was) an.mode = 'loco';
     return this;
   }
   lookAt(t: THREE.Vector3 | Actor | null) {
@@ -377,6 +423,7 @@ export class Actor {
     this.done?.();
     this.done = null;
     this.stuck = 0;
+    this.away = null;
     let p = Array.isArray(to) ? to.map((v) => v.clone()) : [to.clone()];
     if (nav && this.w && !Array.isArray(to)) {
       const q = this.w.phys.path(this.pos, to, 0.26, 12000);
@@ -406,7 +453,8 @@ export class Actor {
       an = this.an;
     const y0 = this.yaw;
     if (!driven && !this.parentAct) {
-      let want = 0;
+      let want = 0,
+        go: number | null = null;
       if (this.follow && !this.path.length) {
         const T = this.follow.a.root.position,
           d = Math.hypot(T.x - p.x, T.z - p.z);
@@ -437,7 +485,8 @@ export class Actor {
             f?.();
           }
         } else {
-          this.yaw = dampA(this.yaw, Math.atan2(dx, dz), 9, dt);
+          if (this.sidle) go = Math.atan2(dx, dz);
+          else this.yaw = dampA(this.yaw, Math.atan2(dx, dz), 9, dt);
           want = last ? Math.min(this.pspeed, Math.max(0.6, d * 3)) : this.pspeed;
         }
       }
@@ -445,8 +494,8 @@ export class Actor {
       if (this.speed > 0.02) {
         const ox = p.x,
           oz = p.z;
-        p.x += Math.sin(this.yaw) * this.speed * dt;
-        p.z += Math.cos(this.yaw) * this.speed * dt;
+        p.x += Math.sin(go ?? this.yaw) * this.speed * dt;
+        p.z += Math.cos(go ?? this.yaw) * this.speed * dt;
         if (this.w && this.ground) {
           this.w.phys.resolve(p, this.r, 1.2);
           if (want > 0.3 && Math.hypot(p.x - ox, p.z - oz) < want * dt * 0.25) {
@@ -472,228 +521,48 @@ export class Actor {
       this.root.rotation.y = this.yaw;
     }
     an.lookW = this.lookTgt ? (this.lookTgt instanceof Actor ? this.lookTgt.headPos(new THREE.Vector3()) : this.lookTgt) : null;
+    this.notice(dt);
+    this.meet(dt);
     an.deep = this.w?.env?.deep ? 1 : 0;
-    an.update(dt, this.root);
+    this.on.talk = an.talk > 0 ? 1 : 0;
+    /* somebody small in the picture, or behind you, gets a new pose less often */
+    this.lag += dt;
+    if (this.pace > 1 && ++this.tick % this.pace) return;
+    an.update(this.lag, this.root);
+    this.lag = 0;
   }
-}
-/** a BMX. 20-inch wheels, one hockey card in the spokes */
-export class Bike {
-  g = new THREE.Group();
-  f = new THREE.Group();
-  wf: THREE.Object3D;
-  wr: THREE.Object3D;
-  crank: THREE.Object3D;
-  yaw = 0;
-  v = 0;
-  ph = 0;
-  lean = 0;
-  steer = 0;
-  lamp: THREE.Object3D;
-  rider: Actor | null = null;
-  seat = new THREE.Vector3(0, 0.74, -0.2);
-  constructor(c = '#c8402c', o: { rust?: boolean; basket?: boolean } = {}) {
-    const M = o.rust ? mat('rust') : mat(null, { rough: 0.3, metal: 0.55 }),
-      cc = o.rust ? '#c0a890' : c,
-      chr = o.rust ? '#8a7360' : '#c8c4ba',
-      b = new Builder();
-    b.use(M, cc);
-    const BB = [0, 0.29, -0.06],
-      HT = [0, 0.66, 0.31],
-      HB = [0, 0.56, 0.345],
-      ST = [0, 0.6, -0.17],
-      RA = [0, 0.255, -0.43];
-    b.bar(BB[0], BB[1], BB[2], HB[0], HB[1], HB[2], 0.018, 8);
-    b.bar(ST[0], ST[1], ST[2], HT[0], HT[1], HT[2], 0.016, 8);
-    b.bar(BB[0], BB[1], BB[2], ST[0], ST[1] + 0.02, ST[2] - 0.008, 0.016, 8);
-    b.bar(HB[0], HB[1] - 0.03, HB[2] + 0.01, HT[0], HT[1] + 0.03, HT[2] - 0.01, 0.022, 10);
+  /** make room: one step to the side (x, z says which), and back again once there is nobody in the way */
+  stepAside(x: number, z: number, d: number, speed = 1.3) {
+    if (this.away || this.path.length || this.follow || this.an.mode !== 'loco' || !this.w) return;
+    const p = this.root.position;
     for (const s of [1, -1]) {
-      b.bar(s * 0.045, RA[1], RA[2], s * 0.015, BB[1], BB[2], 0.009);
-      b.bar(s * 0.045, RA[1], RA[2], s * 0.014, ST[1], ST[2], 0.008);
+      const T = new THREE.Vector3(p.x + x * d * s, p.y, p.z + z * d * s),
+        q = T.clone();
+      this.w.phys.resolve(q, this.r, 1.2);
+      if (Math.hypot(q.x - T.x, q.z - T.z) > 0.1 || Math.abs(this.w.phys.ground(T.x, T.z, p.y) - p.y) > 0.3) continue;
+      this.away = { x: p.x, z: p.z, yaw: this.yaw, t: 0, back: false };
+      this.path = [T];
+      this.pspeed = speed;
+      this.sidle = true;
+      return;
     }
-    b.use(M, chr);
-    b.bar(0, 0.6, -0.17, 0, 0.71, -0.2, 0.012, 8);
-    b.use(mat(null, { rough: 0.7 }), o.rust ? '#3a3a2c' : '#1c1b1a');
-    b.surf(
-      12,
-      8,
-      (u, v) => {
-        const a = u * TAU,
-          z = lerp(-0.13, 0.13, v),
-          w = lerp(0.065, 0.022, Math.pow(v, 0.8)) * Math.sin(Math.min(1, 0.3 + v * 3) * PI * 0.5) * (v > 0.97 ? 0.5 : 1);
-        return [Math.sin(a) * w, 0.735 + Math.cos(a) * 0.022 + 0.02 * (v - 0.4) ** 2 * 3, -0.2 + z];
-      },
-      { closed: true, flip: true },
-    );
-    b.build(this.g);
-    const wheel = () => {
-      const g = new THREE.Group(),
-        q = new Builder();
-      q.use(mat(null, { rough: 0.9 }), o.rust ? '#4a4436' : '#171615');
-      const t: number[][] = [];
-      for (let i = 0; i <= 30; i++) {
-        const a = (i / 30) * TAU;
-        t.push([0, Math.cos(a) * 0.235, Math.sin(a) * 0.235]);
-      }
-      q.tube(t, 0.021, 8, false);
-      q.use(M, chr);
-      q.tube(
-        t.map((p) => [0, p[1] * 0.905, p[2] * 0.905]),
-        0.009,
-        5,
-        false,
-      );
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * TAU,
-          s = i % 2 ? 0.02 : -0.02;
-        q.bar(s, 0, 0, 0, Math.cos(a) * 0.212, Math.sin(a) * 0.212, 0.0014, 3);
-      }
-      q.push().rz(PI / 2);
-      q.cyl(0, -0.035, 0, 0.016, 0.016, 0.07, 8);
-      q.pop();
-      q.use(mat(null, { rough: 0.6 }), o.rust ? '#9a8f70' : '#efe6cc');
-      q.box(0.006, 0.07, 0.03, 0.002, 0.09, 0.062);
-      q.build(g);
-      return g;
-    };
-    this.wr = wheel();
-    this.wr.position.set(0, 0.255, -0.43);
-    this.g.add(this.wr);
-    this.f.position.set(0, 0.61, 0.33);
-    this.g.add(this.f);
-    const h = new Builder();
-    h.use(M, chr);
-    h.t(0, -0.61, -0.33);
-    for (const s of [1, -1])
-      h.tube(
-        [
-          [s * 0.045, 0.255, 0.47],
-          [s * 0.045, 0.52, 0.375],
-          [s * 0.012, 0.56, 0.35],
-        ],
-        0.011,
-        6,
-      );
-    h.tube(
-      [
-        [0, 0.66, 0.32],
-        [0, 0.72, 0.34],
-      ],
-      0.013,
-      8,
-    );
-    h.tube(
-      [
-        [-0.31, 0.9, 0.24],
-        [-0.2, 0.92, 0.29],
-        [-0.11, 0.73, 0.345],
-        [0.11, 0.73, 0.345],
-        [0.2, 0.92, 0.29],
-        [0.31, 0.9, 0.24],
-      ],
-      0.0105,
-      7,
-    );
-    h.bar(-0.155, 0.83, 0.32, 0.155, 0.83, 0.32, 0.008);
-    h.use(mat(null, { rough: 0.7 }), o.rust ? '#4a4a38' : '#efe2b8');
-    h.bar(-0.31, 0.9, 0.24, -0.215, 0.918, 0.283, 0.016, 8);
-    h.bar(0.31, 0.9, 0.24, 0.215, 0.918, 0.283, 0.016, 8);
-    h.col(o.rust ? '#5a5a44' : c);
-    h.box(0, 0.81, 0.32, 0.17, 0.045, 0.04, { r: 0.015 });
-    if (o.basket) {
-      h.use(mat('wood'), '#a8814e');
-      for (let i = 0; i < 4; i++) h.box(0, 0.68 + i * 0.05, 0.5, 0.32, 0.03, 0.22);
+  }
+  /** moving without turning */ private sidle = false;
+  /** back to the old place when nobody is there any more */
+  easeBack(dt: number, who: THREE.Vector3 | null) {
+    const a = this.away;
+    if (!a || this.path.length) return;
+    this.sidle = false;
+    if (a.back) {
+      this.away = null;
+      this.faceT ??= a.yaw;
+      return;
     }
-    h.use(mat(null, { rough: 0.3, metal: 0.6 }), '#1c1b1a');
-    h.push()
-      .t(0, 0.76, 0.385)
-      .rx(PI / 2);
-    h.cyl(0, -0.03, 0, 0.022, 0.036, 0.06, 12);
-    h.pop();
-    h.build(this.f);
-    const lb = new Builder();
-    lb.use(glow('#fff0c8', 5));
-    lb.push()
-      .t(0, 0.15, 0.087)
-      .rx(PI / 2);
-    lb.cyl(0, 0, 0, 0.031, 0.031, 0.004, 14);
-    lb.pop();
-    this.lamp = lb.build(this.f);
-    this.lamp.visible = false;
-    this.wf = wheel();
-    this.wf.position.set(0, -0.355, 0.14);
-    this.f.add(this.wf);
-    const k = new Builder();
-    k.use(M, chr);
-    k.push().rz(PI / 2);
-    k.cyl(0, -0.05, 0, 0.012, 0.012, 0.1, 8);
-    k.cyl(0, -0.033, 0, 0.062, 0.062, 0.004, 18);
-    k.pop();
-    k.bar(0.05, 0, 0, 0.05, 0.13, 0, 0.007);
-    k.bar(-0.05, 0, 0, -0.05, -0.13, 0, 0.007);
-    k.use(mat(null, { rough: 0.7 }), '#26241f');
-    k.box(0.09, 0.122, 0, 0.075, 0.018, 0.075);
-    k.box(-0.09, -0.14, 0, 0.075, 0.018, 0.075);
-    this.crank = k.build();
-    this.crank.position.set(0, 0.29, -0.06);
-    this.g.add(this.crank);
-    this.g.traverse((m: any) => {
-      if (m.isMesh) m.castShadow = true;
-    });
-  }
-  put(x: number, y: number, z: number, yaw: number) {
-    this.g.position.set(x, y, z);
-    this.yaw = yaw;
-    this.g.rotation.set(0, yaw, 0);
-    this.v = 0;
-    return this;
-  }
-  lay(side = 1) {
-    this.g.rotation.order = 'YXZ';
-    this.g.rotation.z = side * 1.36;
-    this.g.position.y += 0.06;
-    return this;
-  }
-  mount(a: Actor) {
-    this.rider = a;
-    a.parentAct = this;
-    a.an.mode = 'bike';
-    a.an.k = 30;
-    a.an.hipDrop = a.B.J.hips.y - (this.seat.y + 0.075);
-    return this;
-  }
-  dismount() {
-    const a = this.rider;
-    if (!a) return;
-    this.rider = null;
-    a.parentAct = null;
-    a.an.mode = 'loco';
-    a.an.k = 11;
-    a.an.reach = {};
-    a.an.hipDrop = 0;
-    a.root.rotation.set(0, a.yaw, 0);
-    return a;
-  }
-  sync(dt: number) {
-    const r = 0.255;
-    this.wf.rotation.x += (this.v * dt) / r;
-    this.wr.rotation.x += (this.v * dt) / r;
-    this.ph += this.v * dt * 1.55;
-    this.crank.rotation.x = this.ph;
-    this.f.rotation.y = this.steer;
-    this.g.rotation.order = 'YXZ';
-    this.g.rotation.y = this.yaw;
-    this.g.rotation.z = this.lean;
-    const a = this.rider;
-    if (a) {
-      this.g.updateMatrixWorld(true);
-      const s = this.g.localToWorld(new THREE.Vector3(0, 0, this.seat.z - 0.02));
-      a.root.position.copy(s);
-      a.yaw = this.yaw;
-      a.root.rotation.order = 'YXZ';
-      a.root.rotation.set(this.g.rotation.x, this.yaw, this.lean);
-      a.an.pedal = this.ph + PI / 2;
-      a.an.reach.L = this.f.localToWorld(new THREE.Vector3(0.265, 0.3, -0.07));
-      a.an.reach.R = this.f.localToWorld(new THREE.Vector3(-0.265, 0.3, -0.07));
-    }
+    a.t = who && Math.hypot(who.x - a.x, who.z - a.z) < 1.5 ? 0 : a.t + dt;
+    if (a.t < 1.4) return;
+    a.back = true;
+    this.path = [new THREE.Vector3(a.x, this.root.position.y, a.z)];
+    this.pspeed = 0.9;
+    this.sidle = true;
   }
 }
