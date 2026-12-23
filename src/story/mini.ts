@@ -3,6 +3,7 @@ import { E } from '../core/engine';
 import { A, Loop } from '../core/audio';
 import { ui } from '../ui/ui';
 import { clamp, damp, lerp, rng, smooth, wrapA, PI, TAU } from '../core/util';
+import { halo } from '../gfx/fx';
 type G = CanvasRenderingContext2D;
 const CAP = 'Caprasimo,Georgia,serif',
   OV = 'Overpass,sans-serif',
@@ -35,6 +36,27 @@ export abstract class Mini<T = void> {
   private pd = false;
   lookOnly = false;
   bot = 0;
+  // ---- help comes in three steps: a sentence, then the next right piece glows, then it is done for you. The bar under the panel asks for them
+  /** one sentence for every press of "Help" */
+  hints: string[] = [];
+  /** does itself from now on, slowly enough to watch */
+  self = false;
+  /** the panel can be left and tried again later */
+  away?: () => void;
+  private glow = 0;
+  private spark: THREE.Sprite | null = null;
+  /** for `hand`: seconds until the next move */
+  protected pause = 0.6;
+  /** the next right piece: a circle on the panel, or a place in the world for panels that are played by looking round */
+  protected piece(): [x: number, y: number, r: number] | THREE.Vector3 | null {
+    return null;
+  }
+  /** what somebody with a calm hand would do now. Every frame while it does itself */
+  protected hand(_dt: number) {}
+  /** let the next right piece glow for three seconds */
+  show() {
+    this.glow = 3;
+  }
   constructor(
     public W: number,
     public H: number,
@@ -81,7 +103,8 @@ export abstract class Mini<T = void> {
   run(): Promise<T> {
     /* for the tests: the panel that is on */
     (globalThis as any).__mini = this;
-    ui.mini(this.cv, this.help, this.cls);
+    const o = { hints: this.hints, show: this.piece() ? () => this.show() : undefined, auto: () => (this.self = true), away: this.away };
+    (ui as any).mini(this.cv, this.help, this.cls, o);
     E.hooks.push(this.fn);
     if (this.lookOnly) {
       E.player.lookOnly = true;
@@ -95,6 +118,8 @@ export abstract class Mini<T = void> {
     E.hooks = E.hooks.filter((h) => h !== this.fn);
     for (const l of this.loops) l.stop(0.25);
     this.loops = [];
+    this.spark?.removeFromParent();
+    this.spark = null;
     if (this.lookOnly) {
       E.player.lookOnly = false;
       E.player.aiming = 0;
@@ -134,10 +159,40 @@ export abstract class Mini<T = void> {
         return;
       }
     }
+    if (this.self) {
+      if (this.ended) this.held = false;
+      else this.hand(dt);
+    }
     this.step(dt);
+    this.glow = Math.max(0, this.glow - dt);
+    const q = this.glow > 0 ? this.piece() : null,
+      lit = smooth(0, 0.5, this.glow) * smooth(3, 2.6, this.glow) * (0.7 + 0.3 * Math.sin(this.t * 6));
+    if (q instanceof THREE.Vector3) {
+      if (!this.spark) E.world?.scene.add((this.spark = halo('#ffcf7a', 1)));
+      this.spark!.position.copy(q);
+      this.spark!.scale.setScalar(0.11 * q.distanceTo(E.cam.position));
+      this.spark!.material.opacity = lit;
+    } else if (this.spark) {
+      this.spark.removeFromParent();
+      this.spark = null;
+    }
     if (E.draw) {
       this.g.clearRect(0, 0, this.W, this.H);
       this.draw(this.g);
+      if (Array.isArray(q)) {
+        const g = this.g;
+        g.save();
+        g.globalAlpha = lit;
+        g.strokeStyle = '#ffe0a0';
+        g.shadowColor = '#ffb040';
+        g.shadowBlur = 26;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(q[0], q[1], q[2], 0, TAU);
+        g.stroke();
+        g.stroke();
+        g.restore();
+      }
       if (i.locked && this.cursor) {
         const g = this.g;
         g.fillStyle = '#fff6e0';
@@ -315,6 +370,7 @@ export class Rec extends Mini<void> {
   lookOnly = true;
   cls = 'low';
   private near = 0;
+  hints = ['The needle climbs when the mic points the right way.', 'When it stands high, hold the button down and keep still.'];
   constructor(public o: { p: THREE.Vector3 | (() => THREE.Vector3); name: string; need?: number; dead?: boolean; onRoll?: (k: number) => void }) {
     super(640, 208);
     this.help = [
@@ -352,6 +408,13 @@ export class Rec extends Mini<void> {
       }
     }
     this.hiss.vol(h ? 0.018 : 0.006, 0.1);
+  }
+  piece() {
+    return this.pt;
+  }
+  hand(dt: number) {
+    aimAt(this.pt, 1 - Math.exp(-1.7 * dt));
+    this.held = this.near > 0.8;
   }
   auto() {
     this.bot = 1;
@@ -464,6 +527,7 @@ export class Bearing extends Mini<number> {
   ok = 0;
   miss = 0;
   mark = -1;
+  hints = ['The voice goes quiet when the loop points straight at it.', 'Swing slowly past the quiet spot. Then come back, and mark it.'];
   constructor(
     public p: THREE.Vector3,
     public name = '',
@@ -504,6 +568,16 @@ export class Bearing extends Mini<number> {
   }
   deg(y: number) {
     return (Math.round((180 - (y * 180) / PI) % 360) + 360) % 360;
+  }
+  piece() {
+    const y = E.player.cy + this.d,
+      p = E.cam.position;
+    return new THREE.Vector3(p.x + Math.sin(y) * 14, p.y, p.z + Math.cos(y) * 14);
+  }
+  hand(dt: number) {
+    const d = this.d;
+    E.player.cy += clamp(d * 1.6, -0.6, 0.6) * dt;
+    if (Math.abs(d) < 0.03 && (this.pause -= dt) < 0) E.input.hit.add('use');
   }
   auto() {
     this.bot = 1;
@@ -616,6 +690,9 @@ export class Chart extends Mini<void> {
     if (Math.floor(p) !== Math.floor(this.k) || (p < this.k && p === this.from)) A.sfx('paper', { v: 0.4 });
     if (this.t > 0.6 && (E.input.hit.has('use') || E.input.hit.has('skip') || (this.click && !E.input.locked)) && this.k >= this.n)
       this.win(undefined, 0);
+  }
+  hand(dt: number) {
+    if (this.k >= this.n && (this.pause -= dt) < -1) E.input.hit.add('use');
   }
   auto() {
     this.bot = 1;
@@ -784,6 +861,7 @@ export class Tuner extends Mini<void> {
   /** the station going past, and how long its name still stands there */
   private pass = '';
   private passT = 0;
+  hints = ['Go slowly up the dial. Under the hiss there is somebody.', 'The voice drifts. Follow it, a little at a time.'];
   constructor(
     public o: {
       target: number;
@@ -844,6 +922,12 @@ export class Tuner extends Mini<void> {
       }
     });
     this.passT = Math.max(0, this.passT - dt);
+  }
+  piece(): [number, number, number] {
+    return [84 + ((this.tf - 540) / 1070) * 572, 129, 34];
+  }
+  hand(dt: number) {
+    this.f += clamp(this.tf - this.f, -90 * dt, 90 * dt);
   }
   auto() {
     this.bot = 1;
@@ -1060,6 +1144,7 @@ export class Wires extends Mini<void> {
   moved = 0;
   private keyT = 0;
   fixed = new Set<number>();
+  hints = ['The power comes in on the left. It has to get out on the right.', 'Follow the bright copper to where it ends, and turn the tile there.'];
   constructor(public o: { n?: number; seed: number; loads: string[]; source?: string; title?: string }) {
     super(940, 640);
     this.cls = 'dimmed';
@@ -1213,6 +1298,47 @@ export class Wires extends Mini<void> {
     } else if (!kx && !ky) this.keyT = 0;
     if (inn) this.sel = y * n + x;
     if ((this.click && inn) || (i.hit.has('use') && !i.locked)) this.tap(this.sel);
+  }
+  /** the first tile on the way from the source that does not lie right yet, or -1 */
+  next() {
+    const n = this.n,
+      q = [this.src * n],
+      had = new Set(q);
+    for (const c of q) {
+      const v = this.m[c],
+        x = c % n;
+      if (this.mask(c) !== v) return c;
+      for (const [bit, d, ok] of [
+        [1, c - n, c >= n],
+        [2, c + 1, x < n - 1],
+        [4, c + n, c < n * n - n],
+        [8, c - 1, x > 0],
+      ] as const)
+        if (v & bit && ok && !had.has(d) && this.m[d] & (bit === 1 ? 4 : bit === 2 ? 8 : bit === 4 ? 1 : 2)) (had.add(d), q.push(d));
+    }
+    return -1;
+  }
+  private tile(c: number): [number, number, number] {
+    const S = this.S;
+    return [this.ox + ((c % this.n) + 0.5) * S, this.oy + (((c / this.n) | 0) + 0.5) * S, S * 0.56];
+  }
+  piece() {
+    const c = this.next();
+    return c < 0 ? null : this.tile(c);
+  }
+  hand(dt: number) {
+    const c = this.next();
+    this.pause -= dt;
+    if (c < 0) return;
+    const [x, y] = this.tile(c),
+      d = Math.hypot(x - this.cx, y - this.cy),
+      k = d > 0 ? Math.min(1, (620 * dt) / d) : 1;
+    this.cx += (x - this.cx) * k;
+    this.cy += (y - this.cy) * k;
+    if (d < 6 && this.pause < 0) {
+      this.pause = 0.38;
+      this.tap(c);
+    }
   }
   auto() {
     this.bot = 1;
@@ -1372,6 +1498,7 @@ export class Winch extends Mini<void> {
   /** seconds for which it is pulling back */
   private yank = 0;
   on = false;
+  hints = ['Hold it down while the needle stands in the green.', 'When it pulls back, let go and wait. It gets tired first.'];
   constructor(
     public o: {
       len?: number;
@@ -1447,6 +1574,12 @@ export class Winch extends Mini<void> {
       }
     });
     if (this.k >= 1) this.win(undefined, 0.6);
+  }
+  piece(): [number, number, number] {
+    return [159, 112, 92];
+  }
+  hand() {
+    this.held = this.yank <= 0 && this.T < (this.held ? 0.8 : 0.6);
   }
   auto() {
     this.bot = 1;
@@ -1545,6 +1678,7 @@ export class Hum extends Mini<void> {
   me!: Loop;
   it!: Loop;
   on = 0;
+  hints = ['Two notes, two rings. They have to meet.', 'It moves. Go with it, and stay there.'];
   constructor(public o: { need?: number; hard?: number; note?: string; col?: string; ring?: number } = {}) {
     super(620, 620);
     this.help = [
@@ -1576,6 +1710,12 @@ export class Hum extends Mini<void> {
     this.it.vol(0.02 + 0.05 * this.on, 0.08);
     this.it.rate(0.62 + this.Rt / 260);
     E.shake = Math.max(E.shake, 0.12 * this.on * this.k);
+  }
+  piece(): [number, number, number] {
+    return [310, 310, this.Rt];
+  }
+  hand(dt: number) {
+    this.R = damp(this.R, this.Rt, 3, dt);
   }
   auto() {
     this.bot = 1;
@@ -1649,6 +1789,7 @@ export class Film extends Mini<void> {
   flash = 0;
   wh!: Loop;
   private last = 0;
+  hints = ['Every October somebody is missing. Mark those pages.', 'Go one year at a time, and read the big letters.'];
   constructor(
     public pages: Page[],
     public onFind?: (p: Page, n: number) => void,
@@ -1693,6 +1834,28 @@ export class Film extends Mini<void> {
         if (this.got.size >= this.hot) this.win(undefined, 2.2);
       } else A.sfx('switch', { v: 0.3, r: 0.7 });
     }
+  }
+  /** the nearest page that is still to be marked, or -1 */
+  private next() {
+    let b = -1;
+    this.pages.forEach((p, i) => {
+      if (p.hot && !this.got.has(i) && (b < 0 || Math.abs(i - this.x) < Math.abs(b - this.x))) b = i;
+    });
+    return b;
+  }
+  piece(): [number, number, number] | null {
+    const k = this.next();
+    if (k < 0) return null;
+    return Math.abs(k - this.x) < 0.5 ? [this.W / 2 - 30, 190, 150] : [k < this.x ? 76 : this.W - 76, this.H / 2, 48];
+  }
+  hand(dt: number) {
+    const k = this.next();
+    if (k < 0) return;
+    const d = k - this.x;
+    if (Math.abs(d) > 0.05) {
+      if (Math.abs(d) > 0.25) this.v = Math.sign(d) * clamp(Math.abs(d) * 3, 1.05, 2.2);
+      this.pause = 1.1;
+    } else if ((this.pause -= dt) < 0) E.input.hit.add('use');
   }
   auto() {
     this.bot = 1;
@@ -1881,6 +2044,7 @@ export class Toll extends Mini<void> {
   flash = 0;
   bad = 0;
   private armed = true;
+  hints = ['Pull while the handle comes down, not while it goes up.', 'Let it go through the light once, and count. Then pull with it.'];
   constructor(public o: { need: number; onPull?: (n: number, good: boolean) => void; rate?: number; w?: any; quiet?: boolean }) {
     super(620, 214);
     this.help = [['use', 'Pull when the handle comes down into the light']];
@@ -1919,6 +2083,12 @@ export class Toll extends Mini<void> {
       this.o.onPull?.(this.n, ok);
       if (this.n >= this.o.need) this.win(undefined, 1.4);
     }
+  }
+  piece(): [number, number, number] {
+    return [this.W / 2, 104, 50];
+  }
+  hand() {
+    if (Math.cos(this.ph) < 0 && this.pos < 0.3 && this.pos > -0.3) E.input.hit.add('use');
   }
   auto() {
     this.bot = 1;
@@ -1994,6 +2164,7 @@ export class Hold extends Mini<void> {
   k = 0;
   cls = 'low';
   on = false;
+  hints = ['Keep it down until the bar is full.'];
   constructor(public o: { label: string; need: number; onK?: (k: number) => void; meter?: string }) {
     super(620, 176);
     this.help = [['use', 'Hold']];
@@ -2005,6 +2176,9 @@ export class Hold extends Mini<void> {
     else this.k = Math.max(0, this.k - dt * 0.04);
     this.o.onK?.(this.k);
     if (this.k >= 1) this.win(undefined, 0.8);
+  }
+  hand() {
+    this.held = true;
   }
   auto() {
     this.bot = 1;
@@ -2059,6 +2233,7 @@ export class Crayon extends Mini<void> {
   private sc!: Loop;
   private sp = 0;
   private bt = 0;
+  hints = ['Rub where the paper is still empty.', 'Short strokes, close together, until something comes through.'];
   hue = ['#2f6a9a', '#7a4a2a', '#3f7a4a', '#c8502f', '#d9a02a', '#4a3a6a'];
   constructor(
     public spots: Spot[],
@@ -2125,6 +2300,21 @@ export class Crayon extends Mini<void> {
       this.ly = y;
       if (this.got.every(Boolean)) this.win(undefined, 2.2);
     }
+  }
+  piece(): [number, number, number] | null {
+    const s = this.spots[this.got.indexOf(false)];
+    return s ? [s.x, s.y, s.r] : null;
+  }
+  hand(dt: number) {
+    const s = this.spots[this.got.indexOf(false)];
+    if (!s) return;
+    this.bt += dt;
+    const x = s.x + Math.sin(this.bt * 6) * s.r * 0.75,
+      y = s.y + Math.sin(this.bt * 1.7) * s.r * 0.6,
+      d = Math.hypot(x - this.cx, y - this.cy),
+      k = d > 0 ? Math.min(1, (640 * dt) / d) : 1;
+    this.cx += (x - this.cx) * k;
+    this.cy += (y - this.cy) * k;
   }
   auto() {
     this.bot = 1;

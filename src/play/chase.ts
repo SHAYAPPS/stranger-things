@@ -30,6 +30,23 @@ function teller(s: Dir) {
     s.bark(who, text, { pri: 1, ...o });
   };
 }
+/** turns the picture to what matters just now, unless somebody is looking round by themselves. `f` gives the place, or null for nothing */
+function regard(s: Dir, f: () => THREE.Vector3 | null) {
+  const P = E.player,
+    at = V();
+  let mine = false;
+  const off = s.hook(() => {
+    const q = E.cine || s.failT || E.input.lookIdle < 2.5 ? null : f();
+    if (q) P.camLock = at.copy(q);
+    else if (mine) P.camLock = null;
+    mine = !!q;
+  });
+  return () => {
+    off();
+    if (mine) P.camLock = null;
+    mine = false;
+  };
+}
 /** the ring that shows how long a key has been held, on the glass of either version of `ui.prompt` */
 function held(p: THREE.Vector3, label: string, k: number) {
   const u = ui as any;
@@ -137,6 +154,8 @@ export async function tripCable(s: Dir, o: CableO) {
       const d = far(L.pos),
         k = along(L.pos),
         wide = s.easy ? 1 : 0;
+      /* the easier way: nobody can be too early */
+      if (wide && !wise && d >= 2.35) return;
       P.a?.do('pull');
       A.sfx('twang', { p, v: 0.9 });
       E.shake = Math.max(E.shake, 0.25);
@@ -163,6 +182,14 @@ export async function tripCable(s: Dir, o: CableO) {
       }
     };
     it = w.use('cable', p, lab.out, press, { r: 1.6, hold: 0.5 });
+    /* whoever stands at the lever sees the cable, and what comes towards it */
+    const eyes = V(),
+      free = regard(s, () => {
+        const d = far(L.pos);
+        if (!near || wise || (P.a?.speed || 0) > 1 || d < -0.6) return null;
+        const k = clamp(-far(P.pos) / Math.max(0.1, d - far(P.pos)));
+        return eyes.copy(P.pos).lerp(L.pos, lerp(k, 1, 0.4));
+      });
     const off = s.hook((dt) => {
       const d = far(L.pos);
       near = hyp(P.pos, at) < 1.7;
@@ -226,6 +253,7 @@ export async function tripCable(s: Dir, o: CableO) {
     };
     return () => {
       off();
+      free();
       w.unuse('cable');
       s.want = null;
       s.cue = null;
@@ -234,6 +262,14 @@ export async function tripCable(s: Dir, o: CableO) {
       if (!done) drawn.off();
     };
   });
+  /* and sees it fall */
+  let t = 0;
+  const free = regard(s, () => ((P.a?.speed || 0) < 1.2 ? L.pos : null)),
+    off = s.hook((dt) => {
+      if ((t += dt) < 1.9 && (t < 0.6 || (P.a?.speed || 0) < 1.2)) return;
+      off();
+      free();
+    });
   return drawn;
 }
 /** a steel cable between two points: 0 tight, 1 lying about on the ground */
@@ -287,7 +323,7 @@ function line(s: Dir, a: () => THREE.Vector3, b: () => THREE.Vector3) {
 export interface HandO {
   /** how fast the small one runs. You are faster than that */
   v?: number;
-  /** two arms are this long. Further than that and the hand slips */
+  /** further apart than this and the hand slips. As far as their two arms reach, unless you say so */
   r?: number;
   /** what the key does: "Take her hand" */
   label?: string;
@@ -326,6 +362,7 @@ export class Hand {
     const w = s.w,
       up = (dt: number) => this.show(dt);
     this.tell = teller(s);
+    this.arms = [me, who].map((a) => a.B.J.upL.distanceTo(a.B.J.loL) + a.B.J.loL.distanceTo(a.B.J.haL) + 0.09);
     who.path = [];
     who.follow = null;
     this.it = w.use('hand', who.pos.clone(), o.label || 'Take her hand', () => this.take(), { r: 1.6 });
@@ -341,8 +378,14 @@ export class Hand {
     return this.o.v ?? 3.4;
   }
   private get r() {
-    return (this.o.r ?? 1.6) * (this.s.easy ? 1.5 : 1);
+    return this.o.r ?? this.arms[0] + this.arms[1] + 0.26;
   }
+  /** as fast as short legs go and no faster: nobody pulls at anybody's arm */
+  private get even() {
+    return calm(this.s) || this.o.easy || this.s.easy;
+  }
+  /** how far their hands get from the shoulder */
+  private arms: number[];
   /** nobody has to hold a key down: the setting says so, or nothing can go wrong anyway */
   private get free() {
     return this.o.easy || (settings as any).press || calm(this.s);
@@ -457,23 +500,29 @@ export class Hand {
       who.faceT = f;
     }
     who.an.crouch = P.crouch ? 1 : 0;
-    /* the arm: from 1.1 m on it holds you back a little, at 1.6 it is over */
+    /* the arm: when it is long it holds you back a little, and when it is as long as two arms are it is over */
     const r = this.r;
-    this.pull = calm(s) || this.o.easy ? 0 : clamp((d - 0.85) / (r - 0.85));
-    P.maxV = Math.min(this.max, calm(s) || this.o.easy ? this.v : lerp(9, this.v + 0.42, smooth(r * 0.62, r * 0.75, d)));
+    this.pull = this.even ? 0 : clamp((d - 0.7) / (r - 0.7));
+    P.maxV = Math.min(this.max, this.even ? this.v : lerp(9, this.v + 0.36, smooth(r * 0.58, r * 0.74, d)));
     this.tight = this.pull > 0.62 ? this.tight + dt : 0;
     if (this.tight > 0.25 && this.tight - dt <= 0.25) {
       A.sfx('strain', { p: who.pos, v: 0.35 });
       this.tell(this.o.say?.pull);
     }
-    if (d > r) this.let(true);
+    if (d > r * (this.even ? 1.6 : 1)) this.let(true);
   }
   /** the two hands, and the ring that empties while you pull */
   private show(_dt: number) {
     const { me, who } = this;
     if (!this.on) return;
-    const h = who.look.h * 0.47,
-      m = V((me.pos.x + who.pos.x) / 2, Math.max(me.pos.y, who.pos.y) + h + 0.1 * this.pull, (me.pos.z + who.pos.z) / 2);
+    /* the hands meet between the two shoulders, and as far below them as the arms allow */
+    const a = me.B.bones[this.side > 0 ? 'upL' : 'upR'].getWorldPosition(V()),
+      b = who.B.bones[this.side > 0 ? 'upR' : 'upL'].getWorldPosition(V()),
+      [p, q] = this.arms,
+      k = p / (p + q),
+      d = Math.hypot(a.x - b.x, a.z - b.z) * k,
+      m = a.lerp(b, k);
+    m.y -= Math.min(0.36, Math.sqrt(Math.max(0, (0.94 * p) ** 2 - d * d)));
     me.an.reach = this.side > 0 ? { L: m } : { R: m };
     who.an.reach = this.side > 0 ? { R: m } : { L: m };
     if (E.cine || E.player.mode === 'none' || this.s.failT) return;
@@ -614,7 +663,7 @@ export function lowChain(s: Dir, a: P3, b: P3, o: { h?: Hand; hint?: boolean; sa
       const d = Math.abs(side(P.pos));
       st.d = st.through ? 99 : d;
       if (E.cine) return;
-      if (on(P.pos) && ((i.hit.has('crouch') && d < 4.5 && !P.crouch) || (calm(s) && d < 1 && !st.through))) {
+      if (on(P.pos) && ((i.hit.has('crouch') && d < 4.5 && !P.crouch) || ((calm(s) || s.easy) && d < 1 && !st.through && duck <= 0))) {
         i.hit.delete('crouch');
         duck = 1.15;
         A.sfx('cloth', { v: 0.4 });
@@ -702,6 +751,8 @@ export function oneAtATime(s: Dir, h: Hand, at: P3, yaw: number, o: { w?: number
         ui.hint([['use', o.hint || 'Let go. She fits through first']], 5);
         if (o.first) s.bark(o.first[0], o.first[1], { pri: 1, ...o.first[2] });
       }
+      /* the easier way: nobody has to think of it */
+      if (st.state === 'here' && s.easy && h.on && d > -1.1) h.let();
       if (st.state === 'here' && !h.on && q < 0 && q > -4.5) {
         st.state = 'first';
         h.shut = true;
@@ -875,7 +926,8 @@ export async function doorways(s: Dir, o: DoorsO) {
   }));
   const f0 = L.pace;
   L.moths = [...L.moths, ...circles];
-  L.pace = () => 4.5;
+  /* faster than anybody with a child on their back. The easier way: not quite as fast */
+  L.pace = () => (s.easy ? 3.9 : 4.5);
   lit.forEach((d, i) => i < k && quench(d, false));
   function quench(d: (typeof lit)[0], loud = true) {
     if (!d.on) return;
@@ -931,7 +983,7 @@ export async function doorways(s: Dir, o: DoorsO) {
         return;
       }
       const sp = P.a?.speed || 0;
-      if (sp > 2.7) breath -= (sp * dt) / (far * (s.easy ? 1.5 : 1));
+      if (sp > 2.7 && !s.easy) breath -= (sp * dt) / far;
       else breath += dt * (sp < 0.4 ? 0.42 : 0.06);
       breath = clamp(breath);
       if (breath <= 0 && !puff) {
@@ -1074,6 +1126,8 @@ export function onTheBack(s: Dir, big: Actor, small: Actor) {
     };
     const L = s.lamp;
     if (L?.vis && !E.cine) small.lookAt(V(L.pos.x, L.pos.y + 2.4, L.pos.z));
+    /* when the picture is too close to show the one, it does not show the other */
+    small.root.visible = big.root.visible;
   };
   s.w.ups.push(f);
   return () => {
@@ -1082,6 +1136,7 @@ export function onTheBack(s: Dir, big: Actor, small: Actor) {
     small.an.mode = was.mode === 'sit' ? 'loco' : was.mode;
     small.an.reach = {};
     small.lookAt(null);
+    small.root.visible = true;
     const y = big.yaw;
     small.put(big.pos.x + Math.cos(y) * 0.7, big.pos.y, big.pos.z - Math.sin(y) * 0.7, y);
   };

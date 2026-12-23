@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Dir, P3, Said, StepsO } from '../story/director';
 import { LEVELS } from '../levels/index';
-import { Tuner, Winch } from '../story/mini';
+import { Bearing, Chart, Crayon, Film, Hold, Hum, Rec, Toll, Tuner, Winch, Wires, type Mini } from '../story/mini';
 import { E } from '../core/engine';
 import { A } from '../core/audio';
 import { ui } from '../ui/ui';
@@ -706,6 +706,65 @@ const panel = (make: (s: Dir) => { run(): Promise<any>; auto(): void; stop(): vo
   await s.mini(make(s));
   await s.wait(1);
 };
+/** every panel of src/story/mini.ts in turn: the next right piece glows, then it does itself, as "Shall I?" would. &one=wires, &me=1 to play it by hand */
+async function panels(s: Dir) {
+  await s.level(() => LEVELS.shore('night'));
+  s.play(s.actor('ray', [0, 0], 0));
+  const q = new URLSearchParams(location.search),
+    text = 'Hello? ... Is anybody there? ... I can hear your radio.';
+  const all: Record<string, () => Mini<any>> = {
+    rec: () => new Rec({ p: V(-9, 2.4, 22), name: 'A loon' }),
+    bearing: () => new Bearing(V(24, 0, 30), 'Pier'),
+    chart: () => new Chart(3),
+    tuner: () => new Tuner({ target: 1240, start: 900, text, name: 'Somebody', drift: 3, need: 5 }),
+    wires: () => new Wires({ n: 5, seed: 23, loads: ['Elevator', 'Office lock'], source: 'Turbine 2', title: 'Practice board' }),
+    winch: () => new Winch({ len: 26 }),
+    hum: () => new Hum({ need: 4, hard: 0.6 }),
+    film: () =>
+      new Film(
+        ['One', 'Two', 'Three', 'Four', 'Five'].map((n, i) => ({
+          date: `31 October ${1950 + i}`,
+          head: `Headline Number ${n}`,
+          body: 'Nothing much happened, and it was cold.',
+          hot: i === 1 || i === 4,
+        })),
+      ),
+    toll: () => new Toll({ need: 5 }),
+    hold: () => new Hold({ label: 'Practice key', need: 4 }),
+    crayon: () =>
+      new Crayon(
+        [
+          { x: 220, y: 200, r: 90 },
+          { x: 540, y: 340, r: 100 },
+        ],
+        (g, W, H) => {
+          g.fillStyle = '#7aa0c0';
+          g.fillRect(0, 0, W, H);
+          g.fillStyle = '#c8502f';
+          g.fillRect(140, 120, 160, 160);
+          g.fillStyle = '#3f7a4a';
+          g.fillRect(450, 250, 180, 180);
+        },
+      ),
+  };
+  await s.fadeIn(0.3);
+  for (const [n, make] of Object.entries(all)) {
+    if (q.get('one') && q.get('one') !== n) continue;
+    const m = make();
+    let t = 0;
+    const off = s.hook((dt) => {
+      const was = t;
+      t += dt;
+      if (q.has('me') || s.fast) return;
+      if (was < 0.8 && t >= 0.8) m.show();
+      if (t > 4) m.self = true;
+    });
+    s.goal(n);
+    await s.mini(m);
+    off();
+    await s.wait(0.6);
+  }
+}
 export const tries: Record<string, (s: Dir) => Promise<void>> = {
   neighbors,
   sailors,
@@ -722,6 +781,7 @@ export const tries: Record<string, (s: Dir) => Promise<void>> = {
   chair: chairTry,
   letgo: letGoTry,
   noises,
+  panels,
   winch: panel(
     (s) =>
       new Winch({

@@ -947,10 +947,17 @@ export class Dir {
     if (P.hidden) P.hide(null);
     P.crouch = false;
     P.lookTgt = null;
+    P.camLock = null;
     P.vel.set(0, 0, 0);
+    /* whatever was there before the try is still there. It keeps still for as long as it is dark: a friend may have something to say first */
+    if (this.lamp) this.lamp.still = true;
     await this.wait(0.75);
-    P.frozen = false;
+  }
+  /** the next try: nothing could catch them in the dark, from now on it can */
+  private begin() {
     this.failT = 0;
+    E.player.frozen = false;
+    if (this.lamp) this.lamp.still = false;
   }
   /**
    * Takes note of everything in the level. What it gives back takes away whatever has been added since (people, lights, prompts, loops,
@@ -1051,6 +1058,7 @@ export class Dir {
           for (const l of this.loops) if (!loops.has(l)) l.stop(0.3);
           this.loops = this.loops.filter((l) => loops.has(l));
         });
+        this.begin();
         if (n) this.later(1, () => this.tooHard());
         this.later(0.35, () => ui.fade(0, 0.6));
       }
@@ -1090,6 +1098,7 @@ export class Dir {
           idle = () => {};
         try {
           if (fresh) {
+            this.begin();
             const at = typeof st.at === 'function' ? st.at() : st.at,
               p = this.pt(at).clone();
             await set(st.id, n, p);
@@ -1129,6 +1138,7 @@ export class Dir {
           if (tries[k] > 4 && (tries[k] - 5) % 3 === 0 && (k + 1 < list.length || st.end) && (await this.past(o.past))) {
             offered = jumped = true;
             if (++k === list.length) {
+              this.begin();
               st.end!();
               ui.fade(0, 0.6);
             }
@@ -1334,6 +1344,8 @@ export class Dir {
     L.patrol = (o.patrol || []).map((p) => this.pt(p));
     L.pi = 0;
     L.seeT = o.state === 'hunt' ? 1.5 : 0;
+    L.grace = o.state === 'hunt' ? 5 : 0;
+    L.still = false;
     L.saw = 99;
     L.heard = null;
     L.reachK = 0;
@@ -1375,7 +1387,8 @@ export class Dir {
       k = damp(k, need, need > k ? 16 : 2.6, dt);
       if (k < 0.01) return;
       c.position.addScaledVector(v, k / h);
-      if (me - k < 0.6 && P.a) P.a.root.visible = false;
+      if (me - k > 0.6 || !P.a) return;
+      P.a.root.visible = false;
     };
     E.late.push(f);
   }

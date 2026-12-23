@@ -91,26 +91,28 @@ patrol(s, a, [s.pt([-12, 1]), s.pt([12, 1])], { v: 1.1, wait: [3, 5] });
 
 `const L = s.hunter({ at, yaw, state, patrol, rest, sight, walk, keen })`. States: `post` (a lamp, and nothing else), `lure` (a lamp that watches), `search`, `hunt`, `stun`, `script`.
 
-What it does, always:
+What it does, always, and where a player meets it first, before it matters:
 
-| Rule                                                                                                              | What you hear                           |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| It sees **what moves**: crouching counts half, standing still a tenth. Under 6 m nothing helps                    | a flicker when it has noticed something |
-| It needs a line of sight, 13 m at most (60 in a chase), and does not see somebody in a hiding place               |                                         |
-| After **three seconds** without seeing you it has lost you: it walks to where you were, counts to three, folds up | three taps on glass, then the fold      |
-| It looks **into** a hiding place only if it saw you climb in                                                      | it bends down                           |
-| It comes to a **voice**, also from a tape                                                                         |                                         |
-| A **bell** close by staggers it (3.6 s). One further away calls it                                                | it sinks by a whole tone                |
-| Somebody who **counts** makes it stop and wait for the end of the sum. Then it knows where they are               | it taps along                           |
-| It does not step into the light of a **real lamp**, and sees nobody in there: `L.moths = [{ p, r, on }]`          |                                         |
-| It takes **steps**: something across the way at shin height brings it down, `L.trip(seconds)`                     | a fall                                  |
+| Rule                                                                                                                                                 | What you hear or see                    | First met                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------- |
+| **Real street lamps have moths, always.** The only lamp without them is this one                                                                     |                                         | 2.2, 3.3                    |
+| Something that **rings** staggers it (3.6 s), if it is close. From further away the same bell calls it                                               | it sinks by a whole tone                | 2.3, behind glass           |
+| It takes **steps**: something across the way at shin height brings it down, `L.trip(seconds)`                                                        | it falls on its hands                   | 3.3                         |
+| It looks for what hides from it, and does not see somebody in a hiding place                                                                         | its light on the wall                   | 4.0, behind a wall          |
+| It sees **what moves**: crouching counts half, standing still a tenth. Under 6 m nothing helps. 13 m at most, 60 in a chase, and never through walls | a flicker when it has noticed something | 4.2, from across the street |
+| Somebody who **counts** makes it stop and wait for the end of the sum. Then it knows where they are                                                  | it taps along                           | 4.2, by accident            |
+| After **three seconds** without seeing you it has lost you: it walks to where you were, counts to three, folds up                                    | three taps on glass, then the fold      | 4.2                         |
+| It looks **into** a hiding place only if it saw you climb in                                                                                         | it bends down                           | 4.2                         |
+| It comes to a **voice**, also to one on a tape                                                                                                       |                                         | 4.2                         |
+| It does not step into the light of a **real lamp**, and sees nobody in there: `L.moths = [{ p, r, on }]`                                             | it stands at the rim and counts         | 6.1                         |
 
 - Speed in a chase follows the distance: close behind somebody who runs well, on top of somebody who stops. `L.pace = () => metersPerSecond` for something else,
   `run: 3.9` for a fixed one. `L.keen = true`: never loses you, for a chase that ends at a door.
 - With `patrol` and `rest` it walks from place to place and stands `rest` seconds as a lamp at each. `L.leave(p)`: it goes away. `L.lose()`, `L.fold()`, `L.hear(p, seconds)`, `L.ring(p, reach, seconds)`, `L.heed(p)`.
 - For whoever moves and sounds it: `L.beat` (`notice lost count peer fold trip heed`), `L.beatT`, `L.onBeat`, `L.onState`, `L.onStep`.
+- A chase begins when the player does: until they have moved it only walks, for five seconds at most (`L.grace`).
 - While it is behind somebody who runs, the picture comes closer, so that it never stands between them and the glass.
-- **Real street lamps have moths, always.** The only lamp without them is this one.
+- Between two tries, while it is dark, it keeps still (`L.still`) and nothing can catch anybody.
 
 ## Noise
 

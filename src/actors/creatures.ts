@@ -74,6 +74,10 @@ export class Lamplighter {
   ease = 1;
   /** never loses them: for a chase that ends at a door */
   keen = false;
+  /** a chase begins when they do: for so many seconds it only walks, until whoever it is after has moved */
+  grace = 0;
+  /** stands where it is and knows nothing: between two tries, in the dark */
+  still = false;
   /** real lamps, with moths round them: it does not step into their light and sees nobody who stands in it */
   moths: { p: THREE.Vector3; r: number; on: boolean }[] = [];
   /** it goes in your footprints instead of the shortest way: whatever you have run round, it runs round, and what you stepped over, it steps over */
@@ -447,6 +451,10 @@ export class Lamplighter {
   }
   update(dt: number) {
     this.t += dt;
+    if (this.still) {
+      this.speed = 0;
+      return this.pose(dt);
+    }
     const p = this.pos;
     let want = 0;
     const T = this.target?.position;
@@ -560,7 +568,11 @@ export class Lamplighter {
       }
       if (this.open < 0.6) return 0;
       if (d < 1.15 && !hid && !moth && !this.safe) this.onCatch?.();
-      const v = (this.pace ? this.pace() * clamp(0.8 + 0.03 * d, 0.86, 1.12) : this.runV) * this.ease;
+      let v = (this.pace ? this.pace() * clamp(0.8 + 0.03 * d, 0.86, 1.12) : this.runV) * this.ease;
+      if (this.grace > 0) {
+        this.grace = this.quiet() > 0.2 ? Math.min(this.grace, 0.3) - dt : this.grace - dt;
+        v = Math.min(v, 1.1);
+      }
       return this.safe ? (d < 2.6 ? 0 : Math.min(v, d < 4.5 ? 2.2 : 99)) : v;
     }
     if (this.state === 'lure') {
