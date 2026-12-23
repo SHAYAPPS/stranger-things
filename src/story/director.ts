@@ -138,19 +138,19 @@ export class Dir {
   /** everything the scene is waiting for, the newest last: a game or a talk that somebody has begun on the way does not make them forget where they were going */
   private asked: Want[] = [];
   /** what has been done already: nobody can put it back */
-  private over = new WeakSet<Want>();
+  private bygone = new WeakSet<Want>();
   /** what the scene waits for right now. The moth and the automated player go there. `null` says that the newest one is done */
   get want(): Want | null {
     return this.asked[this.asked.length - 1] || null;
   }
   set want(w: Want | null) {
-    if (!w || this.over.has(w)) this.asked.pop();
+    if (!w || this.bygone.has(w)) this.asked.pop();
     else if (this.asked.includes(w)) this.asked.length = this.asked.indexOf(w) + 1;
     else this.asked.push(w);
   }
   /** this one is done, whatever has been asked for since */
   had(w: Want) {
-    this.over.add(w);
+    this.bygone.add(w);
     this.asked = this.asked.filter((x) => x !== w);
   }
   fast = false;
@@ -283,7 +283,7 @@ export class Dir {
   }
   async until(f: () => any, want?: Want): Promise<void> {
     if (want) {
-      this.over.delete(want);
+      this.bygone.delete(want);
       this.want = want;
     }
     try {
