@@ -188,8 +188,9 @@ const cassette = (b: Builder, name: string) => {
   b.pic(0, 0, D / 2 + 0.0002, W - 0.003, H - 0.003);
 };
 /** knitted: rows of small loops, for scarves and mittens */
+const knitKey = (a: string, c: string, stripe: number) => 'title-knit' + (a + c).replaceAll('#', '-') + '-' + stripe;
 const knitTex = (a: string, c: string, stripe: number) =>
-  paint('title-knit' + a + c + stripe, 256, 256, (g, w, h) => {
+  paint(knitKey(a, c, stripe), 256, 256, (g, w, h) => {
     const n = 16;
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
@@ -217,7 +218,7 @@ const knit = (a: string, c: string, stripe = 4) => {
   const t = knitTex(a, c, stripe);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;
-  return mat(null, { map: t, rough: 0.95, key: 'title-knit' + a + c + stripe, fuzz: 0.5, side: THREE.DoubleSide });
+  return mat(null, { map: t, rough: 0.95, key: knitKey(a, c, stripe), fuzz: 0.5, side: THREE.DoubleSide });
 };
 /** `later`: as it is a week after the story, for the credits */
 export function basket(w: World, later = false) {
