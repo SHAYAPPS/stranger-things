@@ -27,12 +27,12 @@ import {
 } from '../works/kit';
 import * as Q from '../works/props';
 import { sheets } from './paper';
-import { bulkheads, cart, falling, haz, hide, inEnv, rippling, type Ctx } from './shared';
+import { boardM, bulkheads, cart, conM, falling, haz, hide, inEnv, raw, rippling, type Ctx } from './shared';
 import { cableWay, closet, control, crew, duct, mess, office } from './rooms';
 import { gallery, hall } from './hall';
 export const H = 3;
-const PLA = () => mat('plaster', { bump: 0.35 }),
-  CON = () => mat('concrete');
+const PLA = () => mat('plaster', { bump: 0.25 }),
+  CON = conM;
 const WEST = '#d8d0b2',
   MID = '#a4b2ac',
   EAST = '#a6a99e',
@@ -90,7 +90,11 @@ export function inside(): World {
               : x < -2 && z > -7.4
                 ? 'tile'
                 : 'concrete';
-  return finish(w, 9);
+  /* one shadow for the hall, one for the gallery, one for each stairwell, and four along the corridor with the rooms beside it: a lamp only reaches one or two of them */
+  return finish(w, {
+    part: (x, z) =>
+      z > 5.9 ? 'hall' : z > 1.5 ? 'gal' + (Math.abs(x) < 8.4 ? 0 : Math.sign(x)) : 'cor' + (x < -9.5 ? 0 : x < 0.6 ? 1 : x < 10 ? 2 : 3),
+  });
 }
 /** a box from corner to corner */
 const bx = (b: Builder, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, solid = true, o: any = {}) => {
@@ -102,27 +106,38 @@ const bx = (b: Builder, x0: number, y0: number, z0: number, x1: number, y1: numb
 function shell({ w, b }: Ctx) {
   const P = PLA(),
     K = CON(),
-    form = mat('formwork'),
+    form = boardM(),
     lino = mat('lino');
   /** a wall. The first color and material belong to its left side as you go from a to b */
   const W = (ax: number, az: number, bx_: number, bz: number, ic: string, oc = ic, ops: N.Op[] = [], im = P, om = P) =>
-    N.wall(w, ax, az, bx_, bz, H, { in_: im, ic, out: om, oc, base: '#414b45', trim: FRAME, ops });
+    N.wall(w, ax, az, bx_, bz, H, { in_: im, ic: im === K ? raw(ic) : ic, out: om, oc: om === K ? raw(oc) : oc, base: '#414b45', trim: FRAME, ops });
   /* floors: polished in front, bare at the back */
   N.floor(w, -20.4, -1.4, -9, 1.4, 0, lino, '#8c8a74');
-  N.floor(w, -9, -1.4, 2.05, 1.4, 0, K, '#8f9a98');
-  N.floor(w, 2.05, -1.4, 20.4, 1.4, 0, K, '#8d8a80');
+  N.floor(w, -9, -1.4, 2.05, 1.4, 0, K, raw('#8f9a98'));
+  N.floor(w, 2.05, -1.4, 20.4, 1.4, 0, K, raw('#8d8a80'));
   N.floor(w, -18, -7.4, -10.4, -1.4, 0, mat('tile'), '#a8b4a4');
   N.floor(w, -9, -7.4, -2, -1.4, 0, lino, '#5f6f68');
-  N.floor(w, -2, -4.4, 0.6, -1.4, 0, K, '#6f7a78');
+  N.floor(w, -2, -4.4, 0.6, -1.4, 0, K, raw('#6f7a78'));
   N.floor(w, 0.6, -7.4, 9.2, -1.4, 0, mat('parquet'), '#8a6844');
   N.floor(w, 11, -7.4, 17.4, -1.4, 0, mat('tile'), '#c0a888');
-  N.floor(w, 17.4, -3.2, 20.4, -1.4, 0, K, '#7d7a70');
-  N.floor(w, -11.8, -8.8, -2.2, -7.4, 0, K, '#6d6d64');
-  N.floor(w, 7.5, -8.8, 12.4, -7.4, 0, K, '#6d6d64');
+  N.floor(w, 17.4, -3.2, 20.4, -1.4, 0, K, raw('#7d7a70'));
+  N.floor(w, -11.8, -8.8, -2.2, -7.4, 0, K, raw('#6d6d64'));
+  N.floor(w, 7.5, -8.8, 12.4, -7.4, 0, K, raw('#6d6d64'));
   N.floor(w, -8.4, 1.4, 8.4, 6, 0, mat('tile'), '#b4b096');
   N.floor(w, 20.4, -1.05, 21.95, 1.05, 0, metalM(), '#6a706a');
-  N.ceil(w, -20.4, -7.4, 20.4, 1.4, H, form, '#8f958a');
-  N.ceil(w, -8.4, 1.4, 8.4, 6, H, form, '#8f958a');
+  /* ceilings: painted where people work, panels with holes in them where somebody wanted it quiet, bare boards where nobody looks up */
+  const quiet = mat('ceiling', { bump: 0.3 }),
+    top = (x0: number, z0: number, x1: number, z1: number, col: string, m = P) => N.ceil(w, x0, z0, x1, z1, H, m, col);
+  top(-20.4, -1.4, -9, 1.4, '#c4c0a8');
+  top(-9, -1.4, 2.05, 1.4, '#a8b0aa');
+  top(2.05, -1.4, 20.4, 1.4, '#e4e4dc', form);
+  top(-20.4, -7.4, -10.4, -1.4, '#c0c8bc');
+  top(-10.4, -7.4, -2, -1.4, '#b4bcb0', quiet);
+  top(-2, -7.4, 0.6, -1.4, '#d8dcd8', form);
+  top(0.6, -7.4, 9.2, -1.4, '#b8a684');
+  top(9.2, -7.4, 17.4, -1.4, '#cfc3a0');
+  top(17.4, -7.4, 20.4, -1.4, '#d8d8cc', form);
+  top(-8.4, 1.4, 8.4, 6, '#d4ceb6', quiet);
   /* along the corridor, north side */
   W(-20.4, -1.4, -18, -1.4, WEST);
   W(-18, -1.4, -10.4, -1.4, WEST, '#b9c4ae', [{ u: 5, w: 1.1, k: 'door' }]);
@@ -164,12 +179,12 @@ function shell({ w, b }: Ctx) {
   W(11, -7.4, 17.4, -7.4, '#d8c48a', '#77776c', [{ u: 0.72, w: 0.9, k: 'arch', y1: 1.95 }], P, K);
   /* the ways themselves: raw, low, and not for you */
   const low = (x0: number, x1: number, gap: [number, number]) => {
-    b.use(K, '#7a786c');
+    b.use(K, raw('#7a786c'));
     bx(b, x0 - 0.15, 0, -8.95, x1 + 0.15, 2.6, -8.75);
     bx(b, x0 - 0.15, 0, -8.75, x0, 2.6, -7.48);
     bx(b, x1, 0, -8.75, x1 + 0.15, 2.6, -7.48);
     bx(b, gap[0], 0, -7.52, gap[1], 2.6, -7.48);
-    b.use(form, '#7c7f74');
+    b.use(form, raw('#7c7f74'));
     bx(b, x0 - 0.15, 2.2, -8.95, x1 + 0.15, 2.35, -7.48);
   };
   low(-11.8, -2.2, [-10.4, -9]);
@@ -460,7 +475,7 @@ function middle(C: Ctx) {
   O.stile = V(0.55, 0.6, 0.2);
   /* ---- the niche */
   const nz = -4.2;
-  b.use(CON(), '#7c8684');
+  b.use(CON(), raw('#7c8684'));
   bx(b, -1.92, 0, nz - 0.12, 0.52, 0.72, nz);
   bx(b, -1.92, 2.36, nz - 0.12, 0.52, 3, nz);
   bx(b, -1.92, 0.72, nz - 0.12, -1.66, 2.36, nz);
@@ -481,7 +496,8 @@ function middle(C: Ctx) {
   b.use(paneM(), '#a8d0d0');
   b.pic(-0.7, 1.54, nz + 0.01, 1.9, 1.6);
   b.cast = true;
-  O.fall = falling(w, -0.7, 1.5, nz - 0.75, 0, 4.4, 3.6);
+  /* no wider than its own shaft, or it hangs in the rooms on both sides like a curtain */
+  O.fall = falling(w, -0.7, 1.5, nz - 0.75, 0, 2.42, 3.6);
   /* the light of it, wherever it falls */
   O.ripple = rippling(w, (q) => {
     const g = (p: number[][], k: number[], s = 1) => {
@@ -757,7 +773,7 @@ function east(C: Ctx) {
 function stairs(C: Ctx, s: number) {
   const { w, b, paper } = C,
     K = CON(),
-    c = '#8f948a',
+    c = raw('#8f948a'),
     X = (x: number) => s * x,
     B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col = c, solid = true) => {
       b.use(K, col);
@@ -778,7 +794,7 @@ function stairs(C: Ctx, s: number) {
   out(-1.7, 3, 15.5, 16.7);
   out(-4, 3, 16.7, 18.65);
   B(9.72, -4, 3.08, 9.9, 3, 4.52);
-  b.use(mat('formwork'), '#8f958a');
+  b.use(boardM(), raw('#8f958a'));
   bx(b, X(8.4), 3, 1.4, X(18.65), 3.15, 4.7);
   /* the way out into the hall, under each of them */
   for (const [a, e] of [
@@ -790,10 +806,11 @@ function stairs(C: Ctx, s: number) {
     B(a - 0.16, -1.7, 4.5, e + 0.16, -1.5, 6.02);
   }
   /* floors of the landings */
-  B(17.25, -0.3, 1.32, 18.65, 0, 4.7, '#8d8a80');
-  B(8.4, -0.3, 1.48, 9.3, 0, 2.92, '#8d8a80');
-  B(9.72, -4.3, 2.92, 11.1, -4, 6.02, '#8d8a80');
-  B(15.5, -4.3, 1.48, 16.75, -4, 6.02, '#8d8a80');
+  const f = raw('#8d8a80');
+  B(17.25, -0.3, 1.32, 18.65, 0, 4.7, f);
+  B(8.4, -0.3, 1.48, 9.3, 0, 2.92, f);
+  B(9.72, -4.3, 2.92, 11.1, -4, 6.02, f);
+  B(15.5, -4.3, 1.48, 16.75, -4, 6.02, f);
   /* the flights. dir: which way they go down, seen from the middle of the house: -1 inwards */
   const flight = (x0: number, dir: number, z0: number, z1: number) => {
     const n = 22,
@@ -804,7 +821,7 @@ function stairs(C: Ctx, s: number) {
       const x = X(x0 + dir * (i + 0.5) * R),
         y = -((i + 1) * 4) / n + 4 / n;
       if (i === 0) continue;
-      b.use(K, '#908d82');
+      b.use(K, raw('#908d82'));
       b.box(x, y - 0.24, zc, R, 0.24, W);
       b.use(metalM(), '#b0a888');
       b.box(X(x0 + dir * i * R) + s * dir * 0.018, y - 0.026, zc, 0.036, 0.03, W - 0.04);
@@ -812,7 +829,7 @@ function stairs(C: Ctx, s: number) {
     b.push()
       .t(X(x0 + dir * 3.1), -2, zc)
       .rz(-s * dir * Math.atan2(4, 6.2));
-    b.use(K, '#7c7a70');
+    b.use(K, raw('#7c7a70'));
     b.box(0, -0.4, 0, Math.hypot(4, 6.2), 0.16, W);
     b.pop();
     w.phys.ramp(X(x0 + dir * 3.1), zc, W, 6.2, 0, -4, (s * dir * PI) / 2);
@@ -889,6 +906,9 @@ function lamps(C: Ctx) {
       [-13.4, 0.1, 1.5, 0],
       [13.2, 0.55, 4.5, PI],
       [13.4, 0.1, 1.5, 0],
+      /* on the landings, so that from the corridor one can see that there are stairs */
+      [-17.95, 2.3, 4.5, PI],
+      [17.95, 2.3, 4.5, PI],
     ],
     { c: '#ffc890', i: 8, r: 7, tag: 'stairs' },
   );

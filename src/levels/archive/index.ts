@@ -49,7 +49,7 @@ export function archive(v: ArchiveV = 'four'): World {
   D.time(16, 10);
   // ------------------------------------------------------------ the cellar
   const br = mat('brick'),
-    con = mat('concrete'),
+    con = mat('concrete', { bump: 0.5 }),
     pl = mat('damp', { bump: 0.25 }),
     IC = '#f0dcc4';
   N.floor(w, -7.2, -5.2, 7.2, 5.2, 0, con, '#a8a090');
@@ -823,7 +823,7 @@ function reader(w: World, v: ArchiveV, P: Paper) {
   N.chair(w, [0.9, 0, 2.38, PI], '#7a5a3a', '#6a2f24');
   /* her cardigan has hung on this chair since September */
   b.push().t(0.9, 1.0, 2.6);
-  Q.jacket(b, '#8a7a5a', { trim: '#6a5c42', L: 0.44, hanger: false, thin: 0.42 });
+  Q.jacket(b, '#8a7a5a', { trim: '#6a5c42', L: 0.44, hanger: false, thin: 0.42, zip: false });
   b.pop();
   N.lamp(w, [1.62, 0.76, 1.6, -2.4], 'desk', { i: 7, r: 5, shade: '#2f5a4a', tag: 'desk' });
   N.books(b, 0.16, 0.76, 1.7, 4, 9);

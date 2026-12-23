@@ -5,7 +5,7 @@ import { PI, rng, TAU } from '../../core/util';
 import { mat, glow, U, FOG_PARS } from '../../gfx/materials';
 import { Builder } from '../../gfx/builder';
 import { paint } from '../../kit/signs';
-import { air, clothM, metalM } from '../works/kit';
+import { air, metalM, softM } from '../works/kit';
 import type { Dials, Leds, Paper, Plan } from '../works/kit';
 export type DamV = 'inside' | 'shaft' | 'gate';
 /** what every part of the building needs while it is being put together */
@@ -33,6 +33,10 @@ export const inEnv = (o: any = {}): Env => ({
   post: { stock: 'works', exposure: 1.24, bloom: 0.55, sat: 1.0, shadow: '#74807c', high: '#948868', vig: 0.52 },
   ...o,
 });
+/** Concrete as it came out of the boards, and as it was cast. Both are dark gray by nature: `raw` makes a tint light enough that a lamp has something to shine on */
+export const conM = () => mat('concrete', { bump: 0.5 }),
+  boardM = () => mat('formwork', { bump: 0.4 }),
+  raw = (c: string, k = 1.9) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 /** yellow and black */
 export const haz = (w: number) =>
   paint('haz' + w, 256, 32, (g, a, h) => {
@@ -131,21 +135,25 @@ export function falling(w: World, x: number, y: number, z: number, yaw: number, 
   return m;
 }
 /** the light such water throws on floors and walls. f draws the faces: uv in meters, color = how strong */
-export function rippling(w: World, f: (b: Builder) => void, col = '#8fd8d0') {
+export function rippling(w: World, f: (b: Builder) => void, col = '#a4c8be') {
   const m = new THREE.ShaderMaterial({
       uniforms: { ...U, uC: { value: new THREE.Color(col) }, uP: { value: 1 } },
       vertexColors: true,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      /* no factor: a floor seen from far away would come forward so much that it shines through walls */
       polygonOffset: true,
-      polygonOffsetFactor: -4,
+      polygonOffsetFactor: 0,
       polygonOffsetUnits: -4,
       vertexShader:
         'varying vec2 vQ;varying float vK;varying vec3 vWP;void main(){vQ=uv;vK=color.r;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader: `varying vec2 vQ;varying float vK;varying vec3 vWP;uniform vec3 uC;uniform float uTime,uP;${NOISE}
-       float cc(vec2 p,float t){float a=abs(n2(p*1.7+vec2(t*.5,-t*.9))-.5),b=abs(n2(p*2.9-vec2(t*.6,t*1.1)+7.)-.5);return pow(1.-min(1.,min(a,b)*6.5+a*1.2),3.);}
-       void main(){float c=cc(vQ,uTime)+.35*cc(vQ*2.3+4.,uTime*1.4);gl_FragColor=vec4(uC*(c*.55+.05)*vK*uP,1.);}`,
+      fragmentShader: `varying vec2 vQ;varying float vK;varying vec3 vWP;uniform vec3 uC;uniform float uTime,uP;
+       /* five waves run over the pane and bend the light. It is bright where they push it together: one over how much they spread it */
+       vec3 wv(vec2 p,vec2 k,float w){return vec3(k*k,k.x*k.y)*sin(dot(k,p)+w)/dot(k,k);}
+       void main(){float t=uTime*.8;vec2 p=vQ;p.x+=.30*sin(p.y*1.1+t*.31)+.17*sin(p.y*2.3-t*.23+1.3);p.y+=.26*sin(p.x*1.3-t*.27+2.)+.13*sin(p.x*2.9+t*.19);
+        vec3 h=wv(p,vec2(3.1,-6.3),2.3*t)+wv(p,vec2(-5.2,-5.),1.9*t)+wv(p,vec2(7.9,-3.1),2.9*t)+wv(p,vec2(1.3,8.7),-3.1*t)+wv(p,vec2(-9.4,2.2),2.2*t);h*=.42;
+        float d=abs((1.-h.x)*(1.-h.y)-h.z*h.z),c=clamp((1./(d+.32)-.45)*.42,0.,1.2);gl_FragColor=vec4(uC*(c*.34+.02)*vK*uP,1.);}`,
     }),
     b = new Builder();
   b.use(m);
@@ -166,9 +174,9 @@ export function portholes(w: World, l: number[][]) {
         'varying vec2 vQ;varying vec3 vC,vWP;void main(){vQ=uv;vC=color;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: `varying vec2 vQ;varying vec3 vC,vWP;uniform float uTime,uK[${l.length}];${FOG_PARS}
        void main(){vec2 p=vQ;float r=length(p);if(r>1.)discard;int i=int(vC.g+.5);float k=uK[i];float x=p.x/.62;vec3 c=vec3(.10,.045,.012)*(1.2-r);
-        if(abs(x)<1.){float a=asin(clamp(x,-1.,1.)),sh=.25+.75*pow(max(cos(a),0.),.8);float g=.72+.06*sin(p.y*60.);c=vec3(.95,.62,.30)*sh*g;
-         float q=a-uTime*vC.r;q=mod(q+3.14159,6.28318)-3.14159;float ar=step(abs(q),.17)*step(p.y,.22)*step(-.6,p.y)+step(.22,p.y)*step(abs(q),.42*(.62-p.y)/.40)*step(p.y,.62);c=mix(c,vec3(1.,.97,.86)*sh*1.25,clamp(ar,0.,1.));}
-        c*=.93+.07*sin(uTime*24.);c*=(1.-smoothstep(.86,1.,r))*1.5*k;gl_FragColor=vec4(fogApply(c+vec3(.01),vWP),1.);}`,
+        if(abs(x)<1.){float a=asin(clamp(x,-1.,1.)),sh=.25+.75*pow(max(cos(a),0.),.8);float g=.72+.06*sin(p.y*60.);c=vec3(.62,.38,.18)*sh*sh*g;
+         float q=a-uTime*vC.r;q=mod(q+3.14159,6.28318)-3.14159;float ar=step(abs(q),.17)*step(p.y,.22)*step(-.6,p.y)+step(.22,p.y)*step(abs(q),.42*(.62-p.y)/.40)*step(p.y,.62);c=mix(c,vec3(1.,.93,.76)*sh,clamp(ar,0.,1.));}
+        c*=.93+.07*sin(uTime*24.);c*=(1.-smoothstep(.86,1.,r))*k;gl_FragColor=vec4(fogApply(c+vec3(.01),vWP),1.);}`,
     }),
     q = new Builder(),
     b = w.b;
@@ -209,7 +217,7 @@ export function cart(b: Builder, x: number, z: number, yaw: number, col = '#cfc4
       b.bar(s * 0.52, q, -0.33, s * 0.52, q, 0.33, 0.013, 6);
     }
   }
-  b.use(clothM(), col);
+  b.use(softM(), col);
   b.surf(
     20,
     5,

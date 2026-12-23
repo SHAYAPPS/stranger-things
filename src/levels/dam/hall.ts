@@ -5,10 +5,10 @@ import { Builder } from '../../gfx/builder';
 import * as N from '../../kit/int';
 import { paint } from '../../kit/signs';
 import { lerp, PI, rng, TAU, V } from '../../core/util';
-import { aluM, chromeM, clothM, darkM, floorLight, jars, metalM, mover, paintM, paneM, part, wheel, woodM } from '../works/kit';
+import { aluM, chromeM, clothM, darkM, floorLight, jars, metalM, mover, paintM, paneM, part, softM, wheel, woodM } from '../works/kit';
 import * as Q from '../works/props';
 import { hat } from './rooms';
-import { hide, portholes, type Ctx } from './shared';
+import { boardM, conM, hide, portholes, raw, type Ctx } from './shared';
 const H = 3,
   Y = -4;
 // ---------------------------------------------------------------- "The Dam and You"
@@ -298,9 +298,9 @@ function model({ w, b, O, leds, paper }: Ctx) {
   for (const s of [1, -1]) for (const q of [1, -1]) b.box(s * 1.05, 0, q * 0.48, 0.07, T - 0.05, 0.07);
   b.use(mat('curtain', { rough: 1, side: THREE.DoubleSide }), '#3f6a58');
   for (const [ax, az, bx, bz] of [
-    [-1.13, 0.54, 1.13, 0.54],
-    [1.13, 0.54, 1.13, -0.54],
-    [-1.13, -0.54, -1.13, 0.54],
+    [-1.1, 0.505, 1.1, 0.505],
+    [1.1, 0.505, 1.1, -0.505],
+    [-1.1, -0.505, -1.1, 0.505],
   ])
     b.surf(
       Math.round(Math.hypot(bx - ax, bz - az) * 22),
@@ -310,7 +310,7 @@ function model({ w, b, O, leds, paper }: Ctx) {
           nx = Math.abs(bz - az) > 0.1 ? Math.sign(ax) : 0,
           nz = nx ? 0 : 1;
         /* a hand's width short, so that whoever lies under there can see feet */
-        return [lerp(ax, bx, u) + nx * k, 0.15 + v * (T - 0.21), lerp(az, bz, u) + nz * k];
+        return [lerp(ax, bx, u) + nx * k, 0.15 + v * (T - 0.19), lerp(az, bz, u) + nz * k];
       },
       { us: 2, vs: 1 },
     );
@@ -334,9 +334,9 @@ function model({ w, b, O, leds, paper }: Ctx) {
         z = lerp(0.5, -0.5, v);
       return [x, T + h(x, z), z];
     },
-    { us: 3, vs: 1.5 },
+    { us: 16, vs: 8 },
   );
-  b.use(mat(null, { rough: 0.08, metal: 0.05, key: 'toywater' }), '#2f6a8a');
+  b.use(mat(null, { rough: 0.16, metal: 0.05, key: 'toywater' }), '#2f6a8a');
   b.push()
     .t(0.42, T + 0.026, -0.06)
     .s(0.52, 1, 0.345);
@@ -401,8 +401,20 @@ function model({ w, b, O, leds, paper }: Ctx) {
     const x = r.r(-1.04, 1.04),
       z = r.r(-0.46, 0.46);
     if (lake(x, z) > 0 || (x < -0.08 && x > -1.02 && Math.abs(z) < 0.4) || x > 0.8) continue;
-    b.use(clothM(), r.pick(['#3f6a3a', '#c8702c', '#d8a03a', '#4a7a42']));
-    b.sphere(x, T + h(x, z) + 0.03, z, 0.026, 0.034, 0.026, 6, 5);
+    const y = T + h(x, z) - 0.004,
+      s = r.r(0.8, 1.25);
+    if (r() < 0.55) {
+      /* firs, in two tiers */
+      b.use(softM(), r.pick(['#2f5232', '#3a5f3a', '#2c4a34']));
+      b.cyl(x, y + 0.008 * s, z, 0.02 * s, 0.006 * s, 0.03 * s, 7);
+      b.cyl(x, y + 0.028 * s, z, 0.015 * s, 0.0008, 0.034 * s, 7);
+    } else {
+      b.use(woodM(), '#5a4632');
+      b.cyl(x, y, z, 0.0032, 0.0026, 0.026 * s, 5, { cap: false });
+      b.use(softM(), r.pick(['#c8702c', '#d8a03a', '#a8482c', '#b88a38']));
+      b.sphere(x, y + 0.038 * s, z, 0.016 * s, 0.019 * s, 0.016 * s, 7, 5);
+      b.sphere(x + 0.009 * s, y + 0.03 * s, z + 0.005 * s, 0.011 * s, 0.012 * s, 0.011 * s, 6, 4);
+    }
   }
   const lamp = (x: number, z: number, g: number, k = 2.6) => {
     b.use(darkM(), '#23211d');
@@ -451,12 +463,12 @@ function model({ w, b, O, leds, paper }: Ctx) {
 // ---------------------------------------------------------------- four ladies and nobody to talk to
 export function hall(C: Ctx) {
   const { w, b, O, leds, dials, paper, plan } = C,
-    form = mat('formwork'),
-    K = mat('concrete'),
+    form = boardM(),
+    K = conM(),
     tile = mat('tile');
   N.floor(w, -17, 6, 17, 27.2, Y, mat('lino'), '#86907c');
   /* ---- the shell */
-  const wall = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col = '#9ca498', m = form) => {
+  const wall = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col = raw('#9ca498', 2), m = form) => {
     b.use(m, col);
     b.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, { solid: true });
   };
@@ -474,7 +486,7 @@ export function hall(C: Ctx) {
   wall(-17.2, Y, 27.2, -2.2, 9.6, 27.45);
   wall(2.2, Y, 27.2, 17.2, 9.6, 27.45);
   wall(-2.2, 0.2, 27.2, 2.2, 9.6, 27.45);
-  b.use(form, '#7c847c');
+  b.use(form, raw('#7c847c', 2.4));
   b.box(0, 9.6, 16.6, 34.6, 0.3, 21.4);
   /* tiles as high as a hose reaches */
   b.use(tile, '#5f8474');
@@ -491,32 +503,55 @@ export function hall(C: Ctx) {
   b.box(9.6, Y + 2.3, 27.18, 14.8, 0.07, 0.05);
   for (const s of [1, -1]) b.box(s * 16.98, Y + 2.3, 16.6, 0.05, 0.07, 20.8);
   /* pilasters, and a beam over each */
-  b.use(K, '#a4aa9c');
+  b.use(K, raw('#a4aa9c', 1.7));
   for (const x of [-16.6, -11.3, -5.9, 5.9, 11.3, 16.6]) {
     b.box(x, Y, 27.0, 0.7, 13.6, 0.45);
     b.box(x, 8.9, 16.6, 0.45, 0.7, 21);
   }
   /* windows as tall as a house. It is night out there, with a flood lamp in it */
-  const pane = paint('damglass', 128, 512, (g, W, h) => {
+  const pane = paint('damglass', 256, 640, (g, W, h) => {
+      /* wired glass, never washed: the night above, the haze of a lamp below, firs in between */
       const q = g.createLinearGradient(0, 0, 0, h);
-      q.addColorStop(0, '#1c3040');
-      q.addColorStop(0.6, '#3a5a68');
-      q.addColorStop(1, '#7a8a78');
+      q.addColorStop(0, '#26343c');
+      q.addColorStop(0.55, '#3c4c52');
+      q.addColorStop(0.8, '#66716a');
+      q.addColorStop(1, '#8a8a72');
       g.fillStyle = q;
       g.fillRect(0, 0, W, h);
       const r = rng(8);
-      for (let y = 0; y < 16; y++)
-        for (let x = 0; x < 4; x++) {
-          g.fillStyle = `rgba(${r() < 0.5 ? '255,240,210' : '0,10,20'},${r() * 0.13})`;
-          g.fillRect(x * 32, y * 32, 32, 32);
+      g.fillStyle = 'rgba(16,26,28,.62)';
+      for (let i = 0; i < 15; i++) {
+        const x = r() * W,
+          t = h * r.r(0.42, 0.66),
+          s = r.r(16, 30);
+        g.beginPath();
+        g.moveTo(x, t);
+        g.lineTo(x + s, h);
+        g.lineTo(x - s, h);
+        g.fill();
+      }
+      const l = g.createRadialGradient(W * 0.7, h * 0.93, 4, W * 0.7, h * 0.93, W * 0.9);
+      l.addColorStop(0, 'rgba(255,226,170,.75)');
+      l.addColorStop(0.25, 'rgba(240,206,150,.28)');
+      l.addColorStop(1, 'rgba(240,206,150,0)');
+      g.fillStyle = l;
+      g.fillRect(0, 0, W, h);
+      const X = 8,
+        Y = 20,
+        a = W / X,
+        c = h / Y;
+      for (let y = 0; y < Y; y++)
+        for (let x = 0; x < X; x++) {
+          const k = r();
+          g.fillStyle = k < 0.03 ? '#4a4234' : `rgba(${k < 0.5 ? '210,216,196' : '8,16,20'},${r() * 0.12})`;
+          g.fillRect(x * a, y * c, a, c);
         }
-      g.fillStyle = '#0c1214';
-      for (let y = 0; y <= 16; y++) g.fillRect(0, y * 32 - 2, W, 4);
-      for (let x = 0; x <= 4; x++) g.fillRect(x * 32 - 2, 0, 4, h);
-      g.fillRect(0, h * 0.5 - 5, W, 10);
+      g.fillStyle = '#12181a';
+      for (let y = 0; y <= Y; y++) g.fillRect(0, y * c - (y % 5 ? 1 : 3), W, y % 5 ? 2 : 6);
+      for (let x = 0; x <= X; x++) g.fillRect(x * a - (x % 4 ? 1 : 2.5), 0, x % 4 ? 2 : 5, h);
     }),
     glass = new Builder();
-  O.nightGlass = new THREE.MeshBasicMaterial({ map: pane, color: new THREE.Color(0.62, 0.7, 0.78) });
+  O.nightGlass = new THREE.MeshBasicMaterial({ map: pane, color: new THREE.Color(0.5, 0.54, 0.56) });
   glass.use(O.nightGlass);
   for (const x of [-13.95, -8.6, 8.6, 13.95]) {
     glass.push().t(x, 3.2, 27.19).ry(PI);
@@ -760,7 +795,7 @@ export function hall(C: Ctx) {
   Q.thermos(b, 0.55, 0.785, -0.12, '#3f5a6a');
   b.pop();
   O.hallLog = V(-8.1, Y + 0.85, 7.6);
-  O.hallDesk = N.lamp(w, [-8.55, Y + 0.785, 7.35, 0.6], 'desk', { i: 9, r: 5, shade: '#2f5a4a', tag: 'hall', c: '#ffd08a' });
+  O.hallDesk = N.lamp(w, [-8.55, Y + 0.785, 7.35, 0.6], 'desk', { i: 3, r: 5, shade: '#2f5a4a', tag: 'hall', c: '#ffd08a' });
   N.deskphone(w, [-7.72, Y + 0.785, 7.3, 0.4], '#23211e');
   N.swivel(w, [-7.9, Y, 8.35, PI + 0.7], '#3f4a3c');
   hide(w, 0, 0, 0, true, 'under', { p: V(-8.3, Y, 8.82), eye: V(-8.05, Y + 0.3, 7.5) });

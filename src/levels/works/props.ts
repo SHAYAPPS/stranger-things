@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { lerp, PI, rng, TAU } from '../../core/util';
-import { aluM, chromeM, clothM, darkM, metalM, paintM, paneM, woodM, type Dials, type Leds, type Paper } from './kit';
+import { aluM, chromeM, clothM, darkM, metalM, paintM, paneM, softM, woodM, type Dials, type Leds, type Paper } from './kit';
 const china = () => mat(null, { rough: 0.25, key: 'china' });
 export const mug = (b: Builder, x: number, y: number, z: number, col = '#efe8d6', o: { brush?: boolean; full?: boolean; yaw?: number } = {}) =>
   b.at(x, y, z, o.yaw ?? 0.6, () => {
@@ -79,14 +79,21 @@ export const pasty = (b: Builder, x: number, y: number, z: number, yaw = 0, bitt
       b.sphere(-0.04, 0.026, 0, 0.012, 0.016, 0.03, 8, 6);
     }
   });
-/** hangs from a hook at the origin */
+/**
+ * Hangs from a hook at the origin and faces +z. `L`: how long. `W`: half as wide in a locker (0.72). `oil`: stiff and shiny, with a hood and clasps, for bad weather.
+ * `hanger: false` when it hangs by its own loop, `zip: false` for buttons
+ */
 export const jacket = (
   b: Builder,
   col: string,
-  o: { trim?: string; L?: number; patch?: (b: Builder) => void; hanger?: boolean; thin?: number } = {},
+  o: { trim?: string; L?: number; W?: number; patch?: (b: Builder) => void; hanger?: boolean; thin?: number; oil?: boolean; zip?: boolean } = {},
 ) => {
   const L = o.L ?? 0.66,
-    T = o.thin ?? 1;
+    T = o.thin ?? 1,
+    W = o.W ?? 1,
+    dark = new THREE.Color(o.trim || new THREE.Color(col).multiplyScalar(0.6)),
+    long = L > 0.7,
+    cloth = o.oil ? paintM : softM;
   if (o.hanger !== false) {
     b.use(chromeM(), '#b8b4a8');
     b.tube(
@@ -101,42 +108,105 @@ export const jacket = (
     );
     b.bar(0, -0.01, 0, 0, -0.06, 0, 0.003, 4);
   }
-  b.use(clothM(), col);
+  /* neck, shoulders that slope, a little waist, a hem that swings */
+  b.use(cloth(), col);
   b.surf(
-    16,
-    7,
+    20,
+    9,
     (u, v) => {
       const a = u * TAU,
         s = Math.sin(a),
         c = Math.cos(a),
-        w = (0.19 + 0.045 * v) * (1 - 0.45 * Math.pow(1 - v, 7)),
-        d = (0.055 + 0.025 * v) * T;
+        e = Math.pow(Math.abs(s), 1.5);
+      if (v < 0.2) {
+        const t = v / 0.2;
+        return [s * lerp(0.062, 0.198, Math.sqrt(t)) * W, -0.045 - 0.028 * t - 0.058 * e * t, c * lerp(0.045, 0.07 * T, t)];
+      }
+      const t = (v - 0.2) / 0.8,
+        fold = 0.007 * t * Math.sin(a * 7 + 1) * (long ? 1.8 : 1);
       return [
-        s * w * (1 + 0.02 * Math.sin(v * 9 + a * 4)),
-        -0.06 - 0.05 * Math.pow(Math.abs(s), 2) * (1 - v) - v * L,
-        c * d + 0.008 * Math.sin(a * 5 + v * 7),
+        s * (0.198 - 0.014 * Math.sin(PI * Math.min(1, t * 1.7)) + (long ? 0.05 : 0.016) * t * t + fold) * W,
+        lerp(-0.073 - 0.058 * e, -0.06 - L, t),
+        c * (0.07 + (long ? 0.045 : 0.026) * t) * T + fold,
       ];
     },
-    { closed: true, flip: true, vs: 1.5 },
+    { closed: true, flip: true, us: 3, vs: 4 },
   );
-  for (const s of [1, -1])
+  /* sleeves with an elbow in them, and cuffs */
+  for (const s of [1, -1]) {
+    b.use(cloth(), col);
     b.tube(
       [
-        [s * 0.17, -0.12, 0],
-        [s * 0.225, -0.28, 0.012],
-        [s * 0.24, -0.46, 0.02],
-        [s * 0.235, -0.6, 0.03],
+        [s * 0.165 * W, -0.112, 0],
+        [s * 0.212 * W, -0.17, 0.006],
+        [s * 0.236 * W, -0.32, 0.018],
+        [s * 0.234 * W, -0.47, 0.046],
+        [s * 0.222 * W, -0.585, 0.082],
       ],
-      (t) => 0.05 - 0.012 * t,
-      8,
+      (t) => (0.06 - 0.012 * t) * (0.8 + 0.2 * Math.min(1, T)),
+      9,
+      false,
     );
-  b.use(clothM(), o.trim || new THREE.Color(col).multiplyScalar(0.6));
-  b.box(0, -0.07, 0.01, 0.13, 0.035, 0.09, { r: 0.012 });
-  b.box(0, -0.09 - L, 0, 0.43, 0.045, 0.15 * T, { r: 0.012 });
+    b.use(cloth(), dark);
+    b.bar(s * 0.2225 * W, -0.575, 0.078, s * 0.2185 * W, -0.625, 0.096, 0.047, 9);
+  }
+  b.use(cloth(), dark);
+  if (o.oil) {
+    /* the hood hangs down behind, and three clasps shut it */
+    b.col(new THREE.Color(col).multiplyScalar(0.82));
+    b.sphere(0, -0.13, -0.075 * T, 0.115 * W, 0.12, 0.055, 12, 7);
+    b.tube(
+      [
+        [-0.062 * W, -0.05, 0.045],
+        [-0.085 * W, -0.035, -0.02],
+        [0, -0.02, -0.062],
+        [0.085 * W, -0.035, -0.02],
+        [0.062 * W, -0.05, 0.045],
+      ],
+      0.022,
+      7,
+    );
+  } else {
+    b.tube(
+      [
+        [-0.03 * W, -0.082, 0.062],
+        [-0.075 * W, -0.05, 0.02],
+        [-0.055 * W, -0.032, -0.035],
+        [0, -0.028, -0.05],
+        [0.055 * W, -0.032, -0.035],
+        [0.075 * W, -0.05, 0.02],
+        [0.03 * W, -0.082, 0.062],
+      ],
+      0.017,
+      7,
+    );
+    if (!long) b.box(0, -0.075 - L, 0, 0.42 * W, 0.045, 0.19 * T, { r: 0.02 });
+  }
+  /* the front: a strip down the middle, two pockets */
+  const F = (y: number) => (0.072 + (long ? 0.045 : 0.026) * Math.min(1, Math.max(0, (-y - 0.1) / L))) * T;
+  b.push()
+    .t(0, -0.1, F(-0.1))
+    .rx(-Math.atan2(F(-0.06 - L) - F(-0.1), L - 0.04));
+  b.col(new THREE.Color(col).multiplyScalar(0.84));
+  b.box(0.012, -L + 0.045, -0.002, 0.05, L - 0.06, 0.012, { r: 0.004 });
   b.use(chromeM(), '#c8c0a8');
-  b.box(0, -0.06 - L, 0.075 * T + 0.004, 0.008, L - 0.03, 0.004);
+  if (o.oil) for (let i = 0; i < 4; i++) b.box(0.0, -0.05 - (i * (L - 0.2)) / 3.4, 0.01, 0.036, 0.014, 0.006, { r: 0.003 });
+  else if (o.zip !== false) b.box(-0.014, -L + 0.05, 0.008, 0.006, L - 0.08, 0.004);
+  else {
+    b.use(paintM(), dark);
+    for (let i = 0; i < 5; i++) b.sphere(0.012, -0.03 - (i * (L - 0.12)) / 4.4, 0.009, 0.009, 0.009, 0.004, 8, 4);
+  }
+  b.use(cloth(), dark);
+  for (const s of [1, -1]) {
+    b.push()
+      .t(s * 0.108 * W, -L * 0.62, -0.012)
+      .ry(s * 0.34);
+    b.box(0, 0, 0, 0.1 * W, 0.028, 0.012, { r: 0.004 });
+    b.pop();
+  }
+  b.pop();
   if (o.patch) {
-    b.push().t(0, 0, 0.088 * T);
+    b.push().t(0, 0, 0.092 * T);
     o.patch(b);
     b.pop();
   }

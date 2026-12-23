@@ -5,7 +5,25 @@ import { Builder } from '../../gfx/builder';
 import * as N from '../../kit/int';
 import { E } from '../../core/engine';
 import { PI, rng, TAU, V } from '../../core/util';
-import { chromeM, clothM, darkM, jars, leaf, metalM, mover, paintM, paneM, part, shelving, tubes, wheel, woodM } from '../works/kit';
+import {
+  chromeM,
+  clothLamp,
+  clothM,
+  darkM,
+  jars,
+  leaf,
+  metalM,
+  mover,
+  paintM,
+  paneM,
+  part,
+  shelving,
+  softM,
+  tubes,
+  wheel,
+  woodM,
+  wornM,
+} from '../works/kit';
 import * as Q from '../works/props';
 import { NOBODY, STREETS, VALLEY } from './paper';
 import { cart, haz, hide, type Ctx } from './shared';
@@ -161,7 +179,7 @@ export function crew(C: Ctx) {
     b.pop();
     paper.pic(b, 'tag', x + 0.15, 1.155, z + 0.236, 0.085, { rz: 0.12 });
     b.push().t(x - 0.06, 1.17, z);
-    Q.jacket(b, '#34506a', { L: 0.5, thin: 0.8, trim: '#c8a03a' });
+    Q.jacket(b, '#34506a', { L: 0.5, W: 0.7, thin: 0.9, trim: '#c8a03a' });
     b.pop();
     Q.boots(b, x, 0.06, z + 0.04, 0.1, '#5a4028', '#c8b48a', 0.13);
     b.use(chromeM(), '#b8b4a4');
@@ -328,18 +346,15 @@ export function crew(C: Ctx) {
   b.use(metalM(), '#5a645c');
   b.bar(-13.02, 1.78, -6.98, -11.86, 1.78, -6.98, 0.016, 7);
   for (const x of [-13.0, -11.88]) b.bar(x, 1.78, -6.98, x, 1.92, -7.32, 0.012, 6);
-  [
-    ['#d8a82c', 0.92],
-    ['#2f4458', 0.8],
-    ['#d8a82c', 0.95],
-    ['#5a5a48', 0.86],
-  ].forEach(([c, L], i) => {
-    b.push()
-      .t(-12.82 + i * 0.27, 1.755, -6.98)
-      .ry(PI / 2 + 0.12 * (i - 1.5));
-    Q.jacket(b, c as string, { L: L as number, thin: 0.95, hanger: true });
+  for (const [x, c, L, yaw] of [
+    [-12.76, '#d8a82c', 0.98, 0.62],
+    [-12.4, '#33485c', 0.86, 0.42],
+    [-12.04, '#d8a82c', 1.02, 0.5],
+  ] as [number, string, number, number][]) {
+    b.push().t(x, 1.755, -6.98).ry(yaw);
+    Q.jacket(b, c, { L, thin: 0.95, oil: true });
     b.pop();
-  });
+  }
   for (let i = 0; i < 3; i++) Q.boots(b, -12.78 + i * 0.34, 0, -7.08, 0.05 * i, ['#23261f', '#3a4a2f', '#23261f'][i], '#8a8a6a', 0.13);
   hide(w, -12.0, -6.5, 0, false, 'behind', { eye: V(-12.35, 1.28, -7.12) });
   /* a cart of towels in the corner */
@@ -471,8 +486,8 @@ export function cableWay({ w, b, leds, paper }: Ctx) {
   b.push().t(-7.1, 1.05, -8.745).ry(0);
   paper.pic(b, 'nap', 0, 0, 0.004, 0.34, { rz: -0.03 });
   b.pop();
-  w.light(-6.1, 1.5, -8.0, '#ffb060', 5.5, 5.5, { tag: 'cable' });
-  w.light(-11, 1.8, -8.2, '#ffb060', 2.5, 3.5, { tag: 'cable' });
+  w.light(-6.1, 1.7, -8.0, '#ffb868', 7, 6.5, { tag: 'cable' });
+  w.light(-11, 1.8, -8.2, '#ffb868', 3.5, 4, { tag: 'cable' });
 }
 // ---------------------------------------------------------------- the control room: a wall that can be read in the dark
 export const COLS = [-2.1, -0.7, 0.7, 2.1];
@@ -578,7 +593,7 @@ export function control(C: Ctx) {
   N.swivel(w, [-5.35, 0, -3.5, PI + 0.9], '#3f4a3c');
   b.use(clothM(), '#34506a');
   b.box(-5.2, 0.68, -3.62, 0.36, 0.34, 0.05, { r: 0.02 });
-  O.deskLamp = N.lamp(w, [-7.25, 0.77, -4.72, PI - 0.6], 'desk', { i: 7, r: 4.6, shade: '#2f5a4a', tag: 'ctl', c: '#ffd08a' });
+  O.deskLamp = N.lamp(w, [-7.25, 0.77, -4.72, PI - 0.6], 'desk', { i: 2.6, r: 4.6, shade: '#2f5a4a', tag: 'ctl', c: '#ffd08a' });
   /* ---- the valley, and every lamp in it */
   on(b, -8.915, 1.66, -4.3, PI / 2, () => {
     const W = 2.5,
@@ -690,7 +705,7 @@ export function control(C: Ctx) {
   Q.wallSwitch(b, -4.85, 1.25, -1.49, true);
   Q.wasteBin(b, -4.75, 0, -4.95, '#5a6a5e', 3);
   O.ctlTube = tubes(w, [[-5.6, H, -3.4, 0]], { tag: 'ctl', i: 9, r: 7, c: '#d4e6d4', k: 2 });
-  plan.key('ctl', [-7.2, 1.7, -4.3], [-5.6, 0.5, -5.4], '#ffd9a0', 24, 1.25, 7, { l: O.deskLamp });
+  plan.key('ctl', [-7.0, 2.3, -4.1], [-5.8, 0.5, -5.4], '#ffd9a0', 22, 1.2, 7.5, { l: O.deskLamp });
 }
 // ---------------------------------------------------------------- an old man lives here. He would not put it that way
 export function office(C: Ctx) {
@@ -713,7 +728,7 @@ export function office(C: Ctx) {
   for (const z of [-5.02, -3.78]) for (let i = 0; i < 3; i++) b.box(7.04, 0.18 + i * 0.2, z, 0.014, 0.02, 0.12);
   N.swivel(w, [7.7, 0, -4.4, -PI / 2], '#4a2f24');
   N.chair(w, [5.3, 0, -4.4, PI / 2 + 0.2], '#6a4428', '#5a2f28');
-  O.lamp = N.lamp(w, [6.7, 0.77, -3.7, -2], 'desk', { i: 9, r: 5.5, shade: '#2f5a4a', tag: 'office' });
+  O.lamp = N.lamp(w, [6.7, 0.77, -3.7, -2], 'desk', { i: 2.8, r: 5, shade: '#2f5a4a', tag: 'office' });
   N.deskphone(w, [6.85, 0.77, -4.86, -1.2]);
   Q.mug(b, 6.35, 0.77, -3.82, '#d8d0bc', { full: true });
   /* the ledger, open where it is always open */
@@ -934,7 +949,7 @@ export function office(C: Ctx) {
   b.cyl(7.45, 0.02, -1.8, 0.018, 0.018, 1.75, 8);
   for (let i = 0; i < 4; i++) b.bar(7.45, 1.66, -1.8, 7.45 + Math.sin(i * 1.57) * 0.12, 1.74, -1.8 + Math.cos(i * 1.57) * 0.12, 0.009, 5);
   b.push().t(7.45, 1.7, -1.92).ry(PI);
-  Q.jacket(b, '#4a463c', { L: 0.95, thin: 1.05, hanger: false });
+  Q.jacket(b, '#4a463c', { L: 0.98, thin: 1.05, hanger: false, zip: false });
   b.pop();
   b.use(clothM(), '#3a3630');
   b.cyl(7.52, 1.76, -1.74, 0.16, 0.16, 0.012, 16);
@@ -960,7 +975,7 @@ export function office(C: Ctx) {
     0.02,
     -7.34,
     (q) => {
-      q.use(metalM(), '#7a6a52');
+      q.use(wornM(), '#7a6a52');
       q.box(0.44, 0, 0, 0.88, 1.92, 0.03);
       q.col('#6a5a44');
       for (const y of [0.15, 0.9, 1.7]) q.box(0.44, y, 0.02, 0.84, 0.06, 0.014);
@@ -982,7 +997,9 @@ export function office(C: Ctx) {
     b.box(6.0, 2.352, -7.14, 0.76, 0.035, 0.07, { r: 0.012 });
     b.bar(6.0, 2.36, -7.14, 6.0, 2.33, -7.32, 0.008, 5);
   }
-  plan.key('office', [6.95, 1.62, -3.62], [5.7, 0.2, -5.0], '#ffc88a', 34, 1.28, 8, { l: O.lamp });
+  /* a lamp from a sitting room, in the corner nobody sees from the corridor */
+  O.floorLamp = clothLamp(w, [1.12, 0, -1.98, 0.4], 'floor', { i: 7.5, r: 7, c: '#ffc07a', tag: 'office' });
+  plan.key('office', [6.9, 2.5, -3.5], [5.8, 0.2, -4.9], '#ffc88a', 26, 1.22, 8.5, { l: O.lamp });
 }
 /** a tin with a label */
 const can = (b: Builder, paper: Ctx['paper'], x: number, y: number, z: number) => {
@@ -1010,7 +1027,7 @@ const can = (b: Builder, paper: Ctx['paper'], x: number, y: number, z: number) =
 };
 // ---------------------------------------------------------------- from his room to theirs, behind the wall
 export function duct({ w, b, leds, paper }: Ctx) {
-  b.use(clothM(), '#c8bfa4');
+  b.use(softM(), '#c8bfa4');
   b.tube(
     [
       [7.55, 1.75, -8.52],
@@ -1020,7 +1037,7 @@ export function duct({ w, b, leds, paper }: Ctx) {
     10,
     false,
   );
-  b.use(metalM(), '#8a5236');
+  b.use(wornM(), '#8a5236');
   b.tube(
     [
       [7.55, 1.3, -8.62],
@@ -1047,7 +1064,7 @@ export function duct({ w, b, leds, paper }: Ctx) {
   paper.pic(b, 'worst', 0, 0, 0.004, 0.42);
   b.pop();
   leds.put(b, 10.2, 1.95, -8.744, 0.05, 0.05, '#ff5a3a', 2, { g: 0 });
-  w.light(9.8, 1.7, -8.0, '#ff8a5a', 3, 4, { tag: 'cable' });
+  w.light(9.8, 1.7, -8.0, '#ffa070', 4.5, 5, { tag: 'cable' });
   Q.wasteBin(b, 12.1, 0, -8.5, '#6a5a44', 1);
 }
 // ---------------------------------------------------------------- the mess: they were here a minute ago
@@ -1221,7 +1238,7 @@ export function mess(C: Ctx) {
     [12.18, '#23303c'],
   ] as [number, string][]) {
     b.push().t(x, 1.74, -1.62).ry(PI);
-    Q.jacket(b, c, { L: 0.62, trim: '#1c2630', thin: 1 });
+    Q.jacket(b, c, { L: 0.62, W: 0.86, trim: '#1c2630', thin: 1, zip: false });
     b.pop();
     b.use(clothM(), '#e8e4d8');
     b.cyl(x, 1.79, -1.6, 0.105, 0.115, 0.06, 14);
@@ -1231,7 +1248,7 @@ export function mess(C: Ctx) {
   O.messLamp = jars(w, [[tx, H, tz]], { rod: 0.95, tag: 'mess', i: 11, r: 6.5, c: '#ffca82', k: 3, shade: '#8a3a2c' })[0];
   leds.set(9, 1);
   w.light(13.6, 1.4, -6.8, '#ffd8a0', 3.5, 3, { tag: 'mess' });
-  plan.key('mess', [tx, 2.0, tz], [tx, 0, tz + 0.05], '#ffca82', 40, 1.22, 7, { l: O.messLamp });
+  plan.key('mess', [tx, 2.0, tz], [tx, 0, tz + 0.05], '#ffca82', 17, 1.22, 7, { l: O.messLamp });
 }
 // ---------------------------------------------------------------- mops
 export function closet({ w, b, O, paper }: Ctx) {

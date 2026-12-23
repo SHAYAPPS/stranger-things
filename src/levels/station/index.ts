@@ -82,8 +82,8 @@ const ENV: Record<StationV, Env> = {
     sky: nightSky,
     fog: { c: '#141c2e', sun: '#2c3a54', d: 0.007, max: 0.95 },
     sun: { c: '#9cbcf0', i: 2.0, dir: [0.45, 0.55, 0.7] },
-    hemi: { s: '#4c5c84', g: '#2c2a30', i: 0.9 },
-    env: 0.4,
+    hemi: { s: '#4c5c84', g: '#2c2a30', i: 1.35 },
+    env: 0.6,
     wind: 1.3,
     rim: '#3a4c70',
     amb: 'station',
@@ -150,8 +150,8 @@ export function station(v: StationV): World {
     .room('lib', -7, -4.6, -0.6, -1)
     .room('rack', -0.6, -4.6, 7, -1);
   // ------------------------------------------------------------ the building
-  const pan = mat('panel'),
-    pl = mat('plaster'),
+  const pan = mat('panel', { rough: 0.8, bump: 0.5 }),
+    pl = mat('plaster', { bump: 0.22 }),
     brk = mat('brick'),
     acou = mat(null, {
       rough: 1,
@@ -183,8 +183,10 @@ export function station(v: StationV): World {
   N.floor(w, 2.4, 0.4, 7, 4.6, 0, mat('carpet'), '#5a6a5a');
   N.floor(w, -7, -1, 7, 0.4, 0, mat('lino'), '#a89878');
   N.floor(w, -7, -4.6, -0.6, -1, 0, mat('carpet'), '#6a5a4a');
-  N.floor(w, -0.6, -4.6, 7, -1, 0, mat('concrete'), '#b8b0a0');
-  N.ceil(w, -7, -4.6, 7, 4.6, H, mat('ceiling'), nt ? '#c8c0b0' : '#e8e0d0');
+  N.floor(w, -0.6, -4.6, 7, -1, 0, mat('concrete', { bump: 0.5 }), '#c8c0b0');
+  N.ceil(w, -7, -4.6, 7, 4.6, H, mat('ceiling', { bump: 0.35 }), nt ? '#c8c0b0' : '#e8e0d0');
+  /* the roof itself, a hand above the ceiling: without it a line of sun or moon runs along the top of every wall */
+  N.ceil(w, -7.1, -4.7, 7.1, 4.7, H + 0.22, paintM(), '#14120f');
   N.wall(w, 7, 4.6, 2.4, 4.6, H, { in_: pan, ic: PN, out: brk, oc: BR, trim: tr, ops: [{ u: 2.3, w: 2.1, k: 'win', y0: 0.95, y1: 2.1 }] });
   N.wall(w, 2.4, 4.6, -2.4, 4.6, H, { in_: acou, ic: '#ffffff', out: brk, oc: BR, trim: tr, ops: [{ u: 2.4, w: 3.7, k: 'win', y0: 1.02, y1: 2.2 }] });
   N.wall(w, -2.4, 4.6, -7, 4.6, H, {
@@ -251,10 +253,10 @@ export function station(v: StationV): World {
   // ------------------------------------------------------------ lamps
   const day = v === 'day',
     cl = N.lamp(w, [0, H, 2.2, 0], 'ceil', { on, i: 7, r: 5.5, drop: 0.25, shade: '#8c2f24', tag: 'in' }),
-    tl = N.lamp(w, [4.3, H, 3.3, 0], 'ceil', { on, i: 3.2, r: 6, drop: 0.55, shade: '#2f5a4a', tag: 'in' }),
+    tl = N.lamp(w, [4.3, H, 3.3, 0], 'ceil', { on, i: 1.9, r: 6, drop: 0.55, shade: '#2f5a4a', tag: 'in' }),
     lb = N.lamp(w, [-2.9, H, -2.7, 0], 'bare', { on: on || v === 'sat', i: 9, r: 6.5, drop: 0.4, tag: 'in' });
   N.lamp(w, [1.12, 0.75, 3.72, PI * 0.82], 'desk', { on: on || day, i: 2.2, r: 3, tag: 'desk' });
-  clothLamp(w, [6.6, 0, 0.74, 0], 'floor', { on, i: 13, r: 6, shade: '#d8a860', tag: 'in' });
+  clothLamp(w, [6.6, 0, 0.74, 0], 'floor', { on, i: 8.5, r: 7, shade: '#d8a860', tag: 'in' });
   const [t1] = tubes(w, [[-4.7, H, 2.6, 0]], { on: on || day, tag: 'in', fl: 'tube', i: 14 }),
     [t3] = tubes(w, [[5.9, H, -2.7, PI / 2]], { on: on || day, tag: 'in', i: 15, r: 7 });
   tubes(
@@ -263,14 +265,20 @@ export function station(v: StationV): World {
       [-4.3, H, -0.3, 0],
       [2.5, H, -0.3, 0],
     ],
-    { on: on || day, tag: 'in', i: 12, r: 7 },
+    { on: on || day, tag: 'in', i: 8.5, r: 7.5 },
   );
   if (v === 'final') {
     w.light(-1.6, 2.35, 0.1, '#ff6a3a', 5, 5, { tag: 'emerg' });
     b.use(darkM(), '#8c2f24');
     b.box(-0.4, 2.3, 0.28, 0.26, 0.14, 0.08);
     L.put(b, -0.4, 2.35, 0.236, 0.2, 0.05, '#ff5a2a', 3, { g: 4, d: -0.001 });
-    w.light(0, 1.5, 3.9, '#7a9cd8', 5, 5, { tag: 'moonin' });
+    /* the moon in every window, so that nobody walks into a black room */
+    for (const [x, i] of [
+      [0, 5],
+      [4.6, 7],
+      [-4.7, 6],
+    ])
+      w.light(x, 1.6, 3.7, '#7a9cd8', i, 6, { tag: 'moonin' });
   }
   if (!nt) {
     /* the sky itself, coming in at the windows */
@@ -281,7 +289,7 @@ export function station(v: StationV): World {
   }
   plan
     .key('studio', [0, 2.4, 2.2], [0.1, 0, 2.9], '#ffc68a', 20, 1.12, 6, { l: cl })
-    .key('live', [4.3, 2.07, 3.3], [4.4, 0, 3.1], '#ffcf96', 6, 1.2, 6, { l: tl })
+    .key('live', [4.3, 2.07, 3.3], [4.4, 0, 3.1], '#ffcf96', 2.6, 1.2, 6, { l: tl })
     .key('lobby', [-4.7, 2.62, 2.6], [-4.7, 0, 2.7], '#dcefe2', 11, 1.24, 6.5, { l: t1 })
     .key('lib', [-2.9, 2.24, -2.7], [-3.0, 0, -2.8], '#ffc88a', 14, 1.26, 6, { l: lb })
     .key('rack', [0.24, 1.5, -3.66], [2.6, 0.35, -1.9], '#8a68ff', 17, 1.05, 10, { l: valve, f: () => 0.7 + 0.5 * w.obj.voice })
@@ -1637,8 +1645,8 @@ function outside(w: World, v: StationV, r: ReturnType<typeof rng>, gy: number, n
   b.use(mat(null, { rough: 0.8, decal: true, key: 'line' }), '#d8d2bc');
   for (let i = 0; i < 9; i++) b.box(-12 + i * 3, gy + 0.045, 9.2, 0.1, 0.006, 4.6);
   b.cast = true;
-  N.floor(w, -7.6, 4.6, 7.6, 6.2, -0.03, mat('concrete'), '#d8d2c4');
-  b.use(mat('concrete'), '#c8c2b4');
+  N.floor(w, -7.6, 4.6, 7.6, 6.2, -0.03, mat('concrete', { bump: 0.5 }), '#d8d2c4');
+  b.use(mat('concrete', { bump: 0.5 }), '#c8c2b4');
   b.box(0, -0.4, 5.42, 15.2, 0.36, 1.62);
   b.box(0, H, 0, 14.6, 0.3, 9.8);
   b.use(mat('brick'), '#c8a890');
@@ -1699,7 +1707,7 @@ function outside(w: World, v: StationV, r: ReturnType<typeof rng>, gy: number, n
   if (v !== 'final') parkedCar(b, 'hatch', '#c8842c', 5.6, gy + 0.03, 9.4, 0.04);
   /* round the back: the generator that starts on the third pull */
   b.push().t(5.95, gy, -6.35);
-  b.use(mat('concrete'), '#b0aa9c');
+  b.use(mat('concrete', { bump: 0.5 }), '#b0aa9c');
   b.box(0, 0, 0, 1.6, 0.08, 1.2);
   b.use(metalM(), '#8a3a2a');
   b.box(0, 0.22, 0, 1.1, 0.5, 0.6, { r: 0.02, solid: true });

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { mat, patch, U, FOG_PARS } from '../../gfx/materials';
 import { haloTex, poolTex } from '../../gfx/fx';
+import { RECIPES } from '../../gfx/textures';
 import { paint, fit, F } from '../../kit/signs';
 import * as N from '../../kit/int';
 import { A } from '../../core/audio';
@@ -15,13 +16,27 @@ import { clamp, damp, PI, rng, TAU, V } from '../../core/util';
 import type { World, LightDef } from '../../core/world';
 type G2 = CanvasRenderingContext2D;
 // ---------------------------------------------------------------- materials that several things share
+/* Steel that somebody paints every other year: the skin a roller leaves, one coat a shade off the next, a few scuffs */
+const steel = {
+  tile: 2,
+  bump: 0.2,
+  res: 512,
+  half: true,
+  g: `float f=fb(u,150.,2),g=fb(u,vec2(7.,110.),3),b=fb(u,3.,5),q=fb(u+.37,40.,4)*.72+.28*fb(u+.6,5.,3),sc=ss(.80,.87,fb(u+.2,vec2(5.,150.),3)),ch=ss(.775,.795,q);
+   vec3 c=vec3(.82)*(.86+.12*b+.05*g)*(1.-.16*sc);c=mix(c,vec3(.42,.36,.29),ch*.7);return S(c,f*.10+g*.05-ch*.10,.40+.22*b+.10*g+.2*ch,0.);`,
+};
+RECIPES.steel ??= steel;
 export const paintM = () => mat(null, { rough: 0.55, key: 'ipaint' }),
   darkM = () => mat(null, { rough: 0.45, key: 'iblack' }),
   chromeM = () => mat(null, { rough: 0.2, metal: 0.95 }),
   aluM = () => mat(null, { rough: 0.4, metal: 0.55, key: 'alu' }),
-  metalM = () => mat('metal', { rough: 0.8 }),
-  woodM = () => mat('wood', { rough: 0.6 }),
-  clothM = () => mat('fabric', { rough: 1 }),
+  metalM = () => mat('steel', { rough: 0.9 }),
+  /** the same after thirty years without a brush: flaked down to the rust, in patches as big as a hand. For what nobody looks after */
+  wornM = () => mat('metal', { rough: 0.8, bump: 0.6 }),
+  woodM = () => mat('wood', { rough: 0.72, bump: 0.4 }),
+  clothM = () => mat('fabric', { rough: 1, bump: 0.6 }),
+  /** cotton, canvas, felt: cloth whose threads nobody can count from here */
+  softM = () => mat(null, { rough: 1, key: 'soft' }),
   paneM = () => mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.2, env: 2.2, key: 'iglass' });
 /** For the picture as `docs/handbook/graphics.md` describes it: how cold a place is (breath), and at which heights its floors lie. Until that is in the game nobody reads it */
 export const air = (o: { cold?: number | ((p: { x: number; z: number }) => number); floors?: number[] }): object => o;
@@ -390,8 +405,8 @@ export function tidy(b: Builder) {
     wood: woodM,
     metal: metalM,
     fabric: clothM,
-    plaster: () => mat('plaster'),
-    concrete: () => mat('concrete'),
+    plaster: () => mat('plaster', { bump: 0.22 }),
+    concrete: () => mat('concrete', { bump: 0.5 }),
     matt: paintM,
     satin: darkM,
     chrome: chromeM,
@@ -429,7 +444,7 @@ export function tidy(b: Builder) {
   for (const [k, g] of out) b.gs.set(k, g);
 }
 /** Everything standing still throws its shadow as one mesh, so each light that has shadows costs one call instead of thirty. Glass lets light through, and triangles smaller than `min` square meters are left out: nobody sees the shadow of a knob */
-export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022, cell = 0) {
+export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022, part?: (x: number, z: number) => string) {
   const cs = new Map<string, { p: number[]; ix: number[] }>(),
     q = 4 * min * min;
   for (const g of b.gs.values()) {
@@ -451,9 +466,7 @@ export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022, cell
         ny = uz * vx - ux * vz,
         nz = ux * vy - uy * vx;
       if (nx * nx + ny * ny + nz * nz < q) continue;
-      const id = cell
-        ? [0, 1, 2].map((c) => Math.floor((a[e * 3 + c] + a[f * 3 + c] + a[h * 3 + c]) / 3 / (c === 1 ? 5 : cell) + (c === 1 ? 0.2 : 0))).join()
-        : '';
+      const id = part ? part((a[e * 3] + a[f * 3] + a[h * 3]) / 3, (a[e * 3 + 2] + a[f * 3 + 2] + a[h * 3 + 2]) / 3) : '';
       let o = cs.get(id),
         to = tos.get(id);
       if (!o) cs.set(id, (o = { p: [], ix: [] }));
@@ -476,18 +489,22 @@ export function castOnce(b: Builder, parent: THREE.Object3D, min = 0.00022, cell
     const m = new THREE.Mesh(g, mt);
     m.name = 'shadow';
     m.castShadow = true;
-    m.frustumCulled = !!cell;
+    m.frustumCulled = !!part;
     m.matrixAutoUpdate = false;
     m.renderOrder = -9;
-    m.onBeforeRender = () => g.setDrawRange(0, 0);
+    /* less than nothing: three.js then leaves the picture itself alone, and only the shadow is drawn */
+    m.onBeforeRender = () => g.setDrawRange(0, -1);
     m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
     parent.add(m);
   }
 }
-/** the last line of a level: fewer meshes, one shadow, build. cell: cut that shadow into pieces so many meters wide, for a place too big for one */
-export function finish(w: World, cell = 0) {
+/**
+ * The last line of a level: fewer meshes, one shadow, build. For a place too big for one shadow, `part` says which piece something belongs to (rooms that one lamp
+ * reaches together), and `min` how small a triangle may be before its shadow is left out, in square meters.
+ */
+export function finish(w: World, o: { part?: (x: number, z: number) => string; min?: number } = {}) {
   tidy(w.b);
-  castOnce(w.b, w.scene, undefined, cell);
+  castOnce(w.b, w.scene, o.min, o.part);
   return w.build();
 }
 /** the same for something that has a builder of its own. cast false: throws no shadow at all */
@@ -526,7 +543,7 @@ export class Plan {
   here = '';
   cam = '';
   private w: World;
-  private lamps: { l: LightDef; r: string }[] | null = null;
+  private lamps: { l: LightDef; r: string; p: number }[] | null = null;
   private snd: { r: string; n: string; v: number; o: any; f?: () => number; l?: ReturnType<typeof A.loop>; k: number }[] = [];
   private keys: KeyAt[] = [];
   private kn: KeyAt | null = null;
@@ -575,26 +592,33 @@ export class Plan {
       }
     return k;
   }
-  private eye(a: string, s: Set<string>, n = 2) {
-    s.add(a);
-    if (!n) return;
+  /** which rooms can be seen from room a, and through how many openings */
+  private eye(a: string, s: Map<string, number>, n = 0) {
+    if ((s.get(a) ?? 9) <= n) return;
+    s.set(a, n);
+    if (n === 2) return;
     for (const l of this.links) {
       if (!l.see || (l.d && !l.pane && Math.abs(l.d.a) < 0.1)) continue;
-      if (l.a === a) this.eye(l.b, s, n - 1);
-      else if (l.b === a) this.eye(l.a, s, n - 1);
+      if (l.a === a) this.eye(l.b, s, n + 1);
+      else if (l.b === a) this.eye(l.a, s, n + 1);
     }
   }
   private tick(dt: number) {
     const w = this.w;
-    if (!this.lamps) this.lamps = w.lights.filter((l) => !l.noPool).map((l) => ({ l, r: this.at(l.p) }));
+    if (!this.lamps) this.lamps = w.lights.filter((l) => !l.noPool).map((l) => ({ l, r: this.at(l.p), p: l.pri ?? 1 }));
     if ((this.T -= dt) <= 0) {
       this.T = 0.12;
       this.cam = this.at(E.cam.position);
       this.here = E.player.a ? this.at(E.player.pos) : this.cam;
-      const s = new Set<string>();
+      const s = new Map<string, number>();
       this.eye(this.cam, s);
       if (!E.cine) this.eye(this.here, s);
-      for (const q of this.lamps) q.l.noPool = !s.has(q.r);
+      /* there are six lights for all of them: first come those of the room itself */
+      for (const q of this.lamps) {
+        const n = s.get(q.r);
+        q.l.noPool = n === undefined;
+        q.l.pri = q.p * [1.7, 1, 0.65][n ?? 2];
+      }
       if (A.c) {
         const k = this.ear(E.cine ? this.cam : this.here);
         for (const q of this.snd) {
@@ -1313,7 +1337,7 @@ export const wheel = (b: Builder, x: number, y: number, z: number, R: number, co
 };
 /** a barrel. Origin on the floor */
 export const drum = (b: Builder, x: number, y: number, z: number, col = '#4a6a78', R = 0.29, H = 0.88, solid = true) => {
-  b.use(metalM(), col);
+  b.use(wornM(), col);
   b.cyl(x, y, z, R, R, H, 20, { cap: false, solid: solid ? { nocam: true } : false });
   for (const q of [0.005, H * 0.33, H * 0.66, H - 0.025]) b.cyl(x, y + q, z, R * 1.035, R * 1.035, 0.022, 20, { cap: false });
   b.col(new THREE.Color(col).multiplyScalar(0.8));

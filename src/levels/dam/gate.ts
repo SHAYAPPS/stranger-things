@@ -11,8 +11,8 @@ import { Builder } from '../../gfx/builder';
 import { Flora } from '../../kit/flora';
 import { PI, rng, lerp } from '../../core/util';
 import { glowsOf } from '../../kit/glows';
-import { air } from '../works/kit';
-import { bulkhead, haz } from './shared';
+import { air, metalM, paintM } from '../works/kit';
+import { boardM, bulkhead, conM, haz } from './shared';
 /** the road along the top. Water on one side, a long drop on the other, a locked gate at the end */
 export function gate(): World {
   const w = new World(0),
@@ -42,9 +42,9 @@ export function gate(): World {
     amb: 'shorenight',
     post: { stock: 'night', exposure: 1.25, bloom: 0.65, sat: 1, shadow: '#6a7c94', high: '#928468', vig: 0.55 },
   };
-  const con = mat('concrete'),
-    form = mat('formwork'),
-    metal = mat('metal', { rough: 0.75 });
+  const con = conM(),
+    form = boardM(),
+    metal = metalM();
   w.phys.height = (x, z) => (x > 33 ? 0.02 * (x - 33) : z > 4.6 ? -7 : z < -4.6 ? -30 : 0);
   w.phys.bounds = [-29.4, -4.1, 62, 4.1];
   w.surf = () => 'road';
@@ -169,15 +169,32 @@ export function gate(): World {
   ])
     X.streetLamp(w, x, z, z > 0 ? PI : 0, { on: true, tag: 'crest', y: 0 });
   w.obj.moths = glowsOf(w).moths;
-  b.use(mat('plank'), '#a88a62');
+  /* sand for the winter, in boxes, with a lid that keeps the snow out. Every fall somebody shortens one shovel */
   for (const [x, z] of [
     [-12, -2.6],
     [0.5, 2.5],
     [11, -2.4],
     [22.6, 2.2],
   ]) {
-    b.box(x, 0, z, 1.3, 1.0, 1.0, { solid: { nocam: true } });
-    N.crate(b, x + 0.9, 0, z + 0.3, 0.4, 0.6, 0.5);
+    const s = z > 0 ? -1 : 1;
+    b.solid(x, 0, z, 1.3, 1.0, 1.0, { nocam: true });
+    b.use(mat('board', { bump: 0.5 }), '#6a7a5e');
+    b.box(x, 0.05, z, 1.26, 0.8, 0.96);
+    b.use(paintM(), '#46543e');
+    for (const q of [-0.56, 0.56]) b.box(x + q, 0.02, z + s * 0.49, 0.09, 0.84, 0.03);
+    b.box(x, 0, z, 1.2, 0.05, 0.9);
+    b.push()
+      .t(x, 0.9, z)
+      .rx(s * 0.12);
+    b.box(0, -0.02, 0, 1.4, 0.06, 1.12, { r: 0.01 });
+    for (const q of [-0.45, 0.45]) b.box(q, 0.04, 0, 0.08, 0.02, 1.08);
+    b.pop();
+    b.push()
+      .t(x, 0.47, z + s * 0.485)
+      .ry(s > 0 ? 0 : PI);
+    board(b, 0, 0, 0, 0.62, 0.22, 'Sand', { bg: '#5c6c52', fg: '#e8e0c4' });
+    b.pop();
+    N.crate(b, x + 0.95, 0, z + 0.3, 0.4, 0.6, 0.5);
     w.hide(x - 1.1, z, PI / 2, true);
   }
   parkedCar(b, 'pickup', '#5a6a72', -20, 0.03, -2.7, PI / 2);

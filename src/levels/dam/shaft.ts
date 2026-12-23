@@ -11,7 +11,7 @@ import { aluM, chromeM, clothM, darkM, Dials, finish, Leds, metalM, paintM, Pape
 import * as Q from '../works/props';
 import { paint, fit, F } from '../../kit/signs';
 import { shaftSheets } from './paper';
-import { bulkheads, haz, inEnv } from './shared';
+import { boardM, bulkheads, conM, haz, inEnv } from './shared';
 /** where the forty-one-ton bell hangs over black water */
 export function shaft(): World {
   const w = new World(0),
@@ -34,9 +34,9 @@ export function shaft(): World {
   w.obj.paper = new Paper('shaft', 1024, shaftSheets());
   w.obj.leds = new Leds();
   w.obj.dials = new Dials(w);
-  const con = mat('concrete'),
-    form = mat('formwork'),
-    metal = mat('metal', { rough: 0.75 }),
+  const con = conM(),
+    form = boardM(),
+    metal = metalM(),
     blk = mat(null, { rough: 0.5, key: 'iblack' });
   w.phys.height = (x, z) => {
     const q = Math.hypot(x, z);
@@ -71,7 +71,7 @@ export function shaft(): World {
     if (Math.abs(Math.atan2(Math.sin(a - PI), Math.cos(a - PI))) < 0.14) continue;
     w.phys.box(Math.sin(a) * (R + 0.1), Math.cos(a) * (R + 0.1), 2.35, 0.5, -1, 6, a);
   }
-  b.use(mat('metal', { rough: 0.8 }), '#6a7a72');
+  b.use(metalM(), '#66766e');
   b.surf(
     64,
     3,
@@ -103,33 +103,36 @@ export function shaft(): World {
   {
     const g = new THREE.Group();
     g.position.y = 6.3;
-    const bb = new Builder();
+    const bb = new Builder(),
+      /* its side, without a corner anywhere */
+      prof = new THREE.SplineCurve(
+        [
+          [2.5, 0],
+          [2.42, 0.1],
+          [2.2, 0.35],
+          [1.85, 0.95],
+          [1.62, 1.9],
+          [1.5, 2.9],
+          [1.3, 3.5],
+          [0.85, 3.9],
+          [0.3, 4.05],
+          [0.001, 4.08],
+        ].map(([x, y]) => new THREE.Vector2(x, y)),
+      )
+        .getPoints(45)
+        .map((p) => [Math.max(0.001, p.x), p.y]),
+      side = (y: number) => {
+        let i = 1;
+        while (i < prof.length - 1 && prof[i][1] < y) i++;
+        const [a, q] = [prof[i - 1], prof[i]];
+        return lerp(a[0], q[0], (y - a[1]) / (q[1] - a[1] || 1));
+      };
     bb.use(mat(null, { rough: 0.42, metal: 0.8, env: 1.4 }), '#7a6a48');
-    bb.lathe(
-      0,
-      -5.1,
-      0,
-      [
-        [2.5, 0],
-        [2.42, 0.1],
-        [2.2, 0.35],
-        [1.85, 0.95],
-        [1.62, 1.9],
-        [1.5, 2.9],
-        [1.3, 3.5],
-        [0.85, 3.9],
-        [0.3, 4.05],
-        [0.001, 4.08],
-      ],
-      64,
-    );
+    bb.lathe(0, -5.1, 0, prof, 64);
     bb.use(mat(null, { rough: 0.5, metal: 0.8 }), '#5a4e36');
-    for (const [y, r] of [
-      [0.32, 2.24],
-      [1.0, 1.86],
-      [2.9, 1.52],
-    ]) {
-      const c: number[][] = [];
+    for (const y of [0.32, 1.0, 2.9]) {
+      const c: number[][] = [],
+        r = side(y) + 0.01;
       for (let i = 0; i <= 48; i++) {
         const a = (i / 48) * TAU;
         c.push([Math.sin(a) * r, -5.1 + y, Math.cos(a) * r]);
@@ -139,12 +142,12 @@ export function shaft(): World {
     /* what the founder wrote on it, five times round */
     bb.use(mat(null, { map: castWords(), rough: 0.42, metal: 0.72, env: 1.3, key: 'bellwords' }));
     bb.surf(
-      60,
-      1,
+      64,
+      2,
       (u, q) => {
         const a = u * TAU,
           y = 1.34 + q * 0.34,
-          r = 1.7665 - (y - 1.3) * 0.2421;
+          r = side(y) + 0.006;
         return [Math.sin(a) * r, -5.1 + y, Math.cos(a) * r];
       },
       { us: 5, vs: 1, flip: true },
@@ -200,7 +203,12 @@ export function shaft(): World {
   }
   // water, with something else's light in it
   {
-    const lk = lake(20, 20, { deep: '#04100f', sky: '#0e2a28', low: '#17403a', glit: '#6ad0b8', chop: 0.35 });
+    /* the eight lamps stand in it upside down */
+    const lamps = Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * TAU + 0.78;
+      return [Math.sin(a) * 9.7, 2.9, Math.cos(a) * 9.7, 1.5, 0.95, 0.45];
+    });
+    const lk = lake(20, 20, { deep: '#0a2826', sky: '#163a37', low: '#2a5e56', glit: '#6ad0b8', chop: 0.5, lamps });
     lk.position.set(0, -2.6, 0);
     w.scene.add(lk);
     w.obj.water = lk;
@@ -223,12 +231,12 @@ export function shaft(): World {
   bulkheads(w, ring8, { i: 34, r: 13, tag: 'ring', k: 4 });
   // way in: tunnel on -z
   N.ceil(w, -1.3, -23, 1.3, -9.7, 2.7, form, '#8a9086');
-  N.wall(w, -1.3, -9.8, -1.3, -23, 2.7, { in_: mat('plaster', { bump: 0.35 }), ic: '#b8c8b8', base: '#4a5e52' });
-  N.wall(w, 1.3, -23, 1.3, -9.8, 2.7, { in_: mat('plaster', { bump: 0.35 }), ic: '#b8c8b8', base: '#4a5e52' });
+  N.wall(w, -1.3, -9.8, -1.3, -23, 2.7, { in_: mat('plaster', { bump: 0.2 }), ic: '#b8c8b8', base: '#4a5e52' });
+  N.wall(w, 1.3, -23, 1.3, -9.8, 2.7, { in_: mat('plaster', { bump: 0.2 }), ic: '#b8c8b8', base: '#4a5e52' });
   b.use(con, '#8a9488');
   b.quad([-1.3, 0.004, -9.6], [1.3, 0.004, -9.6], [1.3, 0.004, -23], [-1.3, 0.004, -23]);
   b.use(form, '#a8b4ac');
-  N.wall(w, 1.3, -22.6, -1.3, -22.6, 2.7, { in_: mat('plaster', { bump: 0.35 }), ic: '#b8c8b8', ops: [{ u: 1.3, w: 1.1, k: 'door' }] });
+  N.wall(w, 1.3, -22.6, -1.3, -22.6, 2.7, { in_: mat('plaster', { bump: 0.2 }), ic: '#b8c8b8', ops: [{ u: 1.3, w: 1.1, k: 'door' }] });
   w.obj.door = new N.Door(w, 0, 0, -22.6, 0, { w: 1.06, metal: true, col: '#a83a2c', window: true });
   bulkheads(
     w,
@@ -415,7 +423,7 @@ function way(w: World) {
   N.swivel(w, [-7.5, 0, -3.3, 2.1], '#4a2f24');
   b.push().t(-7.62, 0.9, -3.38).ry(2.1);
   b.push().t(0, 0.09, -0.12);
-  Q.jacket(b, '#7a6a4a', { L: 0.42, thin: 1.3, trim: '#5a4c34', hanger: false });
+  Q.jacket(b, '#7a6a4a', { L: 0.42, thin: 1.3, trim: '#5a4c34', hanger: false, zip: false });
   b.pop();
   b.pop();
   b.push()
@@ -616,7 +624,7 @@ function console_(w: World, metal: THREE.Material) {
   }
   b.pop();
   O.console = V(-7.7, 1.15, 0);
-  w.light(-7.6, 1.7, 0, '#ffc070', 11, 6, { tag: 'console', mesh: q.build(w.scene).children as any });
+  w.light(-7.5, 1.95, 0, '#ffc070', 3.8, 6, { tag: 'console', mesh: q.build(w.scene).children as any });
   for (let i = 0; i < 4; i++) {
     const a = -PI / 2 + (i - 1.5) * 0.17;
     Q.gearRack(b, Math.sin(a) * 9.4, Math.cos(a) * 9.4, a + PI, { H: 2.2, W: 0.62, seed: 60 + i, leds, dials, ch: 16 + i * 2, g: 1, col: '#4a5a52' });
