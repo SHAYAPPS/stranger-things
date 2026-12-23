@@ -1,6 +1,6 @@
 // Bells, people, the Lamplighter, drama, and the buttons of the menus.
 import { BELLS, hz } from '../syn';
-import { run, throat, type Table } from './make';
+import { alive, run, throat, type Table } from './make';
 import type { Node_, Syn } from '../syn';
 import { step } from '../steps';
 /** a bell that was cast, not turned: every part of it is double and beats against itself */
@@ -91,18 +91,37 @@ export const STORY: Table = {
   ],
   chime: [-26, 0.6, (S, d, t, r) => S.bellAt(d, t, hz(81) * r, 0.24, 2.4, false), false, 2.5],
   /* a girl hums five notes, and does not notice it */
+  /* somebody hums it with a closed mouth. She takes a breath, slides from one note into the next, and leans on the last one */
   hum5: [
     -25,
     0.3,
-    (S, d, t, r) => {
-      const m = S.filt(S.filt(d, 'lowpass', 1100, 0.8), 'peaking', 330, 1.6, 8);
+    (S, d, t, r, R) => {
+      const at = [0.18, 0.9, 1.26, 1.98, 2.34],
+        end = 4,
+        g = S.gain(S.filt(S.filt(d, 'lowpass', 1100, 0.8), 'peaking', 330, 1.6, 8), 0),
+        up = g.gain,
+        line = [[0, hz(BELLS[0]) * 0.94]];
+      up.setValueAtTime(0, t + 0.1);
       BELLS.forEach((n, i) => {
-        const q = t + [0, 0.72, 1.08, 1.8, 2.16][i],
-          l = [0.75, 0.4, 0.75, 0.4, 1.5][i];
-        S.osc(m, q, hz(n) * 0.985 * r, l, 0.14, { w: 'triangle', a: 0.07, hold: true, vib: 15, vf: 5.2, path: [[0.08, hz(n) * r]] });
-        S.osc(m, q, hz(n) * 2 * r, l, 0.03, { a: 0.08, hold: true });
+        const next = at[i + 1] ?? end;
+        line.push([at[i] + 0.05, hz(n) * (i ? 1 : 0.99)], [next - 0.07, hz(n) * 0.997]);
+        up.linearRampToValueAtTime([0.9, 0.75, 1, 0.75, 1][i], t + at[i] + 0.1);
+        up.linearRampToValueAtTime(i < 4 ? 0.5 : 0.8, t + next - (i < 4 ? 0.04 : 0.7));
       });
-      S.nz(m, t, 3.6, 0.03, { k: 'pink', f: 900, q: 0.7, a: 0.2, hold: true });
+      up.linearRampToValueAtTime(0, t + end);
+      /* the longer she holds it, the more it trembles */
+      const tune = alive(line, R, 0.02, 0.002).map(([q, f]) => [
+        q,
+        f * r * (1 + 0.008 * Math.min(1, Math.max(0, (q - 2.7) / 0.7)) * Math.sin(q * 33.5)),
+      ]);
+      for (const [k, v] of [
+        [1, 0.14],
+        [2, 0.035],
+        [3, 0.012],
+      ])
+        S.osc(g, t, tune[0][1] * k, end, v, { w: k > 1 ? 'sine' : 'triangle', a: 0.05, hold: 0.98, path: tune.map(([q, f]) => [q, f * k]) });
+      S.nz(g, t, end, 0.03, { k: 'pink', f: 900, q: 0.7, a: 0.2, hold: 0.95 });
+      S.nz(d, t, 0.2, 0.014, { k: 'pink', f: 2100, q: 0.8, a: 0.13 });
     },
   ],
   reveal: [-26, 0.8, (S, d, t, r) => BELLS.forEach((m, i) => S.bellAt(d, t + i * 0.21, hz(m + 12) * r, 0.12, 3, false)), false, 4.2],
@@ -236,15 +255,19 @@ export const STORY: Table = {
       people(S, o, 5, 330 * r, 520 * r, (m, f) => {
         for (let i = 0; i < 3; i++) {
           const q = t + R() * 2.2;
-          S.osc(m, q, f, 0.16 + 0.24 * R(), 0.3, {
-            w: 'sawtooth',
-            a: 0.04,
-            hold: true,
-            path: [
-              [0.08, f * 1.5],
-              [0.4, f * (0.9 + 0.5 * R())],
-            ],
-          });
+          const l = 0.16 + 0.24 * R(),
+            line = alive(
+              [
+                [0, 1],
+                [l * 0.3, 1.5],
+                [l * 0.55, 1.42 + 0.1 * R()],
+                [l, 0.9 + 0.5 * R()],
+              ],
+              R,
+              0.02,
+              0.012,
+            ).map(([a, x]) => [a, f * x]);
+          S.osc(m, q, f, l, 0.3, { w: 'sawtooth', a: 0.04, hold: true, path: line });
         }
       });
     },

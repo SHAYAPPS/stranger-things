@@ -263,13 +263,13 @@ export type OscO = {
   a?: number;
   to?: number;
   det?: number;
-  hold?: boolean;
+  /** it stays as loud as it is for more than half of its length, or for this part of it, before it goes */ hold?: boolean | number;
   vib?: number;
   vf?: number;
   /** a way for the pitch to go: [[seconds from the start, hertz], ...] */
   path?: number[][];
 };
-export type NzO = { k?: string; ty?: BiquadFilterType; f?: number; to?: number; q?: number; a?: number; hold?: boolean; path?: number[][] };
+export type NzO = { k?: string; ty?: BiquadFilterType; f?: number; to?: number; q?: number; a?: number; hold?: boolean | number; path?: number[][] };
 export class Syn {
   c: BaseAudioContext | null = null;
   nb: Record<string, AudioBuffer> = {};
@@ -319,7 +319,7 @@ export class Syn {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a);
     if (o.hold) {
-      g.gain.setValueAtTime(v, t + Math.max(a, dur * 0.6));
+      g.gain.setValueAtTime(v, t + Math.max(a, dur * (o.hold === true ? 0.6 : o.hold)));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     } else g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(g);
@@ -343,7 +343,7 @@ export class Syn {
     const a = o.a ?? 0.003;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a);
-    if (o.hold) g.gain.setValueAtTime(v, t + Math.max(a, dur * 0.6));
+    if (o.hold) g.gain.setValueAtTime(v, t + Math.max(a, dur * (o.hold === true ? 0.6 : o.hold)));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f);
     f.connect(g);

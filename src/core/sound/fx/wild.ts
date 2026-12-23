@@ -189,9 +189,9 @@ export const WILD: Table = {
           for (const [a, x] of up) g.gain.linearRampToValueAtTime(v * x, t + q + a);
           g.gain.linearRampToValueAtTime(0, t + q + l);
           const at = (k: number) => tune.map(([a, x]) => [a, f * k * x]);
-          S.osc(g, t + q, f * line[0][1], l, 0.24, { a: 0.02, hold: true, path: at(1) });
-          S.osc(g, t + q, f * 2 * line[0][1], l, 0.05, { a: 0.05, hold: true, path: at(2) });
-          S.nz(g, t + q, l, 0.05, { k: 'pink', f: f * 1.5, q: 3, a: 0.05, hold: true });
+          S.osc(g, t + q, f * line[0][1], l, 0.24, { a: 0.02, hold: 0.97, path: at(1) });
+          S.osc(g, t + q, f * 2 * line[0][1], l, 0.05, { a: 0.05, hold: 0.97, path: at(2) });
+          S.nz(g, t + q, l, 0.05, { k: 'pink', f: f * 1.5, q: 3, a: 0.05, hold: 0.97 });
         },
         wail = (q: number, v: number, k: number) => {
           const n = between(0.92, 1.1);
