@@ -54,7 +54,7 @@ export class Player {
   lookOnly = false;
   /** outdoors, with nobody after you: people do not stroll 100 metres of street, they jog. The director says when */
   jog = false;
-  /** what happens to the wheels: 'bump' 'fall' 'skid' 'unskid' 'kerb' 'jump' 'land', and how hard, 0 to 1. src/play/bike.ts makes it heard */
+  /** what happens to the wheels, of a bike or of the truck: 'bump' 'fall' 'skid' 'unskid' 'kerb' 'jump' 'land', and how hard, 0 to 1. src/play/bike.ts makes it heard */
   onWheels: ((what: string, k: number) => void) | null = null;
   /** somebody sits on the handlebars: 1 */
   heavy = 0;
@@ -183,6 +183,29 @@ export class Player {
       S.l.vol(0.75 * smooth(0.8, 6, v) * (1 - 0.6 * this.load), 0.12);
     }
   }
+  private upTruck(dt: number, fz: boolean) {
+    const T = this.truck!,
+      i = E.input,
+      v = Math.abs(T.v);
+    T.drive(dt, fz ? 0 : i.my, fz ? 0 : i.mx, E.world!);
+    this.bumpT = Math.max(0, this.bumpT - dt);
+    /* no brake takes that much at once: it was a post, or a curb, or somebody's wagon */
+    if (v > 1.2 && v - Math.abs(T.v) > 9.5 * dt + 0.05 * v && !this.bumpT) {
+      this.bumpT = 0.6;
+      this.onWheels?.('bump', clamp(v / 10));
+    }
+    this.follow(dt, T.yaw, 1.5);
+  }
+  /** how far to the side of the head the view goes past it */
+  private shoulder(inn: boolean) {
+    return lerp(inn ? 0.3 : 0.38, 0.46, Math.max(this.aiming, this.lean)) * this.side;
+  }
+  /** from a chair: have this in the middle of the picture, and yourself on the left of it */
+  over(t: THREE.Vector3) {
+    const p = this.pos,
+      l = Math.max(0.8, Math.hypot(t.x - p.x, t.z - p.z));
+    this.cy = Math.atan2(t.x - p.x, t.z - p.z) + Math.asin((0.46 * this.side * Math.min(1, E.cam.aspect * 1.1)) / l);
+  }
   private hushMotor() {
     this.snd?.l.stop(0.35);
     this.snd = null;
@@ -294,7 +317,7 @@ export class Player {
     if (E.cine && E.shot) this.wasCut = true;
     this.motor(dt);
     if (this.mode === 'bike') return this.upBike(dt, fz);
-    if (this.mode === 'truck') return (this.truck!.drive(dt, fz ? 0 : i.my, fz ? 0 : i.mx, w), this.follow(dt, this.truck!.yaw, 1.5));
+    if (this.mode === 'truck') return this.upTruck(dt, fz);
     if (this.mode === 'dog') return this.upDog(dt, fz);
     const a = this.a!;
     if (a.parentAct) {
@@ -651,8 +674,10 @@ export class Player {
     if (this.hidden) D *= 0.75;
     /* at a table it leans in, over the shoulder: the others are what there is to look at */
     this.lean = damp(this.lean, ft && a!.an.mode === 'sit' && !this.rest ? 1 : 0, 5, dt);
-    D *= lerp(1, inn ? 0.8 : 0.6, this.lean);
-    const sx = ft ? lerp(inn ? 0.3 : 0.38, 0.46, Math.max(this.aiming, this.lean)) * this.side : 0;
+    /* a tall and narrow picture has no room beside anybody: nearer to the head, and further back */
+    const thin = c.aspect < 1;
+    D *= lerp(1, (inn ? 0.8 : 0.6) * (thin ? 1.35 : 1), this.lean);
+    const sx = ft ? this.shoulder(inn) * (thin ? lerp(1, c.aspect * 1.1, Math.max(this.aiming, this.lean)) : 1) : 0;
     this.py = Math.abs(this.py - p.y) < 0.9 ? damp(this.py, p.y, this.mode === 'truck' ? 30 : 9, dt) : p.y;
     piv.set(p.x, this.py + h, p.z);
     const rx = -Math.cos(this.cy),

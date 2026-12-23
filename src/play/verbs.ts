@@ -707,11 +707,16 @@ export function bench(s: Dir, at: At, o: BenchO = {}): Off {
     gone();
   };
 }
-/** somewhere the camera can stand and see somebody who sits, and what they see */
+const WIDE = 46;
+/** somewhere the camera can stand and see somebody who sits, and what they see: the one in one third of the picture, the other in the rest of it */
 function quiet(w: World, head: THREE.Vector3, y: number, look?: THREE.Vector3) {
   const f = V(Math.sin(y), 0, Math.cos(y)),
     l = V(Math.cos(y), 0, -Math.sin(y)),
-    d = V();
+    d = V(),
+    asp = E.cam.aspect,
+    half = Math.atan(Math.tan((WIDE * (asp < 1 ? 1.3 : 1) * PI) / 360) * asp);
+  let best: { p: THREE.Vector3; look: THREE.Vector3 } | null = null,
+    off = 9;
   const spots: [number, number, number][] = [
     [-3.1, 1.7, 0.75],
     [-3.1, -1.7, 0.75],
@@ -722,32 +727,36 @@ function quiet(w: World, head: THREE.Vector3, y: number, look?: THREE.Vector3) {
     [2.6, 1.7, 0.15],
     [2.6, -1.7, 0.15],
   ];
-  for (const [a, b, h] of spots) {
+  for (const [i, [a, b, h]] of spots.entries()) {
+    /* left or right of them, whichever sees more of what they look at; further in only when neither of the two will do */
+    if (best && i % 2 === 0) break;
     const c = head.clone().addScaledVector(f, a).addScaledVector(l, b);
     c.y += h;
     d.copy(c).sub(head);
     const L = d.length();
     if (w.phys.ray(head, d.divideScalar(L), L + 0.3) < L + 0.25) continue;
     if (w.phys.ground(c.x, c.z, c.y) > c.y - 0.3) continue;
-    const to =
-      a < 1
-        ? look
-          ? head
-              .clone()
-              .lerp(look, 0.35)
-              .setY(lerp(head.y, look.y, 0.35) - 0.2)
-          : head
-              .clone()
-              .addScaledVector(f, 5)
-              .addScaledVector(l, -b * 0.35)
-              .setY(head.y - 0.35)
-        : head
-            .clone()
-            .addScaledVector(l, b * -0.32)
-            .setY(head.y - 0.12);
-    return { p: c, look: to };
+    if (a > 1) {
+      best = {
+        p: c,
+        look: head
+          .clone()
+          .addScaledVector(l, b * -0.32)
+          .setY(head.y - 0.12),
+      };
+      break;
+    }
+    const you = Math.atan2(head.x - c.x, head.z - c.z),
+      it = look ?? d.copy(head).addScaledVector(f, 12),
+      q = wrapA(Math.atan2(it.x - c.x, it.z - c.z) - you),
+      far = Math.abs(Math.abs(q) - half * 0.8);
+    if (far > off) continue;
+    off = far;
+    const yaw = you + (q < 0 ? -1 : 1) * half * 0.52,
+      up = look ? clamp(Math.atan2(look.y - c.y, Math.hypot(look.x - c.x, look.z - c.z)), -0.06, 0.06) : -0.03;
+    best = { p: c, look: V(c.x + Math.sin(yaw) * 8, c.y + Math.tan(up) * 8, c.z + Math.cos(yaw) * 8) };
   }
-  return null;
+  return best;
 }
 function sitDown(s: Dir, seat: THREE.Vector3, y: number, o: BenchO, done: () => void): Off {
   const P = E.player,
@@ -768,7 +777,7 @@ function sitDown(s: Dir, seat: THREE.Vector3, y: number, o: BenchO, done: () => 
   a.an.seat = 0.47;
   A.sfx('sit', { p: seat, v: 0.35 });
   const q = quiet(w, seat.clone().setY(seat.y + 0.47 + a.look.h * 0.42), y, o.look && s.pt(o.look));
-  if (q) P.rest = { ...q, fov: 46 };
+  if (q) P.rest = { ...q, fov: WIDE };
   s.help.pause(30);
   const up = () => {
     if (over) return;
@@ -1138,8 +1147,8 @@ export function seat(s: Dir, at: At, o: { yaw?: number; look?: At | Actor; h?: n
   a.an.seat = o.h ?? 0.52;
   P.crouch = false;
   P.yaw = y;
-  P.cy = t ? Math.atan2(t.x - p.x, t.z - p.z) : y;
-  P.cp = 0.2;
+  P.over(t ?? V(p.x + Math.sin(y) * 1.6, 0, p.z + Math.cos(y) * 1.6));
+  P.cp = 0.28;
   /* a cut, a paper or a panel gives the legs back when it is over. Not here */
   const off = s.hook(() => {
     if (P.a !== a || a.an.mode !== 'sit') return up();
@@ -1184,17 +1193,59 @@ async function beside(s: Dir, to: Actor) {
     k = wrapA(P.cy - d) < 0 ? -1 : 1,
     y = d + 0.8 * (room(d + 0.8 * k) > 1.7 || room(d + 0.8 * k) >= room(d - 0.8 * k) ? k : -k);
   let t = 0;
+  const zoom = P.zoom,
+    from0 = P.pos.clone(),
+    step = clamp(Math.hypot(to.pos.x - from0.x, to.pos.z - from0.z) - 1.05, 0, 0.6);
   const off = s.hook((dt) => {
+    if (P.mode !== 'foot') return;
+    /* a step nearer, if there is room: two arms are no longer than that */
+    if (step && t < 0.4) {
+      const k = (step * (smooth(0, 0.4, t + dt) - smooth(0, 0.4, t))) as number;
+      P.pos.x += Math.sin(d) * k;
+      P.pos.z += Math.cos(d) * k;
+      s.w.phys.resolve(P.pos, 0.24, 1.2);
+    }
     t += dt;
     if (!P.frozen) P.yaw = dampA(P.yaw, d, 9, dt);
     /* whoever is looking round keeps the view */
     if (E.input.lookIdle > 0.25) P.cy = dampA(P.cy, y, 4.2, dt);
+    P.zoom = zoom * lerp(1, 0.7, smooth(0, 0.6, t) * smooth(1.7, 1.2, t));
   });
   try {
-    await s.until(() => t > 1.1 || E.cine);
+    await s.until(() => t > 1.7 || E.cine);
   } finally {
     off();
+    P.zoom = zoom;
   }
+}
+/** a thing goes from one hand into the other: the two meet in the middle. It comes back when it has changed hands */
+async function hands(s: Dir, a: Actor, to: Actor, what: string, keep = false) {
+  const m = V(),
+    y = (q: Actor) => q.pos.y + q.look.h * (q.an.mode === 'sit' ? 0.6 : 0.64),
+    /* behind their back nobody takes anything */
+    sees = Math.abs(wrapA(Math.atan2(a.pos.x - to.pos.x, a.pos.z - to.pos.z) - to.yaw)) < 1.9,
+    meet = () => m.set((a.pos.x + to.pos.x) / 2, (y(a) + y(to)) / 2, (a.pos.z + to.pos.z) / 2);
+  const off = s.hook(meet),
+    end = () => {
+      off();
+      if (a.an.reach.R === m) delete a.an.reach.R;
+      if (to.an.reach.R === m) delete to.an.reach.R;
+    };
+  try {
+    a.an.reach.R = meet();
+    await s.wait(0.35);
+    if (sees) to.an.reach.R = m;
+    else to.do('reach');
+    await s.wait(0.45);
+    a.drop('R');
+    if (known(what)) to.hold(what, 'R');
+    A.sfx('pickup', { p: m, v: 0.35 });
+  } catch (e) {
+    end();
+    throw e;
+  }
+  s.bg(s.wait(0.3).then(end, end));
+  if (!keep) s.bg(s.wait(2.4).then(() => void to.drop('R')));
 }
 /**
  * Hand something over: one key, and it goes out of your hand into theirs. `what` is a thing from src/actors/props.ts, in your hand already or out of a pocket.
@@ -1231,16 +1282,9 @@ export async function give(
   });
   if (!yes) return false;
   if (!a.held.R && known(what)) a.hold(what, 'R');
-  a.do('reach');
   to.lookAt(a);
   s.bg(beside(s, to));
-  await s.wait(0.4);
-  to.do('reach');
-  await s.wait(0.25);
-  a.drop('R');
-  if (known(what)) to.hold(what, 'R');
-  A.sfx('pickup', { p, v: 0.35 });
-  if (!o.keep) s.bg(s.wait(2.2).then(() => void to.drop('R')));
+  await hands(s, a, to, what, o.keep);
   return true;
 }
 

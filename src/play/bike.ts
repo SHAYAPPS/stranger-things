@@ -129,7 +129,7 @@ export function looksUp(s: Dir, p: THREE.Vector3, r: number, wave = true) {
   }
   return n;
 }
-/** every scene does this for whatever bike the player sits on (see `Dir`) */
+/** every scene does this for whatever the player rides or drives (see `Dir`) */
 export function wheels(s: Dir) {
   let b: Bike | null = null,
     marks: Marks | null = null,
@@ -145,6 +145,27 @@ export function wheels(s: Dir) {
       P.onWheels = null;
     };
   s.offs.add(off);
+  /* the truck is heavier: what it runs into is heard, felt, and once in a scene remarked upon by Ray, who lets nobody else drive it */
+  let tr: typeof P.truck = null,
+    word = false;
+  s.offs.add(() => tr && (P.onWheels = null));
+  s.hook(() => {
+    if (P.truck === tr) return;
+    tr = P.truck;
+    P.onWheels = !tr
+      ? null
+      : (what, k) => {
+          if (what !== 'bump') return;
+          const p = tr!.root.position;
+          A.sfx('thud', { p, v: 0.45 + 0.5 * k, r: 0.7 });
+          A.sfx('kerb', { p, v: 0.3 + 0.4 * k, r: 0.5 });
+          E.shake = Math.max(E.shake, 0.35 * k * settings.shake);
+          E.input.buzz(60, 0.4 + 0.5 * k);
+          if (word || ui.speaking || s.chats.size) return;
+          word = true;
+          s.bark('ray', "I'm the one who pulls people *out* of these.", { pri: 1 });
+        };
+  });
   s.hook((dt) => {
     if (P.bike !== b) {
       if (b) off();
