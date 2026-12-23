@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { World, Env } from '../../core/world';
 import { E } from '../../core/engine';
 import * as N from '../../kit/int';
-import { PI, smooth, V } from '../../core/util';
-import { DAYS, GY, H, HouseV, Light, part, U, UH } from './plan';
-import type { Ctx } from './plan';
+import { PI, smooth } from '../../core/util';
+import { DAYS, GY, HouseV, Light, part, U } from './plan';
+import type { Ctx, Part } from './plan';
 import { FAMS, makiPapers } from './papers';
 import { outside, porch, walls } from './shell';
 import { hall, kitchen, living } from './down';
@@ -117,6 +117,7 @@ export function house(v: HouseV): World {
   o.at = {} as Record<string, THREE.Vector3>;
   o.day = d;
   o.U = U;
+  o.paper = S;
   w.phys.height = (x, z) => (Math.abs(x) < 5.2 && z > -4.4 && z < 4.3 ? -0.4 : GY - smooth(26, 34, z) * 1.6);
   w.phys.bounds = [-16, -11, 16, 15];
   w.surf = (x, z) =>
@@ -139,72 +140,106 @@ export function house(v: HouseV): World {
   };
   // ---- the rooms, in parts that are only drawn while somebody could see them
   if (inside) {
-    const R: Record<string, THREE.Group> = {
+    const R = {
       down: part(w, () => {
         living(c);
         kitchen(c);
         hall(c);
+        lightIn(c, 'down');
       }),
-      right: part(w, () => {
+      piano: part(w, () => {
         music(c);
+        lightIn(c, 'piano');
+      }),
+      bath: part(w, () => {
         washroom(c);
         sauna(c);
+        lightIn(c, 'bath');
       }),
       up: part(w, () => {
         kids(c);
         landing(c);
+        lightIn(c, 'up');
       }),
-      bed: part(w, () => bedroom(c)),
+      bed: part(w, () => {
+        bedroom(c);
+        lightIn(c, 'bed');
+      }),
+    };
+    const show = (p: Part, on: boolean) => {
+      p.g.visible = on;
+      for (const l of p.lights) l.noPool = !on;
     };
     o.rooms = R;
-    o.see = (p: THREE.Vector3) => {
-      const D = o.doors,
-        high = p.y > 2.5,
-        out = p.z > 4.25 || p.z < -4.25 || Math.abs(p.x) > 5.05,
-        well = p.x > 0 && p.x < 2.3 && p.z > -2.7 && p.z < 3.6;
-      R.down.visible = !high || well;
-      R.right.visible = out ? !high : !high && (p.x > 1.85 || D.piano.a !== 0 || D.wash.a !== 0);
-      R.up.visible = high && !out;
-      R.bed.visible = high && !out && (p.x > 1.85 || D.bed.a !== 0);
+    o.see = ({ x, y, z }: THREE.Vector3, f?: THREE.Vector3) => {
+      const D = o.doors as Record<string, InstanceType<typeof N.Door>>,
+        out = z > 4.25 || z < -4.25 || Math.abs(x) > 5.05,
+        high = y > 2.5,
+        up = !out && (high || (y > 1.2 && x > 0.95 && x < 2 && z > -2.7 && z < 3.6)),
+        /* the stairwell joins the floors */
+        down = out || !high || (x > 0 && x < 2.3 && z > -2.7 && z < 3.6),
+        low = !high || out;
+      show(R.down, down);
+      /* from the kitchen you never see the piano, nor from the living room the washroom */
+      show(R.piano, low && (out ? z > 0 : (x > 1.9 && z > 0.4) || (D.piano.a !== 0 && z > -0.2)));
+      show(R.bath, low && (out ? z < 0 || (x > 5 && z < 4) : (x > 1.9 && z < 0.4) || (D.wash.a !== 0 && (x > -0.9 || z < -0.2))));
+      show(R.up, up && (x < 1.9 || D.bed.a !== 0));
+      show(R.bed, up && (x > 1.9 || D.bed.a !== 0));
+      /* fifty thousand triangles of lake, for those who look that way */
+      if (f) o.lake.visible = f.z > -0.72 * Math.hypot(f.x, f.z) && !(x > 1.9 && z < 0.4 && low && !out);
     };
-    lightIn(c);
     family(c);
   }
   marks(w);
   w.build();
+  N.daylight(w);
   return w;
 }
 /* one hook for all houses there will ever be: it asks the one you are in what can be seen from here */
+const fwd = new THREE.Vector3();
 E.late.push(() => {
   const w = E.world;
-  if (w?.name === 'house' && w.obj.see) w.obj.see(E.cam.position);
+  if (w?.name === 'house' && w.obj.see) w.obj.see(E.cam.position, E.cam.getWorldDirection(fwd));
 });
-/** what comes in through the windows */
-function lightIn({ w, d, dayish }: Ctx) {
-  if (d.light === 'night') {
-    w.light(-3.1, 1.6, -3.4, '#8ab0e0', 5, 7, {});
-    w.light(-3, 1.4, 3.2, '#8ab0e0', 6, 7, {});
-    w.light(0.1, 1.9, 2.6, '#ffb060', 5, 6, { tag: 'porchspill' });
-    w.light(3.4, 1.6, 3.0, '#8ab0e0', 5, 6, { pri: 0.7 });
-    w.light(3.4, U + 1.6, 3.0, '#8ab0e0', 6, 7, { pri: 0.7 });
-    w.light(3.5, U + 1.6, -3.0, '#8ab0e0', 5, 6, { pri: 0.7 });
+/** what comes in through the windows: x, y, z, how strong, how far; colors by the hour */
+const WIN: Record<'down' | 'piano' | 'bath' | 'up' | 'bed', number[][]> = {
+  down: [
+    [-3.1, 1.7, -3.3, 9, 7],
+    [-3, 1.6, 3.2, 10, 7],
+    [0, 1.9, 3, 7, 7],
+  ],
+  piano: [[3.6, 1.7, 2.8, 9, 6.5]],
+  bath: [[3.3, 1.8, -3.2, 6, 5]],
+  up: [
+    [-2.6, U + 1.5, 3, 9, 7],
+    [-3, U + 1.5, -3, 8, 7],
+  ],
+  bed: [
+    [3.4, U + 1.6, 2.8, 9, 7],
+    [3.5, U + 1.6, -3, 7, 6],
+  ],
+};
+function lightIn({ w, d }: Ctx, room: keyof typeof WIN) {
+  const k = d.light;
+  /* the lamps do the work in the evening; only the rooms without one get the last of the sky */
+  if (k === 'evening' && room !== 'piano' && room !== 'bed') return;
+  const [col, back, f] = (
+    {
+      evening: ['#a890b8', '#8a90c0', 0.62],
+      night: ['#8ab0e0', '#8ab0e0', 0.6],
+      day: ['#dfe8ec', '#e4e8e6', 1],
+      home: ['#ffe4b8', '#ffe8c4', 1],
+      dawn: ['#ffd8a8', '#f0dcc8', 1],
+      title: ['#000', '#000', 0],
+    } as Record<Light, [string, string, number]>
+  )[k];
+  for (const [x, y, z, i, r] of WIN[room]) {
+    const hall = room === 'down' && x === 0;
+    if (hall && k === 'night') w.light(0.1, 1.9, 2.6, '#ffb060', 5, 6, { tag: 'porchspill' });
+    else w.light(x, y, z, z > 0 ? col : back, i * f, r, {});
+    /* and in the last scene there is something for the switch to take away */
+    if (hall && k === 'dawn') w.light(0.35, 1.8, 3.2, '#ffb060', 4, 5, { tag: 'porchspill' });
   }
-  if (d.light === 'evening') {
-    w.light(3.4, 1.7, 3.1, '#a890b8', 5, 6, { pri: 0.7 });
-    w.light(3.4, U + 1.6, 3.0, '#a890b8', 6, 7, { pri: 0.7 });
-    w.light(3.5, U + 1.6, -3.0, '#8a90c0', 6, 6, { pri: 0.7 });
-  }
-  if (!dayish) return;
-  const day = d.light === 'day';
-  w.light(-3.1, 1.7, -3.2, day ? '#dfe8ec' : '#ffe8c4', 9, 7, {});
-  w.light(-3, 1.7, 3.2, day ? '#dfe8ec' : '#ffe0b0', 10, 7, {});
-  w.light(0, 1.9, 3, '#e8ece4', 7, 7, {});
-  w.light(-2.6, U + 1.5, 3, '#f0e8d4', 9, 7, {});
-  w.light(-3, U + 1.5, -3, '#e8ece4', 8, 7, {});
-  w.light(3.6, 1.7, 2.6, day ? '#dfe8ec' : '#ffe8c4', 9, 6.5, {});
-  w.light(3.3, 1.8, -3.2, '#dfe8ec', 6, 5, {});
-  w.light(3.4, U + 1.6, 2.8, day ? '#dfe8ec' : '#ffe8c4', 9, 7, {});
-  w.light(3.5, U + 1.6, -3, '#e8ece4', 7, 6, {});
 }
 /** the photographs on the walls are taken when the house has opened, of the people who live in it */
 function family({ w, S }: Ctx) {
@@ -314,7 +349,7 @@ function marks(w: World) {
     .mark('tv', -2.0, 3.1, PI * 0.28, 0)
     // the piano, the washroom, the sauna
     .mark('pianodoor', 1.3, 3.1, PI / 2, 0)
-    .mark('piano', 3.42, 1.62, PI, 0)
+    .mark('piano', 3.42, 1.95, PI, 0)
     .mark('pianostool', 3.42, 1.43, PI, 0)
     .mark('rocker', 3.94, 3.15, -0.42, 0)
     .mark('washdoor', 1.3, -3.3, PI / 2, 0)
@@ -340,7 +375,4 @@ function marks(w: World) {
     .mark('bedside', 3.9, 2.98, PI / 2, U)
     .mark('bedL', 4.0, 1.62, PI / 2, U)
     .mark('bedR', 4.0, 2.28, PI / 2, U);
-  void H;
-  void UH;
-  void V;
 }

@@ -1,6 +1,6 @@
 // Walls, floors, stairs, roof, porch, the road and the lake: everything that is the same on every day.
 import * as THREE from 'three';
-import { C, noise2, PI, smooth, TAU, V } from '../../core/util';
+import { C, noise2, PI, V } from '../../core/util';
 import { E } from '../../core/engine';
 import { mat, glow } from '../../gfx/materials';
 import { lake } from '../../gfx/sky';
@@ -8,13 +8,13 @@ import { halo, motes, Moths } from '../../gfx/fx';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
 import * as N from '../../kit/int';
-import { ch, pt, shade, small, tin, wood } from '../../kit/base';
+import { ch, pt, small, tin, wood } from '../../kit/base';
 import { Ctx, GY, H, U, UH } from './plan';
 const SIDE = '#a9b8a8',
   TRIM = '#e8dcc0',
   HALL = '#e8c8a0';
 const pane = (u: number, w = 1.25, cur?: string, y0 = 0.86, y1 = 2.12): N.Op => ({ u, w, k: 'win', y0, y1, cur });
-export function walls({ w, d }: Ctx) {
+export function walls({ w }: Ctx) {
   const b = w.b,
     stripe = mat('stripes'),
     flor = mat('floral'),
@@ -38,11 +38,11 @@ export function walls({ w, d }: Ctx) {
   N.curtains(b, 3.4, 0.86, 4.2 - 0.17, 1.2, 1.26, '#e4dcc4', 0.2);
   N.wall(w, -5, 4.2, -5, -0.2, H, { in_: stripe, ic: '#e0cc9c', ...out, ops: [pane(2.4, 1.2, '#c8a05a')] });
   N.wall(w, -5, -0.2, -5, -4.2, H, { in_: flor, ic: '#efe4c8', ...out, ops: [pane(1.55, 1.1, '#d8b85a')] });
-  N.wall(w, -5, -4.2, -0.9, -4.2, H, { in_: flor, ic: '#efe4c8', ...out, ops: [pane(1.9, 1.3, '#d8b85a'), { u: 3.55, w: 0.86, k: 'door' }] });
+  N.wall(w, -5, -4.2, -0.9, -4.2, H, { in_: flor, ic: '#efe4c8', ...out, ops: [pane(1.9, 1.1, '#d8b85a'), { u: 3.55, w: 0.86, k: 'door' }] });
   N.wall(w, -0.9, -4.2, 1.9, -4.2, H, { in_: pan, ic: HALL, ...out });
   N.wall(w, 1.9, -4.2, 5, -4.2, H, { in_: pl, ic: '#c4d4d0', ...out, rail: true, ops: [pane(1.35, 0.76, undefined, 1.3, 2.04)] });
   N.wall(w, 5, -4.2, 5, -1.7, H, { in_: pl, ic: '#c4d4d0', ...out, rail: true });
-  N.wall(w, 5, -1.7, 5, 0.4, H, { in_: brd, ic: '#c8965c', ...out, base: null, ops: [pane(1.0, 0.5, undefined, 1.45, 1.9)] });
+  N.wall(w, 5, -1.7, 5, 0.4, H, { in_: brd, ic: '#c8965c', ...out, base: null, ops: [pane(0.75, 0.5, undefined, 1.45, 1.9)] });
   N.wall(w, 5, 0.4, 5, 4.2, H, { in_: stripe, ic: '#c4ccb4', ...out, ops: [pane(1.9, 1.15, '#8a9a7a')] });
   // ---- inner walls downstairs
   N.wall(w, -5, -0.2, -0.9, -0.2, H, { in_: stripe, ic: '#e0cc9c', out: flor, oc: '#efe4c8', ops: [{ u: 2.4, w: 1.7, k: 'arch', y1: 2.16 }] });
@@ -176,9 +176,9 @@ export function walls({ w, d }: Ctx) {
   b.pop();
   // the pipe of the sauna stove goes up the outside wall
   b.use(tin(), '#6a6c68');
-  b.cyl(5.2, 1.2, -0.4, 0.07, 0.07, 5.7, 10);
-  b.cyl(5.2, 6.88, -0.4, 0.13, 0.03, 0.1, 10);
-  b.box(5.1, 1.5, -0.4, 0.2, 0.1, 0.1);
+  b.cyl(5.2, 1.2, -0.1, 0.07, 0.07, 5.7, 10);
+  b.cyl(5.2, 6.88, -0.1, 0.13, 0.03, 0.1, 10);
+  b.box(5.1, 1.5, -0.1, 0.2, 0.1, 0.1);
   // the meter Mr. Brandt reads
   small(b, () => {
     b.use(pt(), '#7a8480');
@@ -193,7 +193,6 @@ export function walls({ w, d }: Ctx) {
     b.cyl(0, 0.03, 0, 0.064, 0.064, 0.012, 16);
     b.pop();
   });
-  void d;
 }
 export function porch(c: Ctx) {
   const { w, dayish, d, S } = c,
@@ -300,7 +299,7 @@ export function porch(c: Ctx) {
   if (!dayish) w.key = { p: V(lx, ly, lz + 0.12), t: V(0.7, -0.4, 6.6), c: C('#ffb468'), i: 17, ang: 1.25, r: 9 };
 }
 export function outside(c: Ctx) {
-  const { w, d, dayish, S } = c,
+  const { w, d, dayish } = c,
     b = w.b,
     night = d.light === 'night' || d.light === 'title',
     eve = d.light === 'evening';
@@ -377,6 +376,7 @@ export function outside(c: Ctx) {
   ) as any;
   lk.position.set(0, GY - 1.1, 160);
   w.scene.add(lk);
+  w.obj.lake = lk;
   const hc = night ? '#141c30' : d.light === 'dawn' ? '#a88a94' : eve ? '#4a4260' : '#8a9aa0';
   X.hills(w, 260, 26, hc, -1.5, 1.5, -2, 5);
   // ---- dust in the rooms, leaves in the yard
@@ -403,8 +403,4 @@ export function outside(c: Ctx) {
     w.scene.add(lf);
     w.ups.push(() => lf.follow?.(E.cam));
   }
-  void S;
-  void shade;
-  void smooth;
-  void TAU;
 }

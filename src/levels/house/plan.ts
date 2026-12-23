@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import type { World } from '../../core/world';
 import type { Sheet } from '../../kit/paper';
+import { wood } from '../../kit/base';
 /** ceiling downstairs, floor upstairs, ceiling upstairs above that floor, the ground outside */
 export const H = 2.62,
   U = 2.86,
@@ -140,12 +141,24 @@ export interface Ctx {
 export function part(w: World, f: () => void) {
   const g = new THREE.Group(),
     was = w.b,
-    n = w.scene.children.length;
+    n = w.scene.children.length,
+    l = w.lights.length;
   w.b = new Builder(w.phys);
   f();
   w.b.build(g);
   w.b = was;
   for (const o of w.scene.children.slice(n)) g.add(o);
   w.scene.add(g);
-  return g;
+  return { g, lights: w.lights.slice(l) };
+}
+export type Part = ReturnType<typeof part>;
+/** something off the sheet in a wooden frame, on a wall at (x, y, z) that is looked at along `yaw`; W is the width of the picture */
+export function frame({ w, S }: Ctx, x: number, y: number, z: number, yaw: number, W: number, name: string, col: string, deep = 0.024) {
+  const b = w.b,
+    h = W / S.ratio(name);
+  b.push().t(x, y, z).ry(yaw);
+  b.use(wood(), col);
+  b.box(0, -h / 2 - 0.028, deep / 2, W + 0.056, h + 0.056, deep, { r: 0.006 });
+  S.pic(b, name, 0, 0, deep + 0.0012, W);
+  b.pop();
 }

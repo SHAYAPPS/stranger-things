@@ -37,7 +37,7 @@ export const pasty = (b: Builder, x: number, y: number, z: number, yaw = 0, half
         e = Math.pow(Math.sin(Math.max(0.0001, q) * PI), 0.55);
       return [(q - 0.5) * 2 * L, Math.sin(a) * 0.043 * e, Math.cos(a) * 0.05 * e + 0.004];
     },
-    { flip: true, us: 0.3, vs: 0.2, shade: (u, v) => 0.82 + 0.3 * Math.sin(v * PI) },
+    { flip: true, us: 0.3, vs: 0.2, shade: (_, v) => 0.82 + 0.3 * Math.sin(v * PI) },
   );
   /* the crimped edge, which is what you hold it by */
   b.use(fab(), '#a8682c');

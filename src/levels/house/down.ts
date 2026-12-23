@@ -4,9 +4,9 @@ import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { C, PI, rng, V } from '../../core/util';
 import * as N from '../../kit/int';
-import { ball, ch, dial, gloss, lit, pt, shade, small, wood } from '../../kit/base';
+import { ball, ch, dial, gloss, pt, small, wood } from '../../kit/base';
 import { tube } from '../../play/tv';
-import { Ctx, H, U } from './plan';
+import { Ctx, frame, H, U } from './plan';
 import { day, DISHES, FAMS } from './papers';
 import { pasty, Plates, tablecloth, TOP } from './table';
 import './tv';
@@ -87,8 +87,7 @@ export function living(c: Ctx) {
     b.box(-0.09, 0.03, 0.0625, 0.13, 0.014, 0.002);
   });
   b.pop();
-  // ---- where he spends his evenings: a thermos, a mug, the lamp of the truck he is always repairing
-  const g = rng(41);
+  // ---- where he spends his evenings: a thermos and a mug within reach, and a clear view of the front door
   N.table(w, [-1.62, 0, 1.08, 0.1], 0.36, 0.34, 0.44, '#7a5230');
   N.mug(b, -1.56, 0.44, 1.0, 2.2, '#3f5a58', d.light === 'evening');
   small(b, () => {
@@ -132,8 +131,6 @@ export function living(c: Ctx) {
   pies(c, [5]);
   // between the couch and the front wall you see the arch and nobody sees you
   N.hideout(w, 'behind', [-4.4, 0, 3.6, PI / 2 + 0.35]);
-  void g;
-  void H;
 }
 export function kitchen(c: Ctx) {
   const { w, d, S } = c,
@@ -455,8 +452,6 @@ export function kitchen(c: Ctx) {
   const kl = N.lamp(w, [-3.15, H, -2.0, 0], 'ceil', { on: on('lamps'), i: 10, r: 7.5, drop: 0.72, shade: '#c8502f', tag: 'lamps', pri: 1.6 });
   o.kitchenL = kl;
   if (d.light === 'evening') N.tie(w, kl, { p: V(-3.15, 1.86, -2.0), t: V(-3.15, 0, -2.0), c: C('#ffc684'), i: 4.5, ang: 1.12, r: 6 });
-  void lit;
-  void shade;
 }
 /** crosses and numbers from night 726 on, over the calendar as it hung there on Monday */
 function layNights({ w, S }: Ctx, n: number, into?: Builder) {
@@ -539,23 +534,15 @@ export function hall(c: Ctx) {
   });
   at.numbers = V(-0.8, 1.42, -1.42);
   // ---- pictures of the people who live here
-  const frame = (x: number, y: number, z: number, yaw: number, W: number, name: string, col: string, deep = 0.024) => {
-    const h = W / S.ratio(name);
-    b.push().t(x, y, z).ry(yaw);
-    b.use(wood(), col);
-    b.box(0, -h / 2 - 0.028, deep / 2, W + 0.056, h + 0.056, deep, { r: 0.006 });
-    S.pic(b, name, 0, 0, deep + 0.0012, W);
-    b.pop();
-  };
-  frame(-0.82, 1.6, 0.86, PI / 2, 0.44, 'family', '#b8904a');
-  frame(-0.82, 1.6, 0.33, PI / 2, 0.24, 'nurse', '#5a3a22');
-  frame(-0.82, 1.26, 0.33, PI / 2, 0.22, 'kids', '#8a5a34');
+  frame(c, -0.82, 1.6, 0.86, PI / 2, 0.44, 'family', '#b8904a');
+  frame(c, -0.82, 1.6, 0.33, PI / 2, 0.24, 'nurse', '#5a3a22');
+  frame(c, -0.82, 1.26, 0.33, PI / 2, 0.22, 'kids', '#8a5a34');
   o.family = V(-0.75, 1.6, 0.86);
   // one school photograph a year, up the stairs: four people, and then three with the place kept free
   FAMS.forEach((y, i) => {
     const z = 1.66 - i * 0.62,
       yy = ((2.0 - z) * U) / 4.3 + 1.42;
-    frame(1.82, yy, z, -PI / 2, 0.33, 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
+    frame(c, 1.82, yy, z, -PI / 2, 0.33, 'fam' + y, i > 4 ? '#3a2a1c' : '#7a5230', 0.045);
     at['fam' + y] = V(1.77, yy, z);
   });
   o.hallClock = N.clock(w, [1.815, 1.75, 2.28, -PI / 2], d.clock[0], d.clock[1]);

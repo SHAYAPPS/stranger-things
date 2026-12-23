@@ -185,11 +185,28 @@ export const couch = (w: World, p: P, W = 2, col = '#8a5a3a') =>
     for (const sx of [1, -1]) for (const sz of [0.36, -0.36]) b.cyl(sx * (W / 2 - 0.1), 0, sz, 0.02, 0.03, 0.13, 8);
     b.solid(0, 0, 0, W, 0.8, 0.88, { nocam: true });
   });
-export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string, c3: string, round = false) => {
+/** `round`: a braided one. 'rag': woven from what the family has worn out, in stripes across (D is its length); no two are alike when their colors differ */
+export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string, c3: string, round: boolean | 'rag' = false) => {
   const t = paint('rug' + c1 + c2 + c3 + round, 256, 256, (g, a, h) => {
     g.fillStyle = c1;
     g.fillRect(0, 0, a, h);
-    if (round) {
+    if (round === 'rag') {
+      const r = rng(parseInt(c1.slice(1, 5) + c3.slice(1, 5), 16) || 7),
+        cols = [c1, c2, c3, c1, '#e0d6c0', c3, c1];
+      for (let y = 0; y < h;) {
+        const k = 2 + Math.floor(r() * r() * 13);
+        g.fillStyle = r.pick(cols);
+        g.fillRect(0, y, a, k);
+        /* the weft goes over and under */
+        for (let x = 0; x < a; x += 6) {
+          g.fillStyle = (x / 6 + Math.floor(y / 3)) % 2 ? 'rgba(255,255,255,.07)' : 'rgba(20,10,0,.12)';
+          g.fillRect(x, y, 6, k);
+        }
+        y += k;
+      }
+      g.fillStyle = '#d8ccb0';
+      for (const y of [0, h - 5]) for (let x = 0; x < a; x += 5) g.fillRect(x, y, 3, 5);
+    } else if (round) {
       for (let i = 9; i > 0; i--) {
         g.fillStyle = [c1, c2, c3][i % 3];
         g.beginPath();
@@ -220,7 +237,8 @@ export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string
   });
   at(w, p, (b) => {
     b.use(mat(null, { map: t, rough: 1, key: 'rug' + t.uuid, decal: true }));
-    if (round) {
+    b.cast = false;
+    if (round === true) {
       b.push().t(0, 0.012, 0);
       const n = 36;
       b.surf(n, 1, (u, v) => [(Math.sin(u * TAU) * v * W) / 2, 0, (Math.cos(u * TAU) * v * W) / 2]);
@@ -235,6 +253,7 @@ export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string
     } else {
       b.quad([-W / 2, 0.012, D / 2], [W / 2, 0.012, D / 2], [W / 2, 0.012, -D / 2], [-W / 2, 0.012, -D / 2], [0, 0, 1, 0, 1, 1, 0, 1]);
     }
+    b.cast = true;
   });
 };
 /** shaded lamp. kind: table | floor | ceil | desk | bare */
@@ -377,6 +396,22 @@ export function lamp(
     w.ups.push(() => (m.emissiveIntensity = 0.9 * l.v));
   }
   return l;
+}
+/**
+ * Call it after `w.build()`: the sun comes in through the windows, because glass throws no shadow any more, and floors, ceilings and carpets stop
+ * throwing shadows that nobody can see. That is one draw call less for each of them, two where a lamp has shadows
+ */
+export function daylight(w: World) {
+  w.scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (
+      m.isMesh &&
+      m.castShadow &&
+      !Array.isArray(m.material) &&
+      /^(iglass|dpane|dglass|mirror|lino|parquet|carpet|plaster|grass|asphalt|line|mb|hills|tape)/.test(m.material.name)
+    )
+      m.castShadow = false;
+  });
 }
 /** the one light of a level that throws shadows indoors (`w.key`) goes out together with its lamp */
 export function tie(w: World, l: LightDef, key: NonNullable<World['key']>) {
@@ -575,7 +610,11 @@ export const bed = (
           const x = (u - 0.5) * (W + 0.22),
             e = Math.abs(u - 0.5) * 2,
             z = lerp(-L * 0.2, L / 2 - 0.02, v);
-          return [x, 0.515 + 0.02 * Math.sin(u * 9 + v * 5) + (o.tidy ? 0 : 0.03 * Math.sin(v * 11 + u * 4)) - (e > 0.88 ? (e - 0.88) * 2.2 : 0), z];
+          return [
+            x,
+            0.515 + 0.02 * Math.sin(u * 9 + v * 5) + (o.tidy ? 0 : 0.026 + 0.03 * Math.sin(v * 11 + u * 4)) - (e > 0.88 ? (e - 0.88) * 2.2 : 0),
+            z,
+          ];
         },
         { flip: true, us: 1, vs: 1.4 },
       );
@@ -624,7 +663,14 @@ export const shelf = (
   p: P,
   W: number,
   H: number,
-  o: { n?: number; kind?: 'books' | 'records' | 'boxes' | 'mixed' | 'reels'; col?: string; seed?: number; D?: number; metal?: boolean } = {},
+  o: {
+    n?: number;
+    kind?: 'books' | 'records' | 'boxes' | 'mixed' | 'reels' | 'empty';
+    col?: string;
+    seed?: number;
+    D?: number;
+    metal?: boolean;
+  } = {},
 ) =>
   at(w, p, (b) => {
     const n = o.n ?? 4,
@@ -642,7 +688,7 @@ export const shelf = (
         sp = (H - 0.03) / n - 0.05;
       let x = -W / 2 + 0.05;
       const k = o.kind || 'books';
-      while (x < W / 2 - 0.07) {
+      while (k !== 'empty' && x < W / 2 - 0.07) {
         if (k === 'boxes' || (k === 'mixed' && r() < 0.18)) {
           const bw = r.r(0.24, 0.4);
           if (x + bw > W / 2 - 0.03) break;

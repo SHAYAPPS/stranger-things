@@ -148,7 +148,8 @@ export class Door {
     this.g.rotation.y = yaw;
     m.traverse((q: any) => {
       if (q.isMesh) {
-        q.castShadow = !(q.material as THREE.Material).transparent;
+        /* the knob is too small to be worth two more draw calls */
+        q.castShadow = !(q.material as THREE.Material).transparent && (q.material as THREE.MeshStandardMaterial).metalness < 0.9;
         q.receiveShadow = true;
         q.matrixAutoUpdate = true;
       }

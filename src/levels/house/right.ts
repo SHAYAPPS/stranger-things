@@ -1,7 +1,7 @@
 // Ground floor, right: Linnea's piano in front, the washroom behind it, and the sauna in between, where it is warm on Saturdays.
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
-import { C, PI, V } from '../../core/util';
+import { PI, V } from '../../core/util';
 import * as N from '../../kit/int';
 import { ball, blk, ch, cloth, dial, gloss, lit, pt, small, wood } from '../../kit/base';
 import { Ctx, H } from './plan';
@@ -46,7 +46,7 @@ export function music(c: Ctx) {
   b.solid(0, 0, 0, 0.3, 0.5, 0.3, { nocam: true });
   b.pop();
   // ---- the lamp in this room is off, and everybody walks past the switch
-  o.pianoLamp = N.lamp(w, [2.32, 0, 0.82, 0], 'floor', { on: d.mom, i: 17, r: 7, tag: 'piano', shade: '#e8c0a0' });
+  o.pianoLamp = N.lamp(w, [2.32, 0, 0.82, 0], 'floor', { on: !!d.mom, i: 17, r: 7, tag: 'piano', shade: '#e8c0a0' });
   at.pianoLamp = V(2.32, 1.1, 0.85);
   // ---- her chair at the window. On clear days you see the ore boats from it
   N.rocker(w, [3.95, 0, 3.18, -0.42], { col: '#7a4a2a', seat: '#8a3a30' });
@@ -254,5 +254,4 @@ export function sauna(c: Ctx) {
     void gl;
     N.towel(b, 2.4, 0.98, -0.22, { c: '#4a8a5a', c2: '#e8c84a', L: 0.4, W: 0.34 });
   }
-  void C;
 }

@@ -140,6 +140,120 @@ export const foldchair = (w: World, p: P, col = '#a8784a') =>
     for (const y of [0.66, 0.76]) b.box(0, y, -0.12 - (y - 0.6) * 0.5, 0.38, 0.06, 0.014, { r: 0.005 });
     b.solid(0, 0, 0, 0.42, 0.8, 0.44, { nocam: true });
   });
+/** an ironing board, the iron standing on its heel at the square end (+x) */
+export const ironing = (w: World, p: P, o: { col?: string; iron?: boolean; H?: number } = {}) =>
+  at(w, p, (b) => {
+    const H = o.H ?? 0.84,
+      L = 1.3;
+    b.use(ch(), '#b4b2aa');
+    for (const s of [1, -1]) {
+      b.bar(-0.42, 0.015, s * 0.13, 0.36, H - 0.03, s * 0.09, 0.011, 6);
+      b.bar(0.42, 0.015, s * 0.15, -0.3, H - 0.03, s * 0.07, 0.011, 6);
+    }
+    b.bar(-0.42, 0.015, -0.15, -0.42, 0.015, 0.15, 0.011, 6);
+    b.bar(0.42, 0.015, -0.17, 0.42, 0.015, 0.17, 0.011, 6);
+    b.use(fab(), o.col || '#c9d4cc');
+    const half = (t: number) => (t < 0.32 ? 0.03 + 0.135 * Math.sin((t / 0.32) * (PI / 2)) : 0.165);
+    b.surf(
+      8,
+      22,
+      (u, v) => {
+        const h = half(v),
+          a = u * TAU;
+        return [-L / 2 + v * L, H + 0.016 * Math.sin(a), -Math.cos(a) * h];
+      },
+      { closed: true, us: 0.5, vs: 1.2 },
+    );
+    b.box(L / 2 - 0.006, H - 0.014, 0, 0.012, 0.028, 0.32, { r: 0.005 });
+    if (o.iron !== false)
+      small(b, () => {
+        b.push().t(L / 2 - 0.1, H + 0.02, 0.02);
+        b.use(ch(), '#c8c6be');
+        b.surf(
+          2,
+          12,
+          (u, v) => {
+            const q = Math.sin(v * PI) ** 0.6 * 0.055;
+            return [0.0, v * 0.21, (u - 0.5) * 2 * q];
+          },
+          { flip: true },
+        );
+        b.use(gloss(), '#3f6a72');
+        b.surf(
+          8,
+          12,
+          (u, v) => {
+            const q = Math.sin(v * PI) ** 0.6 * 0.054,
+              a = u * PI;
+            return [0.004 + Math.sin(a) * 0.052 * Math.sin(v * PI) ** 0.5, v * 0.21, -Math.cos(a) * q];
+          },
+          { flip: false },
+        );
+        b.use(blk(), '#1c1a18');
+        b.tube(
+          [
+            [0.05, 0.03, 0],
+            [0.1, 0.05, 0],
+            [0.1, 0.16, 0],
+            [0.048, 0.18, 0],
+          ],
+          0.011,
+          6,
+        );
+        b.pop();
+      });
+    b.solid(0, 0, 0, L, H, 0.32, { nocam: true });
+  });
+/** a fishing rod with a microphone where the hook should be, and a sock over the microphone. Stands on (x, y, z) and leans by `lean` along its yaw */
+export const rodmike = (b: B, x: number, y: number, z: number, yaw = 0, lean = 0.12) =>
+  put(b, x, y, z, yaw, () => {
+    b.push().rx(lean);
+    b.use(wood(), '#b88a5a');
+    b.cyl(0, 0, 0, 0.012, 0.013, 0.3, 8);
+    b.use(pt(), '#3f5a4a');
+    b.cyl(0, 0.3, 0, 0.0075, 0.003, 1.62, 6);
+    small(b, () => {
+      b.use(ch(), '#a8a49a');
+      b.cyl(0.0, 0.34, 0.03, 0.026, 0.026, 0.028, 12);
+      for (const [q, r] of [
+        [0.6, 0.012],
+        [0.95, 0.01],
+        [1.3, 0.008],
+        [1.62, 0.006],
+      ])
+        b.box(0, q, 0.009, 0.003, 0.003, r * 1.6);
+      b.use(cloth(), '#8a5a4a');
+      b.sphere(0, 1.98, 0, 0.034, 0.075, 0.034, 10, 9);
+      b.col('#d8cfb8');
+      b.cyl(0, 1.91, 0, 0.02, 0.031, 0.02, 10);
+      b.use(blk(), '#1c1a18');
+      b.tube(
+        Array.from({ length: 26 }, (_, i) => {
+          const a = i * 1.15,
+            q = 1.9 - i * 0.062;
+          return [Math.sin(a) * 0.013, q, Math.cos(a) * 0.013];
+        }),
+        0.0024,
+        4,
+      );
+      b.tube(
+        Array.from({ length: 34 }, (_, i) => [Math.sin(i * 0.6) * 0.075 + 0.03, 0.02 + i * 0.0014, Math.cos(i * 0.6) * 0.075 + 0.09]),
+        0.0035,
+        4,
+      );
+    });
+    b.pop();
+  });
+/** a set of books that all look the same, n of them, for the encyclopedia nobody finished paying for. x is its left end */
+export const volumes = (b: B, x: number, y: number, z: number, n = 19, col = '#6a2028') => {
+  for (let i = 0; i < n; i++) {
+    b.use(pt(), shade(col, 0.92 + 0.13 * ((i * 7) % 5) * 0.25));
+    b.box(x + 0.0165 + i * 0.033, y, z, 0.031, 0.235, 0.165, { r: 0.005 });
+    b.use(pt(), '#c8a04a');
+    b.box(x + 0.0165 + i * 0.033, y + 0.17, z + 0.0826, 0.025, 0.018, 0.0012);
+    b.box(x + 0.0165 + i * 0.033, y + 0.045, z + 0.0826, 0.025, 0.006, 0.0012);
+  }
+};
 // ---------- washroom
 export const toilet = (w: World, p: P, col = '#e8e4d8') =>
   at(w, p, (b) => {

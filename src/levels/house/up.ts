@@ -6,7 +6,7 @@ import { halo } from '../../gfx/fx';
 import { PI, V } from '../../core/util';
 import * as N from '../../kit/int';
 import { ball, blk, ch, clear, cloth, dial, fab, gloss, pt, shade, small, wood } from '../../kit/base';
-import { Ctx, U, UH } from './plan';
+import { Ctx, frame, U, UH } from './plan';
 import { switchplate } from './right';
 const y = U;
 export function kids(c: Ctx) {
@@ -73,6 +73,9 @@ export function kids(c: Ctx) {
     .ry(PI / 2);
   S.pic(b, 'nightsignals', 0, 0, 0.0012, 0.55, 0.75);
   b.pop();
+  // what she catches with it: a rod with a microphone at the end, in her brother's sock
+  N.rodmike(b, -1.16, y, 3.86, PI * 0.25, 0.12);
+  N.rug(w, [-3.32, y, 3.0, PI / 2], 1.3, 0.72, '#c8a05a', '#3f6a72', '#8a3a34');
   // the cap she takes off when she records, on the bedpost
   small(b, () => {
     b.use(cloth(), '#c87a3a');
@@ -95,10 +98,8 @@ export function kids(c: Ctx) {
           e = Math.abs(u - 0.5) * 2;
         return [
           px + (slept ? 0.09 * (1 - v) : 0),
-          0.13 +
-            0.022 * Math.sin(u * 9 + v * 6) +
-            (slept ? 0.045 * Math.sin(v * 9 + u * 5) + 0.06 * Math.max(0, 1 - v * 4) : 0) -
-            (e > 0.84 ? (e - 0.84) * 0.75 : 0),
+          Math.max(0.114, 0.13 + 0.02 * Math.sin(u * 9 + v * 6) + (slept ? 0.03 * Math.sin(v * 9 + u * 5) + 0.06 * Math.max(0, 1 - v * 4) : 0)) -
+            (e > 0.84 ? (e - 0.84) * 0.7 : 0),
           -0.38 + v * 1.3,
         ];
       },
@@ -162,6 +163,27 @@ export function kids(c: Ctx) {
       b.cyl(-4.82, y + 1.03 + h * 0.45, z, 0.012, 0.03, h * 0.5, 10);
     }
   });
+  // over the dresser: a pennant from the one game they won
+  b.push()
+    .t(-0.982, y, 0)
+    .ry(-PI / 2);
+  b.use(fab(), '#2f6a4a');
+  b.surf(2, 8, (u, v) => [-3.42 + v * 0.84, 1.62 + (u - 0.5) * 0.36 * (1 - v) + 0.02 * v, 0.004 + 0.008 * Math.sin(v * 9)], {
+    flip: true,
+    us: 0.4,
+    vs: 1,
+  });
+  small(b, () => {
+    b.use(cloth(), '#e8dcc0');
+    b.box(-3.43, 1.435, 0.006, 0.05, 0.37, 0.004);
+    b.use(gloss(), '#e8b84a');
+    b.push().t(-3.17, 1.625, 0.012);
+    b.sphere(0, 0, 0, 0.085, 0.035, 0.003, 12, 6);
+    b.box(0.09, -0.03, 0, 0.03, 0.06, 0.003);
+    b.pop();
+  });
+  b.pop();
+  at.pennant = V(-1.1, y + 1.6, -3.1);
   // over his bed: the Muskies, eighteen out of twenty, and a list of street lamps that does not come out right
   b.push()
     .t(-4.918, y, 0)
@@ -281,6 +303,16 @@ export function landing(c: Ctx) {
     });
   });
   b.pop();
+  N.rug(w, [0.1, y, 0.7, 0], 0.78, 3.0, '#6a4a3a', '#d8b46a', '#3f5a58');
+  // the encyclopedia. The store in Marrow sold it by the volume, one a month, and closed at S
+  N.shelf(w, [-0.72, y, 1.62, PI / 2], 0.8, 0.62, { n: 2, kind: 'empty' });
+  b.push()
+    .t(-0.72, y, 1.62)
+    .ry(PI / 2);
+  N.volumes(b, -0.36, 0.33, 0, 19);
+  b.pop();
+  N.plant(b, -0.74, y + 0.62, 1.86, { k: 0.8, pot: '#c9b48a', seed: 6 });
+  at.books = V(-0.6, y + 0.6, 1.62);
   N.lamp(w, [0.1, y + UH, -0.6, 0], 'ceil', { on: d.lamps.includes('lamps'), i: 12, r: 6.5, drop: 0.2, tag: 'lamps' });
 }
 export function bedroom(c: Ctx) {
@@ -465,7 +497,34 @@ export function bedroom(c: Ctx) {
   });
   b.pop();
   at.mirror = V(2.1, y + 1.3, -1.2);
-  // a chair for clothes; his work shirt has never been on it
+  // his shirts live on a chair by the door, so that he does not have to open the wardrobe
+  N.chair(w, [2.3, y, -0.05, PI / 2 + 0.1], '#7a4a28');
+  small(b, () => {
+    (
+      [
+        ['#7a3a30', 0.02],
+        ['#3f5a58', -0.03],
+        ['#8a7a4a', 0.04],
+        ['#5a5f6a', 0],
+      ] as [string, number][]
+    ).forEach(([q, a], i) => {
+      b.push()
+        .t(2.32, y + 0.462 + i * 0.043, -0.05)
+        .ry(PI / 2 + 0.1 + a * 2);
+      b.use(cloth(), q);
+      b.box(0, 0, 0, 0.33, 0.043, 0.27, { r: 0.017 });
+      b.col(shade(q, 0.8));
+      b.box(0, 0.036, 0.05, 0.1, 0.012, 0.09, { r: 0.005 });
+      b.pop();
+    });
+  });
+  at.shirts = V(2.35, y + 0.65, -0.05);
+  // the board has been up since the fall of 1984. He does her uniform on Sundays, when the boots are done
+  N.ironing(w, [4.45, y, -0.75, PI / 2 + 0.05]);
+  at.ironing = V(4.35, y + 0.95, -0.75);
+  frame(c, 4.918, y + 1.58, -0.75, -PI / 2, 0.36, 'diploma', '#5a3a22');
+  at.diploma = V(4.85, y + 1.55, -0.75);
+  N.rug(w, [3.3, y, -0.75, 0], 1.15, 2.5, '#8a6a7a', '#e8d8b8', '#3f6a72');
   N.lamp(w, [3.4, y + UH, -0.6, 0], 'ceil', { on: false, i: 14, r: 7.5, drop: 0.2, tag: 'bedroom', shade: '#e8d8c8' });
   switchplate(c, 1.984, y + 1.25, -2.7, PI / 2);
   at.bedSwitch = V(2.02, y + 1.25, -2.7);

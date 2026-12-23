@@ -1,6 +1,5 @@
 // Everything on paper in the Makis' house: one sheet, one draw call. Who wrote it is in how it is written: Ray prints, Linnea has a nurse's pen,
 // June uses a marker and labels everything, Toby presses so hard that it comes out on the back.
-import * as THREE from 'three';
 import { PI, rng, TAU } from '../../core/util';
 import { F, missing } from '../../kit/signs';
 import { box, crayon, dayBox, G, ground, hand, month, pin, print, ring, sheet, Sheet, stroke, tape, typed, view } from '../../kit/paper';
@@ -915,6 +914,29 @@ export const makiPapers = (): Sheet =>
         });
         hand(g, '(he is nine. he insists)', 10, 89, 7.6, { k: 'marker', col: '#6a5a4a', max: w - 18 });
       });
+      S.add('diploma', 176, 128, (g, w, h) => {
+        ground(g, w, h, '#efe6cc', { seed: 12 });
+        box(g, 7, 7, w - 14, h - 14, 'rgba(90,110,120,.55)', 1);
+        box(g, 10, 10, w - 20, h - 20, 'rgba(90,110,120,.35)', 0.7);
+        print(g, 'COPPER SHORE SCHOOL OF NURSING', w / 2, 26, 8.6, { align: 'center', wt: 800, max: w - 28, col: '#3a4a5a' });
+        typed(g, ['has seen, and says so, that'], w / 2 - 58, 41, 6.6, { col: '#4a4a44' });
+        hand(g, 'Linnea Ahlgren', w / 2, 64, 17, { k: 'pen', align: 'center', max: w - 36 });
+        typed(g, ['may be left alone with the sick,', 'on the 9th of June, 1972'], w / 2 - 66, 80, 6.6, { col: '#4a4a44', gap: 10 });
+        hand(g, 'E. Rautio, R.N.', 22, 113, 8, { k: 'pen', col: '#3a4a6a' });
+        g.fillStyle = '#b8863a';
+        g.beginPath();
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * TAU,
+            r = i % 2 ? 11 : 13;
+          g.lineTo(w - 31 + Math.cos(a) * r, h - 28 + Math.sin(a) * r);
+        }
+        g.fill();
+        g.strokeStyle = 'rgba(90,50,10,.6)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.arc(w - 31, h - 28, 8, 0, TAU);
+        g.stroke();
+      });
       S.add('frogname', 84, 40, (g, w, h) => {
         ground(g, w, h, '#f4f0dc', { seed: 3 });
         hand(g, 'BISCUIT', w / 2, 18, 15, { k: 'child', align: 'center', max: w - 8 });
@@ -951,5 +973,4 @@ export const makiPapers = (): Sheet =>
   );
 /** what the photographer is given to look at. See photo.ts */
 export { FAMS };
-void THREE;
 void tape;
