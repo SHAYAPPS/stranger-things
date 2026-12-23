@@ -812,6 +812,8 @@ export class SawMill extends Game {
       this.err = ((this.r() + this.r() + this.r()) / 3 - 0.42) * 2 * (22 - 17 * k) + (this.r() < 0.05 * (1 - k) ? -16 : 0);
     }
     const holds = s.k === 'knot' && (k > 0.3 || this.r() < 0.98) && this.c < end - 2;
+    /* it pulled too early and the saw did not listen: let go and pull again */
+    if (this.bind > 20 && this.t % 16 < 4) return (this.hold = pad());
     if (this.c >= end + this.err || this.bind > 14 - 8 * k) {
       if (after?.k === 'nail') return (this.hold = k < 0.2 && this.r() < 0.05 ? out(1 - this.hand) : pad());
       if (after) return this.hand === 0 || s.k === 'nail' ? (this.hold = out(s.k === 'nail' ? 1 - this.hand : 1)) : (this.hold = out(0));
