@@ -532,7 +532,7 @@ export class LoonDive extends Game {
       if (px) this.dir = Math.sign(px);
       if (this.t % 17 === 0) {
         this.rings.push({ x: this.x, y: this.y, r: 6 });
-        this.fx('paddle', 1 - this.y / 1400, 0.35);
+        this.fx('paddle', 1 - this.y / 1400, 0.7);
       }
     } else this.noise = Math.max(0, this.noise - 0.034);
     this.vx += (px * 1.3 - this.vx) * (go ? 0.055 : 0.02);
@@ -679,7 +679,7 @@ export class LoonDive extends Game {
         d = Math.hypot(s.x - this.x, s.y - this.y);
       if (R > 12 && d < R + 10 && s.fear <= 0) {
         s.fear = 120;
-        this.fx('scare', 1.2 - s.k * 0.15, 0.4);
+        this.fx('scare', 1.2 - s.k * 0.15, 0.7);
         this.ev('scare');
       }
       let go = s.vx;

@@ -727,7 +727,7 @@ export class MothRun extends Game {
           l.x = clamp(l.x + (this.x - l.x) * k, 20, W - 20);
           l.y = clamp(l.y + (this.y - l.y) * k, 92, LOW - 58);
           l.steps++;
-          this.fx('step', 1, 0.7);
+          this.fx('step');
           this.ev('moved');
         }
       }
