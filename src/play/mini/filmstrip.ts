@@ -111,6 +111,7 @@ export function knobHand(g: G, R: number, o: { s?: Skin; sleeve?: Sleeve; tw?: n
   sleeve(g, q(336, 142), q(336, -72), q(640, -90), q(640, 200), o.sleeve || SLEEVE.dez, 16);
   g.restore();
 }
+const ink = '#0d1213';
 export class Filmstrip extends Mini<FilmstripR> {
   private r: ReturnType<typeof room>;
   private list: Slide[];
@@ -868,7 +869,9 @@ export class Filmstrip extends Mini<FilmstripR> {
     }
     g.restore();
   }
-  private projector(g: G) {
+  private body?: HTMLCanvasElement;
+  /** the projector as far as it never moves. It is painted once: the wrinkles in its paint are 380 dots */
+  private machine(g: G) {
     const { up, W, H } = this.r,
       K = this.K,
       [bx, by] = this.lens,
@@ -876,9 +879,7 @@ export class Filmstrip extends Mini<FilmstripR> {
       X = K.x - 118 * s,
       Y = K.y - 94 * s,
       w = up ? W - X + 20 : 330,
-      h = up ? H - Y + 20 : 260,
-      ink = '#0d1213';
-    g.save();
+      h = up ? H - Y + 20 : 260;
     /* lamp house, hot */
     const lx = X + 66 * s,
       ly = Y - 74 * s,
@@ -949,20 +950,6 @@ export class Filmstrip extends Mini<FilmstripR> {
     // prettier-ignore
     line(g, [[X + 8, Y + 30], [X + 6, Y + 70]], 5, 'rgba(210,214,206,.4)');
     g.restore();
-    /* the strip goes in at the top and comes out below, a little later */
-    const fx = X + 22 * s,
-      strip = (P: P2[], ph: number) => {
-        line(g, P, 25 * s, ink);
-        line(g, P, 21 * s, '#6d3d25');
-        g.setLineDash([5, 7]);
-        g.lineDashOffset = -ph;
-        // prettier-ignore
-        for (const o of [-8, 8]) line(g, P.map(([a, b]): P2 => [a + o * s, b]), 3, '#f1dfb8');
-        g.setLineDash([]);
-      };
-    const ph = this.pos * 72;
-    // prettier-ignore
-    strip([[fx + 12, Y + 6], [fx + 8, Y - 34 * s], [fx + 22 * s, Y - 60 * s], [fx + 34 * s, Y - 40 * s]], ph);
     /* tape with somebody's writing on it */
     g.save();
     g.translate(X + (up ? 96 : 92) * s, Y + (up ? 216 : 190) * s);
@@ -976,6 +963,25 @@ export class Filmstrip extends Mini<FilmstripR> {
     g.textBaseline = 'middle';
     g.fillText('Room 6', 0, 1);
     g.restore();
+  }
+  private projector(g: G) {
+    const { up, W, H } = this.r,
+      K = this.K,
+      s = up ? 1.16 : 1,
+      Y = K.y - 94 * s;
+    g.save();
+    g.drawImage((this.body ??= layer(W, H, (q) => this.machine(q), 1.4)), 0, 0, W, H);
+    /* the strip goes in at the top */
+    const fx = K.x - 96 * s,
+      // prettier-ignore
+      P: P2[] = [[fx + 12, Y + 6], [fx + 8, Y - 34 * s], [fx + 22 * s, Y - 60 * s], [fx + 34 * s, Y - 40 * s]];
+    line(g, P, 25 * s, ink);
+    line(g, P, 21 * s, '#6d3d25');
+    g.setLineDash([5, 7]);
+    g.lineDashOffset = -this.pos * 72;
+    // prettier-ignore
+    for (const o of [-8, 8]) line(g, P.map(([a, b]): P2 => [a + o * s, b]), 3, '#f1dfb8');
+    g.setLineDash([]);
     /* the knob */
     g.save();
     g.translate(K.x, K.y);

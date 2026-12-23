@@ -1463,13 +1463,13 @@ export class Pins extends Mini<PinsR> {
     const { x, y, w, h } = this.pad,
       { up, px } = this.r,
       f = this.pageT,
-      sheet = (j: number, a: number) => {
+      /* what she had written before you came */
+      page = (g: G, j: number) => {
         paper(g, 0, 0, w, h, 40 + j, '#f6efd9', 0.7);
         g.fillStyle = 'rgba(70,110,140,.26)';
         for (let i = 1; i < 14; i++) if (62 + i * 30 < h) g.fillRect(0, 62 + i * 30, w, 1.4);
         const q = this.ppl[j];
         if (!q) return;
-        g.globalAlpha = a;
         g.fillStyle = '#b32d20';
         g.font = `400 ${px(up ? 30 : 25)}px ${FONT.pen}`;
         g.textAlign = 'left';
@@ -1494,6 +1494,13 @@ export class Pins extends Mini<PinsR> {
           g.fillText(l, 20, Y);
           Y += s * 1.24;
         }
+      },
+      sheet = (j: number) => {
+        g.drawImage((this.pages[j] ??= layer(w + 8, h + 8, (g) => (g.translate(4, 4), page(g, j)))), -4, -4, w + 8, h + 8);
+        const q = this.ppl[j];
+        if (!q) return;
+        g.textBaseline = 'alphabetic';
+        g.textAlign = 'left';
         /* and then she writes what she knows */
         const now = j === this.i && this.st === 'rule' ? smooth(0.7, 1.35, this.k) : j < this.i || this.st === 'end' ? 1 : 0;
         if (q.then && now > 0) {
@@ -1510,7 +1517,6 @@ export class Pins extends Mini<PinsR> {
             y1 += Q * 1.15;
           }
         }
-        g.globalAlpha = 1;
       };
     g.save();
     g.translate(x, y);
@@ -1522,29 +1528,18 @@ export class Pins extends Mini<PinsR> {
     box(g, -5, -4, w + 10, h + 12, 6);
     g.fill();
     g.shadowColor = 'transparent';
-    sheet(this.i, 1);
+    sheet(this.i);
     /* the page before goes up and over the wire */
     if (f < 1 && this.i > 0) {
       const k = smooth(0, 1, f);
       g.save();
       g.transform(1, 0, 0.12 * Math.sin(k * PI), 1 - k * 1.06, 0, 0);
-      sheet(this.i - 1, 1);
+      sheet(this.i - 1);
       g.fillStyle = `rgba(40,26,10,${0.4 * k})`;
       g.fillRect(0, 0, w, h);
       g.restore();
     }
-    for (let i = 0; i < Math.floor(w / 21); i++) {
-      const X = 14 + i * 21;
-      dot(g, X, 12, 4, '#3b3226');
-      g.beginPath();
-      g.arc(X, 2, 10, PI * 0.62, PI * 2.3);
-      g.lineWidth = 3;
-      g.strokeStyle = '#6d7576';
-      g.stroke();
-      g.lineWidth = 1.2;
-      g.strokeStyle = '#dfe4e2';
-      g.stroke();
-    }
+    g.drawImage((this.wire ??= layer(w + 8, 32, (g) => (g.translate(4, 12), wire(g, w)))), -4, -12, w + 8, 32);
     g.restore();
   }
   /** pins in the lid of a cough drop tin */
@@ -1604,40 +1599,7 @@ export class Pins extends Mini<PinsR> {
     g.translate(12 + c.up * 16, 40 + c.up * 26);
     oval(g, 0, 0, 56, 21, `rgba(14,18,16,${0.42 - 0.14 * c.up})`);
     g.restore();
-    /* handle */
-    // prettier-ignore
-    line(g, [[-38, -14], [-66, -10], [-64, 20], [-36, 22]], 15, '#1c2a38');
-    // prettier-ignore
-    line(g, [[-38, -14], [-66, -10], [-64, 20], [-36, 22]], 9, '#33557a');
-    const body = () => {
-      g.beginPath();
-      g.moveTo(-46, -30);
-      g.lineTo(-42, 34);
-      g.quadraticCurveTo(0, 56, 42, 34);
-      g.lineTo(46, -30);
-      g.closePath();
-    };
-    body();
-    const q = g.createLinearGradient(-46, 0, 46, 0);
-    q.addColorStop(0, '#26435f');
-    q.addColorStop(0.3, '#4a739c');
-    q.addColorStop(0.7, '#33557a');
-    q.addColorStop(1, '#1d3349');
-    g.fillStyle = q;
-    g.fill();
-    g.save();
-    g.clip();
-    const r = rng(2);
-    for (let i = 0; i < 90; i++) dot(g, r.r(-46, 46), r.r(-28, 52), r.r(0.7, 2.4), 'rgba(236,242,240,.75)');
-    g.restore();
-    body();
-    g.lineWidth = 3.4;
-    g.strokeStyle = '#141d27';
-    g.stroke();
-    oval(g, 0, -30, 47, 17, '#141d27');
-    oval(g, 0, -30, 44, 14.6, '#e9ebe4');
-    oval(g, 0, -28, 39, 11.6, '#3a2112');
-    oval(g, -10, -31, 18, 4, 'rgba(180,130,84,.5)', -0.1);
+    g.drawImage((this.mug ??= layer(132, 112, (g) => (g.translate(78, 54), mug(g)))), -78, -54, 132, 112);
     /* it steams, and the wind takes it */
     g.globalAlpha = 0.34;
     for (let i = 0; i < 3; i++) {
@@ -1650,4 +1612,59 @@ export class Pins extends Mini<PinsR> {
     }
     g.restore();
   }
+  private pages: HTMLCanvasElement[] = [];
+  private wire?: HTMLCanvasElement;
+  private mug?: HTMLCanvasElement;
+}
+/** the wire that holds a pad together */
+function wire(g: G, w: number) {
+  for (let i = 0; i < Math.floor(w / 21); i++) {
+    const X = 14 + i * 21;
+    dot(g, X, 12, 4, '#3b3226');
+    g.beginPath();
+    g.arc(X, 2, 10, PI * 0.62, PI * 2.3);
+    g.lineWidth = 3;
+    g.strokeStyle = '#6d7576';
+    g.stroke();
+    g.lineWidth = 1.2;
+    g.strokeStyle = '#dfe4e2';
+    g.stroke();
+  }
+}
+/** a mug of blue enamel. It has been dropped before */
+function mug(g: G) {
+  /* handle */
+  // prettier-ignore
+  line(g, [[-38, -14], [-66, -10], [-64, 20], [-36, 22]], 15, '#1c2a38');
+  // prettier-ignore
+  line(g, [[-38, -14], [-66, -10], [-64, 20], [-36, 22]], 9, '#33557a');
+  const body = () => {
+    g.beginPath();
+    g.moveTo(-46, -30);
+    g.lineTo(-42, 34);
+    g.quadraticCurveTo(0, 56, 42, 34);
+    g.lineTo(46, -30);
+    g.closePath();
+  };
+  body();
+  const q = g.createLinearGradient(-46, 0, 46, 0);
+  q.addColorStop(0, '#26435f');
+  q.addColorStop(0.3, '#4a739c');
+  q.addColorStop(0.7, '#33557a');
+  q.addColorStop(1, '#1d3349');
+  g.fillStyle = q;
+  g.fill();
+  g.save();
+  g.clip();
+  const r = rng(2);
+  for (let i = 0; i < 90; i++) dot(g, r.r(-46, 46), r.r(-28, 52), r.r(0.7, 2.4), 'rgba(236,242,240,.75)');
+  g.restore();
+  body();
+  g.lineWidth = 3.4;
+  g.strokeStyle = '#141d27';
+  g.stroke();
+  oval(g, 0, -30, 47, 17, '#141d27');
+  oval(g, 0, -30, 44, 14.6, '#e9ebe4');
+  oval(g, 0, -28, 39, 11.6, '#3a2112');
+  oval(g, -10, -31, 18, 4, 'rgba(180,130,84,.5)', -0.1);
 }
