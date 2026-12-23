@@ -97,7 +97,7 @@ Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); ba
 | `tel`                                             | `lift(true)` takes the receiver off. It does so by itself while somebody next to it has `hold('phone')`                                                                                                                                                                                                     |
 | `piano`                                           | `lid(k)`, `press(i, down)`, `up`, `midi`. `await playPiano(s)` is the whole thing, see below                                                                                                                                                                                                                |
 | `wardrobe`                                        | `open(k)`: the doors in the bedroom                                                                                                                                                                                                                                                                         |
-| `front back`, `doors`                             | `doors.front back piano wash sauna bed`. All of them are `use` doors                                                                                                                                                                                                                                        |
+| `front back`, `doors`                             | `doors.front back piano wash sauna bed`. The four inner ones open by hand (`use`), the front and the back one are opened by the scene                                                                                                                                                                       |
 | `at`                                              | points on things, for prompts and close looks: `at.calendar at.rota at.pegs at.bulbs at.map at.jar …` (`Object.keys(w.obj.at)`)                                                                                                                                                                             |
 | `extraLamp`                                       | the street lamp without moths, on Saturday and Sunday only: `light p top yaw by follow`, see below                                                                                                                                                                                                          |
 | `table family phone bulb switchP dresser moths U` | as before                                                                                                                                                                                                                                                                                                   |
@@ -172,8 +172,8 @@ from Tuesday to Saturday, and on Sunday "10+1", underlined twice · the neighbor
 
 ## 6. What it costs
 
-Ground floor, upper floor and the three rooms on the right are parts of their own (`w.obj.rooms`), drawn only while the camera could see them; their lamps drop out of the pool with them.
-A scene that puts the camera somewhere unusual need not do anything: `w.obj.see(position)` looks at the camera every frame.
+Ground floor, upper floor, the three rooms on the right, the front yard with the road and the back yard are parts of their own (`w.obj.rooms`), drawn only while the camera could see them; the lamps of a room drop out of the pool with it.
+A scene that puts the camera somewhere unusual need not do anything: `w.obj.see(camera)` looks every frame. The shadow of the porch lamp is drawn again only while somebody walks out there, the front door moves or you stand outside.
 
 ---
 
@@ -217,7 +217,7 @@ In the house: under both beds, in the wardrobe, behind the couch. Try it: `?try=
 
 ## Light
 
-`N.daylight(w)` after `w.build()`: the sun comes in through the panes, and floors and ceilings stop costing shadows. `N.tie(w, lamp, key)`: the shadow light goes out together with its lamp.
+`N.daylight(w)` after `w.build()`: the sun comes in through the panes, floors and ceilings stop costing shadows, and everything that stands still throws one shadow together instead of one for every material (`N.oneShadow(root)` does only that). It takes a third off the draw calls of a furnished room. What is shown or hidden later must be a group of its own: a single mesh that is switched off would leave its shadow behind. `N.tie(w, lamp, key)`: the shadow light goes out together with its lamp.
 Shades follow their lamp.
 
 ## Paper and photographs

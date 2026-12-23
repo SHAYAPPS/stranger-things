@@ -384,11 +384,9 @@ function bent(w: World, x: number, z: number, yaw: number) {
   light.on = false;
   return { light, top };
 }
+/** the ground, the street lamps and the air: always there. What stands in front of the house and behind it are parts of their own */
 export function outside(c: Ctx) {
-  const { w, d, dayish } = c,
-    b = w.b,
-    night = d.light === 'night' || d.light === 'title',
-    eve = d.light === 'evening';
+  const { w, d, dayish } = c;
   X.terrain(
     w,
     [-34, -20, 34, 30],
@@ -396,67 +394,13 @@ export function outside(c: Ctx) {
     () => mat('grass'),
     (x, z) => C('#fff').multiplyScalar(0.85 + 0.3 * noise2(x * 0.3, z * 0.3)),
   );
-  const walk = (p: number[][], ww: number, y: number) => X.strip(w, p, ww, { m: mat('concrete'), y, crown: 0 });
-  walk(
-    [
-      [0.6, 7.2],
-      [0.6, 12.6],
-    ],
-    1.3,
-    0.03,
-  );
-  walk(
-    [
-      [-34, 13.4],
-      [34, 13.4],
-    ],
-    1.7,
-    0.06,
-  );
-  const road = [
-    [-34, 18.6],
-    [34, 18.6],
-  ];
-  X.strip(w, road, 7, { m: mat('asphalt', { bump: 0.45 }), y: 0.03 });
-  X.dashes(w, road, {});
-  X.mailbox(b, 2.6, GY, 12.3, PI, 'Maki');
   /* at night both street lamps are out: then the porch is the only warm light on the shore, as Wren says. When they are lit they have moths (kit/glows.ts) */
-  const lit = eve || (night && d.light !== 'title' && d.date !== 'mon');
+  const lit = d.light === 'evening' || (d.light === 'night' && d.date !== 'mon');
   w.obj.streetLamps = [
     [-9, 14.6],
     [13, 14.6],
   ].map(([x, z]) => X.streetLamp(w, x, z, 0, { on: lit, y: GY }));
   if (d.light !== 'title') extra(c);
-  const f = new Flora(w);
-  f.maple(-4.6, 11.2, { h: 8, seed: 3, y: GY });
-  /* from the door and from every window in front you see past it, across the road */
-  f.maple(d.light === 'title' ? 7.5 : 11, 11.4, { h: 7, seed: 6, y: GY });
-  f.maple(-14, 24.5, { h: 8, seed: 7, y: GY });
-  f.birch(5, 25, { h: 9, seed: 9, y: GY });
-  f.maple(18, 24.6, { h: 8, seed: 11, y: GY });
-  for (const x of [-4.2, -2.6, 2.9, 4.4]) f.bush(x, 7.1, { r: 0.5, y: GY, seed: x * 3 + 20 });
-  f.grass([-16, 7, 16, 12.6], 1100, (x) => Math.abs(x - 0.6) < 1, undefined, 0.3);
-  f.litter([-14, 6.9, 14, 21], 700, () => false);
-  f.maple(-6, -9, { h: 8, seed: 21, y: GY });
-  f.hedge(-11, -10, 11, -10, 1.6);
-  f.litter([-10, -10, 10, -4.9], 250);
-  f.done();
-  const lk = lake(
-    500,
-    260,
-    night
-      ? { deep: '#0a1424', sky: '#1c2840', low: '#343c58', glit: '#b8c8f0', chop: 0.6 }
-      : d.light === 'dawn'
-        ? { deep: '#5a6478', sky: '#e8b0a0', low: '#ffd0a0', glit: '#ffe8c0', chop: 0.6 }
-        : eve
-          ? { deep: '#2a3450', sky: '#6a5070', low: '#a87068', glit: '#d8a090', chop: 0.6 }
-          : { deep: '#4a6470', sky: '#b0c4cc', low: '#e0dcc8', glit: '#ffffff', chop: 0.8 },
-  ) as any;
-  lk.position.set(0, GY - 1.1, 160);
-  w.scene.add(lk);
-  w.obj.lake = lk;
-  const hc = night ? '#141c30' : d.light === 'dawn' ? '#a88a94' : eve ? '#4a4260' : '#8a9aa0';
-  X.hills(w, 260, 26, hc, -1.5, 1.5, -2, 5);
   // ---- dust in the rooms, leaves in the yard
   const du = motes(90, [7, 2.6, 7], {
     c: dayish ? '#fff0d0' : '#ffd8a0',
@@ -481,4 +425,68 @@ export function outside(c: Ctx) {
     w.scene.add(lf);
     w.ups.push(() => lf.follow?.(E.cam));
   }
+}
+/** the path, the road, the trees along it, the lake and the hills */
+export function front({ w, d }: Ctx) {
+  const b = w.b,
+    night = d.light === 'night' || d.light === 'title',
+    eve = d.light === 'evening';
+  const walk = (p: number[][], ww: number, y: number) => X.strip(w, p, ww, { m: mat('concrete'), y, crown: 0 });
+  walk(
+    [
+      [0.6, 7.2],
+      [0.6, 12.6],
+    ],
+    1.3,
+    0.03,
+  );
+  walk(
+    [
+      [-34, 13.4],
+      [34, 13.4],
+    ],
+    1.7,
+    0.06,
+  );
+  const road = [
+    [-34, 18.6],
+    [34, 18.6],
+  ];
+  X.strip(w, road, 7, { m: mat('asphalt', { bump: 0.45 }), y: 0.03 });
+  X.dashes(w, road, {});
+  X.mailbox(b, 2.6, GY, 12.3, PI, 'Maki');
+  const f = new Flora(w);
+  f.maple(-4.6, 11.2, { h: 8, seed: 3, y: GY });
+  /* from the door and from every window in front you see past it, across the road */
+  f.maple(d.light === 'title' ? 7.5 : 11, 11.4, { h: 7, seed: 6, y: GY });
+  f.maple(-14, 24.5, { h: 8, seed: 7, y: GY });
+  f.birch(5, 25, { h: 9, seed: 9, y: GY });
+  f.maple(18, 24.6, { h: 8, seed: 11, y: GY });
+  for (const x of [-4.2, -2.6, 2.9, 4.4]) f.bush(x, 7.1, { r: 0.5, y: GY, seed: x * 3 + 20 });
+  f.grass([-16, 7, 16, 12.6], 1100, (x) => Math.abs(x - 0.6) < 1, undefined, 0.3);
+  f.litter([-14, 6.9, 14, 21], 700, () => false);
+  f.done();
+  const lk = lake(
+    500,
+    260,
+    night
+      ? { deep: '#0a1424', sky: '#1c2840', low: '#343c58', glit: '#b8c8f0', chop: 0.6 }
+      : d.light === 'dawn'
+        ? { deep: '#5a6478', sky: '#e8b0a0', low: '#ffd0a0', glit: '#ffe8c0', chop: 0.6 }
+        : eve
+          ? { deep: '#2a3450', sky: '#6a5070', low: '#a87068', glit: '#d8a090', chop: 0.6 }
+          : { deep: '#4a6470', sky: '#b0c4cc', low: '#e0dcc8', glit: '#ffffff', chop: 0.8 },
+  ) as any;
+  lk.position.set(0, GY - 1.1, 160);
+  w.scene.add(lk);
+  w.obj.lake = lk;
+  const hc = night ? '#141c30' : d.light === 'dawn' ? '#a88a94' : eve ? '#4a4260' : '#8a9aa0';
+  X.hills(w, 260, 26, hc, -1.5, 1.5, -2, 5);
+}
+export function back({ w }: Ctx) {
+  const f = new Flora(w);
+  f.maple(-6, -9, { h: 8, seed: 21, y: GY });
+  f.hedge(-11, -10, 11, -10, 1.6);
+  f.litter([-10, -10, 10, -4.9], 250);
+  f.done();
 }

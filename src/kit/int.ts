@@ -398,9 +398,67 @@ export function lamp(
   }
   return l;
 }
+/** a layer that only the lamps with shadows look at. The camera never does */
+const SHADE = 5;
+const still = new Map<number, THREE.Material>();
 /**
- * Call it after `w.build()`: the sun comes in through the windows, because glass throws no shadow any more, and floors, ceilings and carpets stop
- * throwing shadows that nobody can see. That is one draw call less for each of them, two where a lamp has shadows
+ * What was built in one go and stands still throws its shadow in one go: the casters of every such group are joined into one mesh that only the lamps see.
+ * It looks the same, and a room costs one draw call in a shadow instead of one for every material in it. `daylight` does it for the whole level
+ */
+export function oneShadow(root: THREE.Object3D) {
+  const all: THREE.Object3D[] = [],
+    one = new THREE.Matrix4();
+  root.traverse((o) => o.children.length > 1 && all.push(o));
+  for (const g of all)
+    for (const side of [THREE.FrontSide, THREE.DoubleSide] as THREE.Side[]) {
+      const ms = (g.children as THREE.Mesh[]).filter((m) => {
+        const q = m.material as THREE.Material;
+        return (
+          m.isMesh &&
+          m.visible &&
+          m.castShadow &&
+          !m.matrixAutoUpdate &&
+          m.matrix.equals(one) &&
+          !(m as any).isInstancedMesh &&
+          !(m as any).isSkinnedMesh &&
+          !m.customDepthMaterial &&
+          !!m.geometry.index &&
+          !Array.isArray(q) &&
+          q.side === side &&
+          q.shadowSide === null &&
+          !q.alphaTest
+        );
+      });
+      if (ms.length < 2) continue;
+      const nv = ms.reduce((n, m) => n + m.geometry.attributes.position.count, 0),
+        ni = ms.reduce((n, m) => n + m.geometry.index!.count, 0),
+        p = new Float32Array(nv * 3),
+        ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let v = 0,
+        k = 0;
+      for (const m of ms) {
+        const P = m.geometry.attributes.position,
+          I = m.geometry.index!;
+        for (let i = 0; i < I.count; i++) ix[k++] = I.getX(i) + v;
+        for (let i = 0; i < P.count; i++, v++) ((p[v * 3] = P.getX(i)), (p[v * 3 + 1] = P.getY(i)), (p[v * 3 + 2] = P.getZ(i)));
+        m.castShadow = false;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      geo.setIndex(new THREE.BufferAttribute(ix, 1));
+      geo.computeBoundingSphere();
+      if (!still.has(side)) still.set(side, new THREE.MeshBasicMaterial({ side, name: 'one shadow' }));
+      const m = new THREE.Mesh(geo, still.get(side)!);
+      m.castShadow = true;
+      m.matrixAutoUpdate = false;
+      m.layers.set(SHADE);
+      g.add(m);
+    }
+  for (const l of [E.pool?.sun, E.pool?.key, E.pool?.torch]) l?.shadow.camera.layers.enable(SHADE);
+}
+/**
+ * Call it after `w.build()`: the sun comes in through the windows, because glass throws no shadow any more, floors, ceilings and carpets stop
+ * throwing shadows that nobody can see, and everything else that stands still throws a single one
  */
 export function daylight(w: World) {
   w.scene.traverse((o) => {
@@ -413,6 +471,7 @@ export function daylight(w: World) {
     )
       m.castShadow = false;
   });
+  oneShadow(w.scene);
 }
 /** the one light of a level that throws shadows indoors (`w.key`) goes out together with its lamp */
 export function tie(w: World, l: LightDef, key: NonNullable<World['key']>) {

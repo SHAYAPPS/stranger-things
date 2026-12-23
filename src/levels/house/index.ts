@@ -7,10 +7,10 @@ import { World, Env, type LightDef } from '../../core/world';
 import { E } from '../../core/engine';
 import * as N from '../../kit/int';
 import { PI, smooth } from '../../core/util';
-import { DAYS, GY, HouseV, Light, part, U } from './plan';
+import { DAYS, GY, HouseV, Light, part, U, Z } from './plan';
 import type { Ctx, Part } from './plan';
 import { FAMS, makiPapers } from './papers';
-import { outside, porch, walls } from './shell';
+import { back, front, outside, porch, walls } from './shell';
 import { hall, kitchen, living } from './down';
 import { music, sauna, washroom } from './right';
 import { bedroom, kids, landing } from './up';
@@ -140,7 +140,8 @@ export function house(v: HouseV): World {
     sauna: new N.Door(w, 2.55, 0, -1.7, 0, { w: 0.7, h: 1.93, kind: 'sauna', use: true, dir: 1 }),
     bed: ajar(new N.Door(w, 1.9, U, -3.3, -PI / 2, { col: '#a8784c', use: true }), d.mom ? 1.3 : 0),
   };
-  // ---- the rooms, in parts that are only drawn while somebody could see them
+  // ---- the rooms and the yard, in parts that are only drawn while somebody could see them
+  const F = { front: part(w, () => front(c)), back: part(w, () => back(c)) };
   if (inside) {
     const R = {
       down: part(w, () => {
@@ -168,13 +169,22 @@ export function house(v: HouseV): World {
         lightIn(c, 'bed');
       }),
     };
+    /* under the lamps nobody sees the last of the sky throw a shadow: then only the walls keep it out */
+    if (d.light === 'evening') for (const p of Object.values(R)) p.g.traverse((m) => (m.castShadow = false));
     const show = (p: Part, on: boolean) => {
       p.g.visible = on;
       for (const l of p.lights) l.noPool = !on;
     };
-    o.rooms = R;
-    o.see = ({ x, y, z }: THREE.Vector3, f?: THREE.Vector3) => {
-      const D = o.doors as Record<string, InstanceType<typeof N.Door>>,
+    o.rooms = { ...R, ...F };
+    const sunny = (w.env.sun?.i ?? 0) > 1;
+    let fresh = 40,
+      was = false,
+      hinge = 0,
+      drawn = 0;
+    o.see = (cam: THREE.PerspectiveCamera) => {
+      const { x, y, z } = cam.position,
+        D = o.doors as Record<string, InstanceType<typeof N.Door>>,
+        open = (k: string) => Math.abs(D[k].a) > 0.004,
         out = z > 4.25 || z < -4.25 || Math.abs(x) > 5.05,
         high = y > 2.5,
         up = !out && (high || (y > 1.2 && x > 0.95 && x < 2 && z > -2.7 && z < 3.6)),
@@ -183,14 +193,44 @@ export function house(v: HouseV): World {
         low = !high || out;
       show(R.down, down);
       /* from the kitchen you never see the piano, nor from the living room the washroom */
-      show(R.piano, low && (out ? z > 0 : (x > 1.9 && z > 0.4) || (D.piano.a !== 0 && z > -0.2)));
-      show(R.bath, low && (out ? z < 0 || (x > 5 && z < 4) : (x > 1.9 && z < 0.4) || (D.wash.a !== 0 && (x > -0.9 || z < -0.2))));
-      show(R.up, up && (x < 1.9 || D.bed.a !== 0));
-      show(R.bed, up && (x > 1.9 || D.bed.a !== 0));
+      show(R.piano, low && (out ? z > 0 : (x > 1.9 && z > 0.4) || (open('piano') && z > -0.2)));
+      show(R.bath, low && (out ? z < 0 || (x > 5 && z < 4) : (x > 1.9 && z < 0.4) || (open('wash') && (x > -0.9 || z < -0.2))));
+      show(R.up, up && (x < 1.9 || open('bed')));
+      show(R.bed, up && (x > 1.9 || open('bed')));
+      for (const k of ['piano', 'wash', 'sauna']) D[k].g.visible = low;
+      D.bed.g.visible = up;
       /* the lamps in the street light the street: in here they would only take the place of one of ours */
       for (const l of [...(o.streetLamps as LightDef[]), o.extraLamp?.light]) if (l) l.noPool = !out;
-      /* fifty thousand triangles of lake, for those who look that way */
-      if (f) o.lake.visible = f.z > -0.72 * Math.hypot(f.x, f.z) && !(x > 1.9 && z < 0.4 && low && !out);
+      // ---- does any corner of the picture look towards the road, or towards the back yard?
+      const t = Math.tan((cam.fov * PI) / 360);
+      let far = -9,
+        near = 9;
+      for (const i of [-1, 1])
+        for (const k of [-1, 1]) {
+          ray.set(i * t * cam.aspect, k * t, -1).applyQuaternion(cam.quaternion);
+          far = Math.max(far, ray.z);
+          near = Math.min(near, ray.z);
+        }
+      /* the sun shines in from the front, through the trees: where their shadows lie on the floor they have to stay */
+      const blind = !out && low && x > 1.9 && z < 0.4 && !open('wash'),
+        see = out ? z > 0 || far > 0 : !blind && (far > 0 || (sunny && (d.light === 'dawn' || z > Z.kitchen)));
+      F.front.g.visible = see;
+      F.back.g.visible = near < 0 || (out && z < 0);
+      /* the porch lamp has a shadow of its own. It is drawn again only when something moves out there */
+      const S = E.pool?.key.shadow,
+        a = o.front.a as number,
+        n = E.r?.info.render.frame ?? 0;
+      if (see && !was) fresh = Math.max(fresh, 2);
+      was = see;
+      o.porchShadow =
+        out ||
+        !S?.map ||
+        fresh > 0 ||
+        (see && (a > 0.004 || Math.abs(a - hinge) > 1e-5 || w.actors.some((q) => q.root.visible && q.pos.z > 4 && q.pos.z < 12)));
+      if (S && w.key && E.world === w) S.autoUpdate = o.porchShadow;
+      if (fresh > 0 && n !== drawn) fresh--;
+      drawn = n;
+      hinge = a;
     };
     family(c);
   }
@@ -206,10 +246,10 @@ export function house(v: HouseV): World {
   return w;
 }
 /* one hook for all houses there will ever be: it asks the one you are in what can be seen from here */
-const fwd = new THREE.Vector3();
+const ray = new THREE.Vector3();
 E.late.push(() => {
   const w = E.world;
-  if (w?.name === 'house' && w.obj.see) w.obj.see(E.cam.position, E.cam.getWorldDirection(fwd));
+  if (w?.name === 'house' && w.obj.see) w.obj.see(E.cam);
 });
 /** what comes in through the windows: x, y, z, how strong, how far; colors by the hour */
 const WIN: Record<'down' | 'piano' | 'bath' | 'up' | 'bed', number[][]> = {
