@@ -1,0 +1,535 @@
+// The corridor: lockers, a fountain, Percy, twenty coat hooks and nineteen coats.
+import * as THREE from 'three';
+import type { Builder } from '../../gfx/builder';
+import { glow, mat } from '../../gfx/materials';
+import { PI, rng, TAU } from '../../core/util';
+import * as N from '../../kit/int';
+import { bench } from '../../kit/ext';
+import type { Skin } from './shell';
+import { SelfDoor } from './shell';
+import { type Ctx, H, N0, W0 } from './plan';
+import { FOUR } from './pupils';
+import * as T from './stuff';
+export const tileM = () => mat('tile', { rough: 0.75, env: 0.8, bump: 0.7, key: 'school-tile' }),
+  wallM = () => mat('plaster', { bump: 0.4, key: 'school-wall' });
+export const CORR: Skin = { c: '#e9dfc4', m: wallM(), low: '#86ab9a', lm: undefined, lh: 1.32, cap: '#355449', base: '#26332e' };
+/** a door that is painted shut, as far as anybody here is concerned: leaf, frame, a pane if there is one, and its sign */
+export function shutDoor(c: Ctx, b: Builder, x: number, z: number, yaw: number, id: string, o: { col?: string; pane?: string; W?: number } = {}) {
+  const W = o.W ?? 0.92;
+  T.at(b, x, 0, z, yaw, () => {
+    b.use(T.pnt(), '#d8ceb4');
+    b.box(0, 2.1, 0.012, W + 0.18, 0.09, 0.03);
+    for (const s of [1, -1]) b.box(s * (W / 2 + 0.045), 0, 0.012, 0.09, 2.1, 0.03);
+    b.use(T.wd(), o.col || '#b57f48');
+    b.box(0, 0.01, 0.002, W, 2.09, 0.03, { rot: true });
+    b.use(T.pnt(), '#3a342c');
+    b.box(0, 0.04, 0.018, W - 0.06, 0.22, 0.004);
+    b.use(o.pane ? glow(o.pane, 0.5) : T.blk(), o.pane ? '#ffffff' : '#1a2220');
+    if (o.pane) b.pic(W * 0.27, 1.5, 0.0185, 0.16, 0.6);
+    else b.box(W * 0.27, 1.2, 0.016, 0.16, 0.6, 0.004);
+    b.use(T.chr(), '#c9b27a');
+    b.sphere(W * 0.42, 1, 0.055, 0.028, 0.028, 0.028, 10, 7);
+    c.art.hang(b, id, -W * 0.1, 1.62, 0.02, 0.4);
+  });
+}
+/** an oak door of 1952 with a long pane beside the handle, its number and its sign */
+export const schoolDoor =
+  (c: Ctx, id: string, o: { col?: string; pane?: boolean } = {}) =>
+  (b: Builder, W: number, Hh: number) => {
+    b.use(T.wd(), o.col || '#c08a50');
+    const w = 0.17,
+      x = W * 0.79;
+    if (o.pane === false) b.box(W / 2, 0.01, 0, W, Hh - 0.02, 0.042, { rot: true });
+    else {
+      b.box((x - w / 2) / 2, 0.01, 0, x - w / 2, Hh - 0.02, 0.042, { rot: true });
+      b.box((x + w / 2 + W) / 2, 0.01, 0, W - x - w / 2, Hh - 0.02, 0.042, { rot: true });
+      b.box(x, 0.01, 0, w, 1.14, 0.042, { rot: true });
+      b.box(x, 1.78, 0, w, Hh - 1.79, 0.042, { rot: true });
+      b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.22, env: 2, side: THREE.DoubleSide, key: 'wireglass' }), '#b4c8be');
+      b.pic(x, 1.465, 0, w, 0.63);
+    }
+    b.use(T.pnt(), '#4a4438');
+    for (const s of [1, -1]) b.box(W / 2, 0.03, s * 0.022, W - 0.06, 0.24, 0.004);
+    b.col('#c9b27a');
+    for (const s of [1, -1]) {
+      b.sphere(W * 0.93, 1, s * 0.055, 0.027, 0.027, 0.027, 9, 6);
+      b.box(W * 0.93, 0.93, s * 0.023, 0.05, 0.16, 0.006);
+    }
+    c.art.hang(b, id, W * 0.38, 1.62, 0.0225, 0.4);
+    b.push()
+      .t(W * 0.38, 1.62, -0.0225)
+      .ry(PI);
+    c.art.hang(b, id, 0, 0, 0, 0.4);
+    b.pop();
+  };
+const COATS = ['#8c2f2a', '#2f4f6e', '#c8953a', '#3f5f48', '#6a4a6e', '#a85a34', '#28384a', '#7a7a5a', '#b8504a', '#3a6a70'];
+export function corridor(c: Ctx) {
+  const { w, sh, art, mon } = c;
+  CORR.lm = tileM();
+  // ---- what stands in it all the time
+  c.area(
+    'corridor',
+    (p) => p.z > N0 - 6.5 && p.z < 8.4 && p.x < 32,
+    (b) => {
+      b.cast = false;
+      const r = rng(52);
+      /* lockers 14 to 36, and 5 to 13 by the stairs */
+      T.at(b, -17.35, 0, N0, 0, () =>
+        T.lockers(b, 23, { open: mon ? {} : { 8: 0.5 }, number: (i, x) => art.hang(b, 'l' + (14 + i), x, 1.31, 0.364, 0.055, 0.033) }),
+      );
+      T.at(b, -17.35, 0, N0, 0, () => {
+        art.hang(b, 'l36x', 22 * 0.3 - 0.01, 1.1, 0.366, 0.2);
+        art.hang(b, 'dezlock', 21 * 0.3 - 0.02, 1.08, 0.366, 0.15);
+        art.hang(b, 'pennant', 15 * 0.3, 1.18, 0.366, 0.24);
+      });
+      b.solid(-17.35 + 11 * 0.3, 0, N0 + 0.18, 23 * 0.3, 1.72, 0.36);
+      T.at(b, 2.05, 0, N0, 0, () => T.lockers(b, 9, { number: (i, x) => art.hang(b, 'l' + (5 + i), x, 1.31, 0.364, 0.055, 0.033) }));
+      b.solid(2.05 + 1.2, 0, N0 + 0.18, 2.7, 1.72, 0.36);
+      /* on top of them: what does not fit in them */
+      b.use(T.wd(), '#7a4a2a');
+      b.push()
+        .t(-13.4, 1.86, N0 + 0.2)
+        .rz(PI / 2 - 0.02);
+      b.cyl(0, 0, 0, 0.028, 0.04, 1.35, 10);
+      b.pop();
+      b.use(T.blk(), '#1c1a18');
+      T.at(b, 3.1, 1.76, N0 + 0.2, 0.1, () => {
+        b.box(0, 0, 0, 0.72, 0.2, 0.26, { r: 0.05 });
+        b.col('#c0b89a');
+        b.box(0, 0.09, 0.131, 0.66, 0.012, 0.004);
+      });
+      /* the fountain, and what is said about it */
+      T.at(b, -7.75, 0, N0, 0, () => {
+        b.use(T.china(), '#e6e6dc');
+        b.box(0, 0.62, 0.17, 0.4, 0.17, 0.34, { r: 0.05 });
+        b.box(0, 0.42, 0.12, 0.26, 0.24, 0.22, { r: 0.05 });
+        b.box(0, 0.75, 0.03, 0.4, 0.2, 0.05, { r: 0.02 });
+        b.use(T.pnt(), '#b9c4bc');
+        b.push().t(0, 0.792, 0.18);
+        b.surf(14, 4, (u, v) => [Math.sin(u * TAU) * 0.15 * (1 - v), -0.05 * Math.sin((v * PI) / 2), Math.cos(u * TAU) * 0.12 * (1 - v)], {
+          closed: true,
+        });
+        b.pop();
+        b.use(T.chr(), '#d0d0c8');
+        b.tube(
+          [
+            [-0.12, 0.79, 0.08],
+            [-0.12, 0.86, 0.1],
+            [-0.1, 0.875, 0.14],
+          ],
+          0.012,
+          7,
+        );
+        b.cyl(0.13, 0.8, 0.09, 0.02, 0.024, 0.03, 10);
+        b.cyl(0, 0.775, 0.18, 0.018, 0.018, 0.004, 10);
+        b.bar(0.05, 0.42, 0.1, 0.05, 0.1, 0.02, 0.018, 7);
+        art.hang(b, 'fount', 0, 1.36, 0.011, 0.36);
+        b.solid(0, 0, 0.17, 0.42, 0.95, 0.36);
+      });
+      /* Mr. Uusitalo lives here */
+      shutDoor(c, b, -9.35, N0, 0, 'd-broom', { col: '#8f9a8c' });
+      T.at(b, -8.55, 0, N0 + 0.26, 0.4, () => {
+        b.use(T.pnt(), '#c8a03a');
+        b.cyl(0, 0, 0, 0.13, 0.155, 0.27, 14);
+        b.use(T.wd(), '#c8a878');
+        b.bar(0.05, 0.1, 0, 0.12, 1.42, -0.2, 0.012, 6);
+        b.use(T.cloth(), '#b0a890');
+        b.sphere(0.03, 0.27, 0.02, 0.1, 0.05, 0.1, 9, 6);
+      });
+      // ---- Percy and his cups
+      trophies(c, b);
+      // ---- up there, high school
+      T.at(b, 0.3, 0, N0 - 0.35, 0, () => {
+        b.use(T.chr(), '#c8c4b4');
+        for (const s of [1, -1]) b.cyl(s * 1.2, 0, 0, 0.09, 0.02, 0.9, 10);
+        b.tube(
+          Array.from({ length: 13 }, (_, i) => [-1.2 + i * 0.2, 0.86 - 0.16 * Math.sin((i / 12) * PI), 0]),
+          0.011,
+          5,
+        );
+        art.hang(b, 'd-up', 0, 0.69, 0.016, 0.52);
+        b.push().ry(PI);
+        art.hang(b, 'blank', 0, 0.69, -0.012, 0.52, 0.145);
+        b.pop();
+      });
+      // ---- paper: what the first grade has seen this fall
+      b.use(mat('kraft', { rough: 1, key: 'cork' }), '#d8b078');
+      b.box(-6.15, 0.98, -0.02, 1.9, 1.1, 0.03);
+      b.use(T.pnt(), '#7a5a34');
+      for (const [x, y, W, h] of [
+        [-6.15, 0.94, 2.0, 0.05],
+        [-6.15, 2.06, 2.0, 0.05],
+        [-7.12, 0.94, 0.05, 1.17],
+        [-5.18, 0.94, 0.05, 1.17],
+      ])
+        b.box(x, y, -0.026, W, h, 0.045);
+      T.at(b, -6.15, 0, -0.037, PI, () => {
+        art.hang(b, 'leafs', 0, 1.9, 0, 0.95);
+        for (let i = 0; i < 17; i++) {
+          b.push()
+            .t(-0.8 + (i % 6) * 0.32 + r.r(-0.05, 0.05), 1.68 - Math.floor(i / 6) * 0.25 + r.r(-0.04, 0.04), 0.002 + i * 0.0006)
+            .rz(r.r(-0.5, 0.5));
+          art.hang(b, i < 6 ? 'leaf' + i : 'plain' + (i % 4), 0, 0, 0, i < 6 ? 0.25 : 0.19);
+          b.pop();
+        }
+        /* one has come down */
+        art.lay(b, 'leaf4', 0.75, 0.006 - 0, 0.32, 0.22, 0.8);
+      });
+      shutDoor(c, b, -8.05, 0, PI, 'd-music', { col: '#b57f48' });
+      hooks(c, b);
+      // ---- the east end
+      shutDoor(c, b, 5.55, 0, PI, 'd-teach', { col: '#b57f48' });
+      T.at(b, 0, 0, -0.008, PI, () => {
+        /* the banner hangs on five strips of tape, and has done since Friday */
+        const u = art.uv('pep');
+        b.use(art.paper);
+        const W = 4.5,
+          h = 0.77;
+        b.push().t(-8.75, 2.36, 0);
+        b.surf(
+          24,
+          2,
+          (a, q) => {
+            const sag = Math.abs(Math.sin(a * PI * 4)) * 0.035;
+            return [(a - 0.5) * W, h / 2 - q * h - 0.02 + sag * (1 - q * 0.6), 0.015 + 0.02 * (1 - Math.abs(Math.sin(a * PI * 4))) * q];
+          },
+          { flip: false },
+        );
+        b.pop();
+        /* the picture on it: the grid runs left to right and top to bottom */
+        const g = b.g.u,
+          n = 25 * 3 * 2,
+          o = g.length - n;
+        for (let j = 0; j < 3; j++)
+          for (let i = 0; i < 25; i++) {
+            g[o + (j * 25 + i) * 2] = u[0] + ((u[2] - u[0]) * i) / 24;
+            g[o + (j * 25 + i) * 2 + 1] = u[3] - ((u[3] - u[1]) * j) / 2;
+          }
+        art.hang(b, 'menu', -7, 1.42, 0.006, 0.3);
+        art.hang(b, 'fire', -11.3, 1.62, 0.006, 0.42);
+      });
+      T.at(b, 8.85, 0, -0.3, PI, () => {
+        b.use(T.wd(), '#a87444');
+        b.box(0, 0.41, 0, 2, 0.04, 0.34, { r: 0.012 });
+        b.use(T.pnt(), '#4a5a54');
+        for (const s of [1, -1]) {
+          b.box(s * 0.8, 0, 0, 0.05, 0.41, 0.3);
+          b.box(s * 0.8, 0, 0, 0.3, 0.03, 0.32);
+        }
+        b.solid(0, 0, 0, 2, 0.46, 0.34, { nocam: true });
+        /* a trombone case, one mitten, a library book three weeks late */
+        b.use(T.blk(), '#241f1c');
+        b.box(-0.45, 0.45, 0, 0.78, 0.13, 0.24, { r: 0.05 });
+        b.push().t(0.52, 0.45, 0.04).ry(0.7);
+        T.mitten(b, '#b8402f', '#e8e0cc');
+        b.pop();
+        b.use(T.pnt(), '#2f5a5a');
+        b.push().t(0.78, 0.45, -0.02).ry(0.3);
+        b.box(0, 0, 0, 0.15, 0.03, 0.21);
+        b.pop();
+      });
+      /* the lost ones, in a tomato crate by the office */
+      T.at(b, 5.18, 0, N0 + 0.2, 0, () => {
+        N.crate(b, 0, 0, 0, 0, 0.42, 0.34);
+        for (let i = 0; i < 13; i++) {
+          b.push()
+            .t(r.r(-0.13, 0.13), 0.29 + r.r(0, 0.07), r.r(-0.13, 0.13))
+            .ry(r() * TAU)
+            .rx(r.r(-0.6, 0.6));
+          T.mitten(b, COATS[i % 10], ['#e8e0cc', '#2a2a2a', '#c8a03a'][i % 3], 0.95);
+          b.pop();
+        }
+        b.solid(0, 0, 0, 0.44, 0.5, 0.44, { nocam: true });
+        art.hang(b, 'mitts', 0, 0.68, -0.188, 0.42);
+      });
+      // ---- clocks do not agree
+      T.at(b, W0 + 0.004, 2.62, -1.6, PI / 2, () => {
+        art.hang(b, 'clock', 0, 0, 0.027, 0.36);
+        T.hands(b, 9, 7, 0.18);
+      });
+      T.at(b, 4.98, 2.5, N0 + 0.004, 0, () => {
+        art.hang(b, 'clock', 0, 0, 0.027, 0.3);
+        T.hands(b, 9, 4, 0.15);
+      });
+      for (const [x, yaw] of [
+        [-12, PI],
+        [1.75, 0],
+      ] as const)
+        T.at(b, x, 2.35, yaw ? -0.002 : N0 + 0.002, yaw, () => T.speaker(b));
+      /* ways out */
+      for (const [x, yaw] of [
+        [W0 + 0.02, PI / 2],
+        [11.98, -PI / 2],
+      ] as const) {
+        const lit = art.lit(1.25);
+        T.at(b, x, 2.62 - (yaw > 0 ? 0.31 : -0.1), -1.6, yaw, () => {
+          b.use(T.pnt(), '#3a342c');
+          b.box(0, -0.075, 0.03, 0.36, 0.15, 0.06, { r: 0.008 });
+          art.hang(b, 'exit', 0, 0, 0.0615, 0.33, 0.125, lit);
+        });
+      }
+      /* the way to the gym */
+      gymDoors(c, b);
+    },
+  );
+  // ---- lamps: one of them is not well
+  const well = T.tubeGlow(),
+    ill = glow('#e4f4e8', 2.6);
+  const at = [-15.6, -11.2, -6.8, -2.4, 2, 6.4, 10.6];
+  c.area(
+    'corridor',
+    (p) => p.z > N0 - 6.5 && p.z < 8.4 && p.x < 32,
+    (b) => {
+      b.cast = false;
+      at.forEach((x, i) => T.at(b, x, H, -1.6, 0, () => T.tubeLamp(b, 1.24, i === 1 ? ill : well)));
+    },
+  );
+  const bad = { isMesh: true, material: ill } as unknown as THREE.Mesh;
+  at.forEach((x, i) =>
+    w.light(x, H - 0.28, -1.6, '#dcefe0', 9, 6.5, { tag: 'corridor', fl: i === 1 ? 'dying' : undefined, mesh: i === 1 ? bad : undefined }),
+  );
+  c.doors.six = new SelfDoor(w, -9.8, 0, 0.08, PI, { paint: schoolDoor(c, 'd-six'), w: 0.95, h: 2.09, dir: 1 });
+  c.doors.four = new SelfDoor(w, 3.3, 0, 0.08, PI, { paint: schoolDoor(c, 'd-four'), w: 0.95, h: 2.09, dir: 1 });
+  c.doors.office = new SelfDoor(w, 6.1, 0, N0 - 0.08, 0, { paint: schoolDoor(c, 'd-office'), w: 0.95, h: 2.09, dir: 1 });
+  void sh;
+}
+/** a case let into the wall, a porcupine who has seen better days, and one empty shelf that says 1987 */
+function trophies(c: Ctx, b: Builder) {
+  const { art } = c,
+    x0 = -6,
+    x1 = -2,
+    y0 = 0.72,
+    y1 = 2.3,
+    z = N0 - 0.56;
+  b.use(T.cloth(), '#2f5648');
+  b.pic((x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0);
+  b.use(T.wd(), '#a06a38');
+  b.quad([x0, y0, N0], [x0, y0, z], [x0, y1, z], [x0, y1, N0]);
+  b.quad([x1, y0, z], [x1, y0, N0], [x1, y1, N0], [x1, y1, z]);
+  b.quad([x0, y0, N0], [x1, y0, N0], [x1, y0, z], [x0, y0, z]);
+  b.quad([x0, y1, z], [x1, y1, z], [x1, y1, N0], [x0, y1, N0]);
+  /* frame and sliding panes */
+  b.box((x0 + x1) / 2, y1 - 0.01, N0 + 0.02, x1 - x0 + 0.2, 0.11, 0.07, { r: 0.01 });
+  b.box((x0 + x1) / 2, y0 - 0.1, N0 + 0.03, x1 - x0 + 0.2, 0.11, 0.09, { r: 0.01 });
+  for (const x of [x0 - 0.05, (x0 + x1) / 2, x1 + 0.05]) b.box(x, y0, N0 + 0.015, 0.1, y1 - y0, 0.06, { r: 0.008 });
+  b.use(T.clear(), '#c8dcd8');
+  for (const s of [-1, 1]) b.pic((x0 + x1) / 2 + s * ((x1 - x0) / 4), (y0 + y1) / 2, N0 + 0.004 + s * 0.006, (x1 - x0) / 2, y1 - y0);
+  b.solid((x0 + x1) / 2, y0, N0 - 0.04, x1 - x0, y1 - y0, 0.1);
+  /* shelves left and right; the middle is his */
+  b.use(T.clear(), '#d8ece4');
+  for (const [a, d] of [
+    [x0, -4.75],
+    [-3.25, x1],
+  ])
+    for (const y of [1.24, 1.76]) {
+      b.box((a + d) / 2, y, N0 - 0.3, d - a, 0.012, 0.42);
+    }
+  const S = [
+    [-5.7, y0, 0],
+    [-5.35, y0, 1],
+    [-5.02, y0, 5],
+    [-5.62, 1.252, 4],
+    [-5.05, 1.252, 3],
+    [-3.0, y0, 2],
+    [-2.62, y0, 3],
+    [-2.25, y0, 1],
+    [-2.32, 1.252, 5],
+  ];
+  S.forEach(([x, y, k], i) => T.at(b, x, y, N0 - 0.3 + (i % 2) * 0.06, i, () => T.prize(b, k, 1 + (i % 3) * 0.12, i % 4 === 2 ? 1 : 0)));
+  T.at(b, -5.33, 1.252, N0 - 0.24, 0, () => T.prize(b, 1, 1.35));
+  art.hang(b, 'cup61', -5.33, 1.3, N0 - 0.1, 0.24);
+  art.hang(b, 'band79', -2.98, 1.3, N0 - 0.1, 0.24);
+  T.at(b, -2.98, 1.252, N0 - 0.3, 0.4, () => T.prize(b, 2, 0.9));
+  /* the empty place */
+  art.hang(b, 'cup87', -2.63, 1.81, N0 - 0.12, 0.2);
+  const pic = (id: string, x: number, y: number, W: number, tilt = 0) => {
+    const h = W / art.ratio(id);
+    b.push()
+      .t(x, y + h / 2 + 0.01, N0 - 0.42)
+      .rx(-0.14)
+      .rz(tilt);
+    b.use(T.wd(), '#3a2418');
+    b.box(0, -h / 2 - 0.02, -0.012, W + 0.04, h + 0.04, 0.02);
+    art.hang(b, id, 0, 0, 0, W);
+    b.pop();
+  };
+  pic('team', -5.35, 1.772, 0.42);
+  pic('first', -4.01, 1.9 - 0.02, 0.62, 0.012);
+  art.hang(b, 'pennant', -3.98 - 0.52, 2.12, z + 0.01, 0.3);
+  /* Percy: stuffed in 1961 by somebody's uncle */
+  T.at(b, -4, y0, N0 - 0.31, 0.35, () => {
+    b.use(T.wd(), '#4a2c18');
+    b.box(0, 0, 0, 0.78, 0.05, 0.4, { r: 0.012 });
+    b.use(T.cloth(), '#4a3826');
+    b.push().t(0, 0.26, 0).rz(-0.1);
+    b.sphere(0, 0, 0, 0.25, 0.17, 0.15, 14, 9);
+    b.pop();
+    b.sphere(0.26, 0.22, 0.02, 0.11, 0.09, 0.085, 11, 8);
+    b.col('#2e2218');
+    b.sphere(0.355, 0.2, 0.025, 0.045, 0.036, 0.04, 8, 6);
+    for (const [x, zz] of [
+      [0.13, 0.09],
+      [0.13, -0.07],
+      [-0.12, 0.09],
+      [-0.12, -0.07],
+    ])
+      b.bar(x, 0.17, zz, x + 0.02, 0.05, zz + 0.02, 0.032, 6);
+    b.use(T.china(), '#1a1210');
+    b.sphere(0.32, 0.255, 0.075, 0.013, 0.013, 0.01, 8, 6);
+    /* the other eye is a button, and not the same brown */
+    b.col('#7a4a20');
+    b.cyl(0.325, 0.25, -0.04, 0.015, 0.015, 0.01, 8);
+    const r = rng(61);
+    b.use(mat(null, { rough: 0.8, key: 'quill' }), '#d8c8a0');
+    for (let i = 0; i < 190; i++) {
+      const u = r.r(-1, 1),
+        a = r.r(-1.35, 1.35);
+      /* two bald places, where the first grade can reach when the case is dusted */
+      if ((u > 0.15 && u < 0.4 && a > 0.5) || (u < -0.5 && a > 0.7)) continue;
+      const q = Math.sqrt(1 - u * u * 0.96),
+        x = u * 0.245,
+        y = 0.27 + Math.cos(a) * 0.165 * q - u * 0.02,
+        zz = Math.sin(a) * 0.145 * q,
+        L = r.r(0.07, 0.13);
+      b.col(i % 3 ? '#d8c8a0' : '#8a7450');
+      b.bar(x, y, zz, x - L * r.r(0.5, 0.9), y + Math.cos(a) * L * 0.75, zz + Math.sin(a) * L * 0.7, 0.0035, 3);
+    }
+  });
+  art.hang(b, 'percy', -4, y0 + 0.115, N0 - 0.07, 0.4);
+  b.use(T.tubeGlow());
+  b.push()
+    .t(x0 + 0.4, y1 - 0.03, N0 - 0.08)
+    .rz(-PI / 2);
+  b.cyl(0, 0, 0, 0.012, 0.012, x1 - x0 - 0.8, 6);
+  b.pop();
+  c.w.light(-4, 2.1, N0 + 0.25, '#e8f0d8', 2.2, 2.6, { tag: 'corridor', pri: 0.8 });
+}
+/** names, hooks, coats, lunch, boots. The twelfth hook has a name and nothing else */
+function hooks(c: Ctx, b: Builder) {
+  const { art, mon } = c,
+    r = rng(9);
+  T.at(b, 0, 0, 0, PI, () => {
+    /* seen from the corridor: Becky is on the left, Eric is on the right */
+    const X = (i: number) => -1.42 + 0.335 * i - 1.05,
+      W = 0.335 * 20;
+    b.use(T.wd(), '#b07c46');
+    b.box(X(9.5), 1.28, 0.012, W, 0.13, 0.024);
+    b.box(X(9.5), 1.56, 0.13, W, 0.024, 0.26, { r: 0.006 });
+    b.box(X(9.5), 0.3, 0.16, W, 0.03, 0.3, { r: 0.008 });
+    b.use(T.pnt(), '#5a5246');
+    for (let i = 0; i <= 5; i++) {
+      b.box(X(9.5) - W / 2 + (i * W) / 5 + (i ? -0.02 : 0.02), 0, 0.15, 0.03, 0.3, 0.26);
+      b.box(X(9.5) - W / 2 + (i * W) / 5 + (i ? -0.02 : 0.02), 1.44, 0.12, 0.024, 0.12, 0.22);
+    }
+    b.solid(X(9.5), 0, 0.15, W, 0.5, 0.32, { nocam: true });
+    b.solid(X(9.5), 0.5, 0.1, W, 1.1, 0.24, { nocam: true });
+    FOUR.forEach((p, i) => {
+      const x = X(i),
+        toby = p.id === 'toby',
+        seed = i * 3 + 1;
+      b.use(T.chr(), '#c9b27a');
+      b.tube(
+        [
+          [x, 1.36, 0.024],
+          [x, 1.365, 0.075],
+          [x, 1.4, 0.085],
+        ],
+        0.0055,
+        5,
+      );
+      b.tube(
+        [
+          [x, 1.32, 0.024],
+          [x, 1.29, 0.06],
+          [x, 1.31, 0.085],
+        ],
+        0.0055,
+        5,
+      );
+      b.push().t(x, 1.505, 0.02).rz(r.r(-0.03, 0.03));
+      art.hang(b, 'n:' + p.id, 0, 0, 0, 0.255);
+      b.pop();
+      if (toby && !mon) return;
+      b.push().t(x + r.r(-0.02, 0.02), 1.325, 0.03);
+      T.coat(b, toby ? '#c8402c' : COATS[(i * 7) % 10], {
+        L: r.r(0.52, 0.72),
+        W: r.r(0.15, 0.18),
+        seed,
+        hood: i % 3 === 0 ? COATS[(i * 3) % 10] : undefined,
+      });
+      b.pop();
+      if (i % 4 === 1) {
+        b.use(T.cloth(), COATS[(i * 5 + 2) % 10]);
+        b.surf(3, 8, (u, v) => [x + (u - 0.5) * 0.09 + 0.02 * Math.sin(v * 5), 1.4 - v * 0.7, 0.215 + 0.012 * Math.sin(u * 9)], {});
+      }
+      /* the shelf */
+      const y = 1.584;
+      if (i % 3 === 0) {
+        b.use(T.pnt(), ['#7a4a2a', '#c8503a', '#3f6a8a', '#d8a83a', '#5a7a4a'][i % 5]);
+        b.box(x, y, 0.14, 0.2, 0.15, 0.1, { r: 0.012 });
+        b.use(T.chr(), '#b8b4a8');
+        b.box(x, y + 0.085, 0.192, 0.03, 0.03, 0.006);
+        b.tube(
+          [
+            [x - 0.05, y + 0.15, 0.14],
+            [x - 0.04, y + 0.18, 0.14],
+            [x + 0.04, y + 0.18, 0.14],
+            [x + 0.05, y + 0.15, 0.14],
+          ],
+          0.006,
+          5,
+        );
+      } else if (i % 3 === 1) {
+        b.use(T.cloth(), COATS[(i * 3 + 4) % 10]);
+        b.sphere(x, y + 0.05, 0.14, 0.095, 0.075, 0.1, 10, 6);
+        b.col('#e8e0cc');
+        b.sphere(x, y + 0.135, 0.14, 0.03, 0.03, 0.03, 7, 5);
+      } else {
+        b.use(mat('kraft', { key: 'bag' }));
+        b.push().t(x, y, 0.13).ry(r.r(-0.3, 0.3));
+        b.box(0, 0, 0, 0.13, 0.19, 0.08);
+        b.pop();
+      }
+      /* boots, some of them under somebody else's coat */
+      if (i % 7 !== 3)
+        T.at(b, x + r.r(-0.04, 0.04), i % 5 === 2 ? 0 : 0.33, i % 5 === 2 ? 0.36 : 0.16, r.r(-0.25, 0.25), () =>
+          T.boots(b, ['#2a2a28', '#5a3a22', '#7a2f2a', '#28384a', '#8a7a3a'][(i * 3) % 5], 0.82),
+        );
+    });
+  });
+}
+/** two doors with wire in their glass, and a gym behind them */
+function gymDoors(c: Ctx, b: Builder) {
+  const W = 0.95;
+  T.at(b, W0 - 0.02, 0, -1.6, PI / 2, () => {
+    for (const s of [1, -1]) {
+      b.use(T.pnt(), '#7a8f84');
+      const x = s * W * 0.5,
+        wx = s * 0.24,
+        ww = 0.3;
+      b.box(x, 0.01, 0, W - 0.01, 1.18, 0.045);
+      b.box(x, 1.74, 0, W - 0.01, 0.34, 0.045);
+      const a = s * 0.005,
+        d = wx - (s * ww) / 2,
+        e = wx + (s * ww) / 2,
+        f = s * (W - 0.005);
+      b.box((a + d) / 2, 1.19, 0, Math.abs(d - a), 0.55, 0.045);
+      b.box((e + f) / 2, 1.19, 0, Math.abs(f - e), 0.55, 0.045);
+      b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.22, env: 2, side: THREE.DoubleSide, key: 'wireglass' }), '#b4c8be');
+      b.pic(wx, 1.465, 0, ww, 0.55);
+      b.use(T.blk(), '#3a403c');
+      for (let i = 1; i < 8; i++) b.box(wx - ww / 2 + (i * ww) / 8, 1.19, 0, 0.0022, 0.55, 0.002);
+      for (let i = 1; i < 14; i++) b.box(wx, 1.19 + (i * 0.55) / 14, 0, ww, 0.0022, 0.002);
+      b.use(T.chr(), '#c9b27a');
+      b.box(s * 0.1, 0.9, 0.03, 0.07, 0.3, 0.008);
+      b.bar(s * 0.1, 0.95, 0.06, s * 0.1, 1.15, 0.06, 0.012, 6);
+    }
+    c.art.hang(b, 'd-gym', 0, 2.215, 0.03, 0.62);
+  });
+  /* a mop across the handles means the floor is wet */
+  T.at(b, W0 + 0.06, 1.05, -1.6, PI / 2, () => {
+    b.use(T.wd(), '#c8a878');
+    b.bar(-0.62, 0.02, 0.02, 0.62, -0.02, 0.02, 0.013, 6);
+  });
+}
+export { bench };
