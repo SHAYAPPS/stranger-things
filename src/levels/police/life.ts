@@ -253,7 +253,7 @@ export function policeLife(s: Dir) {
           s,
           (
             {
-              ada: [['ada', 'Eleven left. There were twenty this morning. *Gil*.']],
+              ada: [['ada', 'Nine left. There were twenty this morning. *Gil*.']],
               toby: [['toby', "For Moose. ...One for Moose. This one's research."]],
               june: [['june', "It says 'not Gil.' There is a *story* there."]],
               dez: [['dez', 'Bacon flavor. Says who?']],
@@ -271,7 +271,7 @@ export function policeLife(s: Dir) {
     O.bernice,
     'Read the poster',
     {
-      ada: [['ada', 'Eleven inches tall. Six years she has been ahead of this department.']],
+      ada: [['ada', 'Twelve inches tall. Six years she has been ahead of this department.']],
       toby: [['toby', 'She has a *file*. It has a "continued."']],
       june: [['june', "'Breaking, entering, and leaving again.' Honestly? Respect."]],
       dez: [['dez', 'Front *and* side. How did they get her to turn?']],
@@ -335,7 +335,7 @@ export function policeLife(s: Dir) {
     O.mittens,
     'Look in the mittens',
     {
-      ada: [['ada', "Seventeen lefts, one right. Eleven winters, and I can't explain it."]],
+      ada: [['ada', "Seventeen lefts, one right. Twelve winters, and I can't explain it."]],
       toby: [['toby', 'That blue one is *mine*. That is from second grade.']],
       june: [['june', 'Sixteen people in this town with one cold hand.']],
       dez: [['dez', "It's always the right one that gets away. There has to be a law."]],
@@ -625,7 +625,7 @@ export function policeLife(s: Dir) {
     'Read the table',
     {
       ada: [
-        ['ada', "'G.A. was here 1968.' He was eleven. He had taken a canoe."],
+        ['ada', "'G.A. was here 1968.' He was ten. He had taken a canoe."],
         ['ada', "'And 1969.' He had taken it *again*."],
       ],
       june: [['june', "'G.A. was here.' Gil *Arsenault*? In *this* chair?"]],

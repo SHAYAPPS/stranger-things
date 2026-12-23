@@ -195,7 +195,7 @@ export const bernice: Painter = (g, w, h) => {
       'BREAKING, ENTERING, AND LEAVING AGAIN.',
       'RESISTING A BROOM.',
       '',
-      'Height: 11 in.  Weight: more every week.',
+      'Height: 12 in.  Weight: more every week.',
       'Last seen: the roof. It is always the roof.',
     ],
     w / 2,
@@ -305,7 +305,7 @@ export const crossword: Painter = (g, w, h) => {
     wt: 600,
     lead: 1.25,
   });
-  print(g, ['DOWN', '2  Opposite of', '    lost (5)', '11 Kitchen ___ (5)', '14 "Who goes ___?"', '    (5)'], w * 0.5, y, w * 0.034, {
+  print(g, ['DOWN', '2  Opposite of', '    lost (5)', '12 Kitchen ___ (5)', '14 "Who goes ___?"', '    (5)'], w * 0.5, y, w * 0.034, {
     font: F.ov,
     wt: 600,
     lead: 1.25,
@@ -594,7 +594,7 @@ export const LOG = [
   'Mon 20  4:10 pm  Mrs. Kivela reports a car parked in front of her house. It is hers.',
   'Mon 20  5:52 pm  Ray Maki. His boy is not home.',
   'Tue 21  Nobody called about a raccoon.',
-  'Wed 22  11:40 pm  W. Pelto, car in ditch. Says a street lamp stepped out in front of him. Breath test: coffee.',
+  'Wed 22  10:40 pm  W. Pelto, car in ditch. Says a street lamp stepped out in front of him. Breath test: coffee.',
   'Thu 23  9:05 pm  Three calls. New street lamp on Shoreline, who ordered it?',
   'Thu 23  9:20 pm  Called the county. The county did not order it.',
 ];

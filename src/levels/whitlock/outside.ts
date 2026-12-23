@@ -20,16 +20,34 @@ function stray(w: World, x: number, z: number, yaw: number, gy: number) {
   const g = new THREE.Group(),
     own: World = Object.create(w);
   Object.assign(own, { b: new Builder(), scene: g, lights: [] });
-  const l = X.streetLamp(own, x, z, yaw, { y: gy, tag: 'extra', moths: false, i: 60 });
+  const light = X.streetLamp(own, x, z, yaw, { y: gy, tag: 'extra', moths: false, on: false, i: 60 });
   own.b.build(g);
-  w.lights.push(l);
+  w.lights.push(light);
   w.scene.add(g);
-  const show = (on: boolean) => {
-    g.visible = l.on = on;
-    l.noPool = !on;
+  g.visible = false;
+  let dark = false,
+    t = 0;
+  /* it does what the honest ones do, a moment later */
+  w.ups.push((dt) => {
+    const want = dark && g.visible;
+    if (light.on === want) t = 0;
+    else if (!want || (t += dt) > 0.9) light.on = want;
+  });
+  return {
+    light,
+    /** its foot, and where the light comes from. The same names as in the town (`w.obj.extraLamp`) */
+    p: V(x, gy, z),
+    top: light.p.clone(),
+    yaw,
+    /** put it there, or make it as if it had never been there. It is lit as soon as the others are; `now` does not wait for that */
+    show(on = true, now = false) {
+      g.visible = on;
+      if (now || !on) light.on = on && (dark || now);
+    },
+    dusk(on: boolean) {
+      dark = on;
+    },
   };
-  show(false);
-  return { l, at: l.p.clone(), show };
 }
 /**
  * Where the table says: `LAMP_STEPS` is in the plan of the town, where this house stands at (-12, 26). It has to be in the alley,
@@ -236,7 +254,8 @@ export function outside(w: World, gy: number) {
   lk.geometry = pl;
   lk.position.set(0, gy - 1.6, 160);
   w.scene.add(lk);
-  // ---- lamps. Every honest one has moths, and gets them by itself
+  // ---- lamps. Every honest one has moths, and gets them by itself. One has none
+  const extra = stray(w, ...strayAt(), gy);
   const G = glowsOf(w),
     lamps: LightDef[] = [
       [-9, 14.6, 0],
@@ -275,9 +294,9 @@ export function outside(w: World, gy: number) {
   dusk.push((k) => {
     const on = k > 0.42;
     for (const l of lamps) l.on = on;
+    extra.dusk(on);
     level = smooth(0.35, 0.8, k);
   });
-  const extra = stray(w, ...strayAt(), gy);
   w.phys.height = h0;
   return { dusk: (k: number) => dusk.forEach((f) => f(k)), extra };
 }

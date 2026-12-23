@@ -19,7 +19,7 @@ const WEB: [string, string][] = [
   ['#2f6a8a', '#e8e2cc'],
   ['#a83a2c', '#e8e2cc'],
 ];
-/** a lawn chair: a bent tube and eleven yards of webbing */
+/** a lawn chair: a bent tube and twelve yards of webbing */
 function lawnChair(b: Builder, c: [string, string], flat = false) {
   b.use(chrome(), '#c4c6c0');
   const W = 0.27,
@@ -495,7 +495,7 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
     b.box(0, H - 0.14, 0, W - 0.14, 0.095, D - 0.14);
     for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * (W / 2 - 0.09), 0, sz * (D / 2 - 0.09), 0.075, H - 0.05, 0.075, { r: 0.008 });
     b.solid(0, 0, 0, W, H, D, { nocam: true });
-    /* somebody who was eleven at the time, with a nail */
+    /* somebody who was ten at the time, with a nail */
     S.lie(b, 'carve', -0.36, H + 0.0008, 0.24, 0.3, 0.09, -0.06);
   });
   w.obj.carve = V(TX - 0.36, H, TZ + 0.24);

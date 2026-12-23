@@ -156,8 +156,11 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
   const w = s.w,
     O = w.obj,
     dez = () => ME() === 'dez',
-    /** things that somebody other than Dez can look at too, but has nothing to say about */
-    D = (at: any, label: string, f: () => Promise<void> | void, q: any = {}) => dez() && s.side(at, label, f, q);
+    /** things only Dez knows something about */
+    D = (at: any, label: string, f: () => Promise<void> | void, q: any = {}) => dez() && s.side(at, label, f, q),
+    /** what everybody else makes of the place: one offer a thing, for whoever has something to say about it */
+    G = (at: any, label: string, by: Partial<Record<string, Line[]>>, q: any = {}) =>
+      !dez() && by[ME()] && s.side(at, label, () => say(s, by[ME()]!), { r: 1.15, ...q });
   if (o.dates !== false && dez())
     for (const h of Object.keys(DATES) as How[])
       s.side(DATES[h].at(s), DATES[h].label, () => DATES[h].see(s), { r: DATES[h].r, id: 'date ' + h, again: true });
@@ -202,6 +205,39 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     { r: 0.95, id: 'pedal' },
   );
   radioKnob(s);
+  records(s);
+  // ---- the window over the sink. When there is one lamp too many out there, nobody in here says so
+  s.side(
+    O.window,
+    'Look out of the window',
+    () =>
+      s.cut(async () => {
+        const C = O.cam,
+          shut = O.curtain() > 0.5,
+          lamp = O.extraLamp.light.on && !shut,
+          m = w.at('sink');
+        E.player.a!.put(m.x, m.y, m.z, Math.PI);
+        s.shot({
+          ...{ from: C.sink.from, look: C.sink.look, fov: C.sink.fov, hand: 0.4, dur: lamp ? 4.2 : 9 },
+          ...(lamp ? { to: C.lamp.from, lookTo: C.lamp.look, fovTo: C.lamp.fov } : {}),
+        });
+        if (lamp) {
+          E.player.a?.lookAt(O.extraLamp.top);
+          await s.wait(1.8);
+          E.player.a?.expr(dez() ? 'scared' : 'worried');
+          await s.wait(2.6);
+          E.player.a?.expr('neutral');
+          E.player.a?.lookAt(null);
+        } else if (!dez()) await s.wait(1.8);
+        else if (shut) await s.say('dez', "It's a nice curtain. I'm going to keep looking at the *curtain*.");
+        else
+          await say(s, [
+            ['dez', 'One fence, one alley, and the back of everything.'],
+            ['dez', 'I like it. A back never says it is anything else.'],
+          ]);
+      }),
+    { r: 1.0, again: true, id: 'out' },
+  );
   // ---- to read
   s.side(
     [-3.24, 0.78, -1.74],
@@ -216,14 +252,43 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
           "**Calloway** I've asked five people what that house looked like. Five people looked at their shoes.",
         ],
       });
-      if (dez()) await s.say('dez', 'Every one of these is a real house. Was.');
+      const of: Record<string, Line[]> = {
+        dez: [['dez', 'Every one of these is a real house. Was.']],
+        june: [['june', "'Maki: a wheel on the porch.' That was Grandpa's. It's *still* on the porch."]],
+        toby: [['toby', 'Thirty-nine, and one with a question mark. That makes forty. I counted for her.']],
+        wren: [['wren', 'I could have told her. Nobody asked *me*.', { e: 'sad' }]],
+        ada: [['ada', 'She asked me in July. I was one of the five.', { e: 'sad' }]],
+      };
+      await say(s, of[ME()] || []);
     },
     { r: 1.15, id: 'list', again: true },
+  );
+  s.side(
+    O.paper,
+    'Read the paper',
+    () =>
+      look(s, O.paper, 1.85, { d: 0.3, x: 0.02, h: 0.5, fov: 42 }, () =>
+        say(
+          s,
+          (
+            {
+              dez: [
+                ['dez', "'County: not one of ours. Has not put one up since 1979.'"],
+                ['dez', 'Dad read that out at breakfast. He did the *voices*.'],
+                ['dez', 'And I laughed.', { e: 'worried' }],
+              ],
+              june: [['june', 'He swerved for a street lamp. And everybody thinks that is *funny*.', { e: 'worried' }]],
+              ada: [['ada', 'I put my own name under that report. Nobody has asked me about it.']],
+            } as Partial<Record<string, Line[]>>
+          )[ME()] || [],
+        ),
+      ),
+    { r: 1.2, id: 'paper', again: true },
   );
   D(O.plat, "Look at Mom's drawing", () =>
     look(s, V(-2.95, 0.92, 3.5), Math.PI, { d: 0.62, x: 0.08, h: 0.62, fov: 44 }, async () => {
       await say(s, [
-        ['dez', 'The old town, off the survey sheets. It took her eleven evenings.'],
+        ['dez', 'The old town, off the survey sheets. It took her thirteen evenings.'],
         ['dez', "Lot nine's got a question mark on it."],
         ['dez', "I know who lived on lot nine. I can't tell her how.", { e: 'sad', whisper: true }],
       ]);
@@ -254,7 +319,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
       2.16,
       [
         ['dez', 'The blur is Dad. The timer takes ten seconds.'],
-        ['dez', 'It takes Dad eleven.'],
+        ['dez', 'It takes Dad twelve.'],
       ],
     ],
     ['ph dez', -3.12, 1.41, [['dez', "Me and Dad's good screwdriver. I'm told I had to be *traded* for it."]]],
@@ -347,8 +412,8 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     'Look at the clean dishes',
     () =>
       say(s, [
-        ['dez', "Mrs. Maki's, Helmi Aho's and Lempi Aho's. They ask you which was best."],
-        ['dez', "You say Mrs. Maki's. You say it *fast*."],
+        ['dez', "June's, Helmi Aho's and Lempi Aho's. They ask you which was best."],
+        ['dez', "You say June's. You say it *fast*."],
       ]),
     { r: 0.95 },
   );
@@ -387,22 +452,6 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
         ['dez', 'I offered it a heat lamp. She says it has to *want* to live here.'],
       ]),
     { r: 1.2 },
-  );
-  D(
-    O.hifi,
-    "Look at Dad's records",
-    async () => {
-      if (here(s, 'marcus', 6)) {
-        await s.say('marcus', 'Hands.', { name: 'Dad' });
-        await s.say('dez', "They're *clean*.");
-        await s.say('marcus', 'Both sides.', { name: 'Dad' });
-      } else
-        await say(s, [
-          ['dez', "You can look. That's the rule. You can look from about *there*."],
-          ['dez', 'The speaker wire has a staple every six inches. I measured.'],
-        ]);
-    },
-    { r: 1.3 },
   );
   D(
     O.patches,
@@ -459,8 +508,103 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     { r: 1.2 },
   );
   D(O.before, 'Look at the old wallpaper', () => say(s, [['dez', "Carol's wallpaper. Mom kept one square foot. For *manners*."]]), { r: 1.2 });
+  // ---- visitors
+  G([-4.5, 1.12, -2.6], 'Smell the chili', {
+    june: [['june', "It's our kitchen. Somebody turned it *on*."]],
+    toby: [['toby', 'It smells like somebody did it on *purpose*.']],
+    ray: [['ray', "Huh. So that's what that stove is for."]],
+    wren: [['wren', 'I had supper. I could have another one.']],
+  });
+  G([-3.95, 0.98, -3.72], 'Look at the good knife', {
+    june: [['june', "I'm not touching that."]],
+    toby: [['toby', "'Not for wire, Desmond.' ...So it's all right for *me*?"]],
+  });
+  G([-4.58, 1.0, -3.66], 'Look at the clean dishes', {
+    june: [['june', "That's *my* dish. They washed it twice."]],
+    ray: [['ray', "That's ours. I thought we had lost that. ...I thought I had."]],
+  });
+  G(V(-1.05, 1.75, -3.2), 'Look at the photographs', {
+    june: [
+      ['june', 'In our pictures nobody looks at the camera. In theirs everybody does.'],
+      ['june', "There's one of Dez with a screwdriver. I am going to need a copy of that."],
+    ],
+    toby: [['toby', 'Dez was a *baby*? He never said.']],
+    wren: [['wren', 'You can see they all know each other. Even the ones who never met.']],
+    ada: [['ada', 'Four generations. That is a lot of wall to trust people with.']],
+    ray: [['ray', "He's got his arm round her in every one. ...That's how you do that."]],
+  });
+  G([-4.7, 0.5, -1.46], 'Read the boxes', {
+    june: [['june', "'Breakable.' 'Broken.' I like these people."]],
+    toby: [['toby', "One says 'Broken' and they brought it *anyway*."]],
+  });
+  G(O.plant, 'Say hello to the plant', {
+    toby: [['toby', 'Hi. ...It heard me.']],
+    june: [['june', "'We are talking.' That's more than some houses."]],
+    ada: [['ada', "I've got one of those. I've got the *pot*."]],
+  });
+  G(O.winter, 'Read the winter boxes', {
+    june: [['june', "'Winter' with two question marks. They have *no idea*."]],
+    toby: [['toby', "'Winter, exclamation mark'! *Yes*!"]],
+  });
+  G(
+    O.shovel,
+    'Look at the shovel',
+    {
+      june: [['june', 'I was there for the bow. Nobody had the heart to say *April*.']],
+      toby: [['toby', 'It has a bow on. I bet they thought it was a *joke* present.']],
+      ada: [['ada', 'Two dollars from every house on the road. It was the kindest thing we could think of.']],
+      ray: [['ray', 'The bow was my idea. The shovel was everybody else.']],
+    },
+    { r: 1.2 },
+  );
+  G(O.plat, 'Look at the drawing', {
+    wren: [['wren', "She's got the road wrong. It went *round* there, because of the Ahos' cow."]],
+    ada: [['ada', 'Every fence is where it was. I could walk home on that.', { e: 'sad' }]],
+    june: [['june', "Nobody ever drew it for us. They just said 'down there.'"]],
+  });
 }
-/** the knob of the small radio. Off, the polka hour, and after dark, if the sky is clear, home */
+/** the hi-fi. It is his, there are rules, and one of the records is hers */
+function records(s: Dir) {
+  const O = s.w.obj;
+  let on: any = null,
+    asked = 0;
+  s.side(
+    O.hifi,
+    'Look at the records',
+    async () => {
+      if (on) {
+        A.sfx('needleup', { p: O.hifi, v: 0.6 });
+        on.stop(0.05);
+        on = null;
+        return;
+      }
+      const dad = here(s, 'marcus', 6);
+      if (ME() === 'dez') {
+        if (dad && !asked++) {
+          await s.say('marcus', 'Hands.', { name: 'Dad' });
+          await s.say('dez', "They're *clean*.");
+          await s.say('marcus', 'Both sides.', { name: 'Dad' });
+        } else if (!asked++) {
+          await say(s, [
+            ['dez', "You can look. That's the rule. You can look from about *there*."],
+            ['dez', 'The speaker wire has a staple every six inches. I measured.'],
+          ]);
+          return;
+        } else await s.say('dez', "One side. It's Mom's anyway.", { whisper: !dad });
+      }
+      A.sfx('needle', { p: O.hifi, v: 0.6 });
+      on = A.song('corner', { p: O.hifi, medium: 'speaker', v: 0.55, late: 1.2 } as any);
+      s.loops.push(on);
+      if (here(s, 'lorraine') && !O.sang) {
+        O.sang = true;
+        await s.wait(2.4);
+        await s.say('lorraine', 'Who put that on? Leave it on.', { name: ME() === 'dez' ? 'Mom' : undefined });
+      }
+    },
+    { r: 1.3, again: true, id: 'records' },
+  );
+}
+/** the knob of the small radio. Off; what the whole town gets, and on a Thursday that is polka; and after dark, if the sky is clear, home */
 function radioKnob(s: Dir) {
   const w = s.w,
     R = w.obj.radio;
@@ -480,17 +624,19 @@ function radioKnob(s: Dir) {
       }
       R.dial.color.set('#ffc070').multiplyScalar(1.5);
       const dark = (w.obj.k ?? 0) > 0.62;
-      hiss = A.loop('static', { p: R.p, v: dark ? 0.05 : 0.09 } as any);
-      song = A.song?.('harbor', { p: R.p, v: 0.5, small: true, again: true } as any);
+      if (dark) hiss = A.loop('static', { p: R.p, v: 0.05 } as any);
+      song = dark ? A.song('corner', { p: R.p, v: 0.35, medium: 'am', again: true }) : A.radio([R.p], { list: 'thursday', v: 0.45 });
+      s.loops.push(song);
+      if (hiss) s.loops.push(hiss);
       if (ME() === 'dez')
         await say(
           s,
           dark
             ? [
                 ['dez', 'There. You hear that? Under the hiss?'],
-                ['dez', "That's Detroit. You only get it after dark."],
+                ['dez', "That's Detroit. You only get it after dark. And that's *Mom's song*."],
               ]
-            : [['dez', 'Before dark all it gets is Marrow. Marrow has the *one* record.']],
+            : [['dez', 'Before dark all it gets is Marrow, and on Thursdays Marrow is *polka*.']],
         );
     },
     { r: 1.1, again: true, id: 'radio' },

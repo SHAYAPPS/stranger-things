@@ -10,11 +10,11 @@ const INK = '#26201a',
 /** the league: teams are called after what people do all day. c is the shirt, s what is stitched on it */
 export const TEAMS: Record<string, { n: string; who: string; c: string; s: string; w: number; l: number }> = {
   night: { n: 'Night Shift', who: 'the dam', c: '#27405e', s: '#f2c24e', w: 23, l: 7 },
-  press: { n: 'Permanent Press', who: 'Ideal Cleaners', c: '#9cc4ac', s: '#8a3426', w: 19, l: 11 },
+  press: { n: 'Permanent Press', who: 'Ideal Cleaners', c: '#9cc4ac', s: '#8a3426', w: 20, l: 10 },
   order: { n: 'Short Order', who: 'the Heron', c: '#a83a2a', s: '#f4e6c4', w: 18, l: 12 },
   bolts: { n: 'Nuts & Bolts', who: 'Kivela Hardware', c: '#d07a2a', s: '#3a2014', w: 16, l: 14 },
   shave: { n: 'Close Shaves', who: "Toivo's chair", c: '#ece4d0', s: '#a82c1e', w: 14, l: 16 },
-  fees: { n: 'Late Fees', who: 'Second Reel', c: '#5a3f6e', s: '#f0a83c', w: 11, l: 19 },
+  fees: { n: 'Late Fees', who: 'Second Reel', c: '#5a3f6e', s: '#f0a83c', w: 12, l: 18 },
   dead: { n: 'Dead Letters', who: 'the post office', c: '#7a8c98', s: '#26303c', w: 9, l: 21 },
   second: { n: 'Second Opinions', who: 'the clinic', c: '#2f7a74', s: '#f4e6c4', w: 8, l: 22 },
 };

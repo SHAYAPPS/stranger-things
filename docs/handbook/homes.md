@@ -106,7 +106,7 @@ Lanes run to −Z, the door is at +Z. Six lanes; lane four is the player's.
 
 **Sitting and standing up.** The seats are solid. `await rise(s, actor)` and `await sits(s, actor)` (`lanes/league.ts`) do it properly, from whatever seat they are on.
 
-**The wall.** A projector throws a sheet of plastic on it, eleven meters wide.
+**The wall.** A projector throws a sheet of plastic on it, as wide as the hall.
 
 ```ts
 const W = o.wall as Wall;

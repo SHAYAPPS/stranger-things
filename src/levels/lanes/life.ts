@@ -501,7 +501,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
       'How do you get back there?',
       [
         ['kyle', "You're late for work. That's how."],
-        ['dot', 'Eleven minutes. In June.'],
+        ['dot', 'Twelve minutes. In June.'],
       ],
     ],
     ['Do you get hit?', [['kyle', 'Not *often*.']]],

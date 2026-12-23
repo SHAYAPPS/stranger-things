@@ -308,7 +308,7 @@ export const CAM = {
   letters: { from: [2.75, 1.28, -1.75], look: [2.15, 0.8, -0.9], fov: 40 },
   /** her shelf */
   shelf: { from: [2.55, 1.62, -1.25], look: [3.45, 1.5, -1.5], fov: 38 },
-  /** eleven years of not hanging up a picture */
+  /** twelve years of not hanging up a picture */
   bare: { from: [1.7, 1.55, 0.9], look: [3.6, 1.6, 0.35], fov: 46 },
   /** the one cell */
   cell: { from: [-1.1, 1.5, -1.1], look: [-2.3, 0.9, -3.6], fov: 52 },

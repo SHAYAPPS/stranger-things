@@ -2,7 +2,7 @@
 import type { Look, Painter } from '../../actors/character';
 import { CAST, denim, LOCALS, plain } from '../../actors/cast';
 import { cloth } from './prints';
-/** a garment cut from her eleven yards */
+/** a garment cut from her twelve yards */
 export const leaves =
   (k = 0.62): Painter =>
   (g, w, h) => {

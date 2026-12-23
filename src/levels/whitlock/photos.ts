@@ -594,7 +594,7 @@ const p1955: Painter = (g, W, H) => {
   });
   old(g, W, H, 'faded', 55);
 };
-/** the drawing office, 1964: eleven men and her */
+/** the drawing office, 1964: twelve men and her */
 const p1964: Painter = (g, W, H) => {
   drape(g, W, H, '#a8b0a8', '#7a8278');
   g.fillStyle = '#e8ecdc';
@@ -702,7 +702,7 @@ const pWed: Painter = (g, W, H) => {
   }
   old(g, W, H, 'faded', 70);
 };
-/** Desmond, eleven months, with the one thing he would not give back */
+/** Desmond, ten months, with the one thing he would not give back */
 const pDez1: Painter = (g, W, H) => {
   g.fillStyle = '#f4f0e6';
   g.fillRect(0, 0, W, H);
@@ -737,7 +737,7 @@ const pDez1: Painter = (g, W, H) => {
   g.restore();
   scrawl(g, "won't give it back", W / 2, H * 0.94, H * 0.075, { align: 'center', col: '#2c3a5a', up: 0.01 });
 };
-/** everybody, 1979. The camera had a ten-second timer. Marcus needed eleven */
+/** everybody, 1979. The camera had a ten-second timer. Marcus needed twelve */
 const p1979: Painter = (g, W, H) => {
   drape(g, W, H, '#8a6a42', '#5a4028');
   g.fillStyle = '#d8b878';

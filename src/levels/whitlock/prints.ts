@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { canvas, PI, rng, TAU } from '../../core/util';
+import { calendar as october, current } from '../../kit/current';
 import { FORTY } from './lanterns';
 import { PHOTOS } from './photos';
 import { ground, letters, pen, penBox, ring, scrawl, script, sheet, tape, type G, type Painter } from './sheet';
@@ -108,7 +109,11 @@ const calendar: Painter = (g, w, h) => {
     ch = h * 0.075,
     say = (d: number, t: string, f: any = HER, px = 10, o: any = {}) => {
       const k = d + 2;
-      f(g, t, w * 0.05 + cw * ((k % 7) + (o.x ?? 0.5)), h * 0.6 + ch * (Math.floor(k / 7) + (o.y ?? 0.86)), px, { align: 'center', max: cw - 3, ...o });
+      f(g, t, w * 0.05 + cw * ((k % 7) + (o.x ?? 0.5)), h * 0.6 + ch * (Math.floor(k / 7) + (o.y ?? 0.86)), px, {
+        align: 'center',
+        max: cw - 3,
+        ...o,
+      });
     };
   say(9, '40', HER, 19, { col: '#c0392b', wt: 800, x: 0.66, y: 0.8 });
   say(3, 'nights', HIM);
@@ -438,7 +443,8 @@ const plan: Painter = (g, w, h) => {
 const clip: Painter = (g, w, h) => {
   ground(g, w, h, '#e6ddc4', 23, 1.2);
   const ink = '#1f1b16',
-    say = (t: string, y: number, px: number, o: any = {}) => letters(g, t, w / 2, h * y, px, { align: 'center', max: w * 0.88, lean: 0, col: ink, ...o });
+    say = (t: string, y: number, px: number, o: any = {}) =>
+      letters(g, t, w / 2, h * y, px, { align: 'center', max: w * 0.88, lean: 0, col: ink, ...o });
   say('MARROW CURRENT · FRIDAY, OCTOBER 17, 1986 · 7', 0.05, w * 0.036);
   g.fillStyle = ink;
   g.fillRect(w * 0.05, h * 0.066, w * 0.9, 1.5);
@@ -542,7 +548,7 @@ const sleeve =
       letters(g, 'NORTH END REUNION', w / 2, w * 0.15, w * 0.085, { col: '#f4e6c4', align: 'center', wt: 800, max: w * 0.9, lean: 0 });
     }
   };
-/** what is on her drawing board: the old town from above, out of eleven evenings with the survey sheets. One lot has a question on it */
+/** what is on her drawing board: the old town from above, out of thirteen evenings with the survey sheets. One lot has a question on it */
 const plat: Painter = (g, w, h) => {
   ground(g, w, h, '#efe8d4', 50, 0.5);
   const I = '#33404c',
@@ -692,7 +698,7 @@ export const print = () =>
       g.fillRect(0, 0, w, h);
     });
   });
-// ---------- the cloth. She bought eleven yards at a closing sale on Woodward and has been making things of it since
+// ---------- the cloth. She bought twelve yards at a closing sale on Woodward and has been making things of it since
 let _cloth: THREE.CanvasTexture;
 export function cloth() {
   if (_cloth) return _cloth;

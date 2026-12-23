@@ -1,7 +1,7 @@
 // 120 Shoreline Road: the Whitlocks. The same company built it in the same summer as the Makis' next door, so the stove is where
 // you think it is. Nothing else is. They came from Detroit in May; half the boxes are still shut, and the good things are out.
 import * as THREE from 'three';
-import { World, applyEnv, type Env } from '../core/world';
+import { World, applyEnv, type Env, type LightDef } from '../core/world';
 import { E } from '../core/engine';
 import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
@@ -142,7 +142,7 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   papers(w);
   box(w, 'b break', -4.68, 0, -1.47, PI / 2, 0.44, 0.34, 0.4);
   box(w, 'b broke', -4.7, 0.34, -1.46, PI / 2 - 0.07, 0.4, 0.27, 0.36, false);
-  /* curtains from the same eleven yards. The one at the side window does not move */
+  /* curtains from the same twelve yards. The one at the side window does not move */
   b.use(clothMat(), '#ffffff');
   hung(b, -4.83, -2.4, PI / 2, 1.15);
   b.use(mat('metal', { rough: 0.5 }), '#b8905a');
@@ -269,14 +269,9 @@ export function whitlock(v: WhitlockV = 'thu'): World {
   w.obj.wave = wave(w, forty, blank);
   // ---- outside
   const o = outside(w, GY);
-  w.obj.extra = {
-    at: o.extra.at,
-    /** one lamp more than there was this morning */
-    show(on = true) {
-      o.extra.show(on);
-      curtain.lamp(on);
-    },
-  };
+  /** one lamp more than there was this morning, as in the town: { light, p, top, yaw }. `show()` puts it there */
+  w.obj.extraLamp = o.extra;
+  curtain.lamp(o.extra.light);
   // ---- the sun in the room, and what floats in it
   /* what the walls throw back of it, until the lamps take over */
   const fill = [
@@ -349,7 +344,6 @@ export function whitlock(v: WhitlockV = 'thu'): World {
     }
     if (!byHand) lampsOn(k > 0.5);
     o.dusk(k);
-    curtain.day(1 - smooth(0.3, 0.75, k));
     du.visible = k < 0.5;
     const min = Math.round(4 + k * 118);
     clock(5 + Math.floor(min / 60), min % 60);
@@ -433,7 +427,7 @@ export function whitlock(v: WhitlockV = 'thu'): World {
     forty.all(true, true);
     blank.bell();
     blank.lit(true, true);
-    w.obj.extra.show(true);
+    o.extra.show(true, true);
   }
   return w;
 }
@@ -450,7 +444,9 @@ export const CAM = {
   /** four generations and a back door */
   photos: { from: [-2.35, 1.62, -2.65], look: [-1.0, 1.62, -3.65], fov: 38 },
   /** over the taps, at what is there and what should not be */
-  sink: { from: [-3.5, 1.52, -2.95], look: [-1.55, 1.72, -9], fov: 40 },
+  sink: { from: [-3.75, 1.5, -2.6], look: [0.1, 1.62, -9], fov: 40 },
+  /** past the head of whoever stands there: only the window, and the one that has no moths */
+  lamp: { from: [-3.3, 1.5, -3.52], look: [-0.6, 1.72, -9], fov: 34 },
   /** the whole kitchen, from the door to the hall */
   wide: { from: [-1.1, 1.72, -2.62], look: [-3.6, 1.05, -1.7], fov: 62 },
   /** through the arch, for coming and going */
@@ -502,32 +498,27 @@ function sinkCurtain(w: World) {
   spot.visible = false;
   w.scene.add(spot);
   let k = 0,
-    lamp = false,
-    warm = 1;
+    lamp: LightDef | null = null;
   const set = (q: number) => {
     k = clamp(q, 0, 1);
     side.forEach((g, i) => {
       g.scale.x = (i ? -1 : 1) * lerp(0.92, 2.04, k);
       g.scale.z = lerp(1.2, 0.85, k);
     });
-    spot.visible = lamp && k > 0.8;
-    spot.material.opacity = smooth(0.85, 1, k) * 0.5;
+    spot.visible = !!lamp?.on && k > 0.8;
   };
   w.ups.push((_, t) => {
     /* the window behind it does not shut any better than the one next door */
     side.forEach((g, i) => (g.rotation.x = 0.006 * Math.sin(t * 0.7 + i * 2)));
-    if (spot.visible) spot.material.opacity = smooth(0.85, 1, k) * 0.5 * (0.93 + 0.07 * Math.sin(t * 0.9));
+    spot.visible = !!lamp?.on && k > 0.8;
+    if (spot.visible) spot.material.opacity = smooth(0.85, 1, k) * 0.5 * lamp!.v * (0.93 + 0.07 * Math.sin(t * 0.9));
   });
   set(0);
-  void warm;
   return {
     set: (q?: number) => (q === undefined ? k : (set(q), q)),
-    lamp(on: boolean) {
-      lamp = on;
-      set(k);
-    },
-    day(q: number) {
-      warm = q;
+    /** the light behind it */
+    lamp(l: LightDef) {
+      lamp = l;
     },
   };
 }

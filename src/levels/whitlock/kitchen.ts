@@ -404,7 +404,7 @@ export function counter(w: World) {
   S.pic(b, 'knife', -3.95, H + 0.013, -3.6295, 0.2, 0.024);
   /* the drawer his things have been moving into since May */
   S.pic(b, 'drawer', -4.23, 0.775, -3.539, 0.17, 0.034);
-  /* by the sink: soap, a brush, a cloth from the same eleven yards */
+  /* by the sink: soap, a brush, a cloth from the same twelve yards */
   b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.42, env: 2.4, key: 'tumbler' }), '#7ac08a');
   b.cyl(-3.53, H, -4.03, 0.028, 0.026, 0.15, 12);
   b.use(paint(), '#e8e0cc');

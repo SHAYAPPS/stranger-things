@@ -354,7 +354,7 @@ export function waiting(w: World, S: Sheet) {
   });
   w.obj.bernice = V(-3.52, 1.68, 1.88);
   w.obj.board = V(-3.52, 1.6, 1.3);
-  /* the radiator under the window, painted eleven times */
+  /* the radiator under the window, painted a dozen times */
   at(b, [-0.65, 0, 2.38, PI], () => {
     b.use(gloss(), '#c8ccb8');
     for (let i = 0; i < 17; i++) {
@@ -1131,11 +1131,11 @@ function lantern(w: World, S: Sheet, v: 'fri' | 'sat') {
   /** the half-finished lantern on the shelf. On Saturday it is not there: it hangs in the street, where it hangs every year */
   w.obj.lantern = { g: gr, p: V(x, y + 0.12, z) };
 }
-/** four pale rectangles and a pale fish. She has been chief for eleven years and has never hung a picture over any of them */
+/** four pale rectangles and a pale fish. She has been chief for twelve years and has never hung a picture over any of them */
 function bare(w: World, S: Sheet) {
   const b = w.b,
     pale = '#f0e9cf',
-    /* the same plaster, eleven years cleaner */
+    /* the same plaster, twelve years cleaner */
     clean = mat('plaster', { bump: 0.35 });
   at(b, [3.57, 1.78, 0.42, -PI / 2], () => {
     const nail = (x: number, y: number) => {
@@ -1187,7 +1187,7 @@ function bare(w: World, S: Sheet) {
     nail(0.12, 0.28);
   });
   w.obj.bare = V(3.5, 1.8, 0.4);
-  /* one picture did come: eleven years ago, and nobody has taken the paper off */
+  /* one picture did come: twelve years ago, and nobody has taken the paper off */
   at(b, [3.44, 0, 1.18, -PI / 2], () => {
     b.push().rx(-0.13);
     b.use(mat('kraft'), '#d8b48c');
