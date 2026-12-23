@@ -53,10 +53,19 @@ export interface Trick {
   view(t: number): { p: THREE.Vector3; a: THREE.Vector3; fov: number; range?: number };
   cues?: [number, () => void][];
 }
-/** any row the run can work with: where the pieces stand in the world, in the order they fall, and a way to let them go */
+/** any row the run can work with: where the pieces stand in the world, in the order they fall, and a way to let them go. The loft's `w.obj.domino` is one */
 export interface DominoLike {
   pts: THREE.Vector3[];
-  run(on?: (i: number, n: number, p: THREE.Vector3) => void): Promise<void> | void;
+  /** resolves when everything lies still; `false` = it stopped short, because a piece is missing */
+  run(on?: (i: number, n: number, p: THREE.Vector3) => void): Promise<unknown> | void;
+  /** how tall a piece is (0.085) */
+  tall?: number;
+  /** the first piece leans under the finger: 0 = it stands, 1 = there is no way back */
+  lean?(k: number): void;
+  /** a shiver at piece i */
+  wobble?(i: number, k?: number): void;
+  /** everything lies there at once: for somebody who skips it */
+  finish?(): void;
 }
 // prettier-ignore
 const PIPS: [number, number][][] = [
@@ -373,6 +382,10 @@ export class DominoLine implements DominoLike {
   /** lay piece i down by hand, `a` radians over */
   lay(i: number, a: number) {
     this.put(i, a);
+  }
+  /** the last piece is where it belongs */
+  get whole() {
+    return !this.gone;
   }
   /** is the very last piece there? It is somebody's, and it may still be in his pocket */
   last(on: boolean) {
@@ -1048,7 +1061,7 @@ class Push {
   private fn = (dt: number) => this.tick(dt);
   private el = document.createElement('div');
   constructor(
-    private line: DominoLine | null,
+    private line: DominoLike,
     private hand: THREE.Object3D,
     private from: THREE.Vector3,
     private dir: THREE.Vector3,
@@ -1089,6 +1102,7 @@ class Push {
         this.tries++;
         this.back = (this.k - 0.3) / 0.7;
         this.ph = 0;
+        if (!this.line.lean) this.line.wobble?.(0, this.back);
         this.onTry?.(this.tries);
       }
       this.k = damp(this.k, 0, 7, dt);
@@ -1101,8 +1115,8 @@ class Push {
       if (a * Math.cos(this.ph) < 0) snd.tick(0.5 * this.back, this.from);
       this.back = damp(this.back, 0, 3.4, dt);
       /* it cannot lean backwards against nothing, so it only knocks */
-      this.line?.lean(Math.max(0, Math.cos(this.ph)) * this.back * 0.8);
-    } else this.line?.lean(lean * (1 + 0.03 * Math.sin(this.t * 40)));
+      this.line.lean?.(Math.max(0, Math.cos(this.ph)) * this.back * 0.8);
+    } else this.line.lean?.(lean * (1 + 0.03 * Math.sin(this.t * 40)));
     const reach = lerp(-0.042, 0.0, smooth(0, 0.3, this.k)) + lean * 0.0105,
       idle = 0.004 * Math.sin(this.t * 1.9);
     this.hand.position.copy(this.from).addScaledVector(this.dir, reach + (this.k < 0.05 ? idle : 0));
@@ -1114,6 +1128,12 @@ class Push {
     }
   }
 }
+/** a camera that stands somewhere. Without `look` it turns after the piece that is just falling */
+export interface Stand {
+  from: THREE.Vector3 | number[];
+  look?: THREE.Vector3 | number[];
+  fov?: number;
+}
 export interface DominoRunO {
   /** whose finger */
   who?: string;
@@ -1121,6 +1141,8 @@ export interface DominoRunO {
   push?: boolean;
   /** seconds the camera stays when all is still again (1.2) */
   stay?: number;
+  /** from piece number i on, look at it like this: one of the views, a camera of your own, or null = as it would have done by itself */
+  cuts?: [i: number, how: View | Stand | null][];
   onTry?: (tries: number) => void;
   onPush?: () => void;
   /** every piece as it is hit: its number from 0, how many there are, where */
@@ -1135,7 +1157,10 @@ export interface DominoRunR {
   n: number;
   tries: number;
   secs: number;
+  /** false: it stopped short, because the last piece is missing */
+  whole: boolean;
 }
+const UP = V(0, 1, 0);
 /** somebody's finger, one push, and the camera goes with it. Works with a `DominoLine` or with any row that has `pts` and `run` */
 export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): Promise<DominoRunR> {
   const own = line instanceof DominoLine ? line : null,
@@ -1146,12 +1171,14 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       .subVectors(P[Math.min(3, n - 1)], P[0])
       .setY(0)
       .normalize(),
-    h = own?.h ?? 0.06,
+    h = own?.h ?? line.tall ?? 0.085,
     // prettier-ignore
     tip = P[0].clone().addScaledVector(dir, -h * 0.09).add(V(0, h * 0.76, 0));
   let tries = 0,
     i0 = 0,
+    fr = 0,
     done = false,
+    whole = true,
     t = 0,
     secs = 0;
   const cam = { p: V(), a: V(), fov: 36, range: 0.6 },
@@ -1181,35 +1208,89 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     },
     per = own?.step ?? Math.max(0.02, P[0].distanceTo(P[Math.min(n - 1, 10)]) / 10),
     m = (x: number) => x / per;
-  /** a foreign row is cut up by length: up and down is best from the side, the rest in turns */
-  const seg = (i: number): View => {
-    const k = i / n;
-    if (k > 0.88) return 'chase';
-    const a = P[clamp(Math.round(i) - 12, 0, n - 1)],
-      b = P[clamp(Math.round(i) + 12, 0, n - 1)];
-    if (Math.abs(a.y - b.y) > 0.12) return 'side';
-    return (['above', 'chase', 'ahead', 'above', 'chase', 'above'] as View[])[Math.floor(k * 6)];
+  /** which way the row goes at f, on the map */
+  const way = (f: number, leg: number) =>
+    rail(f + 5, leg, V())
+      .sub(rail(f - 5, leg, V()))
+      .setY(0)
+      .normalize();
+  /** where the camera would like to be for a view of piece f. `az`: from which side it looks down */
+  const from = (v: View, f: number, leg: number, az = 0) => {
+    const at = rail(f, leg, V()),
+      d = way(f, leg),
+      l = V(d.z, 0, -d.x),
+      a = at.clone();
+    let p: THREE.Vector3;
+    if (v === 'above') {
+      a.y += h * 0.3;
+      p = at.clone().add(V(Math.sin(az) * 0.62, 1.12, Math.cos(az) * 0.62));
+    } else if (v === 'side' || v === 'right') {
+      const k = v === 'right' ? -1 : 1;
+      p = at.clone().addScaledVector(l, k * (0.36 + h)).addScaledVector(d, -0.12); // prettier-ignore
+      p.y += 0.07 + h;
+      a.addScaledVector(d, 0.07).y += h * 0.35;
+    } else {
+      const r = v === 'chase' ? -1 : 1;
+      p = rail(f + r * m(r < 0 ? 0.27 + h : 0.36 + h), leg, V()).addScaledVector(l, 0.03 + h * 0.75);
+      p.y = Math.max(p.y, at.y) + (r < 0 ? 0.08 + h * 1.5 : 0.055 + h);
+      if (r < 0) rail(f + m(0.12), leg, a);
+      a.y += h * 0.4;
+    }
+    return { p, a };
   };
-  let held: View = 'above',
-    hold = 0;
+  /** how far one sees from a towards p before something is in the way, as a part of the whole */
+  const free = (a: THREE.Vector3, p: THREE.Vector3) => {
+    const d = V().subVectors(p, a),
+      l = d.length();
+    return clamp((s.w.phys.ray(a, d.divideScalar(l || 1), l + 0.12, true) - 0.12) / (l || 1));
+  };
+  /**
+   * In a room full of things the best view is the one that has nothing in front of it for the next second and a half. A foreign row is cut up by
+   * length: each part begins with another wish, and takes the first view that works
+   */
+  let held: { v: View; az: number } = { v: 'chase', az: 0 },
+    hold = 0,
+    part = -1,
+    cut: [number, View | Stand | null] | undefined;
+  const TURN: View[] = ['chase', 'above', 'side', 'ahead', 'above', 'right', 'chase', 'ahead'];
+  const choose = (f: number, first?: View) => {
+    const list = first ? [first, ...TURN] : [...TURN.slice(part % TURN.length), ...TURN];
+    let best = held,
+      top = -1;
+    for (const [i, v] of list.entries()) {
+      for (const az of v === 'above' ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k * PI) / 4) : [0]) {
+        let e = 1;
+        for (const k of [0, 9, 18, 27]) {
+          const { p, a } = from(v, Math.min(n - 1, f + k), 0, az);
+          e = Math.min(e, free(a, p));
+        }
+        const c = e - i * 0.012 - (v === held.v ? 0.12 : 0);
+        if (c > top) ((top = c), (best = { v, az }));
+      }
+      if (top > 0.9) break;
+    }
+    held = best;
+  };
   const spot = (dt: number) => {
     if (t <= 0) {
       /* before: behind the finger, and the whole row waits */
-      const k = smooth(0, 9, -t);
+      const k = smooth(0, 9, -t),
+        z = h / 0.06;
       // prettier-ignore
-      want.p.copy(P[0]).addScaledVector(dir, -0.17 - 0.03 * k).addScaledVector(side, 0.185).add(q.set(0, 0.118, 0));
+      want.p.copy(P[0]).addScaledVector(dir, (-0.17 - 0.03 * k) * z).addScaledVector(side, 0.185 * z).add(q.set(0, 0.118 * z, 0));
       want.a
         .copy(P[0])
         .addScaledVector(dir, 0.012)
         .add(q.set(0, h * 0.5, 0));
       want.fov = 34;
-      want.range = 0.3;
+      want.range = 0.3 * z;
       aim('start', dt);
       return;
     }
     const now = own?.now(),
-      leg = now?.i ?? 0,
-      f = own ? own.front() : i0;
+      leg = now?.i ?? 0;
+    fr = own ? own.front() : Math.min(n - 1, Math.max(fr, damp(fr, i0, 9, dt)));
+    const f = fr;
     if (now?.trick) {
       const v = now.trick.view(now.u);
       want.p.copy(own!.out(v.p));
@@ -1231,27 +1312,51 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       aim('start', dt, 3);
       return;
     }
-    let v: View = now?.l.view ?? seg(f);
-    hold -= dt;
-    if (!own) {
-      if (v !== held && hold <= 0) {
-        held = v;
-        hold = 1.6;
+    rail(f, leg, q);
+    const c = o.cuts?.filter((x) => f >= x[0]).pop(),
+      told = c?.[1];
+    if (told && typeof told !== 'string') {
+      const v3 = (x: THREE.Vector3 | number[]) => (Array.isArray(x) ? V(x[0], x[1], x[2]) : x);
+      want.p.copy(v3(told.from));
+      want.a.copy(told.look ? v3(told.look) : q);
+      want.fov = told.fov ?? 40;
+      want.range = 1.2;
+      cut = c;
+      hold = 0;
+      aim('cut' + c![0], dt, 4);
+      return;
+    }
+    if (!own || told) {
+      hold -= dt;
+      const k = Math.floor((f / n) * 7);
+      if (c !== cut || (hold <= 0 && k !== part)) {
+        cut = c;
+        part = k;
+        hold = 1.7;
+        choose(f, (told as View) || (f / n > 0.87 ? 'chase' : undefined));
       }
-      v = held;
-    } else if (v === 'above' && now) {
+      const { p, a } = from(held.v, f, leg, held.az),
+        e = free(a, p);
+      /* something is in the way after all: nearer */
+      if (e < 0.98) p.lerpVectors(a, p, Math.max(0.3, e));
+      want.p.copy(p);
+      want.a.copy(a);
+      want.fov = held.v === 'above' ? 46 : 42;
+      want.range = held.v === 'above' ? 1.2 : 0.5;
+      aim(`part${part}${held.v}`, dt, held.v === 'above' ? 2.6 : 4.5);
+      return;
+    }
+    let v: View = now!.l.view;
+    if (v === 'above') {
       /* climbing: come down and look at it */
-      const y = own.loc[Math.min(now.l.b, Math.round(f + 9))].p.y - own.loc[now.l.a].p.y;
+      const y = own.loc[Math.min(now!.l.b, Math.round(f + 9))].p.y - own.loc[now!.l.a].p.y;
       if (y > 0.02) v = 'right';
     }
-    rail(f, leg, q);
     if (v === 'above') {
       const c = V(),
-        l = now?.l,
-        a = l ? l.a : Math.max(0, Math.floor(f - m(0.6))),
-        b = l ? Math.min(l.b, l.a + 150) : Math.min(n - 1, Math.ceil(f + m(0.6)));
+        l = now!.l;
       let k = 0;
-      for (let i = a; i <= b; i += 4) {
+      for (let i = l.a; i <= Math.min(l.b, l.a + 150); i += 4) {
         c.add(P[i]);
         k++;
       }
@@ -1263,30 +1368,11 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
       want.range = 1.4;
       aim('above' + leg, dt, 2.2);
     } else {
-      const r = v === 'chase' ? -1 : v === 'ahead' ? 1 : 0,
-        d = V();
-      rail(f + 5, leg, d)
-        .sub(rail(f - 5, leg, V()))
-        .setY(0)
-        .normalize();
-      if (r) {
-        rail(f + r * m(r < 0 ? 0.34 : 0.42), leg, want.p).addScaledVector(V(d.z, 0, -d.x), 0.075);
-        want.p.y = Math.max(want.p.y, q.y) + (r < 0 ? 0.17 : 0.115);
-        rail(f + (r < 0 ? m(0.12) : 0), leg, want.a);
-        want.a.y += h * 0.4;
-        want.range = 0.45;
-      } else {
-        const k = v === 'right' ? -1 : 1;
-        want.p
-          .copy(q)
-          .addScaledVector(V(d.z, 0, -d.x), k * 0.44)
-          .addScaledVector(d, -0.12);
-        want.p.y = q.y + 0.13;
-        want.a.copy(q).addScaledVector(d, 0.07);
-        want.a.y += h * 0.35;
-        want.range = 0.5;
-      }
+      const { p, a } = from(v, f, leg);
+      want.p.copy(p);
+      want.a.copy(a);
       want.fov = 38;
+      want.range = v === 'side' || v === 'right' ? 0.5 : 0.45;
       aim(v + leg, dt, 4.5);
     }
   };
@@ -1297,7 +1383,7 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     spot(dt);
     const c = E.cam;
     c.position.copy(cam.p);
-    c.up.set(0, 1, 0);
+    c.up.copy(UP);
     c.lookAt(cam.a);
     c.fov = cam.fov * (c.aspect < 1 ? clamp(1.25 / c.aspect, 1, 1.9) : 1);
     c.updateProjectionMatrix();
@@ -1319,29 +1405,39 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
         hand.lookAt(tip.clone().add(dir));
         hand.rotateX(0.2);
         hand.rotateZ(-0.18);
-        if (!s.skipping) tries = await s.mini(new Push(own, hand, tip, dir, o.onTry));
+        if (!s.skipping) tries = await s.mini(new Push(line, hand, tip, dir, o.onTry));
       }
       o.onPush?.();
       t = 0.001;
       let part = 1,
-        away = 0;
+        away = 0,
+        next = 0,
+        open = true;
+      const step = (i: number, p: THREE.Vector3) => {
+        next = i + 1;
+        i0 = i;
+        o.onStep?.(i, n, p);
+        for (; part < 4 && i >= (n * part) / 4; part++) o.onPart?.((part / 4) as 0.25);
+        if (i === n - 1) o.onLast?.();
+      };
       const off = s.hook((dt) => {
         secs += done ? 0 : dt;
         away += dt;
         hand.position.addScaledVector(dir, -dt * smooth(0.05, 0.7, away) * 0.5).add(q.set(0, dt * 0.05, 0));
         if (away > 1.2) hand.removeFromParent();
       });
-      const all = Promise.resolve(
-        line.run((i, _n, p) => {
-          i0 = i;
-          o.onStep?.(i, n, p);
-          for (; part < 4 && i >= (n * part) / 4; part++) o.onPart?.((part / 4) as 0.25);
-          if (i === n - 1) o.onLast?.();
-        }),
-      ).then(() => (done = true));
+      const all = Promise.resolve(line.run((i, _n, p) => open && step(i, p))).then((r) => {
+        if (r === false) whole = false;
+        done = true;
+      });
       s.bg(all);
       await s.until(() => done || s.skipping || s.fast);
-      if (!done && own) own.finish();
+      if (!done) {
+        line.finish?.();
+        /* a row that cannot be hurried goes on by itself; nobody has to hear about it any more */
+        while (next < n) step(next, P[next]);
+        open = false;
+      }
       off();
       await s.wait(o.stay ?? 1.2);
     });
@@ -1349,5 +1445,5 @@ export async function dominoRun(s: Dir, line: DominoLike, o: DominoRunO = {}): P
     hand.removeFromParent();
     E.late = E.late.filter((f) => f !== late);
   }
-  return { n, tries, secs: Math.round(secs * 10) / 10 };
+  return { n, tries, secs: Math.round(secs * 10) / 10, whole: whole && own?.whole !== false };
 }

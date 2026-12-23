@@ -108,7 +108,7 @@ export interface Gadget {
   id?: string;
   name: string;
   p: THREE.Vector3;
-  /** a mark to stand on, if the thing is hard to reach */
+  /** a mark to stand on: whoever has built the room knows best from where one gets at it */
   stand?: string;
   blink?: (on: boolean) => void;
 }
@@ -127,6 +127,8 @@ export interface BeepO {
   model?: boolean | THREE.Object3D;
   /** seconds until it begins. `false`: not until `hush` or `start()` says so */
   after?: number | false;
+  /** where to stand, if the thing is hard to reach (behind a table, over something, next to a low wall) */
+  stand?: P3;
   /** for 'unplug': where the plug is, and the corners the cord goes round on its way there */
   plug?: P3;
   cord?: P3[];
@@ -886,6 +888,7 @@ export class Beeper {
         this.blink = q.light;
       }
     }
+    if (o.stand) this.stand = s.pt(o.stand);
     this.blink(false);
     if (o.drive) {
       const c = s.pt(o.drive.at);
@@ -911,11 +914,11 @@ export class Beeper {
     for (const f of [...this.quieted]) f(this);
   }
   /** what has to be done next about it, where, and from how near. null: nothing */
-  next(): { p: THREE.Vector3; id: string; r: number; label: string } | null {
+  next(): { p: THREE.Vector3; id: string; r: number; label: string; mark: boolean } | null {
     const q = this.steps[this.step];
     if (!q || this.state !== 'on') return null;
-    const far = this.stand && this.step >= 0 && q.p === this.p;
-    return { p: far ? this.stand! : q.p, id: this.id, r: far ? 0.55 : (q.r ?? 1.5), label: q.label };
+    const mark = !!this.stand && q.p === this.p;
+    return { p: mark ? this.stand! : q.p, id: this.id, r: mark ? 0.55 : (q.r ?? 1.5), label: q.label, mark };
   }
   /** take it out of the room, and everything that belongs to it */
   remove() {
@@ -1609,7 +1612,7 @@ export async function hush(s: Dir, list: Beeper[], o: HushO = {}): Promise<HushR
           key = best.id + best.label + here;
         if (mine && s.want === mine && key === near.key && (here || near.p.distanceTo(best.p) < 0.35)) return false;
         near = { key, p: best.p.clone() };
-        const q = here ? null : stand(s.w, best.p, best.r - 0.05);
+        const q = here || best.mark ? null : stand(s.w, best.p, best.r - 0.05);
         s.want = mine = q ? { k: 'use', p: q, r: 0.3, id: best.id } : { k: 'use', p: best.p, r: best.r * 0.95, id: best.id };
       }
     } else if (mine && s.want === mine) s.want = mine = null;
