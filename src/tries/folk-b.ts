@@ -3,6 +3,7 @@
 import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { LEVELS } from '../levels/index';
+import { emptyRoom } from '../levels/empty';
 import { E } from '../core/engine';
 import { V } from '../core/util';
 import { ui } from '../ui/ui';
@@ -50,6 +51,13 @@ const GROUPS = [
   ['tess'],
 ];
 const MINE = [...new Set(GROUPS.flat())];
+/** a bare room with flat ground all round it: a town's worth of places to stand, and it takes no time to build */
+const field = () => {
+  const w = emptyRoom('folk', '');
+  w.phys.bounds = [-95, -30, 95, 60];
+  w.phys.height = () => 0;
+  return w;
+};
 /** begin again without touching what is saved for good */
 function clean(pick = +(q.get('pick') || 0)) {
   season.met = {};
@@ -64,7 +72,7 @@ function clean(pick = +(q.get('pick') || 0)) {
   bot.pick = pick;
 }
 async function street(s: Dir, day: Day, at: number[], ids: string[] | undefined, v = q.get('v') || TOWNS[day], party = list('me', PARTY[day])) {
-  await s.level(() => (v === 'empty' ? LEVELS.empty('') : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(v)));
+  await s.level(() => (v === 'empty' ? field() : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(v)));
   const a = s.actor(party[0], [at[0], at[1]], at[2] ?? 0);
   s.play(a);
   party.slice(1).forEach((id, i) => {
@@ -159,7 +167,7 @@ async function look(s: Dir) {
     face = q.has('face'),
     per = face ? 4 : 6,
     gap = face ? 0.62 : 0.95;
-  await s.level(() => LEVELS.empty(''));
+  await s.level(() => field());
   await s.fadeIn(0.05);
   await s.cut(async () => {
     for (let i = 0; i < ids.length; i += per) {
@@ -210,6 +218,39 @@ async function places(s: Dir) {
     { bars: false },
   );
 }
+/** ?try=folk-b-check: every day once with everybody on it, and what is wrong with where they stand, in the console (LAB). &day=mon,wed for only these */
+async function check(s: Dir) {
+  clean();
+  for (const d of list('day', ['mon', 'tue', 'wed', 'fri', 'sat', 'week']) as Day[]) {
+    const f = await street(s, d, d === 'tue' ? [4, -13, 0] : [0, -12, 0], undefined);
+    await f.ready();
+    await s.wait(0.3);
+    const w = s.w,
+      A = [...f.all.values()];
+    console.log(`LAB == ${d}: ${A.length} people. No place for: ${f.lost.join(', ') || 'nobody'}`);
+    for (const id of MINE) {
+      const a = f.all.get(id);
+      if (!a) continue;
+      const bad: string[] = [],
+        q = a.pos.clone(),
+        g = w.phys.ground(a.pos.x, a.pos.z, a.pos.y + 0.6),
+        sits = a.an.mode !== 'loco';
+      if (!sits && a.ground) w.phys.resolve(q, a.r, 1.5);
+      if (q.distanceTo(a.pos) > 0.06) bad.push(`in something: out at ${q.x.toFixed(2)}, ${q.z.toFixed(2)}`);
+      if (!sits && a.ground && Math.abs(g - a.pos.y) > 0.05) bad.push(`ground at ${g.toFixed(2)}`);
+      /* somebody to talk to stands where you can get at them: a metre and a half in front there is floor */
+      const p = V(a.pos.x + Math.sin(a.yaw) * 1.4, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.4),
+        r = p.clone();
+      w.phys.resolve(r, 0.3, 1.5);
+      if (r.distanceTo(p) > 0.3) bad.push('no room in front');
+      for (const b of A) {
+        const n = b.pos.distanceTo(a.pos);
+        if (b !== a && n < 0.75) bad.push(`${b.id} is ${n.toFixed(2)} m away`);
+      }
+      console.log(`LAB ${bad.length ? 'BAD' : 'ok '} ${id} ${a.pos.x.toFixed(1)}, ${a.pos.y.toFixed(2)}, ${a.pos.z.toFixed(1)} ${bad.join('; ')}`);
+    }
+  }
+}
 /** ?try=folk-b-lights&id=brandt: what each porch light says, never met; &flags=fav.brandt:3 and brought to its end */
 async function lights(s: Dir) {
   clean();
@@ -229,7 +270,7 @@ async function lights(s: Dir) {
 /** ?try=folk-b-calls: the night callers, all of them, out of one radio */
 async function calls(s: Dir) {
   clean();
-  await s.level(() => LEVELS.empty(''));
+  await s.level(() => field());
   s.play(s.actor('ray', [0, 0], 0));
   await s.fadeIn(0.2);
   for (const e of Object.keys(CALLS)) {
@@ -246,6 +287,7 @@ export const tries = {
   'folk-b-story': story,
   'folk-b-look': look,
   'folk-b-places': places,
+  'folk-b-check': check,
   'folk-b-lights': lights,
   'folk-b-calls': calls,
 };
