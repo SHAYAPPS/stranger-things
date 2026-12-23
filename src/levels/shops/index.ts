@@ -110,7 +110,7 @@ export const LOTS: [id: string, x: number, side: 1 | -1, build: Build][] = [
         w: 8.6,
         bg: '#5a6a5c',
         show: 'dentist',
-        glass: ['Dr. A. Aalto', 'please come in'],
+        glass: ['Dr. S. Aalto', 'please come in'],
         card: 'With a patient|(you can hear)',
       },
       true,

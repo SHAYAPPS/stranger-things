@@ -1,3 +1,4 @@
+import { NAME } from '../name';
 import * as THREE from 'three';
 import './style.css';
 import { E, settings, saveSettings } from '../core/engine';
@@ -25,6 +26,7 @@ const fmt = (s: string) =>
   s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*(.+?)\*/g, '<i>$1</i>');
 export type Menu = { el: HTMLElement; back?: () => void };
 class UI {
@@ -208,8 +210,12 @@ class UI {
     e.setProperty('--ex', (1 - x) * 100 + '%');
     e.setProperty('--ey', y * 100 + '%');
   }
-  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use') {
+  /** the prompt on the glass wants a key that stays down */
+  private held = false;
+  /** `hold` undefined: one press. 0 to 1: a key that has to stay down, and how far it is */
+  prompt(p: THREE.Vector3 | null, label = '', act: Act = 'use', hold?: number) {
     const el = this.q.prompt;
+    this.held = !!p && hold !== undefined;
     if (!p) {
       this.set('prompt', false);
       return;
@@ -219,11 +225,14 @@ class UI {
       this.set('prompt', false);
       return;
     }
-    const key = act + label + E.input.dev;
+    const key = act + label + E.input.dev + (hold !== undefined);
     if (el.dataset.k !== key) {
       el.dataset.k = key;
-      el.innerHTML = this.keycap(act) + `<span>${label}</span>`;
+      // on a phone the cap would say "Tap", which is the one thing that does not work here
+      const cap = hold !== undefined && E.input.dev === 'touch' ? '<kbd>Hold</kbd>' : (hold !== undefined ? '<em>Hold</em>' : '') + this.keycap(act);
+      el.innerHTML = cap + `<span>${label}</span>`;
     }
+    el.style.setProperty('--h', ((hold || 0) * 100).toFixed(1) + '%');
     const w = innerWidth,
       hh = innerHeight,
       x = clamp((v.x * 0.5 + 0.5) * w, 90, w - 200),
@@ -417,8 +426,8 @@ class UI {
   }
   private step(dt: number) {
     const i = E.input;
-    if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
-    if (this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
+    if (!this.menu && this.hintT > 0 && (this.hintT -= dt) <= 0) this.set('hint', false);
+    if (!this.menu && this.povT > 0 && (this.povT -= dt) <= 0) this.set('pov', false);
     if (this.saveT > 0 && (this.saveT -= dt) <= 0) this.set('save', false);
     this.edge = damp(this.edge, this.edgeT, 5, dt);
     this.q.edge.style.opacity = this.edge.toFixed(3);
@@ -668,6 +677,23 @@ class UI {
       rx = e.clientX;
       ry = e.clientY;
     };
+    // a finger that lies still counts as holding the button
+    let still = 0;
+    const lift = (e: PointerEvent) => {
+      if (e.pointerId !== rid) return;
+      clearTimeout(still);
+      i.release('use');
+    };
+    R.addEventListener('pointercancel', lift);
+    R.addEventListener('pointerdown', () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (rid < 0 || moved >= 8 || !this.held) return;
+        moved = 99; // not a tap any more
+        i.press('use');
+      }, 250);
+    });
+    R.addEventListener('pointerup', lift);
     R.onpointerup = (e) => {
       if (e.pointerId === rid) {
         rid = -1;
@@ -742,7 +768,7 @@ class UI {
     const c = this.q.cred;
     c.hidden = false;
     c.innerHTML = '';
-    const d = h('div', {}, h('h1', {}, 'Porchlight'), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))]));
+    const d = h('div', {}, h('h1', {}, NAME), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))]));
     let held = false;
     c.onpointerdown = () => (held = true);
     c.onpointerup = c.onpointercancel = c.onpointerleave = () => (held = false);
@@ -765,8 +791,8 @@ class UI {
     });
   }
   load() {
-    const s = h('span', {}, 'Porchlight'),
-      b = h('b', {}, 'Porchlight', s),
+    const s = h('span', {}, NAME),
+      b = h('b', {}, NAME, s),
       p = h('p', {}, 'Warming up');
     const d = h('div', { class: 'load' }, b, p);
     this.root.append(d);

@@ -45,22 +45,22 @@ const PAGES: Page[] = [
   },
   {
     date: '24 October 1961',
-    head: 'Marrow High Takes Regional',
-    sub: 'Porcupines win it in overtime.',
+    head: 'Porcupines Win One',
+    sub: 'First since 1957. The band plays the song twice by mistake.',
     body: 'The team bus was met at the town line by forty cars, all with their headlights on.',
   },
   {
     date: '28 October 1963',
     head: 'No Sign of Hitchhiker',
     sub: 'Last seen walking down Old County Road 9.',
-    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no *there* there.',
+    body: 'A driver says she thanked him and pointed out a house. He says there is no house there. There is no light, either.',
     hot: true,
   },
   {
     date: '27 October 1968',
     head: 'Lantern Night Turns Seventeen',
     sub: 'Two hundred lights on the water.',
-    body: 'One for every neighbour who had to leave, says the committee. So they can find their way home.',
+    body: 'One for every neighbor who had to leave, says the committee. So they can find their way home.',
   },
   {
     date: '30 October 1971',
@@ -78,7 +78,7 @@ const PAGES: Page[] = [
   {
     date: '26 October 1984',
     head: 'Clinic Nurse Missing',
-    sub: 'Linnea Maki, 34, was driving home from nights.',
+    sub: 'Linnea Maki, 34, was driving home from the night shift.',
     body: 'Her car was found on the lake road, locked and neatly parked. She leaves a husband, a daughter and a small son. Her husband says he will leave a light on.',
     hot: true,
     pic: 'house',
@@ -277,7 +277,7 @@ export const EP4: Episode = {
                   w.obj.model.clone(),
                   [
                     ['ada', "Old Marrow, one inch to twenty feet. The church. The school. The Lindqvists'."],
-                    ['ada', "Our house was the one with the bad gutter. Somebody's even modelled the *gutter*.", { e: 'sad' }],
+                    ['ada', "Our house was the one with the bad gutter. Somebody's even made the *gutter*.", { e: 'sad' }],
                   ],
                   { d: 1.5, h: 0.8 },
                 ),
