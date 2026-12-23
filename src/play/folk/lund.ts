@@ -5,7 +5,7 @@ import type { Painter } from '../../actors/character';
 import type { Builder } from '../../gfx/builder';
 import { neighbours } from './who';
 import { oneLine, overheard, remembers, type Lines } from './telling';
-import { give, looks, OWN, putOn, skipper } from './carried';
+import { give, looks, putOn, skipper } from './carried';
 export const LUND: Lines = {
   mon: ['Four rowboats. That makes me a captain.', 'Three are sitting on the mud. The lake went down. I did not.', '~Captain will do.'],
   tue: [
@@ -73,8 +73,7 @@ neighbours({
     nose: 1.2,
     jaw: 1.08,
     lips: '#a0604e',
-    hair: { s: 'short', c: '#b4aa98', c2: '#968c7a' },
-    hat: OWN,
+    hair: { s: 'crop', c: '#b4aa98', c2: '#968c7a' },
     top: { p: plain('#c9bfa6', 0.12), fit: 0.6, collar: 'crew', collarC: '#c9bfa6' },
     jacket: { p: mackinaw, sp: mackinaw, fit: 1.05, open: 0.22, collar: 'flat', collarC: '#4a1f1c', hem: -0.02 },
     pants: { p: plain('#6a6044'), fit: 0.8 },

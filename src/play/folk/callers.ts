@@ -15,7 +15,7 @@ import { plain, stripes } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import type { Line } from '../talk';
 import { asker, oneLine, remembers, said, steps, type Lines, type Telling } from './telling';
-import { beside, can, carryFlat, crate, doughnutBox, give, kerchief, lap, looks, OWN, paddle, pie, putOn, sash, takes, wear } from './carried';
+import { beside, can, carryFlat, crate, doughnutBox, give, headscarf, lap, looks, onHead, paddle, pie, sash, takes, wear } from './carried';
 
 type Call = [who: string, text: string, name?: string];
 const NURSE = 'Night nurse',
@@ -296,7 +296,6 @@ neighbours({
     jaw: 1.06,
     lips: '#b4584a',
     hair: { s: 'bun', c: '#4a3a34', c2: '#8f8580' },
-    hat: OWN,
     top: { p: apron, sp: flour, fit: 0.55, collar: 'crew', collarC: ROSE, hem: -0.06, sleeve: 0.62 },
     skirt: { p: under, len: 0.24, flare: 0.05 },
     pants: { p: plain('#c9a98c', 0.06), fit: 0 },
@@ -344,7 +343,7 @@ neighbours({
     week: { at: 'donuts.keep', or: [2, -8.2], yaw: Math.PI, do: 'pour' },
   },
   dress: ({ s, a, day }) => {
-    putOn(a, kerchief('#eee7d8', ROSE), 0);
+    wear(a, 'head', 'hat', onHead(a, headscarf('#eee7d8', ROSE)));
     if (day === 'mon') {
       /* she sits on whatever the bread came in; eyes shut */
       if (!s.w.marks['bakery.step']) beside(s.w, a, 0, -0.05, crate());

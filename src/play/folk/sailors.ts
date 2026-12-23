@@ -5,7 +5,7 @@ import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { neighbours, type Ctx, type Day } from './who';
 import { overheard } from './telling';
-import { looks, OWN, putOn, whiteHat } from './carried';
+import { looks, putOn, whiteHat } from './carried';
 type Pair = [who: string, text: string][];
 export const SAILORS: Partial<Record<Day, Pair>> & { late: Pair } = {
   mon: [
@@ -50,7 +50,6 @@ const sailor = (o: Partial<Look> & Pick<Look, 'skin' | 'hair' | 'h'> & { face?: 
     pants: { p: plain('#22314a'), fit: 0.6 },
     shoes: { c: '#15120f', sole: '#0c0a08', t: 'boot' },
     lod: 0.6,
-    hat: OWN,
     ...o,
   });
 const talk = (c: Ctx) => {

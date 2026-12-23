@@ -603,21 +603,24 @@ const cloth = (a: Actor, x: number, y: number, s: number, off = 0) => {
     (F - K) / 2 + ((s * (F + K)) / 2) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / W), 2.35)), 1 / 2.35),
   );
 };
-/** from the top of the right shoulder to the left hip, `low` of their height, over the chest (1) or the back (-1) */
+/**
+ * Over the right shoulder, beside the collar, and down to the left hip (`low` of their height), over the chest (1) or the back (-1). Both begin at the same
+ * place on top of the shoulder
+ */
 const across = (a: Actor, s: number, off: number, low = 0.5) => {
   const h = a.look.h,
-    x0 = -0.06 * h;
-  let top = 0.86 * h;
-  while (top > 0.72 * h && a.B.dim.wide(top) + off < 0.062 * h) top -= 0.004 * h;
-  const x1 = a.B.dim.wide(low * h) + off;
-  return Array.from({ length: 21 }, (_, i) => cloth(a, lerp(x0, x1, Math.pow(i / 20, 0.92)), lerp(top, low * h, i / 20), s, off));
+    wide = (y: number) => a.B.dim.wide(y) + off;
+  let top = 0.87 * h;
+  while (top > 0.7 * h && wide(top) < 0.082 * h) top -= 0.002 * h;
+  return Array.from({ length: 25 }, (_, i) => {
+    const t = Math.pow(i / 24, 1.5);
+    return cloth(a, lerp(-wide(top), wide(low * h), t), lerp(top, low * h, t), s, off);
+  });
 };
 const xyz = (l: THREE.Vector3[]) => l.map((q) => [q.x, q.y, q.z]);
 /** a strap over the right shoulder down to the left hip */
-const strap = (b: Builder, a: Actor, c: string, w = 0.012, low = 0.5) => {
-  b.use(plain(), c);
-  for (const s of [1, -1]) b.tube(xyz(across(a, s, w * 0.55, low)), w, 6, false);
-};
+const strap = (b: Builder, a: Actor, c: string, w = 0.012, low = 0.5) =>
+  b.use(plain(), c).tube([...xyz(across(a, -1, w * 0.55, low)).reverse(), ...xyz(across(a, 1, w * 0.55, low)).slice(1)], w, 6, false);
 /** a bag at the left hip. `sign`: hang the missing poster on it */
 export const satchel =
   (
@@ -679,26 +682,31 @@ export const lightOnCord =
 const band = (b: Builder, a: Actor, w: number, front: THREE.Material, back = front) => {
   for (const s of [1, -1]) {
     const c = new THREE.CatmullRomCurve3(across(a, s, 0.007)),
-      d = a.B.dim;
+      d = a.B.dim,
+      T = new THREE.Vector3(),
+      N = new THREE.Vector3();
     b.use(s > 0 ? front : back, '#ffffff');
     b.surf(
-      26,
+      32,
       4,
       (u, v) => {
         const p = c.getPoint(u),
+          /* on top of the shoulder it lies flat and runs straight to the back */
+          k = smooth(0.2, 0, u),
           W = d.wide(p.y),
-          D = (d.front(p.y) + d.back(p.y)) / 2,
-          n = new THREE.Vector3(p.x / (W * W), 0, (p.z - (d.front(p.y) - d.back(p.y)) / 2) / (D * D) || 0.001 * s).normalize(),
-          q = c
-            .getTangent(u)
-            .cross(n)
+          D = (d.front(p.y) + d.back(p.y)) / 2;
+        T.copy(c.getTangent(u)).lerp(new THREE.Vector3(0, 0, s), k);
+        N.set(p.x / (W * W), 0, (p.z - (d.front(p.y) - d.back(p.y)) / 2) / (D * D) || 0.001 * s)
+          .normalize()
+          .lerp(new THREE.Vector3(0, 1, 0), k);
+        const q = T.cross(N)
             .normalize()
             .multiplyScalar((0.5 - v) * w)
             .add(p),
-          /* wide ones bend with the chest, too */
-          k = Math.min(Math.abs(q.x), W) * Math.sign(q.x),
-          on = cloth(a, k, q.y, s, 0.007);
-        return [q.x, q.y, s > 0 ? Math.max(q.z, on.z) : Math.min(q.z, on.z)];
+          x = Math.min(Math.abs(q.x), W) * Math.sign(q.x),
+          /* a wide one bends with the chest, too */
+          on = cloth(a, x, q.y, s, 0.007);
+        return [q.x, q.y, lerp(s > 0 ? Math.max(q.z, on.z) : Math.min(q.z, on.z), q.z, k)];
       },
       { us: 1, vs: 1 },
     );
@@ -805,9 +813,10 @@ export const hairPencil =
     b.col('#c98a86').cyl(0, 0.075, 0, 0.0038, 0.0038, 0.012, 6);
     b.pop();
   };
-/** the `hat` of a look, for whoever wears one that is drawn here: the hair lies flat under it */
-export const OWN = { s: 'own' as 'cap', c: '#000000' };
-/** something on a head, measured in heads: 0 is the middle of the skull, its top is 0.5 up, the front is +z. A hat has to be 0.4 wide each way */
+/**
+ * Something on a head, measured in heads: 0 is the middle of the skull, its top is 0.5 up, the front is +z. Hats go over the hair as it is, so that whoever
+ * is put into a scene without `dress` only has no hat on. Short hair ('crop') is 0.06 thick, a head 0.38 wide each way
+ */
 export const onHead =
   (a: Actor, draw: Draw): Draw =>
   (b) => {
@@ -852,19 +861,18 @@ export const whiteHat =
     b.lathe(0, 0, 0, [[0.4, -0.02], [0.438, 0], [0.468, 0.15], [0.458, 0.17], [0.428, 0.158], [0.402, 0.03]], 24); // prettier-ignore
     b.pop();
   };
-/** a hat, put on: 0.2 of a head above the middle of the skull, a little further back than forward */
+/** a hat, put on: 0.2 of a head above the middle of the skull, a little further back than forward, and over short hair */
 export const putOn = (a: Actor, hat: Draw, y = 0.2) =>
   wear(
     a,
     'head',
     'hat',
     onHead(a, (b) => {
-      b.push().t(0, y, -0.03);
+      b.push().t(0, y, -0.02).s(1.1);
       hat(b);
       b.pop();
     }),
   );
-
 /**
  * A look with a face of its own (`face`: Partial<Face> in src/actors/head.ts), a face when nothing happens (`rest`: a row of face.ts) and a manner: what the
  * hands say, what somebody does while they wait, how they stand (anim.ts). Bodies that know nothing of these pass over them
@@ -872,43 +880,42 @@ export const putOn = (a: Actor, hat: Draw, y = 0.2) =>
 export const looks = (l: Look & { face?: object; rest?: object; manner?: object }): Look => l;
 /** do the heads know about faces? Then they know a close cut ('fade') and pressed hair, too */
 export const finer = () => 'face' in CAST.june;
-/** a baker's kerchief, tied at the back. It covers the hair, so it needs `hat: OWN` as well. In heads, from the middle of the skull */
-export const kerchief =
+/** a baker's headscarf: over the top of the head, behind the ears, tied at the nape. The bun looks out behind it */
+export const headscarf =
   (c: string, edge: string): Draw =>
   (b) => {
-    const Y0 = 0.08,
-      TOP = 0.535,
-      /** how low it comes: over the forehead, above the ears, down to the nape */
-      rim = (q: number) => lerp(lerp(0.265, 0.07, smooth(0, 1.5, q)), -0.2, smooth(1.5, 2.9, q)),
-      on = (a: number, y: number, off = 0) => {
-        const t = Math.max(0, (y - Y0) / (TOP - Y0)),
-          r = Math.sqrt(Math.max(0, 1 - t * t)) * (y < Y0 ? 1 - 0.35 * (Y0 - y) : 1) + off;
-        return [Math.sin(a) * 0.408 * r, y, Math.cos(a) * 0.452 * r - 0.015];
+    const path = new THREE.CatmullRomCurve3(
+        [[0, -0.42, -0.9], [0.62, -0.34, -0.66], [0.98, 0.1, -0.3], [0.66, 0.72, 0.06], [0, 1, 0.16], [-0.66, 0.72, 0.06], [-0.98, 0.1, -0.3], [-0.62, -0.34, -0.66], [0, -0.42, -0.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize()), // prettier-ignore
+      ),
+      /* a head with its hair on */
+      on = (d: THREE.Vector3, off = 0) => d.multiplyScalar(1 / Math.hypot(d.x / (0.45 + off), d.y / (0.59 + off), d.z / (0.5 + off))),
+      at = (u: number, v: number, off = 0) => {
+        const d = path.getPointAt(Math.min(1, Math.max(0, u))).normalize(),
+          side = path
+            .getTangentAt(Math.min(1, Math.max(0, u)))
+            .cross(d)
+            .normalize(),
+          top = smooth(0.24, 0.5, 0.5 - Math.abs(u - 0.5)),
+          half = lerp(0.07, 0.36, top);
+        /* folds run along it, and close up where it is tied */
+        return on(d.addScaledVector(side, (0.5 - v) * 2 * half), off + 0.008 * Math.sin(v * 19 + u * 6) * (1.2 - top)).toArray();
       };
     b.use(mat(null, { rough: 0.9, key: 'lap', side: THREE.DoubleSide } as any), c);
-    b.surf(48, 12, (u, v) => {
-      const a = (u * 2 - 1) * PI,
-        q = Math.abs(a),
-        y = lerp(rim(q), TOP, Math.pow(v, 0.8)),
-        /* pulled together towards the knot */
-        fold = 0.014 * Math.sin(a * 17) * smooth(1.6, 2.9, q) * (1 - v) + 0.006 * Math.sin(a * 5 + v * 9) * (1 - v);
-      return on(a, y, fold);
-    });
-    const N = 40;
-    b.col(edge).tube(
-      Array.from({ length: N + 1 }, (_, i) => {
-        const a = ((i / N) * 2 - 1) * PI;
-        return on(a, rim(Math.abs(a)), 0.006);
-      }),
-      0.011,
-      5,
-    );
-    b.col(c).sphere(0, -0.2, -0.465, 0.05, 0.042, 0.04, 8, 6);
+    b.surf(52, 10, (u, v) => at(u, v));
+    b.col(edge);
+    for (const v of [0.02, 0.98])
+      b.tube(
+        Array.from({ length: 41 }, (_, i) => at(i / 40, v, 0.004)),
+        0.01,
+        5,
+      );
+    const [x, y, z] = at(0, 0.5, 0.02);
+    b.col(c).sphere(x, y, z, 0.05, 0.042, 0.036, 8, 6);
     for (const k of [-1, 1])
       b.surf(3, 6, (u, v) => [
-        k * (0.02 + 0.075 * v) + (u - 0.5) * (0.05 + 0.05 * v),
-        -0.21 - 0.17 * v,
-        -0.47 - 0.05 * Math.sin(v * 2.4) + 0.012 * u,
+        x + k * (0.02 + 0.09 * v) + (u - 0.5) * (0.05 + 0.05 * v),
+        y - 0.15 * v,
+        z - 0.01 - 0.05 * Math.sin(v * 2.4) + 0.012 * u,
       ]);
   };
 
