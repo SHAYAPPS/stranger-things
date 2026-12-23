@@ -1,6 +1,6 @@
 // The photographs on the Whitlocks' walls: four generations, painted by hand on a canvas and then aged the way real ones age.
 // A picture is a function of its size, so that it fits on the shared sheet (sheet.ts). Who is on them is written in docs/handbook/homes.md
-import { C, clamp, PI, rng, TAU } from '../../core/util';
+import { C, PI, rng, TAU } from '../../core/util';
 import { ground, letters, pen, penBox, scrawl, type G, type Painter } from './sheet';
 const sh = (c: any, k: number) => '#' + C(c).multiplyScalar(k).getHexString();
 export interface Sitter {
@@ -994,4 +994,3 @@ export const PHOTOS: [string, number, number, Painter][] = [
   ...YEARS.map((y, i): [string, number, number, Painter] => ['ph s' + y, 128, 168, school(i)]),
   ['hastings', 1120, 300, hastings],
 ];
-void clamp;

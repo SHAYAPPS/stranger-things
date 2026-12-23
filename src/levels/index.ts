@@ -11,6 +11,7 @@ import { loft } from './loft';
 import { cinema } from './cinema';
 import { whitlock } from './whitlock';
 import { police } from './police';
+import { lanes } from './lanes';
 import { museum } from './museum';
 export const LEVELS: Record<string, (v: any) => World> = {
   shore,
@@ -25,5 +26,6 @@ export const LEVELS: Record<string, (v: any) => World> = {
   cinema,
   whitlock,
   police,
+  lanes,
   museum,
 };

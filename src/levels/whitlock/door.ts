@@ -10,13 +10,13 @@ export function glassDoor(
   x: number,
   z: number,
   yaw: number,
-  o: { w?: number; h?: number; col?: string; dark?: string; dir?: number; cross?: boolean; low?: number } = {},
+  o: { w?: number; h?: number; col?: string; dark?: string; dir?: number; cross?: boolean; low?: number; y?: number } = {},
 ) {
   const W = o.w ?? 0.84,
     T = o.h ?? 2.03,
     L = o.low ?? 1.0,
     c = o.col || '#3a6e6c',
-    d = new N.Door(w, x, 0, z, yaw, { w: W, h: T, glass: true, dir: o.dir ?? 1 }),
+    d = new N.Door(w, x, o.y ?? 0, z, yaw, { w: W, h: T, glass: true, dir: o.dir ?? 1 }),
     b = new Builder();
   b.use(mat(null, { rough: 0.55, key: 'ipaint' }), c);
   b.box(W / 2, 0, 0, W, L, 0.04);

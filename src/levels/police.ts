@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { World, type Env } from '../core/world';
 import { mat } from '../gfx/materials';
+import { Builder } from '../gfx/builder';
 import * as N from '../kit/int';
-import { PI, V } from '../core/util';
-import { canvas } from '../core/util';
+import { canvas, PI, V } from '../core/util';
 import { canvasTex } from '../gfx/textures';
 import { F } from '../kit/signs';
 import { wallClock } from './whitlock/kitchen';
@@ -65,7 +65,18 @@ const env = (v: PoliceV): Env =>
 export function police(v: PoliceV = 'fri'): World {
   const w = new World(0),
     b = w.b,
-    S = prints(v);
+    S = prints(v),
+    fri = v === 'fri',
+    /* the small room is drawn on its own, so that its mirror need not draw anything else. Shadows: of the lamp on Friday, of the sun on Saturday */
+    G = new Builder(w.phys),
+    small = (f: () => void) => {
+      const k = w.b;
+      w.b = G;
+      f();
+      w.b = k;
+    };
+  b.cast = !fri;
+  G.cast = false;
   w.name = 'police';
   w.env = env(v);
   w.phys.height = (x, z) => (Math.abs(x) < 3.8 && z > -6 && z < 2.7 ? -0.3 : -0.14);
@@ -82,11 +93,11 @@ export function police(v: PoliceV = 'fri'): World {
     bk = '#a8644e';
   N.floor(w, -3.65, -5.0, 0, -2.6, 0, mat('concrete', { bump: 0.5 }), '#8e948c');
   N.floor(w, -3.65, -2.6, 3.65, 2.6, 0, mat('lino'), '#b9b196');
-  N.floor(w, 0, -5.8, 3.65, -2.6, 0, mat('concrete', { bump: 0.5 }), '#87897c');
+  small(() => N.floor(w, 0, -5.8, 3.65, -2.6, 0, mat('concrete', { bump: 0.5 }), '#87897c'));
   const C = mat('ceiling');
   N.ceil(w, -3.65, -2.6, 3.65, 2.6, H, C, '#e6dfca');
   N.ceil(w, -3.65, -5.0, 0, -2.6, H, C, '#c8c4b0');
-  N.ceil(w, 0, -5.8, 3.65, -2.6, H, C, '#d8d2bc');
+  small(() => N.ceil(w, 0, -5.8, 3.65, -2.6, H, C, '#d8d2bc'));
   const o1 = { in_: pl, ic: UP, out: br, oc: bk, trim };
   /* the street: a door, and a pane that was meant for a shoe shop */
   N.wall(w, 3.65, 2.6, -3.65, 2.6, H, {
@@ -121,10 +132,11 @@ export function police(v: PoliceV = 'fri'): World {
     trim,
     ops: [{ u: 1.5, w: 0.8, k: 'win', y0: 1.95, y1: 2.4, sky: v === 'fri' ? '#9aa8b0' : '#e8dcb8', lit: 0.9 }],
   });
-  N.wall(w, 0, -5.8, 0, -2.6, H, { in_: pl, ic: UP2, out: pl, oc: UP2, trim });
-  N.wall(w, 0, -5.8, 0.0001, -5.8, H, { in_: pl, ic: UP2 });
-  N.wall(w, 0, -5.8, 3.65, -5.8, H, { in_: pl, ic: UP2, out: br, oc: bk, trim, ops: [{ u: 2.35, w: 1.16, k: 'arch', y0: 1.7, y1: 2.26 }] });
-  N.wall(w, 3.65, -5.8, 3.65, -2.6, H, { in_: pl, ic: UP2, out: br, oc: bk, trim });
+  small(() => {
+    N.wall(w, 0, -5.8, 0, -2.6, H, { in_: pl, ic: UP2, out: pl, oc: UP2, trim });
+    N.wall(w, 0, -5.8, 3.65, -5.8, H, { in_: pl, ic: UP2, out: br, oc: bk, trim, ops: [{ u: 2.35, w: 1.16, k: 'arch', y0: 1.7, y1: 2.26 }] });
+    N.wall(w, 3.65, -5.8, 3.65, -2.6, H, { in_: pl, ic: UP2, out: br, oc: bk, trim });
+  });
   /* bars in the little window at the back of the cell */
   b.use(mat(null, { rough: 0.3, key: 'fridge' }), '#5c6a66');
   for (let i = 0; i < 6; i++) b.cyl(-2.5 + i * 0.14, 1.95, -4.9, 0.01, 0.01, 0.45, 6);
@@ -148,7 +160,7 @@ export function police(v: PoliceV = 'fri'): World {
   dado(b, [[1.0, 2.6, -2.3, 2.6]], 0.7, LO, LINE);
   dado(b, [[1.5, -2.6, 3.2, -2.6]], 0.85, LO, LINE);
   dado(
-    b,
+    G,
     [
       [3.65, -2.6, 3.2, -2.6],
       [1.5, -2.6, 1.27, -2.6],
@@ -156,7 +168,7 @@ export function police(v: PoliceV = 'fri'): World {
       [0, -2.6, 0, -5.8],
       [0, -5.8, 3.65, -5.8],
       [3.65, -5.8, 3.65, -2.6],
-    ].map(([x0, z0, x1, z1]) => [x1, z1, x0, z0].length && [x0, z0, x1, z1]) as number[][],
+    ],
     1.18,
     '#647a72',
     LINE,
@@ -192,7 +204,8 @@ export function police(v: PoliceV = 'fri'): World {
     clock(Math.floor(min / 60), min % 60);
   });
   cell(w, S);
-  smallRoom(w, S, v);
+  G.cast = fri;
+  small(() => smallRoom(w, S, v));
   // ---- light
   const tubes = [
     N.tube(w, -1.95, H, -0.75, 0, { i: v === 'fri' ? 13 : 7, r: 7.5, c: '#e4efe0', tag: 'front', fl: 'tube' }),
@@ -253,7 +266,25 @@ export function police(v: PoliceV = 'fri'): World {
   w.zones.push({ n: 'small', box: [0.08, -5.8, 3.57, -2.62], y0: -1, y1: 4, interior: true, surf: 'concrete', exposure: 1.06 });
   w.obj.cam = CAM;
   w.build();
+  const room = G.build(w.scene);
   letLightIn(w);
+  // ---- what the mirror may leave out, and what need not throw a shadow
+  const B = new THREE.Box3(),
+    P = new THREE.Vector3(),
+    inside = (o: THREE.Object3D) => {
+      B.setFromObject(o);
+      if (B.isEmpty()) P.copy(o.position);
+      else B.getCenter(P);
+      return P.x > 0 && P.z < -2.72;
+    },
+    far = w.scene.children.filter((o) => o !== room && !inside(o));
+  for (const o of w.scene.children) {
+    if (o === room) continue;
+    const keep = fri ? !far.includes(o) : far.includes(o);
+    if (!keep) o.traverse((q) => (q.castShadow = false));
+  }
+  w.obj.mirror.far.push(...far);
+  w.obj.mirror.who = () => w.actors.filter((a: any) => a.root.position.z > -2.66 || a.root.position.x < 0).map((a: any) => a.root);
   return w;
 }
 /** camera places that work: from, look, fov */
@@ -286,7 +317,7 @@ export const CAM = {
   bernice: { from: [-2.5, 1.62, 1.8], look: [-3.6, 1.66, 1.7], fov: 44 },
 } as Record<string, { from: number[]; look: number[]; fov: number }>;
 let _dial: THREE.CanvasTexture;
-function dial(b: import('../gfx/builder').Builder) {
+function dial(b: Builder) {
   if (!_dial) {
     const [c, g] = canvas(256, 256);
     g.fillStyle = '#efe8d2';

@@ -7,7 +7,7 @@ import { mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { canvas, clamp, damp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
-import { ground, letters, pen, penBox, sheet, type G, type Sheet } from './sheet';
+import { ground, letters, pen, penBox, sheet, type G } from './sheet';
 export interface House {
   /** the family */
   n: string;

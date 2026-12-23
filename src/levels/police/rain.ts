@@ -15,10 +15,11 @@ vec3 runs(vec2 u,float t){u.y+=0.;float c=floor(u.x);float n=h1(vec2(c,3.));floa
 vec3 water(vec2 u,float t){vec3 a=still(u*vec2(46.,46.)),b=runs(u*vec2(17.,17.),t),c=runs(u*vec2(11.,11.)+31.7,t*1.3);b+=c;float k=clamp(a.x*(1.-b.x*.6)+b.x,0.,1.);return vec3(k,a.yz*(1.-min(b.x,1.))+b.yz);}
 `;
 /** a pane with rain on the outside. Uvs in metres. `sky` is what is behind it */
-export function rainPane(sky: THREE.ColorRepresentation, dark: THREE.ColorRepresentation, o: { a?: number; rain?: number } = {}) {
+export function rainPane(sky: THREE.ColorRepresentation, dark: THREE.ColorRepresentation, o: { a?: number; rain?: number; veil?: number } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: U.uTime,
+      uV: { value: o.veil ?? 0.55 },
       uS: { value: new THREE.Color(sky) },
       uD: { value: new THREE.Color(dark) },
       uA: { value: o.a ?? 0.12 },
@@ -28,9 +29,9 @@ export function rainPane(sky: THREE.ColorRepresentation, dark: THREE.ColorRepres
     depthWrite: false,
     side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 vU;uniform float uTime,uA,uR;uniform vec3 uS,uD;${DROPS}
+    fragmentShader: `varying vec2 vU;uniform float uTime,uA,uR,uV;uniform vec3 uS,uD;${DROPS}
      void main(){vec3 w=water(vU,uTime)*uR;float up=clamp(.5-.55*w.z,0.,1.);vec3 c=mix(uD,uS*1.25,up);float s=smoothstep(.55,.95,w.x)*smoothstep(-.1,-.75,w.z+w.y*.4);c+=uS*s*.9;
-     float a=mix(uA,.82,smoothstep(.12,.7,w.x));gl_FragColor=vec4(mix(uS*.55,c,smoothstep(.1,.4,w.x)),a);}`,
+     float a=mix(uA,.82,smoothstep(.12,.7,w.x));gl_FragColor=vec4(mix(uS*uV,c,smoothstep(.1,.4,w.x)),a);}`,
   });
 }
 /** the patch of light such a pane throws on a wall: pale, and running. One quad with uvs in metres; W, H is the size of the pane */

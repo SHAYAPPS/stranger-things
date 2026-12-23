@@ -2,7 +2,7 @@
 import { F, fit, missing } from '../../kit/signs';
 import { PI, rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
-import { ground, letters, pen, penBox, ring, scrawl, script, sheet, tape, type G, type Painter } from '../whitlock/sheet';
+import { ground, letters, pen, ring, scrawl, script, sheet, type G, type Painter } from '../whitlock/sheet';
 const INK = '#26201a',
   BLUE = '#2a3c66',
   RED = '#a82c1e';
@@ -214,7 +214,7 @@ const coffee: Painter[] = [
     letters(g, 'THIS COFFEE WAS', w / 2, h * 0.26, h * 0.15, { align: 'center', max: w * 0.88 });
     letters(g, 'MADE ON TUESDAY.', w / 2, h * 0.45, h * 0.15, { align: 'center', max: w * 0.88 });
     letters(g, 'A.V.', w * 0.88, h * 0.62, h * 0.12, { align: 'right' });
-    scrawl(g, 'which Tuesday?', w * 0.08, h * 0.88, h * 0.19, { col: BLUE, up: 0.05 });
+    scrawl(g, 'which Tuesday?', w * 0.08, h * 0.88, h * 0.17, { col: BLUE, up: 0.05, max: w * 0.8 });
     ring(g, w * 0.8, h * 0.8, h * 0.17);
   },
   (g, w, h) => {
@@ -372,7 +372,7 @@ export const bait: Painter = (g, w, h) => {
   g.strokeStyle = BLUE;
   g.lineWidth = 3;
   g.beginPath();
-  g.ellipse(w * 0.62, h * 0.285, w * 0.24, h * 0.036, -0.03, 0.3, TAU + 0.2);
+  g.ellipse(w * 0.62, h * 0.277, w * 0.24, h * 0.03, -0.03, 0.3, TAU + 0.2);
   g.stroke();
   print(g, ['Marrow, Michigan. We are the store with the fish on it.'], w / 2, h * 0.967, w * 0.031, {
     align: 'center',
@@ -616,7 +616,7 @@ const log =
       const words = q.split(' ');
       let line = '';
       for (const s of [...words, '\n']) {
-        if (s === '\n' || (line + s).length > 38) {
+        if (s === '\n' || (line + s).length > 34) {
           script(g, line, w * 0.05, y, h * 0.03, { up: 0, lean: 0.2 });
           y += h * 0.036;
           line = '        ';
@@ -855,7 +855,7 @@ const bagTag =
     }
   };
 export const prints = (v: 'fri' | 'sat') =>
-  sheet('police ' + v, 2048, 1536, (s) => {
+  sheet('police ' + v, 2048, 1720, (s) => {
     s.add('bernice', 380, 520, bernice);
     s.add('coffee0', 220, 160, coffee[0]);
     s.add('coffee1', 190, 130, coffee[1]);
@@ -872,6 +872,38 @@ export const prints = (v: 'fri' | 'sat') =>
     for (const k in BAGS) s.add('b ' + k, 200, 92, bagTag(BAGS[k], k === 'boots'));
     s.add('log', 300, 420, log(v === 'sat' ? LOG_SAT : LOG));
     s.add('duty', 380, 240, duty);
+    /* once round the chief's lantern. The name is on the side that faces the wall; a little of it comes through the paper */
+    s.add('lantern', 560, 210, (g, w, h) => {
+      ground(g, w, h, '#f0dfb4', 87, 0.8);
+      const name = () => {
+        g.font = `400 ${h * 0.24}px ${F.mk}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('W r e n', 0, 0);
+      };
+      g.save();
+      g.translate(w * 0.75, h * 0.6);
+      g.fillStyle = '#5a2a1c';
+      name();
+      g.restore();
+      g.save();
+      g.translate(w * 0.25, h * 0.6);
+      g.scale(-1, 1);
+      g.globalAlpha = 0.11;
+      g.fillStyle = '#7a4a2c';
+      for (const [x, y] of [
+        [0, 0],
+        [1.5, 1],
+        [-1.5, 1],
+        [0, -1.5],
+      ]) {
+        g.save();
+        g.translate(x, y);
+        name();
+        g.restore();
+      }
+      g.restore();
+    });
     s.add('day', 150, 190, day(v === 'sat' ? '25' : '24', v === 'sat' ? 'SATURDAY' : 'FRIDAY'));
     s.add('full', 440, 110, (g, w, h) => {
       ground(g, w, h, '#efe6cc', 80);
@@ -1025,8 +1057,8 @@ export const prints = (v: 'fri' | 'sat') =>
         ['G.A. WAS HERE 1968', 0.42, 0],
         ['AND 1969', 0.84, 0.2],
       ] as [string, number, number][]) {
-        letters(g, t, w * (0.06 + o), h * y + 2, h * 0.32, { col: '#c08a58', font: F.mk, wt: 400, wide: 0.9 });
-        letters(g, t, w * (0.06 + o), h * y, h * 0.32, { col: '#3a2010', font: F.mk, wt: 400, wide: 0.9 });
+        letters(g, t, w * (0.06 + o), h * y + 2, h * 0.32, { col: '#c08a58', font: F.mk, wt: 400, wide: 0.9, max: w * 0.88 });
+        letters(g, t, w * (0.06 + o), h * y, h * 0.32, { col: '#3a2010', font: F.mk, wt: 400, wide: 0.9, max: w * 0.88 });
       }
     });
     s.add('tape', 420, 30, (g, w, h) => {
@@ -1071,5 +1103,3 @@ export const prints = (v: 'fri' | 'sat') =>
       g.fillRect(0, 0, w, h);
     });
   });
-void penBox;
-void tape;

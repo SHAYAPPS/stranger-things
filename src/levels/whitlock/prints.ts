@@ -819,4 +819,3 @@ export function cloth() {
   return _cloth;
 }
 export const clothMat = () => mat(null, { map: cloth(), rough: 1, side: THREE.DoubleSide, key: 'whitlock cloth' });
-void tape;

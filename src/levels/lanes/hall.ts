@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
-import { canvas, clamp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
+import { canvas, clamp, lerp, PI, rng, V } from '../../core/util';
 import type { World } from '../../core/world';
 import type { Sheet } from '../whitlock/sheet';
 import { FOUL, HEAD, LANE, LX, oiled, PIT, planks, PX } from './oil';
@@ -157,7 +157,8 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   const keep = w.b,
     b = (w.b = new Builder());
   // ---- the floor
-  const fl = oiled(M),
+  const u = { uLane: { value: 1 }, uDeck: { value: 1 }, uWall: { value: 0 } },
+    fl = oiled(M, u),
     ps: Parameters<typeof planks>[0] = [];
   for (const x of LX) {
     ps.push({ x, w: LANE, z0: FOUL, z1: HEAD + 0.9, oil: 1, light: [1, 0.86], v: undefined });
@@ -292,14 +293,17 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   let k = -1;
   const lanes = (q: number) => {
     if (q === k) return;
-    k = q;
+    k = u.uLane.value = q;
     for (const t of over) t.m.color.copy(t.c).multiplyScalar(0.03 + t.i * q);
     (wash.material as THREE.MeshBasicMaterial).color.set('#ffcf8a').multiplyScalar(0.02 + 0.34 * q);
   };
-  const pinsLit = (q: number) => deck.m.color.copy(deck.c).multiplyScalar(0.04 + deck.i * q);
+  const pinsLit = (q: number) => {
+    u.uDeck.value = q;
+    deck.m.color.copy(deck.c).multiplyScalar(0.04 + deck.i * q);
+  };
   lanes(1);
   pinsLit(1);
-  return { g, floor, lanes, pinsLit, wash, deck: deck.q };
+  return { g, floor, u, lanes, pinsLit, wash, deck: deck.q };
 }
 export const SOFFITS = [-2.4, -5.6, -8.8, -11.8];
 export const railY = (z: number) => {
@@ -355,7 +359,3 @@ function washGeo() {
   g.setIndex(ix);
   return g;
 }
-void smooth;
-void TAU;
-void china;
-void vinyl;

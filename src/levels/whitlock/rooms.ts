@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as N from '../../kit/int';
-import { lerp, PI, rng, TAU, V } from '../../core/util';
+import { PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { print } from './prints';
 import { YEARS } from './photos';
@@ -95,8 +95,7 @@ export function stairs(w: World, U: number, H: number) {
 }
 export function hall(w: World) {
   const b = w.b,
-    S = print(),
-    r = rng(8);
+    S = print();
   N.rug(w, [0.05, 0, 2.6, 0], 1.0, 1.8, '#a8482c', '#e9b44c', '#2f6a66');
   /* six school photographs. The boy gets bigger; the glasses get bigger faster */
   YEARS.forEach((y, i) => {
@@ -218,7 +217,6 @@ export function hall(w: World) {
   );
   for (const a of [0.4, 1.9, 2.6]) b.bar(0, 0.5, 0, Math.sin(a) * 0.16, 0.32, Math.cos(a) * 0.12, 0.0025, 4);
   b.pop();
-  void r;
 }
 /** the front room. She has the window; he has the corner with the loudspeakers */
 export function living(w: World) {
@@ -510,7 +508,6 @@ export function living(w: World) {
     b.solid(0, 0, 0, 0.26, 0.9, 0.26, { nocam: true });
   });
   w.obj.plant = V(-4.4, 0.8, 0.8);
-  void lerp;
 }
 function speaker(w: World) {
   const b = w.b;

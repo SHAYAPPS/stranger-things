@@ -1,12 +1,10 @@
 // The wall over the pins, and the machine that throws writing onto it. League nights it shows the score. It is a dark film with
 // light coming through where somebody has written, so every name makes the room a little brighter.
 import * as THREE from 'three';
-import { Builder } from '../../gfx/builder';
 import { mat, U } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import { canvas, clamp, damp, lerp, rng, V } from '../../core/util';
 import { F } from '../../kit/signs';
-import { E } from '../../core/engine';
 import type { World } from '../../core/world';
 import { TEAMS } from './prints';
 export const WALL = { x: 0, w: 10.5, y0: 1.06, y1: 3.28, z: -12.84 };
@@ -211,8 +209,7 @@ export class Wall {
   /** league night: who is playing whom, and how it is going */
   scores(you?: { name: string; row: string[] }) {
     this.clear();
-    const { g } = this,
-      r = rng(10),
+    const r = rng(10),
       T = [
         [TEAMS.night, ['Wally', 'Marcus', 'Ray', 'Arvo']],
         [TEAMS.press, ['Della', 'Helmi', 'Lempi', 'Vera']],
@@ -244,7 +241,6 @@ export class Wall {
       this.hand(k ? '...she is hot tonight' : 'Wally: feet.', x0 + 8, y0 + 4 * rh + 44, 28, { col: '#a8c4d8', max: 560 });
     });
     this.full = 0.42;
-    void g;
   }
   private lines() {
     const top = 14,
@@ -305,5 +301,3 @@ export class Wall {
     return this.lit * (0.12 + 0.88 * this.soft);
   }
 }
-void Builder;
-void E;

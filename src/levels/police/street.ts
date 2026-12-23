@@ -1,8 +1,7 @@
 // Third Street as the police see it: through gold letters, from the back. Nobody walks here; it is only looked at.
 import { Builder } from '../../gfx/builder';
-import { mat } from '../../gfx/materials';
+import { glow, mat } from '../../gfx/materials';
 import { motes } from '../../gfx/fx';
-import * as X from '../../kit/ext';
 import { parkedCar } from '../../kit/cars';
 import { PI, rng } from '../../core/util';
 import type { World } from '../../core/world';
@@ -18,6 +17,7 @@ export function street(w: World, v: 'fri' | 'sat') {
     bk = mat('brick'),
     pt = mat(null, { rough: 0.55, key: 'ipaint' }),
     dark = mat(null, { rough: 0.1, env: 2 }),
+    warm = glow('#ffcf90', 0.85),
     r = rng(3);
   b.use(con, wet ? '#8a8e90' : '#c8beac');
   b.quad([-16, Y, 5.4], [16, Y, 5.4], [16, Y, 2.6], [-16, Y, 2.6]);
@@ -41,23 +41,27 @@ export function street(w: World, v: 'fri' | 'sat') {
     b.use(dark, '#1a2428');
     b.box(c - 0.5, 0.45, 15.97, W - 1.9, 2.0, 0.08);
     b.box(x1 - 0.75, 0, 15.97, 0.84, 2.3, 0.08);
-    for (let i = 0; i < Math.floor(W / 2); i++) {
-      const wx = x0 + (i + 0.5) * (W / Math.floor(W / 2));
-      X.window_(b, w, wx, 3.6, 15.99, 0.9, 1.25, { lit: lit && r() < 0.5 ? 0.8 : 0, trim: '#d8ccb0', tag: 'over' } as any);
+    const n = Math.floor(W / 2);
+    for (let i = 0; i < n; i++) {
+      const wx = x0 + (i + 0.5) * (W / n);
+      b.use(pt, '#d8ccb0');
+      b.box(wx, 3.52, 15.93, 1.12, 0.09, 0.16);
+      b.box(wx, 4.85, 15.95, 1.08, 0.12, 0.1);
+      if (lit && r() < 0.4) b.use(warm);
+      else b.use(dark, '#1a2428');
+      b.box(wx, 3.6, 15.98, 0.92, 1.25, 0.06);
+      b.use(pt, '#d8ccb0');
+      b.box(wx, 4.2, 15.95, 0.92, 0.045, 0.03);
+      b.box(wx, 3.6, 15.95, 0.03, 1.25, 0.03);
     }
     b.use(mat('curtain', { rough: 1 }), awn);
-    b.push().t(c, 2.72, 15.95).rx(0.5);
+    b.push().t(c, 2.72, 15.95).rx(-0.5);
     b.box(0, 0, -0.55, W - 0.5, 0.02, 1.15);
     b.pop();
   };
-  /* they look at us, so they are built facing -z */
-  b.push().t(0, 0, 32).ry(PI);
-  b.pop();
-  b.push();
   face(-14, -5.6, 5.6, '#b87a60', '#3f6a5a', wet);
   face(-5.5, 2.4, 6.3, '#a8604c', '#a83a2c', wet);
   face(2.5, 13, 5.2, '#c08a68', '#4a5a7a', wet);
-  b.pop();
   parkedCar(b, 'cruiser', '#23405a', -3.4, Y - 0.11, 6.75, PI / 2);
   /* our own street lamp, which is off at noon like every honest lamp */
   const our = lampPost(w, 3.9, 5.1, PI, { y: Y, i: 30, tag: 'street', moths: true });

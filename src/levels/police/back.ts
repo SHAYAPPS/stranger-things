@@ -1,7 +1,7 @@
 // Behind the front room: the cell, which has been full since the ordinance about lawn furniture, and the small room, which has three chairs.
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
-import { glow, mat, patch } from '../../gfx/materials';
+import { mat } from '../../gfx/materials';
 import * as N from '../../kit/int';
 import { E } from '../../core/engine';
 import { canvasTex } from '../../gfx/textures';
@@ -211,12 +211,10 @@ function tuba(b: Builder) {
 }
 export function cell(w: World, S: Sheet) {
   const b = w.b,
-    conc = mat('concrete', { bump: 0.5 }),
     X0 = -3.57,
     X1 = -1.06,
     Z = -2.6,
     H = 2.5;
-  void conc;
   // ---- the bars, and a door in them that opens as far as the first chair
   const bar = (B: Builder, x: number, y0 = 0.05, y1 = H - 0.02) => B.cyl(x, y0, 0, 0.0115, 0.0115, y1 - y0, 7, { cap: false });
   b.push().t(0, 0, Z);
@@ -485,6 +483,8 @@ const smooth01 = (t: number) => {
 // ---------------------------------------------------------------- the small room
 /** the table, where everything is laid. Its middle; Ada sits at the low x, he sits at the high x, the third chair has its back to the mirror */
 export const TABLE = { x: 1.9, z: -4.25, W: 1.36, D: 0.8, H: 0.75 };
+/** how strong the lamp's own shadow light is */
+const KEY = 3.4;
 export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   const b = w.b,
     { x: TX, z: TZ, W, D, H } = TABLE;
@@ -503,7 +503,10 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   N.chair(w, [TX + 0.98, 0, TZ, -PI / 2], '#7a5030');
   N.chair(w, [TX - 0.05, 0, TZ + 0.84, PI + 0.18], '#7a5030');
   // ---- the lamp: green outside, white inside, on a flex that has been knotted to make it shorter
-  const l = N.lamp(w, [TX, 2.88, TZ, 0], 'bare', { i: v === 'fri' ? 13 : 9, r: 6, drop: 1.02, tag: 'small', pri: 1.7, c: '#ffd09a' });
+  const l = N.lamp(w, [TX, 2.88, TZ, 0], 'bare', { i: v === 'fri' ? 8 : 6, r: 6, drop: 1.02, tag: 'small', pri: 1.7, c: '#ffd09a' });
+  /* you are meant to look at what is under it */
+  (l.mesh as THREE.Mesh as any).material.color.multiplyScalar(0.3);
+  l.halo!.userData.o = 0.22;
   b.use(gloss(), '#2f5a48');
   b.push().t(TX, 1.83, TZ);
   b.lathe(
@@ -537,10 +540,10 @@ export function smallRoom(w: World, S: Sheet, v: 'fri' | 'sat') {
   b.use(black(), '#1c1a17');
   b.sphere(TX, 2.42, TZ, 0.022, 0.026, 0.02, 9, 7);
   const shade = mat(null, { rough: 0.5, side: THREE.DoubleSide, emissive: '#ffcf96', ei: 1.1, key: 'police shade' }) as THREE.MeshStandardMaterial;
-  w.key = { p: V(TX, 1.77, TZ), t: V(TX, 0, TZ), c: '#ffd09a', i: 5.2, ang: 1.12, r: 6.5 };
+  if (v === 'fri') w.key = { p: V(TX, 1.77, TZ), t: V(TX, 0, TZ), c: '#ffd09a', i: KEY, ang: 1.12, r: 6.5 };
   w.ups.push(() => {
-    shade.emissiveIntensity = 1.1 * l.v;
-    if (E.world === w && E.pool.key.shadow.autoUpdate) E.pool.key.intensity = 5.2 * l.v;
+    shade.emissiveIntensity = 0.62 * l.v;
+    if (E.world === w && w.key) E.pool.key.intensity = KEY * l.v;
   });
   w.obj.smallLamp = l;
   // ---- the window: high, wired, and looking at the back of the bakery
@@ -689,8 +692,11 @@ function mirror(w: World, S: Sheet) {
     g.fillStyle = q;
     g.fillRect(0, 0, 256, 148);
   }
+  const far: THREE.Object3D[] = [],
+    /* police.ts fills in what the mirror cannot see, or need not */
+    M = { far, who: (): THREE.Object3D[] => [] };
   const smear = canvasTex(c),
-    m = new Mirror({ p: V(X, Y, Z - 0.07), n: V(0, 0, -1), k: 0.55, hide: () => [face, back] }),
+    m = new Mirror({ p: V(X, Y, Z - 0.07), n: V(0, 0, -1), k: 0.55, hide: () => [face, back, ...far, ...M.who()] }),
     mm = new THREE.ShaderMaterial({
       uniforms: { ...m.u, tS: { value: smear }, uFake: { value: new THREE.Color('#20282a') } },
       transparent: true,
@@ -716,7 +722,7 @@ function mirror(w: World, S: Sheet) {
   back.renderOrder = 3;
   w.scene.add(back);
   w.disposables.push({ dispose: () => (m.dispose(), mm.dispose(), bm.dispose(), smear.dispose()) });
-  return { p: V(X, Y, Z), m, face };
+  return Object.assign(M, { p: V(X, Y, Z), m, face });
 }
 // ---------------------------------------------------------------- what the lake left lying about
 /** four things in bags on a tray, a pair of boots, his ledger, her pencil. Each is a group of its own; scenes may lift, hide or replace them */
@@ -921,5 +927,3 @@ function things(w: World, S: Sheet) {
   });
   w.obj.things = out;
 }
-void glow;
-void patch;

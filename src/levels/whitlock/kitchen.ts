@@ -956,9 +956,8 @@ export function wallClock(w: World, p: P4, R: number, col: string, face: (b: Bui
     const q = new Builder();
     q.use(black(), '#1c1712');
     q.box(0, -l * 0.16, z, t, l * 1.16, 0.002);
-    const g = new THREE.Group(),
-      m = q.build(g);
-    void m;
+    const g = new THREE.Group();
+    q.build(g);
     g.position.set(p[0], p[1], p[2]);
     g.rotation.y = p[3];
     const in_ = new THREE.Group();

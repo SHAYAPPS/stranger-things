@@ -4,7 +4,8 @@ import { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
 import { canvasTex } from '../../gfx/textures';
 import * as N from '../../kit/int';
-import { F, fit } from '../../kit/signs';
+import { F } from '../../kit/signs';
+import { rainPane } from './rain';
 import { canvas, clamp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { E } from '../../core/engine';
@@ -465,10 +466,19 @@ export function shopWindow(w: World, x: number, z: number, W: number, y0: number
     g.strokeText(t, 512, 382);
     g.fillText(t, 512, 382);
   }
-  void fit;
   const m = mat(null, { map: canvasTex(c), rough: 0.4, metal: 0.35, alphaTest: 0.42, side: THREE.DoubleSide, key: 'police gold' });
   b.use(m);
   b.pic(x, lerp(y0, y1, 0.6), z + 0.02, W * 0.72, W * 0.72 * (420 / 1024));
+  /* it is warmer in here, and you can see that on the glass */
+  if (v === 'fri') {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(W, y1 - y0), rainPane('#c2ccd0', '#66727a', { a: 0.3, veil: 0.92 })),
+      uv = q.geometry.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W, uv.getY(i) * (y1 - y0));
+    q.position.set(x, (y0 + y1) / 2, z + 0.012);
+    q.renderOrder = 2;
+    w.scene.add(q);
+    w.disposables.push({ dispose: () => (q.geometry.dispose(), (q.material as THREE.Material).dispose()) });
+  }
   /* a blind that has been let down once, in 1979, for the eclipse */
   b.use(paint(), '#d8d0b8');
   b.box(x, y1 - 0.05, z - 0.1, W - 0.04, 0.05, 0.05);
@@ -1043,12 +1053,12 @@ export function ada(w: World, S: Sheet, v: 'fri' | 'sat') {
     });
     b.use(gloss(), '#e8e4d4');
     b.box(0.17, 0.03, 0, 0.24, 0.13, 0.16, { r: 0.012 });
-    b.use(gloss(), '#a82c1e');
+    b.use(gloss(), '#2f7a4a');
     b.box(0.17, 0.075, 0.0805, 0.052, 0.016, 0.002);
     b.box(0.17, 0.057, 0.0805, 0.016, 0.052, 0.002);
   });
   w.obj.shelf = V(3.44, 1.5, -1.3);
-  lantern(w, v);
+  lantern(w, S, v);
   // ---- where the pictures were
   bare(w, S);
   /* her coat, and a hat she has worn once */
@@ -1088,8 +1098,9 @@ export function ada(w: World, S: Sheet, v: 'fri' | 'sat') {
   w.obj.coat = V(3.4, 1.3, 1.74);
 }
 /** the paper lantern she makes every October. It is not finished, and its name looks at the wall */
-function lantern(w: World, v: 'fri' | 'sat') {
+function lantern(w: World, S: Sheet, v: 'fri' | 'sat') {
   const b = new Builder(),
+    [u0, v0, u1, v1] = S.uv('lantern'),
     k = 0.62,
     x = 3.42,
     y = 1.39,
@@ -1098,25 +1109,14 @@ function lantern(w: World, v: 'fri' | 'sat') {
   /* the paper goes only as far as she has got */
   barrel(b, {
     k,
-    paper: () => b.use(mat(null, { rough: 0.95, side: THREE.DoubleSide, key: 'lantern paper' }), '#f0dfb4'),
+    paper: () => b.use(S.m, '#ffffff'),
     wood: () => b.use(wood(), '#a87a4a'),
-    uv: (u, q) => [u, q],
+    uv: (u, q) => [lerp(u0, u1, u), lerp(v0, v1, q)],
     v0: 0,
     v1: 0.64,
     seg: 30,
   });
   b.pop();
-  /* what shows through from the other side: the first letters of something, mirrored */
-  const [c, g] = canvas(256, 96);
-  g.clearRect(0, 0, 256, 96);
-  g.save();
-  g.translate(256, 0);
-  g.scale(-1, 1);
-  g.fillStyle = 'rgba(122,42,28,.5)';
-  g.font = `400 60px ${F.mk}`;
-  g.fillText('W r', 60, 66);
-  g.restore();
-  void c;
   const gr = b.build();
   gr.position.set(x, y, z);
   gr.traverse((o: any) => o.isMesh && (o.matrixAutoUpdate = true));
@@ -1134,7 +1134,9 @@ function lantern(w: World, v: 'fri' | 'sat') {
 /** four pale rectangles and a pale fish. She has been chief for eleven years and has never hung a picture over any of them */
 function bare(w: World, S: Sheet) {
   const b = w.b,
-    pale = '#efe8d2';
+    pale = '#f0e9cf',
+    /* the same plaster, eleven years cleaner */
+    clean = mat('plaster', { bump: 0.35 });
   at(b, [3.57, 1.78, 0.42, -PI / 2], () => {
     const nail = (x: number, y: number) => {
       b.use(chrome(), '#7a7468');
@@ -1150,14 +1152,14 @@ function bare(w: World, S: Sheet) {
       [0.02, -0.12, 0.26, 0.2, -0.01],
       [0.52, 0.14, 0.5, 0.36, 0.0],
     ]) {
-      b.use(paint(), pale);
+      b.use(clean, pale);
       b.push().t(x, y, 0.0815).rz(a);
       b.box(0, -H / 2, 0, W, H, 0.0015);
       b.pop();
       nail(x, y + H / 2 + 0.03);
     }
     /* the pike */
-    b.use(paint(), pale);
+    b.use(clean, pale);
     b.push().t(0.02, 0.26, 0.0815);
     b.prism(
       [

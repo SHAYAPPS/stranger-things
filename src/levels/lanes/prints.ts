@@ -3,7 +3,7 @@
 import { F, fit } from '../../kit/signs';
 import { rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
-import { ground, letters, pen, ring, scrawl, script, sheet, tape, type G, type Painter } from '../whitlock/sheet';
+import { ground, letters, ring, scrawl, script, sheet, tape, type G, type Painter } from '../whitlock/sheet';
 const INK = '#26201a',
   BLUE = '#2a3c66',
   RED = '#a82c1e';
@@ -132,22 +132,23 @@ const high: Painter = (g, w, h) => {
   row(0.81, 'KYLE', '299', 'Tuesday, 2 a.m. Nobody saw it.');
   scrawl(g, 'I saw it.  D.', w * 0.52, h * 0.95, h * 0.05, { col: BLUE, up: 0.02 });
 };
-/** eleven polkas and one other record. Whatever you press, it plays the other one */
+/** what the jukebox says it has: the letter and number to press, the record, whose it is. It plays the first one, whatever you press */
+export const RECORDS: [string, string, string][] = [
+  ['harbor', 'LAST ONE ON THE PIER', 'Dale Harju & the Pelicans'],
+  ['pie', 'PIE ALL DAY', 'The Gravel Shoulders'],
+  ['smelt', 'SMELT RUN', 'The Ice Augers'],
+  ['harbor', 'LAST ONE ON THE PIER (SLOW)', 'Dale Harju & the Pelicans'],
+  ['corner', 'SAVE ME THE CORNER PIECE', 'The Sunday Hats'],
+  ['loyly', "SHUT THE DOOR, YOU'RE LETTING THE L\u00d6YLY OUT", 'The Steam Room Six'],
+  ['harbor', 'LAST ONE ON THE PIER (POLKA)', 'The Steam Room Six'],
+  ['linnea', "COME IN, LOVE, IT'S LATE", 'The Larkspur Sisters'],
+  ['', 'HAPPY BIRTHDAY, DOT', 'everybody'],
+  ['harbor', 'LAST ONE ON THE PIER (KIDS)', 'Mrs. Dunn, 2nd grade'],
+];
 const strips: Painter = (g, w, h) => {
   g.fillStyle = '#f2e2b8';
   g.fillRect(0, 0, w, h);
-  const T = [
-    ['LAST ONE ON THE PIER', 'Dale Harju & the Pelicans'],
-    ['PASTY POLKA', 'The Copper Country Six'],
-    ['SHE KEPT THE TRUCK', 'Lyle Dace'],
-    ['LAST ONE ON THE PIER (SLOW)', 'Dale Harju & the Pelicans'],
-    ['TWO LEFT SKATES', 'The Muskie Wives'],
-    ['NO SCHOOL TOMORROW', 'The Snowbelt Boys'],
-    ['LAST ONE ON THE PIER (POLKA)', 'The Copper Country Six'],
-    ['MY OTHER CAR IS A BOAT', 'Lyle Dace'],
-    ['HAPPY BIRTHDAY, DOT', 'everybody'],
-    ['LAST ONE ON THE PIER (KIDS)', 'Mrs. Dunn, 2nd grade'],
-  ];
+  const T = RECORDS.map(([, a, b]) => [a, b]);
   const W = w / 2,
     H = h / 5;
   T.forEach(([a, b], i) => {
@@ -264,6 +265,75 @@ const number =
     g.textBaseline = 'middle';
     g.fillText(String(n), w / 2, h * 0.54);
   };
+/** ten doors. You can tell a good deal about a town from what it locks up */
+const lockers: Painter = (g, w, h) => {
+  const N = ['SWEDE', 'ROSE T.', 'LUND', 'D.D.S.', 'TOIVO', 'DELLA', 'KYLE', 'MAYOR', '9', '?'],
+    W = w / 5,
+    H = h / 2,
+    r = rng(44);
+  N.forEach((n, i) => {
+    const x = (i % 5) * W,
+      y = Math.floor(i / 5) * H;
+    g.fillStyle = ['#c05a28', '#dc9a34', '#7a4426', '#dc9a34', '#c05a28', '#7a4426', '#c05a28', '#dc9a34', '#c05a28', '#7a4426'][i];
+    g.fillRect(x, y, W, H);
+    g.strokeStyle = 'rgba(30,14,4,.7)';
+    g.lineWidth = 4;
+    g.strokeRect(x + 3, y + 3, W - 6, H - 6);
+    g.strokeStyle = 'rgba(255,235,200,.22)';
+    g.lineWidth = 2;
+    g.strokeRect(x + 7, y + 7, W - 14, H - 14);
+    g.fillStyle = 'rgba(30,14,4,.55)';
+    for (const q of [0.1, 0.13, 0.16, 0.82, 0.85, 0.88]) g.fillRect(x + W * 0.26, y + H * q, W * 0.48, 3.4);
+    g.fillStyle = '#c8c0ac';
+    g.fillRect(x + W * 0.8, y + H * 0.46, W * 0.08, H * 0.1);
+    tape(g, x + W * 0.13, y + H * 0.22, W * 0.72, H * 0.1, r.r(-0.03, 0.03), '#efe4c4');
+    letters(g, n, x + W * 0.49, y + H * 0.302, H * 0.078, { align: 'center', max: W * 0.62, wt: 800 });
+  });
+  const note = (i: number, t: string[], col = BLUE) => {
+    const x = (i % 5) * W + W * 0.12,
+      y = Math.floor(i / 5) * H + H * 0.4;
+    g.save();
+    g.translate(x, y);
+    g.rotate(0.03 * (i % 3) - 0.03);
+    g.fillStyle = '#f6efd8';
+    g.fillRect(0, 0, W * 0.62, H * 0.075 * t.length + 14);
+    t.forEach((q, k) => scrawl(g, q, 5, 18 + k * H * 0.078, H * 0.064, { col, up: 0, max: W * 0.55 }));
+    g.restore();
+  };
+  note(6, ['See me. D.'], RED);
+  note(7, ['has never', 'bowled']);
+  note(3, ['floss']);
+  /* rusted shut since before Dot */
+  g.fillStyle = '#6a4a2a';
+  g.beginPath();
+  g.arc(4 * W + W * 0.84, H + H * 0.53, 13, 0, TAU);
+  g.fill();
+  g.fillStyle = '#4a3018';
+  g.fillRect(4 * W + W * 0.74, H + H * 0.53, W * 0.2, H * 0.09);
+};
+const spray: Painter = (g, w, h) => {
+  g.fillStyle = '#e8e0c8';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2f7a74';
+  g.fillRect(0, h * 0.16, w, h * 0.42);
+  g.fillStyle = '#fbf2da';
+  fit(g, 'FEET', w / 2, h * 0.3, w * 0.82, h * 0.22, F.cap);
+  fit(g, 'YOU ARE WELCOME', w / 2, h * 0.49, w * 0.84, h * 0.08, F.ov, 800);
+  g.fillStyle = INK;
+  fit(g, 'one squirt per foot', w / 2, h * 0.72, w * 0.84, h * 0.09, F.ov, 600);
+  fit(g, 'not for hair, Kyle', w / 2, h * 0.86, w * 0.84, h * 0.09, F.mk);
+};
+const oilCan: Painter = (g, w, h) => {
+  g.fillStyle = '#c05a28';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f4e6c4';
+  g.fillRect(0, h * 0.2, w, h * 0.5);
+  g.fillStyle = INK;
+  fit(g, 'LANE OIL', w / 2, h * 0.36, w * 0.8, h * 0.17, F.cap);
+  fit(g, '1 GAL.', w / 2, h * 0.55, w * 0.4, h * 0.1, F.ov, 800);
+  tape(g, w * 0.12, h * 0.74, w * 0.76, h * 0.17, -0.03, '#efe4c4');
+  scrawl(g, "DOT'S. HANDS OFF.", w * 0.16, h * 0.865, h * 0.095, { col: RED, max: w * 0.68, up: 0.01 });
+};
 const scoresheet: Painter = (g, w, h) => {
   ground(g, w, h, '#eef0e0', 41, 0.6);
   g.strokeStyle = 'rgba(40,80,70,.8)';
@@ -347,6 +417,34 @@ export const prints = () =>
       ]),
     );
     s.add('score', 290, 200, scoresheet);
+    s.add('lockers', 520, 560, lockers);
+    s.add('juke', 460, 76, (g, w, h) => {
+      g.fillStyle = '#ffe0a8';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#7a1c14';
+      fit(g, 'MEADOWLARK 100', w / 2, h * 0.56, w * 0.94, h * 0.74, F.cap);
+    });
+    s.add(
+      'restroom',
+      150,
+      80,
+      card('#f4ecd6', 34, [
+        ['REST ROOM', 0.44, 0.3],
+        ['JIGGLE IT.', 0.82, 0.24, RED],
+      ]),
+    );
+    s.add('kyle', 150, 60, card('#e8a83c', 35, [['KYLE ONLY', 0.66, 0.5, '#3a2014']]));
+    s.add('spray', 90, 120, spray);
+    s.add('oil', 120, 130, oilCan);
+    s.add(
+      'gum',
+      130,
+      90,
+      card('#f4ecd6', 36, [
+        ['1\u00a2', 0.42, 0.4, RED],
+        ['ASSORTED RED', 0.84, 0.2],
+      ]),
+    );
     for (let n = 1; n < 8; n++) s.add('n' + n, 110, 96, number(n));
     s.add('blocks', 420, 176, glassBlocks);
     s.add('shoes', 380, 90, card('#e8a83c', 20, [['SHOES 50¢.  WE KEEP YOURS.', 0.68, 0.44, '#3a2014']]));
@@ -521,4 +619,3 @@ export function backName(g: G, T: { n: string; c: string; s: string }, x: number
   g.stroke();
   g.restore();
 }
-void pen;
