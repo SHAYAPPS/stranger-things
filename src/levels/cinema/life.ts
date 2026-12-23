@@ -24,12 +24,10 @@ export function playSong(id: string, p: THREE.Vector3, o: Record<string, unknown
   const l = A.loop('static', { p, v: 0.12 });
   return { stop: (t = 0.4) => l.stop(t) };
 }
-/** Everything that can be touched and belongs to no story. `in`: only one of the houses. `skip`: names that a scene wants for itself (they are the ids below). Gives back a function that takes all of it away */
-export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] } = {}) {
-  const w = s.w,
-    ob = w.obj,
-    { off, say, put, clear } = touching(s, 'cin-', o.skip);
-  const poster = (F: Foyer, id: string, x: number, z: number, y = 1.4) => {
+type Touch = ReturnType<typeof touching>;
+const posters =
+  (s: Dir, { put, say }: Touch) =>
+  (F: Foyer, id: string, x: number, z: number, y = 1.4) => {
     const f = FILMS.find((q) => q.id === id)!;
     put('poster.' + id, F.at(x, y, z), 'Look at the poster', async () => {
       await s.doc({ kind: 'typed', title: f.title, date: String(f.y), body: ['*' + f.line + '*', f.say] });
@@ -37,113 +35,128 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
       if (l) await say(l);
     });
   };
-  if (o.in !== 'lyric') {
-    const F = ob.foyers.vista as Foyer,
-      V = ob.vista as Hall,
-      at = F.at,
-      O = at(0, 0, 0);
-    // ---------------------------------------------------------------- the foyer
-    let bag = false;
-    put('popcorn', F.popcorn.p.clone().setY(1.15), 'Start the popcorn', async () => {
-      const done = F.popcorn.pop(5);
-      await s.wait(1.6);
-      await say(POP);
-      await done;
-      if (!bag) await say(BAG);
-      bag = true;
+/** what can be touched in the foyer of the Vista: in the picture house itself, and on Main Street (`town`), where the corridor has a rope across it */
+export function foyerLife(s: Dir, F: Foyer, T: Touch, town = false) {
+  const { put, say, clear } = T,
+    at = F.at,
+    poster = posters(s, T);
+  let bag = false;
+  put('popcorn', F.popcorn.p.clone().setY(1.15), 'Start the popcorn', async () => {
+    const done = F.popcorn.pop(5);
+    await s.wait(1.6);
+    await say(POP);
+    await done;
+    if (!bag) await say(BAG);
+    bag = true;
+  });
+  put('homework', at(0.42, 1.05, -5.85), 'Read the homework', async () => {
+    await s.doc({
+      kind: 'hand',
+      title: 'M. Ruiz. Algebra, p. 114',
+      body: [
+        "4. A train leaves Detroit at nine o'clock. x = when does it get here.",
+        'x = 11',
+        'x = 2.30',
+        'x = there is no station',
+        '*(It is late.)*',
+        'Wednesday: 96 − 89 = 7. One asleep. He paid for the whole thing.',
+        '7 × 2.50 = 17.50. Electricity = 19. So we need x more people, or one who is x hungry.',
+      ],
     });
-    put('homework', at(0.42, 1.05, -5.85), 'Read the homework', async () => {
-      await s.doc({
-        kind: 'hand',
-        title: 'M. Ruiz. Algebra, p. 114',
-        body: [
-          "4. A train leaves Detroit at nine o'clock. x = when does it get here.",
-          'x = 11',
-          'x = 2.30',
-          'x = there is no station',
-          '*(It is late.)*',
-          'Wednesday: 96 − 89 = 7. One asleep. He paid for the whole thing.',
-          '7 × 2.50 = 17.50. Electricity = 19. So we need x more people, or one who is x hungry.',
-        ],
-      });
-      await say(ALGEBRA);
+    await say(ALGEBRA);
+  });
+  put('till', at(-3.55, 1.25, -3.05), 'Press NO SALE', async () => {
+    A.sfx('shopbell', { p: at(-3.6, 1.2, -3.05), v: 0.7, r: 1.3 });
+    await s.wait(0.5);
+    await s.doc({
+      kind: 'hand',
+      title: 'In the drawer',
+      body: [
+        '$17.50, one button, and three slips of paper.',
+        'IOU one popcorn. *Marisol*',
+        'IOU one popcorn. *Marisol*',
+        'Paid. Both. Eat something green. *Mamá*',
+      ],
     });
-    put('till', at(-3.55, 1.25, -3.05), 'Press NO SALE', async () => {
-      A.sfx('shopbell', { p: at(-3.6, 1.2, -3.05), v: 0.7, r: 1.3 });
-      await s.wait(0.5);
-      await s.doc({
-        kind: 'hand',
-        title: 'In the drawer',
-        body: [
-          '$17.50, one button, and three slips of paper.',
-          'IOU one popcorn. *Marisol*',
-          'IOU one popcorn. *Marisol*',
-          'Paid. Both. Eat something green. *Mamá*',
-        ],
-      });
+  });
+  put('fountain', at(4.55, 0.9, -0.62), 'Press the button', async () => {
+    A.sfx('button', { p: at(4.6, 0.9, -0.62), v: 0.5 });
+    await s.wait(0.5);
+    await say(COLD);
+  });
+  put('hill', at(4.7, 1.55, -3.26 + 0.0), 'Look at the photograph', async () => {
+    await s.doc({
+      kind: 'hand',
+      title: '28 October 1951',
+      body: [
+        'Bring your own seat, said the notice. So they did, two and two, up the hill, on their heads.',
+        'On the back, in pencil: *96 went up. I have counted them three times. Two of them nobody has come to sit in, and nobody will sell them to me either. R.N.*',
+      ],
     });
-    put('fountain', at(4.55, 0.9, -0.62), 'Press the button', async () => {
-      A.sfx('button', { p: at(4.6, 0.9, -0.62), v: 0.5 });
-      await s.wait(0.5);
-      await say(COLD);
-    });
-    put('hill', at(4.7, 1.55, -3.26 + 0.0), 'Look at the photograph', async () => {
-      await s.doc({
-        kind: 'hand',
-        title: '28 October 1951',
-        body: [
-          'Bring your own seat, said the notice. So they did, two and two, up the hill, on their heads.',
-          'On the back, in pencil: *96 went up. I have counted them three times. Two of them nobody has come to sit in, and nobody will sell them to me either. R.N.*',
-        ],
-      });
-      await say(HILL);
-    });
-    put('glove', at(3.18, 1.5, -0.3), 'Read the card', async () => {
-      await s.doc({ kind: 'typed', title: 'FOUND: one glove, left', body: ['The Lyric, March 1936.', 'We are still holding it.'] });
-      await say(GLOVE);
-    });
-    poster(F, 'tenant', 0, -0.35);
-    poster(F, 'piano', -1.04, -0.35);
-    poster(F, 'moon', 1.04, -0.35);
-    poster(F, 'supper', 3.93, -0.35);
-    poster(F, 'petunia', -3.93, -0.35);
-    poster(F, 'step', -4.65, -0.86);
-    poster(F, 'tea', 1.46, -6.0);
-    poster(F, 'rain', -1.46, -6.0);
-    /* five of the programmes. All of them say the same thing at the bottom */
-    for (const [y, id] of [
-      [1952, 'p52'],
-      [1953, 'p53'],
-      [1971, 'p71'],
-      [1984, 'p84'],
-      [1986, 'p86'],
-    ] as const) {
-      const k = y - 1952,
-        st = Math.floor(k / 4),
-        left = k % 4 < 2,
-        p = PROGRAMMES[k];
-      put(
-        id,
-        at(5.22 + st * 0.6, 1.55, left ? -5.9 : -4.8),
-        String(y),
-        async () => {
-          await s.doc({
-            kind: 'typed',
-            title: p.t,
-            date: 'Lantern Night, ' + y,
-            body: [y === 1986 ? 'Friday, after the boats. One seat a person.' : `Sold: 96. *In: 95.*`, ...(PROG[id] ? [PROG[id]] : [])],
-          });
-          if (y === 1986) await say(P86);
-          else if (y === 1984) await say(P84);
-        },
-        { r: 0.95 },
-      );
-    }
+    await say(HILL);
+  });
+  put('glove', at(3.18, 1.5, -0.3), 'Read the card', async () => {
+    await s.doc({ kind: 'typed', title: 'FOUND: one glove, left', body: ['The Lyric, March 1936.', 'We are still holding it.'] });
+    await say(GLOVE);
+  });
+  poster(F, 'tenant', 0, -0.35);
+  poster(F, 'piano', -1.04, -0.35);
+  poster(F, 'moon', 1.04, -0.35);
+  poster(F, 'supper', 3.93, -0.35);
+  poster(F, 'petunia', -3.93, -0.35);
+  poster(F, 'step', -4.65, -0.86);
+  poster(F, 'tea', 1.46, -6.0);
+  poster(F, 'rain', -1.46, -6.0);
+  /* five of the programmes. All of them say the same thing at the bottom */
+  for (const [y, id] of [
+    [1952, 'p52'],
+    [1953, 'p53'],
+    [1971, 'p71'],
+    [1984, 'p84'],
+    [1986, 'p86'],
+  ] as const) {
+    if (town && y > 1953) break;
+    const k = y - 1952,
+      st = Math.floor(k / 4),
+      left = k % 4 < 2,
+      p = PROGRAMMES[k];
+    put(
+      id,
+      at(5.22 + st * 0.6, 1.55, left ? -5.9 : -4.8),
+      String(y),
+      async () => {
+        await s.doc({
+          kind: 'typed',
+          title: p.t,
+          date: 'Lantern Night, ' + y,
+          body: [y === 1986 ? 'Friday, after the boats. One seat a person.' : `Sold: 96. *In: 95.*`, ...(PROG[id] ? [PROG[id]] : [])],
+        });
+        if (y === 1986) await say(P86);
+        else if (y === 1984) await say(P84);
+      },
+      { r: 0.95 },
+    );
+  }
+  if (!town)
     put('office', at(10.8, 1.2, -5.39), 'Try the door', async () => {
       A.sfx('knock', { p: at(10.9, 1.2, -5.39), v: 0.5 });
       await s.wait(0.6);
       await say(OFFICE);
     });
+  return clear;
+}
+/** Everything that can be touched and belongs to no story. `in`: only one of the houses. `skip`: names that a scene wants for itself (they are the ids below). Gives back a function that takes all of it away */
+export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] } = {}) {
+  const w = s.w,
+    ob = w.obj,
+    T = touching(s, 'cin-', o.skip),
+    { off, say, put, clear } = T,
+    poster = posters(s, T);
+  if (o.in !== 'lyric') {
+    const F = ob.foyers.vista as Foyer,
+      V = ob.vista as Hall,
+      O = F.at(0, 0, 0);
+    foyerLife(s, F, T);
     // ---------------------------------------------------------------- the hall
     const seatP = (i: number, h = 0.7) => new THREE.Vector3(O.x + SEATS[i].x, SEATS[i].y + h, SEATS[i].z + 0.3);
     put('kept', seatP(FREE.kept[0], 0.6), 'Read the card', async () => {
@@ -403,7 +416,7 @@ const CANS: By = {
 };
 const POSTER: Record<string, By> = {
   tenant: {
-    june: ["I've seen it four times. I'd marry the landlady."],
+    june: ["I've seen it four times. I have never seen the *end*. Nobody has.", "I'd marry the landlady."],
     dez: ['He pays in fish. For nine years. That is over a ton of fish.'],
     toby: ['He has gills. It says so right on his *neck*.'],
   },

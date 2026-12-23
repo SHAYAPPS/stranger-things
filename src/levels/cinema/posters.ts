@@ -2,7 +2,7 @@
 import { mat } from '../../gfx/materials';
 import type { Builder } from '../../gfx/builder';
 import { lerp, PI, rng, TAU } from '../../core/util';
-import { age, F, fit, paint } from '../../kit/signs';
+import { age, cut, F, fit, paint } from '../../kit/signs';
 type G = CanvasRenderingContext2D;
 export interface Film {
   id: string;
@@ -2188,48 +2188,37 @@ const ART: Record<string, (g: G) => void> = {
     small(g, 'THE MANAGEMENT', 476, '#7a2f28', 12, 0.5, F.ov, 800);
   },
 };
+/** one poster, as big as it was painted: 340 by 510, folded in eight to go through the post */
+function sheet(g: G, id: string) {
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, W, H);
+  g.clip();
+  ART[id](g);
+  g.globalAlpha = 1;
+  for (const [a, b, c, d] of [
+    [W / 2, 0, W / 2, H],
+    [0, H / 4, W, H / 4],
+    [0, H / 2, W, H / 2],
+    [0, (H * 3) / 4, W, (H * 3) / 4],
+  ]) {
+    line(g, [[a, b], [c, d]], 'rgba(255,250,235,.16)', 1.6); // prettier-ignore
+    line(g, [[a + 1.5, b + 1.5], [c + 1.5, d + 1.5]], 'rgba(20,10,0,.14)', 1.4); // prettier-ignore
+  }
+  age(g, W, H, 0.7, FILMS.findIndex((f) => f.id === id) + 3);
+  g.restore();
+}
 export const posterAtlas = () =>
   paint('cinposters', 2048, 1024, (g) => {
     FILMS.forEach((f, i) => {
-      const x = (i % 6) * 341,
-        y = Math.floor(i / 6) * 512;
       g.save();
-      g.translate(x, y);
-      g.beginPath();
-      g.rect(0, 0, W, H);
-      g.clip();
-      ART[f.id](g);
-      /* folded in eight to go through the post */
-      g.globalAlpha = 1;
-      for (const [a, b, c, d] of [
-        [W / 2, 0, W / 2, H],
-        [0, H / 4, W, H / 4],
-        [0, H / 2, W, H / 2],
-        [0, (H * 3) / 4, W, (H * 3) / 4],
-      ]) {
-        line(
-          g,
-          [
-            [a, b],
-            [c, d],
-          ],
-          'rgba(255,250,235,.16)',
-          1.6,
-        );
-        line(
-          g,
-          [
-            [a + 1.5, b + 1.5],
-            [c + 1.5, d + 1.5],
-          ],
-          'rgba(20,10,0,.14)',
-          1.4,
-        );
-      }
-      age(g, W, H, 0.7, i + 3);
+      g.translate((i % 6) * 341, Math.floor(i / 6) * 512);
+      sheet(g, f.id);
       g.restore();
     });
   });
+/** one of them on the sheets every sign in town shares: for a wall that has nothing else to do with the picture house (`stick(b, filmCut('tea'), x, y, z, .8, 1.2)`) */
+export const filmCut = (id: string) => cut('film ' + id, W, H, (g) => sheet(g, id));
 /** one of them, upright, facing +z */
 export function film(b: Builder, id: string, x: number, y: number, z: number, h = 1, lit = false) {
   const i = FILMS.findIndex((f) => f.id === id),

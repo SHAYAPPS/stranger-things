@@ -323,6 +323,108 @@ export function popcorn(
   };
   return P;
 }
+/** one leaf of a street door, middle of its foot at x, z. Wood, two panes, and brass where a hand goes */
+export function leaf(b: Builder, x: number, z: number, wd = FO.dw / 2 - 0.02) {
+  b.push().t(x, 0, z);
+  b.use(wood(), '#5a3320');
+  for (const e of [1, -1]) b.box(e * (wd / 2 - 0.05), 0.01, 0, 0.1, FO.dh - 0.02, 0.045, { r: 0.008 });
+  b.box(0, 0.01, 0, wd - 0.2, 0.26, 0.045);
+  b.box(0, FO.dh - 0.13, 0, wd - 0.2, 0.12, 0.045);
+  b.box(0, 0.98, 0, wd - 0.2, 0.09, 0.04);
+  b.use(brass(), '#c8a24e');
+  for (const e of [1, -1]) {
+    b.box(0, 1.0, e * 0.05, wd - 0.16, 0.045, 0.03, { r: 0.012 });
+    b.box(0, 0.02, e * 0.026, wd - 0.2, 0.2, 0.004);
+  }
+  b.use(glass());
+  b.pic(0, 0.62, 0.004, wd - 0.2, 0.72);
+  b.pic(0, 1.57, 0.004, wd - 0.2, 1.0);
+  b.pop();
+}
+/** The box office: a ledge, a glass front (the wall it stands behind has that), a stool, a lamp, and whatever Marisol is doing instead */
+export function kiosk(w: World, b: Builder, o: { deep?: boolean; tag?: string; on?: boolean } = {}): LightDef {
+  const deep = !!o.deep;
+  const kz = -4.92,
+    KX = 0.95;
+  for (const s of [1, -1]) {
+    b.push()
+      .t(s * KX, 0, (kz + FO.z0) / 2)
+      .ry((s * PI) / 2);
+    const L = kz - FO.z0;
+    b.use(paintM(), deep ? '#5f6f60' : '#2f6a5e');
+    b.surf(52, 1, (u, v) => [(u - 0.5) * L, v * 0.98, 0.012 + 0.022 * Math.abs(Math.sin(u * 13 * PI))]);
+    b.box(0, 0, -0.012, L, 0.98, 0.03);
+    b.use(wood(), '#6a4126');
+    b.box(0, 0.97, 0.0, L + 0.06, 0.05, 0.16, { r: 0.012 });
+    b.use(brass(), '#c8a24e');
+    for (const e of [1, -1]) b.box((e * L) / 2, 1.02, 0, 0.05, 1.08, 0.05, { r: 0.012 });
+    b.use(glass());
+    b.pic(0, 1.55, 0.004, L - 0.05, 1.06);
+    b.use(paintM(), TINT[deep ? 'lyric' : 'vista'].trim);
+    b.box(0, 2.1, 0.0, L + 0.12, 0.3, 0.1, { r: 0.02 });
+    b.pop();
+    b.solid(s * KX, 0, (kz + FO.z0) / 2, 0.08, 2.3, kz - FO.z0, { nocam: true });
+  }
+  /* the side towards the foyer: half a door, which is always open, because she needs the air */
+  b.use(paintM(), TINT[deep ? 'lyric' : 'vista'].trim);
+  b.box(0, 2.1, kz, 2 * KX + 0.1, 0.3, 0.1, { r: 0.02 });
+  piece(b, 'tickets', 0, 2.25, kz + 0.052, 1.0);
+  b.use(paintM(), deep ? '#5f6f60' : '#2f6a5e');
+  b.box(-0.62, 0, kz, 0.66, 0.98, 0.05);
+  b.push()
+    .t(0.28 + 0.6, 0, kz)
+    .ry(-1.9);
+  b.box(-0.3, 0.02, 0, 0.6, 0.95, 0.035, { r: 0.01 });
+  b.use(brass(), '#c8a24e');
+  b.sphere(-0.54, 0.86, 0.03, 0.02);
+  b.pop();
+  b.solid(-0.62, 0, kz, 0.66, 1, 0.08, { nocam: true });
+  /* the ledge: what a ticket window needs, and what she needs */
+  b.use(wood(), '#7a4e2c');
+  b.box(0, 0.94, FO.z0 + 0.2, 1.84, 0.045, 0.42, { r: 0.012 });
+  b.use(iron(), '#8d8f8a');
+  b.box(0, 0.985, FO.z0 + 0.14, 0.3, 0.02, 0.2, { r: 0.008 });
+  b.use(enamel(), '#9a2c22');
+  b.box(-0.5, 0.985, FO.z0 + 0.2, 0.26, 0.12, 0.22, { r: 0.015 });
+  b.use(brass(), '#c8a24e');
+  b.cyl(-0.5, 1.105, FO.z0 + 0.2, 0.02, 0.02, 0.012, 10);
+  b.use(mat('kraft', { rough: 1 }), '#e0885a');
+  b.push()
+    .t(-0.82, 0.985 + 0.05, FO.z0 + 0.2)
+    .rz(PI / 2);
+  b.cyl(0, 0, 0, 0.05, 0.05, 0.03, 16);
+  b.pop();
+  b.use(mat(null, { map: algebraTex(), rough: 0.9, key: 'cinalgebra' }));
+  b.push()
+    .t(0.42, 0.996, FO.z0 + 0.25)
+    .ry(PI + 0.16)
+    .rx(-PI / 2);
+  b.pic(0, 0, 0, 0.42, 0.29);
+  b.pop();
+  b.use(enamel(), '#3a4a6a');
+  b.push()
+    .t(0.42, 0.985, FO.z0 + 0.25)
+    .ry(PI + 0.16);
+  b.box(0, 0, 0, 0.44, 0.009, 0.31, { r: 0.003 });
+  b.use(wood(), '#d8a02c');
+  b.push()
+    .t(0.03, 0.017, 0.06)
+    .ry(0.8)
+    .rz(PI / 2);
+  b.cyl(0, -0.08, 0, 0.0045, 0.0045, 0.16, 6);
+  b.pop();
+  b.pop();
+  N.stool(w, [0.1, 0, FO.z0 + 0.72, 0], 0.66);
+  const kl = N.lamp(w, [0.78, 0.985, FO.z0 + 0.12, -0.6], 'desk', {
+    i: deep ? 1.6 : 4,
+    r: 2.8,
+    tag: o.tag,
+    on: o.on ?? true,
+    shade: '#2f5a4a',
+    c: '#ffcf8a',
+  });
+  return kl;
+}
 export interface FoyerO {
   id: 'vista' | 'lyric';
   /** under water: things float up, and one of the frames says what is coming */
@@ -415,25 +517,10 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   face(b, -X, FO.z1, -X, FO.z0, 0, H, [], W1);
   face(b, X, FO.z0, X, FO.z1, 0, H, [[(FO.c0 + FO.c1) / 2 - FO.z0, 1.12, 0, 2.12]], W1);
   /* ---- the street: two pairs of doors with brass across them */
-  for (const s of [1, -1])
-    for (const q of [1, -1]) {
-      const x = s * FO.door + q * FO.dw * 0.25,
-        ww = FO.dw / 2 - 0.02;
-      b.push().t(x, 0, FO.z0 - 0.03);
-      b.use(wood(), '#5a3320');
-      for (const e of [1, -1]) b.box(e * (ww / 2 - 0.05), 0.01, 0, 0.1, FO.dh - 0.02, 0.045, { r: 0.008 });
-      b.box(0, 0.01, 0, ww - 0.2, 0.26, 0.045);
-      b.box(0, FO.dh - 0.13, 0, ww - 0.2, 0.12, 0.045);
-      b.box(0, 0.98, 0, ww - 0.2, 0.09, 0.04);
-      b.use(brass(), '#c8a24e');
-      b.box(0, 1.0, 0.05, ww - 0.16, 0.045, 0.03, { r: 0.012 });
-      b.box(0, 0.02, 0.026, ww - 0.2, 0.2, 0.004);
-      b.use(glass());
-      b.pic(0, 0.62, 0.004, ww - 0.2, 0.72);
-      b.pic(0, 1.57, 0.004, ww - 0.2, 1.0);
-      b.pop();
-    }
-  b.solid(0, 0, FO.z0 - 0.1, 2 * X, H, 0.14, { nocam: true });
+  if (!o.town) {
+    for (const s of [1, -1]) for (const q of [1, -1]) leaf(b, s * FO.door + q * FO.dw * 0.25, FO.z0 - 0.03);
+    b.solid(0, 0, FO.z0 - 0.1, 2 * X, H, 0.14, { nocam: true });
+  }
   if (o.street !== false && !o.town) {
     b.use(glow('#ffffff', deep ? 0.8 : 1.15, { map: streetTex(deep) }));
     b.pic(0, 1.35, FO.z0 - 1.5, 12.4, 3.1);
@@ -447,87 +534,8 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
       o.g.add(q);
     }
   }
-  /* ---- the box office stands in the middle and looks both ways */
-  const kz = -4.92,
-    KX = 0.95;
-  for (const s of [1, -1]) {
-    b.push()
-      .t(s * KX, 0, (kz + FO.z0) / 2)
-      .ry((s * PI) / 2);
-    const L = kz - FO.z0;
-    b.use(paintM(), deep ? '#5f6f60' : '#2f6a5e');
-    b.surf(52, 1, (u, v) => [(u - 0.5) * L, v * 0.98, 0.012 + 0.022 * Math.abs(Math.sin(u * 13 * PI))]);
-    b.box(0, 0, -0.012, L, 0.98, 0.03);
-    b.use(wood(), '#6a4126');
-    b.box(0, 0.97, 0.0, L + 0.06, 0.05, 0.16, { r: 0.012 });
-    b.use(brass(), '#c8a24e');
-    for (const e of [1, -1]) b.box((e * L) / 2, 1.02, 0, 0.05, 1.08, 0.05, { r: 0.012 });
-    b.use(glass());
-    b.pic(0, 1.55, 0.004, L - 0.05, 1.06);
-    b.use(paintM(), T.trim);
-    b.box(0, 2.1, 0.0, L + 0.12, 0.3, 0.1, { r: 0.02 });
-    b.pop();
-    b.solid(s * KX, 0, (kz + FO.z0) / 2, 0.08, 2.3, kz - FO.z0, { nocam: true });
-  }
-  /* the side towards the foyer: half a door, which is always open, because she needs the air */
-  b.use(paintM(), T.trim);
-  b.box(0, 2.1, kz, 2 * KX + 0.1, 0.3, 0.1, { r: 0.02 });
-  piece(b, 'tickets', 0, 2.25, kz + 0.052, 1.0);
-  b.use(paintM(), deep ? '#5f6f60' : '#2f6a5e');
-  b.box(-0.62, 0, kz, 0.66, 0.98, 0.05);
-  b.push()
-    .t(0.28 + 0.6, 0, kz)
-    .ry(-1.9);
-  b.box(-0.3, 0.02, 0, 0.6, 0.95, 0.035, { r: 0.01 });
-  b.use(brass(), '#c8a24e');
-  b.sphere(-0.54, 0.86, 0.03, 0.02);
-  b.pop();
-  b.solid(-0.62, 0, kz, 0.66, 1, 0.08, { nocam: true });
-  /* the ledge: what a ticket window needs, and what she needs */
-  b.use(wood(), '#7a4e2c');
-  b.box(0, 0.94, FO.z0 + 0.2, 1.84, 0.045, 0.42, { r: 0.012 });
-  b.use(iron(), '#8d8f8a');
-  b.box(0, 0.985, FO.z0 + 0.14, 0.3, 0.02, 0.2, { r: 0.008 });
-  b.use(enamel(), '#9a2c22');
-  b.box(-0.5, 0.985, FO.z0 + 0.2, 0.26, 0.12, 0.22, { r: 0.015 });
-  b.use(brass(), '#c8a24e');
-  b.cyl(-0.5, 1.105, FO.z0 + 0.2, 0.02, 0.02, 0.012, 10);
-  b.use(mat('kraft', { rough: 1 }), '#e0885a');
-  b.push()
-    .t(-0.82, 0.985 + 0.05, FO.z0 + 0.2)
-    .rz(PI / 2);
-  b.cyl(0, 0, 0, 0.05, 0.05, 0.03, 16);
-  b.pop();
-  b.use(mat(null, { map: algebraTex(), rough: 0.9, key: 'cinalgebra' }));
-  b.push()
-    .t(0.42, 0.996, FO.z0 + 0.25)
-    .ry(PI + 0.16)
-    .rx(-PI / 2);
-  b.pic(0, 0, 0, 0.42, 0.29);
-  b.pop();
-  b.use(enamel(), '#3a4a6a');
-  b.push()
-    .t(0.42, 0.985, FO.z0 + 0.25)
-    .ry(PI + 0.16);
-  b.box(0, 0, 0, 0.44, 0.009, 0.31, { r: 0.003 });
-  b.use(wood(), '#d8a02c');
-  b.push()
-    .t(0.03, 0.017, 0.06)
-    .ry(0.8)
-    .rz(PI / 2);
-  b.cyl(0, -0.08, 0, 0.0045, 0.0045, 0.16, 6);
-  b.pop();
-  b.pop();
-  N.stool(w, [0.1, 0, FO.z0 + 0.72, 0], 0.66);
-  const kl = N.lamp(w, [0.78, 0.985, FO.z0 + 0.12, -0.6], 'desk', {
-    on: true,
-    i: deep ? 1.6 : 4,
-    r: 2.8,
-    tag: id + '.tickets',
-    shade: '#2f5a4a',
-    c: '#ffcf8a',
-  });
-  lamps.push(kl);
+  /* ---- the box office stands in the middle and looks both ways. On Main Street the front has it, because it is there when the rest is shut */
+  if (!o.town) lamps.push(kiosk(w, b, { deep, tag: id + '.tickets' }));
   /* ---- the counter: sweets under glass, a till, three taps, and the machine */
   const cx = -3.66,
     c0 = -5.0,
@@ -1019,6 +1027,8 @@ function back(
   /* and over the ceiling of the foyer they begin at the landing */
   face(b, 3.5, s0, X, s0, up - 0.02, top - up + 0.02, [], { up: W2.up });
   face(b, X, s1 + 0.2, 3.5, s1 + 0.2, up - 0.02, top - up + 0.02, [], { up: W2.up });
+  /* the wall with the door of the booth in it */
+  face(b, 3.505, s1 + 0.2, 3.505, s0, up - 0.02, top - up + 0.02, [[0.58, 0.86, 0, 2.06]], { up: W2.up, trim: T.trim, solid: false });
   b.use(plaster(), W2.up);
   b.quad([X + 0.1, up, s1], [X + 0.1, up, s1 + 0.2], [X + 0.1, top, s1 + 0.2], [X + 0.1, top, s1]);
   /* a dado that climbs with you, and a rail */
