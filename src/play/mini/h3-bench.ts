@@ -2,10 +2,13 @@
 // `Bench` is an overlay game that knows press, hold and let go for mouse, keys, gamepad and finger alike. `Stage` is one that plays with real,
 // lit, three-dimensional things in front of the camera. Both keep the promise of `Mini`: run(), auto(), stop(), and a value at the end.
 import * as THREE from 'three';
+import { Builder } from '../../gfx/builder';
 import { Mini } from '../../story/mini';
+import { ui } from '../../ui/ui';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import type { LightDef } from '../../core/world';
+import type { Actor } from '../../actors/actor';
 import { canvas, clamp, damp, lerp, rng, smooth, TAU, V } from '../../core/util';
 export type G = CanvasRenderingContext2D;
 export const CAP = 'Caprasimo,Georgia,serif',
@@ -29,6 +32,13 @@ export const back = (t: number, k = 1.7) => {
   return 1 + (k + 1) * t * t * t + k * t * t;
 };
 
+/** a Builder whose boxes are centred in all three directions, for things that are held and turned */
+export function mid(b = new Builder()) {
+  const f = b.box.bind(b);
+  b.box = (x, y, z, w, h, d, o) => f(x, y - h / 2, z, w, h, d, o);
+  return b;
+}
+
 export abstract class Bench<T = void> extends Mini<T> {
   /** canvas units in one pixel of the page: letters below 13.5 * u are too small for a phone */
   u = 1;
@@ -42,10 +52,10 @@ export abstract class Bench<T = void> extends Mini<T> {
   keys = false;
   /** the test player is in a hurry (it is not being watched) */
   quick = false;
-  private was = false;
-  private armed = false;
-  private rush = 0;
-  private size = '';
+  private was_ = false;
+  private armed_ = false;
+  private rush_ = 0;
+  private size_ = '';
   constructor(
     W: number,
     H: number,
@@ -109,6 +119,8 @@ export abstract class Bench<T = void> extends Mini<T> {
       c.onlostpointercapture =
         (e) => {
           if (e.pointerId !== id) return;
+          /* a mouse that is being caught loses its capture, but nobody has let go of the button */
+          if (e.type === 'lostpointercapture' && e.pointerType === 'mouse' && E.input.mouse.down) return;
           this.held = false;
           id = -1;
         };
@@ -119,9 +131,9 @@ export abstract class Bench<T = void> extends Mini<T> {
   }
   private measure() {
     const s = innerWidth + 'x' + innerHeight;
-    if (s === this.size) return;
-    const first = !this.size;
-    this.size = s;
+    if (s === this.size_) return;
+    const first = !this.size_;
+    this.size_ = s;
     if (this.full) {
       this.W = innerWidth || 1280;
       this.H = innerHeight || 720;
@@ -149,12 +161,12 @@ export abstract class Bench<T = void> extends Mini<T> {
       y += clamp(i.ly * 14, -1, 1);
     }
     if (Math.hypot(x, y) < 0.06) {
-      this.rush = 0;
+      this.rush_ = 0;
       return;
     }
     this.keys = true;
-    this.rush = Math.min(1, this.rush + dt * 1.9);
-    const s = v * (0.3 + 0.7 * this.rush) * dt,
+    this.rush_ = Math.min(1, this.rush_ + dt * 1.9);
+    const s = v * (0.3 + 0.7 * this.rush_) * dt,
       ox = this.cx,
       oy = this.cy;
     this.cx = clamp(this.cx + x * s, 0, this.W);
@@ -166,30 +178,34 @@ export abstract class Bench<T = void> extends Mini<T> {
   step(dt: number) {
     const i = E.input;
     this.measure();
-    /* the first click on the page may catch the mouse; from then on the button arrives as "use" */
-    if (i.locked) {
-      this.held = false;
-      if (i.lx || i.ly) {
-        this.keys = false;
-        this.trail.push([this.cx, this.cy]);
-      }
+    if (i.locked && (i.lx || i.ly)) {
+      this.keys = false;
+      this.trail.push([this.cx, this.cy]);
     }
+    /* while the mouse is caught its button is "use". The press that catches it goes on until the button is let go */
+    if (i.locked && this.held && !i.mouse.down) this.held = false;
     const p = this.held || i.down.has('use');
     /* whoever pressed E to come here is still holding it */
-    if (!this.armed) {
-      this.armed = !p || this.click;
-      if (!this.armed) return this.play(dt);
+    if (!this.armed_) {
+      this.armed_ = !p || this.click;
+      if (!this.armed_) return this.play(dt);
     }
     this.on = p || this.click;
-    this.hit = this.on && (!this.was || this.click);
-    this.off = !this.on && this.was;
-    this.was = this.on;
+    this.hit = this.on && (!this.was_ || this.click);
+    this.off = !this.on && this.was_;
+    this.was_ = this.on;
     this.play(dt);
     this.trail.length = 0;
   }
   auto() {
     if (!this.bot) this.quick = this.t < 1;
     this.bot = 1;
+  }
+  /** the line of keys under the game, when the next part of it needs others */
+  protected tell(help: [string, string][]) {
+    if (this.help === help) return;
+    this.help = help;
+    if (this.cv.isConnected) ui.mini(this.cv, help, this.cls);
   }
   /** everything here is done on the things themselves, so the round buttons of a phone are in the way */
   private pads(on: boolean) {
@@ -229,11 +245,13 @@ export abstract class Stage<T = void> extends Bench<T> {
   k = 0;
   /** seconds for that */
   travel = 0.6;
-  private cur: { e: THREE.Vector3; l: THREE.Vector3; f: number } | null = null;
-  private last: Pose | null = null;
-  private lamps: LightDef[] = [];
-  private keyWas: (() => void) | null = null;
-  private faceC = new THREE.Color();
+  /** people who stand or sit where the lens is. They are back when the game is over */
+  gone: Actor[] = [];
+  private cur_: { e: THREE.Vector3; l: THREE.Vector3; f: number } | null = null;
+  private last_: Pose | null = null;
+  private lamps_: LightDef[] = [];
+  private keyWas_: (() => void) | null = null;
+  private faceC_ = new THREE.Color();
   private rc = new THREE.Raycaster();
   private fnLate = (dt: number) => this.lens(E.paused ? 0 : dt);
   constructor() {
@@ -247,7 +265,7 @@ export abstract class Stage<T = void> extends Bench<T> {
     super.start();
     const w = E.world!;
     w.scene.add(this.root);
-    this.faceC.copy(E.pool.face.c);
+    this.faceC_.copy(E.pool.face.c);
     this.k = E.cine ? 1 : 0;
     this.build();
     E.late.push(this.fnLate);
@@ -260,17 +278,18 @@ export abstract class Stage<T = void> extends Bench<T> {
       if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
     });
     const w = E.world,
-      L = this.lamps;
+      L = this.lamps_;
     if (w) w.lights = w.lights.filter((l) => !L.includes(l));
-    this.lamps = [];
-    this.keyWas?.();
-    this.keyWas = null;
+    this.lamps_ = [];
+    this.keyWas_?.();
+    this.keyWas_ = null;
     E.pool.face.i = 0;
-    E.pool.face.c.copy(this.faceC);
+    E.pool.face.c.copy(this.faceC_);
+    for (const a of this.gone) a.root.visible = true;
     this.sweep();
     /* walking away from the table instead of being somewhere else at once */
-    const from = this.last;
-    this.last = null;
+    const from = this.last_;
+    this.last_ = null;
     if (!from || E.cine || !this.eye) return;
     let t = 0;
     const home = (dt: number) => {
@@ -295,7 +314,7 @@ export abstract class Stage<T = void> extends Bench<T> {
     const c = E.cam;
     this.k = Math.min(1, this.k + dt / this.travel);
     if (this.eye) {
-      const u = (this.cur ??= { e: this.eye.clone(), l: this.look.clone(), f: this.fov });
+      const u = (this.cur_ ??= { e: this.eye.clone(), l: this.look.clone(), f: this.fov });
       if (this.glide) {
         const a = 1 - Math.exp(-this.glide * dt);
         u.e.lerp(this.eye, a);
@@ -313,8 +332,10 @@ export abstract class Stage<T = void> extends Bench<T> {
       c.fov = lerp(c.fov, u.f, a);
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
-      this.last = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov };
+      this.last_ = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov };
     }
+    /* the player's camera shows them again in every frame */
+    for (const a of this.gone) a.root.visible = false;
     this.pose(dt);
     if (this.soft) {
       const p = E.post.p;
@@ -326,14 +347,14 @@ export abstract class Stage<T = void> extends Bench<T> {
   /** a lamp of our own, gone when the game is over. It comes before the lamps of the level */
   protected light(p: THREE.Vector3, c: string, i: number, r: number, pri = 6): LightDef {
     const l: LightDef = { p, c: new THREE.Color(c), i, r, on: true, k: 1, v: 1, ph: 0, pri };
-    this.lamps.push(l);
+    this.lamps_.push(l);
     E.world!.lights.push(l);
     return l;
   }
   /** the one lamp that throws shadows */
   protected key(p: THREE.Vector3, t: THREE.Vector3, c: string, i: number, ang = 0.7, r = 5) {
     const K = E.pool.key;
-    if (!this.keyWas) {
+    if (!this.keyWas_) {
       const was = {
         c: K.color.clone(),
         i: K.intensity,
@@ -345,7 +366,7 @@ export abstract class Stage<T = void> extends Bench<T> {
         b: K.shadow.bias,
         s: K.shadow.autoUpdate,
       };
-      this.keyWas = () => {
+      this.keyWas_ = () => {
         K.color.copy(was.c);
         K.intensity = was.i;
         K.position.copy(was.p);
@@ -451,6 +472,102 @@ export function paper(col = '#efe2c4', w = 512, h = 512, o: { seed?: number; old
     q.addColorStop(1, `rgba(110,66,22,${0.2 * old})`);
     g.fillStyle = q;
     g.fillRect(0, 0, w, h);
+  }
+  sheets.set(key, (c = cv));
+  return c;
+}
+/** brushed metal with a lifetime of rings and sleeves on it. Kept */
+export function metal(w = 1024, h = 640, o: { seed?: number; col?: string } = {}) {
+  const key = ['metal', w, h, o.seed, o.col].join();
+  let c = sheets.get(key);
+  if (c) return c;
+  const [cv, g] = canvas(w, h),
+    r = rng(o.seed ?? 5);
+  g.fillStyle = o.col ?? '#a39d92';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < h * 5; i++) {
+    const y = r() * h,
+      l = r.r(0.1, 0.9) * w;
+    g.fillStyle = `rgba(${r() < 0.5 ? '255,250,238' : '38,30,22'},${r.r(0.02, 0.07)})`;
+    g.fillRect(r.r(-0.3, 1) * w, y, l, r.r(0.4, 1.5));
+  }
+  for (let i = 0; i < 26; i++) {
+    g.strokeStyle = `rgba(${r() < 0.6 ? '255,252,244' : '30,22,14'},${r.r(0.05, 0.2)})`;
+    g.lineWidth = r.r(0.5, 1.3);
+    const x = r() * w,
+      y = r() * h,
+      a = r() * TAU,
+      q = r.r(14, 120);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a) * q * 0.5 + 6, y + Math.sin(a) * q * 0.5, x + Math.cos(a) * q, y + Math.sin(a) * q * 0.6);
+    g.stroke();
+  }
+  sheets.set(key, (c = cv));
+  return c;
+}
+/** boards of a table or a desk, seen from above. Kept */
+export function wood(w = 1024, h = 640, o: { seed?: number; col?: string; boards?: number } = {}) {
+  const key = ['wood', w, h, o.seed, o.col, o.boards].join();
+  let c = sheets.get(key);
+  if (c) return c;
+  const [cv, g] = canvas(w, h),
+    r = rng(o.seed ?? 5),
+    n = o.boards ?? 4;
+  g.fillStyle = o.col ?? '#6e4628';
+  g.fillRect(0, 0, w, h);
+  for (let b = 0; b < n; b++) {
+    const y0 = (b * h) / n,
+      bh = h / n;
+    g.save();
+    g.beginPath();
+    g.rect(0, y0, w, bh);
+    g.clip();
+    g.fillStyle = `rgba(${r() < 0.5 ? '255,214,160' : '20,8,2'},${r.r(0.02, 0.1)})`;
+    g.fillRect(0, y0, w, bh);
+    /* the grain runs round a knot */
+    const kx = r() * w,
+      ky = y0 + r.r(0.2, 0.8) * bh,
+      has = r() < 0.6;
+    for (let i = 0; i < bh * 0.9; i++) {
+      const y = y0 + r() * bh,
+        p = r() * TAU;
+      g.strokeStyle = `rgba(${r() < 0.62 ? '28,12,4' : '255,206,150'},${r.r(0.03, 0.15)})`;
+      g.lineWidth = r.r(0.5, 2);
+      g.beginPath();
+      for (let x = -10; x <= w + 10; x += 24) {
+        const d = has ? Math.exp(-Math.pow((x - kx) / 90, 2)) * Math.sign(y - ky) * 24 * Math.exp(-Math.abs(y - ky) / 46) : 0,
+          q = y + Math.sin(x * 0.006 + p) * 3 + d;
+        x < 0 ? g.moveTo(x, q) : g.lineTo(x, q);
+      }
+      g.stroke();
+    }
+    if (has) {
+      const q = g.createRadialGradient(kx, ky, 1, kx, ky, 17);
+      q.addColorStop(0, 'rgba(24,9,2,.85)');
+      q.addColorStop(1, 'rgba(24,9,2,0)');
+      g.fillStyle = q;
+      g.beginPath();
+      g.ellipse(kx, ky, 20, 13, 0, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(10,4,1,.6)';
+    g.fillRect(0, y0, w, 1.8);
+    g.fillStyle = 'rgba(255,220,170,.12)';
+    g.fillRect(0, y0 + 2, w, 1.4);
+    g.restore();
+  }
+  for (let i = 0; i < 40; i++) {
+    g.strokeStyle = `rgba(${r() < 0.5 ? '255,226,180' : '14,6,2'},${r.r(0.05, 0.16)})`;
+    g.lineWidth = r.r(0.5, 1.2);
+    const x = r() * w,
+      y = r() * h,
+      a = r.r(-0.5, 0.5),
+      l = r.r(10, 90);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
   }
   sheets.set(key, (c = cv));
   return c;

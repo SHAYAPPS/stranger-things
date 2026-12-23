@@ -1219,8 +1219,8 @@ export class Lantern extends Stage<Painted> {
     this.lampL ??= this.light(V(), '#ff9a3c', 0, 1.2, 9);
     root.localToWorld(this.lampL.p.set(0, -0.1, 0.25));
     const mf = this.match.visible ? (this.flame.material as THREE.SpriteMaterial).opacity * 0.12 : 0;
-    this.lampL.i = (lit * 0.3 * (0.94 + 0.06 * Math.sin(this.t * 13)) + mf) * near;
-    if (mf > lit * 0.3) this.lampL.p.copy(root.localToWorld(V().copy(this.match.position)));
+    this.lampL.i = (lit * 0.17 * (0.94 + 0.06 * Math.sin(this.t * 13)) + mf) * near;
+    if (mf > lit * 0.17) this.lampL.p.copy(root.localToWorld(V().copy(this.match.position)));
     this.dim = damp(this.dim, this.phase === 'lit' && !this.ended ? 0.62 : 1, 2.2, dt);
   }
   private lampL: LightDef | null = null;
@@ -1261,7 +1261,7 @@ function oldNews() {
   g.fillStyle = '#2c2822';
   g.textAlign = 'center';
   g.font = '700 58px Caprasimo,Georgia,serif';
-  g.fillText('The Marrow Tidings', 512, 70);
+  g.fillText('The Marrow Current', 512, 70);
   g.fillRect(40, 92, 944, 3);
   g.font = '700 34px Overpass,sans-serif';
   g.textAlign = 'left';

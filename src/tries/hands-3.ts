@@ -4,10 +4,16 @@ import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
 import { V } from '../core/util';
+import { Ledger } from '../play/mini/ledger';
+import { RingToss, ringStand } from '../play/mini/ringtoss';
+import { PhotoBooth, keepStrip, photoBooth, type FaceId } from '../play/mini/photobooth';
+import { sit } from '../story/kit';
 import { Lantern, keepLantern, keptLantern, lanternArt, swapLantern } from '../play/mini/lantern';
 const q = new URLSearchParams(location.search);
 /** the last thing a game gave back, for the tests */
 const gave = (name: string, v: any) => ((window as any).__gave = { name, v });
+/** the game that is being played, for the tests */
+const play = <T extends { run(): Promise<any> }>(m: T): T => (((window as any).__mini = m), m);
 /** paint one in the kitchen on Thursday, see it over Main Street on Friday. &name= another name, or nothing at all; &only=street */
 async function lantern(s: Dir) {
   const name = q.get('name') ?? 'Calloway';
@@ -16,13 +22,15 @@ async function lantern(s: Dir) {
     s.play(s.actor('dez', 'dining'));
     await s.fadeIn(0.3);
     const p = await s.mini(
-      new Lantern({
-        name: name || undefined,
-        sketch: name ? 'bell' : null,
-        onBlot: () => s.bark('dez', '...That was going to be a star anyway.', { e: 'worried' }),
-        onNamed: () => s.bark('dez', "There. That's how it's spelled.", {}),
-        onMoth: () => s.bark('dez', 'Hey. One of the good ones.', { e: 'happy' }),
-      }),
+      play(
+        new Lantern({
+          name: name || undefined,
+          sketch: name ? 'bell' : null,
+          onBlot: () => s.bark('dez', '...That was going to be a star anyway.', { e: 'worried' }),
+          onNamed: () => s.bark('dez', "There. That's how it's spelled.", {}),
+          onMoth: () => s.bark('dez', 'Hey. One of the good ones.', { e: 'happy' }),
+        }),
+      ),
     );
     gave('lantern', { ...p, art: p.art.width + 'x' + p.art.height });
     keepLantern('try', p);
@@ -57,6 +65,94 @@ async function lantern(s: Dir) {
     await s.fadeIn(0.4);
     await s.wait(5);
   });
-  void E;
 }
-export const tries = { lantern };
+/** the small room: four things, an old man, and the door. &things=pipe,mitten,cup,chime plays with others */
+async function ledger(s: Dir) {
+  await s.level(() => {
+    const w = LEVELS.police('fri');
+    w.env.hemi.i = 0.35;
+    return w;
+  });
+  s.play(s.actor('ada', [0, 1.05], Math.PI));
+  const vale = sit(s, s.actor('vale', [0, -0.62], 0), [0, -0.62], 0),
+    ada = E.player.a!,
+    ids = q.get('things')?.split(',');
+  vale.lookAt(ada);
+  await s.fadeIn(0.3);
+  const r = await s.mini(
+    play(
+      new Ledger({
+        things: ids,
+        push: true,
+        hide: [ada],
+        onLay: (t, l) => s.say('vale', l.weather, {}),
+        onWrong: () => s.bark('vale', 'No.', {}),
+        onPencil: () => s.bark('vale', 'That year has not finished, Chief.', {}),
+        onPush: () => s.bark('ada', 'Start with the trapper.', {}),
+      }),
+    ),
+  );
+  gave('ledger', r);
+  await s.wait(1);
+}
+/** Dot's stall on Lantern Night. &ease=2 for somebody small */
+async function ringtoss(s: Dir) {
+  const w = await s.level(() => LEVELS.town('fest')),
+    stand = ringStand(w);
+  s.play(s.actor('wren', [-14, -12.6], Math.PI));
+  const wren = E.player.a!,
+    dez = s.actor('dez', [-12.7, -12.9], Math.PI + 0.5);
+  dez.lookAt(stand.g.position.clone().setY(1.2));
+  await s.fadeIn(0.3);
+  const said = new Set<string>(),
+    once = (id: string, who: string, t: string) => !said.has(id) && (said.add(id), s.bark(who, t, {}));
+  const r = await s.mini(
+    play(
+      new RingToss({
+        stand,
+        ease: +(q.get('ease') ?? 1),
+        hide: [wren],
+        onRing: (_n, _left, tape) => tape && once('tape', 'dez', "That one's got tape on it. That's an *advantage*. For somebody."),
+        onNear: () => once('near', 'dez', 'It kissed it! Does that count? It should count.'),
+        onBack: () => once('back', 'dez', 'It came *back*.'),
+        onGoose: () => once('goose', 'dez', "You got the goose. I don't think you're supposed to get the goose."),
+        onLast: (house) => once('last', 'dez', house ? "One more. That one's on the house." : 'Last one. No pressure. Some pressure.'),
+      }),
+    ),
+  );
+  gave('ringtoss', r);
+  await s.wait(1);
+}
+/** the booth, with three on one stool. &n=2: only two of them */
+async function photobooth(s: Dir) {
+  const w = await s.level(() => LEVELS.town('fest')),
+    b = photoBooth(w, [-7.4, 0.03, -15.3], 0),
+    wren = s.actor('wren', [b.front.x, b.front.z + 0.9], Math.PI);
+  s.play(wren);
+  const june = s.actor('june', [b.front.x - 0.9, b.front.z + 0.5], 2.4),
+    dez = s.actor('dez', [b.front.x + 0.9, b.front.z + 0.6], -2.4),
+    all: FaceId[] = [];
+  await s.fadeIn(0.3);
+  if (q.get('only') === 'outside') {
+    await s.cut(async () => {
+      s.shot({ from: [b.front.x - 1.7, 1.55, b.front.z + 2.6], look: [-7.4, 1.15, -15.3], fov: 38, dur: 6 });
+      await s.wait(6);
+    });
+    return;
+  }
+  const r = await s.mini(
+    play(
+      new PhotoBooth({
+        who: q.get('n') === '2' ? [wren, dez] : [wren, { a: june, habit: 'copy' }, { a: dez, habit: 'late' }],
+        at: b.inside,
+        yaw: 0,
+        onFlash: (_n, f) => all.push(f[0]),
+        onEarly: () => s.bark('dez', "That wasn't four! That was *not* four!", { e: 'surprised' }),
+      }),
+    ),
+  );
+  keepStrip('try.booth', 6, r);
+  gave('photobooth', { ...r, strip: r.strip.width + 'x' + r.strip.height, card: r.card.width + 'x' + r.card.height, shots: r.shots.length });
+  await s.wait(1);
+}
+export const tries = { lantern, ledger, ringtoss, photobooth };
