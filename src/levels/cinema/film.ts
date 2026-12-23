@@ -59,7 +59,16 @@ export interface Last {
   /** whose light it was */
   l: 'porch' | 'lantern' | 'window' | 'street' | 'barn' | 'phone' | 'dock' | 'motel' | 'tent';
 }
-const L = (y: number, s: Last['s'], c: string, leg: string, on: Last['on'], l: Last['l'], c2?: string, hem?: string): Last => ({ y, s, c, leg, on, l, c2, hem });
+const L = (y: number, s: Last['s'], c: string, leg: string, on: Last['on'], l: Last['l'], c2?: string, hem?: string): Last => ({
+  y,
+  s,
+  c,
+  leg,
+  on,
+  l,
+  c2,
+  hem,
+});
 /** one for each October. Shoes are how you can tell the years apart */
 export const LAST: Last[] = [
   L(1951, 'rubber', '#2c2f2c', '#3a3a34', 'road', 'lantern'),
@@ -1131,7 +1140,15 @@ const count: Drawn = (g, t, o) => {
   g.lineCap = 'butt';
 };
 // ------------------------------------------------------------------ Old Marrow, 1951, in colour
-const person = (g: G, x: number, y: number, h: number, c: { coat: string; hat?: string; skirt?: boolean; hair?: string; skin?: string }, up = 0, st = 0) => {
+const person = (
+  g: G,
+  x: number,
+  y: number,
+  h: number,
+  c: { coat: string; hat?: string; skirt?: boolean; hair?: string; skin?: string },
+  up = 0,
+  st = 0,
+) => {
   const s = h / 1.7;
   g.save();
   g.translate(x, y);
@@ -1276,7 +1293,15 @@ const home: Drawn = (g, t0, o) => {
     for (let i = 0; i < 6; i++) {
       const x = -70 + q * 64 + i * 88 - (i % 2) * 16,
         c = ['#6a7a5a', '#8c4a3a', '#4a5a6a', '#a8844a', '#5c4a5a', '#4a4a3c'][i];
-      person(g, x, y + (i % 2) * 16, i === 3 ? 82 : 122, { coat: c, hat: i % 3 === 0 ? '#4a4036' : undefined, skirt: i % 3 === 1 }, 0, Math.sin(q * 6 + i) * 1.2);
+      person(
+        g,
+        x,
+        y + (i % 2) * 16,
+        i === 3 ? 82 : 122,
+        { coat: c, hat: i % 3 === 0 ? '#4a4036' : undefined, skirt: i % 3 === 1 },
+        0,
+        Math.sin(q * 6 + i) * 1.2,
+      );
       /* two picture house seats, carried by the arms: every family took its own */
       if (i < 5 && i !== 3) {
         g.save();
@@ -1347,7 +1372,8 @@ const home: Drawn = (g, t0, o) => {
     g.bezierCurveTo(140, 200, 250, 300, 560, 252);
     g.stroke();
     const r = rng(9);
-    for (let i = 0; i < 15; i++) houseAt(g, 40 + r() * 400, 238 + r() * 74, 0.3 + r() * 0.12, r.pick(['#d8c49a', '#a8b8a4', '#c89a7a', '#efe8d6']), '#6a4a38');
+    for (let i = 0; i < 15; i++)
+      houseAt(g, 40 + r() * 400, 238 + r() * 74, 0.3 + r() * 0.12, r.pick(['#d8c49a', '#a8b8a4', '#c89a7a', '#efe8d6']), '#6a4a38');
     kirk(g, 268, 262, 0.42);
     g.restore();
   } else {
@@ -1883,11 +1909,38 @@ export class Show {
     if (c.moths > 0.01) {
       const t = this.n / 14,
         k = c.moths;
-      moth(g, 256 + 90 * Math.sin(t * 0.5), 214 + 46 * Math.sin(t * 0.83), 250 * (0.4 + 0.6 * k), 0.36 + 0.62 * Math.abs(Math.sin(t * 8.4)), '#4a2c14', 0.9 * k, Math.sin(t * 0.7) * 0.7);
+      moth(
+        g,
+        256 + 90 * Math.sin(t * 0.5),
+        214 + 46 * Math.sin(t * 0.83),
+        250 * (0.4 + 0.6 * k),
+        0.36 + 0.62 * Math.abs(Math.sin(t * 8.4)),
+        '#4a2c14',
+        0.9 * k,
+        Math.sin(t * 0.7) * 0.7,
+      );
       if (k > 0.5) {
         const a = (k - 0.5) * 2;
-        moth(g, 90 + 30 * Math.sin(t * 0.9 + 2), 100 + 40 * Math.cos(t * 0.7), 120, 0.3 + 0.7 * Math.abs(Math.sin(t * 11 + 1)), '#5a3a1c', 0.8 * a, 1.2 + Math.sin(t) * 0.4);
-        moth(g, 420 + 40 * Math.sin(t * 0.6 + 4), 300 + 30 * Math.sin(t * 1.1), 150, 0.3 + 0.7 * Math.abs(Math.sin(t * 9.7 + 3)), '#3f2612', 0.8 * a, -0.8 + Math.cos(t * 0.8) * 0.5);
+        moth(
+          g,
+          90 + 30 * Math.sin(t * 0.9 + 2),
+          100 + 40 * Math.cos(t * 0.7),
+          120,
+          0.3 + 0.7 * Math.abs(Math.sin(t * 11 + 1)),
+          '#5a3a1c',
+          0.8 * a,
+          1.2 + Math.sin(t) * 0.4,
+        );
+        moth(
+          g,
+          420 + 40 * Math.sin(t * 0.6 + 4),
+          300 + 30 * Math.sin(t * 1.1),
+          150,
+          0.3 + 0.7 * Math.abs(Math.sin(t * 9.7 + 3)),
+          '#3f2612',
+          0.8 * a,
+          -0.8 + Math.cos(t * 0.8) * 0.5,
+        );
       }
     }
     if (c.hand > 0.01) hand(g, c.hand, this.n / 14);

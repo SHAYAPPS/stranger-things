@@ -30,10 +30,15 @@ export function organ(w: World, b: Builder, h: House, g: THREE.Object3D) {
   const shoe = (y0: number, y1: number, r0: number, z0: number, col: string, out = 0) => {
     b.use(paintM(), col);
     const n = 20;
-    b.surf(n, 1, (u, v) => {
-      const a = lerp(-PI * 0.62, PI * 0.62, u);
-      return [Math.sin(a) * (r0 + out), lerp(y0, y1, v), z0 + Math.cos(a) * (r0 * 0.74 + out)];
-    }, { flip: true });
+    b.surf(
+      n,
+      1,
+      (u, v) => {
+        const a = lerp(-PI * 0.62, PI * 0.62, u);
+        return [Math.sin(a) * (r0 + out), lerp(y0, y1, v), z0 + Math.cos(a) * (r0 * 0.74 + out)];
+      },
+      { flip: true },
+    );
     b.surf(n, 1, (u, v) => {
       const a = lerp(-PI * 0.62, PI * 0.62, u),
         q = r0 + out - v * 0.2;
@@ -56,7 +61,8 @@ export function organ(w: World, b: Builder, h: House, g: THREE.Object3D) {
     b.use(enamel(), deep ? '#c9cbb4' : '#f4eeda');
     for (let i = 0; i < 28; i++) b.box(-0.445 + i * 0.033, ky - 0.004, kz - 0.005, 0.031, 0.014, 0.125, { r: 0.003 });
     b.use(enamel(), '#17120f');
-    for (let i = 0; i < 27; i++) if (i % 7 !== 2 && i % 7 !== 6) b.box(-0.445 + (i + 0.5) * 0.033, ky + 0.006, kz + 0.025, 0.017, 0.016, 0.07, { r: 0.003 });
+    for (let i = 0; i < 27; i++)
+      if (i % 7 !== 2 && i % 7 !== 6) b.box(-0.445 + (i + 0.5) * 0.033, ky + 0.006, kz + 0.025, 0.017, 0.016, 0.07, { r: 0.003 });
   }
   /* stops: a rainbow of tongues round the horseshoe. One of them has a strip of tape over it */
   const r = rng(7),
@@ -82,15 +88,44 @@ export function organ(w: World, b: Builder, h: House, g: THREE.Object3D) {
   b.box(0.0, 0.545, -0.14, 0.46, 0.045, 0.27, { r: 0.02 });
   b.use(enamel(), '#201a1c');
   for (const s of [1, -1]) {
-    b.push().t(-0.62 + s * 0.055, 0, -0.16).ry(0.06 * s);
-    b.prism([[-0.12, 0.05], [-0.115, 0.0], [-0.075, 0.0], [-0.07, 0.036], [0.02, 0.012], [0.03, 0], [0.12, 0], [0.13, 0.02], [0.06, 0.045], [-0.02, 0.05], [-0.06, 0.075], [-0.12, 0.085]], -0.035, 0.035);
+    b.push()
+      .t(-0.62 + s * 0.055, 0, -0.16)
+      .ry(0.06 * s);
+    b.prism(
+      [
+        [-0.12, 0.05],
+        [-0.115, 0.0],
+        [-0.075, 0.0],
+        [-0.07, 0.036],
+        [0.02, 0.012],
+        [0.03, 0],
+        [0.12, 0],
+        [0.13, 0.02],
+        [0.06, 0.045],
+        [-0.02, 0.05],
+        [-0.06, 0.075],
+        [-0.12, 0.085],
+      ],
+      -0.035,
+      0.035,
+    );
     b.pop();
   }
   /* a lamp with a green hat, for the notes */
   b.use(brass(), '#c8a24e');
-  b.tube([[0.5, 1.24, 0.62], [0.5, 1.42, 0.6], [0.42, 1.46, 0.5]], 0.008, 6);
+  b.tube(
+    [
+      [0.5, 1.24, 0.62],
+      [0.5, 1.42, 0.6],
+      [0.42, 1.46, 0.5],
+    ],
+    0.008,
+    6,
+  );
   b.use(mat(null, { rough: 0.4, side: THREE.DoubleSide, key: 'cinhat' }), '#2f6a4a');
-  b.push().t(0.42, 1.43, 0.48).rz(PI / 2);
+  b.push()
+    .t(0.42, 1.43, 0.48)
+    .rz(PI / 2);
   b.surf(12, 1, (u, v) => [Math.cos((u - 0.5) * PI * 1.05) * 0.055 - 0.01, (v - 0.5) * 0.24, Math.sin((u - 0.5) * PI * 1.05) * 0.055]);
   b.pop();
   /* sheet music: one page, turned so often that it has gone round at the corners */
@@ -208,7 +243,10 @@ export function clock(w: World, h: House, g: THREE.Object3D) {
     };
   h.deep ? set(11, 58) : set(4, 10);
   w.disposables.push(t);
-  const m = new THREE.Mesh(new THREE.CircleGeometry(R, 32), mat(null, { map: t, rough: 0.4, emissive: '#ffe8c0', ei: h.deep ? 0.22 : 0.16, emissiveMap: t, key: 'cinclock' + h.id }));
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(R, 32),
+    mat(null, { map: t, rough: 0.4, emissive: '#ffe8c0', ei: h.deep ? 0.22 : 0.16, emissiveMap: t, key: 'cinclock' + h.id }),
+  );
   m.position.set(h.o.x - 4.44, h.o.y + 3.35, h.o.z + H.stageZ - 0.075);
   m.rotation.y = PI;
   g.add(m);
@@ -219,7 +257,19 @@ export function clockRim(b: Builder) {
     .t(-4.44, 3.35, H.stageZ + 0.0)
     .rx(-PI / 2);
   b.use(brass(), '#b8903f');
-  b.lathe(0, 0, 0, [[0.33, 0], [0.33, 0.06], [0.3, 0.09], [0.27, 0.075], [0.27, 0.02]], 32);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.33, 0],
+      [0.33, 0.06],
+      [0.3, 0.09],
+      [0.27, 0.075],
+      [0.27, 0.02],
+    ],
+    32,
+  );
   b.pop();
 }
 /** where they are. Not a constellation, though people have found a kettle in it. The two in the middle went up together */
@@ -307,7 +357,17 @@ export function workLight(w: World, b: Builder, h: House, g: THREE.Object3D) {
   }
   /* the cable goes away over the boards the way a cable does */
   b.use(mat(null, { rough: 0.8, key: 'cinblk' }), '#1a1816');
-  b.tube([[x, y + 0.1, z], [x + 0.1, y + 0.008, z + 0.1], [x - 0.5, y + 0.008, z + 0.5], [x - 1.4, y + 0.008, z + 0.2], [x - 2.2, y + 0.008, z + 0.7]], 0.007, 5);
+  b.tube(
+    [
+      [x, y + 0.1, z],
+      [x + 0.1, y + 0.008, z + 0.1],
+      [x - 0.5, y + 0.008, z + 0.5],
+      [x - 1.4, y + 0.008, z + 0.2],
+      [x - 2.2, y + 0.008, z + 0.7],
+    ],
+    0.007,
+    5,
+  );
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), glow('#ffd9a0', 7));
   bulb.position.copy(b.world(x, y + 1.74, z));
   g.add(bulb);
@@ -337,10 +397,14 @@ export function kept(b: Builder, seats: number[]) {
   for (let i = 0; i <= 12; i++) p.push([lerp(x0, x1, i / 12), y - 0.24 - 0.06 * Math.sin((i / 12) * PI), z]);
   b.tube(p, 0.011, 6);
   b.use(mat(null, { map: keptTex(), rough: 0.9, key: 'cinkept' }));
-  b.push().t((x0 + x1) / 2, y - 0.37, z + 0.014).rz(0.03);
+  b.push()
+    .t((x0 + x1) / 2, y - 0.37, z + 0.014)
+    .rz(0.03);
   b.pic(0, 0, 0, 0.24, 0.12);
   b.pop();
-  b.push().t((x0 + x1) / 2, y - 0.37, z + 0.012).ry(PI);
+  b.push()
+    .t((x0 + x1) / 2, y - 0.37, z + 0.012)
+    .ry(PI);
   b.pic(0, 0, 0, 0.24, 0.12);
   b.pop();
 }

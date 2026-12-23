@@ -54,7 +54,10 @@ export const PADS: [number, number, number, number][] = [
   [HUT.x, HUT.z, 3, 3],
 ];
 const raw = (x: number, z: number) =>
-  base(z) + humps(x, z) + 0.34 * (fbm(x * 0.05 + 3, z * 0.05, 3) - 0.5) + 1.5 * smooth(34, 52, Math.abs(x)) * (1 - smooth(30, 50, z)) * fbm(x * 0.07, z * 0.07 + 5, 3);
+  base(z) +
+  humps(x, z) +
+  0.34 * (fbm(x * 0.05 + 3, z * 0.05, 3) - 0.5) +
+  1.5 * smooth(34, 52, Math.abs(x)) * (1 - smooth(30, 50, z)) * fbm(x * 0.07, z * 0.07 + 5, 3);
 const padY = PADS.map(([x, z]) => base(z) + 0.05 * Math.sin(x));
 /** height of the ground */
 export const ground = (x: number, z: number) => {

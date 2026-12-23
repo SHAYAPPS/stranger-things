@@ -9,6 +9,7 @@ import { dam } from './dam';
 import { school } from './school';
 import { loft } from './loft';
 import { cinema } from './cinema';
+import { drivein } from './drivein';
 import { whitlock } from './whitlock';
 import { police } from './police';
 import { museum } from './museum';
@@ -23,6 +24,7 @@ export const LEVELS: Record<string, (v: any) => World> = {
   school,
   loft,
   cinema,
+  drivein,
   whitlock,
   police,
   museum,

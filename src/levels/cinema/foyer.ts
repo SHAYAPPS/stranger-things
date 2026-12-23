@@ -25,7 +25,26 @@ const paintM = () => mat(null, { rough: 0.6, key: 'cinpaint' }),
   plush = () => mat('fabric', { rough: 0.95, bump: 0.7 }),
   glass = () => mat(null, { rough: 0.05, transparent: true, opacity: 0.14, env: 2.2, key: 'cinglass' });
 /** the plan of it: half the width, the street, the hall, the ceiling; the corridor and the stairs lie on the side of +x */
-export const FO = { X: 4.8, z0: -6.1, z1: -0.24, H: 2.86, door: 2.85, dw: 1.7, dh: 2.2, hall: 2.3, hw: 1.44, hh: 2.14, cx: 10.9, c0: -5.95, c1: -4.75, s0: -4.6, s1: -3.3, up: 3.1, sx: 9.7, lx: 4.9 };
+export const FO = {
+  X: 4.8,
+  z0: -6.1,
+  z1: -0.24,
+  H: 2.86,
+  door: 2.85,
+  dw: 1.7,
+  dh: 2.2,
+  hall: 2.3,
+  hw: 1.44,
+  hh: 2.14,
+  cx: 10.9,
+  c0: -5.95,
+  c1: -4.75,
+  s0: -4.6,
+  s1: -3.3,
+  up: 3.1,
+  sx: 9.7,
+  lx: 4.9,
+};
 export type Hole = [mid: number, w: number, y0: number, y1: number];
 /** a wall seen from one side: it runs from a to b, and the side you see is on the left of somebody who walks that way... which is its +z */
 export function face(
@@ -37,7 +56,18 @@ export function face(
   y: number,
   H: number,
   holes: Hole[],
-  o: { low?: string; up: string; split?: number; lowM?: THREE.Material; upM?: THREE.Material; trim?: string; foot?: string; solid?: boolean; t?: number; tile?: number },
+  o: {
+    low?: string;
+    up: string;
+    split?: number;
+    lowM?: THREE.Material;
+    upM?: THREE.Material;
+    trim?: string;
+    foot?: string;
+    solid?: boolean;
+    t?: number;
+    tile?: number;
+  },
 ) {
   const L = Math.hypot(bx - ax, bz - az),
     yaw = Math.atan2(-(bz - az), bx - ax),
@@ -126,7 +156,16 @@ export interface Popcorn {
   tick(dt: number): void;
 }
 /** red and cream enamel, two wheels that touch the floor and two that do not */
-export function popcorn(w: World, b: Builder, g: THREE.Object3D, x: number, y: number, z: number, yaw: number, o: { deep?: boolean; tag?: string; lamp?: boolean } = {}): Popcorn {
+export function popcorn(
+  w: World,
+  b: Builder,
+  g: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  o: { deep?: boolean; tag?: string; lamp?: boolean } = {},
+): Popcorn {
   b.push().t(x, y, z).ry(yaw);
   const W = 0.62,
     D = 0.46;
@@ -152,7 +191,21 @@ export function popcorn(w: World, b: Builder, g: THREE.Object3D, x: number, y: n
   b.use(iron(), '#8d8f8a');
   b.bar(0, 0.8, 0, 0, 0.7, 0, 0.008, 6);
   b.push().t(0.02, 0.57, 0).rz(-0.16);
-  b.lathe(0, 0, 0, [[0.05, 0], [0.09, 0.02], [0.1, 0.09], [0.103, 0.11], [0.095, 0.11], [0.02, 0.13], [0, 0.132]], 18);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.05, 0],
+      [0.09, 0.02],
+      [0.1, 0.09],
+      [0.103, 0.11],
+      [0.095, 0.11],
+      [0.02, 0.13],
+      [0, 0.132],
+    ],
+    18,
+  );
   b.use(wood(), '#3a2418');
   b.bar(0.1, 0.07, 0, 0.2, 0.085, 0, 0.011, 6);
   b.pop();
@@ -214,12 +267,7 @@ export function popcorn(w: World, b: Builder, g: THREE.Object3D, x: number, y: n
   im.visible = false;
   g.add(im);
   b.pop();
-  const P: Popcorn = {
-    p: V(0, 0.5, 0).applyMatrix4(base),
-    on: false,
-    async pop() {},
-    tick() {},
-  };
+  const P: Popcorn = { p: V(0, 0.5, 0).applyMatrix4(base), on: false, async pop() {}, tick() {} };
   let heat = 0,
     due = 0,
     until = 0,
@@ -247,7 +295,15 @@ export function popcorn(w: World, b: Builder, g: THREE.Object3D, x: number, y: n
     fly.forEach((f, i) => {
       if (f.t > 1.2 && due <= 0 && heat > 0.3) {
         due += 0.5 + r();
-        Object.assign(f, { t: 0, x: 0.02, z: 0, vx: r.s() * (o.deep ? 0.05 : 0.42), vy: o.deep ? 0.1 : r.r(0.5, 1.15), vz: r.s() * (o.deep ? 0.05 : 0.3), s: r() * 9 });
+        Object.assign(f, {
+          t: 0,
+          x: 0.02,
+          z: 0,
+          vx: r.s() * (o.deep ? 0.05 : 0.42),
+          vy: o.deep ? 0.1 : r.r(0.5, 1.15),
+          vz: r.s() * (o.deep ? 0.05 : 0.3),
+          s: r() * 9,
+        });
         if (snd <= 0) {
           A.sfx(o.deep ? 'bubble' : 'pop', { p: P.p, v: o.deep ? 0.12 : r.r(0.1, 0.24), r: r.r(0.8, 1.5) });
           snd = 0.045;
@@ -309,11 +365,16 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
     lamps: LightDef[] = [];
   /* ---- floor and ceiling */
   b.use(cp, deep ? '#8f9a90' : '#ffffff');
-  b.surf(14, 8, (u, v) => {
-    const x = lerp(-X, X, u),
-      z = lerp(FO.z1 + 0.24, -5.2, v);
-    return [x, 0.004 + (deep ? 0.05 * smooth(3.2, 4.8, Math.abs(x)) + 0.02 * noise2(x * 2, z * 2) : 0), z];
-  }, { us: (2 * X) / 1.4, vs: 5.1 / 1.4 });
+  b.surf(
+    14,
+    8,
+    (u, v) => {
+      const x = lerp(-X, X, u),
+        z = lerp(FO.z1 + 0.24, -5.2, v);
+      return [x, 0.004 + (deep ? 0.05 * smooth(3.2, 4.8, Math.abs(x)) + 0.02 * noise2(x * 2, z * 2) : 0), z];
+    },
+    { us: (2 * X) / 1.4, vs: 5.1 / 1.4 },
+  );
   b.use(mat('tile', { rough: 0.5 }), deep ? '#7a8a80' : '#c8b490');
   b.quad([-X, 0.003, -5.2], [X, 0.003, -5.2], [X, 0.003, FO.z0], [-X, 0.003, FO.z0]);
   b.use(brass(), '#a8925c');
@@ -323,8 +384,35 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   b.use(plaster(), deep ? '#a8b0a2' : '#e4d6b4');
   b.quad([-X, H, FO.z0], [X, H, FO.z0], [X, H, FO.z1], [-X, H, FO.z1]);
   /* ---- the four walls */
-  face(b, -X, FO.z0, X, FO.z0, 0, H, [[X - FO.door, FO.dw, 0, FO.dh], [X, 1.9, 0.98, 2.08], [X + FO.door, FO.dw, 0, FO.dh]], W1);
-  face(b, X, FO.z1, -X, FO.z1, 0, H, [[X - FO.hall, FO.hw, 0, FO.hh], [X + FO.hall, FO.hw, 0, FO.hh]], { ...W1, t: 0.1 });
+  face(
+    b,
+    -X,
+    FO.z0,
+    X,
+    FO.z0,
+    0,
+    H,
+    [
+      [X - FO.door, FO.dw, 0, FO.dh],
+      [X, 1.9, 0.98, 2.08],
+      [X + FO.door, FO.dw, 0, FO.dh],
+    ],
+    W1,
+  );
+  face(
+    b,
+    X,
+    FO.z1,
+    -X,
+    FO.z1,
+    0,
+    H,
+    [
+      [X - FO.hall, FO.hw, 0, FO.hh],
+      [X + FO.hall, FO.hw, 0, FO.hh],
+    ],
+    { ...W1, t: 0.1 },
+  );
   face(b, -X, FO.z1, -X, FO.z0, 0, H, [], W1);
   face(b, X, FO.z0, X, FO.z1, 0, H, [[(FO.c0 + FO.c1) / 2 - FO.z0, 1.12, 0, 2.12]], W1);
   /* ---- the street: two pairs of doors with brass across them */
@@ -351,7 +439,8 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
     b.use(glow('#ffffff', deep ? 0.8 : 1.15, { map: streetTex(deep) }));
     b.pic(0, 1.35, FO.z0 - 1.5, 12.4, 3.1);
     /* the afternoon lies on the tiles; below, what shines in through the glass has no moths */
-    for (const s of [1, -1]) lamps.push(w.light(s * FO.door, 1.7, FO.z0 + 0.5, deep ? '#ffd9a0' : '#bfd0dc', deep ? 2.2 : 5, deep ? 4 : 5.5, { tag: id + '.street' }));
+    for (const s of [1, -1])
+      lamps.push(w.light(s * FO.door, 1.7, FO.z0 + 0.5, deep ? '#ffd9a0' : '#bfd0dc', deep ? 2.2 : 5, deep ? 4 : 5.5, { tag: id + '.street' }));
     const pl = pool(deep ? '#8a6a3c' : '#9fb4c0', 2.1, deep ? 0.22 : 0.3);
     for (const s of [1, -1]) {
       const q = s > 0 ? pl : pl.clone();
@@ -423,12 +512,22 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
     .ry(PI + 0.16);
   b.box(0, 0, 0, 0.44, 0.009, 0.31, { r: 0.003 });
   b.use(wood(), '#d8a02c');
-  b.push().t(0.03, 0.017, 0.06).ry(0.8).rz(PI / 2);
+  b.push()
+    .t(0.03, 0.017, 0.06)
+    .ry(0.8)
+    .rz(PI / 2);
   b.cyl(0, -0.08, 0, 0.0045, 0.0045, 0.16, 6);
   b.pop();
   b.pop();
   N.stool(w, [0.1, 0, FO.z0 + 0.72, 0], 0.66);
-  const kl = N.lamp(w, [0.78, 0.985, FO.z0 + 0.12, -0.6], 'desk', { on: true, i: deep ? 1.6 : 4, r: 2.8, tag: id + '.tickets', shade: '#2f5a4a', c: '#ffcf8a' });
+  const kl = N.lamp(w, [0.78, 0.985, FO.z0 + 0.12, -0.6], 'desk', {
+    on: true,
+    i: deep ? 1.6 : 4,
+    r: 2.8,
+    tag: id + '.tickets',
+    shade: '#2f5a4a',
+    c: '#ffcf8a',
+  });
   lamps.push(kl);
   /* ---- the counter: sweets under glass, a till, three taps, and the machine */
   const cx = -3.66,
@@ -448,7 +547,14 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   b.use(wood(), '#7a4e2c');
   b.box(cx, 0.95, cm, 0.64, 0.05, cl + 0.06, { r: 0.016 });
   b.use(brass(), '#c8a24e');
-  b.tube([[cx + 0.36, 0.2, c0 + 0.1], [cx + 0.36, 0.2, c1 - 0.1]], 0.018, 8);
+  b.tube(
+    [
+      [cx + 0.36, 0.2, c0 + 0.1],
+      [cx + 0.36, 0.2, c1 - 0.1],
+    ],
+    0.018,
+    8,
+  );
   for (const z of [c0 + 0.3, cm, c1 - 0.3]) b.bar(cx + 0.28, 0.2, z, cx + 0.36, 0.2, z, 0.01, 6);
   b.solid(cx, 0, cm, 0.62, 1.0, cl, { nocam: true });
   /* the case of sweets */
@@ -480,7 +586,18 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
     .t(cx - 0.03, 1.0, -3.05)
     .ry(-PI / 2);
   b.use(enamel(), '#6a4a34');
-  b.prism([[-0.2, 0], [0.2, 0], [0.2, 0.1], [0.06, 0.2], [0.02, 0.42], [-0.2, 0.42]], -0.2, 0.2);
+  b.prism(
+    [
+      [-0.2, 0],
+      [0.2, 0],
+      [0.2, 0.1],
+      [0.06, 0.2],
+      [0.02, 0.42],
+      [-0.2, 0.42],
+    ],
+    -0.2,
+    0.2,
+  );
   b.use(brass(), '#c8a24e');
   b.box(-0.09, 0.42, 0, 0.22, 0.02, 0.42, { r: 0.006 });
   b.pop();
@@ -522,7 +639,9 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
     const y = i < 14 ? 1.15 : 1.49,
       q = i < 14 ? i : i - 14;
     if (r() < 0.12) continue;
-    b.push().t(-1.4 + q * 0.214 + (i > 13 ? 0.1 : 0), y, 0.12).ry(r.r(-0.06, 0.06));
+    b.push()
+      .t(-1.4 + q * 0.214 + (i > 13 ? 0.1 : 0), y, 0.12)
+      .ry(r.r(-0.06, 0.06));
     piece(b, SW[(i * 5 + 2) % 8], 0, 0.06, 0.036, 0.19);
     b.use(mat('kraft', { rough: 1 }), '#c8b48a');
     b.box(0, 0, 0, 0.19, 0.12, 0.07);
@@ -585,7 +704,24 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   /* ---- somewhere to wait for somebody who is late */
   N.couch(w, [4.3, 0, -3.13, -PI / 2], 1.95, deep ? '#7a4a48' : '#8a2f34');
   b.use(brass(), '#c8a24e');
-  b.lathe(4.45, 0, -1.92, [[0.14, 0], [0.13, 0.02], [0.02, 0.05], [0.018, 0.52], [0.05, 0.56], [0.13, 0.58], [0.14, 0.62], [0.12, 0.62], [0.11, 0.6], [0, 0.6]], 18);
+  b.lathe(
+    4.45,
+    0,
+    -1.92,
+    [
+      [0.14, 0],
+      [0.13, 0.02],
+      [0.02, 0.05],
+      [0.018, 0.52],
+      [0.05, 0.56],
+      [0.13, 0.58],
+      [0.14, 0.62],
+      [0.12, 0.62],
+      [0.11, 0.6],
+      [0, 0.6],
+    ],
+    18,
+  );
   b.use(mat('kraft', { rough: 1 }), '#d8cba8');
   b.cyl(4.45, 0.592, -1.92, 0.11, 0.11, 0.012, 16);
   b.solid(4.45, 0, -1.92, 0.2, 0.6, 0.2, { nocam: true });
@@ -597,14 +733,38 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   b.box(0, 0.02, 0.16, 0.34, 0.86, 0.3, { r: 0.03 });
   b.use(iron(), '#9a9c96');
   b.box(0, 0.88, 0.16, 0.36, 0.03, 0.32, { r: 0.012 });
-  b.tube([[0.09, 0.9, 0.12], [0.09, 0.97, 0.12], [0.04, 0.985, 0.13]], 0.009, 6);
+  b.tube(
+    [
+      [0.09, 0.9, 0.12],
+      [0.09, 0.97, 0.12],
+      [0.04, 0.985, 0.13],
+    ],
+    0.009,
+    6,
+  );
   piece(b, 'cold', 0, 0.62, 0.312, 0.2);
   b.solid(0, 0, 0.16, 0.34, 0.95, 0.32, { nocam: true });
   b.pop();
   /* ---- a queue made of brass and rope, for the two weeks of the year when there is one */
   const post = (x: number, z: number) => {
     b.use(brass(), '#c8a24e');
-    b.lathe(x, 0, z, [[0.15, 0], [0.15, 0.012], [0.05, 0.035], [0.018, 0.06], [0.018, 0.86], [0.03, 0.87], [0.034, 0.9], [0.022, 0.93], [0, 0.94]], 16);
+    b.lathe(
+      x,
+      0,
+      z,
+      [
+        [0.15, 0],
+        [0.15, 0.012],
+        [0.05, 0.035],
+        [0.018, 0.06],
+        [0.018, 0.86],
+        [0.03, 0.87],
+        [0.034, 0.9],
+        [0.022, 0.93],
+        [0, 0.94],
+      ],
+      16,
+    );
     b.solid(x, 0, z, 0.1, 0.9, 0.1, { nocam: true });
   };
   const rope = (ax: number, az: number, bx: number, bz: number) => {
@@ -633,12 +793,24 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
               tie = smooth(0.3, 0.6, v) * (1 - smooth(0.62, 1, v) * 0.7),
               ww = lerp(0.6, 0.2, tie),
               f = Math.sin(u * TAU * 4 + v);
-            return [d * FO.hall + s * (FO.hw / 2 - u * ww), y + (deep ? 0.12 * u * v : 0), -0.13 + 0.04 * f * (1 - tie * 0.5) + (deep ? 0.12 * Math.sin(v * 2.4) * u : 0)];
+            return [
+              d * FO.hall + s * (FO.hw / 2 - u * ww),
+              y + (deep ? 0.12 * u * v : 0),
+              -0.13 + 0.04 * f * (1 - tie * 0.5) + (deep ? 0.12 * Math.sin(v * 2.4) * u : 0),
+            ];
           },
           { us: 0.7, vs: 1 },
         );
     b.use(brass(), '#c8a24e');
-    for (const d of [1, -1]) b.tube([[d * FO.hall - FO.hw / 2, FO.hh - 0.03, -0.13], [d * FO.hall + FO.hw / 2, FO.hh - 0.03, -0.13]], 0.014, 8);
+    for (const d of [1, -1])
+      b.tube(
+        [
+          [d * FO.hall - FO.hw / 2, FO.hh - 0.03, -0.13],
+          [d * FO.hall + FO.hw / 2, FO.hh - 0.03, -0.13],
+        ],
+        0.014,
+        8,
+      );
   } else {
     /* on Main Street the hall is behind two pairs of padded doors with a round window in each */
     for (const d of [1, -1])
@@ -652,7 +824,18 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
         b.push()
           .t(0, 1.52, 0.035)
           .rx(PI / 2);
-        b.lathe(0, 0, 0, [[0.13, 0], [0.13, 0.012], [0.105, 0.014], [0.1, 0]], 20);
+        b.lathe(
+          0,
+          0,
+          0,
+          [
+            [0.13, 0],
+            [0.13, 0.012],
+            [0.105, 0.014],
+            [0.1, 0],
+          ],
+          20,
+        );
         b.pop();
         b.box(0, 0.06, 0.034, 0.56, 0.2, 0.004);
         b.box(q * -0.24, 0.95, 0.045, 0.05, 0.26, 0.02, { r: 0.008 });
@@ -666,7 +849,18 @@ export function foyer(w: World, b: Builder, o: FoyerO): Foyer {
   const drum = b.world(0, H - 0.1, -2.9);
   b.use(brass(), '#c8a24e');
   b.push().t(0, H - 0.17, -2.9);
-  b.lathe(0, 0, 0, [[0.5, 0], [0.53, 0.0], [0.53, 0.17], [0.5, 0.17]], 30);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.5, 0],
+      [0.53, 0.0],
+      [0.53, 0.17],
+      [0.5, 0.17],
+    ],
+    30,
+  );
   b.pop();
   const dm = new THREE.Mesh(new THREE.CircleGeometry(0.5, 30), glow('#ffe2b0', deep ? 0.5 : 2.4));
   dm.rotation.x = PI / 2;
@@ -758,7 +952,14 @@ function programmes(b: Builder, x1: number, steps: number, deep: boolean) {
   }
 }
 /** the corridor, the turn, the stairs, the landing in front of the booth */
-function back(w: World, b: Builder, o: FoyerO, T: (typeof TINT)['vista'], mark: (n: string, x: number, z: number, yaw: number, y?: number) => void, lamps: LightDef[]) {
+function back(
+  w: World,
+  b: Builder,
+  o: FoyerO,
+  T: (typeof TINT)['vista'],
+  mark: (n: string, x: number, z: number, yaw: number, y?: number) => void,
+  lamps: LightDef[],
+) {
   const deep = !!o.deep,
     { c0, c1, s0, s1, cx, sx, lx, up, X } = FO,
     H = 2.5,
@@ -828,7 +1029,15 @@ function back(w: World, b: Builder, o: FoyerO, T: (typeof TINT)['vista'], mark: 
     [s1 - 0.012, -1],
   ]) {
     b.use(paintM(), T.trim);
-    b.tube([[sx + 0.05, 0.98, z], [lx, up + 0.98, z], [3.52, up + 0.98, z]], 0.022, 6);
+    b.tube(
+      [
+        [sx + 0.05, 0.98, z],
+        [lx, up + 0.98, z],
+        [3.52, up + 0.98, z],
+      ],
+      0.022,
+      6,
+    );
     b.use(board(), T.dado);
     const q = [
       [sx, 0, z],
@@ -839,7 +1048,15 @@ function back(w: World, b: Builder, o: FoyerO, T: (typeof TINT)['vista'], mark: 
     s > 0 ? b.quad(q[1], q[0], q[3], q[2]) : b.quad(q[0], q[1], q[2], q[3]);
   }
   b.use(wood(), '#7a4e2c');
-  b.tube([[sx - 0.1, 0.94, s1 - 0.09], [lx + 0.05, up + 0.9, s1 - 0.09], [lx - 0.3, up + 0.94, s1 - 0.09]], 0.026, 8);
+  b.tube(
+    [
+      [sx - 0.1, 0.94, s1 - 0.09],
+      [lx + 0.05, up + 0.9, s1 - 0.09],
+      [lx - 0.3, up + 0.94, s1 - 0.09],
+    ],
+    0.026,
+    8,
+  );
   /* landing */
   b.use(mat('lino', { rough: 0.6 }), deep ? '#5a4038' : '#7a3f34');
   b.quad([3.5, up, s1 + 0.2], [lx, up, s1 + 0.2], [lx, up, s0], [3.5, up, s0]);
@@ -869,7 +1086,16 @@ function back(w: World, b: Builder, o: FoyerO, T: (typeof TINT)['vista'], mark: 
     b.use(brass(), '#a8925c');
     b.bar(0, 0, 0, 0, 0.02, 0.12, 0.008, 6);
     b.use(mat('fabric', { rough: 1, side: THREE.DoubleSide, emissive: '#ffb870', ei: deep ? 0.25 : 0.9, key: 'cinpleat' + deep }), '#e8cf9a');
-    b.lathe(0, 0.0, 0.13, [[0.09, 0], [0.055, 0.13]], 16);
+    b.lathe(
+      0,
+      0.0,
+      0.13,
+      [
+        [0.09, 0],
+        [0.055, 0.13],
+      ],
+      16,
+    );
     b.pop();
   }
   if (deep) cloakroom(b);
@@ -891,8 +1117,26 @@ function cloakroom(b: Builder) {
     b.use(wood(), '#4f3a2a');
     if (k % 18 === 0) b.box((left ? 1 : -1) * 8.5 * 0.285, -0.06, 0.012, 18 * 0.285, 0.12, 0.024, { r: 0.006 });
     b.use(brass(), '#b8944c');
-    b.tube([[0, 0.02, 0.02], [0, 0.03, 0.06], [0, 0.0, 0.085], [0, -0.03, 0.075], [0, -0.03, 0.06]], 0.006, 6);
-    b.tube([[0, -0.045, 0.02], [0, -0.08, 0.055], [0, -0.07, 0.07]], 0.005, 5);
+    b.tube(
+      [
+        [0, 0.02, 0.02],
+        [0, 0.03, 0.06],
+        [0, 0.0, 0.085],
+        [0, -0.03, 0.075],
+        [0, -0.03, 0.06],
+      ],
+      0.006,
+      6,
+    );
+    b.tube(
+      [
+        [0, -0.045, 0.02],
+        [0, -0.08, 0.055],
+        [0, -0.07, 0.07],
+      ],
+      0.005,
+      5,
+    );
     b.use(iron(), '#7a7468');
     b.box(0, 0.085, 0.024, 0.05, 0.03, 0.004);
     if (k === 35) piece(b, 'n36', 0, -0.065, 0.082, 0.075);

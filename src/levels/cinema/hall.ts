@@ -226,14 +226,30 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     /* the light of the picture comes from the front and must not be stopped by the room it falls into: only what stands in the hall throws a shadow */
     b.cast = false;
     /* ---- floor: carpet down the aisles and across the back, boards under the seats */
-    const lie = (m: THREE.Material, tint: string, x0: number, x1: number, z0: number, z1: number, up: number, nx: number, nz: number, tile: number) => {
+    const lie = (
+      m: THREE.Material,
+      tint: string,
+      x0: number,
+      x1: number,
+      z0: number,
+      z1: number,
+      up: number,
+      nx: number,
+      nz: number,
+      tile: number,
+    ) => {
       b.use(m, tint);
-      b.surf(nx, nz, (u, v) => {
-        const x = lerp(x0, x1, u),
-          z = lerp(z1, z0, v),
-          silt = deep ? 0.05 * fbm(x * 0.9 + 3, z * 0.9, 3) + 0.05 * smooth(3.4, 4.8, Math.abs(x)) : 0;
-        return [x, slope(z) + up + silt, z];
-      }, { us: (x1 - x0) / tile, vs: (z1 - z0) / tile });
+      b.surf(
+        nx,
+        nz,
+        (u, v) => {
+          const x = lerp(x0, x1, u),
+            z = lerp(z1, z0, v),
+            silt = deep ? 0.05 * fbm(x * 0.9 + 3, z * 0.9, 3) + 0.05 * smooth(3.4, 4.8, Math.abs(x)) : 0;
+          return [x, slope(z) + up + silt, z];
+        },
+        { us: (x1 - x0) / tile, vs: (z1 - z0) / tile },
+      );
     };
     const cp = mat(null, { map: carpetTex(), rough: 1, key: 'cincarpet' }),
       fl = mat('plank', { rough: 0.8 });
@@ -264,7 +280,12 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
         dy = slope(H.exitZ) + 2.08,
         lo = mat('board', { rough: 0.7, bump: 0.5 }),
         hi = mat('plaster', { rough: 0.95 });
-      for (const [z0, z1] of s < 0 ? [[0, d0], [d1, H.backZ]] : [[0, H.backZ]]) {
+      for (const [z0, z1] of s < 0
+        ? [
+            [0, d0],
+            [d1, H.backZ],
+          ]
+        : [[0, H.backZ]]) {
         wall(-1, 1.02, z0, z1, lo, T.dado, 1.6);
         wall(1.02, H.H, z0, z1, hi, T.wall);
         w.phys.box(o.x + s * (X + 0.15), o.z + (z0 + z1) / 2, 0.3, z1 - z0 + (z0 ? 0.6 : 0.3), o.y - 2, o.y + H.H);
@@ -465,7 +486,12 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     b.box(0, sy, H.backZ, 2 * X, H.H, 0.05);
     for (const s of [1, -1]) {
       b.box(s * (P.w / 2 + 0.35), sy, zb - 0.02, 0.68, 6.2, 0.05);
-      b.quad([s * op, sy, s > 0 ? sz : H.backZ], [s * op, sy, s > 0 ? H.backZ : sz], [s * op, 6, s > 0 ? H.backZ : sz], [s * op, 6, s > 0 ? sz : H.backZ]);
+      b.quad(
+        [s * op, sy, s > 0 ? sz : H.backZ],
+        [s * op, sy, s > 0 ? H.backZ : sz],
+        [s * op, 6, s > 0 ? H.backZ : sz],
+        [s * op, 6, s > 0 ? sz : H.backZ],
+      );
     }
     b.box(0, P.y + P.h, zb - 0.02, P.w + 1.2, 1.1, 0.05);
     b.box(0, sy, zb - 0.02, P.w + 1.2, P.y - sy, 0.05);
@@ -535,7 +561,10 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
     /* the shells on the wall, if somebody turns the house lights up */
     const shells: THREE.Mesh[] = [];
     for (const s of [1, -1]) {
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.26), glow('#ffd9a0', deep ? 0.7 : 2.6, { map: poolTex(), add: true, side: THREE.DoubleSide }));
+      const sm = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.3, 0.26),
+        glow('#ffd9a0', deep ? 0.7 : 2.6, { map: poolTex(), add: true, side: THREE.DoubleSide }),
+      );
       const im = new THREE.InstancedMesh(sm.geometry, sm.material, 4);
       [0.5, 2.86, 10.24, 12.3].forEach((z, i) =>
         im.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-PI / 2).setPosition(o.x + s * (X - 0.24), o.y + 2.8, o.z + z)),
@@ -545,7 +574,14 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
       shells.push(im as unknown as THREE.Mesh);
     }
     [2.86, 10.24].forEach((z, i) => {
-      for (const s of [1, -1]) house.push(w.light(s * (X - 0.5), 3.05, z, '#ffcf98', deep ? 6 : 9, 8.5, { tag: id + '.house', on: false, mesh: i ? undefined : shells[s > 0 ? 0 : 1] }));
+      for (const s of [1, -1])
+        house.push(
+          w.light(s * (X - 0.5), 3.05, z, '#ffcf98', deep ? 6 : 9, 8.5, {
+            tag: id + '.house',
+            on: false,
+            mesh: i ? undefined : shells[s > 0 ? 0 : 1],
+          }),
+        );
     });
     b.pop();
     w.b = keep;
@@ -559,7 +595,14 @@ export function hall({ w, h, show, lit }: HallKit): Hall {
   sc.position.set(o.x + PICTURE.x, o.y + PICTURE.y + PICTURE.h / 2, o.z + H.screenZ);
   sc.rotation.y = PI;
   room.g.add(sc);
-  const bm = beam(lit, { lens: LENS, ...PICTURE, z: H.screenZ, off: deep ? undefined : new THREE.Vector3().sub(o), k: deep ? 0.42 : 0.34, steps: 12 });
+  const bm = beam(lit, {
+    lens: LENS,
+    ...PICTURE,
+    z: H.screenZ,
+    off: deep ? undefined : new THREE.Vector3().sub(o),
+    k: deep ? 0.42 : 0.34,
+    steps: 12,
+  });
   bm.position.copy(o);
   room.g.add(bm);
   const dust = drift(lit, deep ? 900 : 420, {

@@ -219,7 +219,12 @@ function shell(w: World, b: Builder, deep: boolean) {
     if (!deep) {
       b.use(mat(null, { rough: 0.05, transparent: true, opacity: 0.12, env: 2, key: 'cinpane' }), '#a8c0c8');
       b.pic(x, yc, B.z1 + 0.12, ww, hh);
-      b.quad([x + ww / 2, yc - hh / 2, B.z1 + 0.115], [x - ww / 2, yc - hh / 2, B.z1 + 0.115], [x - ww / 2, yc + hh / 2, B.z1 + 0.115], [x + ww / 2, yc + hh / 2, B.z1 + 0.115]);
+      b.quad(
+        [x + ww / 2, yc - hh / 2, B.z1 + 0.115],
+        [x - ww / 2, yc - hh / 2, B.z1 + 0.115],
+        [x - ww / 2, yc + hh / 2, B.z1 + 0.115],
+        [x + ww / 2, yc + hh / 2, B.z1 + 0.115],
+      );
     }
   }
   b.use(brass(), '#a8925c');
@@ -241,7 +246,22 @@ function stand(b: Builder, deep: boolean) {
   if (deep) {
     b.cyl(0, y + 0.06, -1.62, 0.15, 0.11, 0.3, 18);
     b.cyl(0, y + 0.36, -1.62, 0.13, 0.13, 0.03, 18);
-  } else b.lathe(0, y + 0.06, -1.62, [[0.19, 0], [0.17, 0.04], [0.11, 0.16], [0.085, 0.34], [0.09, 0.52], [0.14, 0.62], [0.15, 0.68]], 18);
+  } else
+    b.lathe(
+      0,
+      y + 0.06,
+      -1.62,
+      [
+        [0.19, 0],
+        [0.17, 0.04],
+        [0.11, 0.16],
+        [0.085, 0.34],
+        [0.09, 0.52],
+        [0.14, 0.62],
+        [0.15, 0.68],
+      ],
+      18,
+    );
 }
 function machine(b: Builder) {
   const y = B.y,
@@ -262,7 +282,18 @@ function machine(b: Builder) {
   b.push()
     .t(0.243, L + 0.08, -2.36)
     .rz(-PI / 2);
-  b.lathe(0, 0, 0, [[0.05, 0], [0.05, 0.012], [0.036, 0.016], [0.034, 0.004]], 18);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.05, 0],
+      [0.05, 0.012],
+      [0.036, 0.016],
+      [0.034, 0.004],
+    ],
+    18,
+  );
   b.pop();
   /* the two wheels that bring the rods together, a hinge, a latch */
   for (const [dz, r] of [
@@ -308,7 +339,18 @@ function machine(b: Builder) {
   b.push()
     .t(0.212, L + 0.47, -2.56)
     .rz(-PI / 2);
-  b.lathe(0, 0, 0, [[0.07, 0], [0.07, 0.016], [0.062, 0.02], [0.06, 0.008]], 18);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.07, 0],
+      [0.07, 0.016],
+      [0.062, 0.02],
+      [0.06, 0.008],
+    ],
+    18,
+  );
   b.pop();
   /* ---- the slide holder: a brass frame on an arm between the lamp and the film. It swings in, and the film waits */
   b.use(brass(), '#c8a24e');
@@ -325,7 +367,17 @@ function machine(b: Builder) {
   b.push()
     .t(0, L, -2.05)
     .rx(PI / 2);
-  b.lathe(0, 0, 0, [[0.11, 0], [0.075, 0.06], [0.07, 0.1]], 16);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.11, 0],
+      [0.075, 0.06],
+      [0.07, 0.1],
+    ],
+    16,
+  );
   b.pop();
   /* ---- the head: where the film goes through */
   b.use(enamel(), G);
@@ -333,7 +385,21 @@ function machine(b: Builder) {
   b.push()
     .t(0, L - 0.02, -1.77)
     .rx(PI / 2);
-  b.lathe(0, 0, 0, [[0.0, -0.002], [0.19, 0], [0.2, 0.012], [0.2, 0.05], [0.185, 0.062], [0.06, 0.066], [0.05, 0.02]], 26);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.0, -0.002],
+      [0.19, 0],
+      [0.2, 0.012],
+      [0.2, 0.05],
+      [0.185, 0.062],
+      [0.06, 0.066],
+      [0.05, 0.02],
+    ],
+    26,
+  );
   b.pop();
   b.use(steel(), '#b4b6b0');
   /* sprockets, rollers, the gate and its little door */
@@ -373,7 +439,25 @@ function machine(b: Builder) {
   b.push()
     .t(0, L, -1.46)
     .rx(PI / 2);
-  b.lathe(0, 0, 0, [[0.04, 0], [0.044, 0.02], [0.044, 0.1], [0.05, 0.11], [0.05, 0.15], [0.044, 0.16], [0.05, 0.3], [0.056, 0.31], [0.056, 0.35], [0.046, 0.352], [0.042, 0.33]], 20);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.04, 0],
+      [0.044, 0.02],
+      [0.044, 0.1],
+      [0.05, 0.11],
+      [0.05, 0.15],
+      [0.044, 0.16],
+      [0.05, 0.3],
+      [0.056, 0.31],
+      [0.056, 0.35],
+      [0.046, 0.352],
+      [0.042, 0.33],
+    ],
+    20,
+  );
   b.pop();
   b.use(mat(null, { rough: 0.05, metal: 0.2, env: 2.4, key: 'cinlens' }), '#2c3a4a');
   b.push()
@@ -383,8 +467,24 @@ function machine(b: Builder) {
   b.pop();
   /* arms for the reels: an iron bow up, an iron bow down */
   b.use(enamel(), '#33423b');
-  b.tube([[-0.06, L + 0.2, -1.6], [-0.07, L + 0.42, -1.64], [-0.06, 5.02, -1.66]], 0.022, 8);
-  b.tube([[-0.06, L - 0.2, -1.56], [-0.07, 4.0, -1.52], [-0.06, 3.79, -1.5]], 0.022, 8);
+  b.tube(
+    [
+      [-0.06, L + 0.2, -1.6],
+      [-0.07, L + 0.42, -1.64],
+      [-0.06, 5.02, -1.66],
+    ],
+    0.022,
+    8,
+  );
+  b.tube(
+    [
+      [-0.06, L - 0.2, -1.56],
+      [-0.07, 4.0, -1.52],
+      [-0.06, 3.79, -1.5],
+    ],
+    0.022,
+    8,
+  );
   b.use(steel(), '#b4b6b0');
   for (const [yy, zz] of [
     [5.02, -1.66],
@@ -417,7 +517,19 @@ function machine(b: Builder) {
   b.push()
     .t(-0.12, L - 0.1, -1.58)
     .rz(PI / 2);
-  b.lathe(0, 0, 0, [[0.012, 0], [0.012, 0.03], [0.1, 0.032], [0.1, 0.05], [0.012, 0.054]], 20);
+  b.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.012, 0],
+      [0.012, 0.03],
+      [0.1, 0.032],
+      [0.1, 0.05],
+      [0.012, 0.054],
+    ],
+    20,
+  );
   b.pop();
   /* what you talk to when it jams: a horseshoe nail, a medal and a very small plastic moose, wired on in three different decades */
   b.use(mat('kraft', { rough: 1 }), '#e4d8b8');
@@ -440,7 +552,21 @@ function cans(b: Builder, x: number, y: number, z: number, n: number, seed: numb
       .t(x + r.r(-0.012, 0.012), h, z + r.r(-0.012, 0.012))
       .ry(r.r(-0.4, 0.4));
     b.use(steel(), r.pick(['#8f9088', '#a09c8c', '#7c8480', '#98836a']));
-    b.lathe(0, 0, 0, [[q - 0.01, 0], [q, 0.004], [q, 0.028], [q + 0.004, 0.03], [q + 0.004, 0.036], [q - 0.012, 0.04], [0, 0.04]], 20);
+    b.lathe(
+      0,
+      0,
+      0,
+      [
+        [q - 0.01, 0],
+        [q, 0.004],
+        [q, 0.028],
+        [q + 0.004, 0.03],
+        [q + 0.004, 0.036],
+        [q - 0.012, 0.04],
+        [0, 0.04],
+      ],
+      20,
+    );
     const rows = years ? 18 : 8,
       k = (first + i) % (rows * 2);
     b.use(mat(null, { map: canTex(years ? 1 : 0), rough: 0.9, key: 'cincan' + rows }));
@@ -598,7 +724,15 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
   b.pop();
   /* a pencil on a string */
   b.use(black(), '#c8b890');
-  b.tube([[B.x0 + 0.02, 4.0, -1.24], [B.x0 + 0.05, 3.82, -1.25], [B.x0 + 0.04, 3.7, -1.23]], 0.002, 4);
+  b.tube(
+    [
+      [B.x0 + 0.02, 4.0, -1.24],
+      [B.x0 + 0.05, 3.82, -1.25],
+      [B.x0 + 0.04, 3.7, -1.23],
+    ],
+    0.002,
+    4,
+  );
   b.use(wood(), '#c8862c');
   b.bar(B.x0 + 0.04, 3.7, -1.23, B.x0 + 0.045, 3.58, -1.235, 0.005, 6);
   /* ---- by the door: four switches, and what Tomás wrote under them */
@@ -644,7 +778,9 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
   b.use(mat(null, { map: calendarTex(), rough: 0.85, key: 'cincal' }));
   b.pic(0, 0, 0, 0.36, 0.54);
   b.pop();
-  b.push().t(1.95, 4.62, B.z1 - 0.014).ry(PI);
+  b.push()
+    .t(1.95, 4.62, B.z1 - 0.014)
+    .ry(PI);
   b.use(mat(null, { map: rulesTex(), rough: 0.9, key: 'cinrules' }));
   b.pic(0, 0, 0, 0.42, 0.54);
   b.pop();
@@ -668,7 +804,16 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
   b.cyl(-2.0, U0 + 0.07, -0.6, 0.085, 0.085, 0.008, 18);
   b.use(steel(), '#a8aaa4');
   b.cyl(-2.0, U0 + 0.078, -0.6, 0.062, 0.058, 0.15, 16);
-  b.tube([[-1.94, U0 + 0.2, -0.6], [-1.89, U0 + 0.19, -0.6], [-1.89, U0 + 0.12, -0.6], [-1.94, U0 + 0.1, -0.6]], 0.006, 5);
+  b.tube(
+    [
+      [-1.94, U0 + 0.2, -0.6],
+      [-1.89, U0 + 0.19, -0.6],
+      [-1.89, U0 + 0.12, -0.6],
+      [-1.94, U0 + 0.1, -0.6],
+    ],
+    0.006,
+    5,
+  );
   /* turntable: the record with the organ is always on it */
   b.use(wood(), '#4a2c1c');
   b.box(-1.36, U0, -0.6, 0.42, 0.1, 0.36, { r: 0.012 });
@@ -677,16 +822,51 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
   b.use(enamel(), '#b8862f');
   b.cyl(-1.4, U0 + 0.112, -0.6, 0.048, 0.048, 0.001, 18);
   b.use(steel(), '#c0c2bc');
-  b.tube([[-1.2, U0 + 0.14, -0.74], [-1.21, U0 + 0.145, -0.6], [-1.28, U0 + 0.125, -0.54]], 0.006, 6);
+  b.tube(
+    [
+      [-1.2, U0 + 0.14, -0.74],
+      [-1.21, U0 + 0.145, -0.6],
+      [-1.28, U0 + 0.125, -0.54],
+    ],
+    0.006,
+    6,
+  );
   b.use(mat('kraft', { rough: 1 }), '#c89a5a');
-  b.push().t(-1.08, U0 + 0.005, -0.42).rx(-0.12).ry(0.1);
+  b.push()
+    .t(-1.08, U0 + 0.005, -0.42)
+    .rx(-0.12)
+    .ry(0.1);
   b.box(0, 0, 0, 0.31, 0.31, 0.006);
   b.pop();
   /* fire bucket. It has been an ashtray since 1955 and says that it is not */
   b.use(enamel(), '#a8382a');
-  b.lathe(2.9, y, -0.62, [[0.1, 0], [0.105, 0.01], [0.14, 0.26], [0.145, 0.265], [0.135, 0.26], [0.13, 0.2], [0, 0.2]], 18);
+  b.lathe(
+    2.9,
+    y,
+    -0.62,
+    [
+      [0.1, 0],
+      [0.105, 0.01],
+      [0.14, 0.26],
+      [0.145, 0.265],
+      [0.135, 0.26],
+      [0.13, 0.2],
+      [0, 0.2],
+    ],
+    18,
+  );
   b.use(steel(), '#8a8c86');
-  b.tube([[2.76, y + 0.25, -0.62], [2.8, y + 0.14, -0.5], [2.9, y + 0.1, -0.47], [3.0, y + 0.14, -0.5], [3.04, y + 0.25, -0.62]], 0.004, 5);
+  b.tube(
+    [
+      [2.76, y + 0.25, -0.62],
+      [2.8, y + 0.14, -0.5],
+      [2.9, y + 0.1, -0.47],
+      [3.0, y + 0.14, -0.5],
+      [3.04, y + 0.25, -0.62],
+    ],
+    0.004,
+    5,
+  );
   /* and a chair for Marisol, from the time when her feet did not reach the floor */
   N.chair(w, [2.72, y, -1.9, -PI / 2 - 0.3], '#8a5a36', '#3f7a70');
   /* the skylight: one pane was let out in 1979, by a hailstone, and moths know about it */
@@ -723,7 +903,20 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
     n += 7;
   }
   b.use(steel(), '#8f9088');
-  b.lathe(-0.28, 3.98, -3.9, [[0.16, 0], [0.17, 0.004], [0.17, 0.03], [0.166, 0.03], [0.164, 0.008], [0, 0.008]], 22);
+  b.lathe(
+    -0.28,
+    3.98,
+    -3.9,
+    [
+      [0.16, 0],
+      [0.17, 0.004],
+      [0.17, 0.03],
+      [0.166, 0.03],
+      [0.164, 0.008],
+      [0, 0.008],
+    ],
+    22,
+  );
   b.use(mat(null, { map: tape('1986'), rough: 0.9, key: 'cintape86' }));
   b.push().t(-0.28, 4.0, -3.727).rx(-0.05);
   b.pic(0, 0, 0, 0.09, 0.022);
@@ -750,7 +943,10 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
   cv.height = 256;
   const q = (cg || cv.getContext('2d')) as CanvasRenderingContext2D,
     tx = canvasTex(cv);
-  const sm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const sm = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 2.2),
+    new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }),
+  );
   sm.position.set(o.x + B.x1 - 0.03, 4.3, o.z - 1.7);
   sm.rotation.y = -PI / 2;
   g.add(sm);

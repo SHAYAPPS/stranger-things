@@ -16,17 +16,77 @@ export interface Film {
 /** in the order they hang */
 export const FILMS: Film[] = [
   { id: 'tenant', title: 'The Tenant of Pier Nine', line: 'He always paid the rent. In fish.', y: 1954, say: 'The landlady wins. I cried anyway.' },
-  { id: 'supper', title: 'Keep His Supper Warm', line: 'He was on the moon for nine days. She had a casserole.', y: 1955, say: 'You never see the moon. It is all in the kitchen.' },
-  { id: 'geese', title: 'Forty Geese by Friday', line: 'Nobody had ever driven geese that far. The geese had views.', y: 1948, say: 'Thirty-nine geese are listed in the credits. That is the sad part.' },
-  { id: 'piano', title: 'A Piano on the Ice', line: 'They had until Thursday.', y: 1947, say: 'They filmed it on a real lake. That is the only copy of that piano.' },
-  { id: 'moon', title: 'The Moon Is Late', line: 'On Tuesday it did not come up. On Wednesday they sent Harold.', y: 1951, say: 'First film ever shown in this house. People still say "send Harold".' },
-  { id: 'sheriff', title: 'Nobody Told the Sheriff', line: 'The town moved on a Tuesday.', y: 1950, say: 'It got the biggest laugh in Marrow of any film, and then it got very quiet.' },
-  { id: 'petunia', title: 'Dive, Petunia!', line: 'Thirty men, one periscope, and somebody aboard is eating the maps.', y: 1957, say: 'Petunia is the goat. The submarine is called Harriet.' },
-  { id: 'tea', title: 'Nine to Tea', line: 'She baked for ten. Somebody will not be having seconds.', y: 1939, say: 'It was the vicar. It is always worth watching the vicar.' },
-  { id: 'step', title: 'Step Lively, Mrs. Ostrander', line: 'Her knees said no. Her shoes said otherwise.', y: 1959, say: 'She was seventy-one and did her own stairs.' },
-  { id: 'rain', title: 'Rain by Supper', line: 'He forecast the weather. She hung out the wash.', y: 1963, say: 'He is wrong eleven times. Then he is right once, at the end, and it pours.' },
+  {
+    id: 'supper',
+    title: 'Keep His Supper Warm',
+    line: 'He was on the moon for nine days. She had a casserole.',
+    y: 1955,
+    say: 'You never see the moon. It is all in the kitchen.',
+  },
+  {
+    id: 'geese',
+    title: 'Forty Geese by Friday',
+    line: 'Nobody had ever driven geese that far. The geese had views.',
+    y: 1948,
+    say: 'Thirty-nine geese are listed in the credits. That is the sad part.',
+  },
+  {
+    id: 'piano',
+    title: 'A Piano on the Ice',
+    line: 'They had until Thursday.',
+    y: 1947,
+    say: 'They filmed it on a real lake. That is the only copy of that piano.',
+  },
+  {
+    id: 'moon',
+    title: 'The Moon Is Late',
+    line: 'On Tuesday it did not come up. On Wednesday they sent Harold.',
+    y: 1951,
+    say: 'First film ever shown in this house. People still say "send Harold".',
+  },
+  {
+    id: 'sheriff',
+    title: 'Nobody Told the Sheriff',
+    line: 'The town moved on a Tuesday.',
+    y: 1950,
+    say: 'It got the biggest laugh in Marrow of any film, and then it got very quiet.',
+  },
+  {
+    id: 'petunia',
+    title: 'Dive, Petunia!',
+    line: 'Thirty men, one periscope, and somebody aboard is eating the maps.',
+    y: 1957,
+    say: 'Petunia is the goat. The submarine is called Harriet.',
+  },
+  {
+    id: 'tea',
+    title: 'Nine to Tea',
+    line: 'She baked for ten. Somebody will not be having seconds.',
+    y: 1939,
+    say: 'It was the vicar. It is always worth watching the vicar.',
+  },
+  {
+    id: 'step',
+    title: 'Step Lively, Mrs. Ostrander',
+    line: 'Her knees said no. Her shoes said otherwise.',
+    y: 1959,
+    say: 'She was seventy-one and did her own stairs.',
+  },
+  {
+    id: 'rain',
+    title: 'Rain by Supper',
+    line: 'He forecast the weather. She hung out the wash.',
+    y: 1963,
+    say: 'He is wrong eleven times. Then he is right once, at the end, and it pours.',
+  },
   { id: 'fourteen', title: 'The Boy Who Came In', line: 'Introducing T. Maki', y: 1986, say: 'The paint is still wet. Everything is still wet.' },
-  { id: 'hats', title: 'Kindly Remove Your Hats', line: 'The lady behind you has paid too.', y: 1936, say: 'Mrs. Nyholm made him put that up. She was the lady.' },
+  {
+    id: 'hats',
+    title: 'Kindly Remove Your Hats',
+    line: 'The lady behind you has paid too.',
+    y: 1936,
+    say: 'Mrs. Nyholm made him put that up. She was the lady.',
+  },
 ];
 const W = 340,
   H = 510;
@@ -118,8 +178,26 @@ const goose = (g: G, x: number, y: number, s: number, c: string, d = '#1f1a18', 
   g.save();
   g.translate(x, y);
   g.scale(s, Math.abs(s));
-  line(g, [[-4, 16], [-5, 27], [-10, 28]], '#c8641f', 2.6);
-  line(g, [[5, 16], [5, 27], [0, 28]], '#c8641f', 2.6);
+  line(
+    g,
+    [
+      [-4, 16],
+      [-5, 27],
+      [-10, 28],
+    ],
+    '#c8641f',
+    2.6,
+  );
+  line(
+    g,
+    [
+      [5, 16],
+      [5, 27],
+      [0, 28],
+    ],
+    '#c8641f',
+    2.6,
+  );
   g.fillStyle = c;
   g.beginPath();
   g.moveTo(-24, 4);
@@ -132,14 +210,46 @@ const goose = (g: G, x: number, y: number, s: number, c: string, d = '#1f1a18', 
   if (look) {
     /* this one looks at you */
     disc(g, 9.5, -36, 8.5, c, 9);
-    poly(g, [[5, -34], [14, -34], [9.5, -24]], '#d9782a');
+    poly(
+      g,
+      [
+        [5, -34],
+        [14, -34],
+        [9.5, -24],
+      ],
+      '#d9782a',
+    );
     disc(g, 6.2, -38, 1.7, d);
     disc(g, 12.8, -38, 1.7, d);
-    line(g, [[3.4, -42.5], [8, -40.6]], d, 1.7);
-    line(g, [[15.6, -42.5], [11, -40.6]], d, 1.7);
+    line(
+      g,
+      [
+        [3.4, -42.5],
+        [8, -40.6],
+      ],
+      d,
+      1.7,
+    );
+    line(
+      g,
+      [
+        [15.6, -42.5],
+        [11, -40.6],
+      ],
+      d,
+      1.7,
+    );
   } else {
     disc(g, 10, -36, 7, c, 6.4);
-    poly(g, [[15, -39], [26, -34], [15, -32]], '#d9782a');
+    poly(
+      g,
+      [
+        [15, -39],
+        [26, -34],
+        [15, -32],
+      ],
+      '#d9782a',
+    );
     disc(g, 12, -38, 1.5, d);
   }
   g.restore();
@@ -151,13 +261,51 @@ const ART: Record<string, (g: G) => void> = {
     disc(g, 252, 70, 32, '#143040');
     /* rain on the water, a pier that goes a long way out */
     const r = rng(9);
-    for (let i = 0; i < 90; i++) line(g, [[r() * W, 250 + r() * 260], [r() * W, 0]].slice(0, 1).concat([[0, 0]]).slice(0, 1), '#000', 0.1);
-    for (let y = 258; y < H; y += 9) line(g, [[r.r(-20, 120), y], [r.r(180, 360), y + r.r(-1, 1)]], `rgba(150,200,190,${r.r(0.05, 0.2)})`, r.r(1, 3));
-    poly(g, [[148, 250], [176, 250], [330, H], [60, H]], '#2a1f1a');
+    for (let i = 0; i < 90; i++)
+      line(
+        g,
+        [
+          [r() * W, 250 + r() * 260],
+          [r() * W, 0],
+        ]
+          .slice(0, 1)
+          .concat([[0, 0]])
+          .slice(0, 1),
+        '#000',
+        0.1,
+      );
+    for (let y = 258; y < H; y += 9)
+      line(
+        g,
+        [
+          [r.r(-20, 120), y],
+          [r.r(180, 360), y + r.r(-1, 1)],
+        ],
+        `rgba(150,200,190,${r.r(0.05, 0.2)})`,
+        r.r(1, 3),
+      );
+    poly(
+      g,
+      [
+        [148, 250],
+        [176, 250],
+        [330, H],
+        [60, H],
+      ],
+      '#2a1f1a',
+    );
     for (let i = 0; i < 15; i++) {
       const t = Math.pow(i / 15, 1.8),
         y = lerp(252, H, t);
-      line(g, [[lerp(148, 60, t), y], [lerp(176, 330, t), y]], '#5c4636', 1 + t * 6);
+      line(
+        g,
+        [
+          [lerp(148, 60, t), y],
+          [lerp(176, 330, t), y],
+        ],
+        '#5c4636',
+        1 + t * 6,
+      );
     }
     for (const s of [0, 1])
       for (let i = 0; i < 6; i++) {
@@ -168,16 +316,49 @@ const ART: Record<string, (g: G) => void> = {
         g.fillRect(x - 2 - t * 5, y - 12 - t * 46, 4 + t * 10, 24 + t * 90);
       }
     /* the house on the end, with a nine on the door. One window, and what fills it */
-    poly(g, [[86, 126], [240, 126], [240, 256], [86, 256]], '#241a18');
-    poly(g, [[72, 132], [160, 70], [256, 132]], '#120d0e');
+    poly(
+      g,
+      [
+        [86, 126],
+        [240, 126],
+        [240, 256],
+        [86, 256],
+      ],
+      '#241a18',
+    );
+    poly(
+      g,
+      [
+        [72, 132],
+        [160, 70],
+        [256, 132],
+      ],
+      '#120d0e',
+    );
     g.fillStyle = '#f2c24e';
     g.fillRect(103, 146, 66, 62);
     disc(g, 136, 178, 31, '#dfe8c8', 28);
     disc(g, 136, 180, 17, '#3f7a4a');
     disc(g, 136, 180, 8, '#0c0c0a', 14);
     disc(g, 130, 172, 4, '#fff');
-    line(g, [[136, 146], [136, 150]], '#241a18', 4);
-    line(g, [[103, 177], [106, 177]], '#241a18', 4);
+    line(
+      g,
+      [
+        [136, 146],
+        [136, 150],
+      ],
+      '#241a18',
+      4,
+    );
+    line(
+      g,
+      [
+        [103, 177],
+        [106, 177],
+      ],
+      '#241a18',
+      4,
+    );
     g.fillStyle = '#5a2f24';
     g.fillRect(186, 164, 36, 92);
     g.fillStyle = '#e8dca8';
@@ -190,19 +371,69 @@ const ART: Record<string, (g: G) => void> = {
     g.bezierCurveTo(204, 370, 214, 380, 240, 376);
     g.bezierCurveTo(264, 384, 290, 396, W, 404);
     g.fill();
-    line(g, [[214, 366], [190, 372]], '#d8a27c', 11);
-    line(g, [[222, 374], [196, 384]], '#d8a27c', 11);
-    line(g, [[236, 379], [212, 393]], '#d8a27c', 10);
+    line(
+      g,
+      [
+        [214, 366],
+        [190, 372],
+      ],
+      '#d8a27c',
+      11,
+    );
+    line(
+      g,
+      [
+        [222, 374],
+        [196, 384],
+      ],
+      '#d8a27c',
+      11,
+    );
+    line(
+      g,
+      [
+        [236, 379],
+        [212, 393],
+      ],
+      '#d8a27c',
+      10,
+    );
     disc(g, 208, 368, 5, '#e8c14a');
     disc(g, 214, 379, 5, '#c2402c');
-    poly(g, [[W, 346], [296, 348], [296, 402], [W, 414]], '#7a2f4a');
+    poly(
+      g,
+      [
+        [W, 346],
+        [296, 348],
+        [296, 402],
+        [W, 414],
+      ],
+      '#7a2f4a',
+    );
     g.save();
     g.translate(186, 326);
     g.rotate(0.95);
     disc(g, 0, 0, 34, '#a9bcb4', 13);
-    poly(g, [[-30, 0], [-50, -14], [-50, 14]], '#a9bcb4');
+    poly(
+      g,
+      [
+        [-30, 0],
+        [-50, -14],
+        [-50, 14],
+      ],
+      '#a9bcb4',
+    );
     disc(g, 21, -3, 3.4, '#111');
-    line(g, [[10, -9], [7, 0], [10, 9]], '#6f8a84', 2);
+    line(
+      g,
+      [
+        [10, -9],
+        [7, 0],
+        [10, 9],
+      ],
+      '#6f8a84',
+      2,
+    );
     g.restore();
     g.fillStyle = '#efe3b4';
     g.save();
@@ -220,13 +451,51 @@ const ART: Record<string, (g: G) => void> = {
     const r = rng(4);
     for (let i = 0; i < 70; i++) disc(g, r() * W, r() * 250, r.r(0.6, 1.8), `rgba(255,245,220,${r.r(0.3, 1)})`);
     disc(g, 222, 100, 66, '#f0e6c0');
-    for (const [x, y, q] of [[200, 84, 13], [246, 120, 17], [230, 66, 8], [190, 122, 9]]) disc(g, x, y, q, '#d8caa0');
+    for (const [x, y, q] of [
+      [200, 84, 13],
+      [246, 120, 17],
+      [230, 66, 8],
+      [190, 122, 9],
+    ])
+      disc(g, x, y, q, '#d8caa0');
     /* somebody up there, waving */
     disc(g, 262, 66, 6, '#fff');
-    line(g, [[262, 72], [259, 82]], '#fff', 6);
-    line(g, [[262, 74], [272, 64]], '#fff', 2.6);
-    line(g, [[258, 82], [255, 92]], '#fff', 3);
-    line(g, [[261, 83], [264, 91]], '#fff', 3);
+    line(
+      g,
+      [
+        [262, 72],
+        [259, 82],
+      ],
+      '#fff',
+      6,
+    );
+    line(
+      g,
+      [
+        [262, 74],
+        [272, 64],
+      ],
+      '#fff',
+      2.6,
+    );
+    line(
+      g,
+      [
+        [258, 82],
+        [255, 92],
+      ],
+      '#fff',
+      3,
+    );
+    line(
+      g,
+      [
+        [261, 83],
+        [264, 91],
+      ],
+      '#fff',
+      3,
+    );
     /* the kitchen, seen from the stove */
     g.fillStyle = '#d9772c';
     g.fillRect(0, 0, 26, 330);
@@ -252,7 +521,11 @@ const ART: Record<string, (g: G) => void> = {
     /* the dish. Its steam knows where it is going */
     g.save();
     g.globalAlpha = 0.55;
-    for (const [q, w] of [[0, 20], [1, 14], [2, 9]]) {
+    for (const [q, w] of [
+      [0, 20],
+      [1, 14],
+      [2, 9],
+    ]) {
       g.strokeStyle = '#fff6dc';
       g.lineWidth = w;
       g.lineCap = 'round';
@@ -264,12 +537,41 @@ const ART: Record<string, (g: G) => void> = {
     }
     g.restore();
     disc(g, 170, 352, 92, '#8a3018', 20);
-    poly(g, [[84, 344], [256, 344], [240, 392], [100, 392]], '#c8402c');
+    poly(
+      g,
+      [
+        [84, 344],
+        [256, 344],
+        [240, 392],
+        [100, 392],
+      ],
+      '#c8402c',
+    );
     disc(g, 170, 343, 86, '#e8dcc0', 16);
     disc(g, 170, 343, 78, '#d8a04a', 12);
     for (let i = 0; i < 26; i++) disc(g, 170 + r.r(-66, 66), 343 + r.r(-7, 7), r.r(2, 6), r.pick(['#b8702c', '#f0c86a', '#7a4a20']), 2.6);
-    line(g, [[84, 356], [66, 354], [68, 368], [90, 370]], '#8a3018', 7);
-    line(g, [[256, 356], [274, 354], [272, 368], [250, 370]], '#8a3018', 7);
+    line(
+      g,
+      [
+        [84, 356],
+        [66, 354],
+        [68, 368],
+        [90, 370],
+      ],
+      '#8a3018',
+      7,
+    );
+    line(
+      g,
+      [
+        [256, 356],
+        [274, 354],
+        [272, 368],
+        [250, 370],
+      ],
+      '#8a3018',
+      7,
+    );
     g.fillStyle = '#fff2cc';
     fit(g, 'Keep His', 170, 418, 300, 42, F.mk);
     g.fillStyle = '#23180f';
@@ -279,8 +581,30 @@ const ART: Record<string, (g: G) => void> = {
   geese(g) {
     fall(g, 0, H, '#f0b93a', '#f6d77a', '#e89a3a');
     disc(g, 170, 210, 118, '#fbeeb8');
-    poly(g, [[0, 286], [90, 262], [190, 280], [280, 258], [W, 276], [W, H], [0, H]], '#8a7a34');
-    poly(g, [[0, 336], [120, 304], [W, 330], [W, H], [0, H]], '#5f6428');
+    poly(
+      g,
+      [
+        [0, 286],
+        [90, 262],
+        [190, 280],
+        [280, 258],
+        [W, 276],
+        [W, H],
+        [0, H],
+      ],
+      '#8a7a34',
+    );
+    poly(
+      g,
+      [
+        [0, 336],
+        [120, 304],
+        [W, 330],
+        [W, H],
+        [0, H],
+      ],
+      '#5f6428',
+    );
     /* the whole forty, along the sky and round the hill */
     const r = rng(40);
     for (let i = 0; i < 17; i++) goose(g, 22 + i * 19, 252 + 9 * Math.sin(i * 0.9), 0.34, '#f4efe0');
@@ -290,13 +614,62 @@ const ART: Record<string, (g: G) => void> = {
     /* the man in charge */
     g.save();
     g.translate(56, 232);
-    line(g, [[0, 0], [-3, 20]], '#2a2018', 4.4);
-    line(g, [[2, 0], [7, 20]], '#2a2018', 4.4);
-    line(g, [[1, -20], [1, 0]], '#7a2f24', 10);
+    line(
+      g,
+      [
+        [0, 0],
+        [-3, 20],
+      ],
+      '#2a2018',
+      4.4,
+    );
+    line(
+      g,
+      [
+        [2, 0],
+        [7, 20],
+      ],
+      '#2a2018',
+      4.4,
+    );
+    line(
+      g,
+      [
+        [1, -20],
+        [1, 0],
+      ],
+      '#7a2f24',
+      10,
+    );
     disc(g, 1, -30, 5.5, '#d8a27c');
-    poly(g, [[-9, -33], [11, -33], [6, -42], [-4, -42]], '#2a2018');
-    line(g, [[4, -17], [16, -26]], '#7a2f24', 4);
-    line(g, [[13, -46], [18, 14]], '#4a3420', 2);
+    poly(
+      g,
+      [
+        [-9, -33],
+        [11, -33],
+        [6, -42],
+        [-4, -42],
+      ],
+      '#2a2018',
+    );
+    line(
+      g,
+      [
+        [4, -17],
+        [16, -26],
+      ],
+      '#7a2f24',
+      4,
+    );
+    line(
+      g,
+      [
+        [13, -46],
+        [18, 14],
+      ],
+      '#4a3420',
+      2,
+    );
     g.restore();
     g.fillStyle = '#7a2f24';
     fit(g, 'FORTY GEESE', 170, 48, 312, 60, F.cap);
@@ -318,8 +691,25 @@ const ART: Record<string, (g: G) => void> = {
     g.clip();
     glowAt(g, 104, 250, 150, '242,115,74', 0.5);
     g.restore();
-    line(g, [[0, 236], [W, 236]], '#7f9aa0', 2);
-    for (let i = 0; i < 9; i++) poly(g, [[210 + i * 15, 236], [217 + i * 15, 206 - (i % 3) * 7], [224 + i * 15, 236]], '#5f7f86');
+    line(
+      g,
+      [
+        [0, 236],
+        [W, 236],
+      ],
+      '#7f9aa0',
+      2,
+    );
+    for (let i = 0; i < 9; i++)
+      poly(
+        g,
+        [
+          [210 + i * 15, 236],
+          [217 + i * 15, 206 - (i % 3) * 7],
+          [224 + i * 15, 236],
+        ],
+        '#5f7f86',
+      );
     /* cracks, and they start where the wheels are */
     const r = rng(8);
     for (let i = 0; i < 13; i++) {
@@ -334,7 +724,12 @@ const ART: Record<string, (g: G) => void> = {
         p.push([x, y]);
       }
       line(g, p, 'rgba(40,80,96,.75)', i % 3 ? 1.2 : 2.4);
-      line(g, p.map(([q, v]) => [q + 1.5, v + 1.5]), 'rgba(255,255,255,.6)', 1);
+      line(
+        g,
+        p.map(([q, v]) => [q + 1.5, v + 1.5]),
+        'rgba(255,255,255,.6)',
+        1,
+      );
     }
     /* an upright, going somewhere */
     g.save();
@@ -355,23 +750,104 @@ const ART: Record<string, (g: G) => void> = {
     g.fillRect(6, -44, 48, 36);
     disc(g, -54, 71, 6, '#8a6a3a');
     disc(g, 54, 71, 6, '#8a6a3a');
-    line(g, [[-22, -62], [-22, -84]], '#8a6a3a', 3);
+    line(
+      g,
+      [
+        [-22, -62],
+        [-22, -84],
+      ],
+      '#8a6a3a',
+      3,
+    );
     disc(g, -22, -88, 4, '#f6d98a', 7);
     glowAt(g, -22, -88, 26, '255,220,130', 0.8);
     g.restore();
     /* one plays, one pushes. They are not speaking */
-    line(g, [[136, 330], [130, 366]], '#24405a', 9);
-    line(g, [[140, 330], [148, 366]], '#24405a', 9);
-    line(g, [[138, 296], [138, 330]], '#a83a2a', 19);
+    line(
+      g,
+      [
+        [136, 330],
+        [130, 366],
+      ],
+      '#24405a',
+      9,
+    );
+    line(
+      g,
+      [
+        [140, 330],
+        [148, 366],
+      ],
+      '#24405a',
+      9,
+    );
+    line(
+      g,
+      [
+        [138, 296],
+        [138, 330],
+      ],
+      '#a83a2a',
+      19,
+    );
     disc(g, 139, 278, 9, '#d8a27c');
-    poly(g, [[126, 276], [153, 276], [148, 264], [130, 264]], '#24405a');
-    line(g, [[142, 302], [158, 304]], '#a83a2a', 6);
-    line(g, [[272, 330], [286, 366]], '#3a2f28', 9);
-    line(g, [[272, 330], [298, 356]], '#3a2f28', 9);
-    line(g, [[286, 300], [272, 330]], '#3f6a4a', 18);
+    poly(
+      g,
+      [
+        [126, 276],
+        [153, 276],
+        [148, 264],
+        [130, 264],
+      ],
+      '#24405a',
+    );
+    line(
+      g,
+      [
+        [142, 302],
+        [158, 304],
+      ],
+      '#a83a2a',
+      6,
+    );
+    line(
+      g,
+      [
+        [272, 330],
+        [286, 366],
+      ],
+      '#3a2f28',
+      9,
+    );
+    line(
+      g,
+      [
+        [272, 330],
+        [298, 356],
+      ],
+      '#3a2f28',
+      9,
+    );
+    line(
+      g,
+      [
+        [286, 300],
+        [272, 330],
+      ],
+      '#3f6a4a',
+      18,
+    );
     disc(g, 288, 282, 9, '#c8926c');
     disc(g, 289, 275, 9, '#3f6a4a', 5);
-    line(g, [[282, 304], [256, 306]], '#3f6a4a', 6);
+    line(
+      g,
+      [
+        [282, 304],
+        [256, 306],
+      ],
+      '#3f6a4a',
+      6,
+    );
     g.fillStyle = '#7a2438';
     fit(g, 'A PIANO', 170, 46, 270, 62, F.cap);
     fit(g, 'on the ICE', 170, 100, 270, 50, F.cap);
@@ -403,7 +879,15 @@ const ART: Record<string, (g: G) => void> = {
     g.fillRect(-38, -17, 76, 34);
     g.fillStyle = '#2a2038';
     fit(g, 'BACK SOON', 0, 1, 66, 15, F.cp, 700);
-    line(g, [[0, -17], [0, -62]], '#efe6cf', 1);
+    line(
+      g,
+      [
+        [0, -17],
+        [0, -62],
+      ],
+      '#efe6cf',
+      1,
+    );
     g.restore();
     /* a hill, a town that stands about in its coat, and Harold */
     g.fillStyle = '#0d0a18';
@@ -419,17 +903,82 @@ const ART: Record<string, (g: G) => void> = {
     g.lineWidth = 3;
     g.save();
     g.rotate(-0.5);
-    line(g, [[-64, -30], [62, -30]], '#d8c46a', 3.4);
-    line(g, [[-64, -18], [62, -18]], '#d8c46a', 3.4);
-    for (let i = 0; i < 10; i++) line(g, [[-58 + i * 13, -30], [-58 + i * 13, -18]], '#d8c46a', 2.4);
+    line(
+      g,
+      [
+        [-64, -30],
+        [62, -30],
+      ],
+      '#d8c46a',
+      3.4,
+    );
+    line(
+      g,
+      [
+        [-64, -18],
+        [62, -18],
+      ],
+      '#d8c46a',
+      3.4,
+    );
+    for (let i = 0; i < 10; i++)
+      line(
+        g,
+        [
+          [-58 + i * 13, -30],
+          [-58 + i * 13, -18],
+        ],
+        '#d8c46a',
+        2.4,
+      );
     g.restore();
-    line(g, [[2, 0], [-7, 25]], '#e8dcc0', 5);
-    line(g, [[4, 0], [14, 22]], '#e8dcc0', 5);
-    line(g, [[2, -24], [3, 0]], '#c2502c', 13);
+    line(
+      g,
+      [
+        [2, 0],
+        [-7, 25],
+      ],
+      '#e8dcc0',
+      5,
+    );
+    line(
+      g,
+      [
+        [4, 0],
+        [14, 22],
+      ],
+      '#e8dcc0',
+      5,
+    );
+    line(
+      g,
+      [
+        [2, -24],
+        [3, 0],
+      ],
+      '#c2502c',
+      13,
+    );
     disc(g, 3, -37, 7.5, '#e8b890');
     disc(g, 3, -43, 9, '#3a2a4a', 4.5);
-    line(g, [[8, -18], [22, -6]], '#c2502c', 5);
-    line(g, [[22, -6], [22, 4]], '#f0e08a', 1.6);
+    line(
+      g,
+      [
+        [8, -18],
+        [22, -6],
+      ],
+      '#c2502c',
+      5,
+    );
+    line(
+      g,
+      [
+        [22, -6],
+        [22, 4],
+      ],
+      '#f0e08a',
+      1.6,
+    );
     g.fillStyle = '#fff2a8';
     g.fillRect(17, 3, 10, 13);
     glowAt(g, 22, 9, 46, '255,236,140', 0.75);
@@ -438,7 +987,15 @@ const ART: Record<string, (g: G) => void> = {
       const x = 20 + i * 24 + r.r(-3, 3),
         y = 402 - i * 5 + r.r(-2, 4);
       disc(g, x, y - 12, 4.4, '#5a4468');
-      line(g, [[x, y - 6], [x, y + 6]], '#5a4468', 9);
+      line(
+        g,
+        [
+          [x, y - 6],
+          [x, y + 6],
+        ],
+        '#5a4468',
+        9,
+      );
     }
     g.fillStyle = '#f0e07a';
     bow(g, 'THE MOON', 170, 62, 420, 54, F.cap);
@@ -451,7 +1008,16 @@ const ART: Record<string, (g: G) => void> = {
     fall(g, 0, H, '#e8a24a', '#f2c878', '#f7dfa8', '#c8783a');
     disc(g, 60, 128, 30, '#fff2c8');
     /* the town, leaving. It has taken its church */
-    poly(g, [[0, 262], [W, 246], [W, H], [0, H]], '#b0642c');
+    poly(
+      g,
+      [
+        [0, 262],
+        [W, 246],
+        [W, H],
+        [0, H],
+      ],
+      '#b0642c',
+    );
     const r = rng(3);
     const HSE = ['#e8dcc0', '#a94a34', '#8fa391', '#d8b45c', '#c9a87c'];
     for (let i = 0; i < 6; i++) {
@@ -467,9 +1033,25 @@ const ART: Record<string, (g: G) => void> = {
       g.fillRect(-17, -16, 34, 24);
       if (i === 2) {
         g.fillRect(-6, -44, 12, 30);
-        poly(g, [[-8, -43], [0, -64], [8, -43]], '#4a3024');
+        poly(
+          g,
+          [
+            [-8, -43],
+            [0, -64],
+            [8, -43],
+          ],
+          '#4a3024',
+        );
       }
-      poly(g, [[-21, -15], [0, -32], [21, -15]], '#5a2f24');
+      poly(
+        g,
+        [
+          [-21, -15],
+          [0, -32],
+          [21, -15],
+        ],
+        '#5a2f24',
+      );
       g.fillStyle = '#4a3024';
       g.fillRect(-4, -8, 8, 16);
       g.fillRect(-21, 8, 44, 5);
@@ -484,12 +1066,30 @@ const ART: Record<string, (g: G) => void> = {
     g.fillRect(64, 412, 250, 10);
     g.fillStyle = '#7a4a2c';
     g.fillRect(76, 392, 214, 20);
-    for (let i = 0; i < 8; i++) line(g, [[76 + i * 27, 392], [76 + i * 27, 412]], '#5a321c', 2);
+    for (let i = 0; i < 8; i++)
+      line(
+        g,
+        [
+          [76 + i * 27, 392],
+          [76 + i * 27, 412],
+        ],
+        '#5a321c',
+        2,
+      );
     for (const x of [84, 278]) {
       g.fillStyle = '#e8d4a4';
       g.fillRect(x, 258, 9, 134);
     }
-    poly(g, [[66, 260], [300, 260], [284, 232], [82, 232]], '#5a2f24');
+    poly(
+      g,
+      [
+        [66, 260],
+        [300, 260],
+        [284, 232],
+        [82, 232],
+      ],
+      '#5a2f24',
+    );
     g.fillStyle = '#e8d4a4';
     g.fillRect(140, 238, 88, 20);
     g.fillStyle = '#5a2f24';
@@ -497,17 +1097,100 @@ const ART: Record<string, (g: G) => void> = {
     g.save();
     g.translate(178, 388);
     g.rotate(-0.26);
-    line(g, [[-22, 0], [-20, -72]], '#3a2018', 5);
-    line(g, [[-20, -34], [22, -30]], '#3a2018', 6);
-    line(g, [[22, -30], [24, 4]], '#3a2018', 5);
-    line(g, [[-11, -78], [-2, -36]], '#3f5a6a', 27);
-    line(g, [[0, -36], [42, -46]], '#4a3a30', 15);
-    line(g, [[42, -46], [66, -20]], '#4a3a30', 13);
-    poly(g, [[60, -24], [70, -30], [84, -12], [66, -10]], '#2a1812');
+    line(
+      g,
+      [
+        [-22, 0],
+        [-20, -72],
+      ],
+      '#3a2018',
+      5,
+    );
+    line(
+      g,
+      [
+        [-20, -34],
+        [22, -30],
+      ],
+      '#3a2018',
+      6,
+    );
+    line(
+      g,
+      [
+        [22, -30],
+        [24, 4],
+      ],
+      '#3a2018',
+      5,
+    );
+    line(
+      g,
+      [
+        [-11, -78],
+        [-2, -36],
+      ],
+      '#3f5a6a',
+      27,
+    );
+    line(
+      g,
+      [
+        [0, -36],
+        [42, -46],
+      ],
+      '#4a3a30',
+      15,
+    );
+    line(
+      g,
+      [
+        [42, -46],
+        [66, -20],
+      ],
+      '#4a3a30',
+      13,
+    );
+    poly(
+      g,
+      [
+        [60, -24],
+        [70, -30],
+        [84, -12],
+        [66, -10],
+      ],
+      '#2a1812',
+    );
     disc(g, -12, -98, 12, '#d8a27c', 13);
-    poly(g, [[-38, -98], [18, -92], [14, -86], [-34, -92]], '#e8d4a4');
-    poly(g, [[-26, -96], [6, -93], [2, -112], [-22, -114]], '#e8d4a4');
-    line(g, [[-6, -66], [14, -50]], '#3f5a6a', 9);
+    poly(
+      g,
+      [
+        [-38, -98],
+        [18, -92],
+        [14, -86],
+        [-34, -92],
+      ],
+      '#e8d4a4',
+    );
+    poly(
+      g,
+      [
+        [-26, -96],
+        [6, -93],
+        [2, -112],
+        [-22, -114],
+      ],
+      '#e8d4a4',
+    );
+    line(
+      g,
+      [
+        [-6, -66],
+        [14, -50],
+      ],
+      '#3f5a6a',
+      9,
+    );
     for (let i = 0; i < 5; i++) {
       g.save();
       g.rotate((i / 5) * TAU);
@@ -540,7 +1223,16 @@ const ART: Record<string, (g: G) => void> = {
     g.clip();
     fall(g, 94, 250, '#e8f0d8', '#a8d8c8');
     fall(g, 236, 380, '#2f7f86', '#164a5a');
-    for (let i = 0; i < 9; i++) line(g, [[30 + i * 8, 250 + i * 14], [310 - i * 9, 251 + i * 14]], 'rgba(220,245,230,.35)', 2);
+    for (let i = 0; i < 9; i++)
+      line(
+        g,
+        [
+          [30 + i * 8, 250 + i * 14],
+          [310 - i * 9, 251 + i * 14],
+        ],
+        'rgba(220,245,230,.35)',
+        2,
+      );
     /* the goat. It has a cap, and an opinion, and the coast of somewhere */
     g.fillStyle = '#f6f0e0';
     g.beginPath();
@@ -549,10 +1241,44 @@ const ART: Record<string, (g: G) => void> = {
     g.bezierCurveTo(132, 178, 208, 178, 214, 222);
     g.bezierCurveTo(222, 280, 236, 300, 230, 390);
     g.fill();
-    poly(g, [[126, 214], [70, 196], [62, 214], [124, 234]], '#e8dcc4');
-    poly(g, [[214, 214], [270, 196], [278, 214], [216, 234]], '#e8dcc4');
-    poly(g, [[78, 201], [68, 212], [118, 224]], '#d8a090');
-    poly(g, [[262, 201], [272, 212], [222, 224]], '#d8a090');
+    poly(
+      g,
+      [
+        [126, 214],
+        [70, 196],
+        [62, 214],
+        [124, 234],
+      ],
+      '#e8dcc4',
+    );
+    poly(
+      g,
+      [
+        [214, 214],
+        [270, 196],
+        [278, 214],
+        [216, 234],
+      ],
+      '#e8dcc4',
+    );
+    poly(
+      g,
+      [
+        [78, 201],
+        [68, 212],
+        [118, 224],
+      ],
+      '#d8a090',
+    );
+    poly(
+      g,
+      [
+        [262, 201],
+        [272, 212],
+        [222, 224],
+      ],
+      '#d8a090',
+    );
     disc(g, 170, 292, 41, '#fffaf0', 33);
     disc(g, 157, 287, 4.4, '#c87a6a', 6.5);
     disc(g, 183, 287, 4.4, '#c87a6a', 6.5);
@@ -560,14 +1286,85 @@ const ART: Record<string, (g: G) => void> = {
       disc(g, 170 + s * 28, 238, 13, '#e8c04a', 11);
       g.fillStyle = '#161210';
       g.fillRect(170 + s * 28 - 8, 235.5, 16, 5);
-      line(g, [[170 + s * 14, 222], [170 + s * 44, 218 + s * 3]], '#8a7a64', 4);
+      line(
+        g,
+        [
+          [170 + s * 14, 222],
+          [170 + s * 44, 218 + s * 3],
+        ],
+        '#8a7a64',
+        4,
+      );
     }
-    poly(g, [[144, 312], [196, 312], [262, 330], [250, 384], [208, 352], [176, 376], [150, 346], [104, 362], [118, 326]], '#efe0b0');
-    line(g, [[126, 340], [156, 332], [180, 356], [214, 336], [244, 356]], '#c2402c', 2.4);
-    for (const [x, y] of [[140, 330], [204, 326], [236, 340]]) line(g, [[x - 6, y - 3], [x + 6, y + 4]], '#5f8a94', 2);
-    line(g, [[142, 311], [198, 311]], '#5a3a34', 4);
-    line(g, [[170, 326], [166, 356]], '#fffaf0', 7);
-    poly(g, [[112, 176], [228, 176], [220, 196], [120, 196]], '#22323c');
+    poly(
+      g,
+      [
+        [144, 312],
+        [196, 312],
+        [262, 330],
+        [250, 384],
+        [208, 352],
+        [176, 376],
+        [150, 346],
+        [104, 362],
+        [118, 326],
+      ],
+      '#efe0b0',
+    );
+    line(
+      g,
+      [
+        [126, 340],
+        [156, 332],
+        [180, 356],
+        [214, 336],
+        [244, 356],
+      ],
+      '#c2402c',
+      2.4,
+    );
+    for (const [x, y] of [
+      [140, 330],
+      [204, 326],
+      [236, 340],
+    ])
+      line(
+        g,
+        [
+          [x - 6, y - 3],
+          [x + 6, y + 4],
+        ],
+        '#5f8a94',
+        2,
+      );
+    line(
+      g,
+      [
+        [142, 311],
+        [198, 311],
+      ],
+      '#5a3a34',
+      4,
+    );
+    line(
+      g,
+      [
+        [170, 326],
+        [166, 356],
+      ],
+      '#fffaf0',
+      7,
+    );
+    poly(
+      g,
+      [
+        [112, 176],
+        [228, 176],
+        [220, 196],
+        [120, 196],
+      ],
+      '#22323c',
+    );
     disc(g, 170, 164, 62, '#fffdf4', 23);
     g.fillStyle = '#f2d060';
     fit(g, 'HARRIET', 170, 187, 86, 14, F.ov, 800);
@@ -603,7 +1400,16 @@ const ART: Record<string, (g: G) => void> = {
   tea(g) {
     g.fillStyle = '#8fbfa8';
     g.fillRect(0, 0, W, H);
-    for (let i = -10; i < 24; i++) line(g, [[i * 24, 0], [i * 24 + 260, H]], '#82b39c', 9);
+    for (let i = -10; i < 24; i++)
+      line(
+        g,
+        [
+          [i * 24, 0],
+          [i * 24 + 260, H],
+        ],
+        '#82b39c',
+        9,
+      );
     /* a table from above. Ten chairs, and one of them has gone over */
     const cx = 170,
       cy = 262;
@@ -668,14 +1474,63 @@ const ART: Record<string, (g: G) => void> = {
     g.save();
     g.translate(232, 330);
     g.rotate(0.7);
-    poly(g, [[-84, -4], [-10, -8], [-10, 7], [-74, 5]], '#d8dedc');
+    poly(
+      g,
+      [
+        [-84, -4],
+        [-10, -8],
+        [-10, 7],
+        [-74, 5],
+      ],
+      '#d8dedc',
+    );
     g.fillStyle = '#1f1218';
     g.fillRect(-12, -9, 34, 18);
-    line(g, [[4, -10], [4, 11]], '#fff8f4', 11);
-    line(g, [[15, -10], [15, 12]], '#fff8f4', 11);
-    line(g, [[25, -8], [25, 11]], '#fff8f4', 10);
-    line(g, [[24, 0], [150, 8]], '#fff8f4', 30);
-    line(g, [[70, 3], [160, 9]], '#1f1218', 42);
+    line(
+      g,
+      [
+        [4, -10],
+        [4, 11],
+      ],
+      '#fff8f4',
+      11,
+    );
+    line(
+      g,
+      [
+        [15, -10],
+        [15, 12],
+      ],
+      '#fff8f4',
+      11,
+    );
+    line(
+      g,
+      [
+        [25, -8],
+        [25, 11],
+      ],
+      '#fff8f4',
+      10,
+    );
+    line(
+      g,
+      [
+        [24, 0],
+        [150, 8],
+      ],
+      '#fff8f4',
+      30,
+    );
+    line(
+      g,
+      [
+        [70, 3],
+        [160, 9],
+      ],
+      '#1f1218',
+      42,
+    );
     g.restore();
     g.fillStyle = '#4a1024';
     g.fillRect(0, 0, W, 86);
@@ -690,7 +1545,15 @@ const ART: Record<string, (g: G) => void> = {
     /* rays from the shoes */
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * TAU;
-      poly(g, [[150, 292], [150 + Math.cos(a) * 560, 292 + Math.sin(a) * 560], [150 + Math.cos(a + 0.14) * 560, 292 + Math.sin(a + 0.14) * 560]], 'rgba(255,240,200,.28)');
+      poly(
+        g,
+        [
+          [150, 292],
+          [150 + Math.cos(a) * 560, 292 + Math.sin(a) * 560],
+          [150 + Math.cos(a + 0.14) * 560, 292 + Math.sin(a + 0.14) * 560],
+        ],
+        'rgba(255,240,200,.28)',
+      );
     }
     /* a street she does not need */
     const r = rng(71);
@@ -699,7 +1562,15 @@ const ART: Record<string, (g: G) => void> = {
         h = r.r(28, 50);
       g.fillStyle = ['#7a3a5a', '#4a4a7a', '#3f6a6a'][i % 3];
       g.fillRect(x, 424 - h, 38, h);
-      poly(g, [[x - 4, 425 - h], [x + 19, 404 - h], [x + 42, 425 - h]], '#3a2038');
+      poly(
+        g,
+        [
+          [x - 4, 425 - h],
+          [x + 19, 404 - h],
+          [x + 42, 425 - h],
+        ],
+        '#3a2038',
+      );
       g.fillStyle = '#ffe08a';
       g.fillRect(x + 7, 434 - h, 8, 9);
       g.fillRect(x + 23, 434 - h, 8, 9);
@@ -714,26 +1585,140 @@ const ART: Record<string, (g: G) => void> = {
     g.bezierCurveTo(200, 262, 240, 232, 300, 244);
     g.bezierCurveTo(280, 214, 230, 196, 204, 190);
     g.fill();
-    for (const [x, y] of [[84, 226], [130, 214], [176, 234], [226, 218], [260, 234], [112, 242], [200, 206]]) {
+    for (const [x, y] of [
+      [84, 226],
+      [130, 214],
+      [176, 234],
+      [226, 218],
+      [260, 234],
+      [112, 242],
+      [200, 206],
+    ]) {
       disc(g, x, y, 5, '#f7e0b0');
       disc(g, x, y, 2, '#f2784a');
     }
-    line(g, [[104, 250], [70, 306], [106, 342]], '#e8b48a', 24);
-    line(g, [[206, 248], [252, 286], [302, 268]], '#e8b48a', 24);
+    line(
+      g,
+      [
+        [104, 250],
+        [70, 306],
+        [106, 342],
+      ],
+      '#e8b48a',
+      24,
+    );
+    line(
+      g,
+      [
+        [206, 248],
+        [252, 286],
+        [302, 268],
+      ],
+      '#e8b48a',
+      24,
+    );
     /* stockings that have had enough, and the shoes */
-    line(g, [[80, 318], [106, 342]], '#c8906a', 27);
-    line(g, [[270, 282], [302, 268]], '#c8906a', 27);
-    poly(g, [[92, 340], [118, 326], [150, 356], [146, 370], [116, 366]], '#2a1a24');
+    line(
+      g,
+      [
+        [80, 318],
+        [106, 342],
+      ],
+      '#c8906a',
+      27,
+    );
+    line(
+      g,
+      [
+        [270, 282],
+        [302, 268],
+      ],
+      '#c8906a',
+      27,
+    );
+    poly(
+      g,
+      [
+        [92, 340],
+        [118, 326],
+        [150, 356],
+        [146, 370],
+        [116, 366],
+      ],
+      '#2a1a24',
+    );
     g.fillRect(96, 352, 13, 14);
-    poly(g, [[294, 254], [316, 270], [336, 238], [326, 228], [306, 240]], '#2a1a24');
-    line(g, [[104, 338], [124, 346]], '#f7e0b0', 3);
-    line(g, [[303, 256], [318, 246]], '#f7e0b0', 3);
-    poly(g, [[98, 192], [110, 132], [192, 132], [204, 192]], '#3f3a7a');
-    line(g, [[112, 144], [54, 116], [44, 78]], '#3f3a7a', 18);
-    line(g, [[190, 144], [252, 128], [284, 160]], '#3f3a7a', 18);
+    poly(
+      g,
+      [
+        [294, 254],
+        [316, 270],
+        [336, 238],
+        [326, 228],
+        [306, 240],
+      ],
+      '#2a1a24',
+    );
+    line(
+      g,
+      [
+        [104, 338],
+        [124, 346],
+      ],
+      '#f7e0b0',
+      3,
+    );
+    line(
+      g,
+      [
+        [303, 256],
+        [318, 246],
+      ],
+      '#f7e0b0',
+      3,
+    );
+    poly(
+      g,
+      [
+        [98, 192],
+        [110, 132],
+        [192, 132],
+        [204, 192],
+      ],
+      '#3f3a7a',
+    );
+    line(
+      g,
+      [
+        [112, 144],
+        [54, 116],
+        [44, 78],
+      ],
+      '#3f3a7a',
+      18,
+    );
+    line(
+      g,
+      [
+        [190, 144],
+        [252, 128],
+        [284, 160],
+      ],
+      '#3f3a7a',
+      18,
+    );
     disc(g, 43, 70, 9, '#e8b48a');
     /* a handbag, which stays on the arm whatever happens */
-    line(g, [[272, 152], [282, 184], [300, 168]], '#2a1a24', 3);
+    line(
+      g,
+      [
+        [272, 152],
+        [282, 184],
+        [300, 168],
+      ],
+      '#2a1a24',
+      3,
+    );
     g.save();
     g.translate(292, 192);
     g.rotate(-0.4);
@@ -746,15 +1731,39 @@ const ART: Record<string, (g: G) => void> = {
     disc(g, 151, 84, 29, '#e8e4dc', 17);
     disc(g, 126, 96, 9, '#e8e4dc', 13);
     disc(g, 176, 96, 9, '#e8e4dc', 13);
-    line(g, [[141, 104], [146, 101]], '#3a2038', 2.6);
-    line(g, [[157, 101], [162, 104]], '#3a2038', 2.6);
+    line(
+      g,
+      [
+        [141, 104],
+        [146, 101],
+      ],
+      '#3a2038',
+      2.6,
+    );
+    line(
+      g,
+      [
+        [157, 101],
+        [162, 104],
+      ],
+      '#3a2038',
+      2.6,
+    );
     g.fillStyle = '#a02838';
     g.beginPath();
     g.arc(151, 111, 10, 0.1, PI - 0.1);
     g.fill();
     for (const s of [-1, 1]) disc(g, 151 + s * 15, 111, 5, 'rgba(230,90,80,.5)');
     disc(g, 158, 68, 24, '#c8301f', 7, -0.2);
-    line(g, [[172, 62], [186, 42]], '#3f6a6a', 4);
+    line(
+      g,
+      [
+        [172, 62],
+        [186, 42],
+      ],
+      '#3f6a6a',
+      4,
+    );
     for (let i = 0; i < 46; i++) {
       g.save();
       g.translate(r() * W, r() * 400);
@@ -774,16 +1783,59 @@ const ART: Record<string, (g: G) => void> = {
   rain(g) {
     fall(g, 0, H, '#4a7f9f', '#8fbccb', '#e8e0b8', '#a8b46a');
     const cloud = (x: number, y: number, s: number, c: string) => {
-      for (const [a, b, q] of [[-34, 4, 20], [-12, -9, 27], [16, -5, 24], [38, 6, 17], [0, 8, 24]]) disc(g, x + a * s, y + b * s, q * s, c);
+      for (const [a, b, q] of [
+        [-34, 4, 20],
+        [-12, -9, 27],
+        [16, -5, 24],
+        [38, 6, 17],
+        [0, 8, 24],
+      ])
+        disc(g, x + a * s, y + b * s, q * s, c);
     };
     cloud(262, 108, 1.5, '#55707e');
     cloud(240, 96, 1.25, '#6f8a96');
     cloud(60, 60, 0.9, '#f4f0e0');
-    poly(g, [[0, 392], [170, 362], [W, 386], [W, H], [0, H]], '#6f8a3c');
+    poly(
+      g,
+      [
+        [0, 392],
+        [170, 362],
+        [W, 386],
+        [W, H],
+        [0, H],
+      ],
+      '#6f8a3c',
+    );
     /* line, pegs, wash; and behind the biggest sheet two people who think nobody sees them */
-    line(g, [[14, 196], [14, 400]], '#6a4a30', 8);
-    line(g, [[326, 186], [326, 396]], '#6a4a30', 8);
-    line(g, [[14, 200], [120, 214], [220, 212], [326, 190]], '#3a2f28', 2);
+    line(
+      g,
+      [
+        [14, 196],
+        [14, 400],
+      ],
+      '#6a4a30',
+      8,
+    );
+    line(
+      g,
+      [
+        [326, 186],
+        [326, 396],
+      ],
+      '#6a4a30',
+      8,
+    );
+    line(
+      g,
+      [
+        [14, 200],
+        [120, 214],
+        [220, 212],
+        [326, 190],
+      ],
+      '#3a2f28',
+      2,
+    );
     g.fillStyle = '#fffaf0';
     g.beginPath();
     g.moveTo(74, 208);
@@ -796,34 +1848,175 @@ const ART: Record<string, (g: G) => void> = {
     g.globalAlpha = 0.34;
     disc(g, 140, 262, 15, '#3a4a5a', 17);
     disc(g, 182, 266, 14, '#7a3a4a', 16);
-    poly(g, [[120, 352], [124, 286], [156, 286], [162, 352]], '#3a4a5a');
-    poly(g, [[164, 350], [170, 290], [198, 290], [212, 348]], '#7a3a4a');
+    poly(
+      g,
+      [
+        [120, 352],
+        [124, 286],
+        [156, 286],
+        [162, 352],
+      ],
+      '#3a4a5a',
+    );
+    poly(
+      g,
+      [
+        [164, 350],
+        [170, 290],
+        [198, 290],
+        [212, 348],
+      ],
+      '#7a3a4a',
+    );
     disc(g, 140, 248, 20, '#3a4a5a', 5);
-    line(g, [[152, 268], [172, 270]], '#5a4452', 10);
+    line(
+      g,
+      [
+        [152, 268],
+        [172, 270],
+      ],
+      '#5a4452',
+      10,
+    );
     g.restore();
-    for (let i = 0; i < 5; i++) line(g, [[96 + i * 36, 216], [98 + i * 36 + (i % 2) * 6, 340]], 'rgba(120,150,170,.25)', 5);
-    for (const [x, c, h] of [[36, '#c8402c', 52], [286, '#e8b43c', 60]] as const) {
-      poly(g, [[x - 16, 204], [x + 16, 206], [x + 20, 204 + h], [x - 12, 200 + h]], c);
-      poly(g, [[x - 16, 204], [x - 28, 222], [x - 18, 230], [x - 12, 220]], c);
-      poly(g, [[x + 16, 206], [x + 30, 222], [x + 20, 230], [x + 14, 220]], c);
+    for (let i = 0; i < 5; i++)
+      line(
+        g,
+        [
+          [96 + i * 36, 216],
+          [98 + i * 36 + (i % 2) * 6, 340],
+        ],
+        'rgba(120,150,170,.25)',
+        5,
+      );
+    for (const [x, c, h] of [
+      [36, '#c8402c', 52],
+      [286, '#e8b43c', 60],
+    ] as const) {
+      poly(
+        g,
+        [
+          [x - 16, 204],
+          [x + 16, 206],
+          [x + 20, 204 + h],
+          [x - 12, 200 + h],
+        ],
+        c,
+      );
+      poly(
+        g,
+        [
+          [x - 16, 204],
+          [x - 28, 222],
+          [x - 18, 230],
+          [x - 12, 220],
+        ],
+        c,
+      );
+      poly(
+        g,
+        [
+          [x + 16, 206],
+          [x + 30, 222],
+          [x + 20, 230],
+          [x + 14, 220],
+        ],
+        c,
+      );
     }
     for (const x of [78, 160, 240, 24, 50, 274, 300]) {
       g.fillStyle = '#d8b48a';
       g.fillRect(x - 2, 198 + (x > 60 && x < 260 ? 9 : 2), 4, 14);
     }
     /* feet do not lie */
-    line(g, [[132, 352], [132, 378]], '#2a3440', 9);
-    line(g, [[150, 352], [152, 380]], '#2a3440', 9);
-    line(g, [[182, 350], [180, 380]], '#e8b48a', 6);
-    line(g, [[196, 350], [186, 378]], '#e8b48a', 6);
-    poly(g, [[174, 378], [194, 376], [190, 386], [170, 386]], '#c8402c');
+    line(
+      g,
+      [
+        [132, 352],
+        [132, 378],
+      ],
+      '#2a3440',
+      9,
+    );
+    line(
+      g,
+      [
+        [150, 352],
+        [152, 380],
+      ],
+      '#2a3440',
+      9,
+    );
+    line(
+      g,
+      [
+        [182, 350],
+        [180, 380],
+      ],
+      '#e8b48a',
+      6,
+    );
+    line(
+      g,
+      [
+        [196, 350],
+        [186, 378],
+      ],
+      '#e8b48a',
+      6,
+    );
+    poly(
+      g,
+      [
+        [174, 378],
+        [194, 376],
+        [190, 386],
+        [170, 386],
+      ],
+      '#c8402c',
+    );
     /* a basket, an umbrella nobody has opened yet */
-    poly(g, [[250, 372], [308, 372], [300, 402], [258, 402]], '#b8803c');
+    poly(
+      g,
+      [
+        [250, 372],
+        [308, 372],
+        [300, 402],
+        [258, 402],
+      ],
+      '#b8803c',
+    );
     disc(g, 279, 372, 29, '#fffaf0', 8);
-    line(g, [[66, 398], [94, 344]], '#22222a', 7);
-    line(g, [[94, 344], [100, 334], [108, 338]], '#6a4a30', 4);
+    line(
+      g,
+      [
+        [66, 398],
+        [94, 344],
+      ],
+      '#22222a',
+      7,
+    );
+    line(
+      g,
+      [
+        [94, 344],
+        [100, 334],
+        [108, 338],
+      ],
+      '#6a4a30',
+      4,
+    );
     /* the first drops, under the dark one */
-    for (let i = 0; i < 9; i++) line(g, [[216 + i * 14, 148 + (i % 3) * 13], [213 + i * 14, 160 + (i % 3) * 13]], '#dff0f4', 2.6);
+    for (let i = 0; i < 9; i++)
+      line(
+        g,
+        [
+          [216 + i * 14, 148 + (i % 3) * 13],
+          [213 + i * 14, 160 + (i % 3) * 13],
+        ],
+        '#dff0f4',
+        2.6,
+      );
     g.fillStyle = '#fff8dc';
     g.save();
     g.shadowColor = '#2a4a5e';
@@ -842,29 +2035,112 @@ const ART: Record<string, (g: G) => void> = {
     /* a porch, small and a long way off, and nothing flying round the lamp */
     g.fillStyle = '#1a2a2a';
     g.fillRect(140, 158, 60, 44);
-    poly(g, [[132, 160], [170, 132], [208, 160]], '#0e1a1c');
+    poly(
+      g,
+      [
+        [132, 160],
+        [170, 132],
+        [208, 160],
+      ],
+      '#0e1a1c',
+    );
     g.fillStyle = '#3a6866';
     g.fillRect(162, 172, 16, 30);
     disc(g, 184, 174, 5, '#fff6d8');
     glowAt(g, 184, 174, 60, '255,240,212', 1);
-    poly(g, [[162, 202], [180, 202], [292, H], [48, H]], '#20383a');
+    poly(
+      g,
+      [
+        [162, 202],
+        [180, 202],
+        [292, H],
+        [48, H],
+      ],
+      '#20383a',
+    );
     for (let i = 0; i < 40; i++) disc(g, (i * 97) % W, (i * 57) % 420, 1.1, 'rgba(180,220,200,.35)');
     /* seen from behind, and the number on the back is easy to read */
     g.save();
     g.translate(170, 316);
     g.fillStyle = 'rgba(0,10,12,.6)';
-    poly(g, [[-26, 92], [26, 92], [70, 180], [-50, 180]], 'rgba(0,8,10,.55)');
-    line(g, [[-14, 44], [-18, 92]], '#2a3a52', 20);
-    line(g, [[14, 44], [16, 92]], '#2a3a52', 20);
+    poly(
+      g,
+      [
+        [-26, 92],
+        [26, 92],
+        [70, 180],
+        [-50, 180],
+      ],
+      'rgba(0,8,10,.55)',
+    );
+    line(
+      g,
+      [
+        [-14, 44],
+        [-18, 92],
+      ],
+      '#2a3a52',
+      20,
+    );
+    line(
+      g,
+      [
+        [14, 44],
+        [16, 92],
+      ],
+      '#2a3a52',
+      20,
+    );
     disc(g, -20, 96, 13, '#c23b26', 7);
     disc(g, 18, 96, 13, '#c23b26', 7);
-    poly(g, [[-44, -26], [44, -26], [50, 52], [-50, 52]], '#e4ddca');
-    line(g, [[-42, -16], [-60, 34]], '#e4ddca', 21);
-    line(g, [[42, -16], [60, 34]], '#e4ddca', 21);
+    poly(
+      g,
+      [
+        [-44, -26],
+        [44, -26],
+        [50, 52],
+        [-50, 52],
+      ],
+      '#e4ddca',
+    );
+    line(
+      g,
+      [
+        [-42, -16],
+        [-60, 34],
+      ],
+      '#e4ddca',
+      21,
+    );
+    line(
+      g,
+      [
+        [42, -16],
+        [60, 34],
+      ],
+      '#e4ddca',
+      21,
+    );
     g.fillStyle = '#23583e';
     g.fillRect(-49, 30, 98, 11);
-    line(g, [[-55, 18], [-59, 30]], '#23583e', 21);
-    line(g, [[55, 18], [59, 30]], '#23583e', 21);
+    line(
+      g,
+      [
+        [-55, 18],
+        [-59, 30],
+      ],
+      '#23583e',
+      21,
+    );
+    line(
+      g,
+      [
+        [55, 18],
+        [59, 30],
+      ],
+      '#23583e',
+      21,
+    );
     disc(g, 0, -50, 25, '#d8a27c', 27);
     disc(g, 0, -56, 28, '#5a3a22', 28);
     g.fillStyle = '#23583e';
@@ -908,7 +2184,13 @@ const ART: Record<string, (g: G) => void> = {
     g.bezierCurveTo(184, 276, 160, 284, 130, 296);
     g.fill();
     disc(g, 188, 244, 2.6, '#c8301f');
-    for (const [x, y, c] of [[108, 306, '#e8b43c'], [232, 308, '#e8b43c'], [120, 292, '#c8402c'], [222, 294, '#5f8a5a']] as const) for (let i = 0; i < 5; i++) disc(g, x + Math.cos(i * 1.26) * 7, y + Math.sin(i * 1.26) * 7, 5, c);
+    for (const [x, y, c] of [
+      [108, 306, '#e8b43c'],
+      [232, 308, '#e8b43c'],
+      [120, 292, '#c8402c'],
+      [222, 294, '#5f8a5a'],
+    ] as const)
+      for (let i = 0; i < 5; i++) disc(g, x + Math.cos(i * 1.26) * 7, y + Math.sin(i * 1.26) * 7, 5, c);
     g.fillStyle = '#efe4c8';
     g.fillRect(28, 376, W - 56, 100);
     under(g, 'The lady behind you has paid too.', 418, '#3a2a24', 21);
@@ -934,8 +2216,24 @@ export const posterAtlas = () =>
         [0, H / 2, W, H / 2],
         [0, (H * 3) / 4, W, (H * 3) / 4],
       ]) {
-        line(g, [[a, b], [c, d]], 'rgba(255,250,235,.16)', 1.6);
-        line(g, [[a + 1.5, b + 1.5], [c + 1.5, d + 1.5]], 'rgba(20,10,0,.14)', 1.4);
+        line(
+          g,
+          [
+            [a, b],
+            [c, d],
+          ],
+          'rgba(255,250,235,.16)',
+          1.6,
+        );
+        line(
+          g,
+          [
+            [a + 1.5, b + 1.5],
+            [c + 1.5, d + 1.5],
+          ],
+          'rgba(20,10,0,.14)',
+          1.4,
+        );
       }
       age(g, W, H, 0.7, i + 3);
       g.restore();
@@ -947,7 +2245,11 @@ export function film(b: Builder, id: string, x: number, y: number, z: number, h 
     u = ((i % 6) * 341) / 2048,
     v = 1 - (Math.floor(i / 6) * 512) / 1024;
   const t = posterAtlas();
-  b.use(lit ? mat(null, { map: t, rough: 0.8, emissive: '#ffe6c0', ei: 0.42, emissiveMap: t, key: 'cinposterslit' }) : mat(null, { map: t, rough: 0.8, key: 'cinposters' }));
+  b.use(
+    lit
+      ? mat(null, { map: t, rough: 0.8, emissive: '#ffe6c0', ei: 0.42, emissiveMap: t, key: 'cinposterslit' })
+      : mat(null, { map: t, rough: 0.8, key: 'cinposters' }),
+  );
   b.pic(x, y, z, (h * W) / H, h, u + 0.0008, v - H / 1024 + 0.001, u + W / 2048 - 0.0008, v - 0.001);
 }
 // ---------------------------------------------------------------- one a year

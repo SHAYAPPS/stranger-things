@@ -87,7 +87,10 @@ export function land(w: World) {
         n = fbm(x * 0.09 + 2, z * 0.09, 3),
         q = m === G ? worn(x, z) : 0;
       if (m === P) c.copy(wet).lerp(straw, 1 - smooth(50, 55.5, z));
-      else c.copy(straw).lerp(dun, smooth(0.3, 0.7, n)).lerp(mud, q * 0.85);
+      else
+        c.copy(straw)
+          .lerp(dun, smooth(0.3, 0.7, n))
+          .lerp(mud, q * 0.85);
       c.multiplyScalar(0.82 + 0.36 * noise2(x * 0.45, z * 0.45));
       b.tint.copy(c);
       const v = b.v(x, H(x, z), z, H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e), x * T, z * T);
@@ -112,7 +115,8 @@ export function land(w: World) {
   ];
   X.strip(w, road, 6.2, { step: 3, crown: 0.06, m: mat('asphalt', { bump: 0.45 }), y: 0.05 });
   X.dashes(w, road, { col: '#b8933a', len: 2.6, gap: 3.4, w: 0.12, y: 0.13 });
-  for (const s of [1, -1]) X.strip(w, road, 0.1, { m: mat(null, { rough: 0.8, decal: true, key: 'line' }), col: '#b8b2a2', off: s * 2.8, y: 0.08, crown: 0, step: 6 });
+  for (const s of [1, -1])
+    X.strip(w, road, 0.1, { m: mat(null, { rough: 0.8, decal: true, key: 'line' }), col: '#b8b2a2', off: s * 2.8, y: 0.08, crown: 0, step: 6 });
   const inX = (IN.x0 + IN.x1) / 2,
     outX = (OUT.x0 + OUT.x1) / 2;
   X.strip(w, [[inX, -50.1], [inX, -44], [inX - 0.6, -36.5]], 4.4, { m: mat('pebbles'), y: 0.05, crown: 0.03, col: '#a89c84', edge: 0.7, step: 1.5 }); // prettier-ignore
@@ -221,11 +225,22 @@ export function fences(w: World): Gate {
   for (const h of [0.35, 1.18]) q.bar(0, h, 0, -W, h, 0, 0.032, 8);
   for (let i = 0; i <= 4; i++) q.bar((-W * i) / 4, 0.35, 0, (-W * i) / 4, 1.18, 0, 0.026, 6);
   q.bar(0, 1.18, 0, -W * 0.5, 0.35, 0, 0.018, 5);
-  q.push().t(-W * 0.5, 0.78, -0.04).ry(PI);
+  q.push()
+    .t(-W * 0.5, 0.78, -0.04)
+    .ry(PI);
   sign(q, 'closed', 0, 0, 0, 1.1);
   q.pop();
   q.use(steel(), '#5a5850');
-  q.tube([[-W, 0.8, 0], [-W - 0.05, 0.6, 0.02], [-W - 0.02, 0.34, 0.04], [-W + 0.03, 0.12, 0.03]], 0.016, 5);
+  q.tube(
+    [
+      [-W, 0.8, 0],
+      [-W - 0.05, 0.6, 0.02],
+      [-W - 0.02, 0.34, 0.04],
+      [-W + 0.03, 0.12, 0.03],
+    ],
+    0.016,
+    5,
+  );
   q.build(g);
   g.traverse((o: any) => o.isMesh && (o.matrixAutoUpdate = true));
   g.position.set(IN.x1 - 0.1, gy, WALL_Z);
@@ -268,9 +283,7 @@ export function bigSign(w: World) {
     z = -50.4,
     y = ground(x, z),
     p = V(x, y, z);
-  b.push()
-    .t(x, y, z)
-    .ry(2.3);
+  b.push().t(x, y, z).ry(2.3);
   b.use(steel(), '#5f665e');
   for (const s of [1, -1]) {
     b.box(s * 1.7, -0.5, 0, 0.16, 6.1, 0.16);
@@ -308,8 +321,24 @@ export function bigSign(w: World) {
   bulbs.push([0.86, 0.2, 0.08], [0.86, -0.2, 0.08], [1.06, 0, 0.08]);
   const at = bulbs.map((q) => b.world(q[0], q[1], q[2])).concat(bulbs.map((q) => b.world(q[0], q[1], -q[2])));
   b.pop();
-  /* two letters that did not hold */
   b.pop();
+  /* two letters that did not hold. They lie where they fell, and he has mown round them */
+  for (const [i, [dx, dz, ry, rx]] of (
+    [
+      [1.5, -1.7, 0.7, -1.42],
+      [0.5, -2.5, -0.5, -1.5],
+    ] as number[][]
+  ).entries()) {
+    const X_ = x + dx,
+      Z_ = z + dz;
+    b.push()
+      .t(X_, ground(X_, Z_) + 0.05, Z_)
+      .ry(ry)
+      .rx(rx);
+    b.use(paintM(), '#e8e0c8').box(0, -0.21, 0, 0.3, 0.42, 0.012);
+    sign(b, i ? 'fall2' : 'fall1', 0, 0, 0.0135, 0.28);
+    b.pop();
+  }
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), glow('#ffcf80', 3.4), at.length),
     M = new THREE.Matrix4();
   at.forEach((q, i) => m.setMatrixAt(i, M.makeTranslation(q.x, q.y, q.z)));
@@ -408,13 +437,17 @@ export function posts(w: World): Field {
   sp.use(steel(), '#8d897d');
   sp.box(0, 0.09, -0.02, 0.07, 0.045, 0.05, { r: 0.012 });
   sp.use(steel(), '#1b1b19');
-  sp.push().t(0, 0.02, 0.0385).rx(PI / 2);
+  sp.push()
+    .t(0, 0.02, 0.0385)
+    .rx(PI / 2);
   sp.cyl(0, 0, 0, 0.066, 0.066, 0.003, 18);
   sp.pop();
   sp.use(steel(), '#c4c0b2');
   for (let i = -2; i <= 2; i++) sp.box(0, 0.017 + i * 0.022, 0.04, 2 * Math.sqrt(0.0044 - (i * 0.022) ** 2), 0.007, 0.006);
   sp.use(steel(), '#3a3834');
-  sp.push().t(0.045, -0.072, 0.04).rx(PI / 2);
+  sp.push()
+    .t(0.045, -0.072, 0.04)
+    .rx(PI / 2);
   sp.cyl(0, 0, 0, 0.014, 0.012, 0.02, 10);
   sp.pop();
   const sg = sp.merged(),
@@ -509,7 +542,9 @@ export function playground(w: World): Play {
     b.tube(p, 0.009, 4);
   }
   b.use(timber(), '#8a7452');
-  b.push().t(1.54, top - 0.46, 0.05).rz(0.34);
+  b.push()
+    .t(1.54, top - 0.46, 0.05)
+    .rz(0.34);
   b.box(0, 0, 0, 0.52, 0.03, 0.19, { r: 0.008 });
   b.pop();
   b.pop();
@@ -709,7 +744,9 @@ export function playground(w: World): Play {
   const tx = 9.9,
     tz = 27.2,
     ty = ground(tx, tz);
-  b.push().t(tx, ty, tz).ry(PI + 0.2);
+  b.push()
+    .t(tx, ty, tz)
+    .ry(PI + 0.2);
   b.use(timber(), '#8a7c66').box(0, -0.4, -0.05, 0.09, 1.75, 0.07);
   sign(b, 'swings', 0, 1.02, 0, 0.92);
   b.use(timber(), '#6a6052').box(0, 0.74, -0.02, 0.96, 0.56, 0.02);
@@ -729,10 +766,7 @@ export function playground(w: World): Play {
     sa += sv * dt;
     R.rotation.y = sa;
   });
-  return {
-    swing: (i, k = 1) => void (seats[i].v += 1.5 * k),
-    spin: (k = 1) => void (sv += 2.6 * k),
-  };
+  return { swing: (i, k = 1) => void (seats[i].v += 1.5 * k), spin: (k = 1) => void (sv += 2.6 * k) };
 }
 /** his own place: the front seat of a wagon, bolted to two sleepers, with its back to every picture he ever showed */
 export function wallysSeat(w: World) {

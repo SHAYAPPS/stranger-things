@@ -38,8 +38,26 @@ export const cloth = () =>
       }
     g.strokeStyle = 'rgba(70,66,56,.34)';
     g.lineWidth = 1.6;
-    for (let x = 1; x < 8; x++) line(g, [[(x * W) / 8, 0], [(x * W) / 8, H]], 'rgba(70,66,56,.3)', 1.6);
-    for (let y = 1; y < 3; y++) line(g, [[0, (y * H) / 3], [W, (y * H) / 3]], 'rgba(70,66,56,.34)', 1.8);
+    for (let x = 1; x < 8; x++)
+      line(
+        g,
+        [
+          [(x * W) / 8, 0],
+          [(x * W) / 8, H],
+        ],
+        'rgba(70,66,56,.3)',
+        1.6,
+      );
+    for (let y = 1; y < 3; y++)
+      line(
+        g,
+        [
+          [0, (y * H) / 3],
+          [W, (y * H) / 3],
+        ],
+        'rgba(70,66,56,.34)',
+        1.8,
+      );
     /* rust weeps out of the nails */
     for (let i = 0; i < 150; i++) {
       const x = ((r.i(0, 8) * W) / 8 + r.s() * 3) | 0,
@@ -73,8 +91,24 @@ export const cloth = () =>
     }
     /* a baseball, 1971 */
     disc(g, 385, 262, 8, 'rgba(60,54,48,.55)');
-    line(g, [[385, 262], [399, 251]], 'rgba(60,54,48,.4)', 1.4);
-    line(g, [[385, 262], [378, 279]], 'rgba(60,54,48,.4)', 1.2);
+    line(
+      g,
+      [
+        [385, 262],
+        [399, 251],
+      ],
+      'rgba(60,54,48,.4)',
+      1.4,
+    );
+    line(
+      g,
+      [
+        [385, 262],
+        [378, 279],
+      ],
+      'rgba(60,54,48,.4)',
+      1.2,
+    );
   });
 /** the other side, for boats */
 export const backTex = () =>
@@ -175,25 +209,54 @@ const say =
       y += px * 1.18;
     }
   };
-const kid = (seed: number, f: (g: G, r: ReturnType<typeof rng>, w: number, h: number) => void): P => (g, w, h) => {
-  g.fillStyle = ['#efe8d4', '#e8e2c8', '#f2ead8'][seed % 3];
-  g.fillRect(0, 0, w, h);
-  f(g, rng(seed), w, h);
-};
+const kid =
+  (seed: number, f: (g: G, r: ReturnType<typeof rng>, w: number, h: number) => void): P =>
+  (g, w, h) => {
+    g.fillStyle = ['#efe8d4', '#e8e2c8', '#f2ead8'][seed % 3];
+    g.fillRect(0, 0, w, h);
+    f(g, rng(seed), w, h);
+  };
 const crayon = (g: G, p: number[][], c: string, w = 5) => {
   line(g, p, c, w);
   g.globalAlpha = 0.4;
-  line(g, p.map(([x, y]) => [x + 1.5, y - 1.2]), c, w * 0.6);
+  line(
+    g,
+    p.map(([x, y]) => [x + 1.5, y - 1.2]),
+    c,
+    w * 0.6,
+  );
   g.globalAlpha = 1;
 };
+/** one letter off the big sign */
+const letter = (g: G, w: number, h: number, t: string) => {
+  g.fillStyle = '#ece4cc';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#26221e';
+  fit(g, t, w / 2, h * 0.53, w * 0.9, 82, F.ov, 800);
+};
+/** a name in red thread on white cloth */
+const apron = (g: G, w: number, h: number, t: string) => {
+  g.fillStyle = '#e6e0d0';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#a8322a';
+  fit(g, t, w / 2, h * 0.52, w * 0.86, 46, F.mk);
+};
 const SIGNS: Record<string, [number, number, P]> = {
-  hut: [300, 210, say('#f0e4c4', '#7a2c24', ['$3 A CAR', 58], ['$1 IF YOU WALKED', 27], ['Trunks will be opened.', 27, F.mk], ['I was young once.', 25, F.mk])],
+  hut: [
+    300,
+    210,
+    say('#f0e4c4', '#7a2c24', ['$3 A CAR', 58], ['$1 IF YOU WALKED', 27], ['Trunks will be opened.', 27, F.mk], ['I was young once.', 25, F.mk]),
+  ],
   closed: [250, 100, say('#a8322a', '#f4e6c4', ['CLOSED', 52, F.cap])],
   swings: [300, 170, say('#2f6a5e', '#f4e6c4', ['SWINGS STOP WHEN', 25], ['THE PICTURE STARTS', 25], ['Tina, that means you.', 27, F.mk])],
   fence: [300, 150, say('#d8a83a', '#2a221a', ['PLEASE DO NOT', 27], ['PARK IN THE LAKE', 27], ['(since 1963)', 22, F.mk])],
   walk: [420, 74, say('#b8402e', '#f6e8c8', ['for people who came on foot', 36, F.cap])],
   feet: [150, 76, say('#e8e2cc', '#2a4a7a', ['FEET 1', 40], ['MICHIGAN', 13])],
-  door: [250, 190, say('#efe6cc', '#7a2c24', ["NO, YOU CAN'T SEE", 29], ['HOW IT WORKS', 29], ['All right, then.', 25, F.mk], ['Wipe your feet.', 25, F.mk])],
+  door: [
+    250,
+    190,
+    say('#efe6cc', '#7a2c24', ["NO, YOU CAN'T SEE", 29], ['HOW IT WORKS', 29], ['All right, then.', 25, F.mk], ['Wipe your feet.', 25, F.mk]),
+  ],
   night: [300, 120, say('#8f2f26', '#f6e6bc', ['GOOD NIGHT.', 40, F.cap], ['Lights on now. Yes, you.', 24, F.mk])],
   knot: [220, 96, say('#8f9a80', '#2a2e26', ['small people only', 26, F.mk], ['one at a time', 22, F.mk])],
   exit: [230, 100, say('#ece2c6', '#2a4a5a', ['OUT', 34], ['Hang up your speaker', 24, F.mk])],
@@ -226,7 +289,16 @@ const SIGNS: Record<string, [number, number, P]> = {
         g.textAlign = 'right';
         g.fillStyle = '#e8c468';
         g.fillText(p, w - 26, y);
-        if (a === 'Popcorn') line(g, [[22, y], [w - 22, y - 2]], 'rgba(236,230,212,.8)', 3);
+        if (a === 'Popcorn')
+          line(
+            g,
+            [
+              [22, y],
+              [w - 22, y - 2],
+            ],
+            'rgba(236,230,212,.8)',
+            3,
+          );
       });
     },
   ],
@@ -249,7 +321,16 @@ const SIGNS: Record<string, [number, number, P]> = {
     (g, w, h) => {
       g.fillStyle = '#f0e8ce';
       g.fillRect(0, 0, w, h);
-      for (let y = 40; y < h; y += 26) line(g, [[0, y], [w, y]], 'rgba(80,110,160,.28)', 1.2);
+      for (let y = 40; y < h; y += 26)
+        line(
+          g,
+          [
+            [0, y],
+            [w, y],
+          ],
+          'rgba(80,110,160,.28)',
+          1.2,
+        );
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
       const L = [
@@ -270,7 +351,16 @@ const SIGNS: Record<string, [number, number, P]> = {
         g.font = `400 21px ${F.mk}`;
         g.fillStyle = i === 5 ? '#7a2c24' : '#2a2a34';
         g.fillText(t, 16, 36 + i * 30 - (i % 3));
-        if (t.includes('roof')) line(g, [[88, 90], [128, 88]], '#2a2a34', 2.4);
+        if (t.includes('roof'))
+          line(
+            g,
+            [
+              [88, 90],
+              [128, 88],
+            ],
+            '#2a2a34',
+            2.4,
+          );
       });
     },
   ],
@@ -284,8 +374,26 @@ const SIGNS: Record<string, [number, number, P]> = {
       fit(g, 'WHO IS ON', w / 2, 26, w * 0.7, 30, F.ov, 800);
       const D = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
         R = ['Tickets', 'Counter', 'Picture', 'Swings'];
-      for (let i = 0; i <= 7; i++) line(g, [[96 + i * 45, 48], [96 + i * 45, h - 12]], 'rgba(42,74,90,.6)', 1.6);
-      for (let i = 0; i <= 5; i++) line(g, [[10, 48 + i * 38], [w - 9, 48 + i * 38]], 'rgba(42,74,90,.6)', 1.6);
+      for (let i = 0; i <= 7; i++)
+        line(
+          g,
+          [
+            [96 + i * 45, 48],
+            [96 + i * 45, h - 12],
+          ],
+          'rgba(42,74,90,.6)',
+          1.6,
+        );
+      for (let i = 0; i <= 5; i++)
+        line(
+          g,
+          [
+            [10, 48 + i * 38],
+            [w - 9, 48 + i * 38],
+          ],
+          'rgba(42,74,90,.6)',
+          1.6,
+        );
       D.forEach((d, i) => fit(g, d, 118 + i * 45, 68, 36, 21, F.ov, 700));
       R.forEach((q, i) => {
         g.fillStyle = '#2a4a5a';
@@ -305,17 +413,60 @@ const SIGNS: Record<string, [number, number, P]> = {
       });
     },
   ],
+  fall1: [60, 84, (g, w, h) => letter(g, w, h, 'G')],
+  fall2: [60, 84, (g, w, h) => letter(g, w, h, 'S')],
+  eat: [620, 96, say('#efe4c4', '#8f2f26', ['SOMETHING TO EAT', 62, F.cap])],
+  bell: [170, 110, say('#f2e8cc', '#2a2622', ['RING FOR WALLY', 23], ['(he can hear it)', 21, F.mk], ['(he can NOT)  T.', 18, F.mk])],
+  lost: [170, 80, say('#e8dcb8', '#2a4a5a', ['LOST', 30], ['ask me what it is', 18, F.mk])],
+  summer: [380, 60, say('#7a2c24', '#f0e4c4', ['EMPLOYEE OF THE SUMMER', 28, F.cap])],
+  ap1: [150, 70, (g, w, h) => apron(g, w, h, 'WALLY')],
+  ap2: [150, 70, (g, w, h) => apron(g, w, h, 'TINA')],
+  menu2: [300, 74, say('#efe4c4', '#2a2622', ['Closed. The coffee is from September.', 22, F.mk], ['It was not good in September.', 22, F.mk])],
   /* what somebody drew in the booth, at the height of somebody who is six. All the pictures are seen from the wrong side, because that is where she sat */
   k1: [
     150,
     112,
     kid(1, (g, r, w, h) => {
-      crayon(g, [[20, h - 20], [20, 34], [w - 20, 34], [w - 20, h - 20], [20, h - 20]], '#3a5a9a');
-      crayon(g, [[52, 82], [58, 58], [70, 62], [72, 84]], '#c23b26');
+      crayon(
+        g,
+        [
+          [20, h - 20],
+          [20, 34],
+          [w - 20, 34],
+          [w - 20, h - 20],
+          [20, h - 20],
+        ],
+        '#3a5a9a',
+      );
+      crayon(
+        g,
+        [
+          [52, 82],
+          [58, 58],
+          [70, 62],
+          [72, 84],
+        ],
+        '#c23b26',
+      );
       disc(g, 62, 50, 9, '#e8a878');
-      crayon(g, [[96, 84], [98, 54]], '#3a7a4a', 9);
+      crayon(
+        g,
+        [
+          [96, 84],
+          [98, 54],
+        ],
+        '#3a7a4a',
+        9,
+      );
       disc(g, 98, 44, 9, '#e8a878');
-      crayon(g, [[72, 62], [94, 60]], '#c23b26');
+      crayon(
+        g,
+        [
+          [72, 62],
+          [94, 60],
+        ],
+        '#c23b26',
+      );
       void r;
     }),
   ],
@@ -328,8 +479,24 @@ const SIGNS: Record<string, [number, number, P]> = {
       g.fillRect(6, 6, w - 12, h - 12);
       disc(g, 44, 38, 17, '#f4e8a0');
       disc(g, 106, 40, 17, '#f4e8a0');
-      crayon(g, [[106, 58], [40, 98]], '#f4e8a0', 3);
-      crayon(g, [[106, 58], [130, 98]], '#f4e8a0', 3);
+      crayon(
+        g,
+        [
+          [106, 58],
+          [40, 98],
+        ],
+        '#f4e8a0',
+        3,
+      );
+      crayon(
+        g,
+        [
+          [106, 58],
+          [130, 98],
+        ],
+        '#f4e8a0',
+        3,
+      );
     }),
   ],
   k3: [
@@ -337,13 +504,48 @@ const SIGNS: Record<string, [number, number, P]> = {
     112,
     kid(3, (g, _r, w, h) => {
       /* daddy, very wide, with keys */
-      crayon(g, [[60, 96], [54, 44], [100, 44], [94, 96]], '#7a5230', 12);
+      crayon(
+        g,
+        [
+          [60, 96],
+          [54, 44],
+          [100, 44],
+          [94, 96],
+        ],
+        '#7a5230',
+        12,
+      );
       g.fillStyle = '#7a5230';
       g.fillRect(56, 46, 44, 44);
       disc(g, 78, 28, 15, '#e8a878');
-      crayon(g, [[62, 18], [94, 18]], '#5a3a20', 9);
-      crayon(g, [[100, 62], [118, 74]], '#7a5230', 8);
-      for (let i = 0; i < 5; i++) crayon(g, [[118, 74], [112 + i * 5, 90]], '#c8a24e', 3);
+      crayon(
+        g,
+        [
+          [62, 18],
+          [94, 18],
+        ],
+        '#5a3a20',
+        9,
+      );
+      crayon(
+        g,
+        [
+          [100, 62],
+          [118, 74],
+        ],
+        '#7a5230',
+        8,
+      );
+      for (let i = 0; i < 5; i++)
+        crayon(
+          g,
+          [
+            [118, 74],
+            [112 + i * 5, 90],
+          ],
+          '#c8a24e',
+          3,
+        );
       void h;
       void w;
     }),
@@ -365,6 +567,8 @@ const SIGNS: Record<string, [number, number, P]> = {
   ],
 };
 const where = new Map<string, [number, number, number, number]>();
+/** how high that sheet has to be */
+let SH = 64;
 {
   let x = 0,
     y = 0,
@@ -378,10 +582,11 @@ const where = new Map<string, [number, number, number, number]>();
     where.set(n, [x + 2, y + 2, w, hh]);
     x += w + 4;
     h = Math.max(h, hh);
+    SH = Math.ceil((y + h + 4) / 64) * 64;
   }
 }
 export const signsTex = () =>
-  paint('disigns', 1024, 1024, (g) => {
+  paint('disigns', 1024, SH, (g) => {
     for (const [n, [x, y, w, h]] of where) {
       g.save();
       g.translate(x, y);
@@ -396,7 +601,7 @@ export const signsTex = () =>
 /** where on that sheet, as u0, v0, u1, v1, and how much higher than wide */
 export const signAt = (n: string) => {
   const [x, y, w, h] = where.get(n)!;
-  return { uv: [x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024] as [number, number, number, number], k: h / w };
+  return { uv: [x / 1024, 1 - (y + h) / SH, (x + w) / 1024, 1 - y / SH] as [number, number, number, number], k: h / w };
 };
 /** forty number plates and six row letters */
 export const platesTex = (ids: string[]) =>
@@ -427,7 +632,16 @@ export const heightsTex = () =>
     g.fillStyle = '#c8b48c';
     g.fillRect(0, 0, W, H);
     const r = rng(55);
-    for (let i = 0; i < 60; i++) line(g, [[r() * W, r() * H], [r() * W, r() * H]].map(([x, y], k) => [x, k ? y : y]), 'rgba(110,80,40,.05)', 1);
+    for (let i = 0; i < 60; i++)
+      line(
+        g,
+        [
+          [r() * W, r() * H],
+          [r() * W, r() * H],
+        ].map(([x, y], k) => [x, k ? y : y]),
+        'rgba(110,80,40,.05)',
+        1,
+      );
     /* 2 metres of wood */
     const M: [number, string][] = [
       [0.95, 'T. 3'],
@@ -453,7 +667,15 @@ export const heightsTex = () =>
     const seen: number[] = [];
     for (const [m, t] of M) {
       const y = lerp(H, 0, m / 2);
-      line(g, [[0, y], [t.startsWith('W') ? 46 : 34, y + r.s()]], t.startsWith('W') ? '#7a2c24' : '#2a3a6a', 3);
+      line(
+        g,
+        [
+          [0, y],
+          [t.startsWith('W') ? 46 : 34, y + r.s()],
+        ],
+        t.startsWith('W') ? '#7a2c24' : '#2a3a6a',
+        3,
+      );
       let ty = y + 5;
       while (seen.some((q) => Math.abs(q - ty) < 13)) ty += 13;
       seen.push(ty);
@@ -525,10 +747,27 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
   }
   if (s.also === 'mop') {
     /* she was at college. The mop did her best */
-    line(g, [[cx + 4, H], [cx - 2, cy + 8]], '#a88a5c', 7);
+    line(
+      g,
+      [
+        [cx + 4, H],
+        [cx - 2, cy + 8],
+      ],
+      '#a88a5c',
+      7,
+    );
     for (let k = 0; k < 46; k++) {
       const a = lerp(-1.45, 1.45, k / 45) + r.s() * 0.08;
-      line(g, [[cx - 2, cy - 6], [cx + Math.sin(a) * 17, cy + 4], [cx + Math.sin(a) * 28 + r.s() * 3, cy + 30 + 14 * Math.cos(a) + r() * 8]], r.pick(['#d8d0bc', '#c4bba4', '#e8e2d2']), 3.2);
+      line(
+        g,
+        [
+          [cx - 2, cy - 6],
+          [cx + Math.sin(a) * 17, cy + 4],
+          [cx + Math.sin(a) * 28 + r.s() * 3, cy + 30 + 14 * Math.cos(a) + r() * 8],
+        ],
+        r.pick(['#d8d0bc', '#c4bba4', '#e8e2d2']),
+        3.2,
+      );
     }
     cap(g, cx - 2, cy - 12, 24, 0);
     if (i === 13) {
@@ -538,7 +777,16 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
     if (i === 14) {
       disc(g, cx - 10, cy + 13, 3.2, '#2a2420');
       disc(g, cx + 8, cy + 13, 3.2, '#2a2420');
-      line(g, [[cx - 9, cy + 25], [cx - 1, cy + 29], [cx + 8, cy + 25]], '#a8402e', 3);
+      line(
+        g,
+        [
+          [cx - 9, cy + 25],
+          [cx - 1, cy + 29],
+          [cx + 8, cy + 25],
+        ],
+        '#a8402e',
+        3,
+      );
     }
     return;
   }
@@ -587,7 +835,9 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
       g.quadraticCurveTo(k * (fr - 8), fr, k * (fr - 5), -4);
       g.fill();
     }
-  if (s.hair === 'curls') for (let k = 0; k < 26; k++) disc(g, Math.cos(2.7 + (k / 25) * 4.1) * (fr + 5 + 3 * r()), Math.sin(2.7 + (k / 25) * 4.1) * (fr + 5) + 2, 8 + 3 * r(), hair);
+  if (s.hair === 'curls')
+    for (let k = 0; k < 26; k++)
+      disc(g, Math.cos(2.7 + (k / 25) * 4.1) * (fr + 5 + 3 * r()), Math.sin(2.7 + (k / 25) * 4.1) * (fr + 5) + 2, 8 + 3 * r(), hair);
   g.fillStyle = '#c08e6c';
   g.fillRect(-8, fr - 6, 16, 16);
   disc(g, 0, 0, fr * 0.92, back ? hair : skin, fr * 1.08);
@@ -616,25 +866,90 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
       dx = s.eyes === 'side' ? 2.6 : 0,
       dy = s.eyes === 'up' ? -2.8 : 0;
     for (const k of [1, -1]) {
-      if (s.eyes === 'shut') line(g, [[k * ex - 5, ey], [k * ex, ey + 2.4], [k * ex + 5, ey]], '#3a2820', 2);
+      if (s.eyes === 'shut')
+        line(
+          g,
+          [
+            [k * ex - 5, ey],
+            [k * ex, ey + 2.4],
+            [k * ex + 5, ey],
+          ],
+          '#3a2820',
+          2,
+        );
       else {
         disc(g, k * ex, ey, 5.2, '#f4efe4', 4.2 - (s.eyes === 'up' ? 0 : 0.4));
         disc(g, k * ex + dx, ey + dy, 2.7, '#4a3526');
-        line(g, [[k * ex - 5.5, ey - 2.4], [k * ex, ey - 4.6], [k * ex + 5.5, ey - 2.4]], '#3a2820', 1.5);
+        line(
+          g,
+          [
+            [k * ex - 5.5, ey - 2.4],
+            [k * ex, ey - 4.6],
+            [k * ex + 5.5, ey - 2.4],
+          ],
+          '#3a2820',
+          1.5,
+        );
       }
-      line(g, [[k * ex - 5, ey - 9.5 + (s.mouth === 'line' ? 1 : 0)], [k * ex + 5, ey - 9.5]], hair, 2.2);
+      line(
+        g,
+        [
+          [k * ex - 5, ey - 9.5 + (s.mouth === 'line' ? 1 : 0)],
+          [k * ex + 5, ey - 9.5],
+        ],
+        hair,
+        2.2,
+      );
       if (s.eyes === 'glass') {
         g.strokeStyle = '#8a3a2a';
         g.lineWidth = 2.4;
         g.strokeRect(k * ex - 9, ey - 7, 18, 15);
       }
     }
-    line(g, [[0, ey + 2], [2, fr * 0.36], [-1.5, fr * 0.39]], 'rgba(150,90,66,.8)', 1.6);
+    line(
+      g,
+      [
+        [0, ey + 2],
+        [2, fr * 0.36],
+        [-1.5, fr * 0.39],
+      ],
+      'rgba(150,90,66,.8)',
+      1.6,
+    );
     for (let k = 0; k < 7; k++) disc(g, (k - 3) * 3.6, fr * 0.3 + 2.4 * Math.sin(k * 2.2), 0.9, 'rgba(150,84,52,.8)');
     const my = fr * 0.62;
-    if (s.mouth === 'line') line(g, [[-7, my], [7, my + (i > 20 ? 0 : 0.8)]], '#9c4a3c', 2.4);
-    else if (s.mouth === 'smirk') line(g, [[-7, my + 1.4], [2, my + 1], [8, my - 3]], '#9c4a3c', 2.6);
-    else if (s.mouth === 'smile') line(g, [[-8, my - 1.4], [0, my + 3], [8, my - 1.4]], '#9c4a3c', 2.8);
+    if (s.mouth === 'line')
+      line(
+        g,
+        [
+          [-7, my],
+          [7, my + (i > 20 ? 0 : 0.8)],
+        ],
+        '#9c4a3c',
+        2.4,
+      );
+    else if (s.mouth === 'smirk')
+      line(
+        g,
+        [
+          [-7, my + 1.4],
+          [2, my + 1],
+          [8, my - 3],
+        ],
+        '#9c4a3c',
+        2.6,
+      );
+    else if (s.mouth === 'smile')
+      line(
+        g,
+        [
+          [-8, my - 1.4],
+          [0, my + 3],
+          [8, my - 1.4],
+        ],
+        '#9c4a3c',
+        2.8,
+      );
     else if (s.mouth === 'o') disc(g, 0, my + 2, 5, '#6a2c26', 6.5);
     else {
       g.fillStyle = '#7a2c26';
@@ -650,7 +965,16 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
         g.fillStyle = '#5a201c';
         g.fillRect(-1.6 + (i ? 3 : 0), my - 2.4, 4.4, 4.2);
       }
-      if (s.mouth === 'braces') line(g, [[-8, my - 0.4], [8, my - 0.4]], '#8a98a8', 1.6);
+      if (s.mouth === 'braces')
+        line(
+          g,
+          [
+            [-8, my - 0.4],
+            [8, my - 0.4],
+          ],
+          '#8a98a8',
+          1.6,
+        );
       if (s.mouth === 'tongue') disc(g, 2, my + 8, 4.6, '#d8706a', 6);
     }
   }
@@ -663,7 +987,19 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
     g.rotate(-0.5);
     disc(g, 0, 0, 21, '#d8a45c', 8);
     disc(g, 0, -3, 22, '#a8452e', 4.6);
-    line(g, [[-15, -4], [-9, -7], [-3, -3], [3, -7], [9, -3], [15, -6]], '#e8c040', 2.2);
+    line(
+      g,
+      [
+        [-15, -4],
+        [-9, -7],
+        [-3, -3],
+        [3, -7],
+        [9, -3],
+        [15, -6],
+      ],
+      '#e8c040',
+      2.2,
+    );
     g.restore();
   }
   if (s.also === 'dad') {
@@ -672,7 +1008,15 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
     g.fillStyle = '#6a4a2c';
     g.fillRect(W * 0.95 - 24, cy - 24, 40, 14);
     disc(g, W * 0.95 - 13, cy - 1, 2.5, '#3a2820');
-    line(g, [[W * 0.95 - 19, cy + 15], [W * 0.95 - 8, cy + 18]], '#8a3a2c', 2.4);
+    line(
+      g,
+      [
+        [W * 0.95 - 19, cy + 15],
+        [W * 0.95 - 8, cy + 18],
+      ],
+      '#8a3a2c',
+      2.4,
+    );
   }
   if (s.also === 'thumb') {
     const t = g.createRadialGradient(W * 0.06, H * 0.98, 8, W * 0.06, H * 0.98, 64);
@@ -685,8 +1029,26 @@ const portrait = (g: G, W: number, H: number, s: Shot, i: number) => {
 };
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const cap = (g: G, x: number, y: number, w: number, i: number) => {
-  poly(g, [[x - w, y + 3], [x + w, y + 3], [x + w * 0.62, y - 15], [x - w * 0.62, y - 15]], '#f0ece0');
-  poly(g, [[x - w, y + 3], [x + w, y + 3], [x + w * 0.9, y - 2], [x - w * 0.9, y - 2]], i % 2 ? '#a8322a' : '#3a6a8a');
+  poly(
+    g,
+    [
+      [x - w, y + 3],
+      [x + w, y + 3],
+      [x + w * 0.62, y - 15],
+      [x - w * 0.62, y - 15],
+    ],
+    '#f0ece0',
+  );
+  poly(
+    g,
+    [
+      [x - w, y + 3],
+      [x + w, y + 3],
+      [x + w * 0.9, y - 2],
+      [x - w * 0.9, y - 2],
+    ],
+    i % 2 ? '#a8322a' : '#3a6a8a',
+  );
 };
 /** 5 rows of 5, year by year; the last place stays empty */
 export const summersTex = () =>
@@ -721,7 +1083,15 @@ export const summersTex = () =>
       g.fillStyle = '#ece2c6';
       g.fillRect((cw - 136) / 2, 172, 136, 30);
       g.fillStyle = '#3a2f26';
-      fit(g, String(FIRST_SUMMER + i) + (SHOTS[i]?.also === 'mop' ? '  T. at college' : ''), cw / 2, 188, 126, SHOTS[i]?.also === 'mop' ? 15 : 21, F.mk);
+      fit(
+        g,
+        String(FIRST_SUMMER + i) + (SHOTS[i]?.also === 'mop' ? '  T. at college' : ''),
+        cw / 2,
+        188,
+        126,
+        SHOTS[i]?.also === 'mop' ? 15 : 21,
+        F.mk,
+      );
       g.restore();
     }
   });

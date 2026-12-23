@@ -107,7 +107,12 @@ const PLACE: number[] = (() => {
   return o;
 })();
 /** nobody has put a coat on these: the small place in the middle of row E, two by the aisle that have a rope, one in the front row, and three that just stayed empty */
-export const FREE = { yours: 4 * PER_ROW + 5, loon: 2 * PER_ROW + 11, kept: [6 * PER_ROW + 2 - 2, 6 * PER_ROW + 1], none: [0, 7 * PER_ROW + 6, 5 * PER_ROW + 7, 3 * PER_ROW + 11] };
+export const FREE = {
+  yours: 4 * PER_ROW + 5,
+  loon: 2 * PER_ROW + 11,
+  kept: [6 * PER_ROW + 2 - 2, 6 * PER_ROW + 1],
+  none: [0, 7 * PER_ROW + 6, 5 * PER_ROW + 7, 3 * PER_ROW + 11],
+};
 // ---------------------------------------------------------------- the texture: thirty-five faces and eight cloths
 const CELL = 128,
   COLS = 8,
@@ -503,11 +508,43 @@ function body(m: Mesher, p: Who, i: number) {
     const X = (k: number) => sx * lerp(0.092, 0.1, k);
     m.loft(
       [
-        { c: [X(0), 0.9, 0], rx: r0, rz: r0 * 1.12, w: [[HIP, 1], [U_, 1]] },
+        {
+          c: [X(0), 0.9, 0],
+          rx: r0,
+          rz: r0 * 1.12,
+          w: [
+            [HIP, 1],
+            [U_, 1],
+          ],
+        },
         { c: [X(0.4), 0.72, 0.005], rx: r0 * 0.94, rz: r0 * 1.02, w: [[U_, 1]] },
-        { c: [X(0.9), 0.54, 0.008], rx: r1 * 1.08, rz: r1 * 1.12, w: [[U_, 1], [Lw, 0.12]] },
-        { c: [X(1), 0.485, 0.012], rx: r1 * 1.02, rz: r1 * 1.1, w: [[U_, 1], [Lw, 1]] },
-        { c: [X(1), 0.43, 0.004], rx: r1, rz: r1 * 1.04, w: [[U_, 0.12], [Lw, 1]] },
+        {
+          c: [X(0.9), 0.54, 0.008],
+          rx: r1 * 1.08,
+          rz: r1 * 1.12,
+          w: [
+            [U_, 1],
+            [Lw, 0.12],
+          ],
+        },
+        {
+          c: [X(1), 0.485, 0.012],
+          rx: r1 * 1.02,
+          rz: r1 * 1.1,
+          w: [
+            [U_, 1],
+            [Lw, 1],
+          ],
+        },
+        {
+          c: [X(1), 0.43, 0.004],
+          rx: r1,
+          rz: r1 * 1.04,
+          w: [
+            [U_, 0.12],
+            [Lw, 1],
+          ],
+        },
         { c: [X(1), 0.26, -0.008], rx: lerp(r1, r2, 0.4) * (thin ? 1.08 : 1), rz: lerp(r1, r2, 0.4) * 1.05, w: [[Lw, 1]] },
         { c: [X(1), 0.1, 0], rx: r2, rz: r2 * 1.12, w: [[Lw, 1]] },
       ],
@@ -554,12 +591,30 @@ function body(m: Mesher, p: Who, i: number) {
     : [{ c: [0, 0.82, 0.004], rx: hipR * 1.03, rz: D * 1.18, w: lap(0.3), n: 2.4, col: LAMB(p.c, 0.8) }];
   m.loft(
     [
-      { c: [0, 1.475, -0.012], rx: 0.062, rz: 0.062, w: [[CHEST, 1], [HEAD, 0.35]], col: LAMB(p.c, 0.72) },
+      {
+        c: [0, 1.475, -0.012],
+        rx: 0.062,
+        rz: 0.062,
+        w: [
+          [CHEST, 1],
+          [HEAD, 0.35],
+        ],
+        col: LAMB(p.c, 0.72),
+      },
       { c: [0, 1.452, -0.012], rx: 0.105, rz: 0.075, w: [[CHEST, 1]] },
       { c: [0, 1.415, -0.012], rx: chR * 1.03, rz: D * 0.78, w: [[CHEST, 1]], n: 2.2 },
       { c: [0, 1.33, -0.005], rx: chR * 1.06, rz: D * 0.98, w: [[CHEST, 1]], n: 2.4 },
       { c: [0, 1.22, f ? 0.012 : 0.002], rx: chR * 0.98, rz: D * (f ? 1.14 : 1.05), w: [[CHEST, 1]], n: 2.4 },
-      { c: [0, 1.06, 0.004 + belly * 0.5], rx: waR, rz: D * (1 + belly * 2), w: [[CHEST, 0.6], [HIP, 0.4]], n: 2.3 },
+      {
+        c: [0, 1.06, 0.004 + belly * 0.5],
+        rx: waR,
+        rz: D * (1 + belly * 2),
+        w: [
+          [CHEST, 0.6],
+          [HIP, 0.4],
+        ],
+        n: 2.3,
+      },
       { c: [0, 0.92, 0.004 + belly * 0.3], rx: hipR, rz: D * 1.12, w: [[HIP, 1]], n: 2.3 },
       ...skirt,
     ],
@@ -577,7 +632,8 @@ function body(m: Mesher, p: Who, i: number) {
       [1.06, D * (1 + belly * 2) + 0.004 + belly * 0.5],
       [0.92, D * 1.12 + 0.004],
     ];
-    for (let q = 0; q < R.length - 1; q++) if (y <= R[q][0] && y >= R[q + 1][0]) return lerp(R[q][1], R[q + 1][1], (R[q][0] - y) / (R[q][0] - R[q + 1][0]));
+    for (let q = 0; q < R.length - 1; q++)
+      if (y <= R[q][0] && y >= R[q + 1][0]) return lerp(R[q][1], R[q + 1][1], (R[q][0] - y) / (R[q][0] - R[q + 1][0]));
     return R[R.length - 1][1];
   };
   const Cw: Wt = [[CHEST, 1]],
@@ -624,7 +680,15 @@ function body(m: Mesher, p: Who, i: number) {
     /* round the back of the neck */
     m.loft(
       [
-        { c: [0, 1.505, -0.006], rx: 0.064, rz: 0.066, w: [[CHEST, 1], [HEAD, 0.3]] },
+        {
+          c: [0, 1.505, -0.006],
+          rx: 0.064,
+          rz: 0.066,
+          w: [
+            [CHEST, 1],
+            [HEAD, 0.3],
+          ],
+        },
         { c: [0, 1.45, -0.012], rx: 0.084, rz: 0.078, w: [[CHEST, 1]] },
       ],
       8,
@@ -635,8 +699,24 @@ function body(m: Mesher, p: Who, i: number) {
     else m.cloth('wool', '#a08c68');
     m.loft(
       [
-        { c: [0, 1.522, 0.002], rx: 0.066, rz: 0.07, w: [[CHEST, 1], [HEAD, 0.5]] },
-        { c: [0, 1.5, 0.002], rx: 0.08, rz: 0.086, w: [[CHEST, 1], [HEAD, 0.25]] },
+        {
+          c: [0, 1.522, 0.002],
+          rx: 0.066,
+          rz: 0.07,
+          w: [
+            [CHEST, 1],
+            [HEAD, 0.5],
+          ],
+        },
+        {
+          c: [0, 1.5, 0.002],
+          rx: 0.08,
+          rz: 0.086,
+          w: [
+            [CHEST, 1],
+            [HEAD, 0.25],
+          ],
+        },
         { c: [0, 1.452, 0.002], rx: 0.092, rz: 0.092, w: [[CHEST, 1]] },
         { c: [0, 1.428, 0.0], rx: 0.07, rz: 0.076, w: [[CHEST, 1]] },
       ],
@@ -657,7 +737,13 @@ function body(m: Mesher, p: Who, i: number) {
     m.plain(tone(p.c, 0.3));
     for (const y of [1.21, 1.11, 1.01]) {
       const z = zf(y) + 0.006,
-        w: Wt = y > 1.1 ? Cw : [[CHEST, 0.5], [HIP, 0.5]];
+        w: Wt =
+          y > 1.1
+            ? Cw
+            : [
+                [CHEST, 0.5],
+                [HIP, 0.5],
+              ];
       m.flat(
         [
           [-0.006, y - 0.007, z],
@@ -687,12 +773,52 @@ function body(m: Mesher, p: Who, i: number) {
     m.cloth(p.cl, p.c);
     m.loft(
       [
-        { c: [sx * 0.12, 1.428, -0.012], rx: R * 0.7, rz: R * 0.9, w: [[CHEST, 1], [A, 0.4]] },
-        { c: [sx * 0.182, 1.405, -0.012], rx: R * 1.04, rz: R * 1.1, w: [[A, 1], [CHEST, 0.8]] },
+        {
+          c: [sx * 0.12, 1.428, -0.012],
+          rx: R * 0.7,
+          rz: R * 0.9,
+          w: [
+            [CHEST, 1],
+            [A, 0.4],
+          ],
+        },
+        {
+          c: [sx * 0.182, 1.405, -0.012],
+          rx: R * 1.04,
+          rz: R * 1.1,
+          w: [
+            [A, 1],
+            [CHEST, 0.8],
+          ],
+        },
         { c: [sx * 0.198, 1.31, -0.012], rx: R, rz: R * 1.1, w: [[A, 1]] },
-        { c: [sx * 0.21, 1.17, -0.012], rx: R * 0.92, rz: R, w: [[A, 1], [B, 0.1]] },
-        { c: [sx * 0.215, 1.115, -0.014], rx: R * 0.92, rz: R, w: [[A, 1], [B, 1]] },
-        { c: [sx * 0.217, 1.06, -0.012], rx: R * 0.9, rz: R * 0.95, w: [[A, 0.1], [B, 1]] },
+        {
+          c: [sx * 0.21, 1.17, -0.012],
+          rx: R * 0.92,
+          rz: R,
+          w: [
+            [A, 1],
+            [B, 0.1],
+          ],
+        },
+        {
+          c: [sx * 0.215, 1.115, -0.014],
+          rx: R * 0.92,
+          rz: R,
+          w: [
+            [A, 1],
+            [B, 1],
+          ],
+        },
+        {
+          c: [sx * 0.217, 1.06, -0.012],
+          rx: R * 0.9,
+          rz: R * 0.95,
+          w: [
+            [A, 0.1],
+            [B, 1],
+          ],
+        },
         { c: [sx * 0.22, 0.87, -0.008], rx: R * 0.78, rz: R * 0.82, w: [[B, 1]], col: LAMB(p.c, 0.72) },
       ],
       7,
@@ -715,7 +841,15 @@ function body(m: Mesher, p: Who, i: number) {
   m.loft(
     [
       { c: [0, 1.56, 0.0], rx: 0.05, rz: 0.054, w: [[HEAD, 1]] },
-      { c: [0, 1.46, -0.004], rx: 0.056, rz: 0.06, w: [[HEAD, 0.4], [CHEST, 0.6]] },
+      {
+        c: [0, 1.46, -0.004],
+        rx: 0.056,
+        rz: 0.06,
+        w: [
+          [HEAD, 0.4],
+          [CHEST, 0.6],
+        ],
+      },
     ],
     7,
   );
@@ -857,7 +991,18 @@ function hat(m: Mesher, p: Who) {
       const we = p.hat === 'west',
         b = we ? 0.17 : 0.138,
         h = we ? 0.125 : 0.108;
-      m.loft([R(h - 0.02, 0.02, 0.07, 0), R(h, 0.045, 0.086, 0), R(h - 0.012, 0.071, 0.098, 0), R(0.045, 0.086, 0.106, 0), R(0.03, 0.088, 0.108, 0, band), R(0.0, 0.089, 0.109, 0, band)], 14, { cap0: true });
+      m.loft(
+        [
+          R(h - 0.02, 0.02, 0.07, 0),
+          R(h, 0.045, 0.086, 0),
+          R(h - 0.012, 0.071, 0.098, 0),
+          R(0.045, 0.086, 0.106, 0),
+          R(0.03, 0.088, 0.108, 0, band),
+          R(0.0, 0.089, 0.109, 0, band),
+        ],
+        14,
+        { cap0: true },
+      );
       const st = m.p.length / 3;
       for (let j = 0; j <= 2; j++)
         for (let i = 0; i <= 18; i++) {
@@ -884,7 +1029,17 @@ function hat(m: Mesher, p: Who) {
       break;
     }
     case 'flat':
-      m.loft([R(0.062, 0.03, 0.05, 0.01), R(0.058, 0.078, 0.1, 0.012), R(0.03, 0.1, 0.13, 0.012), R(0.005, 0.092, 0.122, 0.01), R(-0.012, 0.084, 0.106, 0)], 14, { cap0: true });
+      m.loft(
+        [
+          R(0.062, 0.03, 0.05, 0.01),
+          R(0.058, 0.078, 0.1, 0.012),
+          R(0.03, 0.1, 0.13, 0.012),
+          R(0.005, 0.092, 0.122, 0.01),
+          R(-0.012, 0.084, 0.106, 0),
+        ],
+        14,
+        { cap0: true },
+      );
       m.loft([R(0.008, 0.07, 0.045, 0.1), R(-0.01, 0.075, 0.06, 0.112)], 10, { cap0: true, cap1: true });
       break;
     case 'bill':
@@ -892,7 +1047,21 @@ function hat(m: Mesher, p: Who) {
       m.loft([R(0.0, 0.066, 0.075, 0.115), R(-0.012, 0.068, 0.08, 0.118)], 12, { cap0: true, cap1: true });
       break;
     case 'knit':
-      m.loft([R(0.125, 0.012, 0.012), R(0.118, 0.022, 0.022), R(0.094, 0.024, 0.024), R(0.082, 0.04, 0.045), R(0.05, 0.08, 0.095), R(0.0, 0.089, 0.108), R(-0.004, 0.096, 0.115), R(-0.042, 0.096, 0.115), R(-0.045, 0.086, 0.105)], 12, { cap0: true });
+      m.loft(
+        [
+          R(0.125, 0.012, 0.012),
+          R(0.118, 0.022, 0.022),
+          R(0.094, 0.024, 0.024),
+          R(0.082, 0.04, 0.045),
+          R(0.05, 0.08, 0.095),
+          R(0.0, 0.089, 0.108),
+          R(-0.004, 0.096, 0.115),
+          R(-0.042, 0.096, 0.115),
+          R(-0.045, 0.086, 0.105),
+        ],
+        12,
+        { cap0: true },
+      );
       break;
     case 'flaps':
       m.loft([R(0.08, 0.04, 0.05), R(0.066, 0.075, 0.09), R(0.02, 0.09, 0.11), R(-0.02, 0.09, 0.112)], 12, { cap0: true });
@@ -911,15 +1080,39 @@ function hat(m: Mesher, p: Who) {
       }
       break;
     case 'sou':
-      m.loft([R(0.075, 0.03, 0.035), R(0.062, 0.07, 0.085), R(0.02, 0.088, 0.108), R(-0.01, 0.098, 0.125, -0.005), R(-0.045, 0.13, 0.185, -0.03)], 14, { cap0: true });
+      m.loft(
+        [R(0.075, 0.03, 0.035), R(0.062, 0.07, 0.085), R(0.02, 0.088, 0.108), R(-0.01, 0.098, 0.125, -0.005), R(-0.045, 0.13, 0.185, -0.03)],
+        14,
+        { cap0: true },
+      );
       break;
     case 'small':
-      m.loft([R(0.06, 0.05, 0.05, -0.02), R(0.05, 0.078, 0.082, -0.02), R(0.012, 0.086, 0.094, -0.018), R(0.0, 0.084, 0.092, -0.016)], 12, { cap0: true });
+      m.loft([R(0.06, 0.05, 0.05, -0.02), R(0.05, 0.078, 0.082, -0.02), R(0.012, 0.086, 0.094, -0.018), R(0.0, 0.084, 0.092, -0.016)], 12, {
+        cap0: true,
+      });
       m.plain('#d8c0a0');
-      m.loft([{ c: [0.07, Y + 0.075, -0.05], rx: 0.004, rz: 0.012, w }, { c: [0.075, Y + 0.02, -0.02], rx: 0.004, rz: 0.018, w }], 5, { cap0: true });
+      m.loft(
+        [
+          { c: [0.07, Y + 0.075, -0.05], rx: 0.004, rz: 0.012, w },
+          { c: [0.075, Y + 0.02, -0.02], rx: 0.004, rz: 0.018, w },
+        ],
+        5,
+        { cap0: true },
+      );
       break;
     case 'scarf':
-      m.loft([R(0.078, 0.03, 0.04, -0.01), R(0.06, 0.066, 0.08, -0.01), R(0.0, 0.1, 0.115, -0.008), R(-0.08, 0.098, 0.108, -0.02), R(-0.15, 0.07, 0.08, -0.012), R(-0.17, 0.05, 0.06, 0)], 12, { cap0: true, a0: 0.62, arc: TAU - 1.24 });
+      m.loft(
+        [
+          R(0.078, 0.03, 0.04, -0.01),
+          R(0.06, 0.066, 0.08, -0.01),
+          R(0.0, 0.1, 0.115, -0.008),
+          R(-0.08, 0.098, 0.108, -0.02),
+          R(-0.15, 0.07, 0.08, -0.012),
+          R(-0.17, 0.05, 0.06, 0),
+        ],
+        12,
+        { cap0: true, a0: 0.62, arc: TAU - 1.24 },
+      );
       m.loft([R(-0.158, 0.02, 0.014, 0.085), R(-0.172, 0.03, 0.018, 0.09), R(-0.2, 0.024, 0.01, 0.09)], 6, { cap0: true, cap1: true });
       break;
   }
@@ -992,7 +1185,28 @@ const REST: Act = { roll: 0, dip: 0, nod: 0, hand: 0, at: 0, slide: 0, feet: 0 }
   AIR = 1,
   KNEE = 2;
 /** what an audience does when it has read something. The words are those of the box of slides */
-export type Does = 'hats' | 'leave' | 'hush' | 'sit' | 'count' | 'chew' | 'cry' | 'drop' | 'lean' | 'feet' | 'part' | 'look' | 'saucer' | 'walk' | 'turn' | 'close' | 'left' | 'down' | 'sigh' | 'tip' | 'talk';
+export type Does =
+  | 'hats'
+  | 'leave'
+  | 'hush'
+  | 'sit'
+  | 'count'
+  | 'chew'
+  | 'cry'
+  | 'drop'
+  | 'lean'
+  | 'feet'
+  | 'part'
+  | 'look'
+  | 'saucer'
+  | 'walk'
+  | 'turn'
+  | 'close'
+  | 'left'
+  | 'down'
+  | 'sigh'
+  | 'tip'
+  | 'talk';
 const SIT = (o: Soul): Pose => {
   const k = o.who.h / 1.72,
     a = o.arm;
@@ -1153,7 +1367,9 @@ export class Crowd {
     sk.computeBoneTexture();
     sk.update = () => {};
     this.m = sk.boneMatrices as Float32Array;
-    const M = patch(new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), { rim: 0.6 });
+    const M = patch(new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), {
+      rim: 0.6,
+    });
     this.mesh = new THREE.SkinnedMesh(geo(g), M);
     const em = new THREE.ShaderMaterial({
       uniforms: { ...U, tF: { value: show.tex }, uK: { value: 0 } } as any,
@@ -1208,7 +1424,12 @@ export class Crowd {
           const a = u * 2 - 1,
             t = v * 2.6,
             /* along: from the hem behind, over the top, to the seat in front */
-            y = t < 1.2 ? lerp(hb, 0.975, smooth(0, 1.2, t)) : t < 1.5 ? 0.975 + 0.03 * Math.sin(((t - 1.2) / 0.3) * PI) : lerp(0.975, 0.5, (t - 1.5) / 1.1),
+            y =
+              t < 1.2
+                ? lerp(hb, 0.975, smooth(0, 1.2, t))
+                : t < 1.5
+                  ? 0.975 + 0.03 * Math.sin(((t - 1.2) / 0.3) * PI)
+                  : lerp(0.975, 0.5, (t - 1.5) / 1.1),
             q = clamp((y - 0.36) / 0.6),
             behind = -0.062 - q * 0.115,
             front = 0.034 - q * 0.115 + Math.sin(Math.min(1, q * 1.15) * PI) * 0.055 * (1 - 0.8 * Math.pow(Math.abs(a), 3)),
@@ -1364,7 +1585,11 @@ export class Crowd {
           s.wait = 0.4 + this.r.r(0, 1.6) + k * 0.16;
           s.goUp = 1;
           s.look = null;
-          s.way = [...(s.up ? [new THREE.Vector3(ax, 0, s.p.z)] : [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz)]), new THREE.Vector3(ax, 0, to.z), to];
+          s.way = [
+            ...(s.up ? [new THREE.Vector3(ax, 0, s.p.z)] : [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz)]),
+            new THREE.Vector3(ax, 0, to.z),
+            to,
+          ];
           /* they stand in a queue: towards the doors, most of them */
           s.yawTo = this.r() < 0.86 ? PI + this.r.r(-0.3, 0.3) : this.r.r(-1, 1);
           s.done = () => {
@@ -1423,7 +1648,12 @@ export class Crowd {
           gz = o.z + q.z + 0.6;
         s.wait = 1.1;
         s.goUp = 1;
-        s.way = [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz), new THREE.Vector3(ax, 0, o.z + 1.1), new THREE.Vector3(ax * 1 + (q.way < 0 ? 1 : -1) * 1.3, 0, o.z + 0.75)];
+        s.way = [
+          new THREE.Vector3(o.x + q.x, 0, gz),
+          new THREE.Vector3(ax, 0, gz),
+          new THREE.Vector3(ax, 0, o.z + 1.1),
+          new THREE.Vector3(ax * 1 + (q.way < 0 ? 1 : -1) * 1.3, 0, o.z + 0.75),
+        ];
         s.yawTo = PI / 2;
         this.stood = true;
       }
@@ -1467,7 +1697,13 @@ export class Crowd {
       case 'sigh':
         return q < 0.8 ? { dip: 0.06, nod: 0.08 } : { dip: -0.12, nod: -0.16 };
       case 'talk':
-        return { roll: to * 0.1 + 0.03 * Math.sin(q * 1.9 + s.i * 3), slide: to * 0.04, nod: 0.05 * Math.sin(q * 5.3 + s.i * 2), hand: Math.sin(q * 0.9 + s.i * 2.3) > 0.45 ? 0.55 : 0, at: AIR };
+        return {
+          roll: to * 0.1 + 0.03 * Math.sin(q * 1.9 + s.i * 3),
+          slide: to * 0.04,
+          nod: 0.05 * Math.sin(q * 5.3 + s.i * 2),
+          hand: Math.sin(q * 0.9 + s.i * 2.3) > 0.45 ? 0.55 : 0,
+          at: AIR,
+        };
     }
     return {};
   }
@@ -1484,12 +1720,14 @@ export class Crowd {
     /* We have had one left over since Tuesday */
     if (d === 'count') {
       if (once(0.4)) for (const s of this.souls) s.look = this.pal[s.i].p.clone().setY(s.p.y + 0.9);
-      if (once(1.7)) for (const s of this.souls) s.look = new THREE.Vector3(2 * s.p.x - this.pal[s.i].p.x, s.p.y + 0.8, 2 * s.p.z - this.pal[s.i].p.z + 0.2);
+      if (once(1.7))
+        for (const s of this.souls) s.look = new THREE.Vector3(2 * s.p.x - this.pal[s.i].p.x, s.p.y + 0.8, 2 * s.p.z - this.pal[s.i].p.z + 0.2);
       if (once(3.2)) this.look(yours);
     }
     if (d === 'cry' && q > 1.4) this.look(this.of(1956).p, { only: (s) => s.who.y !== 1956 });
     if (d === 'cry' && q > 8) ((this.does = null), this.look(null));
-    if ((d === 'lean' || d === 'talk') && once(0.3)) for (const s of this.souls) s.look = this.pal[s.i].p.clone().add(new THREE.Vector3(0, 1.1, 0.12));
+    if ((d === 'lean' || d === 'talk') && once(0.3))
+      for (const s of this.souls) s.look = this.pal[s.i].p.clone().add(new THREE.Vector3(0, 1.1, 0.12));
     if (d === 'lean' && once(4.4)) this.look(null);
     if (d === 'part' && once(1.2)) this.look(eye(SEATS[7 * PER_ROW + 5]), { only: (s) => SEATS[s.seat].row < 7 });
     if (d === 'part' && once(4)) this.look(null);
@@ -1514,7 +1752,8 @@ export class Crowd {
     let near = 0;
     for (const s of this.souls) if (!s.gone) near += clamp(1.25 - s.p.distanceTo(p) / 5);
     const was = this.known;
-    if (lit && v > 0.35 && near > 0.2) this.known = Math.min(1, this.known + (dt / (o.secs ?? 1.5)) * clamp(0.5 + near * 0.25, 0.5, 1.3) * clamp(v / 1.6, 0.6, 1.6));
+    if (lit && v > 0.35 && near > 0.2)
+      this.known = Math.min(1, this.known + (dt / (o.secs ?? 1.5)) * clamp(0.5 + near * 0.25, 0.5, 1.3) * clamp(v / 1.6, 0.6, 1.6));
     else this.known = Math.max(0, this.known - dt * (lit ? 0.12 : 0.5));
     if (this.known !== was) {
       o.on?.(this.known);
@@ -1663,11 +1902,17 @@ export class Crowd {
     E_.copy(a).addScaledVector(D_, e).addScaledVector(P_, h);
     T_.copy(a).addScaledVector(D_, d);
     Y.subVectors(a, E_).normalize();
-    Z.copy(P_).multiplyScalar(back).addScaledVector(Y, -P_.dot(Y) * back).normalize();
+    Z.copy(P_)
+      .multiplyScalar(back)
+      .addScaledVector(Y, -P_.dot(Y) * back)
+      .normalize();
     X.crossVectors(Y, Z);
     this.put(o, b, k, X, Y, Z, a);
     Y.subVectors(E_, T_).normalize();
-    Z.copy(P_).multiplyScalar(back).addScaledVector(Y, -P_.dot(Y) * back).normalize();
+    Z.copy(P_)
+      .multiplyScalar(back)
+      .addScaledVector(Y, -P_.dot(Y) * back)
+      .normalize();
     X.crossVectors(Y, Z);
     this.put(o, b + 1, k, X, Y, Z, E_);
   }
@@ -1762,10 +2007,18 @@ export class Crowd {
       nx = new THREE.Vector3(Math.cos(ya), 0.035 * o.side + wx - q_.roll * 0.7, -Math.sin(ya)).normalize(),
       ny = new THREE.Vector3().crossVectors(nz, nx).normalize();
     nx.crossVectors(ny, nz);
-    const N = new THREE.Vector3().copy(C).addScaledVector(by, 0.355 * k).addScaledVector(cz, 0.01 * k);
+    const N = new THREE.Vector3()
+      .copy(C)
+      .addScaledVector(by, 0.355 * k)
+      .addScaledVector(cz, 0.01 * k);
     this.put(o, HEAD, k, nx, ny, nz, N);
     /* ---- hands */
-    const S = (s: number, q: THREE.Vector3) => q.copy(C).addScaledVector(by, 0.275 * k).addScaledVector(cx, s * 0.185 * k).addScaledVector(cz, -0.01 * k);
+    const S = (s: number, q: THREE.Vector3) =>
+      q
+        .copy(C)
+        .addScaledVector(by, 0.275 * k)
+        .addScaledVector(cx, s * 0.185 * k)
+        .addScaledVector(cz, -0.01 * k);
     const hl = from(mix(a.hl, b.hl), new THREE.Vector3()),
       hr = from(mix(a.hr, b.hr), new THREE.Vector3());
     if (wk) {
@@ -1776,9 +2029,18 @@ export class Crowd {
     }
     if (q_.hand > 0.01) {
       const to = A_.copy(N);
-      if (q_.at === MOUTH) to.addScaledVector(nz, 0.125 * k).addScaledVector(ny, 0.045 * k).addScaledVector(nx, -0.015);
-      else if (q_.at === AIR) to.addScaledVector(bz, 0.17).addScaledVector(by, 0.2 * k).addScaledVector(bx, -0.27);
-      else to.addScaledVector(bz, 0.42).addScaledVector(by, -0.36 * k).addScaledVector(bx, -0.16);
+      if (q_.at === MOUTH)
+        to.addScaledVector(nz, 0.125 * k)
+          .addScaledVector(ny, 0.045 * k)
+          .addScaledVector(nx, -0.015);
+      else if (q_.at === AIR)
+        to.addScaledVector(bz, 0.17)
+          .addScaledVector(by, 0.2 * k)
+          .addScaledVector(bx, -0.27);
+      else
+        to.addScaledVector(bz, 0.42)
+          .addScaledVector(by, -0.36 * k)
+          .addScaledVector(bx, -0.16);
       hr.lerp(to, smooth(0, 1, q_.hand));
     }
     const top = new THREE.Vector3().copy(N).addScaledVector(ny, 0.18 * k);
@@ -1798,7 +2060,10 @@ export class Crowd {
         hatP.y += Math.sin(g2 * PI) * 0.03;
         /* it lies in the lap with the crown up */
         HX = new THREE.Vector3().copy(nx).lerp(bx, g2).normalize();
-        HY = new THREE.Vector3().copy(ny).lerp(new THREE.Vector3(bz.x * 0.35, 0.94, bz.z * 0.35), g2).normalize();
+        HY = new THREE.Vector3()
+          .copy(ny)
+          .lerp(new THREE.Vector3(bz.x * 0.35, 0.94, bz.z * 0.35), g2)
+          .normalize();
         HZ = new THREE.Vector3().crossVectors(HX, HY).normalize();
         HX = new THREE.Vector3().crossVectors(HY, HZ).normalize();
         const br = A_.copy(hatP).addScaledVector(HX, -0.1).addScaledVector(HZ, 0.05);
@@ -1833,12 +2098,22 @@ export class Crowd {
       fl.addScaledVector(bz, 0.14 * q_.feet);
       fr.addScaledVector(bz, 0.14 * q_.feet);
     }
-    const hj = (s: number, q: THREE.Vector3) => q.copy(H).addScaledVector(bx, s * 0.092 * k).addScaledVector(by, -0.02 * k);
+    const hj = (s: number, q: THREE.Vector3) =>
+      q
+        .copy(H)
+        .addScaledVector(bx, s * 0.092 * k)
+        .addScaledVector(by, -0.02 * k);
     fl.y += 0.012;
     fr.y += 0.012;
-    pole.copy(bz).addScaledVector(bx, 0.08).setY(0.35 * (1 - u));
+    pole
+      .copy(bz)
+      .addScaledVector(bx, 0.08)
+      .setY(0.35 * (1 - u));
     this.limb(o, LEG, k, hj(1, sh), fl, L_THIGH * k, (L_SHIN + 0.085) * k, pole, 1);
-    pole.copy(bz).addScaledVector(bx, -0.08).setY(0.35 * (1 - u));
+    pole
+      .copy(bz)
+      .addScaledVector(bx, -0.08)
+      .setY(0.35 * (1 - u));
     this.limb(o, LEG + 2, k, hj(-1, sh), fr, L_THIGH * k, (L_SHIN + 0.085) * k, pole, 1);
   }
 }

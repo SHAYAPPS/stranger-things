@@ -72,7 +72,8 @@ export function lamp(show: Show): Lit {
     },
   };
 }
-const VS = 'varying vec3 vWP;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+const VS =
+  'varying vec3 vWP;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 /** a screen: cloth, whatever is on it, and the shadows of whoever is in the way. `off`: how far this house is from the one the lamp stands in */
 export function screen(l: Lit, o: { w: number; h: number; off?: THREE.Vector3; gain?: number; shadows?: boolean; amb?: THREE.Color }) {
   const m = new THREE.ShaderMaterial({
@@ -96,7 +97,10 @@ export function screen(l: Lit, o: { w: number; h: number; off?: THREE.Vector3; g
   return q;
 }
 /** the light on its way from the wall to the screen, with the picture in it */
-export function beam(l: Lit, o: { lens: THREE.Vector3; x: number; y: number; w: number; h: number; z: number; off?: THREE.Vector3; k?: number; steps?: number }) {
+export function beam(
+  l: Lit,
+  o: { lens: THREE.Vector3; x: number; y: number; w: number; h: number; z: number; off?: THREE.Vector3; k?: number; steps?: number },
+) {
   const L = o.lens,
     zs = o.z - 0.04,
     f = (z: number) => (z - L.z) / (o.z - L.z),
@@ -151,7 +155,21 @@ export function beam(l: Lit, o: { lens: THREE.Vector3; x: number; y: number; w: 
 export function drift(
   l: Lit,
   n: number,
-  o: { lens: THREE.Vector3; x: number; y: number; w: number; h: number; z: number; box: number[]; size: number; c: any; kind: 'dust' | 'stub'; amb?: number; fall?: number; seed?: number },
+  o: {
+    lens: THREE.Vector3;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    z: number;
+    box: number[];
+    size: number;
+    c: any;
+    kind: 'dust' | 'stub';
+    amb?: number;
+    fall?: number;
+    seed?: number;
+  },
 ) {
   const g = new THREE.InstancedBufferGeometry(),
     q = new THREE.PlaneGeometry(1, 1),

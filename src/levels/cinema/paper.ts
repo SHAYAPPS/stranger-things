@@ -6,7 +6,12 @@ import { canvas, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../../core/util
 import { age, F, fit, paint } from '../../kit/signs';
 type G = CanvasRenderingContext2D;
 /** paint in long strokes that follow a line, two or three colours deep, the way a sign painter fills a wall */
-function strokes(g: G, n: number, seed: number, f: (r: ReturnType<typeof rng>) => [x: number, y: number, len: number, w: number, tilt: number, c: string]) {
+function strokes(
+  g: G,
+  n: number,
+  seed: number,
+  f: (r: ReturnType<typeof rng>) => [x: number, y: number, len: number, w: number, tilt: number, c: string],
+) {
   const r = rng(seed);
   g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
@@ -225,7 +230,14 @@ export const muralTex = (side: 0 | 1, below: boolean) =>
     down(g, 0, 262, W, H - 262, '#a39a4c', '#857a38', '#5f5a2c');
     strokes(g, 900, 31 + side, (r) => {
       const y = 262 + r() * 190;
-      return [r() * W, y, r.r(20, 90) * (0.4 + (y - 262) / 160), r.r(2, 6), r.r(-0.08, 0.08), r.pick(['#b8a856', '#8f8a40', '#c79a4a', '#767034', '#d2bd6c'])];
+      return [
+        r() * W,
+        y,
+        r.r(20, 90) * (0.4 + (y - 262) / 160),
+        r.r(2, 6),
+        r.r(-0.08, 0.08),
+        r.pick(['#b8a856', '#8f8a40', '#c79a4a', '#767034', '#d2bd6c']),
+      ];
     });
     /* the river: it comes in on one wall and goes out on the other, behind the screen */
     g.lineCap = 'butt';
@@ -312,7 +324,8 @@ export const muralTex = (side: 0 | 1, below: boolean) =>
         [560, 250, 0.85],
         [890, 272, 1.05],
       ];
-      for (const [x, y, s] of T) house(x, y, s, r.pick(['#e8dcc0', '#c9a87c', '#a9b8a8', '#b06a4a', '#d8c48a']), r.pick(['#6a3428', '#4a4a4c', '#5a4030']));
+      for (const [x, y, s] of T)
+        house(x, y, s, r.pick(['#e8dcc0', '#c9a87c', '#a9b8a8', '#b06a4a', '#d8c48a']), r.pick(['#6a3428', '#4a4a4c', '#5a4030']));
       steeple(606, 268, 1.12);
       /* washing on a line, a road, somebody on it */
       g.strokeStyle = '#d8c08a';
@@ -525,7 +538,14 @@ export const namesTex = () =>
         h = H / 5;
       g.fillStyle = ['#b08a5c', '#a88256', '#b89264', '#a47e50', '#ae8860'][i];
       g.fillRect(0, y, W, h);
-      strokes(g, 60, 40 + i, (q) => [q() * W, y + 4 + q() * (h - 8), q.r(80, 420), q.r(0.6, 2.2), q.r(-0.006, 0.006), q() < 0.6 ? 'rgba(90,56,26,.22)' : 'rgba(240,208,150,.2)']);
+      strokes(g, 60, 40 + i, (q) => [
+        q() * W,
+        y + 4 + q() * (h - 8),
+        q.r(80, 420),
+        q.r(0.6, 2.2),
+        q.r(-0.006, 0.006),
+        q() < 0.6 ? 'rgba(90,56,26,.22)' : 'rgba(240,208,150,.2)',
+      ]);
       disc(g, r.r(80, W - 80), y + h * r.r(0.3, 0.7), r.r(5, 9), 'rgba(70,40,18,.7)', r.r(3, 6));
       g.fillStyle = 'rgba(34,18,8,.8)';
       g.fillRect(0, y + h - 2.5, W, 2.5);
@@ -533,7 +553,8 @@ export const namesTex = () =>
     }
     /* the loud ones first, each on the first free place it finds, the quiet ones in between */
     const used: number[][] = [];
-    const free = (x: number, y: number, w: number, h: number) => !used.some(([a, b, c, d]) => x < a + c + 6 && x + w + 6 > a && y < b + d + 3 && y + h + 3 > b);
+    const free = (x: number, y: number, w: number, h: number) =>
+      !used.some(([a, b, c, d]) => x < a + c + 6 && x + w + 6 > a && y < b + d + 3 && y + h + 3 > b);
     const put = (t: string, px: number, lean: number, font: string, wt: number, c: string) => {
       g.font = `${wt} ${px}px ${font}`;
       const w = g.measureText(t).width;
@@ -548,8 +569,18 @@ export const namesTex = () =>
       }
       return false;
     };
-    LOUD.forEach(([t, px, l], i) => put(t, px, l, i % 3 === 1 ? F.cp : F.mk, i % 3 === 1 ? 700 : 400, `rgba(${r.i(34, 60)},${r.i(30, 46)},${r.i(30, 46)},.9)`));
-    for (const t of SOFT) put(t, r.r(12, 19), r.r(-0.34, 0.16), r.pick([F.mk, F.cp, F.mk, F.ov]), r.pick([400, 700]), `rgba(${r.i(40, 74)},${r.i(34, 56)},${r.i(32, 52)},${r.r(0.55, 0.85)})`);
+    LOUD.forEach(([t, px, l], i) =>
+      put(t, px, l, i % 3 === 1 ? F.cp : F.mk, i % 3 === 1 ? 700 : 400, `rgba(${r.i(34, 60)},${r.i(30, 46)},${r.i(30, 46)},.9)`),
+    );
+    for (const t of SOFT)
+      put(
+        t,
+        r.r(12, 19),
+        r.r(-0.34, 0.16),
+        r.pick([F.mk, F.cp, F.mk, F.ov]),
+        r.pick([400, 700]),
+        `rgba(${r.i(40, 74)},${r.i(34, 56)},${r.i(32, 52)},${r.r(0.55, 0.85)})`,
+      );
     /* fires: none. One stroke a year */
     pencil(g, 'fires:', 760, H - 14, 15, { lean: 0 });
     for (let i = 0; i < 53; i++) {
@@ -621,14 +652,46 @@ export const calendarTex = () =>
     /* October. The picture is of a fish, held by somebody whose head did not fit */
     down(g, 0, 0, W, 236, '#7fb0c0', '#cfe0d4');
     down(g, 0, 128, W, 108, '#3f7480', '#24505e');
-    poly(g, [[0, 132], [70, 106], [150, 126], [240, 98], [W, 130], [W, 136], [0, 136]], '#4a6a3f');
-    poly(g, [[146, 236], [156, 118], [180, 96], [234, 96], [258, 118], [268, 236]], '#b0402c');
+    poly(
+      g,
+      [
+        [0, 132],
+        [70, 106],
+        [150, 126],
+        [240, 98],
+        [W, 130],
+        [W, 136],
+        [0, 136],
+      ],
+      '#4a6a3f',
+    );
+    poly(
+      g,
+      [
+        [146, 236],
+        [156, 118],
+        [180, 96],
+        [234, 96],
+        [258, 118],
+        [268, 236],
+      ],
+      '#b0402c',
+    );
     for (let i = 0; i < 7; i++) {
       g.fillStyle = 'rgba(30,20,20,.35)';
       g.fillRect(146, 104 + i * 20, 122, 7);
       g.fillRect(152 + i * 16, 96, 5, 140);
     }
-    poly(g, [[190, 96], [224, 96], [221, 66], [193, 66]], '#d8a27c');
+    poly(
+      g,
+      [
+        [190, 96],
+        [224, 96],
+        [221, 66],
+        [193, 66],
+      ],
+      '#d8a27c',
+    );
     disc(g, 207, 44, 25, '#d8a27c', 32);
     g.fillStyle = '#eee4cc';
     g.fillRect(0, 0, W, 30);
@@ -639,7 +702,15 @@ export const calendarTex = () =>
     g.rotate(-0.06);
     disc(g, 0, 0, 104, '#8fa08c', 27);
     disc(g, 0, 9, 96, '#d8d8c0', 15);
-    poly(g, [[-96, 0], [-134, -26], [-134, 26]], '#7f927e');
+    poly(
+      g,
+      [
+        [-96, 0],
+        [-134, -26],
+        [-134, 26],
+      ],
+      '#7f927e',
+    );
     disc(g, 76, -5, 4.4, '#181818');
     for (let i = 0; i < 26; i++) disc(g, -70 + i * 5.4, -10 + ((i * 7) % 11), 2.6, '#c8b04a');
     g.restore();

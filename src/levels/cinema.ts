@@ -43,12 +43,20 @@ const DRY: Env = {
 };
 /** upstairs, where it is warm: one lamp on a bent neck, and what comes in through the roof */
 const BOOTHS: Record<string, Partial<Env>> = {
-  vista: { fog: { c: '#241a12', d: 0.004, k: 0, max: 0.5 }, hemi: { s: '#a88a68', g: '#3a2a20', i: 0.62 }, post: { exposure: 1.22, bloom: 0.55, thresh: 1, sat: 1.04, contrast: 1.04, shadow: '#7a7880', high: '#8c8068', vig: 0.42 } },
+  vista: {
+    fog: { c: '#241a12', d: 0.004, k: 0, max: 0.5 },
+    hemi: { s: '#a88a68', g: '#3a2a20', i: 0.62 },
+    post: { exposure: 1.22, bloom: 0.55, thresh: 1, sat: 1.04, contrast: 1.04, shadow: '#7a7880', high: '#8c8068', vig: 0.42 },
+  },
   lyric: { hemi: { s: '#5fa0a2', g: '#22342f', i: 0.8 } },
 };
 /** downstairs on a Thursday: the street comes in through the glass, and somebody has left the machine on */
 const FOYERS: Record<string, Partial<Env>> = {
-  vista: { fog: { c: '#2a2018', d: 0.006, k: 0, max: 0.5 }, hemi: { s: '#a89a88', g: '#3a2a22', i: 0.7 }, post: { exposure: 1.25, bloom: 0.5, thresh: 1, sat: 1.05, contrast: 1.04, shadow: '#7a7c86', high: '#8c8068', vig: 0.42 } },
+  vista: {
+    fog: { c: '#2a2018', d: 0.006, k: 0, max: 0.5 },
+    hemi: { s: '#a89a88', g: '#3a2a22', i: 0.7 },
+    post: { exposure: 1.25, bloom: 0.5, thresh: 1, sat: 1.05, contrast: 1.04, shadow: '#7a7c86', high: '#8c8068', vig: 0.42 },
+  },
   lyric: { hemi: { s: '#5fa0a2', g: '#22342f', i: 0.95 } },
 };
 export function cinema(_v: CinemaWhen = 'both') {
@@ -79,21 +87,23 @@ export function cinema(_v: CinemaWhen = 'both') {
     l.c.copy(c);
     l.i = b * p;
   };
-  const box = (h: House, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => [
-    h.o.x + x0,
-    y0,
-    z0,
-    h.o.x + x1,
-    y1,
-    z1,
-  ];
+  const box = (h: House, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => [h.o.x + x0, y0, z0, h.o.x + x1, y1, z1];
   const airs: Air[] = [];
   for (const h of [lyric, vista]) {
     const e = h.deep ? DEEP : DRY;
-    airs.push({ n: h.id + '.booth', box: box(h, BOOTH.x0 - 0.1, BOOTH.y - 0.1, BOOTH.z0 - 0.2, BOOTH.x1 + 0.1, 5.8, -0.12), env: { ...e, ...BOOTHS[h.id] } });
+    airs.push({
+      n: h.id + '.booth',
+      box: box(h, BOOTH.x0 - 0.1, BOOTH.y - 0.1, BOOTH.z0 - 0.2, BOOTH.x1 + 0.1, 5.8, -0.12),
+      env: { ...e, ...BOOTHS[h.id] },
+    });
     airs.push({ n: h.id + '.foyer', box: box(h, -4.95, -1, -8, 11.2, 3, -0.12), env: { ...e, ...FOYERS[h.id] } });
     airs.push({ n: h.id + '.stairs', box: box(h, 3.4, -1, -8, 11.2, 5.9, -0.12), env: { ...e, ...FOYERS[h.id] } });
-    airs.push({ n: h.id, box: box(h, -HALL.X - 0.5, -3, -0.12, HALL.X + 0.5, HALL.H + 3, HALL.backZ + 2), env: e, each: h.deep ? picture(e, glowL, 6.5, 95, 1.1) : picture(e, glowV, 5.5, 85, 0.9) });
+    airs.push({
+      n: h.id,
+      box: box(h, -HALL.X - 0.5, -3, -0.12, HALL.X + 0.5, HALL.H + 3, HALL.backZ + 2),
+      env: e,
+      each: h.deep ? picture(e, glowL, 6.5, 95, 1.1) : picture(e, glowV, 5.5, 85, 0.9),
+    });
   }
   w.obj.airs = new Airs(w, airs);
   w.key = { p: LENS.clone(), t: new THREE.Vector3(0, PICTURE.y + PICTURE.h / 2, HALL.screenZ), c: '#ffffff', i: 0, ang: 0.31, r: 30 };

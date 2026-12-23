@@ -33,17 +33,19 @@ const fall = (g: G, w: number, y0: number, y1: number, ...c: string[]) => {
   g.fillRect(0, y0, w, y1 - y0 + 1);
 };
 /** a plate with a word on it */
-const plate = (t: string, bg: string, fg: string, font = F.cap, wt = 400, rim = true, k = 0.66) => (g: G, w: number, h: number) => {
-  g.fillStyle = bg;
-  g.fillRect(0, 0, w, h);
-  if (rim) {
-    g.strokeStyle = fg;
-    g.lineWidth = 3;
-    g.strokeRect(6, 6, w - 12, h - 12);
-  }
-  g.fillStyle = fg;
-  fit(g, t, w / 2, h * 0.54, w * 0.86, h * k, font, wt);
-};
+const plate =
+  (t: string, bg: string, fg: string, font = F.cap, wt = 400, rim = true, k = 0.66) =>
+  (g: G, w: number, h: number) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    if (rim) {
+      g.strokeStyle = fg;
+      g.lineWidth = 3;
+      g.strokeRect(6, 6, w - 12, h - 12);
+    }
+    g.fillStyle = fg;
+    fit(g, t, w / 2, h * 0.54, w * 0.86, h * k, font, wt);
+  };
 /** a box of sweets: name, two colours, and something that ought to make you want them */
 const sweets = (name: string, sub: string, bg: string, fg: string, art: (g: G, w: number, h: number) => void) => (g: G, w: number, h: number) => {
   g.fillStyle = bg;
@@ -70,11 +72,7 @@ const SHEET = {
   popcorn: [380, 74, plate('POPCORN', '#efe2c2', '#a3271f', F.cap, 400, false, 0.92)],
   tickets: [380, 100, plate('TICKETS', '#1f3f3a', '#f0d99a', F.cap, 400, true, 0.7)],
   next: [250, 74, plate('NEXT', '#4a2c1c', '#f0d99a')],
-  late: [
-    320,
-    92,
-    paperStrip('LANTERN NIGHT', 'Friday, after the boats'),
-  ],
+  late: [320, 92, paperStrip('LANTERN NIGHT', 'Friday, after the boats')],
   nov2: [320, 92, paperStrip('COMING NOV. 2', '')],
   nosale: [
     220,
@@ -186,16 +184,101 @@ const SHEET = {
       g.translate(w / 2 + 6, 150);
       g.rotate(0.06);
       const c = '#a8322c';
-      line(g, [[-26, -10], [-36, -78]], c, 21);
-      line(g, [[-6, -14], [-9, -94]], c, 21);
-      line(g, [[14, -12], [18, -88]], c, 21);
-      line(g, [[32, -2], [43, -66]], c, 19);
-      line(g, [[-30, 34], [-70, -4]], c, 23);
-      poly(g, [[-40, -14], [42, -14], [40, 52], [-34, 56]], c);
-      poly(g, [[-36, 52], [40, 48], [42, 92], [-36, 94]], '#8a2620');
-      for (let i = 0; i < 9; i++) line(g, [[-32 + i * 8.6, 56], [-33 + i * 8.8, 90]], 'rgba(255,200,180,.25)', 2.4);
-      for (let y = -86; y < 52; y += 6) line(g, [[-44, y], [46, y + 2]], 'rgba(40,0,0,.12)', 1.6);
-      for (let i = 0; i < 5; i++) line(g, [[-68 + i * 6, -2 + i * 4], [-58 + i * 5, -12 + i * 6]], '#e8d8a8', 2.2);
+      line(
+        g,
+        [
+          [-26, -10],
+          [-36, -78],
+        ],
+        c,
+        21,
+      );
+      line(
+        g,
+        [
+          [-6, -14],
+          [-9, -94],
+        ],
+        c,
+        21,
+      );
+      line(
+        g,
+        [
+          [14, -12],
+          [18, -88],
+        ],
+        c,
+        21,
+      );
+      line(
+        g,
+        [
+          [32, -2],
+          [43, -66],
+        ],
+        c,
+        19,
+      );
+      line(
+        g,
+        [
+          [-30, 34],
+          [-70, -4],
+        ],
+        c,
+        23,
+      );
+      poly(
+        g,
+        [
+          [-40, -14],
+          [42, -14],
+          [40, 52],
+          [-34, 56],
+        ],
+        c,
+      );
+      poly(
+        g,
+        [
+          [-36, 52],
+          [40, 48],
+          [42, 92],
+          [-36, 94],
+        ],
+        '#8a2620',
+      );
+      for (let i = 0; i < 9; i++)
+        line(
+          g,
+          [
+            [-32 + i * 8.6, 56],
+            [-33 + i * 8.8, 90],
+          ],
+          'rgba(255,200,180,.25)',
+          2.4,
+        );
+      for (let y = -86; y < 52; y += 6)
+        line(
+          g,
+          [
+            [-44, y],
+            [46, y + 2],
+          ],
+          'rgba(40,0,0,.12)',
+          1.6,
+        );
+      for (let i = 0; i < 5; i++)
+        line(
+          g,
+          [
+            [-68 + i * 6, -2 + i * 4],
+            [-58 + i * 5, -12 + i * 6],
+          ],
+          '#e8d8a8',
+          2.2,
+        );
       g.restore();
       g.fillStyle = '#2a2420';
       fit(g, 'FOUND: one glove, left.', w / 2, 278, w * 0.78, 21, F.cp, 700);
@@ -229,7 +312,17 @@ const SHEET = {
     170,
     84,
     sweets('Peppermint Planks', 'saw your own', '#efe6d4', '#2f6a52', (g, w, h) => {
-      for (let i = -2; i < 9; i++) poly(g, [[i * 26, h], [i * 26 + 12, h], [i * 26 + 40, 0], [i * 26 + 28, 0]], '#d9e4d4');
+      for (let i = -2; i < 9; i++)
+        poly(
+          g,
+          [
+            [i * 26, h],
+            [i * 26 + 12, h],
+            [i * 26 + 40, 0],
+            [i * 26 + 28, 0],
+          ],
+          '#d9e4d4',
+        );
       void w;
     }),
   ],
@@ -267,7 +360,15 @@ const SHEET = {
     sweets('Salt Herring', 'for the Finnish', '#1c1c20', '#f2ead2', (g, w, h) => {
       for (const y of [18, h - 14]) {
         disc(g, w * 0.5, y, 40, '#3a4a5a', 7);
-        poly(g, [[w * 0.5 + 34, y], [w * 0.5 + 54, y - 9], [w * 0.5 + 54, y + 9]], '#3a4a5a');
+        poly(
+          g,
+          [
+            [w * 0.5 + 34, y],
+            [w * 0.5 + 54, y - 9],
+            [w * 0.5 + 54, y + 9],
+          ],
+          '#3a4a5a',
+        );
       }
     }),
   ],
@@ -387,15 +488,42 @@ export const algebraTex = () =>
     say('at nine o’clock.', 62, 117, 21);
     say('x = when does it get here', 62, 154, 21);
     say('x = 11', 62, 190);
-    line(g, [[58, 184], [134, 180]], '#23305a', 3);
+    line(
+      g,
+      [
+        [58, 184],
+        [134, 180],
+      ],
+      '#23305a',
+      3,
+    );
     say('x = 2.30', 160, 190);
-    line(g, [[156, 184], [258, 180]], '#23305a', 3);
+    line(
+      g,
+      [
+        [156, 184],
+        [258, 180],
+      ],
+      '#23305a',
+      3,
+    );
     say('x = there is no station', 62, 226, 22);
     /* and a train, which is good */
     g.save();
     g.translate(84, 300);
     for (let i = 0; i < 4; i++) {
-      line(g, [[i * 58, 0], [i * 58 + 50, 0], [i * 58 + 50, 30], [i * 58, 30], [i * 58, 0]], '#23305a', 2.6);
+      line(
+        g,
+        [
+          [i * 58, 0],
+          [i * 58 + 50, 0],
+          [i * 58 + 50, 30],
+          [i * 58, 30],
+          [i * 58, 0],
+        ],
+        '#23305a',
+        2.6,
+      );
       for (const k of [12, 38]) {
         g.beginPath();
         g.arc(i * 58 + k, 36, 6, 0, TAU);
@@ -403,14 +531,32 @@ export const algebraTex = () =>
         g.stroke();
       }
     }
-    line(g, [[210, 0], [210, -16], [220, -16], [220, 0]], '#23305a', 2.6);
+    line(
+      g,
+      [
+        [210, 0],
+        [210, -16],
+        [220, -16],
+        [220, 0],
+      ],
+      '#23305a',
+      2.6,
+    );
     for (let i = 0; i < 4; i++) {
       g.beginPath();
       g.arc(208 - i * 26, -30 - i * 7, 8 + i * 4, 0, TAU);
       g.stroke();
     }
     g.restore();
-    line(g, [[70, 344], [350, 344]], '#23305a', 2.6);
+    line(
+      g,
+      [
+        [70, 344],
+        [350, 344],
+      ],
+      '#23305a',
+      2.6,
+    );
     say('(It is late.)', 200, 384, 20, '#8a3a24', -0.04);
     /* the other page is the seating plan of last night */
     const x0 = W / 2 + 62,
@@ -421,8 +567,29 @@ export const algebraTex = () =>
       const c = i % 12,
         x = x0 + c * 21 + (c > 2 ? 12 : 0) + (c > 8 ? 12 : 0),
         y = 72 + Math.floor(i / 12) * 25;
-      line(g, [[x, y], [x + 14, y + r.s() * 1.4], [x + 14, y + 14], [x, y + 14], [x, y]], '#23305a', 1.7);
-      if (taken.includes(i)) poly(g, [[x + 1, y + 1], [x + 13, y + 1], [x + 13, y + 13], [x + 1, y + 13]], '#23305a');
+      line(
+        g,
+        [
+          [x, y],
+          [x + 14, y + r.s() * 1.4],
+          [x + 14, y + 14],
+          [x, y + 14],
+          [x, y],
+        ],
+        '#23305a',
+        1.7,
+      );
+      if (taken.includes(i))
+        poly(
+          g,
+          [
+            [x + 1, y + 1],
+            [x + 13, y + 1],
+            [x + 13, y + 13],
+            [x + 1, y + 13],
+          ],
+          '#23305a',
+        );
     }
     say('96 - 89 = 7', x0, 302, 25);
     say('one asleep. he paid', x0, 334, 21);
@@ -440,21 +607,62 @@ export const upTheHillTex = () =>
       D = '#3a2a1c';
     fall(g, W, 0, 210, '#cbb48a', '#e8dab8');
     /* the hill goes up to the right. Below it the old town stands with nothing in its windows */
-    poly(g, [[0, 214], [120, 196], [260, 220], [420, 204], [W, 180], [W, H], [0, H]], '#a88c62');
+    poly(
+      g,
+      [
+        [0, 214],
+        [120, 196],
+        [260, 220],
+        [420, 204],
+        [W, 180],
+        [W, H],
+        [0, H],
+      ],
+      '#a88c62',
+    );
     const r = rng(1951);
     for (let i = 0; i < 9; i++) {
       const x = 14 + i * 27,
         y = 232 + (i % 3) * 9,
         w = r.r(17, 25),
         h = r.r(13, 20);
-      poly(g, [[x, y], [x, y - h], [x + w / 2, y - h - 10], [x + w, y - h], [x + w, y]], ['#7a6242', '#8a7250', '#6a5438'][i % 3]);
+      poly(
+        g,
+        [
+          [x, y],
+          [x, y - h],
+          [x + w / 2, y - h - 10],
+          [x + w, y - h],
+          [x + w, y],
+        ],
+        ['#7a6242', '#8a7250', '#6a5438'][i % 3],
+      );
       g.fillStyle = '#2f2216';
       g.fillRect(x + 4, y - h + 4, 4, 5);
       g.fillRect(x + w - 9, y - h + 4, 4, 5);
     }
     /* a church without a bell, a picture house without letters */
-    poly(g, [[166, 236], [166, 186], [173, 168], [180, 186], [180, 236]], '#7a6242');
-    poly(g, [[196, 246], [196, 204], [246, 204], [246, 246]], '#5f4a30');
+    poly(
+      g,
+      [
+        [166, 236],
+        [166, 186],
+        [173, 168],
+        [180, 186],
+        [180, 236],
+      ],
+      '#7a6242',
+    );
+    poly(
+      g,
+      [
+        [196, 246],
+        [196, 204],
+        [246, 204],
+        [246, 246],
+      ],
+      '#5f4a30',
+    );
     g.fillStyle = '#cbb48a';
     g.fillRect(200, 214, 42, 7);
     g.fillStyle = '#8f7450';
@@ -468,7 +676,15 @@ export const upTheHillTex = () =>
     for (let i = 0; i < 420; i++) {
       const x = r() * W,
         y = lerp(300, H, r());
-      line(g, [[x, y], [x + r.s() * 3, y - r.r(4, 11)]], `rgba(${r() < 0.5 ? '60,42,24' : '216,190,140'},.35)`, 1.3);
+      line(
+        g,
+        [
+          [x, y],
+          [x + r.s() * 3, y - r.r(4, 11)],
+        ],
+        `rgba(${r() < 0.5 ? '60,42,24' : '216,190,140'},.35)`,
+        1.3,
+      );
     }
     /* the road, and on it everybody, one behind the other, each with a chair for a hat */
     const at = (t: number): [number, number, number] => {
@@ -479,7 +695,15 @@ export const upTheHillTex = () =>
     for (let i = 0; i < 26; i++) {
       const a = at(i / 25),
         b = at((i + 1) / 25);
-      line(g, [[a[0] - 14 * a[2], a[1] + 4], [b[0] - 14 * b[2], b[1] + 4]], 'rgba(230,212,170,.5)', 24 * a[2]);
+      line(
+        g,
+        [
+          [a[0] - 14 * a[2], a[1] + 4],
+          [b[0] - 14 * b[2], b[1] + 4],
+        ],
+        'rgba(230,212,170,.5)',
+        24 * a[2],
+      );
     }
     const who = (x: number, y: number, k: number, i: number) => {
       g.save();
@@ -490,29 +714,131 @@ export const upTheHillTex = () =>
         c = ['#3a2c20', '#5a4430', '#2f2620', '#6a5238'][i % 4];
       g.scale(q, q);
       const st = i % 2 ? 7 : -5;
-      line(g, [[0, -34], [st, 0]], D, 7);
-      line(g, [[1, -34], [-st + 2, 0]], D, 7);
-      if (i % 3 === 1) poly(g, [[-13, -20], [13, -20], [9, -62], [-9, -62]], c);
-      else poly(g, [[-10, -30], [11, -30], [11, -64], [-10, -64]], c);
+      line(
+        g,
+        [
+          [0, -34],
+          [st, 0],
+        ],
+        D,
+        7,
+      );
+      line(
+        g,
+        [
+          [1, -34],
+          [-st + 2, 0],
+        ],
+        D,
+        7,
+      );
+      if (i % 3 === 1)
+        poly(
+          g,
+          [
+            [-13, -20],
+            [13, -20],
+            [9, -62],
+            [-9, -62],
+          ],
+          c,
+        );
+      else
+        poly(
+          g,
+          [
+            [-10, -30],
+            [11, -30],
+            [11, -64],
+            [-10, -64],
+          ],
+          c,
+        );
       disc(g, 1, -72, 7, S0, 8);
       /* two seats joined at the arm, upside down on the head; the small ones carry the cushion */
       if (kid) {
         g.fillStyle = '#5a2f24';
         g.fillRect(-15, -92, 32, 11);
-        line(g, [[-9, -58], [-12, -82]], c, 5);
-        line(g, [[10, -58], [14, -82]], c, 5);
+        line(
+          g,
+          [
+            [-9, -58],
+            [-12, -82],
+          ],
+          c,
+          5,
+        );
+        line(
+          g,
+          [
+            [10, -58],
+            [14, -82],
+          ],
+          c,
+          5,
+        );
       } else {
         g.save();
         g.rotate(-0.05 + 0.03 * (i % 3));
-        poly(g, [[-26, -82], [28, -82], [28, -90], [-26, -90]], '#4a2c20');
+        poly(
+          g,
+          [
+            [-26, -82],
+            [28, -82],
+            [28, -90],
+            [-26, -90],
+          ],
+          '#4a2c20',
+        );
         for (const s of [-26, 0, 24]) {
-          line(g, [[s, -86], [s - 4, -112]], '#2a1c14', 3.4);
-          line(g, [[s, -112], [s + 9, -112]], '#2a1c14', 3);
+          line(
+            g,
+            [
+              [s, -86],
+              [s - 4, -112],
+            ],
+            '#2a1c14',
+            3.4,
+          );
+          line(
+            g,
+            [
+              [s, -112],
+              [s + 9, -112],
+            ],
+            '#2a1c14',
+            3,
+          );
         }
-        poly(g, [[-28, -82], [-20, -60], [-14, -60], [-20, -82]], '#5a3626');
+        poly(
+          g,
+          [
+            [-28, -82],
+            [-20, -60],
+            [-14, -60],
+            [-20, -82],
+          ],
+          '#5a3626',
+        );
         g.restore();
-        line(g, [[-9, -60], [-17, -84]], c, 5.5);
-        line(g, [[10, -60], [18, -84]], c, 5.5);
+        line(
+          g,
+          [
+            [-9, -60],
+            [-17, -84],
+          ],
+          c,
+          5.5,
+        );
+        line(
+          g,
+          [
+            [10, -60],
+            [18, -84],
+          ],
+          c,
+          5.5,
+        );
       }
       g.restore();
     };
@@ -523,9 +849,34 @@ export const upTheHillTex = () =>
     /* and one who stands still beside the road with a bell rope over his arm, looking the other way */
     g.save();
     g.translate(330, 408);
-    line(g, [[0, -46], [-3, 0]], D, 8);
-    line(g, [[4, -46], [8, 0]], D, 8);
-    poly(g, [[-12, -40], [16, -40], [13, -86], [-9, -86]], '#4a3a2a');
+    line(
+      g,
+      [
+        [0, -46],
+        [-3, 0],
+      ],
+      D,
+      8,
+    );
+    line(
+      g,
+      [
+        [4, -46],
+        [8, 0],
+      ],
+      D,
+      8,
+    );
+    poly(
+      g,
+      [
+        [-12, -40],
+        [16, -40],
+        [13, -86],
+        [-9, -86],
+      ],
+      '#4a3a2a',
+    );
     disc(g, 2, -96, 9, S0, 10);
     disc(g, 2, -103, 12, '#2a1e16', 4);
     g.strokeStyle = '#c8b080';
@@ -562,7 +913,17 @@ export const streetTex = (deep: boolean) =>
       for (let i = 0; i < 8; i++) {
         const x = 8 + i * 48,
           h = r.r(22, 38);
-        poly(g, [[x, 64], [x, 64 - h], [x + 18, 54 - h], [x + 36, 64 - h], [x + 36, 64]], '#0a2226');
+        poly(
+          g,
+          [
+            [x, 64],
+            [x, 64 - h],
+            [x + 18, 54 - h],
+            [x + 36, 64 - h],
+            [x + 36, 64],
+          ],
+          '#0a2226',
+        );
         /* in every window there is a lamp */
         for (const [a, c] of [
           [9, 0.9],
@@ -577,7 +938,12 @@ export const streetTex = (deep: boolean) =>
       g.fillStyle = '#0a1c20';
       g.fillRect(150, 14, 2.4, 52);
       disc(g, 151, 14, 4, '#fff2cc');
-      for (const [q, a] of [[26, 0.1], [14, 0.2], [8, 0.3]]) disc(g, 151, 14, q, `rgba(255,214,140,${a})`);
+      for (const [q, a] of [
+        [26, 0.1],
+        [14, 0.2],
+        [8, 0.3],
+      ])
+        disc(g, 151, 14, q, `rgba(255,214,140,${a})`);
       return;
     }
     /* Thursday, a quarter past four, and it has just stopped raining */
@@ -606,13 +972,45 @@ export const streetTex = (deep: boolean) =>
     fall(g, W, 69, 75, '#9a968c', '#8a867c');
     fall(g, W, 75, H, '#5a5c60', '#7f8488');
     /* puddles keep a copy of the sky */
-    for (const [x, y, w] of [[60, 88, 40], [210, 84, 52], [320, 91, 34]]) disc(g, x, y, w, 'rgba(216,220,220,.6)', 3);
+    for (const [x, y, w] of [
+      [60, 88, 40],
+      [210, 84, 52],
+      [320, 91, 34],
+    ])
+      disc(g, x, y, w, 'rgba(216,220,220,.6)', 3);
     /* somebody has parked a wagon */
     g.fillStyle = '#6f4a2c';
     g.fillRect(196, 63, 70, 12);
-    poly(g, [[204, 63], [210, 53], [250, 53], [262, 63]], '#6f4a2c');
-    poly(g, [[208, 62], [213, 55], [228, 55], [228, 62]], '#aebcc0');
-    poly(g, [[231, 62], [231, 55], [248, 55], [256, 62]], '#aebcc0');
+    poly(
+      g,
+      [
+        [204, 63],
+        [210, 53],
+        [250, 53],
+        [262, 63],
+      ],
+      '#6f4a2c',
+    );
+    poly(
+      g,
+      [
+        [208, 62],
+        [213, 55],
+        [228, 55],
+        [228, 62],
+      ],
+      '#aebcc0',
+    );
+    poly(
+      g,
+      [
+        [231, 62],
+        [231, 55],
+        [248, 55],
+        [256, 62],
+      ],
+      '#aebcc0',
+    );
     disc(g, 210, 76, 5.4, '#1c1c1e');
     disc(g, 252, 76, 5.4, '#1c1c1e');
   });

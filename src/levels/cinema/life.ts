@@ -3,14 +3,13 @@
 import * as THREE from 'three';
 import type { Dir } from '../../story/director';
 import { A } from '../../core/audio';
-import { E } from '../../core/engine';
 import { FILMS, PROGRAMMES } from './posters';
 import { RULES } from './paper';
 import { FREE } from './crowd';
 import { BOOTH, HALL, SEATS, slope } from './plan';
+import { touching, type By } from './touch';
 import type { Foyer } from './foyer';
 import type { Hall } from './hall';
-type By = Record<string, string[]>;
 /** a song, if the music has it already; otherwise what a needle sounds like before it finds the groove */
 export function playSong(id: string, p: THREE.Vector3, o: Record<string, unknown> = {}): { stop: (t?: number) => void } {
   const f = (A as unknown as { song?: (id: string, o: unknown) => unknown }).song;
@@ -29,21 +28,7 @@ export function playSong(id: string, p: THREE.Vector3, o: Record<string, unknown
 export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] } = {}) {
   const w = s.w,
     ob = w.obj,
-    off: (() => void)[] = [],
-    said = new Map<By, number>(),
-    me = () => E.player.a?.id || 'june';
-  /** the next thing this person has to say about it, and the last one again after that */
-  const say = async (by: By) => {
-    const l = by[me()] || by.any;
-    if (!l) return;
-    const k = said.get(by) || 0;
-    said.set(by, k + 1);
-    await s.say(me(), l[Math.min(k, l.length - 1)]);
-  };
-  const put = (id: string, p: THREE.Vector3, label: string, f: () => Promise<void> | void, q: { r?: number; again?: boolean; hold?: number } = {}) => {
-    if (o.skip?.includes(id)) return;
-    off.push(s.side(p, label, f, { id: 'cin-' + id, again: true, r: 1.35, ...q }));
-  };
+    { off, say, put, clear } = touching(s, 'cin-', o.skip);
   const poster = (F: Foyer, id: string, x: number, z: number, y = 1.4) => {
     const f = FILMS.find((q) => q.id === id)!;
     put('poster.' + id, F.at(x, y, z), 'Look at the poster', async () => {
@@ -89,7 +74,12 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
       await s.doc({
         kind: 'hand',
         title: 'In the drawer',
-        body: ['$17.50, one button, and three slips of paper.', 'IOU one popcorn. *Marisol*', 'IOU one popcorn. *Marisol*', 'Paid. Both. Eat something green. *Mamá*'],
+        body: [
+          '$17.50, one button, and three slips of paper.',
+          'IOU one popcorn. *Marisol*',
+          'IOU one popcorn. *Marisol*',
+          'Paid. Both. Eat something green. *Mamá*',
+        ],
       });
     });
     put('fountain', at(4.55, 0.9, -0.62), 'Press the button', async () => {
@@ -132,11 +122,22 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
         st = Math.floor(k / 4),
         left = k % 4 < 2,
         p = PROGRAMMES[k];
-      put(id, at(5.22 + st * 0.6, 1.55, left ? -5.9 : -4.8), String(y), async () => {
-        await s.doc({ kind: 'typed', title: p.t, date: 'Lantern Night, ' + y, body: [y === 1986 ? 'Friday, after the boats. One seat a person.' : `Sold: 96. *In: 95.*`, ...(PROG[id] ? [PROG[id]] : [])] });
-        if (y === 1986) await say(P86);
-        else if (y === 1984) await say(P84);
-      }, { r: 0.95 });
+      put(
+        id,
+        at(5.22 + st * 0.6, 1.55, left ? -5.9 : -4.8),
+        String(y),
+        async () => {
+          await s.doc({
+            kind: 'typed',
+            title: p.t,
+            date: 'Lantern Night, ' + y,
+            body: [y === 1986 ? 'Friday, after the boats. One seat a person.' : `Sold: 96. *In: 95.*`, ...(PROG[id] ? [PROG[id]] : [])],
+          });
+          if (y === 1986) await say(P86);
+          else if (y === 1984) await say(P84);
+        },
+        { r: 0.95 },
+      );
     }
     put('office', at(10.8, 1.2, -5.39), 'Try the door', async () => {
       A.sfx('knock', { p: at(10.9, 1.2, -5.39), v: 0.5 });
@@ -237,7 +238,10 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
       await s.doc({
         kind: 'hand',
         title: '1986',
-        body: ['One bulb, small, clear. A slip of paper, gone brown:', '*One a year. The ladder is behind the screen. You will not need to ask, you will just know which night. R.N.*'],
+        body: [
+          'One bulb, small, clear. A slip of paper, gone brown:',
+          '*One a year. The ladder is behind the screen. You will not need to ask, you will just know which night. R.N.*',
+        ],
       });
       await say(BULB);
     });
@@ -245,7 +249,10 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
       await s.doc({
         kind: 'hand',
         title: 'October 1986',
-        body: ['Compliments of Kivela Hardware. Crossed off as far as the 22nd.', 'Friday the 24th has a ring round it. *late show. bulbs. do not let the kid stay up here.*'],
+        body: [
+          'Two Stump Feed & Seed. A cow. Crossed off as far as the 22nd.',
+          'Friday the 24th has a ring round it. *late show. bulbs. do not let the kid stay up here.*',
+        ],
       });
     });
   }
@@ -263,11 +270,17 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
     poster(F, 'sheriff', -1.04, -0.35);
     poster(F, 'hats', -4.65, -0.86);
     poster(F, 'geese', -3.93, -0.35);
-    put('l.hook', at(4.8 + 0.36 + 17 * 0.285, 1.62, -4.85), 'The last number', async () => {
-      A.sfx('pickup', { v: 0.5 });
-      await s.wait(0.4);
-      await say(HOOK);
-    }, { r: 1 });
+    put(
+      'l.hook',
+      at(4.8 + 0.36 + 17 * 0.285, 1.62, -4.85),
+      'The last number',
+      async () => {
+        A.sfx('pickup', { v: 0.5 });
+        await s.wait(0.4);
+        await say(HOOK);
+      },
+      { r: 1 },
+    );
     put('l.glove', at(4.7, 1.55, -3.26), 'Read the card', async () => {
       await s.doc({ kind: 'typed', title: 'FOUND: one glove, left', body: ['The Lyric, March 1936.', 'We are still holding it.'] });
     });
@@ -275,12 +288,15 @@ export function cinemaLife(s: Dir, o: { in?: 'vista' | 'lyric'; skip?: string[] 
       await s.doc({
         kind: 'hand',
         title: 'On the shelf',
-        body: ['Thirty-five cans, one strip of tape on each. 1951. 1952. 1953. It goes on like that, and not one of them has any dust on it.', 'The thirty-sixth is open. It is empty, and it is labeled.'],
+        body: [
+          'Thirty-five cans, one strip of tape on each. 1951. 1952. 1953. It goes on like that, and not one of them has any dust on it.',
+          'The thirty-sixth is open. It is empty, and it is labeled.',
+        ],
       });
       await say(CANS);
     });
   }
-  return () => off.splice(0).forEach((f) => f());
+  return clear;
 }
 // ---------------------------------------------------------------- what they say
 const POP: By = {
@@ -329,54 +345,61 @@ const WORK: By = {
   june: ['Okay. No. On again.'],
   toby: ['Hello?'],
   dez: ['It is there so that nobody falls off the stage. Also so that the stage is not alone. I read that.'],
-  ray: ["Leave it on. You always leave one on."],
+  ray: ['Leave it on. You always leave one on.'],
 };
 const NAMES: By = {
   june: ['A hundred people sat up here. And every one of them needed somebody to know.'],
   dez: ['One hundred and three. I am not writing mine. ...One hundred and four.'],
   toby: ['Marisol *helped*.'],
 };
-const RULE: By = { june: ["Number six. *Who* can hear me run?"], dez: ['Rules three and seven are about the same person.'], toby: ["I'm not Marisol. So that's two I already broke."] };
+const RULE: By = {
+  june: ['Number six. *Who* can hear me run?'],
+  dez: ['Rules three and seven are about the same person.'],
+  toby: ["I'm not Marisol. So that's two I already broke."],
+};
 const STARS: By = {
   june: ['Oh.', 'Thirty-six. I keep getting thirty-six.'],
   toby: ["They're *inside*.", 'That one is a kettle.'],
   dez: ['It is not a real constellation. I checked. ...I checked twice.'],
   ray: ['She used to lean her head all the way back.'],
 };
-const NOTTHIS: By = {
-  june: ['Is that... did I just turn on the *popcorn*?'],
-  toby: ['I smell popcorn!'],
-  dez: ['The label was perfectly clear.'],
-};
+const NOTTHIS: By = { june: ['Is that... did I just turn on the *popcorn*?'], toby: ['I smell popcorn!'], dez: ['The label was perfectly clear.'] };
 const RECORD: By = {
   june: ['Mrs. Nyholm at the organ. She is not messing around.'],
   toby: ["It's a song about *hats*."],
   dez: ['Somebody has written LOUDER on the sleeve.'],
 };
-const BULB: By = {
-  june: ['Which night. *Which* night.'],
-  dez: ['I have a theory. I do not like it.'],
-  ray: ['...'],
+const BULB: By = { june: ['Which night. *Which* night.'], dez: ['I have a theory. I do not like it.'], ray: ['...'] };
+const OFFICE: By = {
+  june: ['Locked. Behind it somebody is doing sums, or crying. Same noise.'],
+  toby: ["She said *just a minute*. That's a long minute."],
+  dez: ['Occupied. By an adding machine.'],
 };
-const OFFICE: By = { june: ['Locked. Behind it somebody is doing sums, or crying. Same noise.'], toby: ["She said *just a minute*. That's a long minute."], dez: ['Occupied. By an adding machine.'] };
 const P84: By = { ray: ['...'], june: ['...'] };
 const P86: By = { june: ['Tomorrow.'], dez: ['Ninety-six seats. We sold ninety-six. We should count the coats.'] };
-const PROG: Record<string, string> = {
-  p52: 'The first picture in the new house.',
-  p53: 'Shown twice, because a tooth of the machine was broken.',
-};
+const PROG: Record<string, string> = { p52: 'The first picture in the new house.', p53: 'Shown twice, because a tooth of the machine was broken.' };
 const UP: By = { toby: ['It goes *up*.', "It's been going up for a really long time."], june: ['It rises. Great. It *rises*.'] };
-const HOOK: By = { toby: ["It's thirty-six. That's the number on the *sign*. ...I'm putting it back."], june: ["Thirty-six. No. Absolutely not."] };
-const CANS: By = { toby: ["That one says *me*. Not my name. It says the year. But it's me."], june: ['Eighty-six. That is not a label, that is a *plan*.'] };
+const HOOK: By = { toby: ["It's thirty-six. That's the number on the *sign*. ...I'm putting it back."], june: ['Thirty-six. No. Absolutely not.'] };
+const CANS: By = {
+  toby: ["That one says *me*. Not my name. It says the year. But it's me."],
+  june: ['Eighty-six. That is not a label, that is a *plan*.'],
+};
 const POSTER: Record<string, By> = {
-  tenant: { june: ["I've seen it four times. I'd marry the landlady."], dez: ['He pays in fish. For nine years. That is over a ton of fish.'], toby: ['He has gills. It says so right on his *neck*.'] },
+  tenant: {
+    june: ["I've seen it four times. I'd marry the landlady."],
+    dez: ['He pays in fish. For nine years. That is over a ton of fish.'],
+    toby: ['He has gills. It says so right on his *neck*.'],
+  },
   supper: { june: ['Every single wife in this town has seen this movie.'], ray: ['My mother cried at the part with the casserole.'] },
   piano: { toby: ['It does *not* have until Thursday.'], dez: ['Ice that carries a piano is nine inches. That is not nine inches.'] },
   moon: { toby: ['I would send Harold.'], june: ['They always send Harold.'] },
   petunia: { toby: ["I'm on the goat's side."], dez: ['I would have locked up the maps.'] },
   step: { june: ["That's Fern in twenty years. That's Fern *now*."] },
   tea: { dez: ['It was the vicar.'], june: ["Don't tell me. It's the vicar."] },
-  rain: { ray: ['Linnea liked that one. She said it was the only honest weatherman she ever saw.'], june: ["Mom's favorite. He's wrong the whole movie and she marries him anyway."] },
+  rain: {
+    ray: ['Linnea liked that one. She said it was the only honest weatherman she ever saw.'],
+    june: ["Mom's favorite. He's wrong the whole movie and she marries him anyway."],
+  },
   fourteen: { toby: ["That's my sweater. ...That's my *sweater*."] },
   sheriff: { toby: ['Dad would not think this is funny.'] },
   hats: { toby: ["I don't have a hat."] },
