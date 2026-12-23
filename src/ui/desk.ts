@@ -704,6 +704,33 @@ export const SHELLS: [string, string][] = [
   ['#262c30', '#7fb8ae'],
   ['#cfc3a4', '#35516e'],
 ];
+/** June's names are often a name and then a remark: "Dial by Dark." and "Vic talks over the start" */
+export function parts(t: string): [name: string, rest: string] {
+  for (const r of [/\. (?!\d)/, / \(/, /, /]) {
+    const i = t.search(r);
+    if (i > 3 && i < 26) return t[i] === ' ' ? [t.slice(0, i), t.slice(i + 1)] : [t.slice(0, i + 1), t.slice(i + 2)];
+  }
+  return [t, ''];
+}
+const wide = (g: G, t: string, px: number) => {
+  g.font = `${px}px 'Permanent Marker', cursive`;
+  return g.measureText(t).width;
+};
+/** a remark, squeezed in: one line, or two still smaller ones */
+function small(g: G, t: string, x: number, y: number, px: number, w: number, c: string) {
+  if (wide(g, t, px) * 0.8 < w || !t.includes(' ')) return marker(g, t, x, y, px, w, c);
+  let i = -1;
+  for (let k = t.indexOf(' '); k > 0; k = t.indexOf(' ', k + 1)) if (i < 0 || Math.abs(k - t.length / 2) < Math.abs(i - t.length / 2)) i = k;
+  marker(g, t.slice(0, i), x, y - px * 0.42, px * 0.78, w, c);
+  return marker(g, t.slice(i + 1), x, y + px * 0.5, px * 0.78, w, c);
+}
+/** on something narrow: the name as large as it can be, and the remark small behind it */
+function title(g: G, t: string, px: number, w: number, c: string) {
+  const [a, b] = wide(g, t, px) * 0.85 < w ? [t, ''] : parts(t);
+  if (!b) return marker(g, t, 0, 0, px, w, c);
+  const x = marker(g, a, 0, 0, px, w * 0.6, c) + px * 0.5;
+  return small(g, b, x, px * 0.06, px * 0.7, w - x, c);
+}
 /** a cassette in its case, standing on edge: this is the back of the paper, with the title */
 export function spine(g: G, w: number, h: number, t: string, seed: number) {
   const R = rng(seed),
@@ -731,7 +758,7 @@ export function spine(g: G, w: number, h: number, t: string, seed: number) {
   g.rotate((R() - 0.5) * 0.012);
   g.textBaseline = 'middle';
   g.textAlign = 'left';
-  marker(g, t, 0, 0, h * 0.5, w - m * 2 - h * 1.05, R() < 0.3 ? '#26396b' : INK);
+  title(g, t, h * 0.5, w - m * 2 - h * 1.05, R() < 0.3 ? '#26396b' : INK);
   g.restore();
   /* the plastic over it */
   g.fillStyle = 'rgba(255,255,255,.13)';
@@ -839,7 +866,9 @@ export function cassette(g: G, w: number, h: number, t: string, by: string, seed
   g.save();
   g.translate(w * 0.205, h * 0.165);
   g.rotate(-0.008);
-  marker(g, t, 0, 0, h * 0.105, w * 0.66);
+  const [name, rest] = by || wide(g, t, h * 0.105) * 0.85 < w * 0.66 ? [t, ''] : parts(t);
+  marker(g, name, 0, 0, h * 0.105, w * 0.66);
+  if (rest) small(g, rest, 0, h * 0.104, h * 0.08, w * 0.66, INK);
   g.restore();
   if (by) {
     g.font = `400 ${h * 0.062}px 'Courier Prime', monospace`;

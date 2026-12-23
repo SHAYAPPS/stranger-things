@@ -14,6 +14,7 @@ import { album, lose, rename, type Picture } from '../play/album';
 import { been, homeOf, MAT, PLACES, shortName, type Place } from '../play/places';
 import { clamp, lerp, rng, TAU } from '../core/util';
 import { h } from './ui';
+import { fmt, plain } from './dom';
 import { aloud, calm, cap, grab, over, snd, thumb as onPhone, type Asked, type Over, type Way } from './over';
 import * as D from './desk';
 import { drawMap, foot } from './map';
@@ -880,8 +881,8 @@ class Shoebox {
         { class: 'text' },
         name ? h('h2', {}, name) : null,
         n ? h('span', { class: 'n' }, n) : null,
-        text ? h('p', { class: 'say' }, text) : null,
-        ...facts.filter(Boolean).map((f) => (typeof f === 'string' ? h('p', { class: 'fact' }, f) : f)),
+        text ? h('p', { class: 'say', html: fmt(text) }) : null,
+        ...facts.filter(Boolean).map((f) => (typeof f === 'string' ? h('p', { class: 'fact', html: fmt(f) }) : f)),
       );
     w.replaceChildren(t0);
     /* whoever has a lot to say writes smaller, and then closer: the card has no second page */
@@ -900,7 +901,19 @@ class Shoebox {
     const t = w.querySelector('h2');
     if (t) {
       let s = parseFloat(getComputedStyle(t).fontSize);
-      while (t.scrollWidth > t.clientWidth + 1 && s > 15) t.style.fontSize = (s -= 1) + 'px';
+      const [short, rest] = D.parts(name),
+        fit = (to: number) => {
+          while (t.scrollWidth > t.clientWidth + 1 && s > to) t.style.fontSize = (s -= 1) + 'px';
+          return t.scrollWidth <= t.clientWidth + 1;
+        };
+      /* and what cannot be read any more keeps to its name. The remark stands on the thing itself */
+      if (!fit(rest ? 23 * k : 15)) {
+        if (rest) {
+          t.textContent = short.replace(/[.,]$/, '');
+          t.setAttribute('aria-label', name);
+        }
+        fit(15);
+      }
     }
   }
   private buttons() {
@@ -1044,7 +1057,8 @@ class Shoebox {
       inlayH = 92 * u,
       w = Math.min(B.w * 0.9, (B.h - inlayH - 12) * 1.57),
       hh = w / 1.57,
-      S = f.song ? SONGS[f.song] : null,
+      /* a song by itself has a band on its label. With somebody's voice in front of it, it is June's */
+      S = f.song && !f.rec ? SONGS[f.song] : null,
       seed = seedOf(f.id) % 997,
       by = S ? `${S.by}, ${S.year}` : '',
       d = w * 0.43,
@@ -1067,7 +1081,15 @@ class Shoebox {
     };
     const l = reel(D.REEL.l),
       r = reel(D.REEL.r),
-      shell = D.sheet(w, hh, (g) => D.cassette(g, w, hh, f.name, by, seed));
+      shell = D.sheet(w, hh, (g) => {
+        if (!f.art) return D.cassette(g, w, hh, f.name, by, seed);
+        /* somebody else has written on this one. The reels in its picture stand still, so they go, and ours are behind the hole */
+        f.art(g, w, hh);
+        g.globalCompositeOperation = 'destination-out';
+        g.beginPath();
+        g.roundRect(wx * w, wy * hh, ww * w, wh * hh, (wh * hh) / 2);
+        g.fill();
+      });
     cass.append(win, shell);
     const inlay = h('div', { class: 'liner' }),
       lines = [0, 1, 2].map(() => h('p'));
@@ -1101,7 +1123,7 @@ class Shoebox {
       const i = mine ? this.deck.line : -1;
       if (i === shown) return;
       shown = i;
-      const W = mine ? this.deck.words : wordsOf(f);
+      const W = (mine ? this.deck.words : wordsOf(f)).map((w) => ({ line: plain(w.line) }));
       /* before anybody presses Play it is a sheet of paper that begins with the first two lines */
       [lines[0].textContent, lines[1].textContent, lines[2].textContent] = mine
         ? [W[i - 1]?.line ?? '', W[i]?.line ?? (W.length ? '' : 'No words on this one.'), W[i + 1]?.line ?? '']
@@ -1442,7 +1464,7 @@ class Shoebox {
     }
     if (hide) return;
     const em = s.querySelector('em')!,
-      l = this.deck.words[this.deck.line]?.line || '';
+      l = plain(this.deck.words[this.deck.line]?.line || '');
     if (em.textContent !== l) em.textContent = l;
   }
   /** the window has changed, or what is in the box */
@@ -1513,7 +1535,7 @@ const wordsOf = (f: Find) => f.rec?.words ?? (f.song && SONGS[f.song] ? words(f.
 function tied(f: Find): HTMLElement | null {
   if (!f.tie) return null;
   const k = people().find((p) => p.id === f.tie![0]);
-  return k ? h('p', { class: 'tie' }, h('b', {}, k.name + ': '), f.tie[1]) : null;
+  return k ? h('p', { class: 'tie', html: `<b>${fmt(k.name)}:</b> ${fmt(f.tie[1])}` }) : null;
 }
 const NAMES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'],
   EPWORDS = (p: Picture) => (p.id.startsWith('own.') ? 'I took this one.' : p.ep ? `Episode ${NAMES[p.ep] || p.ep}.` : '');
@@ -1600,7 +1622,7 @@ function paper(g: D.G, w: number, hh: number, t: Thing) {
   g.font = `${px}px 'Permanent Marker', cursive`;
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
-  for (const q of f.text.split(/(?<=\s)/)) {
+  for (const q of plain(f.text).split(/(?<=\s)/)) {
     if (g.measureText(lines[lines.length - 1] + q).width > w * 0.82) lines.push('');
     lines[lines.length - 1] += q;
   }
