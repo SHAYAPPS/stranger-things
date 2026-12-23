@@ -144,7 +144,9 @@ export function fourth(c: Ctx) {
       b.use(T.pnt(), '#d88a2c');
       b.box(0.28, 0.735, -0.14, 0.2, 0.05, 0.16);
     });
-    T.at(b, 3.92, 0, 6.85, -PI / 2, () => T.woodChair(b, '#9a6a3c'));
+    /* what one bumps into is a little nearer to the window: whoever gets up comes out towards the door, and not behind the chair, where it ends */
+    T.at(b, 3.92, 0, 6.85, -PI / 2, () => T.woodChair(b, '#9a6a3c', false));
+    w.phys.box(4, 6.98, 0.4, 0.4, 0, 0.9, 0, { nocam: true });
     /* Saturn, by the class of 1982. It hangs exactly as high as his forehead */
     b.push().t(3.15, 1.98, 5.6).rz(0.42).rx(0.12);
     b.use(T.pnt(), '#d8a860');
