@@ -31,7 +31,7 @@ export const PROGRAMME: Record<string, Item[]> = {
     { talk: vic('This one goes out to the harbor. The harbor did not ask.'), song: 'harbor' },
     JINGLE,
     { talk: vic("Mrs. Nyholm, at the Vista organ. She takes requests. She just doesn't play them."), song: 'hats' },
-    { talk: vic('Night Signals. Two sisters, one synthesizer, eleven payments to go.'), song: 'dial' },
+    { talk: vic('Night Signals. Two sisters, one synthesizer, nine payments to go.'), song: 'dial' },
   ],
   /* midnight to six */
   night: [
