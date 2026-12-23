@@ -81,7 +81,7 @@ export function policeLife(s: Dir) {
         (
           {
             ada: [['ada', 'A dollar ten in four years. We thanked it and brought it inside.']],
-            toby: [['toby', 'I own this spot now. For a *minute*.']],
+            toby: [['toby', 'I own this spot now. For a minute.']],
             june: [['june', 'I just paid to stand indoors.']],
             dez: [['dez', 'Original spring. Nobody ever used it enough to wear it out.']],
             wren: [['wren', 'What did it do?', { e: 'happy' }]],
@@ -121,11 +121,11 @@ export function policeLife(s: Dir) {
             toby: [['toby', 'The goose is looking at me.']],
             june: gil()
               ? [
-                  ['june', 'So where do you put the *criminals*?'],
+                  ['june', 'So where do you put the criminals?'],
                   ['gil', 'We ask them to come back Monday.'],
                 ]
               : [['june', "I'd confess just to get a chair."]],
-            dez: [['dez', "It's not even locked. It's just... *full*."]],
+            dez: [['dez', "It's not even locked. It's just full."]],
             wren: [['wren', 'What did the chairs do?']],
           } as Record<string, Line[]>
         )[me] || [],
@@ -166,8 +166,8 @@ export function policeLife(s: Dir) {
       );
       await s.wait(low ? 1.9 : 1.2);
       const L: Record<string, Line[][]> = {
-        toby: [[['toby', 'Sorry.']], [['toby', 'Not sorry.']], [['toby', 'That one came out of my *shoes*.']]],
-        june: [[['june', "I've made worse sounds on purpose."]], [], [['june', "Okay. That's a *band*."]]],
+        toby: [[['toby', 'Sorry.']], [['toby', 'Not sorry.']], [['toby', 'That one came out of my shoes.']]],
+        june: [[['june', "I've made worse sounds on purpose."]], [], [['june', "Okay. That's a band."]]],
         ada: [
           [['ada', "Nine years. You'd think somebody would miss a tuba."]],
           [],
@@ -253,9 +253,9 @@ export function policeLife(s: Dir) {
           s,
           (
             {
-              ada: [['ada', 'Nine left. There were twenty this morning. *Gil*.']],
+              ada: [['ada', 'Nine left. There were twenty this morning. Gil.']],
               toby: [['toby', "For Moose. ...One for Moose. This one's research."]],
-              june: [['june', "It says 'not Gil.' There is a *story* there."]],
+              june: [['june', "It says 'not Gil.' There's a story there."]],
               dez: [['dez', 'Bacon flavor. Says who?']],
               wren: [['wren', "It's only a hard bread."]],
             } as Record<string, Line[]>
@@ -272,9 +272,9 @@ export function policeLife(s: Dir) {
     'Read the poster',
     {
       ada: [['ada', 'Twelve inches tall. Six years she has been ahead of this department.']],
-      toby: [['toby', 'She has a *file*. It has a "continued."']],
+      toby: [['toby', "She has a file. It has a 'continued.'"]],
       june: [['june', "'Breaking, entering, and leaving again.' Honestly? Respect."]],
-      dez: [['dez', 'Front *and* side. How did they get her to turn?']],
+      dez: [['dez', 'Front and side. How did they get her to turn?']],
       wren: [
         ['wren', 'What did she do?'],
         ['wren', 'A *whole* pie?', { e: 'happy' }],
@@ -287,8 +287,8 @@ export function policeLife(s: Dir) {
     'Read the ordinance',
     {
       ada: [['ada', "Rhubarb is a vegetable. I'll go to court on that."]],
-      toby: [['toby', 'Bail is one pie. Nine chairs. That is nine *pies*.']],
-      june: [['june', "So that's who's in the cell. It's *porches*."]],
+      toby: [['toby', "Bail is one pie. Nine chairs. That's nine pies."]],
+      june: [['june', "So that's who's in the cell. Porches."]],
       dez: [['dez', "They do arrest them. I've seen Gil read a chair its rights."]],
     },
     { cam: [wall(0, 1.8, 2.32), N, { d: 0.72, x: 0.04, h: 0, fov: 34 }], r: 1.1 },
@@ -322,8 +322,8 @@ export function policeLife(s: Dir) {
     'Look at the bench',
     {
       ada: [['ada', 'Out of the old church. Row nine was ours.']],
-      june: [['june', "It's a *church* bench. No wonder people confess."]],
-      toby: [['toby', 'There is gum under here from before *radio*.']],
+      june: [['june', "It's a church bench. No wonder people confess."]],
+      toby: [['toby', "There's gum under here from before radio."]],
       wren: [
         ['wren', 'You have to sit still on this one.', { e: 'happy' }],
         ['wren', 'I know this one.', { whisper: true }],
@@ -336,7 +336,7 @@ export function policeLife(s: Dir) {
     'Look in the mittens',
     {
       ada: [['ada', "Seventeen lefts, one right. Twelve winters, and I can't explain it."]],
-      toby: [['toby', 'That blue one is *mine*. That is from second grade.']],
+      toby: [['toby', "That blue one's mine. That's from second grade."]],
       june: [['june', 'Sixteen people in this town with one cold hand.']],
       dez: [['dez', "It's always the right one that gets away. There has to be a law."]],
       wren: [['wren', 'I only have the one, too.']],
@@ -349,11 +349,11 @@ export function policeLife(s: Dir) {
     'Look at the crossword',
     {
       ada: [
-        ['ada', "'It comes back every year.' Seven letters. He's put *raccoon*."],
+        ['ada', "'It comes back every year.' Seven letters. He's put 'raccoon.'"],
         ['ada', "It's October, Gil."],
       ],
       june: [
-        ['june', "'It comes back every year,' seven letters. He's got *raccoon*."],
+        ['june', "'It comes back every year,' seven letters. He's got 'raccoon.'"],
         ['june', "It's... it's 'October.'", { e: 'worried' }],
       ],
       dez: [
@@ -374,11 +374,11 @@ export function policeLife(s: Dir) {
       ],
       june: [
         ['june', "'The Little Liar. It looks like home to them. They cannot help it.'"],
-        ['june', 'For *fish*. It is for fish.', { e: 'worried' }],
+        ['june', "For fish. It's for *fish*.", { e: 'worried' }],
       ],
       dez: [
         ['dez', "'Glows in deep water. It looks like home to them.'"],
-        ['dez', 'Two forty-nine. That is all it costs?', { e: 'worried' }],
+        ['dez', "Two forty-nine. That's all it costs?", { e: 'worried' }],
       ],
       toby: [
         ['toby', "'It looks like home to them. They cannot help it.'"],
@@ -426,7 +426,7 @@ export function policeLife(s: Dir) {
             ['toby', "Who's Nora?"],
             ['gil', 'Nobody. A friend. Is that Moose outside?'],
           ]
-        : [['toby', 'Somebody named Nora is about to get a *lot* of mail.']],
+        : [['toby', 'Somebody named Nora is about to get a lot of mail.']],
     },
     { cam: [O.blotter, PI, { d: 0.32, x: 0.03, h: 0.44, fov: 40 }], r: 1.2 },
   );
@@ -441,15 +441,15 @@ export function policeLife(s: Dir) {
             ['gil', "That's not a picture, Chief. That's a cow."],
             ['gil', "She's *October*."],
           ]
-        : [['ada', "I said no pictures. He said it wasn't a picture. He said it was a *cow*."]],
-      june: [['june', "It's the same cow as in our kitchen. It's the same cow as in *everybody's* kitchen."]],
-      dez: [['dez', "We got that cow with the house. I thought it was *Carol's*."]],
+        : [['ada', "I said no pictures. He said it wasn't a picture. He said it was a cow."]],
+      june: [['june', "That's the cow from our kitchen. That's the cow from *everybody's* kitchen."]],
+      dez: [['dez', "We got that cow with the house. I thought it was Carol's."]],
       toby: sat
         ? [
             ['toby', "'Chief: sleep.' That's today."],
             ['toby', "She's not doing it."],
           ]
-        : [['toby', 'Bernice went out *seven* times. In one month!']],
+        : [['toby', 'Bernice went out seven times. In one month!']],
       wren: [['wren', 'Whoever drew that never met one.']],
     },
     { cam: [O.calendar, PI, { d: 0.62, x: 0.04, h: 0, fov: 40 }], r: 1.2 },
@@ -461,7 +461,7 @@ export function policeLife(s: Dir) {
       ? {
           ada: [['ada', 'Somebody set that one by candle. Letter by letter, and every one of them backward.']],
           june: [['june', 'One word. They got it right.', { e: 'happy' }]],
-          toby: [['toby', "It doesn't say *who*. ...I guess everybody knows who."]],
+          toby: [['toby', "It doesn't say who. ...I guess everybody knows who."]],
           dez: [['dez', 'Mom bought four. One is for the wall.']],
           wren: [
             ['wren', "It's Toby they mean."],
@@ -471,10 +471,10 @@ export function policeLife(s: Dir) {
       : {
           ada: gil()
             ? [
-                ['ada', 'Five to four. I had four. I thought I had *five*.'],
+                ['ada', 'Five to four. I had four. I thought I had five.'],
                 ['gil', "I voted with you, Chief. I don't have a vote. I voted anyway."],
               ]
-            : [['ada', 'Five to four. I had four. I thought I had *five*.', { e: 'worried' }]],
+            : [['ada', 'Five to four. I had four. I thought I had five.', { e: 'worried' }]],
           june: [['june', "'He can see them from wherever he is.' They mean Toby.", { e: 'sad' }]],
           dez: [['dez', 'Nine people voted, and nobody asked June.', { e: 'worried' }]],
         },
@@ -485,8 +485,7 @@ export function policeLife(s: Dir) {
     'Read the log',
     async () => {
       await s.doc({ kind: 'hand', title: 'Station log', date: 'October 1986', body: sat ? LOG_SAT : LOG });
-      if (me === 'toby')
-        await s.say('toby', sat ? "The last one's just 'Home.' She underlined it." : "Nobody called about a raccoon. That's *news*.");
+      if (me === 'toby') await s.say('toby', sat ? "The last one's just 'Home.' She underlined it." : "Nobody called about a raccoon. That's news.");
       if (me === 'june' && sat) await s.say('june', "'I am not going to write down why.' Chief. Same.");
     },
     { r: 1.05, id: 'log', again: true },
@@ -501,9 +500,9 @@ export function policeLife(s: Dir) {
             ['ada', 'Fifty squares. We walked them all, and some of them twice.'],
             ['ada', "You can't walk a lake.", { e: 'sad' }],
           ],
-      june: [['june', 'Fifty squares. Somebody *walked* every one of those.']],
+      june: [['june', 'Fifty squares. Somebody walked every one of those.']],
       toby: sat
-        ? [['toby', 'They crossed off the *dump*. Somebody looked for me in the dump.']]
+        ? [['toby', 'They crossed off the dump. Somebody looked for me in the *dump*.']]
         : [['toby', 'Everything is crossed off except the blue.']],
       dez: [['dez', 'Everything is crossed off but the lake.', { e: 'worried' }]],
     },
@@ -513,8 +512,8 @@ export function policeLife(s: Dir) {
     [-3.3, 1.75, -1.72],
     'Read the radio codes',
     {
-      toby: [['toby', "Ten thirty-three is 'Ask Ada.' That's not a code. That's a *plan*."]],
-      june: [['june', 'Bernice has her own number. I live here and *I* do not have a number.']],
+      toby: [['toby', "Ten thirty-three is 'Ask Ada.' That's not a code. That's a plan."]],
+      june: [['june', "Bernice has her own number. I live here, and I don't have a number."]],
       dez: [['dez', "'10-4: Yes.' They have four codes, and one of them is a raccoon."]],
       ada: [['ada', 'There were ninety-nine of those. We only ever needed four.']],
     },
@@ -526,7 +525,7 @@ export function policeLife(s: Dir) {
     {
       ada: [['ada', "Tuesday's. I've never said which Tuesday."]],
       toby: [['toby', 'It *moved*.']],
-      june: [['june', 'There is a note from a *dentist*.']],
+      june: [['june', "There's a note from a dentist."]],
       dez: [['dez', "'It's resting.' I've had batteries like that."]],
       wren: [['wren', 'Is it paint?']],
     },
@@ -547,9 +546,9 @@ export function policeLife(s: Dir) {
     O.duty,
     'Read the board',
     {
-      toby: [['toby', 'Bernice is on the *duty board*. She *works* here.']],
+      toby: [['toby', 'Bernice is on the duty board. She *works* here.']],
       june: [['june', "Three people on the board. One's a raccoon, and she's the only one out."]],
-      ada: [['ada', 'Gil made that. I left it. It is accurate.']],
+      ada: [['ada', "Gil made that. I left it. It's accurate."]],
     },
     { cam: [V(-0.51, 2.26, -2.5), 0, { d: 0.9, x: 0.1, h: -0.3, fov: 38 }], r: 1.25 },
   );
@@ -559,7 +558,7 @@ export function policeLife(s: Dir) {
     'Look at the name plate',
     {
       ada: [['ada', 'Nankervis left it in the drawer. It had a perfectly good back.']],
-      toby: [['toby', "There's somebody *else* on the back."]],
+      toby: [['toby', "There's somebody else on the back."]],
       june: [['june', "She's using the back of the last guy. That's the most Ada thing in here."]],
     },
     { cam: [O.plate, 0, { d: 0.42, x: 0.05, h: 0.06, fov: 36 }], r: 1.05 },
@@ -569,9 +568,9 @@ export function policeLife(s: Dir) {
     'Look at the wall',
     {
       ada: [['ada', "I'm still deciding what goes there."]],
-      toby: [['toby', "There's the ghost of a *fish*."]],
+      toby: [['toby', "There's the ghost of a fish."]],
       june: [['june', 'She has five nails up. And nothing on any of them.']],
-      dez: [['dez', "You can see where the last guy's pictures were. She never put up *one*."]],
+      dez: [['dez', "You can see where the last guy's pictures were. She never put up one."]],
       wren: [['wren', 'I could draw her something. For the big one.', { e: 'happy' }]],
     },
     { cam: [V(3.5, 1.78, 0.4), -N, { d: 1.7, x: 0.3, h: 0, fov: 44 }], r: 1.3 },
@@ -585,7 +584,7 @@ export function policeLife(s: Dir) {
         ['ada', "I know what it is. It's the lake.", { e: 'sad' }],
       ],
       june: [['june', "It's from 1974. The tape's never been cut.", { e: 'worried' }]],
-      toby: [['toby', "It's a *present*. And she never opened it."]],
+      toby: [['toby', "It's a present. And she never opened it."]],
     },
     { cam: [V(3.4, 0.36, 1.18), -N, { d: 0.95, x: 0.2, h: 0.35, fov: 40 }], r: 1.1 },
   );
@@ -594,7 +593,7 @@ export function policeLife(s: Dir) {
       O.lantern.p,
       'Look at the lantern',
       {
-        ada: [['ada', 'Every year I run out of room for the *N*.']],
+        ada: [['ada', 'Every year I run out of room for the N.']],
         june: [
           ['june', "It's turned round. The name's on the other side."],
           ['june', "I'm not going to look."],
@@ -628,7 +627,7 @@ export function policeLife(s: Dir) {
   });
   tag('ski', O.tags.ski, V(-3.41, 1.02, -2.72), 0.1, 'Read the ski', {
     toby: [['toby', "'If found: other ski.' They *arrested* half a pair."]],
-    june: [['june', 'Vic had better not see this. She will cry, and it is not even hers.']],
+    june: [['june', "Vic had better not see this. She'll cry, and it isn't even hers."]],
     ada: [['ada', 'It has been one ski short of a pair since the day I got here.']],
   });
   // ---------------------------------------------------------------- the small room
@@ -675,9 +674,9 @@ export function policeLife(s: Dir) {
     {
       ada: [
         ['ada', "'G.A. was here 1968.' He was ten. He had taken a canoe."],
-        ['ada', "'And 1969.' He had taken it *again*."],
+        ['ada', "'And 1969.' He had taken it again."],
       ],
-      june: [['june', "'G.A. was here.' Gil *Arsenault*? In *this* chair?"]],
+      june: [['june', "'G.A. was here.' Gil Arsenault? In *this* chair?"]],
       toby: [['toby', "G.A. ...That's *Gil*! Gil did a crime!"]],
       dez: [['dez', "'G.A.' That's Gil. They gave him a badge so he'd stop."]],
     },
@@ -688,7 +687,7 @@ export function policeLife(s: Dir) {
     sat ? 'Look at the window' : 'Listen to the rain',
     {
       ada: [['ada', 'Back of the bakery. On Fridays it smells of cardamom in here. It ruins the mood.']],
-      toby: [['toby', 'It smells like *buns*. That is not fair to anybody.']],
+      toby: [['toby', "It smells like buns. That's not fair to anybody."]],
       june: [['june', "You can't see out. You can only see that there *is* an out."]],
     },
     { r: 1.9 },

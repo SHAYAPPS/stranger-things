@@ -209,7 +209,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
         ],
         ada: [['ada', 'Assault with a deodorant. I could write that up.']],
         wren: [['wren', "It's *rain*. No. It's rain that's never been outside."]],
-        vic: [['vic', "That's my aftershave."]],
+        vic: [['vic', "That's my perfume. Don't tell anybody."]],
         ray: [['ray', "Two years I've had that smell in my truck."]],
       });
     },
@@ -382,7 +382,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
       ],
       ada: [['ada', 'Every morning since 1958. I have never once seen her pour it.']],
       wren: [['wren', "That's Mr. Beaudry! He tips his hat to the *ducks*.", { e: 'happy' }]],
-      vic: [['vic', 'I would drink that. I would drink that *respectfully*.']],
+      vic: [['vic', "I'd drink that. I'd drink that *respectfully*."]],
       ray: [
         ['ray', 'Every morning?'],
         ['dot', 'Every morning.'],

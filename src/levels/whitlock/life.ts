@@ -41,7 +41,7 @@ export const DATES: Record<How, { at: (s: Dir) => THREE.Vector3; label: string; 
       lift(s, { w: 0.15, h: 0.0934, px: [196, 122], front: recipe, edge: '#f4ecd2', d: 0.0008 }, V(-2.53, 1.0, -3.74), -0.18, null, async () => {
         await s.say('dez', "'Lorraine's own cake. Every October ninth.'");
         await s.say('dez', 'Two weeks ago there was *cake*.', { e: 'worried' });
-        await s.say('dez', "I said, what's the occasion. I had *seconds*.", { e: 'sad' });
+        await s.say('dez', "I said, what's the occasion. I had seconds.", { e: 'sad' });
       }),
   },
   photo: {
@@ -81,7 +81,7 @@ export const DATES: Record<How, { at: (s: Dir) => THREE.Vector3; label: string; 
     see: (s) =>
       look(s, V(-4.9, 1.44, -1.47), Math.PI / 2, { d: 0.62, x: 0.1, h: 0.02, fov: 38 }, async () => {
         await s.say('dez', "The ninth's got a red ring on it. And a forty.");
-        await s.say('dez', 'I thought that was *lanterns*.', { e: 'scared' });
+        await s.say('dez', 'I thought that was lanterns.', { e: 'scared' });
       }),
   },
 };
@@ -199,7 +199,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
         A.osc(g as any, t, 84, 0.95, 0.12, { w: 'sawtooth', to: 120, a: 0.1 });
       });
       await s.wait(1);
-      if (dez()) await s.say('dez', here(s, 'lorraine') ? "Wasn't me." : 'It still runs. It only behaves for *her*.');
+      if (dez()) await s.say('dez', here(s, 'lorraine') ? "Wasn't me." : 'It still runs. It only behaves for her.');
       if (here(s, 'lorraine')) await s.say('lorraine', 'Foot. Off.', { name: 'Mom' });
     },
     { r: 0.95, id: 'pedal' },
@@ -229,11 +229,11 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
           E.player.a?.expr('neutral');
           E.player.a?.lookAt(null);
         } else if (!dez()) await s.wait(1.8);
-        else if (shut) await s.say('dez', "It's a nice curtain. I'm going to keep looking at the *curtain*.");
+        else if (shut) await s.say('dez', "It's a nice curtain. I'm going to keep looking at the curtain.");
         else
           await say(s, [
             ['dez', 'One fence, one alley, and the back of everything.'],
-            ['dez', 'I like it. A back never says it is anything else.'],
+            ['dez', "I like it. A back never says it's anything else."],
           ]);
       }),
     { r: 1.0, again: true, id: 'out' },
@@ -254,9 +254,9 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
       });
       const of: Record<string, Line[]> = {
         dez: [['dez', 'Every one of these is a real house. Was.']],
-        june: [['june', "'Maki: a wheel on the porch.' That was Grandpa's. It's *still* on the porch."]],
+        june: [['june', "'Maki: a wheel on the porch.' That was Grandpa's. It's still on the porch."]],
         toby: [['toby', 'Thirty-nine, and one with a question mark. That makes forty. I counted for her.']],
-        wren: [['wren', 'I could have told her. Nobody asked *me*.', { e: 'sad' }]],
+        wren: [['wren', 'I could have told her. Nobody asked.', { e: 'sad' }]],
         ada: [['ada', 'She asked me in July. I was one of the five.', { e: 'sad' }]],
       };
       await say(s, of[ME()] || []);
@@ -274,10 +274,10 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
             {
               dez: [
                 ['dez', "'County: not one of ours. Has not put one up since 1979.'"],
-                ['dez', 'Dad read that out at breakfast. He did the *voices*.'],
+                ['dez', 'Dad read that out at breakfast. He did the voices.'],
                 ['dez', 'And I laughed.', { e: 'worried' }],
               ],
-              june: [['june', 'He swerved for a street lamp. And everybody thinks that is *funny*.', { e: 'worried' }]],
+              june: [['june', "He swerved for a street lamp. And everybody thinks that's *funny*.", { e: 'worried' }]],
               ada: [['ada', 'I put my own name under that report. Nobody has asked me about it.']],
             } as Partial<Record<string, Line[]>>
           )[ME()] || [],
@@ -312,7 +312,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     ['ph 1916', -3.93, 1.77, [['dez', 'Ezra and Viola Prentiss, 1916. Nobody told them they were allowed to smile.']]],
     ['ph 1941', -3.95, 1.38, [['dez', "Grandpa Otis, first day at the foundry. He's holding his lunch like it's a baby."]]],
     ['ph 1948', -3.56, 1.77, [['dez', "Grandma Ida's shop. That's Mom on the step, telling somebody off. She's two."]]],
-    ['ph wed', -3.15, 1.75, [['dez', "City hall, 1970. Dad had a shift at four. He's smiling at Mom. Mom's smiling at the clock."]]],
+    ['ph wed', -3.15, 1.75, [['dez', "City hall, 1970. Dad had a shift at four. He's looking at Mom. Mom's looking at the clock."]]],
     [
       'ph 1979',
       -3.47,
@@ -322,7 +322,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
         ['dez', 'It takes Dad twelve.'],
       ],
     ],
-    ['ph dez', -3.12, 1.41, [['dez', "Me and Dad's good screwdriver. I'm told I had to be *traded* for it."]]],
+    ['ph dez', -3.12, 1.41, [['dez', "Me and Dad's good screwdriver. I'm told I had to be traded for it."]]],
     [
       'ph car',
       -3.55,
@@ -346,8 +346,8 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
   D(O.hastings, 'Look at the street', () =>
     look(s, V(-4.2, 1.66, -0.1), 0, { d: 1.1, x: 0.3, h: 0, fov: 40 }, () =>
       say(s, [
-        ['dez', 'Hastings Street. It was in Detroit. Now it is a freeway.'],
-        ['dez', 'Mom drew it out of her head. Every sign. She *tests* me.'],
+        ['dez', "Hastings Street. It was in Detroit. Now it's a freeway."],
+        ['dez', 'Mom drew it out of her head. Every sign. She tests me.'],
         ['dez', 'Third door, Mr. Tibbs, fixed radios. He let her hold the solder.'],
       ]),
     ),
@@ -391,7 +391,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
           ['dez', "Mom's hot comb. I touched it one time. I was four."],
           ['dez', 'One time.'],
         ]);
-        if (here(s, 'lorraine')) await s.say('lorraine', "And it's *still* hot.", { name: 'Mom' });
+        if (here(s, 'lorraine')) await s.say('lorraine', "And it's still hot.", { name: 'Mom' });
       }),
     { r: 0.95 },
   );
@@ -449,7 +449,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     () =>
       say(s, [
         ['dez', 'Day one seventy-one. Two leaves. Mom talks to it every morning.'],
-        ['dez', 'I offered it a heat lamp. She says it has to *want* to live here.'],
+        ['dez', 'I offered it a heat lamp. She says it has to want to live here.'],
       ]),
     { r: 1.2 },
   );
@@ -492,7 +492,7 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     'Look at the shovel',
     () =>
       say(s, [
-        ['dez', 'The whole street gave us this. With a *bow* on it.'],
+        ['dez', 'The whole street gave us this. With a bow on it.'],
         ['dez', 'Everybody laughed. Nobody would say why.'],
       ]),
     { r: 1.2 },
@@ -507,11 +507,11 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
       ]),
     { r: 1.2 },
   );
-  D(O.before, 'Look at the old wallpaper', () => say(s, [['dez', "Carol's wallpaper. Mom kept one square foot. For *manners*."]]), { r: 1.2 });
+  D(O.before, 'Look at the old wallpaper', () => say(s, [['dez', "Carol's wallpaper. Mom kept one square foot. For manners."]]), { r: 1.2 });
   // ---- visitors
   G([-4.5, 1.12, -2.6], 'Smell the chili', {
     june: [['june', "It's our kitchen. Somebody turned it *on*."]],
-    toby: [['toby', 'It smells like somebody did it on *purpose*.']],
+    toby: [['toby', 'It smells like somebody did it on purpose.']],
     ray: [['ray', "Huh. So that's what that stove is for."]],
     wren: [['wren', 'I had supper. I could have another one.']],
   });
@@ -520,45 +520,45 @@ export function whitlockLife(s: Dir, o: { dates?: boolean } = {}) {
     toby: [['toby', "'Not for wire, Desmond.' ...So it's all right for *me*?"]],
   });
   G([-4.58, 1.0, -3.66], 'Look at the clean dishes', {
-    june: [['june', "That's *my* dish. They washed it twice."]],
+    june: [['june', "That's my dish. They washed it twice."]],
     ray: [['ray', "That's ours. I thought we had lost that. ...I thought I had."]],
   });
   G(V(-1.05, 1.75, -3.2), 'Look at the photographs', {
     june: [
       ['june', 'In our pictures nobody looks at the camera. In theirs everybody does.'],
-      ['june', "There's one of Dez with a screwdriver. I am going to need a copy of that."],
+      ['june', "There's one of Dez with a screwdriver. I'm going to need a copy of that."],
     ],
     toby: [['toby', 'Dez was a *baby*? He never said.']],
     wren: [['wren', 'You can see they all know each other. Even the ones who never met.']],
-    ada: [['ada', 'Four generations. That is a lot of wall to trust people with.']],
+    ada: [['ada', "Four generations. That's a lot of wall to trust people with."]],
     ray: [['ray', "He's got his arm round her in every one. ...That's how you do that."]],
   });
   G([-4.7, 0.5, -1.46], 'Read the boxes', {
     june: [['june', "'Breakable.' 'Broken.' I like these people."]],
-    toby: [['toby', "One says 'Broken' and they brought it *anyway*."]],
+    toby: [['toby', "One says 'Broken' and they brought it anyway."]],
   });
   G(O.plant, 'Say hello to the plant', {
     toby: [['toby', 'Hi. ...It heard me.']],
     june: [['june', "'We are talking.' That's more than some houses."]],
-    ada: [['ada', "I've got one of those. I've got the *pot*."]],
+    ada: [['ada', "I've got one of those. I've got the pot."]],
   });
   G(O.winter, 'Read the winter boxes', {
-    june: [['june', "'Winter' with two question marks. They have *no idea*."]],
-    toby: [['toby', "'Winter, exclamation mark'! *Yes*!"]],
+    june: [['june', "'Winter' with two question marks. They have no idea."]],
+    toby: [['toby', "'Winter, exclamation mark'! Yes!"]],
   });
   G(
     O.shovel,
     'Look at the shovel',
     {
-      june: [['june', 'I was there for the bow. Nobody had the heart to say *April*.']],
-      toby: [['toby', 'It has a bow on. I bet they thought it was a *joke* present.']],
+      june: [['june', 'I was there for the bow. Nobody had the heart to say April.']],
+      toby: [['toby', 'It has a bow on. I bet they thought it was a joke present.']],
       ada: [['ada', 'Two dollars from every house on the road. It was the kindest thing we could think of.']],
       ray: [['ray', 'The bow was my idea. The shovel was everybody else.']],
     },
     { r: 1.2 },
   );
   G(O.plat, 'Look at the drawing', {
-    wren: [['wren', "She's got the road wrong. It went *round* there, because of the Ahos' cow."]],
+    wren: [['wren', "She's got the road wrong. It went round there, because of the Ahos' cow."]],
     ada: [['ada', 'Every fence is where it was. I could walk home on that.', { e: 'sad' }]],
     june: [['june', "Nobody ever drew it for us. They just said 'down there.'"]],
   });
@@ -636,7 +636,7 @@ function radioKnob(s: Dir) {
                 ['dez', 'There. You hear that? Under the hiss?'],
                 ['dez', "That's Detroit. You only get it after dark. And that's *Mom's song*."],
               ]
-            : [['dez', 'Before dark all it gets is Marrow, and on Thursdays Marrow is *polka*.']],
+            : [['dez', 'Before dark all it gets is Marrow, and on Thursdays Marrow is polka.']],
         );
     },
     { r: 1.1, again: true, id: 'radio' },
