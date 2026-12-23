@@ -331,11 +331,12 @@ function archive(c: Ctx) {
         for (let i = 0; i < N; i++) {
           const a = x0 + ((x1 - 1.5 - x0) * i) / N,
             d = x0 + ((x1 - 1.5 - x0) * (i + 1)) / N,
-            f = (x: number) => Math.max(low, ((x - x0) / run) * drop * 1),
-            ya = f(a) - 0.05,
-            yd = f(d) - 0.05,
-            ta = 2.4 + Math.max(low, ((a - x0) / run) * drop * 0.86),
-            td = 2.4 + Math.max(low, ((d - x0) / run) * drop * 0.86),
+            /* a little under the steps and a little over the ceiling, so that no light comes in between */
+            f = (x: number) => Math.max(low, ((x - x0) / run) * drop),
+            ya = f(a) - 0.32,
+            yd = f(d) - 0.32,
+            ta = 2.42 + f(a) * 0.86,
+            td = 2.42 + f(d) * 0.86,
             k = 1 - 0.5 * (i / N),
             q = [
               [a, ya, z],

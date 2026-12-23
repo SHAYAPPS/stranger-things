@@ -2,6 +2,7 @@
 // of a building costs a handful of draw calls. Walls are a little darker where they meet the floor and the ceiling.
 import * as THREE from 'three';
 import type { World } from '../../core/world';
+import { E } from '../../core/engine';
 import { mat } from '../../gfx/materials';
 import { clamp, damp, PI, smooth } from '../../core/util';
 import { Builder } from '../../gfx/builder';
@@ -246,12 +247,17 @@ export class SelfDoor {
       this.leaf.rotation.y = this.a * (o.dir ?? 1);
     });
   }
-  /** somebody at the door? The player is found by whoever builds the level, because a door knows nobody */
+  /**
+   * somebody at the door? Whoever is being played counts also while the camera is so close that nobody draws them, or it would shut in their face.
+   * And behind them it stays open until the camera has come through as well
+   */
   private look() {
-    const R = (this.o.near ?? 1.25) + (this.t ? 0.35 : 0);
+    const near = this.o.near ?? 1.25,
+      me = E.player?.a;
     for (const a of this.who ? this.who() : this.w.actors) {
-      const q = a.pos || a.root?.position;
-      if (q && a.root?.visible !== false && Math.abs(q.y - this.g.position.y) < 1.2 && Math.hypot(q.x - this.p.x, q.z - this.p.z) < R) {
+      const q = a.pos || a.root?.position,
+        R = near + (!this.t ? 0 : a === me ? 1.2 : 0.35);
+      if (q && (a === me || a.root?.visible !== false) && Math.abs(q.y - this.g.position.y) < 1.2 && Math.hypot(q.x - this.p.x, q.z - this.p.z) < R) {
         if (!this.t) this.open();
         return;
       }
