@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { V } from '../../core/util';
+import { HILL, operate, TAKEN } from './exchange';
 type By = Record<string, string[]>;
 /** the next thing this person has to say about it, and the last one again after that */
 export function remark(s: Dir) {
@@ -436,5 +437,153 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
       any: ['It knows the rest by itself.'],
     });
   });
+  /* Halvorsen's. Letters that somebody put on the lake have been sorted, and the years are in pencil */
+  const S = ob.store as Record<string, THREE.Vector3> | undefined,
+    hour = deep && !ob.dwellers;
+  if (S) {
+    const letter = [
+      '1. It is Lantern Night. I am using the good paper.',
+      '2. I lost the tooth. The left one. I am keeping it so you can see.',
+      '3. June does the sandwiches. She cuts them the wrong way. Don’t tell her.',
+      '4. Dad is fine. He said to say that.',
+      '5. We did not move. It is still the same house.',
+      '6. You don’t have to write back.',
+      '*Toby*',
+    ];
+    let read = false;
+    put(
+      'post',
+      S.letters,
+      'Look in the pigeonholes',
+      async () => {
+        const id = E.player.a?.id;
+        if (read || (id !== 'toby' && id !== 'june')) {
+          await say({
+            toby: ["I'm leaving it here. She might not be *done*.", "There's nothing in nineteen sixty-three. Nobody knew who to write to."],
+            june: ["Mine's open, too. ...I know what's in it.", "There's nothing in nineteen sixty-three. Nobody knew who to *write* to."],
+            wren: ['Two hundred and fourteen. One each, even the babies.', 'He puts everything in the wrong hole. Always has.'],
+            ada: ['Mine was number ninety. I could just reach it.', 'Every year, and somebody has kept them *dry*.'],
+            any: ['Every year has something in it. Except 1963.'],
+          });
+          return;
+        }
+        read = true;
+        const T = id === 'toby';
+        await s.say(id, T ? 'Fifty-two. Fifty-three. Somebody put the *years* on.' : "They're from the lanterns. Every *year* of them.", {
+          after: 0.3,
+        });
+        A.sfx('paper', { v: 0.5 });
+        await s.say(id, T ? "Eighty-four. ...That's mine. I put that on the *lake*." : 'Eighty-four. ...Toby numbers everything.', { after: 0.2 });
+        await s.doc({
+          kind: 'hand',
+          title: 'Dear Mom,',
+          body: hour ? [...letter, '*And on the back, in pencil, very small:* The left one! Hold it up so I can see.'] : letter,
+        });
+        if (T) {
+          await s.say(id, 'Somebody has *opened* it.', { whisper: true, after: 0.7 });
+          await s.say(id, "Dad's is only her name. There's nothing in it. He never knows how to start.", { sad: true });
+        } else {
+          await s.say(id, "That's her *handwriting*.", { whisper: true, after: 0.7 });
+          await s.say(id, "Dad's only has her name on it. ...She wrote his underneath.", { sad: true });
+        }
+      },
+      { r: 1.5, h: 1.1 },
+    );
+    put('forward', S.forward, 'Read the list', async () => {
+      await s.doc({
+        kind: 'hand',
+        title: 'Where are you going?',
+        date: 'Please write clearly.',
+        body: [
+          'Lindqvist. *Up the hill.*',
+          'Virtanen. *Up the hill.*',
+          'Aho, H. *Up the hill.*',
+          'Aho, L. *Same. Not next door.*',
+          'Saari. *By water.*',
+          'Miss Aalto. *With the school.*',
+          'Koski. *Up the hill.*',
+          'Calloway. *Here.*',
+          'Below that somebody has gone on in pencil, a year to a line. 1952, *here*. 1953, *here*. It goes to the foot of the page.',
+        ],
+      });
+      await say({
+        toby: ["There's one line left. I'm going to stand over *there* now.", 'Nope.'],
+        june: ['Calloway. *Here.* ...Oh, Wren.', 'Up the hill, up the hill, up the hill. *Here*.'],
+        ada: ["That's my father's V. He made them like a gate.", 'He asked Elias twice. I was in the truck.'],
+        wren: ["That's Da's writing. We weren't going, you see. Not till she was down.", 'He does a very good H.'],
+        any: ['Nearly everybody was going the same way.'],
+      });
+    });
+    let first = true;
+    put(
+      'exchange',
+      ob.exchange?.p,
+      'Use the exchange',
+      async () => {
+        const id = E.player.a?.id || 'toby',
+          by = (l: By) => {
+            const t = (l[id] || l.any)?.[0];
+            if (t) s.bark(id, t, { whisper: true });
+          };
+        if (first) {
+          first = false;
+          await say({
+            toby: ['Standing up. I can do it standing up. *Halvorsen’s. Number, please.*'],
+            june: ["Twelve lines. I'm not sitting on that."],
+            ada: ['Mrs. Halvorsen let me do this once. I rang the *school*.'],
+            any: ['Twelve lines.'],
+          });
+        }
+        await operate(s, {
+          bot: 0,
+          on: (i, hit) => {
+            if (i === HILL)
+              by(
+                hour
+                  ? { june: ["Nobody's home. We're all *here*."], any: ['Nobody is at home.'] }
+                  : {
+                      toby: ["Nobody's home. ...Oh. They're out looking for *me*."],
+                      june: ["Pick up. ...Nobody's picking up."],
+                      any: ['Nobody is at home.'],
+                    },
+              );
+            else if (hit) by({ toby: ['It *hates* that.'], june: ["That's right. *Leave*."], any: ['It cannot bear that.'] });
+          },
+        });
+      },
+      { r: 1.5, h: 1.2 },
+    );
+    put('stove', S.stove, hour ? 'Smell the coffee' : 'Look at the chairs', () =>
+      say(
+        hour
+          ? { june: ["It's hot. Somebody made *coffee*.", 'Four chairs, one pot. Nobody pours.'], any: ['It is still hot.'] }
+          : {
+              toby: ['Four chairs. Like they all stopped talking when I came in.', "One of them's got a *cushion*. That's not fair."],
+              june: ["Four chairs in a circle. I'm not number *five*.", 'No.'],
+              any: ['They look as though somebody has just stopped talking.'],
+            },
+      ),
+    );
+    put('scale', S.scale, 'Read the scale', () =>
+      say(
+        hour
+          ? { june: ["Three ounces, and there's nothing on it.", 'Three ounces of *nothing*.'], any: ['Three ounces of nothing.'] }
+          : {
+              toby: ['Snail. Three ounces.', 'Still three ounces.'],
+              june: ["Somebody's weighing a snail.", 'Three ounces. Good for you.'],
+              any: ['A snail. Three ounces.'],
+            },
+      ),
+    );
+    if (!hour)
+      put('hats', S.hats ? V(S.hats.x, 1.2, S.hats.z) : undefined, 'Look up', () =>
+        say({
+          toby: ["If there were people under those, they'd be really *tall*.", 'Eight hats. Nobody I know.'],
+          june: ["They're all the way up. They look like they're *swimming*.", 'Bye, hats.'],
+          any: ['Eight hats, on their way out.'],
+        }),
+      );
+    void TAKEN;
+  }
   return () => off.forEach((f) => f());
 }

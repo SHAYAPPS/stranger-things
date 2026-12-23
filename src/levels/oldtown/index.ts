@@ -25,6 +25,8 @@ export { still, person, gaze, otherWay, standAll, restless, find, give, hands, h
 export type { Person } from './people';
 export { thirtySix, soul, keepId } from './thirtysix';
 export { oldtownLife } from './life';
+export { operate, HILL, TAKEN } from './exchange';
+export type { Exchange } from './exchange';
 /** Old Marrow. The road comes down from the north (-z). The church is at the bottom of the street (+z). */
 export function oldtown(v: OldV): World {
   const w = new World(26),
@@ -94,6 +96,7 @@ export function oldtown(v: OldV): World {
       [-17.4, -26.9, -8.6, -25.1, UP + 2.6],
       [8.6, -5.9, 18.4, 1.9, T.y + 3.4],
       [-4.9, 33.5, 4.9, 47.9, 5.03],
+      [-17.65, 0.65, -10.4, 10.15, 3.24],
     ]);
   }
   places(T);

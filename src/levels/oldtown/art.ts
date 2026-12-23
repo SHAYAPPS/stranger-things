@@ -8,6 +8,7 @@ export type G = CanvasRenderingContext2D;
 export type Cell = [x: number, y: number, w: number, h: number, f: (g: G, w: number, h: number) => void];
 const S = 2048,
   S2 = 1024,
+  S3 = 1024,
   CREAM = '#efe6cf';
 export const INK = '#231c14';
 export const fill = (g: G, w: number, h: number, c: string) => {
@@ -1056,6 +1057,8 @@ const PLATES: [string, string][] = [
 PLATES.forEach(([k, t], i) => (CELLS['n_' + k] = [i * 256, 992, 256, 64, plate(t)]));
 /** the second sheet, clear where nothing is painted, so that pencil and chalk stand straight on the wall. `written.ts` fills it */
 export const MORE: Record<string, Cell> = {};
+/** the third sheet: what hangs, stands and lies in Halvorsen’s. Only painted where somebody can go in. `halvorsen.ts` fills it */
+export const SHOP: Record<string, Cell> = {};
 const lay = (g: G, cells: Record<string, Cell>) => {
   for (const k in cells) {
     const [x, y, w, h, f] = cells[k];
@@ -1069,7 +1072,8 @@ const lay = (g: G, cells: Record<string, Cell>) => {
   }
 };
 let sheet: THREE.Texture | null = null,
-  sheet2: THREE.Texture | null = null;
+  sheet2: THREE.Texture | null = null,
+  sheet3: THREE.Texture | null = null;
 export const art = () =>
   (sheet ||= paint('oldmarrow', S, S, (g) => {
     g.fillStyle = '#8a7a5c';
@@ -1077,25 +1081,40 @@ export const art = () =>
     lay(g, CELLS);
   }));
 export const art2 = () => (sheet2 ||= paint('oldmarrow2', S2, S2, (g) => lay(g, MORE)));
+export const art3 = () =>
+  (sheet3 ||= paint('oldmarrow3', S3, S3, (g) => {
+    g.fillStyle = '#c8b88e';
+    g.fillRect(0, 0, S3, S3);
+    lay(g, SHOP);
+  }));
 /** where a picture sits on its sheet, a hair inside its edge so that neighbours do not bleed in */
 export const uv = (k: string): [number, number, number, number] => {
-  const c = CELLS[k] || MORE[k],
-    s = CELLS[k] ? S : S2;
+  const c = CELLS[k] || MORE[k] || SHOP[k],
+    s = CELLS[k] ? S : MORE[k] ? S2 : S3;
   if (!c) throw new Error('no picture ' + k);
-  if (CELLS[k] && MORE[k]) throw new Error('two pictures are called ' + k);
+  if (+!!CELLS[k] + +!!MORE[k] + +!!SHOP[k] > 1) throw new Error('two pictures are called ' + k);
   const e = 1.2;
   return [(c[0] + e) / s, 1 - (c[1] + c[3] - e) / s, (c[0] + c[2] - e) / s, 1 - (c[1] + e) / s];
 };
 export const artMat = (k?: string) =>
-  k && MORE[k] ? mat(null, { map: art2(), rough: 0.7, key: 'oldart2' }) : mat(null, { map: art(), rough: 0.78, key: 'oldart' });
-export const artFlat = (k?: string) => (k && MORE[k] ? ink() : mat(null, { map: art(), rough: 0.92, decal: true, key: 'oldartflat' }));
+  k && MORE[k]
+    ? mat(null, { map: art2(), rough: 0.7, key: 'oldart2' })
+    : k && SHOP[k]
+      ? mat(null, { map: art3(), rough: 0.8, key: 'oldart3' })
+      : mat(null, { map: art(), rough: 0.78, key: 'oldart' });
+export const artFlat = (k?: string) =>
+  k && MORE[k]
+    ? ink()
+    : k && SHOP[k]
+      ? mat(null, { map: art3(), rough: 0.92, decal: true, key: 'oldart3flat' })
+      : mat(null, { map: art(), rough: 0.92, decal: true, key: 'oldartflat' });
 /** pencil, chalk, stencil, wear: whatever is on a thing without being a thing. Only for pictures of the second sheet */
 export const ink = () => mat(null, { map: art2(), rough: 0.95, transparent: true, decal: true, key: 'oldink' });
 const lit: THREE.MeshBasicMaterial[] = [];
 /** the same sheet, shining by itself: windows with a lamp in them. How bright comes from the vertex colour */
 export const artGlow = (k?: string) => {
-  const p = k && MORE[k] ? 1 : 0;
-  return (lit[p] ||= glow('#ffffff', 1, { map: p ? art2() : art(), vc: true }));
+  const p = k && MORE[k] ? 1 : k && SHOP[k] ? 2 : 0;
+  return (lit[p] ||= glow('#ffffff', 1, { map: [art, art2, art3][p](), vc: true }));
 };
 /** hang a picture facing +z, its middle at x,y */
 export function pic(b: Builder, k: string, x: number, y: number, z: number, w: number, h: number, o: { tint?: any; glow?: number } = {}) {

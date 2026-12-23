@@ -11,7 +11,24 @@ import { lerp, PI, rng, TAU, V } from '../../core/util';
 import { type Town, brass, cloth, iron, matt, paint_, shiny, wood } from './common';
 import { flat, pic, sign } from './art';
 import { thing } from './carts';
-import { cageStand, fringe, hung, hutch, kettle, kitchenTable, lawyer, marble, place, radio, ragRug, range, settee, sink, wallClock } from './home51';
+import {
+  cageStand,
+  fringe,
+  hung,
+  hutch,
+  kettle,
+  kitchenTable,
+  lawyer,
+  marble,
+  place,
+  radio,
+  ragRug,
+  range,
+  settee,
+  sink,
+  wallClock,
+  wallPhone,
+} from './home51';
 import { lindAdrift } from './drowned';
 import { coat } from './ringing';
 /** the upstairs floor, the height of its rooms, and where the stairs go through */
@@ -376,32 +393,7 @@ function outside(T: Town, sc: string, roof: string) {
 /** the crank telephone in the hall. It was the only one on the street, so everybody knows this wall */
 function phone(T: Town) {
   const { w, b, y, wp } = T;
-  b.push().t(-13.6, y + 1.2, -26.9);
-  b.use(mat('wood', { rough: 0.5 }), wp('#8a5a30'));
-  b.box(0, 0, 0.07, 0.24, 0.52, 0.14, { r: 0.012 });
-  b.prism(
-    [
-      [-0.13, 0],
-      [0.13, 0],
-      [0.13, 0.03],
-      [-0.13, 0.03],
-    ],
-    0.02,
-    0.24,
-  );
-  b.use(brass(), '#c8a85a');
-  for (const s of [1, -1]) b.sphere(s * 0.055, 0.47, 0.155, 0.036, 0.036, 0.022, 12, 8);
-  b.use(mat(null, { rough: 0.5, key: 'iblack' }), '#1a1a18');
-  b.push()
-    .t(0, 0.27, 0.14)
-    .rx(PI / 2 + 0.2);
-  b.cyl(0, 0, 0, 0.018, 0.018, 0.1, 10);
-  b.cyl(0, 0.1, 0, 0.022, 0.045, 0.05, 16);
-  b.pop();
-  b.cyl(-0.16, 0.2, 0.08, 0.034, 0.02, 0.14, 12);
-  b.use(brass(), '#a8a49a');
-  b.bar(0.12, 0.2, 0.08, 0.19, 0.2, 0.08, 0.008, 6);
-  b.pop();
+  wallPhone(b, [-13.6, y + 1.2, -26.9, 0], wp('#8a5a30'));
   w.obj.phone = V(-13.6, y + 1.42, -26.7);
   const c = new THREE.Group();
   c.position.set(-13.41, y + 1.4, -26.82);

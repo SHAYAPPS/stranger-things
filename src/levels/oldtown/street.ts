@@ -9,6 +9,7 @@ import * as N from '../../kit/int';
 import { clamp, damp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
 import { type Town, brass, cloth, iron, matt, paint_, shiny, wood } from './common';
 import { artFlat, artGlow, artMat, flat, pic, sign, uv as art0 } from './art';
+import { halvorsen } from './halvorsen';
 import { inside } from './lindqvist';
 import { mailbox } from './mail';
 import { walk } from './land';
@@ -37,14 +38,27 @@ interface Hole {
   card?: string;
 }
 /** A shop front with real depth: piers, sills, a lintel, display windows you can look into. Local frame: the front is z = 0 and faces +z */
-function front(T: Town, W: number, D: number, H: number, LT: number, wall: THREE.Material, wc: string, fc: string, hs: Hole[]) {
+function front(T: Town, W: number, D: number, H: number, LT: number, wall: THREE.Material, wc: string, fc: string, hs: Hole[], hollow = false) {
   const { b, trim, deep } = T,
     dp = 0.95,
-    pt = paint_();
+    pt = paint_(),
+    zc = -(D + dp) / 2;
   b.use(wall, wc);
-  b.box(0, -0.3, -(D + dp) / 2, W, H + 0.3, D - dp);
   b.box(0, LT, -dp / 2, W, H - LT, dp);
-  b.solid(0, -1, -(D + dp) / 2 + 0.12, W, H + 1, D - dp + 0.24);
+  if (hollow) {
+    // somebody can go in: four walls, and a floor above
+    for (const s of [1, -1]) {
+      b.box(s * (W / 2 - 0.09), -0.3, zc, 0.18, LT + 0.3, D - dp);
+      b.solid(s * (W / 2 - 0.09), -1, zc, 0.18, H + 1, D - dp);
+    }
+    b.box(0, -0.3, -D + 0.09, W - 0.36, LT + 0.3, 0.18);
+    b.solid(0, -1, -D + 0.09, W - 0.36, H + 1, 0.18);
+    b.box(0, LT, zc, W, H - LT, D - dp);
+    b.solid(0, LT, zc, W, H - LT, D - dp);
+  } else {
+    b.box(0, -0.3, zc, W, H + 0.3, D - dp);
+    b.solid(0, -1, zc + 0.12, W, H + 1, D - dp + 0.24);
+  }
   const s = [...hs].sort((a, c) => a.x - c.x);
   let at = -W / 2;
   const pier = (x0: number, x1: number) => {
@@ -65,9 +79,26 @@ function front(T: Town, W: number, D: number, H: number, LT: number, wall: THREE
     b.use(pt, fc);
     b.box(h.x, top, -dp / 2, h.w, LT - top, dp);
     if (h.door) {
-      X.door_(b, h.x, 0, -0.62, h.door, { trim, glass: true, w: h.w - 0.26, h: Math.min(2.15, top - 0.12) });
+      const dw = h.w - 0.26,
+        dh = Math.min(2.15, top - 0.12);
       b.use(mat('stone'), T.stone);
       b.box(h.x, -0.3, -0.2, h.w, 0.31, 0.9);
+      if (hollow) {
+        const p = b.world(h.x, 0.01, -0.62),
+          D1 = new N.Door(T.w, p.x, p.y, p.z, PI / 2, { w: dw, h: dh, col: h.door, glass: true }),
+          q = new Builder();
+        b.use(pt, trim);
+        for (const e of [1, -1]) {
+          b.box(h.x + e * (dw / 2 + 0.065), 0, -0.62, 0.13, top, 0.13);
+          b.solid(h.x + e * (dw / 2 + 0.065), -1, -0.62, 0.13, top + 1, 0.13);
+        }
+        b.box(h.x, dh + 0.02, -0.62, dw + 0.02, top - dh - 0.02, 0.1);
+        if (h.card) pic(q, h.card, dw / 2, 1.5, 0.028, 0.34, 0.21);
+        D1.h.add(q.build());
+        T.w.obj.storeD = D1;
+        continue;
+      }
+      X.door_(b, h.x, 0, -0.62, h.door, { trim, glass: true, w: dw, h: dh });
       if (h.card) pic(b, h.card, h.x, 1.5, -0.575, 0.34, 0.21);
       b.solid(h.x, -1, -0.78, h.w, LT + 1, 0.3);
       continue;
@@ -212,11 +243,22 @@ export function shops(T: Town) {
     .t(X0, fl, 5.4)
     .ry(PI / 2);
   const g = wp('#2f5a4a');
-  front(T, 10, 8.5, 6.15, 3.1, mat('brick'), wp('#d8b098'), g, [
-    { x: -2.85, w: 3.5, back: 'shelvesA' },
-    { x: 0, w: 1.5, door: wp('#7a4a2c'), card: deep ? 'open' : 'closed' },
-    { x: 2.85, w: 3.5, back: 'shelvesA' },
-  ]);
+  front(
+    T,
+    10,
+    8.5,
+    6.15,
+    3.1,
+    mat('brick'),
+    wp('#d8b098'),
+    g,
+    [
+      { x: -2.85, w: 3.5, back: 'shelvesA' },
+      { x: 0, w: 1.5, door: wp('#7a4a2c'), card: deep ? 'open' : 'closed' },
+      { x: 2.85, w: 3.5, back: 'shelvesA' },
+    ],
+    deep,
+  );
   b.use(paint_(), trim);
   b.box(0, 3.12, 0.05, 9, 1.16, 0.1);
   pic(b, 'halvorsen', 0, 3.7, 0.108, 8.6, 1.07);
@@ -593,6 +635,7 @@ export function shops(T: Town) {
       ch.rotation.y = damp(ch.rotation.y, aim, 2, dt);
     });
   }
+  if (deep) halvorsen(T);
 }
 const tmp = V();
 /** is this place in front of the camera? What nobody looks at may move */

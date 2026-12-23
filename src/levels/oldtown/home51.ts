@@ -648,6 +648,39 @@ export function wallClock(b: Builder, p: P, c = '#5a3a22') {
     b.cyl(0, 0.04, 0.09, 0.028, 0.028, 0.006, 12);
   });
 }
+/** The telephone with a crank, on a wall: 0,0,0 is the middle of its lower edge. `crank`: with the handle, for one that nobody turns */
+export function wallPhone(b: Builder, p: P, c = '#8a5a30', crank = false) {
+  at(b, p, () => {
+    b.use(mat('wood', { rough: 0.5 }), c);
+    b.box(0, 0, 0.07, 0.24, 0.52, 0.14, { r: 0.012 });
+    b.prism(
+      [
+        [-0.13, 0],
+        [0.13, 0],
+        [0.13, 0.03],
+        [-0.13, 0.03],
+      ],
+      0.02,
+      0.24,
+    );
+    b.use(brass(), '#c8a85a');
+    for (const s of [1, -1]) b.sphere(s * 0.055, 0.47, 0.155, 0.036, 0.036, 0.022, 12, 8);
+    b.use(mat(null, { rough: 0.5, key: 'iblack' }), '#1a1a18');
+    b.push()
+      .t(0, 0.27, 0.14)
+      .rx(PI / 2 + 0.2);
+    b.cyl(0, 0, 0, 0.018, 0.018, 0.1, 10);
+    b.cyl(0, 0.1, 0, 0.022, 0.045, 0.05, 16);
+    b.pop();
+    b.cyl(-0.16, 0.2, 0.08, 0.034, 0.02, 0.14, 12);
+    b.use(brass(), '#a8a49a');
+    b.bar(0.12, 0.2, 0.08, 0.19, 0.2, 0.08, 0.008, 6);
+    if (!crank) return;
+    b.bar(0.19, 0.2, 0.08, 0.19, 0.12, 0.05, 0.008, 6);
+    b.use(wood(), '#5a3a20');
+    b.bar(0.19, 0.12, 0.05, 0.24, 0.12, 0.05, 0.014, 8);
+  });
+}
 /** a rug of rags, braided round and round by somebody in winter */
 export function ragRug(b: Builder, x: number, y: number, z: number, W: number, D: number, yaw = 0, seed = 1) {
   const r = rng(seed * 31 + 7),

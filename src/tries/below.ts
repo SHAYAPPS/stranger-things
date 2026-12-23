@@ -1,16 +1,18 @@
-// Sandbox: Old Marrow and the shore. `?try=upstairs`, `everybody`, `lineup`, `keeps`, `evening`, `searchers`, `lakeroad&v=fog`
+// Sandbox: Old Marrow and the shore. `?try=evening`, `ringing&v=bell`, `upstairs`, `adrift`, `store`, `everybody`, `lineup`, `keeps`,
+// `searchers`, `lakeroad&v=fog`. Everywhere `&who=june` plays somebody else, and `&found=1` puts the things of the thirty-six into their hands
 import type { Dir } from '../story/director';
 import { LEVELS } from '../levels/index';
 import { E } from '../core/engine';
 import { ui } from '../ui/ui';
 import { folk } from '../actors/cast';
 import type { Keep } from '../levels/oldtown/marks';
-import { oldtownLife, person, restless, standAll, thirtySix } from '../levels/oldtown';
+import { hands, oldtownLife, person, restless, standAll, thirtySix } from '../levels/oldtown';
 import { shoreLife } from '../levels/shore';
 import { mat } from '../gfx/materials';
 import { Builder } from '../gfx/builder';
 const q = new URLSearchParams(location.search),
   who = (d: string) => q.get('who') || d;
+if (q.get('found')) hands.all = true;
 /** the Lindqvists' house from bottom to top, with everything in it that can be touched */
 async function upstairs(s: Dir) {
   const w = await s.level(() => LEVELS.oldtown(q.get('v') || 'deep'));
@@ -89,6 +91,47 @@ async function evening(s: Dir) {
   await s.fadeIn(1);
   await s.go('Walk home', 'lindgate', 1.6);
 }
+/** the first room of the game, and the church behind it: &v=bell, hour or deep. The rope swings the bell */
+async function ringing(s: Dir) {
+  const v = q.get('v') || 'bell',
+    w = await s.level(() => LEVELS.oldtown(v));
+  s.play(s.actor(who(v === 'deep' ? 'toby' : 'wren'), 'ropeside'));
+  oldtownLife(s, {
+    only: ['ringers', 'tally', 'ladder', 'stool', 'satchel', 'lantern', 'hat', 'mitten', 'hymns', 'churchwall', 'harmonium', 'book'],
+  });
+  s.side(w.at('rope').setY(1.6), 'Pull the rope', () => void (w.obj.bellV = 2.4), { again: true, r: 1.2, id: 'try-rope' });
+  await s.fadeIn(0.6);
+  await s.go('Go into the church', 'nave', 1.2);
+  await s.go('Walk up to the altar', 'altar', 1.4);
+  await s.go('Go back to the rope', 'ropeside', 1);
+  await s.go('Go outside', 'green', 1.6);
+}
+/** every room that has been under water for thirty-five years: what is light has gone up, what lies still has silt on it */
+async function adrift(s: Dir) {
+  await s.level(() => LEVELS.oldtown('deep'));
+  s.play(s.actor(who('toby'), 'parlour'));
+  oldtownLife(s);
+  await s.fadeIn(0.4);
+  await s.go('Look round the kitchen', 'lindkit', 1);
+  await s.go('Go upstairs', 'kids', 1);
+  await s.go('Cross over to the school', 'schoolin', 1.2);
+  await s.go('Go to the church', 'nave', 1.4);
+  await s.go('Go to the store', 'store', 1.2);
+}
+/** Halvorsen's, with the Lamplighter in the street. Ring a bell in the house it is near, and it goes to the other end of its round. &v=hour: nobody there */
+async function store(s: Dir) {
+  const v = q.get('v') || 'deep',
+    w = await s.level(() => LEVELS.oldtown(v));
+  s.play(s.actor(who(v === 'hour' ? 'june' : 'toby'), 'storefront'));
+  oldtownLife(s);
+  if (v !== 'hour') s.hunter({ at: [1.5, 9], patrol: [[1.5, 9], [-1.2, 20], [0.5, 27], [1.2, -8]], walk: 1.2, run: 3.4, sight: 9 }).set('lure'); // prettier-ignore
+  await s.fadeIn(0.4);
+  await s.go('Go into the store', 'store', 1.2);
+  await s.go('Look at the pigeonholes', 'pigeonholes', 1);
+  await s.go('Use the exchange', 'exchange', 1);
+  await s.until(() => w.obj.exchange.on >= 0 || s.fast);
+  await s.go('Go out again', 'storefront', 1.4);
+}
 /** Tuesday morning at the shore, with a dozen people at their places */
 async function searchers(s: Dir) {
   const w = await s.level(() => LEVELS.shore('grey'));
@@ -122,4 +165,4 @@ async function lakeroad(s: Dir) {
     await s.go('Go out on the dock', 'dock', 1.2);
   }
 }
-export const tries = { upstairs, everybody, lineup, keeps, evening, searchers, lakeroad };
+export const tries = { evening, ringing, upstairs, adrift, store, everybody, lineup, keeps, searchers, lakeroad };

@@ -7,6 +7,7 @@ import { PI, V } from '../../core/util';
 import { type Town, cloth, iron, matt, paint_, wood } from './common';
 import { flat, pic, scrawl } from './art';
 import './written';
+import { wallPhone } from './home51';
 import { inside } from './lindqvist';
 import { schoolAdrift } from './drowned';
 import { sill } from './lamps';
@@ -106,6 +107,8 @@ export function school(T: Town) {
 }
 function room(T: Town) {
   const { w, b, v, deep, y, wp } = T;
+  // line 4 of Halvorsen’s twelve
+  wallPhone(b, [8.58, y + 1.2, -3.15, PI / 2], wp('#8a5a30'), true);
   {
     // from the year after the last lesson on, somebody has kept the board: four rules, and one stroke for everybody who came down
     const rules = deep;

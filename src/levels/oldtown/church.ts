@@ -11,6 +11,7 @@ import { inside } from './lindqvist';
 import { sill } from './lamps';
 import { churchAdrift } from './drowned';
 import { rays, thrown, type Win } from './rays';
+import { wallPhone } from './home51';
 import { ringing } from './ringing';
 export function church(T: Town) {
   const { w, b, v, deep, y, wp, trim: tr } = T,
@@ -494,6 +495,8 @@ function mitten(b: Builder, x: number, y: number, z: number, yaw: number, c = '#
 function nave(T: Town) {
   const { w, b, y, wp, deep, v } = T;
   altarGlass(T);
+  // line 7 of Halvorsen’s twelve: a sexton gets called at all hours
+  wallPhone(b, [-4.92, y + 1.2, 34.6, PI / 2], wp('#7a4e2c'), true);
   const end = (x: number, z: number) => {
     // the end of a pew, sawn in a curve by somebody who had seen one once
     b.push()

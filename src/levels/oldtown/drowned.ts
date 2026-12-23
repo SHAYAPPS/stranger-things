@@ -9,6 +9,7 @@ import { fishGeo, fishMat } from './air';
 import { ink, uv } from './art';
 import { brass, cloth, iron, matt, shiny, type Town, wood } from './common';
 import { thing } from './carts';
+import { letterbox, letterboxes } from './halvorsen';
 import { UP } from './lindqvist';
 /** cloth that moves, more the further it is from where it is fast (its v = 0) */
 export const loose = () => mat('fabric', { side: THREE.DoubleSide, sway: true, rough: 1, key: 'sheet' });
@@ -754,6 +755,32 @@ export function dwellers(T: Town, seats: { counter?: THREE.Vector3; board: THREE
         },
       },
     ];
+  // Halvorsen's: ten of them have taken over the post. Every now and then one is sorted into another hole, and it is the wrong one
+  const all = letterboxes(),
+    box = (i: number, n: number) => {
+      const h = (i * 53 + n * 71 + ((i * n) % 7) * 19) % 178;
+      return letterbox(h < 126 ? h : h + 36).sub(all);
+    };
+  hs.push({
+    c: [all.x, all.y, all.z],
+    far: 9,
+    n: 10,
+    size: 0.085,
+    shy: 1.15,
+    f(i, t, p, q, near) {
+      const T = 7 + ((i * 3.7) % 6),
+        u = t / T + i * 0.37,
+        n = Math.floor(u),
+        s = smooth(0, 1, clamp(((u - n) * T) / 1.5)),
+        a = box(i, n),
+        b = box(i, n + 1);
+      p.lerpVectors(a, b, s);
+      const out = Math.sin(PI * s);
+      p.z += 0.3 * out + 0.012 * Math.sin(t * 2.1 + i) - 0.1 * near * (1 - out);
+      if (out > 0.02) q.lerpVectors(a, b, Math.min(1, s + 0.1)).setZ(q.z + 0.3 * Math.sin(PI * Math.min(1, s + 0.1)));
+      else q.copy(p).setZ(p.z + 1);
+    },
+  });
   const k = seats.counter;
   if (k)
     hs.push({
@@ -807,4 +834,3 @@ export function dwellers(T: Town, seats: { counter?: THREE.Vector3; board: THREE
     if (any) me.instanceMatrix.needsUpdate = true;
   });
 }
-export { cloth };
