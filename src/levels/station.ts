@@ -23,6 +23,8 @@ const nightSky = {
   moon: [0.5, 0.4, 0.75],
   moonI: 0.9,
 };
+/** cold outside, not in */
+const out = (k: number) => (p: { x: number; z: number }) => (Math.abs(p.x) > 7 || Math.abs(p.z) > 4.6 ? k : 0);
 const ENV: Record<StationV, Env> = {
   night: {
     interior: true,
@@ -34,19 +36,21 @@ const ENV: Record<StationV, Env> = {
     wind: 0.7,
     rim: '#3a4060',
     amb: 'station',
-    post: { exposure: 1.2, bloom: 0.55, sat: 1.04, shadow: '#6e7890', high: '#928270', vig: 0.5 },
+    cold: out(0.8),
+    post: { stock: 'works', exposure: 1.2, bloom: 0.55, sat: 1.04, shadow: '#6e7890', high: '#928270', vig: 0.5 },
   },
   final: {
     interior: true,
     sky: nightSky,
     fog: { c: '#141c2e', sun: '#2c3a54', d: 0.009, max: 0.95 },
     sun: { c: '#9cbcf0', i: 2.0, dir: [0.45, 0.55, 0.7] },
-    hemi: { s: '#4c5c84', g: '#2c2a30', i: 0.9 },
-    env: 0.4,
+    hemi: { s: '#4c5c84', g: '#2c2a30', i: 1.4 },
+    env: 0.6,
     wind: 1.3,
     rim: '#3a4c70',
     amb: 'station',
-    post: { exposure: 1.25, bloom: 0.55, sat: 1.0, shadow: '#6a7694', high: '#908270', vig: 0.52 },
+    cold: out(1),
+    post: { stock: 'works', exposure: 1.25, bloom: 0.55, sat: 1.0, shadow: '#6a7694', high: '#908270', vig: 0.52 },
   },
   day: {
     interior: true,
@@ -58,7 +62,7 @@ const ENV: Record<StationV, Env> = {
     wind: 0.9,
     rim: '#3a3830',
     amb: 'station',
-    post: { exposure: 1.0, bloom: 0.42, sat: 1.0, shadow: '#7a8288', high: '#908470', vig: 0.42 },
+    post: { stock: 'works', exposure: 1.0, bloom: 0.42, sat: 1.0, shadow: '#7a8288', high: '#908470', vig: 0.42 },
   },
 };
 /** WMRW 1310 AM. The booth window looks out (+z) at the car park and its two lamps. */

@@ -22,7 +22,8 @@ const inEnv = (o: any = {}): Env => ({
   rim: '#2c463e',
   amb: 'dam',
   surface: 'concrete',
-  post: { exposure: 1.24, bloom: 0.55, sat: 1.0, shadow: '#74807c', high: '#948868', vig: 0.52 },
+  cold: 0.4,
+  post: { stock: 'works', exposure: 1.24, bloom: 0.55, sat: 1.0, shadow: '#74807c', high: '#948868', vig: 0.52 },
   ...o,
 });
 const haz = (w: number) =>
@@ -507,7 +508,8 @@ function shaft(): World {
     rim: '#3f7a78',
     amb: 'dam',
     surface: 'metal',
-    post: { exposure: 1.3, bloom: 0.65, sat: 0.98, shadow: '#6c7f82', high: '#988866', vig: 0.55 },
+    cold: 0.6,
+    post: { stock: 'works', exposure: 1.3, bloom: 0.65, sat: 0.98, shadow: '#6c7f82', high: '#988866', vig: 0.55 },
   });
   const con = mat('concrete'),
     form = mat('formwork'),
@@ -782,7 +784,8 @@ function gate(): World {
     wet: 0.4,
     rim: '#34507a',
     amb: 'shorenight',
-    post: { exposure: 1.25, bloom: 0.65, sat: 1, shadow: '#6a7c94', high: '#928468', vig: 0.55 },
+    cold: 1,
+    post: { stock: 'night', exposure: 1.25, bloom: 0.65, sat: 1, shadow: '#6a7c94', high: '#928468', vig: 0.55 },
   };
   const con = mat('concrete'),
     form = mat('formwork'),

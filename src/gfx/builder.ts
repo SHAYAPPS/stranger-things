@@ -126,7 +126,9 @@ export class Builder {
       this.tri(ix[0], ix[2], ix[3]);
       f.push(ix);
     };
-    const R = o.rot;
+    /* the grain of a board runs along the board, whichever way it is turned */
+    const grain = (this.mt as any).grain && o.rot === undefined;
+    let R = grain ? h > w : o.rot;
     const uv = (u: number, v: number) => (R ? [v, u] : [u, v]);
     face(0, 0, 1, [
       [-A, -B, c, ...uv(-A, y)],
@@ -140,6 +142,7 @@ export class Builder {
       [-A, B, -c, ...uv(A, y + h)],
       [A, B, -c, ...uv(-A, y + h)],
     ]);
+    if (grain) R = h > d;
     face(1, 0, 0, [
       [a, -B, Cc, ...uv(-Cc, y)],
       [a, -B, -Cc, ...uv(Cc, y)],
@@ -152,11 +155,12 @@ export class Builder {
       [-a, B, Cc, ...uv(Cc, y + h)],
       [-a, B, -Cc, ...uv(-Cc, y + h)],
     ]);
+    R = grain && d > w;
     face(0, 1, 0, [
-      [-A, b, Cc, x - A, z - Cc],
-      [A, b, Cc, x + A, z - Cc],
-      [A, b, -Cc, x + A, z + Cc],
-      [-A, b, -Cc, x - A, z + Cc],
+      [-A, b, Cc, ...uv(x - A, z - Cc)],
+      [A, b, Cc, ...uv(x + A, z - Cc)],
+      [A, b, -Cc, ...uv(x + A, z + Cc)],
+      [-A, b, -Cc, ...uv(x - A, z + Cc)],
     ]);
     face(0, -1, 0, [
       [-A, -b, -Cc, 0, 0],

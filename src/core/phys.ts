@@ -69,8 +69,36 @@ export class Phys {
       }
     for (const c of this.dyn) if (!c.off) f(c);
   }
+  /** roads lie on the land and are higher in the middle. Feet, wheels and rain go by what `X.strip` really laid down */
+  private roads = new Map<number, number[][]>();
+  road(ax: number, az: number, bx: number, bz: number, w: number, y: number, crown: number) {
+    const L = Math.hypot(bx - ax, bz - az);
+    if (L < 1e-3) return;
+    const r = [ax, az, (bx - ax) / L, (bz - az) / L, L, w / 2, y, crown],
+      m = w / 2;
+    for (let i = Math.floor((Math.min(ax, bx) - m) / CELL); i <= Math.floor((Math.max(ax, bx) + m) / CELL); i++)
+      for (let j = Math.floor((Math.min(az, bz) - m) / CELL); j <= Math.floor((Math.max(az, bz) + m) / CELL); j++) {
+        const k = KEY(i, j),
+          a = this.roads.get(k);
+        if (a) a.push(r);
+        else this.roads.set(k, [r]);
+      }
+  }
+  private lift(x: number, z: number) {
+    const a = this.roads.get(KEY(Math.floor(x / CELL), Math.floor(z / CELL)));
+    let m = 0;
+    if (a)
+      for (const [ax, az, ux, uz, L, hw, y, cr] of a) {
+        const dx = x - ax,
+          dz = z - az,
+          s = dx * ux + dz * uz,
+          u = (dz * ux - dx * uz) / hw;
+        if (s > -0.05 && s < L + 0.05 && u > -1 && u < 1) m = Math.max(m, y + cr * (1 - u * u));
+      }
+    return m;
+  }
   ground(x: number, z: number, y: number, step = 0.45) {
-    let g = this.height(x, z);
+    let g = this.height(x, z) + this.lift(x, z);
     this.each(x, z, 0.05, (c) => {
       if (c.k === 1) {
         const dx = x - c.x,

@@ -22,7 +22,7 @@ export function archive(): World {
     rim: '#2c3a34',
     amb: 'archive',
     surface: 'concrete',
-    post: { exposure: 1.16, bloom: 0.5, sat: 0.96, shadow: '#6c7c78', high: '#948468', vig: 0.55 },
+    post: { stock: 'works', exposure: 1.16, bloom: 0.5, sat: 0.96, shadow: '#6c7c78', high: '#948468', vig: 0.55 },
   };
   w.phys.height = () => -2;
   w.phys.bounds = [-7.4, -5.4, 7.4, 5.4];

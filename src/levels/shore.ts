@@ -20,6 +20,7 @@ const ENV: Record<ShoreV, Env> = {
       sunCol: '#ffd08a',
       sunSize: 1,
       cloud: 0.5,
+      high: 0.6,
       cloudCol: '#a8788a',
       cloudLit: '#ffc48a',
     },
@@ -30,7 +31,7 @@ const ENV: Record<ShoreV, Env> = {
     wind: 1.1,
     rim: '#5a4030',
     amb: 'shore',
-    post: { exposure: 0.96, bloom: 0.5, sat: 1.12, contrast: 1.06, shadow: '#767c92', high: '#96846e', vig: 0.42 },
+    post: { stock: 'slide', shafts: 0.9, exposure: 0.96, bloom: 0.5, sat: 1.12, contrast: 1.06, shadow: '#767c92', high: '#96846e', vig: 0.42 },
   },
   fog: {
     sky: { top: '#3c4a54', mid: '#4c5a62', low: '#58666c' },
@@ -39,10 +40,11 @@ const ENV: Record<ShoreV, Env> = {
     hemi: { s: '#8ca4b4', g: '#4a5048', i: 1.25 },
     env: 0.6,
     wind: 0.3,
+    cold: 0.6,
     wet: 0.45,
     rim: '#34485a',
     amb: 'dead',
-    post: { exposure: 1, bloom: 0.75, sat: 0.92, shadow: '#74868c', high: '#8c8678', vig: 0.6 },
+    post: { stock: 'night', exposure: 1, bloom: 0.75, sat: 0.92, shadow: '#74868c', high: '#8c8678', vig: 0.6 },
   },
   grey: {
     sky: { top: '#7d8f9c', mid: '#b4bcbc', low: '#d4d0c4', cloud: 1, cloudCol: '#8c9698', cloudLit: '#d8d8d0' },
@@ -51,10 +53,11 @@ const ENV: Record<ShoreV, Env> = {
     hemi: { s: '#c4d0d4', g: '#6e6a58', i: 1.35 },
     env: 0.7,
     wind: 0.9,
+    cold: 0.35,
     wet: 0.25,
     rim: '#28343a',
     amb: 'shore',
-    post: { exposure: 0.92, sat: 0.9, contrast: 1.06, shadow: '#78848a', high: '#8a8478', vig: 0.4 },
+    post: { stock: 'slide', exposure: 0.92, sat: 0.9, contrast: 1.06, shadow: '#78848a', high: '#8a8478', vig: 0.4 },
   },
   night: {
     sky: {
@@ -73,10 +76,11 @@ const ENV: Record<ShoreV, Env> = {
     hemi: { s: '#4a6a94', g: '#26302c', i: 1.5 },
     env: 0.8,
     wind: 0.7,
+    cold: 0.8,
     wet: 0.2,
     rim: '#2c4668',
     amb: 'shorenight',
-    post: { exposure: 1.25, bloom: 0.62, sat: 1.02, shadow: '#6c7c90', high: '#8a8274', vig: 0.55 },
+    post: { stock: 'night', exposure: 1.25, bloom: 0.62, sat: 1.02, shadow: '#6c7c90', high: '#8a8274', vig: 0.55 },
   },
   dawn: {
     sky: {
@@ -87,6 +91,7 @@ const ENV: Record<ShoreV, Env> = {
       sunCol: '#ffd8b0',
       sunSize: 0.8,
       cloud: 0.6,
+      high: 0.7,
       cloudCol: '#a88a9c',
       cloudLit: '#ffcfb0',
     },
@@ -95,10 +100,11 @@ const ENV: Record<ShoreV, Env> = {
     hemi: { s: '#a4b4d4', g: '#6a5c50', i: 1.0 },
     env: 0.6,
     wind: 0.5,
+    cold: 0.9,
     wet: 0.3,
     rim: '#54484c',
     amb: 'shore',
-    post: { exposure: 0.98, bloom: 0.55, sat: 1.05, shadow: '#7c7c90', high: '#908476', vig: 0.4 },
+    post: { stock: 'home', shafts: 0.9, exposure: 0.98, bloom: 0.55, sat: 1.05, shadow: '#7c7c90', high: '#908476', vig: 0.4 },
   },
 };
 /** Old County Road 9. Town is behind you (-z). The lake is ahead (+z). */
