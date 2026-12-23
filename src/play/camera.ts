@@ -64,6 +64,9 @@ export async function openCamera(): Promise<void> {
   }
 }
 
+/** what it is held with: there is a disc to walk with for thumbs, and names of keys or buttons for the others */
+const inHand = () => (E.input.dev === 'pad' ? 'pad' : thumb() ? 'thumb' : 'keys');
+
 /** somebody whose head may turn while everything else stands still */
 class Sitter {
   private body: [THREE.Bone, THREE.Quaternion, THREE.Vector3][];
@@ -222,7 +225,9 @@ class Camera {
   private moved = 0;
   private size = '';
   private glass = '';
-  private pad = false;
+  private hand = '';
+  /** fingers that are on it. No button is exchanged under a finger that is pressing it */
+  private fingers = new Set<number>();
   private spotT = 0;
   private faces: Actor[] = [];
   private lastWay = '';
@@ -277,7 +282,7 @@ class Camera {
       put = (e: HTMLElement, b: { x: number; y: number; w: number; h: number }) =>
         Object.assign(e.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
     this.size = W + 'x' + H;
-    this.pad = E.input.dev === 'pad';
+    this.hand = inHand();
     const el = this.o.el;
     el.classList.remove('wide', 'tall', 'flat');
     el.classList.add(P.mode);
@@ -576,6 +581,8 @@ class Camera {
         t.addEventListener(n, g, o);
         this.off.push(() => t.removeEventListener(n, g, o));
       };
+    on(el, 'pointerdown', (e: PointerEvent) => this.fingers.add(e.pointerId), true);
+    for (const n of ['pointerup', 'pointercancel']) on(window, n, (e: PointerEvent) => setTimeout(() => this.fingers.delete(e.pointerId), 90), true);
     let gap = 0;
     el.addEventListener('pointerdown', (e) => {
       if (this.out || (e.target as HTMLElement).closest('.stroll, .camback, .out, button')) return;
@@ -674,7 +681,7 @@ class Camera {
     if (document.activeElement?.tagName === 'INPUT') return;
     const i = E.input,
       pad = i.dev === 'pad';
-    if (this.size !== innerWidth + 'x' + innerHeight || pad !== this.pad) {
+    if (this.size !== innerWidth + 'x' + innerHeight || (inHand() !== this.hand && !this.fingers.size)) {
       this.build();
       this.pick(this.dial, true);
     }
