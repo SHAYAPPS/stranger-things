@@ -421,7 +421,7 @@ export class SawMill extends Game {
     if (!this.log.who) return;
     this.note(this.log.who === 'owl' ? 'SOMEBODY LIVED IN THERE' : 'SOMEBODY CUT THAT IN 1951', 14);
     this.fx('hoot');
-    this.ev('woken');
+    this.ev(this.log.who === 'owl' ? 'woken' : 'cut');
     if (this.log.who === 'owl') this.drift.push({ x: CX, k: 9 });
     this.log = { ...this.log, who: undefined };
   }

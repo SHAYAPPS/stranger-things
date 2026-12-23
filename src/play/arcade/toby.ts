@@ -3,34 +3,40 @@ import type { Dir } from '../../story/director';
 import { E } from '../../core/engine';
 import { clamp } from './game';
 import type { Machine, Visit } from './machine';
-/** what he says when something happens for the first, the second, the third time. After that he has said it */
+/** what he says when something happens for the first, the second, the third time. After that he has said it.
+ * `land 3`: only when the number that comes with it is 3. Whatever has a number in it is said like that, or it will be wrong one day */
 const SAYS: Record<string, Record<string, string[]>> = {
   '*': {
     'page:play': ["It's one quarter, so it's one try. I won't say anything."],
-    over: ["Doesn't count. You weren't ready.", 'That was good, though. That was *nearly* good.'],
+    over: ["Doesn't count. You weren't ready."],
     place: ["You're on the table! Everybody has to read you now!"],
     none: ["Eight people are better than you. That's not that many people."],
   },
   mothrun: {
     tip: ['Okay. One, they like you. Two, that is the whole problem.'],
-    land: ["There's one on you. You're allowed four.", '', "That's three. I'm not looking.", "Four! That's all of the ones you're allowed!"],
+    'land 1': ["There's one on you. You're allowed four."],
+    'land 3': ["That's three. I'm not looking."],
+    'land 4': ["Four! That's all of the ones you're allowed!"],
     free: ["You let him out! He'll tell the others."],
     stuck: ["He's stuck in the web. He can see you. Go *back.*"],
     web: ["The spider got him. She's probably got kids."],
     bat: ['That was the bat. I was just going to say, bat.'],
     car: ["Cars don't stop for them. It isn't anybody's fault."],
-    home: ["That's one home.", '', '', 'You go dark and they let go. Like at bedtime.'],
+    'home 1': ["That's one home."],
+    home: ['', '', 'You go dark and they let go. Like at bedtime.'],
     zap: ["Not that one. That one's blue. Blue is the bad one."],
     moved: ['June. That lamp was over *there* before.'],
     wrong: ["There weren't any moths on it. You have to count them first."],
     smash: ['That was you. You were the bulb.'],
     few: ['Not enough came home. Now you have to tell their moms.'],
-    clear: ["That's one yard. Dez says there's nine. He says it a lot."],
+    'clear 0': ["That's one yard. Dez says there's nine. He says it a lot."],
+    clear: ['That was enough of them. The rest are staying up.'],
     all: ["Every single one! You could just stop now. I'd stop now."],
   },
   loonlake: {
     tip: ['You have to hold your breath too. I can do nineteen.'],
-    fish: ["Got him. Loons don't chew. It just goes in.", '', "That's three. He's getting heavy."],
+    'fish 3': ["That's three. He's getting heavy."],
+    fish: ["Got him. Loons don't chew. It just goes in."],
     scare: ['They heard you. You have to be *less.*'],
     late: ['Red! Red means you should have gone up already!'],
     feather: ['One second left. I counted. It was less than one.'],
@@ -71,6 +77,7 @@ const SAYS: Record<string, Record<string, string[]>> = {
     heart: ["There's a heart on it. Both hands, June. Let it go."],
     let: ['That was the nicest one so far.'],
     woken: ["Now he's awake. Say sorry."],
+    cut: ["Now it's two halves. They can each have one."],
     clean: ["That's a really even one. That's a table."],
     full: ["There's too many. The river's going to be all wood."],
     snap: ['It broke. Was that a lot of money?'],
@@ -79,17 +86,18 @@ const SAYS: Record<string, Record<string, string[]>> = {
   rustbelt: {
     tip: ["The number is how many cars. More's better. More's also worse."],
     loose: ['Here comes one. Go slow. Let him catch you.'],
-    kiss: ["He's on! Did you hear it? *Clink.*", '', "That's a lot of cars. You're going to need a longer hill."],
+    'kiss 8': ["That's eight. You're going to need a longer hill."],
+    kiss: ["He's on! Did you hear it? *Clink.*"],
     hard: ['You bumped him. He went home.'],
     away: ["He couldn't catch up. He was only little."],
     green: ["It's green. You can breathe out now."],
     deer: ['Honk again! She waved with her tail.'],
     moose: ["He doesn't care. I'm going to be like that."],
-    passenger: ["Now he's *on* it. Does he have to pay?"],
-    bridge: ['Too fast on the bridge. That was two whole cars.'],
+    passenger: ["Now she's *on* it. Does she have to pay?"],
+    bridge: ['Too fast on the bridge. That was a whole car.'],
     false: ["That one's not on the map. Don't stop for that one."],
-    taken: ['It took two. I told you. I was *going* to tell you.'],
-    dock: ["That's one boat. They all go to Ohio."],
+    'taken 2': ['It took two. I told you. I was *going* to tell you.'],
+    dock: ["That's a boat. They all go to Ohio."],
     mark: ["Right on the line! Nobody parks like that. Dad doesn't."],
     ranred: ['That was red. Red is the easy one, June.'],
     moosed: ['The moose won. The moose always wins.'],
@@ -134,14 +142,16 @@ export function leaning(s: Dir, id: string) {
       tip = s.t + 5.2;
     }
     if (e === 'page:over') playing = false;
-    if (e === 'page:after' && !said.has('place')) say(SAYS['*'].none[0], true);
-    const l = own[e] ?? SAYS['*'][e];
-    if (!l) return;
-    const i = said.get(e) ?? 0;
-    if (i >= l.length || (e === 'over' && i)) return;
-    if (!l[i] || say(l[i], NOW.has(e))) {
-      said.set(e, i + 1);
-      if (l[i] && NOW.has(e)) point = 1.1;
+    if (e === 'page:after' && !said.has('place')) say(SAYS['*'][said.has('over') ? 'none' : 'over'][0], true);
+    for (const q of [e + ' ' + v, e]) {
+      const l = own[q] ?? SAYS['*'][q],
+        i = said.get(q) ?? 0;
+      if (!l || i >= l.length) continue;
+      if (!l[i] || say(l[i], NOW.has(e))) {
+        said.set(q, i + 1);
+        if (l[i] && NOW.has(e)) point = 1.1;
+      }
+      return;
     }
   };
   const off = s.hook((dt) => {

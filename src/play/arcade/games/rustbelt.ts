@@ -382,8 +382,8 @@ export class RustBelt extends Game {
             this.stop = 10;
             this.jolt = 3;
             this.fx('gulp');
-            this.pop('IT TOOK TWO', this.x - this.cam - 60, 84, 8, 80);
-            this.ev('taken');
+            this.pop(['THERE WAS NOTHING TO TAKE', 'IT TOOK ONE', 'IT TOOK TWO'][k], this.x - this.cam - 60, 84, 8, 80);
+            this.ev('taken', k);
           }
         }
       } else if (t.k === 'deer' || t.k === 'moose') {
