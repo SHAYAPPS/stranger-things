@@ -10,7 +10,7 @@ import { canvas, clamp, damp, lerp, PI, rng, smooth, TAU, wrapA } from '../../co
 import type { World } from '../../core/world';
 import { FOG_PARS } from '../../gfx/materials';
 import { LAST, lastOf, type Show } from './film';
-import { HALL, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './plan';
+import { HALL, LENS, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './plan';
 type Hair = 'short' | 'bald' | 'long' | 'bob' | 'bun' | 'curl' | 'afro' | 'wave' | 'slick';
 type HatK = '' | 'felt' | 'flat' | 'knit' | 'bill' | 'scarf' | 'flaps' | 'west' | 'sou' | 'small';
 type Top = 'coat' | 'jacket' | 'robe' | 'parka';
@@ -964,10 +964,35 @@ export interface Soul {
   arm: number;
   side: number;
   done: (() => void) | null;
-  /** sideways, out of somebody's way */
+  /** sideways, out of somebody's way, and half turned so that there is more room */
   dx: number;
   dz: number;
+  tw: number;
+  /** what the hands and the back are doing besides, eased */
+  a: Act;
 }
+/** small things people do in their seats. All of it is added to how they sit */
+export interface Act {
+  /** to the side, from the hips: + is their left */
+  roll: number;
+  /** forward (+) or sunk into the seat (-) */
+  dip: number;
+  /** the head, up or down on top of that */
+  nod: number;
+  /** a hand: 0 where it was, 1 all the way at `at` */
+  hand: number;
+  at: 0 | 1 | 2;
+  /** sideways in the seat, metres */
+  slide: number;
+  /** feet off the floor */
+  feet: number;
+}
+const REST: Act = { roll: 0, dip: 0, nod: 0, hand: 0, at: 0, slide: 0, feet: 0 },
+  MOUTH = 0,
+  AIR = 1,
+  KNEE = 2;
+/** what an audience does when it has read something. The words are those of the box of slides */
+export type Does = 'hats' | 'leave' | 'hush' | 'sit' | 'count' | 'chew' | 'cry' | 'drop' | 'lean' | 'feet' | 'part' | 'look' | 'saucer' | 'walk' | 'turn' | 'close' | 'left' | 'down' | 'sigh' | 'tip' | 'talk';
 const SIT = (o: Soul): Pose => {
   const k = o.who.h / 1.72,
     a = o.arm;
@@ -1021,6 +1046,12 @@ export class Crowd {
   fold: ((seat: number, up: boolean) => void) | null = null;
   /** a hat in a lap, an elbow on a rest, a seat that bangs: somebody may want to hear it */
   onDo: ((what: 'rise' | 'sit' | 'hat' | 'turn', at: THREE.Vector3) => void) | null = null;
+  /** whom each of them would talk to */
+  pal: Soul[];
+  /** what they are doing because the screen says so, and for how long already */
+  does: Does | null = null;
+  private q = 0;
+  private stood = false;
   /** people make room for these */
   shy: (() => THREE.Vector3 | null)[] = [];
   private m: Float32Array;
@@ -1089,7 +1120,19 @@ export class Crowd {
         done: null,
         dx: 0,
         dz: 0,
+        tw: 0,
+        a: { ...REST },
       });
+    });
+    /* everybody has a neighbour: the nearest one, and better to the side than behind */
+    this.pal = this.souls.map((s) => {
+      let n = s,
+        d = 99;
+      for (const o of this.souls) {
+        const q = Math.hypot(o.p.x - s.p.x, (o.p.z - s.p.z) * 1.7);
+        if (o !== s && !o.gone && q < d) ((d = q), (n = o));
+      }
+      return n;
     });
     const geo = (q: Mesher) => {
       const b = new THREE.BufferGeometry();
@@ -1302,7 +1345,7 @@ export class Crowd {
     for (const s of [1, -1])
       for (let k = 0; k < 18; k++) {
         const z = 2.75 + Math.floor(k / 2) * 0.98 + (k % 2) * 0.47,
-          x = s * HALL.aisle + (k % 2 ? 1 : -1) * 0.4;
+          x = s * HALL.aisle + (k % 2 ? 1 : -1) * 0.45;
         L[s > 0 ? 0 : 1].push(new THREE.Vector3(o.x + x, o.y + slope(z), o.z + z));
       }
     const all = this.souls.filter((s) => !s.gone);
@@ -1321,7 +1364,7 @@ export class Crowd {
           s.wait = 0.4 + this.r.r(0, 1.6) + k * 0.16;
           s.goUp = 1;
           s.look = null;
-          s.way = [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz), new THREE.Vector3(ax, 0, to.z), to];
+          s.way = [...(s.up ? [new THREE.Vector3(ax, 0, s.p.z)] : [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz)]), new THREE.Vector3(ax, 0, to.z), to];
           /* they stand in a queue: towards the doors, most of them */
           s.yawTo = this.r() < 0.86 ? PI + this.r.r(-0.3, 0.3) : this.r.r(-1, 1);
           s.done = () => {
@@ -1354,6 +1397,106 @@ export class Crowd {
       });
     });
   }
+  /** They do what the screen says. Resolves when they have done it; most things take them two or three seconds, getting up takes them longer. null: back to watching */
+  obey(what: Does | null): Promise<void> {
+    if (this.does) this.look(null);
+    this.does = what;
+    this.q = 0;
+    if (!what) return Promise.resolve();
+    if (what === 'hats') return this.hats(true);
+    if (what === 'leave' || what === 'walk') {
+      this.stood = true;
+      return this.rise();
+    }
+    if (what === 'sit' && this.stood) {
+      this.stood = false;
+      return this.sit();
+    }
+    if (what === 'tip') return this.hats(true).then(() => (this.does === 'tip' ? this.hats(false) : undefined));
+    if (what === 'cry') {
+      /* So may a crying husband. He has been waiting for somebody to say so since 1956 */
+      const s = this.of(1956),
+        q = SEATS[s.seat],
+        o = this.h.o;
+      if (!s.gone && !s.up) {
+        const ax = o.x + (q.way < 0 ? 1 : -1) * HALL.aisle,
+          gz = o.z + q.z + 0.6;
+        s.wait = 1.1;
+        s.goUp = 1;
+        s.way = [new THREE.Vector3(o.x + q.x, 0, gz), new THREE.Vector3(ax, 0, gz), new THREE.Vector3(ax, 0, o.z + 1.1), new THREE.Vector3(ax * 1 + (q.way < 0 ? 1 : -1) * 1.3, 0, o.z + 0.75)];
+        s.yawTo = PI / 2;
+        this.stood = true;
+      }
+    }
+    return new Promise((res) => this.until.push([what === 'count' ? 4.6 : 3, res]));
+  }
+  private until: [number, () => void][] = [];
+  /** one body, q seconds after it has read the slide */
+  private act(s: Soul): Partial<Act> {
+    const q = this.q - (0.25 + ((s.i * 7) % 11) * 0.085);
+    if (!this.does || q < 0) return {};
+    const pal = this.pal[s.i],
+      to = Math.sign(pal.p.x - s.p.x || 1),
+      yours = SEATS[FREE.yours],
+      dx = this.h.o.x + yours.x - s.p.x,
+      dz = this.h.o.z + yours.z - s.p.z,
+      near = Math.hypot(dx, dz);
+    switch (this.does) {
+      case 'hush':
+        return near < 2.6 && q < 4 ? { hand: q > 0.5 ? 1 : 0, at: MOUTH, dip: 0.1 } : { dip: -0.05 };
+      case 'chew': {
+        const m = Math.sin(q * 5.2 + s.i * 2.1);
+        return q < 5 ? { hand: m > 0 ? 1 : 0.3, at: MOUTH, nod: -0.05 + 0.04 * Math.sin(q * 11 + s.i) } : {};
+      }
+      case 'drop':
+        return q < 1.6 ? { hand: 1, at: KNEE, nod: -0.5 } : {};
+      case 'lean':
+        return q < 4 ? { roll: to * 0.2, slide: to * 0.05, hand: s.i % 3 ? 0 : 1, at: MOUTH } : {};
+      case 'feet':
+        return q < 3.4 ? { feet: 1, nod: -0.55 } : {};
+      case 'down':
+        return q < 1 ? { nod: -0.4, feet: q < 0.35 ? 0.6 : 0 } : {};
+      case 'part':
+        return SEATS[s.seat].row === 7 ? { slide: -to * 0.1, roll: -to * 0.1, dip: 0.12 } : {};
+      case 'look':
+        return q < 4 ? { nod: -0.5, dip: 0.2, roll: 0.12 * Math.sin(q * 1.6 + s.i), hand: s.who.y === 1977 && q > 2 ? 1 : 0, at: AIR } : {};
+      case 'saucer':
+        return { hand: 1, at: AIR };
+      case 'close':
+        return { roll: -clamp(s.p.x - this.h.o.x, -1, 1) * 0.17, slide: -clamp(s.p.x - this.h.o.x, -1, 1) * 0.07 };
+      case 'sigh':
+        return q < 0.8 ? { dip: 0.06, nod: 0.08 } : { dip: -0.12, nod: -0.16 };
+      case 'talk':
+        return { roll: to * 0.1 + 0.03 * Math.sin(q * 1.9 + s.i * 3), slide: to * 0.04, nod: 0.05 * Math.sin(q * 5.3 + s.i * 2), hand: Math.sin(q * 0.9 + s.i * 2.3) > 0.45 ? 0.55 : 0, at: AIR };
+    }
+    return {};
+  }
+  /** where they look while they do it */
+  private gaze() {
+    const d = this.does,
+      q = this.q,
+      o = this.h.o,
+      once = (t: number) => q >= t && q - this.dt_ < t;
+    if (!d) return;
+    const eye = (s: { x: number; y: number; z: number }, h = 1.1) => new THREE.Vector3(o.x + s.x, o.y + s.y + h, o.z + s.z);
+    const yours = eye(SEATS[FREE.yours], 0.95);
+    if (d === 'hush' && once(0.6)) this.look(yours, { r: 2.9 });
+    /* We have had one left over since Tuesday */
+    if (d === 'count') {
+      if (once(0.4)) for (const s of this.souls) s.look = this.pal[s.i].p.clone().setY(s.p.y + 0.9);
+      if (once(1.7)) for (const s of this.souls) s.look = new THREE.Vector3(2 * s.p.x - this.pal[s.i].p.x, s.p.y + 0.8, 2 * s.p.z - this.pal[s.i].p.z + 0.2);
+      if (once(3.2)) this.look(yours);
+    }
+    if (d === 'cry' && q > 1.4) this.look(this.of(1956).p, { only: (s) => s.who.y !== 1956 });
+    if (d === 'cry' && q > 8) ((this.does = null), this.look(null));
+    if ((d === 'lean' || d === 'talk') && once(0.3)) for (const s of this.souls) s.look = this.pal[s.i].p.clone().add(new THREE.Vector3(0, 1.1, 0.12));
+    if (d === 'lean' && once(4.4)) this.look(null);
+    if (d === 'part' && once(1.2)) this.look(eye(SEATS[7 * PER_ROW + 5]), { only: (s) => SEATS[s.seat].row < 7 });
+    if (d === 'part' && once(4)) this.look(null);
+    if (d === 'turn' && once(0.4)) this.look(new THREE.Vector3(o.x + LENS.x, o.y + LENS.y, o.z + LENS.z));
+    if (d === 'left' && once(0.3)) this.look(new THREE.Vector3(o.x + 3.35, o.y - 0.1, o.z + 11.5));
+  }
+  private dt_ = 0;
   /** in the light they notice who moves. Give null to stop minding */
   mind(o: MindO | null) {
     this.mindO = o;
@@ -1388,6 +1531,10 @@ export class Crowd {
   }
   tick(dt: number, t: number, seen = true) {
     this.minding(dt, t);
+    this.q += dt;
+    this.dt_ = dt;
+    this.gaze();
+    for (let i = this.until.length - 1; i >= 0; i--) if ((this.until[i][0] -= dt) <= 0) this.until.splice(i, 1)[0][1]();
     const all = this.shy.map((f) => f()).filter((p) => !!p) as THREE.Vector3[];
     for (const s of this.souls) {
       if (s.wait > 0) s.wait -= dt;
@@ -1405,12 +1552,17 @@ export class Crowd {
             z += ((dz / (d || 1)) * (0.75 - d)) / 0.75;
           }
         }
-        s.dx = damp(s.dx, clamp(x, -1, 1) * 0.24, 5, dt);
+        s.dx = damp(s.dx, clamp(x, -1, 1) * 0.17, 5, dt);
         s.dz = damp(s.dz, clamp(z, -1, 1) * 0.12, 5, dt);
+        s.tw = damp(s.tw, Math.abs(x) > 0.1 ? s.side * 1.1 + Math.sign(s.side || 1) * 0.35 : 0, 4, dt);
       } else {
         s.dx = damp(s.dx, 0, 4, dt);
         s.dz = damp(s.dz, 0, 4, dt);
+        s.tw = damp(s.tw, 0, 4, dt);
       }
+      const a = this.act(s);
+      s.a.at = a.at ?? s.a.at;
+      for (const k of ['roll', 'dip', 'nod', 'hand', 'slide', 'feet'] as const) s.a[k] = damp(s.a[k], a[k] ?? 0, k === 'hand' ? 5 : 3.6, dt);
     }
     if (this.keptGo !== 0 || this.kept[0]?.off) this.hang(dt, t);
     if (!seen) return;
@@ -1528,8 +1680,10 @@ export class Crowd {
       a = SIT(o),
       b = STAND(o),
       u = smooth(0, 1, o.up),
-      cy = Math.cos(o.yaw),
-      sy = Math.sin(o.yaw);
+      yw = o.yaw + o.tw,
+      cy = Math.cos(yw),
+      sy = Math.sin(yw),
+      q_ = o.a;
     /* water: everybody sways with the same slow wave, a little later the further back they sit */
     const wv = this.h.deep ? Math.sin(t * 0.62 - o.p.z * 0.35 + o.p.x * 0.12) : 0,
       wx = wv * 0.02 * (0.5 + u),
@@ -1546,7 +1700,8 @@ export class Crowd {
     const mix = (p: THREE.Vector3, q: THREE.Vector3) => p.lerp(q, u);
     const hip = mix(a.h, b.h);
     hip.z += push * 0.05;
-    const lean = lerp(a.lean, b.lean, u) + push * 0.52;
+    hip.x += q_.slide;
+    const lean = lerp(a.lean, b.lean, u) + push * 0.52 + q_.dip;
     /* walking */
     const sp = o.up >= 1 ? o.sp : 0;
     o.ph += dt * sp * 4.4;
@@ -1558,7 +1713,7 @@ export class Crowd {
     const rx = lean + wk * 0.05,
       crx = Math.cos(rx),
       srx = Math.sin(rx);
-    const side = wx + wk * 0.025 * s1;
+    const side = wx + wk * 0.025 * s1 - q_.roll;
     const bx = new THREE.Vector3(cy, side, -sy).normalize(),
       by = new THREE.Vector3(sy * srx + side * -cy, crx, cy * srx + side * sy).normalize(),
       bz = new THREE.Vector3().crossVectors(bx, by).normalize();
@@ -1581,7 +1736,7 @@ export class Crowd {
         const dx = L.x - hx,
           dy = L.y - hh,
           dz = L.z - hz;
-        ty = clamp(wrapA(Math.atan2(dx, dz) - o.yaw), -2.1, 2.1);
+        ty = clamp(wrapA(Math.atan2(dx, dz) - yw), -2.1, 2.1);
         tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.75, 0.5);
       }
       const v = o.look ? 1.5 + ((o.i * 7) % 5) * 0.22 : 1.1;
@@ -1601,10 +1756,10 @@ export class Crowd {
     const C = new THREE.Vector3().copy(H).addScaledVector(by, 0.2 * k);
     this.put(o, CHEST, k, cx, by, cz, C);
     /* head: upright, whatever the back of the seat says */
-    const ya = o.yaw + o.hy,
-      pi = o.hp + wv * 0.015 - (o.off > 0 && o.off < 1 ? Math.sin(o.off * PI) * 0.18 : 0);
+    const ya = yw + o.hy,
+      pi = o.hp + q_.nod + wv * 0.015 - (o.off > 0 && o.off < 1 ? Math.sin(o.off * PI) * 0.18 : 0);
     const nz = new THREE.Vector3(Math.sin(ya) * Math.cos(pi), Math.sin(pi), Math.cos(ya) * Math.cos(pi)),
-      nx = new THREE.Vector3(Math.cos(ya), 0.035 * o.side + wx, -Math.sin(ya)).normalize(),
+      nx = new THREE.Vector3(Math.cos(ya), 0.035 * o.side + wx - q_.roll * 0.7, -Math.sin(ya)).normalize(),
       ny = new THREE.Vector3().crossVectors(nz, nx).normalize();
     nx.crossVectors(ny, nz);
     const N = new THREE.Vector3().copy(C).addScaledVector(by, 0.355 * k).addScaledVector(cz, 0.01 * k);
@@ -1618,6 +1773,13 @@ export class Crowd {
       hr.addScaledVector(bz, s1 * 0.16 * wk);
       hl.y += wk * 0.03;
       hr.y += wk * 0.03;
+    }
+    if (q_.hand > 0.01) {
+      const to = A_.copy(N);
+      if (q_.at === MOUTH) to.addScaledVector(nz, 0.125 * k).addScaledVector(ny, 0.045 * k).addScaledVector(nx, -0.015);
+      else if (q_.at === AIR) to.addScaledVector(bz, 0.17).addScaledVector(by, 0.2 * k).addScaledVector(bx, -0.27);
+      else to.addScaledVector(bz, 0.42).addScaledVector(by, -0.36 * k).addScaledVector(bx, -0.16);
+      hr.lerp(to, smooth(0, 1, q_.hand));
     }
     const top = new THREE.Vector3().copy(N).addScaledVector(ny, 0.18 * k);
     /* ---- the hat: up with one hand, down into the lap */
@@ -1664,6 +1826,12 @@ export class Crowd {
       fr.addScaledVector(bz, -s1 * 0.2 * wk);
       fl.y += Math.max(0, c1) * 0.085 * wk;
       fr.y += Math.max(0, -c1) * 0.085 * wk;
+    }
+    if (q_.feet > 0.01) {
+      fl.y += 0.2 * q_.feet;
+      fr.y += 0.2 * q_.feet;
+      fl.addScaledVector(bz, 0.14 * q_.feet);
+      fr.addScaledVector(bz, 0.14 * q_.feet);
     }
     const hj = (s: number, q: THREE.Vector3) => q.copy(H).addScaledVector(bx, s * 0.092 * k).addScaledVector(by, -0.02 * k);
     fl.y += 0.012;

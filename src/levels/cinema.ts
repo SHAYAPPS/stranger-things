@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { E } from '../core/engine';
 import { type Env, World } from '../core/world';
-import { lerp } from '../core/util';
+import { lerp, PI } from '../core/util';
 import { Airs, type Air } from './cinema/air';
 import { lamp } from './cinema/beam';
 import { booth } from './cinema/booth';
-import { Crowd } from './cinema/crowd';
+import { Crowd, FREE } from './cinema/crowd';
 import { foyer, type Foyer } from './cinema/foyer';
 import { Show } from './cinema/film';
 import { hall } from './cinema/hall';
-import { BOOTH, FOYER, HALL, LENS, PICTURE, slope, type House } from './cinema/plan';
+import { BOOTH, HALL, LENS, PER_ROW, PICTURE, rowZ, SEATS, slope, type House } from './cinema/plan';
 export type CinemaWhen = 'both';
 const DEEP: Env = {
   bg: '#071a1e',
@@ -110,12 +110,6 @@ export function cinema(_v: CinemaWhen = 'both') {
   }
   w.zone('lyric', [-HALL.X - 0.3, 0, HALL.X + 0.3, HALL.backZ + 0.5], { surf: 'silt' });
   w.zone('vista', [160 - HALL.X - 0.3, 0, 160 + HALL.X + 0.3, HALL.backZ + 0.5], { surf: 'carpet' });
-  for (const h of [lyric, vista]) {
-    const n = h.id,
-      x = h.o.x;
-    w.mark(n, x + HALL.aisle, 1.2, 0);
-    w.mark(n + '.stage', x, 13.4, Math.PI);
-  }
   /* the way in, and the way up */
   const F: Record<string, Foyer> = {},
     fg: Record<string, THREE.Group> = {};
@@ -135,15 +129,132 @@ export function cinema(_v: CinemaWhen = 'both') {
     VB = booth(w, vista, show, V.g),
     machine = VB.machine!;
   w.ups.push((dt) => machine.tick(dt, true));
+  /* they stand in the scene by themselves, not in the hall: the hall is not drawn while somebody is upstairs in the Vista, but the shadows of whoever
+     crosses the light down there have to arrive on the screen up here all the same */
   const aud = new Crowd(w, lyric, show, [1984]);
-  L.g.add(aud.g);
+  w.scene.add(aud.g);
   aud.fold = (i, up) => L.seats.fold(i, up);
-  for (let i = 0; i < L.seats.up.length; i++) L.seats.fold(i, false, true);
+  for (let i = 0; i < SEATS.length; i++) L.seats.fold(i, FREE.none.includes(i) || i === FREE.yours || i === FREE.loon, true);
   for (const o of aud.souls) if (o.gone) L.seats.fold(o.seat, true, true);
+  /* a place that somebody small would fit into, and it is the only one with its cushion down */
+  L.seats.fold(FREE.yours, false, true);
+  for (const i of FREE.kept) V.seats.fold(i, false, true);
   w.ups.push((dt, t) => aud.tick(dt, t, true));
+  aud.shy.push(() => (E.player.pos.x < 80 ? E.player.pos : null));
   show.film('light', { y: 1963, d: 5 });
-  Object.assign(w.obj, { foyers: F, show, lit, lyric: L, vista: V, aud, machine, booths: [LB, VB] });
-  void [BOOTH, FOYER];
+  const cams: Record<string, Cam> = {};
+  for (const h of [lyric, vista]) places(w, h, cams, aud);
+  Object.assign(w.obj, { foyers: F, show, lit, lyric: L, vista: V, aud, machine, booths: [LB, VB], cams });
   w.build();
   return w;
+}
+export interface Cam {
+  from: [number, number, number];
+  look: [number, number, number];
+  fov: number;
+}
+/** every place somebody can stand, sit, hide or look from. Names are the same in both houses, with `lyric.` or `vista.` in front */
+function places(w: World, h: House, cams: Record<string, Cam>, aud: Crowd) {
+  const n = h.id,
+    o = h.o,
+    A = HALL.aisle,
+    m = (k: string, x: number, z: number, yaw: number, y?: number) => w.mark(k ? n + '.' + k : n, o.x + x, o.z + z, yaw, o.y + (y ?? slope(z))),
+    cam = (k: string, from: number[], look: number[], fov: number) =>
+      (cams[n + '.' + k] = { from: [o.x + from[0], o.y + from[1], o.z + from[2]], look: [o.x + look[0], o.y + look[1], o.z + look[2]], fov });
+  /* ---- the hall */
+  m('', A, 1.2, 0);
+  m('in1', A, 0.6, 0);
+  m('in2', -A, 0.6, 0);
+  m('back', 0, 1.2, 0);
+  m('front', 0, 11.9, PI);
+  m('stage', 0, 13.4, PI, HALL.stageY);
+  m('exit', -4.05, HALL.exitZ - 0.25, -PI / 2);
+  m('yard', -5.9, HALL.exitZ - 0.25, -PI / 2);
+  for (let r = 0; r < HALL.rows; r++)
+    for (const s of [1, -1]) {
+      /* row letter and side: A is the front row; 1 is the aisle on the left of somebody who is watching */
+      const z = rowZ(r) + 0.62;
+      m('ABCDEFGH'[r] + (s > 0 ? 1 : 2), s * A, z, 0);
+    }
+  const seat = (k: string, i: number) => {
+    const q = SEATS[i];
+    m(k, q.x, q.z + 0.6, 0);
+    m(k + '.seat', q.x, q.z + 0.16, 0, q.y + 0.47);
+  };
+  seat('yours', FREE.yours);
+  seat('kept', FREE.kept[0]);
+  seat('loon', FREE.loon);
+  /* ---- up in the booth */
+  const Y = BOOTH.y;
+  m('booth.door', 3.0, -3.68, -PI / 2, Y);
+  m('booth', 1.7, -2.6, -PI / 2, Y);
+  m('booth.machine', 0.78, -2.1, -PI / 2, Y);
+  m('booth.lens', 0.62, -1.2, -PI / 2, Y);
+  m('booth.slides', -0.86, -3.35, PI, Y);
+  m('booth.splicer', -1.5, -3.3, PI, Y);
+  m('booth.window', 1.05, -0.62, 0, Y);
+  m('booth.window2', -1.05, -0.62, 0, Y);
+  m('booth.stool', 1.12, -0.86, 0, Y + 0.71);
+  m('booth.names', -1.75, -2.35, -PI / 2, Y);
+  m('booth.switches', 2.85, -2.86, PI / 2, Y);
+  m('booth.record', -1.5, -1.15, 0, Y);
+  if (h.deep) {
+    /* Linnea parked very neatly, walked in, and went away again. Her year is empty */
+    seat('1984', aud.of(1984).seat);
+    /* ---- an usher's round: down one aisle, along the front, up the other, along the back. A light bends over every other row */
+    const R: [number, number, number][] = [
+      [-A, 1.3, 0],
+      [-A, rowZ(6) + 0.6, PI / 2],
+      [-A, rowZ(4) + 0.6, PI / 2],
+      [-A, rowZ(2) + 0.6, PI / 2],
+      [-A, rowZ(0) + 0.75, PI / 2],
+      [0, 11.7, PI],
+      [A, rowZ(0) + 0.75, -PI / 2],
+      [A, rowZ(2) + 0.6, -PI / 2],
+      [A, rowZ(4) + 0.6, -PI / 2],
+      [A, rowZ(6) + 0.6, -PI / 2],
+      [A, 1.3, PI],
+      [0, 1.1, 0],
+    ];
+    R.forEach(([x, z, yaw], i) => m('u' + (i + 1), x, z, yaw));
+    /* ---- where a boy fits: in front of a coat. Nobody asks a coat for its ticket */
+    const used = new Set(aud.souls.map((s) => s.seat));
+    for (let r = 0; r < HALL.rows; r++)
+      for (const [k, yaw] of [
+        [3, PI / 2],
+        [8, -PI / 2],
+        [2, -PI / 2],
+        [9, PI / 2],
+      ]) {
+        const i = r * PER_ROW + k,
+          q = SEATS[i];
+        if (used.has(i) || i === FREE.yours || FREE.kept.includes(i)) continue;
+        const p = new THREE.Vector3(o.x + q.x, o.y + q.y, o.z + q.z + 0.55);
+        w.hides.push({ p, r: 0.95, yaw, low: true });
+      }
+    /* behind the low wall, and inside the folds of the curtain */
+    for (const s of [1, -1]) w.hides.push({ p: new THREE.Vector3(o.x + s * 3.9, o.y, o.z + 1.72), r: 0.9, yaw: 0, low: true });
+  }
+  /* ---- where a camera likes to stand */
+  cam('wide', [0.9, 4.35, -0.02], [0, 1.6, 12.5], 50);
+  cam('hall', [3.6, 1.9, 1.1], [-0.6, 2.1, 12], 54);
+  cam('aisle', [A, 1.25, 1.4], [1.2, 2.3, 12], 52);
+  cam('low', [A, -0.3, 8.6], [-0.2, 3, 14], 58);
+  cam('faces', [0.5, 1.3, 13.1], [-0.4, 0.4, 5], 46);
+  cam('facesClose', [1.9, 0.35, 11.2], [-0.6, 0.35, 8.4], 34);
+  cam('fromScreen', [0, 3.1, 14.2], [0, 2.2, 2], 50);
+  cam('beam', [-2.5, 1.7, 5.4], [0.3, 4.2, 1.2], 50);
+  cam('above', [0, 6.2, 7.5], [0, -0.5, 8.6], 60);
+  cam('foyer', [3.1, 1.6, -5.6], [-2.6, 1.2, -1.6], 60);
+  cam('counter', [-2.0, 1.5, -1.3], [-4.2, 1.25, -3.3], 48);
+  cam('tickets', [0.7, 1.6, -3.4], [0.05, 1.25, -6], 44);
+  cam('corridor', [5.0, 1.55, -5.35], [10.9, 1.4, -5.2], 58);
+  cam('stairs', [10.4, 1.7, -4.2], [5, 3.7, -3.95], 58);
+  cam('booth', [3.1, 4.95, -3.9], [-0.7, 4.3, -1.6], 60);
+  cam('machine', [1.7, 4.75, -1.15], [-0.05, 4.4, -1.95], 44);
+  cam('lens', [0.62, 4.52, -0.52], [-0.02, 4.42, -1.3], 40);
+  cam('boothWindow', [1.35, 4.62, -1.35], [1.0, 3.9, 3], 46);
+  cam('atWindow', [1.05, 4.5, 0.55], [1.05, 4.5, -0.6], 34);
+  cam('names', [-0.9, 4.75, -2.9], [-2.7, 4.5, -2.3], 50);
+  cam('slides', [-0.35, 4.98, -3.2], [-0.95, 4.8, -4.2], 38);
 }

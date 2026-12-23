@@ -64,6 +64,7 @@ export class Machine {
   /** share of the moths that have come, 0..1 */
   come = 0;
   private sp = 0;
+  private t = 0;
   private reels: THREE.Object3D[] = [];
   private win: THREE.MeshBasicMaterial;
   private ray: THREE.Mesh;
@@ -123,7 +124,8 @@ export class Machine {
   tick(dt: number, near: boolean) {
     this.sp = damp(this.sp, this.run, this.run > this.sp ? 0.9 : 0.5, dt);
     this.reels.forEach((r, i) => (r.rotation.x += dt * this.sp * (i ? 5.2 : 3.4)));
-    const k = this.arc * (0.92 + 0.08 * Math.sin(performance.now() * 0.021));
+    this.t += dt;
+    const k = this.arc * (0.92 + 0.08 * Math.sin(this.t * 21));
     this.win.color.set('#cfe4ff').multiplyScalar(0.04 + 7 * k);
     this.h.material.opacity = 0.8 * k;
     this.light.i = 11 * this.arc;
@@ -576,6 +578,13 @@ function vista(w: World, h: House, b: Builder, g: THREE.Object3D) {
     b.box(-0.18 + i * 0.02, 0.128 + sr.r(0, 0.004), 0, 0.007, 0.006, 0.164);
   }
   b.pop();
+  /* and a carton with one bulb in it, which has been ready since the first of the month */
+  b.use(mat('kraft', { rough: 1 }), '#c8a878');
+  b.push().t(-1.2, 4.75, -4.08).ry(0.16);
+  b.box(0, 0, 0, 0.1, 0.1, 0.1, { r: 0.003 });
+  b.use(mat(null, { map: tape('1986'), rough: 0.9, key: 'cintape86' }));
+  b.pic(0, 0.055, 0.0515, 0.084, 0.021);
+  b.pop();
   /* ---- the wall of names. They cut these boards out of the old booth and carried them up the hill */
   b.push()
     .t(B.x0 + 0.012, 4.52, -2.35)
@@ -715,6 +724,10 @@ function lyric(w: World, h: House, b: Builder, show: Show, g: THREE.Object3D) {
   }
   b.use(steel(), '#8f9088');
   b.lathe(-0.28, 3.98, -3.9, [[0.16, 0], [0.17, 0.004], [0.17, 0.03], [0.166, 0.03], [0.164, 0.008], [0, 0.008]], 22);
+  b.use(mat(null, { map: tape('1986'), rough: 0.9, key: 'cintape86' }));
+  b.push().t(-0.28, 4.0, -3.727).rx(-0.05);
+  b.pic(0, 0, 0, 0.09, 0.022);
+  b.pop();
   N.table(w, [-1.0, y, -3.98, 0], 1.9, 0.56, 0.86, '#6a5440');
   N.stool(w, [1.12, y, -0.86, 0], 0.68);
   /* a clean rectangle where the boards with the names were */
