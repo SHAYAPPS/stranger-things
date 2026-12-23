@@ -243,6 +243,13 @@ function rack(b: Builder, x: number, z: number, yaw: number, id: ShelfId | null,
     b.use(M.matte(), '#e8dfc8');
     b.box(0, H + 0.05, 0.108, 1.14, 0.206, 0.006);
     P.pic(b, 'sign ' + id, 0, H + 0.153, 0.1125, 1.13);
+    if (P.has('back ' + id)) {
+      b.push()
+        .t(0, H + 0.153, 0.1035)
+        .ry(PI);
+      P.pic(b, 'back ' + id, 0, 0, 0, 1.13);
+      b.pop();
+    }
   }
   b.pop();
 }

@@ -119,6 +119,22 @@ const photo = (g: G, w: number, h: number) => {
   g.fillStyle = '#e8e2d4';
   g.fillRect(47.4, 48, 5.4, 9);
 };
+/** what is on the back of her signs: she has written them on his */
+const lahti = (a: string, b: string) => (g: G, w: number, h: number) => {
+  g.fillStyle = '#6a4a34';
+  g.fillRect(0, 0, w, h);
+  const r = rng(a.length);
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(255,240,210,.05)' : 'rgba(0,0,0,.09)';
+    g.fillRect(r() * w, r() * h, w * r.r(0.02, 0.1), 1);
+  }
+  g.strokeStyle = '#d8c090';
+  g.lineWidth = 1.4;
+  g.strokeRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#ecd8a8';
+  fit(g, a, w / 2, h * 0.38, w * 0.86, h * 0.44, F.cap);
+  fit(g, b, w / 2, h * 0.76, w * 0.8, h * 0.24, F.ov, 600);
+};
 const poster = (w: number, h: number, id: string): Cell => ['big ' + id, w, h, cover(id)];
 export const paper = () =>
   sheet('reel', 1424, 2048, () => [
@@ -130,6 +146,8 @@ export const paper = () =>
     poster(216, 324, 'earl'),
     /* over the shelves on the right, one for each; and on the counter's front */
     ...['robot', 'truck', 'waving', 'squint', 'row', 'canoe', 'silo'].map((id) => poster(148, 222, id)),
+    ['back car', 300, 54, lahti('Rubber boots', 'Sold in pairs. Do not ask again.')],
+    ['back true', 300, 54, lahti('Men’s 13 and up', 'Ask for Mr. Lahti. He will need a minute.')],
     ['popcorn', 200, 48, popcorn],
     ['spiral', 128, 128, spiral],
     ['photo', 128, 88, photo],
