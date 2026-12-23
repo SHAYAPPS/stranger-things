@@ -623,7 +623,7 @@ export class PencilTape extends Bench<Wound> {
     this.slide = 0;
     this.has = this.grip = false;
     this.tell(this.line_());
-    A.sfx('whoosh', { v: 0.12 });
+    A.sfx('whoosh', { v: 0.24 });
   }
   private end() {
     this.win({ creases: this.creases, jams: this.jams, slips: this.slips, tries: this.tries, heard: this.heard, secs: this.secs }, 0.5);
@@ -641,7 +641,7 @@ export class PencilTape extends Bench<Wound> {
   }
   // ---------------------------------------------------------------- one: off the roller
   private tock(f = 2400, v = 0.2) {
-    snd({}, (d, t) => A.nz(d, t, 0.012, v, { f, q: 2.4 }));
+    snd({ v: 2.6 }, (d, t) => A.nz(d, t, 0.012, v, { f, q: 2.4 }));
   }
   private ease(dt: number) {
     if (this.done) {
@@ -756,7 +756,7 @@ export class PencilTape extends Bench<Wound> {
       on ? 172 * r * (1 + 0.1 * Math.sin(q * 1.7)) : 60,
       lerp(a[0], b[0], f) * r,
       lerp(a[1], b[1], f) * r,
-      on ? 0.34 * smooth(0.02, 0.3, v) * (Math.sin(q * 2.2) > -0.75 ? 1 : 0.15) : 0,
+      on ? 0.24 * smooth(0.02, 0.3, v) * (Math.sin(q * 2.2) > -0.75 ? 1 : 0.15) : 0,
       0.05,
     );
   }
@@ -988,7 +988,8 @@ export class PencilTape extends Bench<Wound> {
         this.line = b.say[this.lineN % b.say.length];
         this.lineT = Math.max(2.4, this.line.length * 0.062);
         this.lineN++;
-        if (b.kind !== 'hiss') A.say(b.pitch ?? 1, this.line, this.lineT, { radio: true });
+        /* twice at once: through a small loudspeaker one of them is too soft for a place that has to be found by ear */
+        if (b.kind !== 'hiss') for (let k = 0; k < 2; k++) A.say(b.pitch ?? 1, this.line, this.lineT, { radio: true });
         this.o.onHear?.(b, this.line);
       } else if (!b.say?.length) this.line = '';
       this.right = b.here || (!this.goal && b.kind !== 'hiss') ? this.right + dt : 0;
@@ -1036,7 +1037,7 @@ export class PencilTape extends Bench<Wound> {
       this.music.stop(0.08);
       this.music = null;
     }
-    if (this.key === 'play' && !this.hiss) this.hiss = A.loop('static', { v: 0.02 });
+    if (this.key === 'play' && !this.hiss) this.hiss = A.loop('static', { v: 0.06 });
     let lvl =
       this.key === 'play'
         ? b.kind === 'hiss'
@@ -1055,7 +1056,7 @@ export class PencilTape extends Bench<Wound> {
         /* somebody who laughs goes up like a ladder */
         laugh = b.here && Math.abs(this.pos - (b.from + b.to) / 2) < 9,
         f0 = laugh ? 1100 + 300 * (q % 5) : talk ? 620 * (b.pitch ?? 1) * r.r(0.8, 1.5) : 880 * Math.pow(2, [0, 4, 7, 12, 7, 4][q % 6] / 12);
-      this.slur.set(f0, talk ? a[0] * 2.6 : f0 * 1.01, talk ? a[1] * 2.1 : f0 * 2, on ? (talk ? 0.13 : 0.075) : 0, 0.008);
+      this.slur.set(f0, talk ? a[0] * 2.6 : f0 * 1.01, talk ? a[1] * 2.1 : f0 * 2, on ? (talk ? 0.22 : 0.13) : 0, 0.008);
       lvl = on ? (laugh ? 0.98 : talk ? 0.35 + 0.4 * r() : 0.55) : 0.05;
     } else this.slur.set(200, 600, 1100, 0, 0.02);
     this.vv += ((lvl - this.vu) * 210 - this.vv * 17) * dt;

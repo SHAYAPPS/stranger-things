@@ -818,7 +818,7 @@ export class Tablecloth extends Stage<Planned> {
   private botT = 0;
   private lampK = 0;
   private cloth_ = new Rub((d, t, v) => A.nz(d, t, 0.09, 0.08 + 0.2 * v, { k: 'pink', f: 700 + 900 * v, q: 0.7, a: 0.03 }), 0.06);
-  private pour = new Rub((d, t) => A.nz(d, t, 0.06, 0.1, { f: 5200 + Math.random() * 1500, q: 0.8, a: 0.01 }), 0.034);
+  private pour = new Rub((d, t) => A.nz(d, t, 0.06, 0.28, { f: 5200 + Math.random() * 1500, q: 0.8, a: 0.01 }), 0.034);
   constructor(public o: ClothOpts = {}) {
     super();
     this.plan = o.plan ?? ONE_OCLOCK;
@@ -1049,7 +1049,7 @@ export class Tablecloth extends Stage<Planned> {
     if (!this.bot && this.hit && (this.keys || E.input.locked || Math.hypot(this.cx - x, this.cy - y) < 96)) {
       this.lifting = true;
       if (this.keys || E.input.locked) [this.cx, this.cy] = [x, y];
-      snd({}, (d, t) => A.nz(d, t, 0.05, 0.12, { k: 'pink', f: 1400, q: 0.8, a: 0.01 }));
+      snd({}, (d, t) => A.nz(d, t, 0.05, 0.26, { k: 'pink', f: 1400, q: 0.8, a: 0.01 }));
     }
     if (this.bot) this.lifting = true;
     else if (!this.on) this.lifting = false;
@@ -1172,7 +1172,7 @@ export class Tablecloth extends Stage<Planned> {
       m.st = 'set';
       this.set_++;
       this.cloth.thump(a.x, a.z, 1);
-      snd({ rev: 0.1 }, (d, t) => A.osc(d, t + 0.02, hz(BELLS[this.set_ % 5]) / 2, 0.28, 0.07, { w: 'triangle' }));
+      snd({ rev: 0.1 }, (d, t) => A.osc(d, t + 0.02, hz(BELLS[this.set_ % 5]) / 2, 0.28, 0.11, { w: 'triangle' }));
       const left = this.men.filter((q) => q.st !== 'set').length;
       this.o.onPut?.(m.p, s.p, left);
       const b = this.o.bite === undefined ? { by: 'ray', after: 3 } : this.o.bite;
@@ -1469,7 +1469,7 @@ export class Tablecloth extends Stage<Planned> {
       this.hops = 0;
       const bell = this.spots.find((s) => s.p.thing === 'sugar');
       if (bell)
-        snd({ rev: 0.5 }, (d, t) => {
+        snd({ rev: 0.5, v: 0.5 }, (d, t) => {
           for (const [i, at] of [
             [0, 0],
             [0, 0.62],
@@ -1487,7 +1487,7 @@ export class Tablecloth extends Stage<Planned> {
       this.hops += dt;
       for (let i = 0; i < 36; i += 3)
         if (was < 0.12 + i * 0.022 && this.hops >= 0.12 + i * 0.022)
-          snd({}, (d, t) => A.nz(d, t + Math.random() * 0.02, 0.012, 0.09, { f: 2600 + Math.random() * 900, q: 2 }));
+          snd({}, (d, t) => A.nz(d, t + Math.random() * 0.02, 0.012, 0.26, { f: 2600 + Math.random() * 900, q: 2 }));
       if (this.hops > (this.quick ? 0 : 1.9))
         this.win(
           {

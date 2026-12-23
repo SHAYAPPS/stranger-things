@@ -141,7 +141,7 @@ export class ScoreWall {
   private mesh: THREE.Mesh;
   private flick = 0;
   private job: { i: number; n: Named; w: Written; d: number; v: number; tool: 'grease' | 'pencil'; res: () => void } | null = null;
-  private jobRub = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.03 + 0.05 * v, { f: 2600 + Math.random() * 500, q: 1.6, a: 0.01 }), 0.05, { rev: 0.2 });
+  private jobRub = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.06 + 0.1 * v, { f: 2600 + Math.random() * 500, q: 1.6, a: 0.01 }), 0.05, { rev: 0.2 });
   constructor(w = 3.6, o: { title?: string; sub?: string } = {}) {
     this.w = w;
     this.h = (w * H) / W;
@@ -408,9 +408,9 @@ export class ScoreSheet extends Stage<Scored> {
       if (Math.random() < 0.12) A.osc(d, t, 1300 + 900 * v + Math.random() * 300, 0.03, 0.02, { to: 1700 });
     },
     0.042,
-    { rev: 0.16 },
+    { rev: 0.16, v: 2.3 },
   );
-  private rip = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.12 + 0.2 * v, { f: 1500 + 2200 * v, q: 0.9, a: 0.01 }), 0.05);
+  private rip = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.22 + 0.36 * v, { f: 1500 + 2200 * v, q: 0.9, a: 0.01 }), 0.05);
   constructor(public o: SheetOpts) {
     super();
     this.help = E.input.dev === 'touch' ? [['Drag', 'Write']] : [['use', 'Hold, and write']];
@@ -531,7 +531,7 @@ export class ScoreSheet extends Stage<Scored> {
     w.names[this.i] = n;
     if (mine) {
       this.byHand++;
-      snd({ rev: 0.2 }, (d, t) => {
+      snd({ rev: 0.2, v: 1.8 }, (d, t) => {
         A.nz(d, t, 0.02, 0.2, { f: 1300, q: 1.8 });
         A.osc(d, t, 180, 0.07, 0.14, { to: 120, w: 'triangle' });
       });
@@ -577,7 +577,7 @@ export class ScoreSheet extends Stage<Scored> {
     while (s < w.strokes.length - 1 && q > w.lens[s]) q -= w.lens[s++];
     if (s !== this.wasStroke) {
       this.wasStroke = s;
-      if (this.d < w.len) snd({ rev: 0.12 }, (d, t) => A.nz(d, t, 0.014, 0.12, { f: 2300, q: 2 }));
+      if (this.d < w.len) snd({ rev: 0.12 }, (d, t) => A.nz(d, t, 0.014, 0.34, { f: 2300, q: 2 }));
     }
     const p = pointOn(w.strokes[s], q),
       p2 = pointOn(w.strokes[s], q + 5),
@@ -656,7 +656,7 @@ export class ScoreSheet extends Stage<Scored> {
       this.worn = 0;
       this.pt = 0;
       this.min = 0;
-      snd({}, (d, t) => {
+      snd({ v: 1.8 }, (d, t) => {
         A.nz(d, t, 0.05, 0.3, { f: 2600, q: 1 });
         A.osc(d, t + 0.05, 1500, 0.03, 0.1, { to: 1100, w: 'triangle' });
       });

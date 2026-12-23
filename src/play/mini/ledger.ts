@@ -306,8 +306,8 @@ export class Ledger extends Stage<Reckoned> {
   private junk: { dispose(): void }[] = [];
   private lampK = 1;
   private pageK = 0;
-  private scr = new Rub((d, t, v) => A.nz(d, t, 0.045, 0.1 + 0.14 * v, { f: lerp(2300, 4200, v), q: 1.4, a: 0.01 }), 0.04);
-  private wood = new Rub((d, t, v) => A.nz(d, t, 0.07, 0.07 + 0.2 * v, { f: lerp(420, 900, v), q: 1.1, a: 0.015 }), 0.045);
+  private scr = new Rub((d, t, v) => A.nz(d, t, 0.045, 0.17 + 0.23 * v, { f: lerp(2300, 4200, v), q: 1.4, a: 0.01 }), 0.04);
+  private wood = new Rub((d, t, v) => A.nz(d, t, 0.07, 0.12 + 0.36 * v, { f: lerp(420, 900, v), q: 1.1, a: 0.015 }), 0.045);
   private botT = 0;
   private tagBox = { x: 0, y: 0, w: 0, h: 0 };
   constructor(public o: LedgerOpts = {}) {
@@ -556,7 +556,7 @@ export class Ledger extends Stage<Reckoned> {
     this.stay = 0;
     this.av.set(0, 0, 0);
     this.rot.setFromEuler(it.m.hold);
-    snd({}, (d, t) => {
+    snd({ v: 2.4 }, (d, t) => {
       A.nz(d, t, 0.09, 0.2, { k: 'pink', f: 500, q: 0.8, a: 0.02 });
       A.nz(d, t + 0.06, 0.02, 0.12, { f: 2100, q: 1.6 });
     });
@@ -600,7 +600,7 @@ export class Ledger extends Stage<Reckoned> {
       if (Math.hypot(x, y) > 0.1) {
         this.keys = true;
         this.av.lerp(V(-y * 3.4, x * 3.4, 0), 1 - Math.exp(-6 * heavy * dt));
-      } else this.av.multiplyScalar(Math.exp(-(1.6 + 1.6 * heavy) * dt));
+      } else this.av.multiplyScalar(Math.exp(-(3.4 + 3 * heavy) * dt));
     }
     if (this.off && this.pt > 0.25) {
       const tap = this.moved < 9 && this.press < 0.35;
@@ -673,12 +673,12 @@ export class Ledger extends Stage<Reckoned> {
     this.stay = f > 0.8 && this.av.length() < 2.4 ? this.stay + dt : Math.max(0, this.stay - dt);
     /* it wants to be read: near the right side it turns the last bit by itself. If nobody finds that side it does so sooner or later, for those
        who stop and think after nine seconds, and for those who go on turning a little more at every rest */
-    const pull = this.on ? 0 : f > 0.62 ? 5 : Math.max(this.pt > 9 && this.idle > 2.5 ? 1.1 : 0, 3.2 * smooth(11, 19, this.pt));
+    const pull = this.on ? 0 : f > 0.62 ? 5 : Math.max(this.pt > 9 && this.idle > 2.5 ? 1.1 : 0, 3.2 * smooth(8, 15, this.pt));
     if (pull) this.rot.slerp(this.want(it), 1 - Math.exp(-pull * dt));
     if (this.stay > 0.34) {
       it.told = 0.001;
       this.av.multiplyScalar(0.3);
-      A.sfx('paper', { v: 0.25 });
+      A.sfx('paper', { v: 0.45 });
       this.o.onTell?.(it.t);
     }
   }
@@ -689,7 +689,7 @@ export class Ledger extends Stage<Reckoned> {
     this.lift = 1;
     this.lastRow = -1;
     this.makeTag(it);
-    snd({}, (d, t) => {
+    snd({ v: 2.2 }, (d, t) => {
       A.nz(d, t, 0.08, 0.24, { f: 1500, q: 0.9, a: 0.02 });
       A.nz(d, t + 0.16, 0.1, 0.12, { k: 'pink', f: 700, q: 0.8, a: 0.03 });
     });
@@ -725,13 +725,19 @@ export class Ledger extends Stage<Reckoned> {
       } else this.go('table');
       return;
     }
-    /* keys go line by line, a stick runs, a finger is a little below what it points at */
-    const y0 = this.cy;
+    /* keys go line by line, a stick runs, a finger is a little below what it points at, and when it lets go the line it pointed at last counts */
+    const y0 = this.cy,
+      thumb = i.dev === 'touch' && !this.keys;
     this.steer(dt, this.rowPx() * 13);
     if (i.hit.has('up')) this.cy = y0 - this.rowPx();
     if (i.hit.has('down')) this.cy = y0 + this.rowPx();
-    const p = this.plane(this.root.localToWorld(V(0, 0.018, 0)), V(0, 1, 0), this.cx, this.cy - (i.dev === 'touch' && this.on ? 44 : 0));
-    if (p && this.pt > 0.25) {
+    if (this.hit) this.press = this.moved = 0;
+    if (this.on) {
+      this.press += dt;
+      this.moved += Math.hypot(this.dx, this.dy);
+    }
+    const p = this.plane(this.root.localToWorld(V(0, 0.018, 0)), V(0, 1, 0), this.cx, this.cy - (thumb ? 44 : 0));
+    if (p && this.pt > 0.25 && (this.on || !thumb)) {
       this.root.worldToLocal(p);
       this.setRow(clamp(Math.round((p.z + PH / 2 - TOP) / ROW - 0.5), 0, this.lines.length));
     }
@@ -741,7 +747,8 @@ export class Ledger extends Stage<Reckoned> {
       else if (this.hit && this.pt > 0.4 && this.keys) this.go('table');
       return;
     }
-    const lay = i.dev === 'touch' && !this.keys ? this.off : this.hit;
+    /* a quick tap only takes the ruler there */
+    const lay = thumb ? this.off && (this.press > 0.25 || this.moved > 14) : this.hit;
     if (lay && this.pt > 0.45) this.lay(it);
   }
   private glimpse(dt: number) {
@@ -756,7 +763,7 @@ export class Ledger extends Stage<Reckoned> {
   private setRow(r: number) {
     if (r === this.row && this.lastRow >= 0) return;
     if (this.lastRow >= 0 && r !== this.lastRow)
-      snd({}, (d, t) => {
+      snd({ v: 2.4 }, (d, t) => {
         A.nz(d, t, 0.016, 0.12, { f: 2600 + (r % 3) * 200, q: 1.6 });
         A.nz(d, t, 0.05, 0.05, { f: 900, q: 0.8 });
       });
@@ -769,7 +776,7 @@ export class Ledger extends Stage<Reckoned> {
       it.wrong++;
       this.wrongs++;
       this.lift = 1.7;
-      snd({}, (d, t) => {
+      snd({ v: 1.9 }, (d, t) => {
         A.osc(d, t, 190, 0.09, 0.2, { to: 120, w: 'triangle' });
         A.nz(d, t, 0.05, 0.16, { f: 700, q: 1.2 });
       });
@@ -784,7 +791,7 @@ export class Ledger extends Stage<Reckoned> {
     this.tagG.visible = false;
     this.it = null;
     this.moth && (this.moth.to = V(0.5, 0.6, -0.5));
-    snd({}, (d, t) => {
+    snd({ v: 1.9 }, (d, t) => {
       A.nz(d, t, 0.03, 0.3, { f: 1300, q: 1 });
       A.osc(d, t, 230, 0.05, 0.16, { to: 150, w: 'triangle' });
     });
@@ -869,7 +876,7 @@ export class Ledger extends Stage<Reckoned> {
     g.position.set(0.12, 0.5, -0.1);
     this.root.add(g);
     this.moth = { g, wing, k: 0, to };
-    A.sfx('moth', { v: 0.3 });
+    A.sfx('moth', { v: 0.9 });
   }
   private flutter(dt: number) {
     const m = this.moth!;
@@ -897,7 +904,7 @@ export class Ledger extends Stage<Reckoned> {
       from = V().copy(this.it!.m.g.position);
     if (what === 'stone') {
       b.use(mat(null, { rough: 0.5, key: 'h3pebble' }), '#dcd6c6').sphere(0, 0, 0, 0.0068, 0.0048, 0.0058, 12, 8);
-      snd({}, (d, t) => A.nz(d, t, 0.3, 0.13, { f: 3400, q: 0.7, a: 0.05 }));
+      snd({}, (d, t) => A.nz(d, t, 0.3, 0.26, { f: 3400, q: 0.7, a: 0.05 }));
     } else {
       /* a maple leaf that somebody thought was worth keeping */
       b.use(mat(null, { rough: 0.85, key: 'h3leaf', side: THREE.DoubleSide }), '#b8482a');
@@ -935,11 +942,11 @@ export class Ledger extends Stage<Reckoned> {
         if (q.w || Math.abs(q.v.y) < 0.35) {
           q.rest = true;
           q.m.rotation.x = q.m.rotation.z = 0;
-          if (q.w) snd({}, (d, t) => A.nz(d, t, 0.05, 0.08, { f: 2400, q: 0.8 }));
+          if (q.w) snd({}, (d, t) => A.nz(d, t, 0.05, 0.3, { f: 2400, q: 0.8 }));
           continue;
         }
         const v = Math.min(0.3, Math.abs(q.v.y) * 0.12);
-        snd({}, (d, t) => {
+        snd({ v: 2 }, (d, t) => {
           A.osc(d, t, 1900 + Math.random() * 500, 0.03, v, { to: 1300, w: 'triangle' });
           A.nz(d, t, 0.012, v, { f: 3600, q: 1.6 });
         });
@@ -973,7 +980,7 @@ export class Ledger extends Stage<Reckoned> {
     this.pv = Math.min(this.pv, 0.16 + left * 2.4) - 0.1 * dt;
     if (this.pz < -0.31) {
       this.pv = 0;
-      snd({}, (d, t) => {
+      snd({ v: 2 }, (d, t) => {
         A.nz(d, t, 0.02, 0.2, { f: 1500, q: 2 });
         A.osc(d, t, 420, 0.04, 0.12, { to: 300, w: 'triangle' });
       });

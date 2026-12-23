@@ -81,16 +81,16 @@ await s.mini(
 );
 ```
 
-| Option                                                                                          |                                                                                                      |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `at`, `yaw`                                                                                     | the middle of the table top, and the way the player looks. Without `at` it brings a table and a lamp |
-| `things`                                                                                        | ids, or things of your own (`Thing`). Four or five are right                                         |
-| `lines`                                                                                         | `{ 1952: { what, sky, weather } }`: other words in the book. `what` 21 letters at most, `sky` 17     |
-| `pencil`                                                                                        | a name in pencil under 1986, for whoever looks                                                       |
-| `push`                                                                                          | at the end a pencil lies there, to be pushed across the table                                        |
-| `hide`, `lamp`                                                                                  | people in the lens; more or less light                                                               |
-| `onPick(t)` `onTell(t)` `onLay(t, line, first)` _waited for by the next one_ `onWrong(t, line)` | `onTell`: it has been turned over and the tag is being written                                       |
-| `onTry(t, what)` `onPencil(name)` `onAll()` _waited for_ `onPush()`                             | `onTry`: a part has moved: `open snap leaf stone ring note wet`...                                   |
+| Option                                                                                          |                                                                                                             |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `at`, `yaw`                                                                                     | the middle of the table top, and the way the player looks. Without `at` it brings a table and a lamp        |
+| `things`                                                                                        | ids, or things of your own (`Thing`). Four or five are right, six still fit. An id nobody knows is left out |
+| `lines`                                                                                         | `{ 1952: { what, sky, weather } }`: other words in the book. `what` 21 letters at most, `sky` 17            |
+| `pencil`                                                                                        | a name in pencil under 1986, for whoever looks                                                              |
+| `push`                                                                                          | at the end a pencil lies there, to be pushed across the table                                               |
+| `hide`, `lamp`                                                                                  | people in the lens; more or less light                                                                      |
+| `onPick(t)` `onTell(t)` `onLay(t, line, first)` _waited for by the next one_ `onWrong(t, line)` | `onTell`: it has been turned over and the tag is being written                                              |
+| `onTry(t, what)` `onPencil(name)` `onAll()` _waited for_ `onPush()`                             | `onTry`: a part has moved: `open snap leaf stone ring note wet`...                                          |
 
 Gives back `{ order, wrong, tried, pencil, secs }`.
 
@@ -159,15 +159,15 @@ counter, by the card in her handwriting, by the chatter while it winds._
 await s.mini(new PencilTape({ onVoice: () => s.bark('ray', '...Go slow.'), onFound: () => s.bark('ray', '...') }));
 ```
 
-| Option                                                                                                  |                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `label`, `card`                                                                                         | words on the cassette; `[['140', 'swap shop'], ...]` on the card. The counter was never set to zero: the card is only nearly right |
-| `tape`                                                                                                  | what is on it: `[{ from, to, kind, pitch, say, here }]` from 0 to 400. `kind`: `talk song both hiss`. `here` is the place          |
-| `song`                                                                                                  | a song of `src/core/songs.ts`                                                                                                      |
-| `twists` 1, `start` 52                                                                                  | 0 to 2 twists; where the counter stands when the tape is back in the machine                                                       |
-| `parts`                                                                                                 | only some of `['loop', 'wind', 'find']`                                                                                            |
-| `words` `true`                                                                                          | `false`: what is heard is not shown, the scene does that itself in `onHear`                                                        |
-| `onVoice()` `onCrease(n)` `onLoop()` `onTwist()` `onSlip()` `onWound()` `onHear(bit, line)` `onFound()` | `onVoice` comes once                                                                                                               |
+| Option                                                                                                  |                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`, `card`                                                                                         | words on the cassette; `[['140', 'swap shop'], ...]` on the card. The counter was never set to zero: the card is only nearly right                                                        |
+| `tape`                                                                                                  | what is on it: `[{ from, to, kind, pitch, say, here }]` from 0 to 400. `kind`: `talk song both hiss`. `here` is the place. Without a `here` any place where somebody can be heard will do |
+| `song`                                                                                                  | a song of `src/core/songs.ts`                                                                                                                                                             |
+| `twists` 1, `start` 52                                                                                  | 0 to 2 twists; where the counter stands when the tape is back in the machine                                                                                                              |
+| `parts`                                                                                                 | only some of `['loop', 'wind', 'find']`                                                                                                                                                   |
+| `words` `true`                                                                                          | `false`: what is heard is not shown, the scene does that itself in `onHear`                                                                                                               |
+| `onVoice()` `onCrease(n)` `onLoop()` `onTwist()` `onSlip()` `onWound()` `onHear(bit, line)` `onFound()` | `onVoice` comes once                                                                                                                                                                      |
 
 Gives back `{ creases, jams, slips, tries, heard, secs }`. `creases`: how often it was pulled too hard. They can be heard afterwards.
 
@@ -187,13 +187,13 @@ await s.mini(
 await wall.write(36, { name: 'Toby Maki', year: '' }, { tool: 'pencil', secs: 2.4 }); // the thirty-seventh
 ```
 
-| Option                                                                               |                                                                                                                         |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `names`                                                                              | `[{ name, year, hand }]`, up to 36. `hand: true`: the player writes this one. Eight to ten are right; the others run on |
-| `wall`                                                                               | a wall of `scoreWall`, or `{ at, yaw, w }` for one that is gone afterwards                                              |
-| `wide`                                                                               | the look at the room, between the names, when `onName` returns a promise                                                |
-| `blunt` 3, `speed` 3.2                                                               | after how many names of her own the pencil is blunt (`null`: never); how many names a second write themselves           |
-| `onStart(i, n)` `onName(i, n, hand)` _waited for_ `onPeel()` `onFull()` _waited for_ |                                                                                                                         |
+| Option                                                                               |                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `names`                                                                              | `[{ name, year, hand }]`, up to 36. `hand: true`: the player writes this one. Eight to ten are right; the others run on. Somebody without a name (`''`) gets a line |
+| `wall`                                                                               | a wall of `scoreWall`, or `{ at, yaw, w }` for one that is gone afterwards                                                                                          |
+| `wide`                                                                               | the look at the room, between the names, when `onName` returns a promise                                                                                            |
+| `blunt` 3, `speed` 3.2                                                               | after how many names of her own the pencil is blunt (`null`: never); how many names a second write themselves                                                       |
+| `onStart(i, n)` `onName(i, n, hand)` _waited for_ `onPeel()` `onFull()` _waited for_ |                                                                                                                                                                     |
 
 Gives back `{ byHand, neat, secs, sheet }`. Any movement writes. `neat` 0 to 1 says how closely the hand followed the letters
 (scribbling about .35, writing about .85, a key held down .75); somebody may remark on it.
@@ -222,15 +222,15 @@ const r = await s.mini(
 
 The table has to be empty: 1.5 by 0.92 metres (or `size`). It brings its own cloth and leaves everything lying there when it is over.
 
-| Option                                                                                              |                                                                                                                      |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `plan`                                                                                              | who, where and what: `{ pieces, places, rope }`. Usually `ONE_OCLOCK`, which is the plan of Saturday night           |
-| `people`                                                                                            | the actors at the table, by id: hands come from where they are, in their own sleeves, and they look at what goes on  |
-| `judge(piece, place, n)`                                                                            | nothing: they stay. `{ by, to }`: this hand takes them away again, to a place or back to the edge. Usually `judgeIt` |
-| `bite` `{ by: 'ray', after: 3 }`                                                                    | who eats the dam, and after how many people are in place. `null`: nobody                                             |
-| `leave` `true`                                                                                      | `false`: the table is cleared afterwards                                                                             |
-| `onHill(place, n)` `onPick(piece)` `onPut(piece, place, left)` `onObject(piece, place, verdict, n)` | `onPut`: where they stay. `onObject`: where they do not                                                              |
-| `onBite(by)` `onAll()` `onRope()`                                                                   | `onAll`: everybody stands right, now comes the rope                                                                  |
+| Option                                                                                              |                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan`                                                                                              | who, where and what: `{ pieces, places, rope }`. Usually `ONE_OCLOCK`, which is the plan of Saturday night. `tag` of a place: how far behind the thing its name is written, in metres |
+| `people`                                                                                            | the actors at the table, by id: hands come from where they are, in their own sleeves, and they look at what goes on                                                                   |
+| `judge(piece, place, n)`                                                                            | nothing: they stay. `{ by, to }`: this hand takes them away again, to a place or back to the edge. Usually `judgeIt`                                                                  |
+| `bite` `{ by: 'ray', after: 3 }`                                                                    | who eats the dam, and after how many people are in place. `null`: nobody                                                                                                              |
+| `leave` `true`                                                                                      | `false`: the table is cleared afterwards                                                                                                                                              |
+| `onHill(place, n)` `onPick(piece)` `onPut(piece, place, left)` `onObject(piece, place, verdict, n)` | `onPut`: where they stay. `onObject`: where they do not                                                                                                                               |
+| `onBite(by)` `onAll()` `onRope()`                                                                   | `onAll`: everybody stands right, now comes the rope                                                                                                                                   |
 
 Gives back `{ where, objected, rope, straight, bitten, table, secs }`. `objected`: `['june@church', ...]` in order. `table`: the group with everything on
 it; `r.table.removeFromParent()` clears it away. `new Cloth()` and `pieceModel('salt')` are there for a table in another scene.

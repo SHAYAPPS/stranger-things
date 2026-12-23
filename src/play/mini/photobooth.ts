@@ -927,7 +927,7 @@ export class PhotoBooth extends Stage<Snapped> {
     s.a.an.gesture = '';
     s.a.an.gt = 0;
     /* wood and cloth: three people on one stool */
-    snd({ v: 0.6 }, (d, t) => {
+    snd({ v: 1.5 }, (d, t) => {
       A.nz(d, t, 0.12, 0.13, { k: 'pink', f: 700, q: 0.7, a: 0.03 });
       if (Math.random() < 0.4) A.osc(d, t + 0.05, 240 + Math.random() * 60, 0.13, 0.03, { to: 180, w: 'sawtooth' });
     });
@@ -1065,7 +1065,7 @@ export class PhotoBooth extends Stage<Snapped> {
       since = Math.floor(this.clock - last);
     if (since !== this.lastTick) {
       this.lastTick = since;
-      if (since > 0 && since < 4) snd({}, (d, t) => A.nz(d, t, 0.014, 0.22, { f: 2600 + since * 200, q: 3 }));
+      if (since > 0 && since < 4) snd({}, (d, t) => A.nz(d, t, 0.02, 0.7, { f: 2600 + since * 200, q: 3 }));
     }
     if (this.clock >= this.times[this.n]) this.flash();
   }
@@ -1136,7 +1136,7 @@ export class PhotoBooth extends Stage<Snapped> {
       q = Math.floor(this.pt / 0.16);
     if (q !== this.lastTick && this.pt < T - 0.4) {
       this.lastTick = q;
-      snd({}, (d, t) => A.nz(d, t, 0.05, 0.12, { f: q % 2 ? 640 : 820, q: 2.4, a: 0.01 }));
+      snd({}, (d, t) => A.nz(d, t, 0.06, 0.5, { f: q % 2 ? 640 : 820, q: 2.4, a: 0.01 }));
     }
     if (this.pt < T) return;
     this.clack(0.35, 1.5);
@@ -1186,7 +1186,7 @@ export class PhotoBooth extends Stage<Snapped> {
     this.wet = Math.max(0, this.wet - dt * (0.07 + 0.55 * Math.min(1, Math.abs(v))));
     if (this.flap > 0.16) {
       this.flap = 0;
-      snd({}, (d, t) => A.nz(d, t, 0.07, 0.2, { k: 'pink', f: 900 + Math.random() * 500, q: 0.8, a: 0.015 }));
+      snd({}, (d, t) => A.nz(d, t, 0.07, 0.42, { k: 'pink', f: 900 + Math.random() * 500, q: 0.8, a: 0.015 }));
     }
     if (this.wet <= 0 && this.res0 && !this.res0.dry) {
       this.res0.dry = true;

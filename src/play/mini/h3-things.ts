@@ -131,7 +131,7 @@ const brass = () => mat(null, { rough: 0.36, metal: 0.85, key: 'h3brass' }),
 
 // ---------------------------------------------------------------- noises these things make
 const click = (f = 1800, v = 0.3) =>
-  snd({}, (d, t) => {
+  snd({ v: 1.7 }, (d, t) => {
     A.nz(d, t, 0.014, v, { f, q: 2.2 });
     A.osc(d, t, f * 0.32, 0.03, v * 0.5, { to: f * 0.2, w: 'triangle' });
     A.nz(d, t + 0.035, 0.01, v * 0.4, { f: f * 1.4, q: 3 });
@@ -836,7 +836,7 @@ function pitchPipe(): Model {
     hold: new THREE.Euler(1.0, 0.2, 0),
     act() {
       const f = 261.63 * Math.pow(2, n / 12);
-      snd({ rev: 0.2 }, (d, t) => {
+      snd({ rev: 0.2, v: 0.5 }, (d, t) => {
         A.osc(d, t, f, 1.1, 0.12, { w: 'sawtooth', a: 0.06, hold: true, vib: 5, vf: 5.5 });
         A.osc(d, t, f * 2.003, 0.9, 0.05, { w: 'square', a: 0.08, hold: true });
         A.nz(d, t, 0.9, 0.05, { f: 1800, q: 0.7, a: 0.08 });
@@ -1086,7 +1086,7 @@ function cup(): Model {
     lie: new THREE.Euler(0, 2.4, 0),
     hold: new THREE.Euler(0.4, 0.5, 0),
     act() {
-      ting(1240, 0.9, 0.16);
+      ting(1240, 0.9, 0.1);
       return 'ting';
     },
   });
@@ -1222,7 +1222,7 @@ function chime(): Model {
     hold: new THREE.Euler(0.95, 0.3, 0),
     act() {
       p = 1;
-      snd({ rev: 0.3 }, (d, t) => {
+      snd({ rev: 0.3, v: 0.5 }, (d, t) => {
         A.nz(d, t, 0.012, 0.25, { f: 1800, q: 2 });
         [0, 0.36].forEach((o, i) => {
           const f = i ? 523 : 659;

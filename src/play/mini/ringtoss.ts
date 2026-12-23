@@ -763,7 +763,7 @@ export class RingToss extends Stage<Tossed> {
   }
   // ---- sounds
   private clink(v = 0.2, f = 1) {
-    snd({ rev: 0.2 }, (d, t) => {
+    snd({ rev: 0.2, v: 0.42 }, (d, t) => {
       const q = f * (1750 + Math.random() * 260);
       for (const [k, a, l] of [
         [1, 1, 0.34],
@@ -781,7 +781,7 @@ export class RingToss extends Stage<Tossed> {
     });
   }
   private whish(v = 0.2) {
-    snd({}, (d, t) => A.nz(d, t, 0.36, v, { k: 'pink', f: 520, to: 1500, q: 1.1, a: 0.12 }));
+    snd({ v: 1.7 }, (d, t) => A.nz(d, t, 0.36, v, { k: 'pink', f: 520, to: 1500, q: 1.1, a: 0.12 }));
   }
   // ---- playing
   play(dt: number) {
@@ -989,7 +989,7 @@ export class RingToss extends Stage<Tossed> {
         r.p.y = f;
         const v = Math.abs(r.v.y);
         if (f > 0.5) this.tok(clamp(v * 0.13, 0.05, 0.4), 0.9 + Math.random() * 0.3);
-        else if (v > 0.6) snd({}, (d, t) => A.nz(d, t, 0.09, 0.2, { k: 'brown', ty: 'lowpass', f: 500 }));
+        else if (v > 0.6) snd({ v: 2.6 }, (d, t) => A.nz(d, t, 0.09, 0.2, { k: 'brown', ty: 'lowpass', f: 500 }));
         r.v.set(r.v.x * 0.55, v * 0.3, r.v.z * 0.55);
         r.hits++;
         /* the first one that misses for good changes its mind and comes home */
@@ -1080,7 +1080,7 @@ export class RingToss extends Stage<Tossed> {
       if (b.prize === 'goose') this.o.onGoose?.();
       else {
         this.o.onHit?.(b.prize, this.got.length);
-        A.sfx('check', { v: 0.3 });
+        A.sfx('check', { v: 0.6 });
       }
       return;
     }
@@ -1125,9 +1125,9 @@ export class RingToss extends Stage<Tossed> {
     this.tell([]);
     const won = this.got.some((q) => q !== 'goose');
     this.o.onPrize?.(this.offer[i], won);
-    snd({}, (d, t) => {
+    snd({ v: 2.2 }, (d, t) => {
       A.nz(d, t, 0.12, 0.2, { k: 'pink', f: 500, q: 0.7, a: 0.04 });
-      if (this.offer[i] === 'whistle') A.osc(d, t + 0.35, 620, 0.5, 0.1, { to: 1500, w: 'triangle', a: 0.05, hold: true });
+      if (this.offer[i] === 'whistle') A.osc(d, t + 0.35, 620, 0.5, 0.03, { to: 1500, w: 'triangle', a: 0.05, hold: true });
     });
   }
   private prize(dt: number) {

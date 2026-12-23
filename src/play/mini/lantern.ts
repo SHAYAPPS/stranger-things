@@ -570,6 +570,8 @@ export class Lantern extends Stage<Painted> {
   private tip = V(0.16, 0.05, 0.2);
   private dir = V(0.5, -0.45, 0.75).normalize();
   private painting = false;
+  /** where the brush was on the paper a moment ago */
+  private last: { x: number; y: number } | null = null;
   private spin = false;
   private phase: 'paint' | 'match' | 'lit' = 'paint';
   private pt = 0;
@@ -584,8 +586,8 @@ export class Lantern extends Stage<Painted> {
   private once = new Set<string>();
   private secs = 0;
   private ticks = 0;
-  private rub = new Rub((d, t, v) => A.nz(d, t, 0.075, 0.05 + 0.16 * v, { f: lerp(1500, 3300, v), q: 0.7, a: 0.02 }), 0.04);
-  private scratch = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.08 + 0.12 * v, { f: lerp(2600, 5200, v), q: 1.2, a: 0.008 }), 0.035);
+  private rub = new Rub((d, t, v) => A.nz(d, t, 0.075, 0.12 + 0.3 * v, { f: lerp(1500, 3300, v), q: 0.7, a: 0.02 }), 0.04);
+  private scratch = new Rub((d, t, v) => A.nz(d, t, 0.05, 0.12 + 0.24 * v, { f: lerp(2600, 5200, v), q: 1.2, a: 0.008 }), 0.035);
   private todo: { l: Stroke[]; c: number }[] = [];
   private botD = 0;
   constructor(public o: LanternOpts = {}) {
@@ -904,7 +906,7 @@ export class Lantern extends Stage<Painted> {
     }
     if (!this.named && this.dots.length && n > this.dots.length * 0.86) {
       this.named = true;
-      A.sfx('check', { v: 0.35 });
+      A.sfx('check', { v: 0.6 });
       this.o.onNamed?.();
     }
     const s = this.spot;
@@ -980,18 +982,18 @@ export class Lantern extends Stage<Painted> {
     }
     if (this.painting && this.on) {
       const pts = this.trail.length ? this.trail.slice(-24) : [[this.cx, this.cy]];
-      let d = 0,
-        was = h;
+      let d = 0;
       pts.forEach(([x, y]) => {
-        const q = this.touch(x, y - lift);
+        const q = this.touch(x, y - lift),
+          was = this.last;
         if (!q) return;
         if (was) d += Math.hypot(wrapC(q.x - was.x), q.y - was.y);
-        was = q;
+        this.last = q;
         const p = this.keys ? this.pull(q) : q;
         this.p.to(p.x, p.y, dt / pts.length);
         this.mark(p.x, p.y);
       });
-      const v = clamp(d / Math.max(dt, 0.004) / 90);
+      const v = clamp(d / Math.max(dt, 0.004) / 45);
       (this.p.load > 0.12 ? this.rub : this.scratch).tick(dt, v);
       this.wash();
     }
@@ -1015,6 +1017,7 @@ export class Lantern extends Stage<Painted> {
   }
   private stroke(h: { x: number; y: number }) {
     this.painting = true;
+    this.last = h;
     if (!this.used.includes(this.pots[this.pot].id)) this.used.push(this.pots[this.pot].id);
     const p = this.keys ? this.pull(h) : h;
     this.p.down(p.x, p.y);
@@ -1082,7 +1085,7 @@ export class Lantern extends Stage<Painted> {
     // ---- and something with wings finds its way in
     if (t > 1.7) {
       this.first('moth', () => {
-        A.sfx('moth', { v: 0.45 });
+        A.sfx('moth', { v: 1.2 });
         this.o.onMoth?.();
       });
       const q = t - 1.7,
