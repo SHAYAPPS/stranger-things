@@ -10,7 +10,7 @@
 //   touch    what can be touched: `townLife(s)`      telescope, perch   the telescope; benches, swings, things to ride
 //   ../festival   Lantern Night on top of all this
 import { World } from '../../core/world';
-import type { Builder } from '../../gfx/builder';
+import { cull } from '../../kit/cull';
 import { Flora } from '../../kit/flora';
 import { glowsOf } from '../../kit/glows';
 import * as X from '../../kit/ext';
@@ -38,7 +38,7 @@ export type { Extra } from './lamps';
 export { tower } from './west';
 export function town(hour: string = 'day', which?: string): World {
   const [v, day] = parse(hour, which),
-    w = new World(88),
+    w = new World(),
     G = glowsOf(w),
     sun = v === 'day',
     fin = v === 'final',
@@ -79,8 +79,8 @@ export function town(hour: string = 'day', which?: string): World {
   nature(T);
   life(T);
   T.cl.build();
-  fewer(w.b);
   w.build();
+  cull(w);
   return w;
 }
 /** what a road needs to be a road: wires all along Shoreline Road, and a sign that counts */
@@ -103,35 +103,4 @@ function edges(T: Town) {
     b.pop();
   }
   b.pop();
-}
-/** Bits of one material lie all over town, and each would be a draw of its own. Whatever is small goes into one */
-function fewer(b: Builder, small = 900) {
-  const by = new Map<string, any[]>();
-  for (const g of b.gs.values()) {
-    if (!g.i.length) continue;
-    const k = (g.mat as any).uuid + g.cast + g.recv;
-    by.has(k) ? by.get(k)!.push(g) : by.set(k, [g]);
-  }
-  b.gs.clear();
-  let n = 0;
-  for (const a of by.values()) {
-    a.sort((p, q) => q.i.length - p.i.length);
-    const big = a.filter((g) => g.i.length >= small * 3),
-      rest = a.filter((g) => g.i.length < small * 3);
-    if (rest.length) {
-      /* nothing worth a piece of its own: all in one */
-      const to = rest.length === 1 ? rest[0] : big.length === 1 && rest.reduce((s, g) => s + g.i.length, 0) < small * 3 ? big[0] : rest[0];
-      for (const g of rest) {
-        if (g === to) continue;
-        const o = to.p.length / 3;
-        for (const v of g.p) to.p.push(v);
-        for (const v of g.n) to.n.push(v);
-        for (const v of g.u) to.u.push(v);
-        for (const v of g.c) to.c.push(v);
-        for (const v of g.i) to.i.push(v + o);
-      }
-      if (!big.includes(to)) big.push(to);
-    }
-    for (const g of big) b.gs.set('m' + n++, g);
-  }
 }

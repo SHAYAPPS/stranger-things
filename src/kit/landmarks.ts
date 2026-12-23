@@ -607,7 +607,7 @@ export function telescope(w: World, x: number, y: number, z: number, yaw: number
   b.push().t(x, y, z).ry(yaw);
   b.use(iron(), '#5a6a72');
   b.cyl(0, 0, 0, 0.24, 0.2, 0.09, 10);
-  b.cyl(0, 0.09, 0, 0.075, 0.06, 0.95, 10, { solid: { nocam: true } });
+  b.cyl(0, 0.09, 0, 0.075, 0.06, 0.99, 10, { solid: { nocam: true } });
   b.use(paint(), '#c8d0cc').cyl(0, 0.62, 0, 0.1, 0.1, 0.2, 10);
   b.pop();
   const B = b.constructor as new () => Builder,
@@ -636,11 +636,11 @@ export function telescope(w: World, x: number, y: number, z: number, yaw: number
   }
   small(q, () => price(q, '10¢|three minutes', 0, -0.13, 0.068, 0.15, 0.09));
   q.build(g);
-  g.position.copy(b.world(x, y + 1.28, z));
+  g.position.copy(b.world(x, y + 1.32, z));
   g.rotation.order = 'YXZ';
   g.rotation.y = yaw;
   w.scene.add(g);
-  return { head: g, eye: b.world(x, y + 1.3, z) };
+  return { head: g, eye: b.world(x, y + 1.34, z) };
 }
 
 /** the county's plow, blade first. Its lamp has a name of its own in the last night */

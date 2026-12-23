@@ -5,6 +5,7 @@ import { Moths } from '../gfx/fx';
 import { E } from '../core/engine';
 import { sheetTex, sheetCount, WHITE, type Cut } from './signs';
 import { clamp, rng, smooth, TAU } from '../core/util';
+import { cullOf } from './cull';
 import type { World, LightDef } from '../core/world';
 /**
  * Everything in a level that shines, in about six draw calls however many lamps there are: lit windows and bulbs, neon,
@@ -121,6 +122,8 @@ interface Panel {
   page: number;
   b: Builder;
   l: number[];
+  /** how far off each corner is drawn at most (kit/cull.ts) */
+  far: number[];
 }
 interface Swarm {
   l: LightDef;
@@ -250,13 +253,13 @@ export class Glows {
     c: any,
     i: number,
     f: (b: Builder) => void,
-    o: { off?: number; cut?: Cut | null; add?: boolean; bake?: boolean } = {},
+    o: { off?: number; cut?: Cut | null; add?: boolean; bake?: boolean; far?: number } = {},
   ) {
     if (!sheetCount()) sheetTex(0);
     const page = o.cut ? o.cut.page : 0,
       k = page + (o.add ? '+' : '');
     let P = this.pan.get(k);
-    if (!P) this.pan.set(k, (P = { add: !!o.add, page, b: new Builder(), l: [] }));
+    if (!P) this.pan.set(k, (P = { add: !!o.add, page, b: new Builder(), l: [], far: [] }));
     P.b.M.copy(b.M);
     P.b.use(FLAT, c);
     P.b.tint.multiplyScalar(i);
@@ -273,6 +276,7 @@ export class Glows {
       fz = e[10] / zl;
     for (let j = n0; j < n1; j++) {
       P.l.push(id, off);
+      P.far.push(o.far || 0);
       if (o.bake) {
         const front = g.n[j * 3] * fx + g.n[j * 3 + 2] * fz,
           up = g.n[j * 3 + 1],
@@ -325,7 +329,8 @@ export class Glows {
         q.setAttribute('aC', new THREE.Float32BufferAttribute(g.c, 3));
         q.setAttribute('aL', new THREE.Float32BufferAttribute(P.l, 2));
         q.setIndex(g.i);
-        this.put('p' + k, q, panelMat(P.page, P.add), P.add ? 5 : 0);
+        q.userData.far = P.far;
+        cullOf(this.w)?.add(this.put('p' + k, q, panelMat(P.page, P.add), P.add ? 5 : 0));
       }
     }
     if (this.dirty.q) {

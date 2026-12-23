@@ -30,11 +30,12 @@ export interface Stage {
   hue?: string;
 }
 type G2 = CanvasRenderingContext2D;
-const LIT = 1.12;
+const LIT = 1.12,
+  /** from further away a window is its back wall and its light */ GOODS = 80;
 const hue = (s: Stage, c: string) => (s.hue ? '#' + new Color(c).multiply(new Color(s.hue)).getHexString() : c);
 /** something solid, shaded as if the window's own lamp hung over it */
 export const prop = (s: Stage, c: string, f: (b: Builder) => void) =>
-  s.G.panel(s.l, s.b, hue(s, c), s.l ? LIT : s.dim, f, { off: s.dim / LIT, bake: true });
+  s.G.panel(s.l, s.b, hue(s, c), s.l ? LIT : s.dim, f, { off: s.dim / LIT, bake: true, far: GOODS });
 /** something flat with a picture on it */
 export const flat = (s: Stage, c: Cut, x: number, y: number, z: number, w: number, h = (w * c.h) / c.w, k = 0.92) =>
   s.G.panel(s.l, s.b, hue(s, '#ffffff'), (s.l ? LIT : s.dim) * k, (b) => b.pic(x, y + h / 2, z, w, h), { off: s.dim / LIT, cut: c });
@@ -47,8 +48,9 @@ const wall = (s: Stage, key: string, f: (g: G2, w: number, h: number) => void) =
 /** floor, side walls, and the strip of light over the glass */
 const room = (s: Stage, floor: string, side: string) => {
   const { W, H, D } = s;
-  prop(s, floor, (b) => b.quad([-W / 2, 0, 0], [W / 2, 0, 0], [W / 2, 0, -D], [-W / 2, 0, -D]));
-  prop(s, side, (b) => {
+  const bare = (c: string, f: (b: Builder) => void) => s.G.panel(s.l, s.b, hue(s, c), s.l ? LIT : s.dim, f, { off: s.dim / LIT, bake: true });
+  bare(floor, (b) => b.quad([-W / 2, 0, 0], [W / 2, 0, 0], [W / 2, 0, -D], [-W / 2, 0, -D]));
+  bare(side, (b) => {
     b.quad([-W / 2, 0, 0], [-W / 2, 0, -D], [-W / 2, H, -D], [-W / 2, H, 0]);
     b.quad([W / 2, 0, -D], [W / 2, 0, 0], [W / 2, H, 0], [W / 2, H, -D]);
   });

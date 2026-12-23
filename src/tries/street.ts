@@ -13,6 +13,7 @@ import { lookThrough } from '../levels/town/telescope';
 import { townLife } from '../levels/town/touch';
 import type { Dir } from '../story/director';
 import { tag } from '../story/kit';
+import { ui } from '../ui/ui';
 const q = new URLSearchParams(location.search),
   COMPANY: Record<string, string[]> = { mon: ['june', 'toby'], wed: ['june', 'dez'], fri: ['wren', 'june', 'dez'], sat: ['toby', 'june'] };
 /** open the town, put somebody in it, and whoever is with them that day */
@@ -72,7 +73,18 @@ async function touch(s: Dir) {
     await s.wait(0.3);
     it.cb();
     const t = s.t;
-    await s.until(() => it.on || !w.inter.includes(it) || s.t > t + 40);
+    let press = t + 6;
+    await s.until(() => {
+      /* nobody is at the keys: what waits for one gets it after a while, between two frames like a real one */
+      if (s.t > press && (s.modal || ui.docOpen)) {
+        press = s.t + 1.5;
+        queueMicrotask(() => {
+          E.input.press('use');
+          E.input.release('use');
+        });
+      }
+      return it.on || !w.inter.includes(it) || s.t > t + 40;
+    });
     if (!it.on && w.inter.includes(it)) console.error(id + ' never ends');
     await s.wait(0.4);
   }

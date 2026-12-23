@@ -137,7 +137,8 @@ function overlook(T: Town) {
   w.obj.plate = b.world(0, 1, 0);
   b.pop();
   b.pop();
-  const t = telescope(w, x + 1.4, y, z + 2.55, 0);
+  /* close to the rail: whoever looks steeply down must see the backs of the shops and not the rail */
+  const t = telescope(w, x + 1.4, y, z + 2.72, 0);
   t.head.rotation.x = 0.17;
   w.obj.telescope = t;
   if (!T.sun && !T.fin) lowLight(w);
