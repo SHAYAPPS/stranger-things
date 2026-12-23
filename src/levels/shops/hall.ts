@@ -40,7 +40,7 @@ export function hall(w: World, l: Lot, v: When) {
   for (const s of [1, -1])
     for (const q of [5.4, 7.6])
       for (const f of [1.4, 4.6])
-        X.window_(b, w, s * q, f, 0.02, 1.2, 2, { trim: '#e8e2d4', lit: lm && q === 5.4 && f < 2 ? '#8a7a4a' : undefined, tag: 'shop' });
+        X.window_(b, w, s * q, f, 0.045, 1.2, 2, { trim: '#e8e2d4', lit: lm && q === 5.4 && f < 2 ? '#8a7a4a' : undefined, tag: 'shop' });
   b.pop();
   w.mark('hall', l.x, -17, PI, 0.14);
 }

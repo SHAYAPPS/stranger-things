@@ -272,6 +272,11 @@ function sedan(T: Town, kind: CarKind, color: string) {
       b.use(null, '#2c2a2c').sphere(0.38, k.bh + 0.16, 0.12, 0.19, 0.22, 0.14, 8, 6);
       b.use(null, '#8a6a54').sphere(0.38, k.bh + 0.4, 0.14, 0.09, 0.12, 0.1, 8, 6);
       b.use(null, kind === 'pickup' ? '#a8402c' : '#4a4438').sphere(0.38, k.bh + 0.47, 0.13, 0.105, 0.06, 0.115, 8, 5);
+      /* its plate, on the back only, white on blue */
+      const y = kind === 'pickup' ? 0.42 : 0.3;
+      b.use(null, '#1f4a86').box(0, y + 0.078, -k.F - 0.12, 0.314, 0.144, 0.004);
+      b.col('#f2f4ee').box(0, y + 0.195, -k.F - 0.1215, 0.15, 0.012, 0.004);
+      for (let i = 0; i < 6; i++) b.box((i - 2.5) * 0.04 + (i > 2 ? 0.012 : -0.012), y + 0.1, -k.F - 0.1215, 0.022, 0.066, 0.004);
     },
     (b, tail) => {
       for (const s of [1, -1])

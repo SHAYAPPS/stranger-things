@@ -225,7 +225,9 @@ function roads(T: Town) {
 /** up the hill: a trodden path, logs across it where it is steep, a rope to hold on to, and a sign at the bottom */
 function path(T: Town) {
   const { w, b } = T,
+    cast = b.cast,
     r = rng(12);
+  b.cast = false;
   X.strip(w, PATH, 1.5, { m: mat('dirt'), y: 0.045, crown: 0.01, col: '#c8b8a0', step: 1.5 });
   const wood = mat('plank');
   for (let i = 1; i < PATH.length - 1; i++) {
@@ -286,6 +288,7 @@ function path(T: Town) {
   /* the lawn beside it is kept short by nobody */
   T.keep.push([22.4, -36, 28.4, -20]);
   void PI;
+  b.cast = cast;
 }
 export const steps = (w: World, x: number, z: number, W: number, y0: number, y1: number, L: number, yaw = 0, col = '#c8c0b0') => {
   /* stone steps going down towards +z: from y0 at (x, z) to y1 after L meters */

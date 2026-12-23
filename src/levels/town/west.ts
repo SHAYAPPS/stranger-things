@@ -6,7 +6,7 @@ import * as X from '../../kit/ext';
 import { board, cut, fit, F, age, stick } from '../../kit/signs';
 import { ladder, price, small, bicycle } from '../../kit/street';
 import { church, police } from '../../kit/landmarks';
-import { parkedCar } from '../../kit/cars';
+import { car } from './street';
 import { glowsOf } from '../../kit/glows';
 import { woodpile } from './homes';
 import type { Town } from './plan';
@@ -34,7 +34,7 @@ export function west(T: Town) {
   X.strip(w, [[-61.2, -46.6], [-61.2, -35.4]], 2.4, { m: mat('concrete'), y: 0.05, crown: 0, col: '#d8d2c4' }); // prettier-ignore
   if (!T.fest) {
     const y = w.phys.height(-61, -50.6);
-    parkedCar(T.b, 'cruiser', '#23405a', -60.2, y, -50.4, PI);
+    car(T.b, 'cruiser', '#23405a', -60.2, y, -50.4, PI, 'MARROW 1');
   }
   station(T);
 }
@@ -252,7 +252,7 @@ function garage(T: Town) {
   b.pop();
   w.obj.pump = b.world(3.6, 1.2, Z + 4.4);
   /* his truck, when he is in */
-  if (T.v === 'day' || T.v === 'late') parkedCar(b, 'wrecker', '#2f5a4a', -2.9, 0.02, Z + 3.7, 0.04);
+  if (T.v === 'day' || T.v === 'late') car(b, 'wrecker', '#2f5a4a', -2.9, 0.02, Z + 3.7, 0.04, '4402 TW');
   bicycle(b, 1.55, 0.02, Z + 0.34, PI / 2, '#3f6a8a', { lean: 0.2 });
   /* round the back: a ladder up to the hatch, which is the children's own front door */
   b.use(wood(), '#6a4a38').box(0.6, 3.55, -Z - 0.03, 1.1, 1.2, 0.06);

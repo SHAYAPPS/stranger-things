@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
-import { parkedCar } from '../../kit/cars';
+import { parkedCar, type CarKind } from '../../kit/cars';
 import { cut, cutOf, fit, F, lantern, stick, type Cut } from '../../kit/signs';
 import {
   aboard,
@@ -19,9 +19,11 @@ import {
   notices,
   noticeboard,
   oldGlory,
+  plate,
   postbox,
   postClock,
   price,
+  shade,
   small,
   soda,
   springHorse,
@@ -419,7 +421,10 @@ const S = -3.8,
 function roofs(T: Town, fronts: Front[]) {
   const { w, b } = T,
     r = rng(77),
-    smoke: THREE.Vector3[] = (w.obj.chimneys ||= []);
+    smoke: THREE.Vector3[] = (w.obj.chimneys ||= []),
+    cast = b.cast;
+  /* up here nobody is near enough to see a shadow */
+  b.cast = false;
   for (const f of fronts) {
     if (!f.W) continue;
     const s = f.side,
@@ -520,6 +525,7 @@ function roofs(T: Town, fronts: Front[]) {
     .ry(PI);
   stick(b, wall, 0.4, 5.7, 0, 15.4, 5.9, '#cfc8bc');
   b.pop();
+  b.cast = cast;
 }
 function alley(T: Town, fronts: Front[]) {
   const { w, b, on, day, G, L } = T;
@@ -633,29 +639,56 @@ function alley(T: Town, fronts: Front[]) {
 }
 
 // ---------------------------------------------------------------- cars that are not going anywhere
+/** somebody's car, with its number */
+export function car(b: Town['b'], kind: CarKind, col: string, x: number, y: number, z: number, yaw: number, number: string) {
+  let k!: ReturnType<typeof parkedCar>;
+  small(b, () => (k = parkedCar(b, kind, col, x, y, z, yaw)));
+  const truck = kind === 'pickup' || kind === 'wrecker',
+    g = truck ? 0.42 : 0.3,
+    /* the windows: from where to where, along the car */
+    [front, back] = {
+      sedan: [1.6, 1.4],
+      cruiser: [1.7, 1.4],
+      wagon: [1.6, 0.3],
+      hatch: [1.25, 0.5],
+      pickup: [1.5, 2.35],
+      wrecker: [1.5, 2.7],
+      van: [0.65, 0.2],
+    }[kind],
+    L = 2 * k.F - front - back;
+  b.push().t(x, y, z).ry(yaw);
+  // prettier-ignore
+  shade(b, [
+    [0, g, 0, k.W - 0.1, k.bh - g - 0.04, k.L - 0.12], [0, k.bh - 0.06, (back - front) / 2, k.W * 0.84, k.roof - k.bh, L],
+    [0, 0, k.F - 0.86, k.W - 0.3, 0.4, 0.5], [0, 0, 0.98 - k.F, k.W - 0.3, 0.4, 0.5],
+  ]);
+  plate(b, number, k.F, truck);
+  b.pop();
+  return k;
+}
 function parked(T: Town) {
   const { b, fest, v, day } = T,
     N = -15.4,
     S = -8.6;
-  parkedCar(b, 'sedan', '#6a7a4a', -44.6, 0.03, S, PI / 2);
-  parkedCar(b, 'wagon', '#8a4a34', 8.2, 0.03, N, -PI / 2);
-  parkedCar(b, 'pickup', '#4a6a7a', 27.4, 0.03, S, PI / 2);
+  car(b, 'sedan', '#6a7a4a', -44.6, 0.03, S, PI / 2, '482 KTR');
+  car(b, 'wagon', '#8a4a34', 8.2, 0.03, N, -PI / 2, '207 MHB');
+  car(b, 'pickup', '#4a6a7a', 27.4, 0.03, S, PI / 2, '6395 DW');
   if (!fest) {
-    parkedCar(b, 'hatch', '#d9a53a', -19.0, 0.03, S, PI / 2);
-    parkedCar(b, 'sedan', '#7a2f2a', -28.4, 0.03, N, -PI / 2);
+    car(b, 'hatch', '#d9a53a', -19.0, 0.03, S, PI / 2, '918 LGT');
+    car(b, 'sedan', '#7a2f2a', -28.4, 0.03, N, -PI / 2, '354 PFN');
     if (v !== 'late') cruiserAt(T, 47, 0.03, N, -PI / 2);
-    if (v !== 'late' && v !== 'final') parkedCar(b, 'van', '#d8d4c4', 44.2, 0.03, S, PI / 2);
-    if (day === 'sat' || day === 'mon') parkedCar(b, 'wagon', '#5a7a6a', -54.4, 0.03, N, -PI / 2);
+    if (v !== 'late' && v !== 'final') car(b, 'van', '#d8d4c4', 44.2, 0.03, S, PI / 2, '770 HRV');
+    if (day === 'sat' || day === 'mon') car(b, 'wagon', '#5a7a6a', -54.4, 0.03, N, -PI / 2, '029 WBL');
   }
-  parkedCar(b, 'sedan', '#c8bfa4', 40, 0.03, 42.6, -PI / 2);
-  parkedCar(b, 'van', '#8a9a94', -96, 0.03, 42.6, -PI / 2);
+  car(b, 'sedan', '#c8bfa4', 40, 0.03, 42.6, -PI / 2, '563 CKE');
+  car(b, 'van', '#8a9a94', -96, 0.03, 42.6, -PI / 2, '840 TNS');
   void damp;
 }
 
 /** Gil's car. The light bar is a lamp like any other: `lightbar` */
 function cruiserAt(T: Town, x: number, y: number, z: number, yaw: number) {
   const { w, b, G, L } = T,
-    k = parkedCar(b, 'cruiser', '#23405a', x, y, z, yaw);
+    k = car(b, 'cruiser', '#23405a', x, y, z, yaw, 'MARROW 2');
   if (!T.lit) return;
   const mid = (k.F - 1.5 + (-k.F + 1.15)) / 2 + 0.1,
     out: LightDef[] = [];

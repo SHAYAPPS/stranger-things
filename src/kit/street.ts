@@ -10,18 +10,13 @@ import { cut, fit, F, age, stick, lay, sheetTex, WHITE, type Cut } from './signs
 import { frontPage } from './displays';
 import type { Day } from './current';
 import { glowsOf } from './glows';
+import { shade, small } from './shade';
 import { PI, rng, TAU } from '../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
 const wood = () => mat('plank');
 type G2 = CanvasRenderingContext2D;
-/** run f without shadows: small things do not need them */
-export const small = (b: Builder, f: () => void) => {
-  const c = b.cast;
-  b.cast = false;
-  f();
-  b.cast = c;
-};
+export { shade, small };
 /** something with a mesh of its own, because it moves: a flap, a rocking horse */
 export function part(w: World, x: number, y: number, z: number, yaw: number, f: (b: Builder) => void) {
   const B = w.b.constructor as new () => Builder,
@@ -40,6 +35,10 @@ export function part(w: World, x: number, y: number, z: number, yaw: number, f: 
 // ---------------------------------------------------------------- at the curb
 export function meter(b: Builder, x: number, y: number, z: number, yaw: number, o: { sock?: boolean; late?: boolean } = {}) {
   b.push().t(x, y, z).ry(yaw);
+  const cast = b.cast;
+  // prettier-ignore
+  shade(b, [[0, 0, 0, 0.066, 1.08, 0.066], [0, 1.07, 0, 0.15, 0.25, 0.09]]);
+  b.cast = false;
   b.use(iron(), '#6e7672');
   b.cyl(0, 0, 0, 0.045, 0.036, 1.08, 7, { cap: false, solid: { nocam: true } });
   b.cyl(0, 0, 0, 0.09, 0.06, 0.05, 8);
@@ -62,6 +61,7 @@ export function meter(b: Builder, x: number, y: number, z: number, yaw: number, 
     b.box(0.045, 1.15, 0.06, 0.02, 0.035, 0.012);
     b.box(-0.03, 1.12, 0.06, 0.05, 0.014, 0.014);
   }
+  b.cast = cast;
   b.pop();
 }
 /** the newspaper box: today's front page behind the glass */
@@ -338,19 +338,15 @@ export function bicycle(
     const p: number[][] = [];
     for (let i = 0; i <= 14; i++) p.push([0, R + Math.cos((i / 14) * TAU) * R, s * L + Math.sin((i / 14) * TAU) * R]);
     b.tube(p, 0.018, 4, false);
-    b.col('#b8bebc');
-    for (let i = 0; i < 6; i++)
-      b.bar(
-        0,
-        R + Math.cos((i * PI) / 6) * R,
-        s * L + Math.sin((i * PI) / 6) * R,
-        0,
-        R - Math.cos((i * PI) / 6) * R,
-        s * L - Math.sin((i * PI) / 6) * R,
-        0.0035,
-        3,
-      );
-    b.col('#1c1e1e');
+    small(b, () => {
+      b.use(paint(), '#b8bebc');
+      for (let i = 0; i < 6; i++) {
+        const c = Math.cos((i * PI) / 6) * R,
+          q = Math.sin((i * PI) / 6) * R;
+        b.bar(0, R + c, s * L + q, 0, R - c, s * L - q, 0.0035, 3);
+      }
+    });
+    b.use(paint(), '#1c1e1e');
   }
   b.col(col);
   const S = [0, R * 2.35, -L * 0.34],
@@ -388,6 +384,9 @@ export function bicycle(
 /** a slatted crate of apples, squash or empties. `k`: 'apples' | 'squash' | 'corn' | 'empties' */
 export function crate(b: Builder, x: number, y: number, z: number, yaw: number, k = 'apples', seed = 1) {
   b.push().t(x, y, z).ry(yaw);
+  const cast = b.cast;
+  shade(b, [[0, 0.01, 0, 0.53, 0.26, 0.33]]);
+  b.cast = false;
   b.use(wood(), '#b8946a');
   for (const s of [1, -1]) for (let i = 0; i < 3; i++) b.box(0, 0.02 + i * 0.09, s * 0.18, 0.56, 0.075, 0.014);
   for (const s of [1, -1]) b.box(s * 0.272, 0, 0, 0.018, 0.29, 0.36);
@@ -432,6 +431,7 @@ export function crate(b: Builder, x: number, y: number, z: number, yaw: number, 
       }
     }
   b.solid(0, 0, 0, 0.6, 0.4, 0.4, { nocam: true });
+  b.cast = cast;
   b.pop();
 }
 /** a low stand of crates with a hand-lettered price */
@@ -460,6 +460,27 @@ export function price(b: Builder, text: string, x: number, y: number, z: number,
       });
     });
   stick(b, c, x, y, z, w, h);
+}
+/**
+ * The plate on the back of a car from `kit/cars.ts`, white on blue, with the builder where the car stands. Nobody in this state has one in front.
+ * `half` is half the length of the car (`parkedCar(...).F`), `high` for a pickup or a wrecker
+ */
+export function plate(b: Builder, text: string, half: number, high = false) {
+  const c = cut('plate' + text, 128, 62, (g, a, e) => {
+    g.fillStyle = '#1f4a86';
+    g.fillRect(0, 0, a, e);
+    g.strokeStyle = '#eef2ee';
+    g.lineWidth = 1.6;
+    g.strokeRect(2.6, 2.6, a - 5.2, e - 5.2);
+    g.fillStyle = '#f2f4ee';
+    fit(g, 'MICHIGAN', a / 2, 13, a * 0.6, 13, F.ov, 800);
+    fit(g, text, a / 2, 39, a * 0.84, 34, F.ov, 800);
+  });
+  b.push()
+    .t(0, (high ? 0.42 : 0.3) + 0.15, -half - 0.1215)
+    .ry(PI);
+  stick(b, c, 0, 0, 0, 0.314, 0.149);
+  b.pop();
 }
 /** a sandwich board on the pavement */
 export function aboard(b: Builder, x: number, y: number, z: number, yaw: number, text: string, col = '#23302e') {

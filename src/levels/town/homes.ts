@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { cut, fit, F, stick } from '../../kit/signs';
-import { bicycle, crate, ladder, part, price, small } from '../../kit/street';
-import { parkedCar } from '../../kit/cars';
+import { bicycle, crate, ladder, part, price, shade, small } from '../../kit/street';
+import type { CarKind } from '../../kit/cars';
+import { car } from './street';
 import { loon } from '../../kit/landmarks';
 import { BACK, FAMILY, HOUSES, number, type Town } from './plan';
 import { PI, rng, TAU } from '../../core/util';
@@ -116,7 +117,7 @@ interface Lot {
   W: number;
 }
 /** a drive on the east side of a house, with or without something on it */
-const drive = (T: Town, L: Lot, kind?: Parameters<typeof parkedCar>[1], col = '#8a7a4a', out = false) => {
+const drive = (T: Town, L: Lot, kind?: CarKind, col = '#8a7a4a', number = '', out = false) => {
   const { w, b } = T,
     x = L.W / 2 + 2.3;
   b.pop();
@@ -129,7 +130,7 @@ const drive = (T: Town, L: Lot, kind?: Parameters<typeof parkedCar>[1], col = '#
     2.9,
     { m: mat('concrete'), y: 0.045, crown: 0, col: '#cfc9ba' },
   );
-  if (kind) parkedCar(b, kind, col, L.x + x, 0.05, L.z + 0.6, out ? 0 : PI);
+  if (kind) car(b, kind, col, L.x + x, 0.05, L.z + 0.6, out ? 0 : PI, number);
   T.keep.push([L.x + x - 1.7, L.z - 5, L.x + x + 1.7, 33.6]);
   b.push().t(L.x, 0, L.z);
 };
@@ -350,7 +351,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.tube([[-5.5, 8.6, -1.6], [-5.0, 5.6, -0.9], [-4.52, 4.2, 0.4]], 0.01, 4, false); // prettier-ignore
     w.phys.cyl(L.x - 5.5, L.z - 1.6, 0.12, -1, 3);
     w.mark('antenna.yard', L.x - 6.2, L.z - 0.4, PI / 2, 0);
-    drive(T, L, 'wagon', '#5a6a7a');
+    drive(T, L, 'wagon', '#5a6a7a', '601 RVE');
   },
   /* Armand Peltier, clocks: a sundial that is right, twice a year by an hour */
   (T, L) => {
@@ -373,7 +374,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
         b.sphere(-6.8 + Math.sin((i / 12) * TAU) * 1.25, 0.03, 6.2 + Math.cos((i / 12) * TAU) * 1.25, 0.12, 0.09, 0.1, 6, 4);
     });
     T.keep.push([L.x - 8.4, L.z + 4.6, L.x - 5.2, L.z + 7.8]);
-    drive(T, L, 'hatch', '#4a6a7a', true);
+    drive(T, L, 'hatch', '#4a6a7a', '312 PMT', true);
   },
   /* Mr. Koski: shovels in a row, by size, in October. Beds put to sleep under burlap */
   (T, L) => {
@@ -420,7 +421,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     T.G.halo(l, b.world(0, 1.86, 0.17), 0.6, '#ffb566', 0.6);
     out.push(l);
     b.pop();
-    drive(T, L, 'sedan', '#4a4a40');
+    drive(T, L, 'sedan', '#4a4a40', '855 AMP');
     /* the pole for the buck, bare, because he has not gone since */
     b.use(wood(), '#7a6a54');
     for (const k of [1, -1]) {
@@ -456,7 +457,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.pop();
     T.keep.push([L.x - 9.4, L.z + 0.4, L.x - 5.6, L.z + 4.4]);
     bicycle(b, L.dx + 1.6, 0, 6.9, 0.6, '#3f7a4a', { kid: true, down: true });
-    drive(T, L, 'wagon', '#8a5a34');
+    drive(T, L, 'wagon', '#8a5a34', '276 NLA');
   },
   /* the Ruiz family: half of the house is yellow. It was a dry summer, then it was not */
   (T, L) => {
@@ -486,7 +487,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
         b.col(c).cyl(x, 0.185, z, 0.082, 0.082, 0.012, 9);
       }
     });
-    drive(T, L, 'van', '#d8d4c4');
+    drive(T, L, 'van', '#d8d4c4', '490 YLW');
     b.pop();
     b.use(wood(), '#a8885c');
     b.push().t(L.x + L.W / 2 + 2.3, 2.12, L.z + 0.5);
@@ -528,7 +529,7 @@ const YARD: ((T: Town, L: Lot) => LightDef[] | void)[] = [
     b.solid(0, 0, 0, 1.1, 0.9, 1.2, { nocam: true });
     w.mark('senator', L.x - 8.4, L.z - 2.4, 0, 0);
     b.pop();
-    drive(T, L, 'sedan', '#2a3038');
+    drive(T, L, 'sedan', '#2a3038', 'MAYOR');
     void crate;
   },
 ];
@@ -561,9 +562,12 @@ export const woodpile = (T: Town, x: number, z: number, yaw: number, L: number, 
   const { b } = T,
     r = rng(Math.round(x * 7 + z) + 90);
   b.push().t(x, 0, z).ry(yaw);
-  b.use(mat('bark'), '#b8ac98');
   const n = Math.round(L / 0.24),
-    m = Math.round(H / 0.21);
+    m = Math.round(H / 0.21),
+    cast = b.cast;
+  shade(b, [[0, 0, 0, L - 0.1, m * 0.2, 0.36]]);
+  b.cast = false;
+  b.use(mat('bark'), '#b8ac98');
   for (let j = 0; j < m; j++)
     for (let i = 0; i < n - (j % 2); i++) {
       const X = -L / 2 + 0.12 + i * 0.24 + (j % 2) * 0.12,
@@ -577,6 +581,7 @@ export const woodpile = (T: Town, x: number, z: number, yaw: number, L: number, 
       b.pop();
     }
   b.solid(0, 0, 0, L, H, 0.5, { nocam: true });
+  b.cast = cast;
   b.pop();
 };
 /** hedges, sheds, washing, one doghouse, gaps to slip through. Numbers here belong to `three-gardens` */

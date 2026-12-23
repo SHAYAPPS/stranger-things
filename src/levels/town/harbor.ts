@@ -150,7 +150,7 @@ export function harbor(T: Town) {
   w.obj.smokehouse = b.world(1.1, 4.45, -0.4);
   b.push().ry(PI);
   X.door_(b, -0.9, 0, 1.27, '#a8402c', { trim: '#e8e2d0' });
-  X.window_(b, w, 0.7, 0.95, 1.26, 1.0, 0.95, { trim: '#e8e2d0', lit: lit ? '#b0793a' : undefined, by: t.light, pic: 'lamp' });
+  X.window_(b, w, 0.7, 0.95, 1.285, 1.0, 0.95, { trim: '#e8e2d0', lit: lit ? '#b0793a' : undefined, by: t.light, pic: 'lamp' });
   const sg = cut('lundfish', 420, 96, (g, a, h) => {
     g.fillStyle = '#efe6cc';
     g.fillRect(0, 0, a, h);

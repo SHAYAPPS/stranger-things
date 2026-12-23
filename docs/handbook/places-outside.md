@@ -67,7 +67,7 @@ The player is kept inside x −104 to 134, z −93 to 76.5.
 | `peltier` Peltier & Son * | −24.2 | −21.45 | `cleaners` Ideal Cleaners | −26 | −23.25 |
 | `vista` the picture house * | −7 | −7.8 | `lanes` Marrow Lanes | −16 | −20.25 |
 | `current` the newspaper | 18 | 21.25 | `barber` Toivo's * | −5.4 | −7.65 |
-| `arcade` Quarter Moon * | 34 | 34 | `reel` The Reel Thing * | 3.4 | 6 |
+| `arcade` Quarter Moon * | 34 | 34 | `reel` Second Reel * | 3.4 | 6 |
 | `pinestar` five and dime | 44.5 | 43.45 | `hobby` The Hobby Horse * | 12.6 | 15.65 |
 | `hall` the town hall | 56 | 56 | `bakery` Bay Bakery | 22 | 18.95 |
 | | | | `dentist` `loan` `vets` | 31.4 · 41 · 50.6 | 28.35 · 44.05 · 53.65 |
@@ -81,7 +81,7 @@ The player is kept inside x −104 to 134, z −93 to 76.5.
 | 2 | −30 | **114** | the Makis | a ramp made of a door, two pairs of waders on the step, the porch lamp that is always on |
 | 3 | −12 | 120 | the Whitlocks | boxes from Detroit, an antenna no shop ever sold |
 | 4 | 7 | 126 | the Peltiers | a sundial, gravel raked into a clock |
-| 5 | 26 | 132 | Mr. Koski | seven shovels by size |
+| 5 | 26 | 132 | Mr. Koski | four snow shovels in a row by size, in October |
 | 6 | 45 | 138 | Mr. Brandt | a lamp for everything, none of them ever on: **dark in every version** until the last night, then 22 of them |
 | 7 | 64 | 144 | Nora Laine and Arlo | a dish for listening to the sky, with socks on it |
 | 8 | 102 | 150 | the Ruiz family | half of the house is yellow |

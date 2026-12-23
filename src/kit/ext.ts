@@ -6,6 +6,7 @@ import { board, curtainTex, cut, fit, F, age, neonCut, stick, windowCut } from '
 import { glowsOf, shared } from './glows';
 import type { Day } from './current';
 import { SHOWS, type Stage } from './displays';
+import { shade, small } from './shade';
 import { clamp, fbm, lerp, noise2, PI, rng, smooth, TAU } from '../core/util';
 import type { World, LightDef } from '../core/world';
 export const WARM = '#ffb45e',
@@ -62,6 +63,7 @@ export interface Layer {
 /** ground in layers, first come first served, with borders that run where they like instead of along a grid */
 export function soil(w: World, a: number[], step: number, L: Layer[], y0 = 0) {
   const b = w.b,
+    cast = b.cast,
     h = w.phys.height,
     nx = Math.round((a[2] - a[0]) / step),
     nz = Math.round((a[3] - a[1]) / step),
@@ -111,6 +113,8 @@ export function soil(w: World, a: number[], step: number, L: Layer[], y0 = 0) {
     });
     return [A, B];
   };
+  /* the ground takes shadows and throws none */
+  b.cast = false;
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
       const s = j * (nx + 1) + i,
@@ -131,6 +135,7 @@ export function soil(w: World, a: number[], step: number, L: Layer[], y0 = 0) {
           }
         }
     }
+  b.cast = cast;
 }
 /** strip along a polyline, draped on the terrain */
 export function strip(
@@ -140,8 +145,10 @@ export function strip(
   o: { m?: THREE.Material; col?: any; y?: number; step?: number; crown?: number; off?: number; edge?: number } = {},
 ) {
   const b = w.b,
+    cast = b.cast,
     S = o.step ?? 2,
     y0 = o.y ?? 0.03;
+  b.cast = false;
   const P: number[][] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i],
@@ -193,6 +200,7 @@ export function strip(
       b.tri(a, e, d);
     }
   }
+  b.cast = cast;
   return P;
 }
 export function dashes(w: World, pts: number[][], o: { w?: number; len?: number; gap?: number; col?: string; off?: number; y?: number } = {}) {
@@ -272,7 +280,7 @@ export function streetLamp(
     1.5,
     (q) =>
       q.surf(
-        14,
+        10,
         3,
         (u, v) => {
           const k = shade[Math.round(v * 3)],
@@ -283,7 +291,7 @@ export function streetLamp(
       ),
     { off: 0.09 },
   );
-  G.panel(l, b, o.col || '#ffbf70', 8, (q) => q.sphere(0, h - 0.46, 0.71, 0.075, 0.09, 0.075, 10, 7), { off: 0.03 });
+  G.panel(l, b, o.col || '#ffbf70', 8, (q) => q.sphere(0, h - 0.46, 0.71, 0.075, 0.09, 0.075, 7, 5), { off: 0.03 });
   G.halo(l, bp, 2.1, o.col || '#ffae5c', 0.85);
   G.cone(l, bp, 0.2, 1.9, h - 0.4, o.col || '#ffb868', 0.15);
   G.pool(l, [0, w.phys.ground(bp.x, bp.z, y + 0.4) + 0.03 - y, 0.71], 7.5, o.col || '#ffac55', 0.24);
@@ -344,6 +352,9 @@ export interface WindowO {
 }
 /** a window on a wall facing +z at (x,y,z): frame, sash, sill, dark glass, and a lit room behind it. Gives back its light */
 export function window_(b: Builder, w: World | null, x: number, y: number, z: number, W: number, H: number, o: WindowO = {}): LightDef | null {
+  /* a frame is two centimeters deep: nobody misses its shadow */
+  const cast = b.cast;
+  b.cast = false;
   b.use(M.white(), o.trim || '#e8e0cc');
   const f = 0.075;
   b.box(x, y + H, z, W + 0.24, 0.11, 0.09);
@@ -385,10 +396,19 @@ export function window_(b: Builder, w: World | null, x: number, y: number, z: nu
   if (o.shut) {
     b.use(M.white(), o.shut);
     for (const s of [1, -1]) {
-      b.box(x + s * (W / 2 + 0.32), y - 0.03, z, 0.36, H + 0.08, 0.04);
-      for (let i = 0; i < 7; i++) b.box(x + s * (W / 2 + 0.32), y + 0.08 + (i * (H - 0.12)) / 7, z + 0.018, 0.28, 0.03, 0.02);
+      const c = x + s * (W / 2 + 0.32),
+        p = (H - 0.08) / 7;
+      b.box(c, y - 0.03, z, 0.36, H + 0.08, 0.04);
+      /* slats: each one leans out, and has a dark edge under it */
+      for (let i = 0; i < 7; i++) {
+        const y0 = y + 0.05 + i * p,
+          y1 = y0 + p * 0.94;
+        b.quad([c - 0.14, y0, z + 0.036], [c + 0.14, y0, z + 0.036], [c + 0.14, y1, z + 0.0205], [c - 0.14, y1, z + 0.0205]);
+        b.quad([c - 0.14, y0, z + 0.0205], [c + 0.14, y0, z + 0.0205], [c + 0.14, y0, z + 0.036], [c - 0.14, y0, z + 0.036]);
+      }
     }
   }
+  b.cast = cast;
   return l;
 }
 export function door_(
@@ -408,7 +428,9 @@ export function door_(
   } = {},
 ) {
   const W = o.w ?? 0.95,
-    H = o.h ?? 2.08;
+    H = o.h ?? 2.08,
+    cast = b.cast;
+  b.cast = false;
   b.use(M.white(), o.trim || '#e8e0cc');
   b.box(x, y + H, z, W + 0.26, 0.13, 0.1);
   for (const s of [1, -1]) b.box(x + s * (W / 2 + 0.06), y, z, 0.12, H, 0.09);
@@ -437,6 +459,7 @@ export function door_(
   }
   b.use(M.chrome(), '#c9a85a');
   b.sphere(x + W * 0.4, y + 1.0, z + 0.06, 0.035, 0.035, 0.035, 8, 6);
+  b.cast = cast;
 }
 export interface HouseO {
   w?: number;
@@ -615,7 +638,7 @@ export function house(w: World, x: number, z: number, yaw: number, o: HouseO = {
   b.use(M.white(), trim);
   b.box(px, base - 0.3, D / 2 + pd - 0.03, pw, 0.22, 0.05);
   b.use(mat('plank'), '#4a453c');
-  for (let i = 0; i < pw / 0.22; i++) b.box(px - pw / 2 + 0.11 + i * 0.22, -0.1, D / 2 + pd - 0.06, 0.05, base - 0.15, 0.03);
+  for (let i = 0; i < pw / 0.22; i++) b.pic(px - pw / 2 + 0.11 + i * 0.22, (base - 0.35) / 2, D / 2 + pd - 0.045, 0.06, base - 0.15);
   const st = 1.5;
   b.use(mat('plank'), '#8a8070');
   for (let i = 0; i < 3; i++) b.box(doorX, base - 0.09 - (i + 1) * 0.155, D / 2 + pd + 0.16 + i * 0.3, st, 0.055, 0.32);
@@ -842,11 +865,13 @@ export function boards(w: World, pts: number[][], h = 1.75, col = '#8a7c68') {
       n = Math.round(L / 0.155),
       m = w.phys.height((ax + bx) / 2, (az + bz) / 2);
     b.push().t(ax, m, az).ry(yaw);
-    b.use(mat('board'), col);
-    for (let k = 0; k < n; k++) b.box((k + 0.5) * (L / n), 0, 0, 0.148, h + r.r(-0.03, 0.03), 0.022, {});
-    for (let k = 0; k <= Math.round(L / 2.4); k++) b.box((k * L) / Math.max(1, Math.round(L / 2.4)), -0.2, -0.06, 0.1, h + 0.1, 0.1);
-    b.box(L / 2, 0.3, -0.03, L, 0.08, 0.04);
-    b.box(L / 2, h - 0.35, -0.03, L, 0.08, 0.04);
+    shade(b, [[L / 2, -0.1, 0, L, h + 0.09, 0.012]], () => {
+      b.use(mat('board'), col);
+      for (let k = 0; k < n; k++) b.box((k + 0.5) * (L / n), 0, 0, 0.148, h + r.r(-0.03, 0.03), 0.022, {});
+      for (let k = 0; k <= Math.round(L / 2.4); k++) b.box((k * L) / Math.max(1, Math.round(L / 2.4)), -0.2, -0.06, 0.1, h + 0.1, 0.1);
+      b.box(L / 2, 0.3, -0.03, L, 0.08, 0.04);
+      b.box(L / 2, h - 0.35, -0.03, L, 0.08, 0.04);
+    });
     b.pop();
     w.phys.box((ax + bx) / 2, (az + bz) / 2, L, 0.16, m - 1, m + h, yaw);
   }
@@ -929,7 +954,10 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
   board(b, 0, 3.17, 0.1, W * 0.86, 0.72, o.name, { bg: o.bg || '#1f3b38', fg: o.fg, sub: o.sub, frame: null, font: o.font }); // cornice
   b.use(mat('concrete'), '#c9c0ac');
   b.box(0, H - 0.18, 0.12, W + 0.1, 0.2, 0.34);
-  for (let i = 0; i < W / 0.5; i++) b.box(-W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2);
+  small(b, () => {
+    b.use(mat('concrete'), '#c9c0ac');
+    for (let i = 0; i < W / 0.5; i++) b.box(-W / 2 + 0.25 + i * 0.5, H - 0.36, 0.1, 0.16, 0.18, 0.2);
+  });
   /* the door picks its side first: lit windows use up random numbers, and it used to change sides at night */
   const dx = (o.side ?? r.pick([-1, 1])) * (W / 2 - 1.25),
     wx = -Math.sign(dx) * 0.7,
@@ -943,8 +971,7 @@ export function shop(w: World, x: number, z: number, yaw: number, o: ShopO) {
           c = r.pick(['#a8573a', '#8a7a4a', '#b0793a']),
           pic = r.pick(['plain', 'lamp', 'plant', 'cat', 'stairs']);
         window_(b, w, px, 4.35 + (f - 1) * 3.2, 0.03, 1.05, 1.75, { trim: '#d8cfba', lit: up && lit ? c : undefined, by: l, pic, i: 1.1 });
-        b.use(mat('concrete'), '#b9b09c');
-        b.box(px, 6.22 + (f - 1) * 3.2, 0.03, 1.4, 0.2, 0.12);
+        small(b, () => b.use(mat('concrete'), '#b9b09c').box(px, 6.22 + (f - 1) * 3.2, 0.03, 1.4, 0.2, 0.12));
       }
   if (!o.open) {
     // display window and recessed door
@@ -1058,8 +1085,10 @@ export function back(
     y = w.phys.height(x, z),
     q0 = r.s(),
     s = o.side ?? q0,
-    dx = s * (W / 2 - 1.5);
+    dx = s * (W / 2 - 1.5),
+    cast = b.cast;
   b.push().t(x, y, z).ry(yaw);
+  b.cast = false;
   b.use(mat('concrete'), '#a8a090');
   b.box(dx, 0, 0.45, 1.5, 0.16, 0.9);
   door_(b, dx, 0.16, 0.03, r.pick(['#4a5a52', '#5a4a3c', '#6a3a30', '#3c4a5a']), { trim: '#8a8478' });
@@ -1130,6 +1159,8 @@ export function back(
     G.halo(l, p, 1.4, '#ffb566', 0.75);
     G.pool(l, [dx, 0.05, 0.9], 4, '#ffac55', 0.22);
   }
+  b.cast = cast;
+  if (n) shade(b, [[cx + 0.05, 0, 0.42, 0.5, n * 0.33 - 0.04, 0.34]]);
   b.pop();
   return l;
 }
@@ -1423,7 +1454,10 @@ export function dock(w: World, x: number, z: number, yaw: number, L: number, W =
   b.push().t(x, 0, z).ry(yaw);
   b.use(mat('plank'), '#9a9080');
   const n = Math.round(L / 0.2);
-  for (let i = 0; i < n; i++) b.box(0.01 * Math.sin(i * 3), y - 0.04, (i + 0.5) * (L / n), W, 0.04, L / n - 0.015);
+  shade(b, [[0, y - 0.036, L / 2, W - 0.02, 0.03, L]], () => {
+    b.use(mat('plank'), '#9a9080');
+    for (let i = 0; i < n; i++) b.box(0.01 * Math.sin(i * 3), y - 0.04, (i + 0.5) * (L / n), W, 0.04, L / n - 0.015);
+  });
   b.use(M.wood(), '#6a6052');
   for (let i = 0; i <= L / 2.4; i++)
     for (const s of [1, -1]) b.cyl(s * (W / 2 - 0.05), -4, i * 2.4 + 0.1, 0.085, 0.08, 4 + y + (i % 2 ? 0.05 : 0.6), 8);
