@@ -834,7 +834,7 @@ export class RustBelt extends Game {
       X = (x: number) => 6 + x * k;
     s.rect(0, TOP, W, CH, 1);
     s.rect(0, TOP + CH - 1, W, 1, 3);
-    const tall = this.phase === 'last' ? 0.1 : 0.2;
+    const tall = this.phase === 'last' ? 0.1 : 0.155;
     for (let u = 0; u < W - 12; u++) s.dot(6 + u, y0 - this.up(u / k) * tall, 12);
     if (this.phase === 'last') {
       s.rect(X(this.tail), y0 - this.up(this.x - 80) * tall - 2, Math.max(2, (this.x - this.tail) * k), 3, 14);
@@ -843,15 +843,20 @@ export class RustBelt extends Game {
     for (const t of this.things) {
       if (t.k === 'false') continue;
       const x = X(t.x),
-        y = y0 - this.up(t.x) * 0.2;
+        y = y0 - this.up(t.x) * tall;
       if (t.k === 'red') {
-        s.rect(x, y - 5, 1, 5, 13);
-        s.disc(x, y - 6, 2, t.done ? 13 : this.red(t) ? 8 : 9);
+        s.rect(x, y - 4, 1, 4, 13);
+        /* full is stop and a ring is go, for people to whom red and green look the same */
+        const c0 = t.done ? 13 : this.red(t) ? 8 : 9,
+          u = Math.round(x);
+        s.rect(u - 1, y - 8, 3, 5, c0);
+        s.rect(u - 2, y - 7, 5, 3, c0);
+        if (!t.done && !this.red(t)) s.rect(u - 1, y - 7, 3, 3, 1);
         if (!t.done) {
           const c = t.t % (t.red + t.green),
             left = this.red(t) ? 1 - c / t.red : 1 - (c - t.red) / t.green;
-          s.rect(x - 4, y - 10, 9, 2, 2);
-          s.rect(x - 4, y - 10, Math.ceil(9 * left), 2, this.red(t) ? 8 : 9);
+          s.rect(u - 4, y - 11, 9, 2, 2);
+          s.rect(u - 4, y - 11, Math.ceil(9 * left), 2, this.red(t) ? 8 : 9);
         }
       } else if (t.k === 'bridge') {
         for (let u = 0; u < t.w * k; u += 2) s.rect(x + u, y + 1, 1, 4, 14);
@@ -861,7 +866,7 @@ export class RustBelt extends Game {
     s.rect(X(this.len), y0 - 9, 1, 9, 14);
     s.rect(X(this.len), y0 - 9, 5, 3, 14);
     /* you, as long as you really are, and how far you would slide */
-    const y = y0 - this.up(this.x) * 0.2 - 2;
+    const y = y0 - this.up(this.x) * tall - 2;
     s.rect(X(this.x), y + 1, Math.max(1, this.stopping * k), 1, 8);
     s.rect(X(this.tail), y, Math.max(2, (this.x - this.tail) * k), 3, 6);
   }
