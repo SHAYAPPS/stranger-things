@@ -770,10 +770,11 @@ export class Domino extends Mini<DominoR> {
     const Z = up ? -7.4 : -7.2,
       books = (g: G) => {
         const soft = (x: number, y: number, w: number, h: number, c: string) => {
-          const a = this.p(x, y, Z),
-            b = this.p(x + w, y + h, Z);
           g.fillStyle = c;
-          g.fillRect(a[0], b[1], b[0] - a[0], a[1] - b[1]);
+          g.beginPath();
+          // prettier-ignore
+          for (const [i, j] of [[0, 0], [w, 0], [w, h], [0, h]]) g.lineTo(...this.p(x + i, y + j, Z));
+          g.fill();
         };
         ['#5f3226', '#33504c', '#7a5c2c', '#4d3549', '#6a4630', '#384c3c'].forEach((c, i) => {
           let x = -7.6 + i * 0.62;
@@ -973,21 +974,26 @@ export class Domino extends Mini<DominoR> {
     at(back, () => pinchHand(g, 'behind', { s: SKIN[who], open: this.openK }));
     if (tile) this.tile(g, this.cur, this.hx, this.hy, 0, lean * 0.4);
     at([near[0] + 6 * s, near[1] - 4 * s], () =>
-      pinchHand(g, 'front', { s: SKIN[who], sleeve: SLEEVE[who], open: this.openK, dirt: who === 'toby' ? 0.8 : 0 }),
+      pinchHand(g, 'front', { s: SKIN[who], sleeve: SLEEVE[who], open: this.openK, dirt: who === 'toby' ? 0.8 : 0, len: 1500 }),
     );
   }
   /** the other hand of the same person has the erasers */
   private other(g: G, b: Block, layer: 'behind' | 'front') {
     const who = this.o.who || 'june',
-      front = layer === 'front',
-      p = this.p(b.x, b.h + 0.36, front ? 0.15 : -0.15),
+      p = this.p(b.x, b.h + 0.36, 0.15),
+      z = this.p(b.x, b.h + 0.36, -0.15),
       q = this.p(b.x, b.h + 1.36, 0),
-      s = Math.hypot(p[0] - q[0], p[1] - q[1]) / 215;
+      s = Math.hypot(p[0] - q[0], p[1] - q[1]) / 215,
+      a = this.r.up ? 1.24 : 1.12,
+      /* the thumb goes round to the far side, seen from the hand */
+      dx = z[0] - p[0] + 5 * s,
+      dy = z[1] - p[1],
+      far: P2 = [-(dx * Math.cos(a) + dy * Math.sin(a)) / s, (dy * Math.cos(a) - dx * Math.sin(a)) / s];
     g.save();
-    g.translate(p[0] - (front ? 5 * s : 0), p[1]);
-    g.rotate(this.r.up ? 1.24 : 1.12);
+    g.translate(p[0] - 5 * s, p[1]);
+    g.rotate(a);
     g.scale(-s, s);
-    pinchHand(g, layer, { s: SKIN[who], sleeve: SLEEVE[who], open: b.o, dirt: who === 'toby' ? 0.8 : 0, len: 900 });
+    pinchHand(g, layer, { s: SKIN[who], sleeve: SLEEVE[who], open: b.o, dirt: who === 'toby' ? 0.8 : 0, len: 900, far });
     g.restore();
   }
   /** the dog sleeps in the corner of the picture. You see the end of him that is awake */

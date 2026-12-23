@@ -12,7 +12,8 @@ export const SLEEVE: Record<string, Sleeve> = {
   toby: { c: '#e9e3d2', stripes: ['#1f5c46', '#d9a032', '#1f5c46'], ink: '#4a4334', rib: true },
   june: { c: '#2f4a4f', stripes: ['#e9dfc8', '#c8553d', '#e9dfc8'], ink: '#14201f', rib: true },
   dez: { c: '#8a7a3a', stripes: ['#5c5025'], ink: '#2f2911' },
-  wren: { c: '#6d3338', stripes: [], ink: '#2c1215' },
+  /* oatmeal tweed with a wine-red edge, like her coat in actors/cast.ts */
+  wren: { c: '#bda988', stripes: ['#6e2a33'], ink: '#3d2f20' },
   ada: { c: '#5a4a34', stripes: ['#8c7350'], ink: '#241a10' },
 };
 /** a sleeve between two edges: a and b are its cuff corners, c and d where it leaves the picture */
@@ -265,13 +266,14 @@ export function fanHand(g: G, layer: 'behind' | 'front', o: { s?: Skin; sleeve?:
 export function pinchHand(
   g: G,
   layer: 'behind' | 'front',
-  o: { s?: Skin; sleeve?: Sleeve; open?: number; dirt?: number; nail?: number; len?: number } = {},
+  o: { s?: Skin; sleeve?: Sleeve; open?: number; dirt?: number; nail?: number; len?: number; far?: P2 } = {},
 ) {
   const s = o.s || SKIN.june,
     k = o.open || 0;
   if (layer === 'behind') {
+    const [x, y] = o.far || [0, 0];
     // prettier-ignore
-    finger(g, [[176, -34], [104, -66 - k * 10], [38, -52 - k * 16], [-8, -14 - k * 26]], [30, 27, 23, 18], s, { side: -1, w: 3.4, crease: [0.36] });
+    finger(g, [[176, -34], [104 + x * 0.4, -66 - k * 10 + y * 0.4], [38 + x * 0.85, -52 - k * 16 + y * 0.85], [-8 + x, -14 - k * 26 + y]], [30, 27, 23, 18], s, { side: -1, w: 3.4, crease: [0.36] });
     return;
   }
   const S = o.sleeve || SLEEVE.june;
@@ -307,7 +309,7 @@ export function pinchHand(
   g.strokeStyle = s.ink;
   g.stroke();
   if (o.dirt) dirt(g, 3, 7, 60, -40, 220, 120);
-  const L = o.len ?? 290;
+  const L = o.len ?? 900;
   sleeve(g, [330, 146], [330, -72], [330 + L, -72 - L * 0.05 - 10], [330 + L, 146 + L * 0.09 + 28], S, 18);
 }
 /**
