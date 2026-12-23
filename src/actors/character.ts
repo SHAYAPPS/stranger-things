@@ -1886,64 +1886,54 @@ function hair(
         });
       }
       for (let i = 0; i < N(7); i++) lock(s * 0.02, 0.48, s * (0.25 + i * 0.1), 0.24 - i * 0.02, 0.04, { off: 0.034, th: 0.018 });
-      const bw = (y: number): W => {
-        const t = smooth(nb0 + 0.03 * H, nb0 - 0.08 * H, y);
-        return [
-          ['head', 1 - t],
-          ['chest', t],
-        ];
-      };
-      const p0 = hp([s * 0.36, -0.18, -0.02]),
-        n = 13;
+      /* each braid is looped up and tied beside the ear, the way it was done for school in 1951 */
+      const p0 = hp([s * 0.37, -0.12, -0.03]),
+        n = 15,
+        long = 0.098 * H,
+        wide = 0.03 * H,
+        at = (t: number) => {
+          const f = t * TAU;
+          const o = wide * Math.sin(f);
+          return new THREE.Vector3(p0[0] + s * (0.01 * H + 0.72 * o), p0[1] - (long * (1 - Math.cos(f))) / 2, p0[2] + 0.004 * H + 0.69 * o);
+        },
+        side = new THREE.Vector3(-0.69 * s, 0, 0.72);
       for (let i = 0; i < n; i++) {
-        const t = i / n,
-          y = p0[1] - t * 0.215 * H,
-          z = lerp(p0[2], 0.062 * H, smooth(0.05, 0.5, t)),
-          x = lerp(p0[0], s * 0.062 * H, smooth(0, 0.6, t));
-        const R = 0.0145 * H * (1 - 0.35 * t);
+        const t = (i + 0.4) / n,
+          C = at(t),
+          T = at(t + 0.01)
+            .sub(at(t - 0.01))
+            .normalize(),
+          Nn = new THREE.Vector3().crossVectors(side, T).normalize(),
+          R = 0.0138 * H;
         for (const q of [-1, 1]) {
-          const cl = c0.clone().multiplyScalar(r.r(0.75, 1.2));
+          const cl = c0.clone().multiplyScalar(r.r(0.78, 1.2));
           rig.grid('hair', 8, 5, (u, w) => {
             const a = u * TAU,
               b = (w - 0.5) * PI,
               X0 = Math.sin(a) * Math.cos(b),
               Y0 = Math.sin(b),
-              Z0 = Math.cos(a) * Math.cos(b);
-            return {
-              p: [x + q * R * 0.42 + X0 * R * 0.8 + Y0 * q * R * 0.4, y - (q > 0 ? R * 0.6 : 0) + Y0 * R * 1.1, z + Z0 * R * 0.75],
-              w: bw(y),
-              c: cl.clone().multiplyScalar(0.8 + 0.25 * Y0),
-            };
+              Z0 = Math.cos(a) * Math.cos(b),
+              v = C.clone()
+                .addScaledVector(Nn, q * R * 0.42 + X0 * R * 0.8 + Y0 * q * R * 0.4)
+                .addScaledVector(T, (q > 0 ? -R * 0.6 : 0) + Y0 * R * 1.1)
+                .addScaledVector(side, Z0 * R * 0.75);
+            return { p: [v.x, v.y, v.z], w: hd, c: cl.clone().multiplyScalar(0.8 + 0.25 * Y0) };
           });
         }
       }
-      const ye = p0[1] - 0.215 * H;
+      /* the bow */
+      const K = at(0).add(new THREE.Vector3(s * 0.008 * H, -0.004 * H, 0.004 * H)),
+        blob = (x: number, y: number, z: number, a: number, b: number, d: number) =>
+          rig.grid('trim', 8, 5, (u, w) => {
+            const f = u * TAU,
+              e = (w - 0.5) * PI;
+            return { p: [K.x + x + Math.sin(f) * Math.cos(e) * a, K.y + y + Math.sin(e) * b, K.z + z + Math.cos(f) * Math.cos(e) * d], w: hd };
+          });
       rig.col.set(L.ribbon || '#8c2f2a');
-      rig.grid(
-        'trim',
-        10,
-        4,
-        (u, w) => {
-          const a = u * TAU,
-            R = 0.0105 * H;
-          return { p: [s * 0.062 * H + Math.sin(a) * R, ye - w * 0.012 * H, 0.062 * H + Math.cos(a) * R], w: bw(ye) };
-        },
-        true,
-      );
-      for (let i = 0; i < 5; i++) {
-        const cl = c0.clone().multiplyScalar(r.r(0.8, 1.2)),
-          dx = r.r(-0.006, 0.006) * H;
-        rig.grid(
-          'hair',
-          4,
-          4,
-          (u, w) => {
-            const a = u * TAU,
-              R = 0.0045 * H * (1 - w * 0.8);
-            return { p: [s * 0.062 * H + dx * w + Math.sin(a) * R, ye - 0.012 * H - w * 0.03 * H, 0.062 * H + Math.cos(a) * R], w: bw(ye), c: cl };
-          },
-          true,
-        );
+      blob(0, 0, 0, 0.0085 * H, 0.0085 * H, 0.0085 * H);
+      for (const q of [-1, 1]) {
+        blob(s * 0.004 * H, 0.003 * H, q * 0.017 * H, 0.0045 * H, 0.0105 * H, 0.0125 * H);
+        blob(s * 0.005 * H, -0.018 * H, q * 0.008 * H, 0.003 * H, 0.014 * H, 0.005 * H);
       }
     }
   } else if (S === 'big') {
