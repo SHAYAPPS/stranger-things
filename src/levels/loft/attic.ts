@@ -235,13 +235,20 @@ function afghan(b: B, f: (u: number, v: number) => number[], nu: number, nv: num
   b.use(mat('fabric', { rough: 1, side: THREE.DoubleSide, key: 'afghan' }));
   for (let i = 0; i < nu; i++)
     for (let j = 0; j < nv; j++) {
-      const c = [r.pick(cols), r.pick(cols), '#e4d8bc'];
+      const c = [r.pick(cols), r.pick(cols), '#e4d8bc'],
+        /* which way is up, for this square: the inner ones lie on the outer one, also where it hangs down */
+        at = (a: number, e: number) => V(...(f((i + a) / nu, (j + e) / nv) as [number, number, number])),
+        n = at(1, 0.5)
+          .sub(at(0, 0.5))
+          .cross(at(0.5, 1).sub(at(0.5, 0)))
+          .normalize();
+      if (n.x + n.y < 0) n.negate();
       for (let k = 0; k < 3; k++) {
         const q = 0.5 - (k === 0 ? 0.2 : k === 1 ? 0.42 : 0.5),
-          g = (a: number, e: number) => {
-            const p = f((i + a) / nu, (j + e) / nv);
-            return [p[0], p[1] + (2 - k) * 0.0025, p[2]];
-          };
+          g = (a: number, e: number) =>
+            at(a, e)
+              .addScaledVector(n, (2 - k) * 0.003)
+              .toArray();
         b.col(c[k]);
         b.quad(g(q, 1 - q), g(1 - q, 1 - q), g(1 - q, q), g(q, q));
       }
@@ -271,21 +278,37 @@ export function attic(w: World, v: LoftV): Attic {
   w.phys.box(-3.23, 1.75, 0.3, 1.2, F, F + 0.7, 0, { nocam: true });
   N.couch(w, [-2.9, F, 0.2, PI / 2], 2.02, '#8a6a3c');
   b.push().t(0, F, 0);
-  /* a crocheted blanket over the far end, and a cushion that used to be a seat */
+  /* a crocheted blanket over the far end, and a cushion that used to be a seat. It goes over the back, down the back, over the seat and over the front:
+     where it bends there is always a seam between two rows */
+  const over = [
+    [-3.09, 0.878],
+    [-3.0, 0.838],
+    [-2.995, 0.738],
+    [-2.993, 0.638],
+    [-2.982, 0.545],
+    [-2.89, 0.518],
+    [-2.79, 0.516],
+    [-2.69, 0.518],
+    [-2.6, 0.518],
+    [-2.512, 0.513],
+    [-2.479, 0.437],
+    [-2.436, 0.35],
+    [-2.431, 0.252],
+  ];
   afghan(
     b,
     (u, k) => {
-      const z = lerp(-0.68, 0.02, u),
-        s = k * 1.12;
-      /* down the back, over the seat, over the front */
-      return s < 0.36
-        ? [-3.075 + 0.04 * s, 0.865 - s, z]
-        : s < 0.86
-          ? [-3.06 + (s - 0.36), 0.522 + 0.012 * Math.sin(u * 9), z]
-          : [-2.545 + 0.02, 0.52 - (s - 0.86), z];
+      const q = Math.min(k * 12, 11.9999),
+        i = Math.floor(q),
+        y = 0.003 * Math.sin(u * 9 + i);
+      return [
+        lerp(over[i][0], over[i + 1][0], q - i),
+        lerp(over[i][1], over[i + 1][1], q - i) + y,
+        lerp(-0.585, 0.02, u) + (i > 9 ? 0.012 * (q - 10) : 0),
+      ];
     },
     6,
-    9,
+    12,
     ['#c8502c', '#d9a03a', '#3f7f7a', '#efe2c4', '#7a3f5a', '#5a7a3c'],
   );
   b.use(M.cloth(), '#a83a2c');
