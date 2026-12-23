@@ -1,0 +1,151 @@
+// The Makis' house: its measures, and what is different from one day to the next.
+//
+//          back yard, -z
+//   ┌─────────────┬───────┬─────────┐ -4.2     x: -5 .. -0.9 .. 1.9 .. 5
+//   │   kitchen   │ hall  │ washroom│          upstairs the same walls: the children's room over living room and kitchen,
+//   │             │ stairs├─────────┤ -1.7     the landing over the hall, the bedroom over the three small rooms
+//   ├──   ────────┤   ▲   │  sauna  │
+//   │ living room │   │   ├─────────┤  0.4
+//   │             │       │  piano  │
+//   └─────────────┴─ door ┴─────────┘  4.2
+//          porch, road, lake, +z
+import * as THREE from 'three';
+import { Builder } from '../../gfx/builder';
+import type { World } from '../../core/world';
+import type { Sheet } from '../../kit/paper';
+/** ceiling downstairs, floor upstairs, ceiling upstairs above that floor, the ground outside */
+export const H = 2.62,
+  U = 2.86,
+  UH = 2.4,
+  GY = -0.55;
+/** where the walls are, for whoever builds next door */
+export const X = { left: -5, hall: -0.9, stair: 1.9, right: 5 },
+  Z = { back: -4.2, sauna: -1.7, kitchen: -0.2, piano: 0.4, front: 4.2 };
+export type Light = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title';
+/** which day it is. The names on the left are what `house()` takes; `evening`, `night`, `day`, `home`, `dawn` are the ones the first scenes used */
+export type HouseV = 'evening' | 'eve' | 'mon' | 'night' | 'day' | 'tue' | 'wed' | 'home' | 'sat' | 'midnight' | 'dawn' | 'sun' | 'title' | 'kit';
+export interface Day {
+  light: Light;
+  /** nights counted on the kitchen calendar */
+  n: number;
+  /** what the clock in the hall and the one on the stove say */
+  clock: [number, number];
+  /** tags of the lamps that are on */
+  lamps: string[];
+  tv?: 'six' | 'goodnight6';
+  /** the video recorder flashes 12:00 until somebody comes home who can set it */
+  vcr?: string;
+  table: 'supper' | 'kept' | 'toast' | 'three' | 'many' | 'plan' | 'cleared' | 'morning';
+  couch?: 'slept' | 'folded';
+  /** toothbrushes in the glass */
+  brushes: 3 | 4;
+  /** posters with his face on them: a stack to put up, or a stack that has been taken down */
+  posters?: 'up' | 'down';
+  /** dishes from the neighbors, and pies */
+  dishes: number;
+  pies: number;
+  /** Wren's coat in the sink */
+  coat?: boolean;
+  /** somebody sleeps on June's floor */
+  guest?: boolean;
+  /** Saturday is sauna night */
+  sauna?: boolean;
+  /** the middle of the waltz has been written in */
+  whole?: boolean;
+  /** Toby has slept in his bed */
+  toby?: boolean;
+  /** she is home */
+  mom?: boolean;
+}
+const EVE: Day = {
+    light: 'evening',
+    n: 726,
+    clock: [6, 31],
+    lamps: ['lamps', 'uplamp', 'desk', 'wash'],
+    tv: 'six',
+    table: 'supper',
+    brushes: 3,
+    dishes: 0,
+    pies: 0,
+  },
+  NIGHT: Day = { ...EVE, light: 'night', clock: [3, 12], lamps: ['desk'], tv: 'goodnight6', table: 'kept', couch: 'slept' },
+  TUE: Day = { ...EVE, light: 'day', n: 727, clock: [8, 5], lamps: [], table: 'toast', couch: 'folded', brushes: 4, coat: true, guest: true },
+  WED: Day = {
+    ...EVE,
+    light: 'night',
+    n: 728,
+    clock: [9, 40],
+    lamps: ['lamps', 'uplamp', 'desk', 'wash'],
+    tv: undefined,
+    table: 'three',
+    couch: 'folded',
+    brushes: 4,
+    posters: 'up',
+    dishes: 4,
+    guest: true,
+  },
+  SAT: Day = {
+    ...EVE,
+    n: 731,
+    clock: [10, 2],
+    tv: undefined,
+    table: 'plan',
+    brushes: 4,
+    posters: 'down',
+    dishes: 9,
+    pies: 9,
+    guest: true,
+    sauna: true,
+    whole: true,
+    toby: true,
+  },
+  SUN: Day = {
+    light: 'dawn',
+    n: 732,
+    clock: [7, 5],
+    lamps: [],
+    vcr: '7:05',
+    table: 'morning',
+    brushes: 4,
+    posters: 'down',
+    dishes: 5,
+    pies: 4,
+    whole: true,
+    toby: true,
+    mom: true,
+  };
+export const DAYS: Record<Exclude<HouseV, 'kit'>, Day> = {
+  evening: EVE,
+  eve: EVE,
+  mon: EVE,
+  night: NIGHT,
+  day: TUE,
+  tue: TUE,
+  wed: WED,
+  home: { ...SAT, light: 'home', clock: [11, 20], lamps: [], table: 'many', pies: 1, sauna: false },
+  sat: SAT,
+  midnight: { ...SAT, light: 'night', clock: [0, 30], lamps: ['desk', 'hall'], table: 'cleared', sauna: false },
+  dawn: SUN,
+  sun: SUN,
+  title: { ...NIGHT, light: 'title', tv: undefined },
+};
+export interface Ctx {
+  w: World;
+  d: Day;
+  S: Sheet;
+  /** daylight comes in */
+  dayish: boolean;
+}
+/** a part of the house with meshes of its own, so that it need not be drawn while nobody can see it. Lamps, doors and signs built inside belong to it */
+export function part(w: World, f: () => void) {
+  const g = new THREE.Group(),
+    was = w.b,
+    n = w.scene.children.length;
+  w.b = new Builder(w.phys);
+  f();
+  w.b.build(g);
+  w.b = was;
+  for (const o of w.scene.children.slice(n)) g.add(o);
+  w.scene.add(g);
+  return g;
+}

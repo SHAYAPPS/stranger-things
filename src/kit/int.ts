@@ -1,16 +1,21 @@
+// The inside of buildings: walls with openings, doors, lamps, and furniture. Everything stands on its origin and looks towards +z.
+// What people have at home (kettle, radio, piano, coats, beds that were slept in ...) is in the files passed on below; all of it is there as `N.something`.
 import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { mat, glow } from '../gfx/materials';
-import { halo, pool } from '../gfx/fx';
-import { paint, fit, F, age, board } from './signs';
-import { clamp, damp, lerp, PI, rng, TAU, V } from '../core/util';
+import { halo } from '../gfx/fx';
+import { paint } from './signs';
+import { E } from '../core/engine';
+import { lerp, PI, rng, TAU, V } from '../core/util';
 import type { World, LightDef } from '../core/world';
-import type { Col } from '../core/phys';
-const wood = (o: any = {}) => mat('wood', { rough: 0.6, ...o }),
-  pt = () => mat(null, { rough: 0.55, key: 'ipaint' }),
-  ch = () => mat(null, { rough: 0.2, metal: 0.95 }),
-  blk = () => mat(null, { rough: 0.45, key: 'iblack' }),
-  fab = () => mat('fabric', { rough: 1 });
+import { at, blk, ch, fab, lit, P, pt, wood } from './base';
+export * from './door';
+export * from './hide';
+export * from './home';
+export * from './wear';
+export * from './rest';
+export * from './paper';
+export * from './photo';
 export interface Op {
   u: number;
   w: number;
@@ -138,119 +143,7 @@ export const ceil = (w: World, x0: number, z0: number, x1: number, z1: number, y
   b.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]);
   w.phys.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y, y + 0.15);
 };
-/** a door that swings. hinge at local -x edge */
-export class Door {
-  g = new THREE.Group();
-  a = 0;
-  t = 0;
-  col: Col | undefined;
-  w: World;
-  p: THREE.Vector3;
-  mid: THREE.Vector3;
-  snd = true;
-  onSnd: ((open: boolean) => void) | null = null;
-  constructor(
-    w: World,
-    x: number,
-    y: number,
-    z: number,
-    yaw: number,
-    o: { w?: number; h?: number; col?: string; glass?: boolean; metal?: boolean; dir?: number; window?: boolean } = {},
-  ) {
-    this.w = w;
-    const W = o.w ?? 0.88,
-      H = o.h ?? 2.03,
-      b = new Builder();
-    if (o.metal) {
-      b.use(mat('metal', { rough: 0.8 }), o.col || '#5a6a66');
-      b.box(W / 2, 0, 0, W, H, 0.055);
-      b.use(ch(), '#a8aaa4');
-      b.box(W / 2, 0.05, 0.03, W * 0.86, 0.24, 0.006);
-      b.box(W / 2, 0.05, -0.03, W * 0.86, 0.24, 0.006);
-      if (o.window) {
-        b.use(mat(null, { rough: 0.1, env: 2 }), '#1a2422');
-        for (const s of [1, -1]) b.box(W * 0.62, 1.35, s * 0.029, 0.2, 0.42, 0.004);
-      }
-    } else {
-      b.use(wood({ bump: 0.5 }), o.col || '#b88a5c');
-      b.box(W / 2, 0, 0, W, H, 0.04);
-      const dk = new THREE.Color(o.col || '#b88a5c').multiplyScalar(0.7);
-      b.col(dk);
-      for (const s of [1, -1])
-        for (const [u, v, pw, ph] of [
-          [0.29, 0.18, 0.3, 0.6],
-          [0.71, 0.18, 0.3, 0.6],
-          ...(o.glass
-            ? []
-            : [
-                [0.29, 0.92, 0.3, 0.94],
-                [0.71, 0.92, 0.3, 0.94],
-              ]),
-        ])
-          b.box(u * W, v, s * 0.02, pw * W, ph, 0.007);
-      if (o.glass) {
-        b.use(mat(null, { rough: 0.06, transparent: true, opacity: 0.35, env: 2, key: 'dglass' }), '#a8b8b0');
-        for (const s of [1, -1]) b.box(W / 2, 1.0, s * 0.021, W * 0.66, 0.85, 0.003);
-      }
-    }
-    b.use(ch(), '#c9a85a');
-    for (const s of [1, -1]) b.sphere(W * 0.92, 1.0, s * 0.055, 0.03, 0.03, 0.03, 10, 7);
-    const m = b.build();
-    m.position.set(-W / 2, 0, 0);
-    this.g.add(m);
-    const h = new THREE.Group();
-    m.position.set(0, 0, 0);
-    h.position.set(-W / 2, 0, 0);
-    this.g.remove(m);
-    h.add(m);
-    this.g.add(h);
-    this.h = h;
-    this.g.position.set(x, y, z);
-    this.g.rotation.y = yaw;
-    m.traverse((q: any) => {
-      if (q.isMesh) {
-        q.castShadow = q.receiveShadow = true;
-        q.matrixAutoUpdate = true;
-      }
-    });
-    w.scene.add(this.g);
-    this.p = V(x, y + 1, z);
-    this.mid = this.p;
-    this.col = w.phys.box(x, z, W, 0.12, y, y + H, yaw) as any;
-    this.dir = o.dir ?? 1;
-    w.ups.push((dt) => {
-      this.a = damp(this.a, this.t, 5, dt);
-      this.h.rotation.y = this.a * this.dir;
-    });
-  }
-  h: THREE.Group;
-  dir: number;
-  open(k = 1.6) {
-    if (!this.t) this.onSnd?.(true);
-    this.t = k;
-    if (this.col) this.col.off = true;
-    return this;
-  }
-  close() {
-    if (this.t) this.onSnd?.(false);
-    this.t = 0;
-    if (this.col) this.col.off = false;
-    return this;
-  }
-  snap(k = 1.6) {
-    this.open(k);
-    this.a = k;
-    return this;
-  }
-}
 // ---------- furniture. origin on the floor, facing +z
-type P = [number, number, number, number];
-const at = (w: World, p: P, f: (b: Builder) => void) => {
-  const b = w.b;
-  b.push().t(p[0], p[1], p[2]).ry(p[3]);
-  f(b);
-  b.pop();
-};
 export const table = (w: World, p: P, W = 1.5, D = 0.9, H = 0.75, col = '#a8784a') =>
   at(w, p, (b) => {
     b.use(wood(), col);
@@ -292,7 +185,7 @@ export const couch = (w: World, p: P, W = 2, col = '#8a5a3a') =>
     b.solid(0, 0, 0, W, 0.8, 0.88, { nocam: true });
   });
 export const rug = (w: World, p: P, W: number, D: number, c1: string, c2: string, c3: string, round = false) => {
-  const t = paint('rug' + c1 + c2 + round, 256, 256, (g, a, h) => {
+  const t = paint('rug' + c1 + c2 + c3 + round, 256, 256, (g, a, h) => {
     g.fillStyle = c1;
     g.fillRect(0, 0, a, h);
     if (round) {
@@ -362,7 +255,8 @@ export function lamp(
   } = {},
 ): LightDef {
   const c = o.c || '#ffbe78';
-  let y = 0;
+  let y = 0,
+    cloth_: THREE.MeshStandardMaterial | null = null;
   at(w, p, (b) => {
     b.use(k === 'bare' ? blk() : ch(), k === 'table' ? '#8a6a4a' : '#9a8a5a');
     if (k === 'table') {
@@ -408,11 +302,13 @@ export function lamp(
       y = -d - 0.09;
     }
     if (k === 'table' || k === 'floor') {
-      b.use(
-        mat('fabric', { rough: 1, side: THREE.DoubleSide, emissive: c, ei: o.on === false ? 0.02 : 0.9, key: 'shade' + c + (o.on === false) }),
-        o.shade || '#e8cf9a',
-      );
-      b.lathe(
+      /* the shade shines because its lamp does, so every lamp has a shade of its own */
+      const q = new Builder();
+      q.M.copy(b.M);
+      q.cast = false;
+      cloth_ = mat('fabric', { rough: 1, side: THREE.DoubleSide, emissive: c, ei: 0.9, key: `shade ${c} ${w.lights.length}` });
+      q.use(cloth_, o.shade || '#e8cf9a');
+      q.lathe(
         0,
         y - 0.13,
         0,
@@ -422,6 +318,7 @@ export function lamp(
         ],
         20,
       );
+      q.build(w.scene);
     }
     if (k === 'desk') {
       b.use(mat(null, { rough: 0.4, side: THREE.DoubleSide, key: 'enamel' }), o.shade || '#2f5a4a');
@@ -473,6 +370,19 @@ export function lamp(
   else if (k === 'desk') l.p.y -= 0.03;
   else l.p.y += 0.02;
   l.on = o.on !== false;
+  if (cloth_) {
+    const m = cloth_ as THREE.MeshStandardMaterial;
+    m.emissiveIntensity = l.on ? 0.9 : 0;
+    w.ups.push(() => (m.emissiveIntensity = 0.9 * l.v));
+  }
+  return l;
+}
+/** the one light of a level that throws shadows indoors (`w.key`) goes out together with its lamp */
+export function tie(w: World, l: LightDef, key: NonNullable<World['key']>) {
+  w.key = key;
+  w.ups.push(() => {
+    if (w.key === key && E.world === w && E.pool) E.pool.key.intensity = key.i * l.v;
+  });
   return l;
 }
 export function tube(
@@ -559,7 +469,7 @@ export const cabinet = (w: World, p: P, L: number, o: { sink?: number; col?: str
       }
     }
   });
-export const fridge = (w: World, p: P, col = '#d8c47a') =>
+export const fridge = (w: World, p: P, col = '#d8c47a', o: { bare?: boolean } = {}) =>
   at(w, p, (b) => {
     b.use(mat(null, { rough: 0.3, key: 'fridge' }), col);
     b.box(0, 0.05, 0, 0.76, 1.62, 0.66, { r: 0.05 });
@@ -570,7 +480,8 @@ export const fridge = (w: World, p: P, col = '#d8c47a') =>
     b.box(-0.3, 0.72, 0.36, 0.025, 0.4, 0.03, { r: 0.008 });
     b.box(-0.3, 1.26, 0.36, 0.025, 0.26, 0.03, { r: 0.008 });
     const r = rng(3);
-    for (let i = 0; i < 7; i++) {
+    /* `bare`: you have real papers for its door */
+    for (let i = 0; i < (o.bare ? 0 : 7); i++) {
       b.use(pt(), r.pick(['#efe6d0', '#c8502f', '#7fb8ae', '#e8b84a', '#f4efe0']));
       b.push().t(r.r(-0.2, 0.28), r.r(0.8, 1.5), 0.334).rz(r.r(-0.15, 0.15));
       b.box(0, 0, 0, r.r(0.05, 0.16), r.r(0.06, 0.18), 0.003);
@@ -578,7 +489,7 @@ export const fridge = (w: World, p: P, col = '#d8c47a') =>
     }
     b.solid(0, 0, 0, 0.76, 1.7, 0.66, { nocam: true });
   });
-export const stove = (w: World, p: P) =>
+export const stove = (w: World, p: P, o: { bare?: boolean } = {}) =>
   at(w, p, (b) => {
     b.use(mat(null, { rough: 0.3, key: 'fridge' }), '#d8c47a');
     b.box(0, 0.05, 0, 0.74, 0.86, 0.6, { r: 0.02 });
@@ -605,8 +516,10 @@ export const stove = (w: World, p: P) =>
       b.cyl(0, 0, 0, 0.022, 0.02, 0.02, 10);
       b.pop();
     }
-    b.use(pt(), '#8c2f24');
-    b.cyl(-0.18, 0.925, 0.13, 0.09, 0.105, 0.13, 16);
+    if (!o.bare) {
+      b.use(pt(), '#8c2f24');
+      b.cyl(-0.18, 0.925, 0.13, 0.09, 0.105, 0.13, 16);
+    }
     b.solid(0, 0, 0, 0.74, 1, 0.6, { nocam: true });
   });
 export const bed = (w: World, p: P, o: { W?: number; c?: string; c2?: string; frame?: string; tidy?: boolean } = {}) =>
@@ -1011,7 +924,7 @@ export const rack = (w: World, p: P, H = 2, o: { seed?: number; W?: number; col?
         b.pop();
       }
     } else if (k < 0.6) {
-      b.use(glow('#ffb860', 0.9));
+      b.use(lit('#ffb860', 0.9));
       b.box(-W * 0.12, y + h * 0.28, 0.257, W * 0.4, h * 0.42, 0.003);
       b.use(blk(), '#2a1808');
       b.push()
@@ -1021,7 +934,7 @@ export const rack = (w: World, p: P, H = 2, o: { seed?: number; W?: number; col?
       b.pop();
     } else
       for (let i = 0; i < 7; i++) {
-        b.use(glow(r.pick(['#ff4a2a', '#5aff8a', '#ffb03a']), r() < 0.5 ? 2.4 : 0.15));
+        b.use(lit(r.pick(['#ff4a2a', '#5aff8a', '#ffb03a']), r() < 0.5 ? 2.4 : 0.15));
         b.box(-W / 2 + 0.07 + i * ((W - 0.14) / 6), y + h * 0.5, 0.257, 0.012, 0.012, 0.004);
       }
     y += h;
@@ -1029,9 +942,3 @@ export const rack = (w: World, p: P, H = 2, o: { seed?: number; W?: number; col?
   b.solid(0, 0, 0, W, H, 0.5, { nocam: false });
   b.pop();
 };
-void clamp;
-void pool;
-void fit;
-void F;
-void age;
-void board;

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { World, Env } from '../core/world';
-import { mat, glow } from '../gfx/materials';
-import { lake } from '../gfx/sky';
-import { motes, Moths, halo } from '../gfx/fx';
-import { Flora } from '../kit/flora';
-import * as X from '../kit/ext';
-import * as N from '../kit/int';
-import { paint, fit, F, board } from '../kit/signs';
-import { E } from '../core/engine';
-import { PI, V, rng, smooth, C, noise2, TAU } from '../core/util';
-export type HouseV = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title';
+import { World, Env } from '../../core/world';
+import { mat, glow } from '../../gfx/materials';
+import { lake } from '../../gfx/sky';
+import { motes, Moths, halo } from '../../gfx/fx';
+import { Flora } from '../../kit/flora';
+import * as X from '../../kit/ext';
+import * as N from '../../kit/int';
+import { paint, fit, F, board } from '../../kit/signs';
+import { E } from '../../core/engine';
+import { showroom } from './showroom';
+import { PI, V, rng, smooth, C, noise2, TAU } from '../../core/util';
+export type HouseV = 'evening' | 'night' | 'day' | 'home' | 'dawn' | 'title' | 'kit';
 const nightSky = {
   top: '#0a1228',
   mid: '#182440',
@@ -30,7 +31,7 @@ const base = (o: any): Env => ({
   amb: 'house',
   ...o,
 });
-const ENV: Record<HouseV, Env> = {
+const ENV: Record<Exclude<HouseV, 'kit'>, Env> = {
   evening: base({
     sky: { top: '#1a2448', mid: '#5a4668', low: '#a86a60', stars: 0.3, cloud: 0.6, cloudCol: '#2c2848', cloudLit: '#8a5060' },
     fog: { c: '#3a3450', d: 0.006, max: 0.9 },
@@ -98,6 +99,7 @@ const ENV: Record<HouseV, Env> = {
 };
 /** 114 Shoreline Road. Front door faces the lake (+z). Porch light is always on. */
 export function house(v: HouseV): World {
+  if (v === 'kit') return showroom();
   const w = new World(0),
     b = w.b,
     r = rng(114);
