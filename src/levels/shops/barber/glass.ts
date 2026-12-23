@@ -183,10 +183,7 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
   let n = 0,
     look = 0;
   const late = () => {
-    if (E.world !== w) {
-      E.late.splice(E.late.indexOf(late), 1);
-      return;
-    }
+    if (E.world !== w) return;
     Q.calls = 0;
     if (!S.room.on || !E.draw) {
       A.stale = B.stale = true;
@@ -229,6 +226,7 @@ export function mirrors(w: World, S: Shop, a: Pane, b: Pane): Mirrors {
     B.mat.map = B.chain[0].texture;
   };
   E.late.push(late);
+  w.disposables.push({ dispose: () => void (E.late = E.late.filter((f) => f !== late)) });
   Q.show(S.room.g);
   return Q;
 }
