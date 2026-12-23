@@ -40,25 +40,16 @@ export function jukebox(s: Dir) {
     );
   };
   J.pull = () => {
-    if (!J.l.on) return;
-    const was = !!now;
-    A.sfx('switch', { p: J.plug, v: 0.8 });
+    if (!J.l.on) return 0;
+    A.sfx('unplug', { p: J.plug, v: 0.8 });
     J.cord(false);
-    stop(0.5);
-    if (was)
-      /* a motor, running down, and a song with it */
-      snd(
-        J.p,
-        (g, t) => {
-          A.osc(g as any, t, 196, 1.5, 0.3, { w: 'triangle', to: 38, a: 0.01, hold: true, vib: 9, vf: 5 });
-          A.osc(g as any, t, 294, 1.2, 0.16, { w: 'triangle', to: 52, a: 0.01, hold: true, vib: 14, vf: 6 });
-          A.nz(g as any, t, 1.5, 0.16, { ty: 'lowpass', f: 900, to: 90, a: 0.02 });
-        },
-        { v: 0.7, rev: 0.4, ref: 3 },
-      );
+    /* a motor running down, and a song with it */
+    const secs = now?.unplug(1.8) ?? 0;
+    now = null;
+    return secs;
   };
   J.plugIn = () => {
-    A.sfx('switch', { p: J.plug, v: 0.6 });
+    A.sfx('plug', { p: J.plug, v: 0.6 });
     J.cord(true);
   };
   /** the song that is on, if there is one */
@@ -70,7 +61,8 @@ interface Juke {
   plug: THREE.Vector3;
   l: { on: boolean };
   play(id?: string, v?: number): void;
-  pull(): void;
+  /** how many seconds the song takes to die, 0 if there was none */
+  pull(): number;
   plugIn(): void;
   now(): unknown;
 }
@@ -285,7 +277,7 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
     ],
     toby: [
       ['toby', 'Can I see the *tooth*?'],
-      ['dot', 'Dr. Aalto has it. He was very pleased.'],
+      ['dot', 'Dr. Aalto has it. She was very pleased.'],
     ],
     ada: [['ada', "I've got nine lawn chairs and a goose. She's got a tooth. She's ahead."]],
     wren: [['wren', 'Did anybody ask Ed?']],
@@ -348,6 +340,38 @@ export function lanesLife(s: Dir, o: { music?: boolean } = {}) {
     },
     { h: 0.32, r: 1.9 },
   );
+  if (O.paper)
+    see(
+      O.paper,
+      'Read the paper',
+      0.09 - N,
+      0.34,
+      {
+        june: [
+          ['june', "Nobody's put a coffee ring on it."],
+          ['dot', "Nobody's allowed."],
+        ],
+        dez: [
+          ['dez', "There's a whole stack back there. She isn't selling them."],
+          ['dot', "I'm not selling them. I'm *keeping* them."],
+        ],
+        toby: [
+          ['toby', "That's me."],
+          ['dot', "That's you, hon. There's a hot dog in it."],
+        ],
+        ada: [
+          ['ada', 'Shortest front page they ever printed.'],
+          ['dot', 'Took them long enough.'],
+        ],
+        wren: [['wren', 'You could read that from the *road*.']],
+        vic: [['vic', "Four letters. And that's all I've got to say about it, too."]],
+        ray: [
+          ['ray', "I've got nine of those."],
+          ['dot', "You've got nine of those *here*, Ray."],
+        ],
+      },
+      { r: 1.35, h: 0.5, x: 0, fov: 40 },
+    );
   {
     const by: By = {
       june: [['june', "It's *warm*."]],

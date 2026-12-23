@@ -38,7 +38,9 @@ const env = (v: PoliceV): Env =>
         hemi: { s: '#b4bec4', g: '#6e6456', i: 0.62 },
         env: 0.34,
         rim: '#4a5660',
-        amb: 'house',
+        /* the rain is on the glass and on the car, not in here: for the ear only */
+        ...({ rain: 1 } as object),
+        amb: 'police',
         post: { exposure: 1.06, bloom: 0.42, sat: 0.96, shadow: '#767f86', high: '#8c8674', vig: 0.44 },
       }
     : {
@@ -59,7 +61,7 @@ const env = (v: PoliceV): Env =>
         hemi: { s: '#c4ccd0', g: '#a08660', i: 0.86 },
         env: 0.42,
         rim: '#4a4640',
-        amb: 'house',
+        amb: 'police',
         post: { exposure: 1.02, bloom: 0.42, sat: 1.04, shadow: '#7e8088', high: '#948a70', vig: 0.4 },
       };
 export function police(v: PoliceV = 'fri'): World {
@@ -186,10 +188,13 @@ export function police(v: PoliceV = 'fri'): World {
   radioCorner(w, S);
   coffee(w, S);
   ada(w, S, v);
-  /* a page a day */
-  b.push().t(1.36, 1.62, -2.512);
-  S.card(b, 'day', 0, -0.095, 0, 0.15, 0.19, 0.022, mat(null, { rough: 0.55, key: 'ipaint' }), '#e8e0cc');
+  /* the only picture in the front room, between the window and the street door. Gil hung it; it is a cow, so it does not count */
+  b.push().t(1.5, 1.66, 2.512).ry(PI);
+  S.card(b, 'cal', 0, -0.22, 0, 0.33, 0.44, 0.006, mat(null, { rough: 0.55, key: 'ipaint' }), '#e8e0cc');
+  b.use(mat(null, { rough: 0.45, key: 'iblack' }), '#2a2620');
+  b.cyl(0, 0.232, 0, 0.006, 0.006, 0.014, 8);
   b.pop();
+  w.obj.calendar = V(1.5, 1.66, 2.5);
   /* who is in */
   b.push().t(-0.06, 2.42, -2.512);
   S.card(b, 'duty', -0.45, -0.16, 0, 0.5, 0.316, 0.016, mat('wood', { rough: 0.6 }), '#5e4028');

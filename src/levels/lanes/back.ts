@@ -627,7 +627,7 @@ function shoeCounter(w: World, S: Sheet, day: boolean) {
 }
 // ---- something to eat
 export const BAR = { x: 4.35, z0: 6.8, z1: 9.6, H: 1.04, D: 0.56 };
-function snacks(w: World, S: Sheet) {
+function snacks(w: World, S: Sheet, day: boolean) {
   const b = w.b,
     { x, z0, z1, H, D } = BAR,
     c = (z0 + z1) / 2,
@@ -757,6 +757,11 @@ function snacks(w: World, S: Sheet) {
     );
   });
   w.obj.pie = V(x, T + 0.12, 8.32);
+  /* Saturday's paper. Dot has a stack of them under the counter and is not selling */
+  if (!day) {
+    S.lie(b, 'paper', x - 0.03, T + 0.003, 9.3, 0.29, 0.387, 0.09 - PI / 2);
+    w.obj.paper = V(x - 0.03, T + 0.02, 9.3);
+  }
   // along the wall
   const X = HW - 0.26;
   b.use(paint(), '#7a3f1e');
@@ -1439,7 +1444,7 @@ export function back(w: World, S: Sheet, day = false) {
   }
   shoes(w, S);
   shoeCounter(w, S, day);
-  snacks(w, S);
+  snacks(w, S, day);
   jukebox(w, S);
   doorway(w, S);
   const g = b.build(w.scene);

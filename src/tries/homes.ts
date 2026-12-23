@@ -104,6 +104,7 @@ async function thirtysix(s: Dir) {
     ada.do('low');
     await s.wait(0.6);
     J.pull();
+    o.hush(true);
     await s.wait(1.4);
     ada.put(s.w.at('adawrites').x, 0, s.w.at('adawrites').z, s.yawOf('adawrites'));
     cam('people');

@@ -431,6 +431,55 @@ export function policeLife(s: Dir) {
     { cam: [O.blotter, PI, { d: 0.32, x: 0.03, h: 0.44, fov: 40 }], r: 1.2 },
   );
   // ---------------------------------------------------------------- paper
+  see(
+    O.calendar,
+    'Look at the calendar',
+    {
+      ada: gil()
+        ? [
+            ['ada', 'I said no pictures, Gil.'],
+            ['gil', "That's not a picture, Chief. That's a cow."],
+            ['gil', "She's *October*."],
+          ]
+        : [['ada', "I said no pictures. He said it wasn't a picture. He said it was a *cow*."]],
+      june: [['june', "It's the same cow as in our kitchen. It's the same cow as in *everybody's* kitchen."]],
+      dez: [['dez', "We got that cow with the house. I thought it was *Carol's*."]],
+      toby: sat
+        ? [
+            ['toby', "'Chief: sleep.' That's today."],
+            ['toby', "She's not doing it."],
+          ]
+        : [['toby', 'Bernice went out *seven* times. In one month!']],
+      wren: [['wren', 'Whoever drew that never met one.']],
+    },
+    { cam: [O.calendar, PI, { d: 0.62, x: 0.04, h: 0, fov: 40 }], r: 1.2 },
+  );
+  see(
+    O.paper,
+    'Read the paper',
+    sat
+      ? {
+          ada: [['ada', 'Somebody set that one by candle. Letter by letter, and every one of them backward.']],
+          june: [['june', 'One word. They got it right.', { e: 'happy' }]],
+          toby: [['toby', "It doesn't say *who*. ...I guess everybody knows who."]],
+          dez: [['dez', 'Mom bought four. One is for the wall.']],
+          wren: [
+            ['wren', "It's Toby they mean."],
+            ['wren', "It's a good word, though.", { e: 'sad' }],
+          ],
+        }
+      : {
+          ada: gil()
+            ? [
+                ['ada', 'Five to four. I had four. I thought I had *five*.'],
+                ['gil', "I voted with you, Chief. I don't have a vote. I voted anyway."],
+              ]
+            : [['ada', 'Five to four. I had four. I thought I had *five*.', { e: 'worried' }]],
+          june: [['june', "'He can see them from wherever he is.' They mean Toby.", { e: 'sad' }]],
+          dez: [['dez', 'Nine people voted, and nobody asked June.', { e: 'worried' }]],
+        },
+    { cam: [O.paper, -0.14, { d: 0.36, x: 0, h: 0.5, fov: 40 }], r: 1.25 },
+  );
   s.side(
     O.log,
     'Read the log',
@@ -532,10 +581,10 @@ export function policeLife(s: Dir) {
     'Look at the parcel',
     {
       ada: [
-        ['ada', "'Congratulations, Chief. June 1975.'"],
+        ['ada', "'Congratulations, Chief. June 1974.'"],
         ['ada', "I know what it is. It's the lake.", { e: 'sad' }],
       ],
-      june: [['june', "It's from 1975. The tape's never been cut.", { e: 'worried' }]],
+      june: [['june', "It's from 1974. The tape's never been cut.", { e: 'worried' }]],
       toby: [['toby', "It's a *present*. And she never opened it."]],
     },
     { cam: [V(3.4, 0.36, 1.18), -N, { d: 0.95, x: 0.2, h: 0.35, fov: 40 }], r: 1.1 },

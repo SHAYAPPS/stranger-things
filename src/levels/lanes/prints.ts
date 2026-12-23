@@ -1,5 +1,6 @@
 // Everything at Marrow Lanes that is printed, lettered, engraved or taped to something. Dot Beaudry has run the place since 1953
 // and has never seen a reason to buy a sign.
+import { current } from '../../kit/current';
 import { F, fit } from '../../kit/signs';
 import { rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
@@ -368,32 +369,6 @@ const scoresheet: Painter = (g, w, h) => {
   });
   ring(g, w * 0.86, h * 0.86, h * 0.1);
 };
-const glassBlocks: Painter = (g, w, h) => {
-  const nx = 12,
-    ny = 5,
-    W = w / nx,
-    H = h / ny,
-    r = rng(12);
-  g.fillStyle = '#3a4650';
-  g.fillRect(0, 0, w, h);
-  for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++) {
-      const x = i * W + 2,
-        y = j * H + 2,
-        /* the sign outside is orange, and it is dark behind it */
-        d = Math.exp(-(((i - 7.5) / 3.2) ** 2) - ((j - 1.6) / 1.7) ** 2),
-        q = g.createRadialGradient(x + W * 0.4, y + H * 0.36, 1, x + W / 2, y + H / 2, W * 0.75);
-      const c = (a: number) => `rgb(${Math.round(40 + 215 * d * a)},${Math.round(58 + 90 * d * a)},${Math.round(84 - 20 * d * a)})`;
-      q.addColorStop(0, c(1 + r.r(-0.1, 0.1)));
-      q.addColorStop(0.7, c(0.6));
-      q.addColorStop(1, c(0.25));
-      g.fillStyle = q;
-      g.fillRect(x, y, W - 4, H - 4);
-      g.strokeStyle = `rgba(255,240,220,${0.1 + 0.25 * d})`;
-      g.lineWidth = 1;
-      g.strokeRect(x + 4, y + 4, W - 12, H - 12);
-    }
-};
 export const prints = () =>
   sheet('lanes', 2048, 1536, (s) => {
     s.add('menu', 380, 420, menu);
@@ -454,7 +429,7 @@ export const prints = () =>
       ]),
     );
     for (let n = 1; n < 8; n++) s.add('n' + n, 110, 96, number(n));
-    s.add('blocks', 420, 176, glassBlocks);
+    s.add('paper', 330, 440, (g, w, h) => current(g, w, h, 'sat'));
     s.add('shoes', 380, 90, card('#e8a83c', 20, [['SHOES 50¢.  WE KEEP YOURS.', 0.68, 0.44, '#3a2014']]));
     s.add('sizes', 420, 26, (g, w, h) => {
       g.fillStyle = '#5a3a22';

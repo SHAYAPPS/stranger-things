@@ -218,6 +218,9 @@ export function counter(w: World, S: Sheet, v: 'fri' | 'sat') {
       );
     w.obj.posters = V(-2.35, H + 0.03, Z);
   }
+  /* today's paper, for whoever has to wait */
+  S.lie(b, 'paper', -2.96, H + 0.003, Z + 0.03, 0.29, 0.387, -0.14);
+  w.obj.paper = V(-2.96, H + 0.02, Z + 0.03);
   // ---- the other side of the gate: a rail with posts
   b.use(wood(), '#6a4226');
   const rx = [2.12, 3.57];

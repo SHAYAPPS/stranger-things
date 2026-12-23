@@ -2,6 +2,7 @@
 // Street at +z, pins at -z. The people sit with their backs to the door and look at a wall that is big enough for thirty-six names.
 import * as THREE from 'three';
 import { World, type Env } from '../core/world';
+import { A } from '../core/audio';
 import { E } from '../core/engine';
 import { Builder } from '../gfx/builder';
 import { glow, mat } from '../gfx/materials';
@@ -42,7 +43,7 @@ const env = (v: LanesV): Env =>
         hemi: { s: '#e0c4a4', g: '#8a6a50', i: 0.98 },
         env: 0.46,
         rim: '#5a4638',
-        amb: 'house',
+        amb: 'lanes',
         post: { exposure: 1.08, bloom: 0.48, sat: 1.02, shadow: '#7c7a84', high: '#94896e', vig: 0.38 },
       }
     : {
@@ -62,7 +63,8 @@ const env = (v: LanesV): Env =>
         hemi: { s: '#ccc4b0', g: '#8c7052', i: 0.9 },
         env: 0.42,
         rim: '#4a4640',
-        amb: 'house',
+        /* nobody is playing: a hall that hums, and once in a while a shoe */
+        amb: 'gym',
         post: { exposure: 1.06, bloom: 0.42, sat: 1.0, shadow: '#7c8086', high: '#928a72', vig: 0.38 },
       };
 /** where the lamps with the orange shades hang: over the seats, over the counter, over the rest. And how bright */
@@ -167,6 +169,11 @@ export function lanes(v: LanesV = 'league'): World {
     if (!secs) level = want;
   };
   w.obj.houseAt = () => want;
+  /** no talking, no pins, nobody laughs: for as long as somebody has something to say. What is left is a full house holding still */
+  w.obj.hush = (on = true) => {
+    w.env.amb = on ? 'cinema' : 'lanes';
+    if (E.world === w) A.amb(w.env.amb);
+  };
   // ---- outside
   outside(w, extra, day);
   // ---- marks: x, z, which way, and how high the floor is there

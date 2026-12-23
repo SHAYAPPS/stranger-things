@@ -1,4 +1,5 @@
 // Everything in the police station that somebody printed, typed, or wrote with a marker because nobody was reading the first note.
+import { calendar as october, current } from '../../kit/current';
 import { F, fit, missing } from '../../kit/signs';
 import { PI, rng, TAU } from '../../core/util';
 import { old, person } from '../whitlock/photos';
@@ -567,7 +568,7 @@ export const TAGS: Record<string, string[]> = {
   umbrellas: ['UMBRELLAS (22)', 'handed in:', 'always the day after'],
   grill: ['GRILL', 'Pelto', 'Charge: smoking'],
   mower: ['MOWER', 'Charge: running unattended,', '60 yards'],
-  bag: ['Congratulations, Chief.', 'June 1975', 'from the Village Council'],
+  bag: ['Congratulations, Chief.', 'June 1974', 'from the Village Council'],
   meter: ['PARKING METER (THE)', 'retired 1968', 'Lifetime earnings: $1.10'],
 };
 const tag =
@@ -685,17 +686,20 @@ const ledger: Painter = (g, w, h) => {
   g.fillStyle = s;
   g.fillRect(w * 0.44, 0, w * 0.12, h);
 };
-const day =
-  (n: string, d: string): Painter =>
+/** the calendar everybody has. Gil hung it, and Gil writes on it */
+const cal =
+  (v: 'fri' | 'sat'): Painter =>
   (g, w, h) => {
-    ground(g, w, h, '#f4eee0', 60, 0.4);
-    g.fillStyle = '#8a2c20';
-    g.fillRect(0, 0, w, h * 0.2);
-    g.fillStyle = '#f4eee0';
-    fit(g, 'OCTOBER 1986', w / 2, h * 0.1, w * 0.86, h * 0.1, F.ov, 800);
-    g.fillStyle = INK;
-    fit(g, n, w / 2, h * 0.55, w * 0.8, h * 0.52, F.cap);
-    fit(g, d, w / 2, h * 0.88, w * 0.8, h * 0.11, F.ov, 800);
+    october(g, w, h, v, { 24: 'NO CARS' });
+    const cw = (w * 0.9) / 7,
+      at = (n: number, t: string, col: string) => {
+        const i = n + 2;
+        scrawl(g, t, w * 0.05 + cw * (i % 7) + 2, h * (0.6 + 0.075 * Math.floor(i / 7) + 0.069), h * 0.021, { col, up: 0.03, max: cw * 0.94 });
+      };
+    /* every night she was out. She is out a lot */
+    for (const n of [2, 5, 9, 13, 14, 17, 20]) at(n, 'Bernice', '#2c4a8a');
+    at(15, 'bait $', '#2c4a8a');
+    at(25, 'chief: SLEEP', '#a82c1e');
   };
 const duty: Painter = (g, w, h) => {
   g.fillStyle = '#2c3a34';
@@ -855,7 +859,7 @@ const bagTag =
     }
   };
 export const prints = (v: 'fri' | 'sat') =>
-  sheet('police ' + v, 2048, 1720, (s) => {
+  sheet('police ' + v, 2048, 1860, (s) => {
     s.add('bernice', 380, 520, bernice);
     s.add('coffee0', 220, 160, coffee[0]);
     s.add('coffee1', 190, 130, coffee[1]);
@@ -904,7 +908,8 @@ export const prints = (v: 'fri' | 'sat') =>
       }
       g.restore();
     });
-    s.add('day', 150, 190, day(v === 'sat' ? '25' : '24', v === 'sat' ? 'SATURDAY' : 'FRIDAY'));
+    s.add('cal', 330, 440, cal(v));
+    s.add('paper', 330, 440, (g, w, h) => current(g, w, h, v));
     s.add('full', 440, 110, (g, w, h) => {
       ground(g, w, h, '#efe6cc', 80);
       letters(g, 'CELL IS FULL. BEHAVE.', w / 2, h * 0.64, h * 0.4, { align: 'center', max: w * 0.92, wt: 800, col: RED, wide: 0.95 });

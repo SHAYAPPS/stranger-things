@@ -54,7 +54,7 @@ const env = (): Env => ({
   hemi: { s: '#c8c6c6', g: '#a87f54', i: 1.12 },
   env: 0.5,
   rim: '#4a3a34',
-  amb: 'house',
+  amb: 'whitlock',
   post: { exposure: 1.02, bloom: 0.46, sat: 1.06, shadow: '#80808e', high: '#968670', vig: 0.4 },
 });
 export function whitlock(v: WhitlockV = 'thu'): World {
