@@ -108,8 +108,10 @@ The smallest file is `tess.ts`: a table of lines, a look, where she is. Everythi
 
 `wear(a, 'chest', 'bag', satchel(a.look.h, {...}))` hangs something on a body (`shed` takes it off); wear things only on `chest` and `head`: a new body only clears those
 and the hands. `beside(w, a, x, z, ladder(2.6))` stands something on the ground. `together(s, 'posy', 'dunn')` makes two people hold hands for as long as they stand side by side.
+`putOn(a, whiteHat(0.16))` puts a hat on a head: hats are drawn in heads, not in metres, because heads here are bigger than ours, and a look with a hat of its own has
+`hat: OWN`, or the hair comes through. Dark hair needs its second color (`c2`), or the bodies mix one that is far too light into it.
 There are: `poster posters pinUp paperBag newspaper(day) openPaper(day) sheets openBook pad pencil letters postcard`, `pie(kind) boxedPie sandwich doughnutBox toothbrush`,
-`paddle hookPole bucket buttonhole wire deadLantern ladder crate bundle`, `satchel lightOnCord sash ribbon tag camera hairPencil skipper whiteHat`, `coat coatOver cap`.
+`paddle hookPole bucket buttonhole wire deadLantern ladder crate bundle`, `satchel lightOnCord sash ribbon tag camera hairPencil skipper whiteHat`, `coat coatOver`, and `blanket(xs)`: one blanket over the knees of everybody who sits in a row.
 The front page is always that day's (`src/kit/current.ts`).
 
 **House rules for lines.** At most 90 characters. Stress in at most one line in five, never two in a row. Four to nine lines to a talk, and something is
