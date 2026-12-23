@@ -44,7 +44,7 @@ async function birthday(s: Dir) {
   console.log('found it on the ' + how);
   o.dusk(1, 3);
   await s.wait(3.2);
-  o.extra.show(true);
+  o.extraLamp.show(true);
   await drawCurtain(s);
   await s.wait(1);
 }

@@ -50,10 +50,13 @@ whitlockLife(s); // after it: the other four can still be looked at
 await drawCurtain(s, { secs: 3.4, on: (k) => {} }); // hold the button and he does it slowly. Let go and it stays where it is
 ```
 
-**The street lamp that should not be there.** `o.extra.show(true)`, `o.extra.to(x, z)` moves it nearer for the next look. It has no moths. The real one next to it does.
+**The street lamp that should not be there.** `o.extraLamp.show(true)` puts it behind the window over the sink, where `LAMP_STEPS` in `play/finds/lamp.ts` says it stands that evening. It comes on
+a moment after the honest ones, and it has no moths; they have. `.show(true, true)` lights it at once, `.light .p .top .yaw` are as in the town. Cameras `sink` (whoever stands there, and the window) and `lamp`
+(only the window) belong together, and with the curtain drawn there is still a pale spot on the cloth.
 
 **The lanterns.** Forty houses, each a different one, drawn from the plat map and lettered: `FORTY` in `whitlock/lanterns.ts` is the list, with who lived there.
 Thirty-nine hang and stand about (`o.forty`, one mesh; `.all(on, now)`), the fortieth is `o.blank`, on the table, without a name.
+Three of them keep one dark window, whatever Lorraine does: Aalto, Calloway and Koski. She drew them all lit. Nobody mentions it.
 
 ```ts
 o.blank.bell('CALLOWAY');       // letters it and draws the bell. Or o.blank.paint(canvas) with somebody's own painting (front, 2:1)
@@ -62,7 +65,8 @@ o.wave(3);                      // all forty, one after the other, through the h
 line(...), rope(...), barrel(...) // the same houses for a festival
 ```
 
-**Things.** `o.lamps(on)`, `o.curtain(q)` (0 open, 1 drawn; without a number it tells), `o.radio.p`, `o.sewing`, `o.tester.l`. `lift(s, thing, ...)` in `held.ts` takes something off a shelf, turns it over in
+**Things.** `o.lamps(on)`, `o.curtain(q)` (0 open, 1 drawn; without a number it tells), `o.radio.p`, `o.hifi`, `o.paper` (Thursday's, on the coffee table), `o.sewing`, `o.tester.l`. Before dark the small radio gets
+Marrow, which on a Thursday is polka; after dark it gets Detroit, and "Save Me the Corner Piece" is Lorraine's song. Her copy of it lies on the hi-fi. `lift(s, thing, ...)` in `held.ts` takes something off a shelf, turns it over in
 front of the camera and puts it back; the recipe tin and the photograph do it.
 
 ---
@@ -78,8 +82,9 @@ Front: `door doorout counter counterin gate gatein pew1 pew2 pew3 board gildesk 
 **The table** (Friday): `o.things.rule snare map boots ledger pencil`, each `{ g, p }`: `g` is a group that may be picked up and moved, `p` where it is. `o.table` is its place and height.
 **The mirror** shows the room; whoever stands behind it, in the front office, is left out of it, and mark `glass` is where they would stand. **The lantern** (`o.lantern.g`, Friday) is on the shelf in the front, half finished, its name turned to the wall. She makes the same one every year; on Saturday there is only a ring in the dust, because by then it hangs in the street. The pale patches on the wall and their nails (`o.bare`) are where other chiefs had their pictures.
 **The letters** (Saturday): `o.letters.g`, thirty-five in a string, `o.letters.string` is the string; `o.coins` twenty-two cents, waiting.
-**The cell**: `o.cell.try()` rattles, `o.cell.shut()`. **Light**: `o.front(on)`, `o.smallSwitch`; tags for `s.lights`: `front small cell day radio street extra over`.
-`o.small` is the door of the small room (`.open() .close() .snap(k)`), `o.streetAt` and `o.smallAt` where to press. `o.extra` is the street lamp without moths, across the street.
+**The cell**: `o.cell.try()` rattles, `o.cell.shut()`. **Light**: `o.front(on)`, `o.smallSwitch`; tags for `s.lights`: `front small cell day radio street over`.
+`o.small` is the door of the small room (`.open() .close() .snap(k)`), `o.streetAt` and `o.smallAt` where to press. `o.paper` is the paper of the day, on the counter; `o.calendar` the only picture in the room. It is a cow, so it does not count.
+On Friday `env.rain` is set: the rain is outside, for the ear.
 
 ---
 
@@ -120,7 +125,8 @@ W.on = 0; // the lamp of the projector
 
 `o.house(k, secs)` is every lamp in the place: 1 as usual, .12 for the speech. The names are then what people see each other by.
 
-**The jukebox.** `const J = jukebox(s)`: `J.play('harbor')`, `J.pull()` (a motor running down, and the song with it), `J.plugIn()`. `lanesLife` uses the same one.
+**The jukebox.** `const J = jukebox(s)`: `J.play('harbor')`, `J.pull()` (a motor running down, and the song with it: it returns how many seconds that takes), `J.plugIn()`. `lanesLife` uses the same one.
+**Silence.** `o.hush(true)` stops the talk, the pins and the laughing for as long as somebody has something to say; the room keeps its echo. `o.hush(false)` gives them back.
 
 **Rolling a ball.**
 

@@ -375,9 +375,21 @@ export function living(w: World) {
     /* the sleeve of what was playing */
     b.push().t(0.36, 0.352, 0.02).rx(-0.2);
     S.pic(b, 'rec0', 0, 0.15, 0.002, 0.3, 0.3);
-    b.use(paint(), '#1f3a4a');
+    b.use(paint(), '#e8b04a');
     b.box(0, 0, 0, 0.3, 0.3, 0.003);
     b.pop();
+  });
+  /* and three that are waiting their turn, on the floor against the wall */
+  at(b, [-2.18, 0, 3.98, PI], () => {
+    [3, 1, 2].forEach((k, i) => {
+      b.push()
+        .t([0.035, -0.03, 0.005][i], 0.002, 0.012 + i * 0.016)
+        .rx(-0.24 - i * 0.012);
+      b.use(paint(), ['#e8dcc0', '#c8502f', '#1f3a4a'][i]);
+      b.box(0, 0, 0, 0.3, 0.3, 0.003);
+      S.pic(b, 'rec' + k, 0, 0.15, 0.002, 0.3, 0.3);
+      b.pop();
+    });
   });
   w.obj.hifi = V(-1.52, 0.5, 3.7);
   for (const [x, a] of [

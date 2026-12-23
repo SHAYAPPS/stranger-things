@@ -496,35 +496,71 @@ const plantNote: Painter = (g, w, h) => {
   HER(g, 'TWO LEAVES.', w / 2, h * 0.6, h * 0.18, { align: 'center' });
   HER(g, 'WE ARE TALKING.', w / 2, h * 0.84, h * 0.17, { align: 'center', max: w * 0.88 });
 };
-/** record covers. None of these bands exist, which is a pity in two cases */
+/** record covers. None of these bands exist, which is a pity in three cases */
 const sleeve =
   (k: number): Painter =>
   (g, w) => {
-    const r = rng(k + 3);
+    const r = rng(k + 3),
+      disc = (x: number, y: number, rx: number, ry: number, c: string) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(w * x, w * y, w * rx, w * ry, 0, 0, TAU);
+        g.fill();
+      };
     if (k === 0) {
-      g.fillStyle = '#1f3a4a';
+      /* hers. Three hats, one pan, and somebody has already been at it */
+      g.fillStyle = '#e8b04a';
       g.fillRect(0, 0, w, w);
-      g.fillStyle = '#e8a83a';
-      g.beginPath();
-      g.arc(w * 0.62, w * 0.44, w * 0.26, 0, TAU);
-      g.fill();
-      g.fillStyle = '#1f3a4a';
-      g.fillRect(w * 0.36, w * 0.4, w * 0.52, w * 0.07);
-      letters(g, 'VERNETTA POOLE', w * 0.07, w * 0.86, w * 0.085, { col: '#f4e6c4', wt: 800, lean: 0 });
-      letters(g, 'Kitchen Light', w * 0.07, w * 0.95, w * 0.07, { col: '#e8a83a', lean: 0 });
+      letters(g, 'THE SUNDAY HATS', w / 2, w * 0.15, w * 0.105, { col: '#7a1f1a', align: 'center', wt: 800, max: w * 0.9, lean: 0 });
+      for (const [x, y, c, d] of [
+        [0.24, 0.35, '#2f6a66', '#f4e6c4'],
+        [0.51, 0.31, '#f8f0dc', '#c8322a'],
+        [0.77, 0.36, '#c8322a', '#2a1c18'],
+      ] as [number, number, string, string][]) {
+        disc(x, y + 0.035, 0.125, 0.03, c);
+        disc(x, y - 0.015, 0.07, 0.06, c);
+        g.fillStyle = d;
+        g.fillRect(w * (x - 0.069), w * (y - 0.002), w * 0.138, w * 0.022);
+        disc(x + 0.06, y - 0.02, 0.026, 0.026, d);
+      }
+      g.save();
+      g.translate(w * 0.5, w * 0.6);
+      g.rotate(-0.07);
+      g.fillStyle = '#241a16';
+      g.fillRect(-w * 0.37, -w * 0.19, w * 0.74, w * 0.38);
+      g.fillStyle = '#f0c050';
+      g.fillRect(-w * 0.34, -w * 0.16, w * 0.68, w * 0.32);
+      for (let i = 0; i < 420; i++) {
+        const x = r.r(-0.335, 0.33),
+          y = r.r(-0.155, 0.15),
+          edge = Math.max(Math.abs(x) / 0.34, Math.abs(y) / 0.16);
+        g.fillStyle = edge > 0.84 ? r.pick(['#a8561c', '#8a3f14', '#c8742a']) : r.pick(['#e0a03a', '#f8d880', '#d08a2c']);
+        g.fillRect(w * x, w * y, w * r.r(0.008, 0.026), w * 0.01);
+      }
+      /* the corner piece */
+      g.fillStyle = '#3a2a22';
+      g.fillRect(w * 0.18, w * 0.02, w * 0.165, w * 0.145);
+      g.restore();
+      script(g, 'Save Me the Corner Piece', w * 0.07, w * 0.93, w * 0.098, { col: '#7a1f1a', up: 0, max: w * 0.88 });
     } else if (k === 1) {
       g.fillStyle = '#c8502f';
       g.fillRect(0, 0, w, w);
       for (let i = 0; i < 4; i++) {
         g.fillStyle = ['#2a1c18', '#e8d3a2', '#2f6a64', '#2a1c18'][i];
         g.fillRect(w * (0.1 + i * 0.2), w * 0.24, w * 0.16, w * 0.5);
-        g.beginPath();
-        g.arc(w * (0.18 + i * 0.2), w * 0.24, w * 0.08, 0, TAU);
-        g.fill();
+        disc(0.18 + i * 0.2, 0.24, 0.08, 0.08, g.fillStyle as string);
       }
       letters(g, 'THE ALDER STREET FOUR', w / 2, w * 0.13, w * 0.075, { col: '#f4e6c4', align: 'center', wt: 800, max: w * 0.9, lean: 0 });
       letters(g, 'EVENINGS', w / 2, w * 0.92, w * 0.12, { col: '#f4e6c4', align: 'center', wt: 800, lean: 0 });
     } else if (k === 2) {
+      g.fillStyle = '#1f3a4a';
+      g.fillRect(0, 0, w, w);
+      disc(0.62, 0.44, 0.26, 0.26, '#e8a83a');
+      g.fillStyle = '#1f3a4a';
+      g.fillRect(w * 0.36, w * 0.4, w * 0.52, w * 0.07);
+      letters(g, 'VERNETTA POOLE', w * 0.07, w * 0.86, w * 0.085, { col: '#f4e6c4', wt: 800, lean: 0 });
+      letters(g, 'Kitchen Light', w * 0.07, w * 0.95, w * 0.07, { col: '#e8a83a', lean: 0 });
+    } else {
       g.fillStyle = '#e8dcc0';
       g.fillRect(0, 0, w, w);
       g.strokeStyle = '#2c4a5a';
@@ -536,16 +572,6 @@ const sleeve =
       }
       letters(g, 'LINWOOD PELL TRIO', w * 0.07, w * 0.14, w * 0.08, { col: '#2c2a26', wt: 800, max: w * 0.86, lean: 0 });
       letters(g, 'Low Water', w * 0.07, w * 0.23, w * 0.07, { col: '#a83a24', lean: 0 });
-    } else {
-      g.fillStyle = '#4a2f4a';
-      g.fillRect(0, 0, w, w);
-      for (let i = 0; i < 30; i++) {
-        g.fillStyle = r.pick(['#d8843a', '#e8c84a', '#c8503a']);
-        g.beginPath();
-        g.arc(r() * w, w * r.r(0.24, 1), w * r.r(0.02, 0.07), 0, TAU);
-        g.fill();
-      }
-      letters(g, 'NORTH END REUNION', w / 2, w * 0.15, w * 0.085, { col: '#f4e6c4', align: 'center', wt: 800, max: w * 0.9, lean: 0 });
     }
   };
 /** what is on her drawing board: the old town from above, out of thirteen evenings with the survey sheets. One lot has a question on it */
@@ -676,7 +702,7 @@ export const print = () =>
     s.add('drawer', 170, 34, strip('MARCUS: THIS DRAWER', '#e8dcb8'));
     s.add('ok', 74, 44, strip('OK MW 5/86', '#f0ead8', HIM, '#2f6a4a'));
     DISHES.forEach((t, i) => s.add('dish' + i, 150, 30, strip(t, '#f0ead8')));
-    for (let k = 0; k < 4; k++) s.add('rec' + k, 128, 128, sleeve(k));
+    for (let k = 0; k < 4; k++) s.add('rec' + k, k ? 128 : 220, k ? 128 : 220, sleeve(k));
     s.add('plat', 480, 340, plat);
     s.add('dial', 128, 128, dial);
     /* what is left of a painted sign, on the back wall of the bowling alley */
