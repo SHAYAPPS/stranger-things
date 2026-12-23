@@ -1,0 +1,2 @@
+# two writers keep this list: when they are merged, both keep their lines
+index.ts merge=union
