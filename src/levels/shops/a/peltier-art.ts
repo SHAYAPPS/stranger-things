@@ -399,7 +399,7 @@ export const SUNDAY = [
   'Long ones. 6.',
   'Top shelf. 9. Ask somebody.',
   'The corner. Leave it be.',
-  'That is ninety-four. It is three o’clock again. Go home.',
+  'That is ninety-four. It is two o’clock again. Go home.',
 ];
 export const LEDGER = [
   'Oct. 2. The mayor, desk clock. Runs fast. He likes it fast. Left it fast.',
@@ -431,6 +431,20 @@ const list: Pt = (g, w, h) => {
   fit(g, 'leave it', w * 0.62, h * 0.93, w * 0.34, h * 0.06, F.mk);
   grime(g, w, h, 0.6, 9);
 };
+/** the sentence in the window. The Friday after, it has been done */
+export const inWindow =
+  (done = false): Pt =>
+  (g, w, h) => {
+    card(
+      done
+        ? ['#Done.', '-The next one is in April.', '-That one you give back.']
+        : ['-Sunday:', '#Turn back one hour.', '-(I will do mine by hand.)'],
+      { bg: '#f2e6c4', pad: 0.14 },
+    )(g, w, h);
+    g.strokeStyle = '#a8281c';
+    g.lineWidth = 5;
+    g.strokeRect(10, 10, w - 20, h - 20);
+  };
 export const WAIT = card(['#Wait.'], { bg: '#efe5c8', pad: 0.24 });
 
 export const peltierArt = () =>
@@ -455,16 +469,7 @@ export const peltierArt = () =>
       tall: [170, 230, tall],
       owl: [120, 170, owl],
       pane: [100, 100, pane],
-      window: [
-        400,
-        250,
-        (g, w, h) => {
-          card(['-Sunday:', '#Turn back one hour.', '-(I will do mine by hand.)'], { bg: '#f2e6c4', pad: 0.14 })(g, w, h);
-          g.strokeStyle = '#a8281c';
-          g.lineWidth = 5;
-          g.strokeRect(10, 10, w - 20, h - 20);
-        },
-      ],
+      window: [400, 250, inWindow()],
       wait: [150, 96, WAIT],
       depot: [250, 110, card(['The depot clock.', '-Out of Old Marrow in ’51, hands off.', '-Nobody told it.'], { bg: '#efe4c4', pad: 0.12 })],
       photo: [230, 180, photo],

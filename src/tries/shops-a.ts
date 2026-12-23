@@ -29,7 +29,7 @@ const OWNER: Record<string, [string, string, string, string][]> = {
 };
 const shop = (id: string, life: Life) => async (s: Dir) => {
   const day = (q.get('day') || 'mon') as Day3;
-  await s.level(() => LEVELS.town(q.get('v') || (day === 'wed' ? 'dusk' : 'day')));
+  await s.level(() => LEVELS.town((q.get('v') || (day === 'wed' ? 'dusk' : 'day')) + '-' + day));
   const S = s.w.obj[id] as Shop,
     [one, two] = day === 'mon' ? ['june', 'toby'] : day === 'wed' ? ['june', 'dez'] : ['toby', 'june'],
     me = q.get('who') || one,

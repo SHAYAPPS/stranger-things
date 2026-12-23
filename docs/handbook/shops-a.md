@@ -22,7 +22,7 @@ s.bg(s.shot({ from: o.shots.fern[0], look: o.shots.fern[1], fov: 46, dur: 8 }));
 ```
 
 - `<id>Life` can be called for all four at the start of a town scene; call it once for each level. Without it the shop is there, but nothing in it answers.
-- Other times of day dress themselves: `fest` and `late` look like Wednesday, everything else like Monday. `o.dress('sat')` changes only the looks.
+- Before that, a shop is already dressed for the day of the town (`town('dusk', 'wed')`): Tuesday to Friday like Wednesday, Saturday, Sunday and the week after like Saturday. Newspaper and calendars show the exact day, the clocks on the walls the hour of the town. `o.dress('sat')` changes only the looks.
 - **Lines in the shops never get in the way of the story.** They are said with rank 1 (`tell`), the ones nobody has asked for with rank 0.
 - **People come before things.** While somebody at a counter has something new to say and you look at them, every prompt of the shop waits. Afterwards the tapes in front of them are only tapes again (`polite`).
 - A thing with a prompt has the id `<shop>.<thing>`. `s.w.unuse('heron.juke')` takes it away later on.
@@ -55,7 +55,7 @@ A counter with eight stools that turn, five booths, two round tables, a kitchen 
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `heron.sit`                                         | any free seat. Look about, turn, reach what is in front of you; walking gets you up                               |
 | `heron.juke`                                        | the jukebox: pages to turn, a letter and a number. Songs come from `SONGS`; the list is `ROWS` in `heron-life.ts` |
-| `heron.mugs` `heron.photo`                          | Linnea's mug, unused for two years. The counter in Old Marrow, 1949, with a gap where somebody stood              |
+| `heron.mugs` `heron.photo`                          | Linnea's mug, unused for two years. The counter in Old Marrow, 1950, with a gap where somebody stood              |
 | `heron.napkin`                                      | "Last One on the Pier" in its first version, by booth two                                                         |
 | `heron.burn` `heron.cork` `heron.crib` `heron.pies` | the cigarette burn and its plate, the notices, a card game that never ends, the pie of the day                    |
 | `heron.phone`                                       | the wall telephone, own number 555-0192. With numbers listed in `src/play/phone.ts` you can really call           |
@@ -104,7 +104,7 @@ A wall of drawers with an example screwed to the front of each, a ladder on a ra
 
 ## Peltier & Son
 
-Ninety-four clocks, all of them right but one. They go by the time of the shop, tick all together once in twelve seconds, and strike one after the other. The son's stool is empty.
+Ninety-four clocks, all of them right but one. When you come in it is twenty seconds to the hour. They tick all together once in twelve seconds and strike one after the other; the one in the corner comes last, an hour behind. The son's stool is empty.
 
 **More marks**: `ladder`, `luc` (at the son's bench). `seat1` and `seat2` chairs for customers, `seat3` Armand's stool. `a` is in front of the works of the depot clock, `b` the clock in the corner that is an hour slow, `c` the cuckoos, `work` the long clocks.
 **Shots**: `counter armand long corner cuckoos benches apron room`.

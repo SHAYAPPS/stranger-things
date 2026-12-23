@@ -1,6 +1,6 @@
 // Everything in the Blue Heron that has words or a picture on it, on one sheet
 import { rng } from '../../../core/util';
-import { calendar, current } from '../../../kit/current';
+import { calendar, current, type Day } from '../../../kit/current';
 import { atlas, card, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
 /** the hooks by the hatch, from left to right, three rows of eight. Two of them asked to hang as far apart as possible */
 export const MUGS = [
@@ -55,14 +55,14 @@ export const pieBoard =
   };
 /** the paper by the till, read by eleven people before lunch */
 export const paperFront =
-  (d: Day3): Pt =>
+  (d: Day): Pt =>
   (g, w, h) => {
     current(g, w, h, d);
     grime(g, w, h, 0.6, 5);
   };
 /** October, from the feed store. The ring round the twenty-fifth has no words in it */
 export const wallCalendar =
-  (d: Day3): Pt =>
+  (d: Day): Pt =>
   (g, w, h) => {
     calendar(g, w, h, d, { 24: 'Lantern Night', 25: '' });
     grime(g, w, h, 0.6, 8);

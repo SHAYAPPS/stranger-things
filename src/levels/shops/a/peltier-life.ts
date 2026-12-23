@@ -11,7 +11,25 @@ import { clamp } from '../../../core/util';
 import { ui } from '../../../ui/ui';
 import { flag, setFlag } from '../../../play/state';
 import { pick } from '../../../play/talk';
-import { aside, blurt, hands, here, lull, nearest, peek, polite, remark, S_, sitDown, snd, telephone, tell, type Day3, type Said } from './parts';
+import {
+  aside,
+  blurt,
+  hands,
+  here,
+  lull,
+  nearest,
+  peek,
+  polite,
+  remark,
+  S_,
+  sitDown,
+  snd,
+  telephone,
+  tell,
+  today,
+  type Day3,
+  type Said,
+} from './parts';
 import { BEEPS, DRAWER, LEDGER, movement, scratchedAt, spoken, SUNDAY } from './peltier-art';
 import { Loupe, Pile } from './panels';
 
@@ -234,7 +252,9 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     skip = new Set(opt.skip || []),
     said = new Set<string>(),
     first = (k: string) => !said.has(k) && !!said.add(k),
-    into = () => s.w.here?.n === S.id;
+    into = () => s.w.here?.n === S.id,
+    /* the Friday after: it has been done, and that one was right all along */
+    after = today(s.w, when) === 'week';
   o.dress(when);
   polite(s, S);
   const label = (id: string, t: string) => {
@@ -303,13 +323,20 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
   // ---- the one that waits
   s.side(
     near(-3.18, 1.45, -8.74),
-    'Look at the one that’s wrong',
+    after ? 'Look at the one that was wrong' : 'Look at the one that’s wrong',
     () =>
       peek(
         s,
         { from: near(-2.45, 1.5, -8.0), to: near(-2.62, 1.44, -8.17), look: near(-3.28, 1.36, -8.84), fov: 44, range: 1.1, hold: 5 },
         async () => {
           await s.wait(1.2);
+          if (after)
+            return void (await remark(s, {
+              june: has('toby') ? [['toby', 'It waited, and it *worked*.']] : [['me', 'He never touched it. It just turned out right.']],
+              toby: [['toby', 'It waited, and it *worked*.']],
+              dez: [['dez', 'There’s hope for homeroom.']],
+              wren: [['wren', 'See?']],
+            }));
           await remark(s, {
             june: has('toby')
               ? [
@@ -628,7 +655,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
     },
     { again: true, r: 0.8, id: 'peltier.till' },
   );
-  if (when !== 'mon')
+  if (when !== 'mon' && !after)
     s.side(
       o.letter.p,
       'Look under the big glass',
@@ -654,7 +681,7 @@ export function peltierLife(s: Dir, when: Day3 = 'mon', opt: { skip?: string[] }
         ),
       { again: true, r: 0.75, id: 'peltier.letter' },
     );
-  if (when === 'sat') {
+  if (when === 'sat' && !after) {
     s.side(
       o.four.p,
       'Listen to the four',

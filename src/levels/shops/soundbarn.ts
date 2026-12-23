@@ -12,7 +12,9 @@ import { shell, type Lot, type Shop, type When } from './shell';
 import {
   alive,
   Builder as B2,
+  dressed,
   Ease,
+  hour,
   lights,
   lum,
   M,
@@ -23,6 +25,7 @@ import {
   shade,
   snd,
   till,
+  today,
   whileIn,
   type Day3,
   type Seat,
@@ -1590,16 +1593,11 @@ export function soundbarn(w: World, l: Lot, v: When) {
       /* on Wednesday the whole school wants to win a microphone */
       blanks.sold(0, d === 'wed');
       gone.visible = false;
-      d === 'mon' ? clock(3, 30) : d === 'wed' ? clock(3, 52) : clock(12, 14);
+      clock(...hour(v, today(w, d), -4));
     },
   } satisfies Partial<BarnObj> & Record<string, any>);
   art.again('tag', guitarTag(0));
-  o.dress(v === 'fest' || v === 'late' ? 'wed' : 'mon');
-  if (v === 'fest') clock(7, 20);
-  else if (v === 'dusk') clock(6, 2);
-  else if (v === 'late') clock(9, 48);
-  else if (v === 'night') clock(8, 15);
-  else if (v === 'final') clock(1, 12);
+  o.dress(dressed(w.obj.day));
   void E;
   photograph(w, S);
   return S;

@@ -12,6 +12,7 @@ import { shell, type Lot, type Shop, type When } from './shell';
 import {
   alive,
   Builder as B2,
+  dressed,
   Ease,
   lights,
   lum,
@@ -25,6 +26,7 @@ import {
   shade,
   snd,
   till,
+  today,
   whileIn,
   type Day3,
   type Seat,
@@ -3087,8 +3089,9 @@ export function hardware(w: World, l: Lot, v: When) {
       room: [S.at(3.4, 2.1, -0.7), S.at(-0.6, 0.9, -6.4)],
     },
     dress(d: Day3) {
-      art.again('days', daysLeft(d));
-      art.again('cal', cal(d));
+      const D = today(w, d);
+      art.again('days', daysLeft(D));
+      art.again('cal', cal(D));
       art.again('pump', pumpkinCard(d));
       art.again('slate', slate(d));
       cat.show(d === 'mon');
@@ -3098,7 +3101,7 @@ export function hardware(w: World, l: Lot, v: When) {
       pumpkins.show(d === 'mon' ? 80 : d === 'wed' ? 58 : 30);
     },
   } satisfies Partial<HardwareObj> & Record<string, any>);
-  o.dress(v === 'fest' || v === 'late' ? 'wed' : 'mon');
+  o.dress(dressed(w.obj.day));
   if (v === 'fest' || v === 'late' || v === 'final') friday.show(false);
   /* the number hangs on two nails and is changed every morning before the lights */
   {

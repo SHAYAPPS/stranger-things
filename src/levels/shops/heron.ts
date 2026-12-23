@@ -13,7 +13,9 @@ import {
   alive,
   Builder as B2,
   condiments,
+  dressed,
   Ease,
+  hour,
   lights,
   lum,
   M,
@@ -26,6 +28,7 @@ import {
   snd,
   stream,
   till,
+  today,
   type Day3,
   type Till,
 } from './a/parts';
@@ -2302,7 +2305,6 @@ export function heron(w: World, l: Lot, v: When) {
     b.pop();
     notes[k] = part(S, 2.16, TOP, CZ - 0.02, 0, b.build());
     notes[k].traverse((m: any) => (m.matrixAutoUpdate = true));
-    notes[k].visible = v === 'fest' && k === 'fest';
   }
   /* letters on the glass: they belong to the front, so they are always there */
   {
@@ -2435,19 +2437,15 @@ export function heron(w: World, l: Lot, v: When) {
         d === 'mon' ? ['blueberry', 'blueberry', 'apple'] : d === 'wed' ? ['apple'] : ['apple', 'blueberry', 'lemon', 'thimbleberry', 'pumpkin'],
       );
       art.again('pie', pieBoard(d));
-      art.again('paper', paperFront(d));
-      art.again('cal', wallCalendar(d));
-      notes.wed.visible = d === 'wed';
-      notes.sat.visible = d === 'sat';
-      d === 'mon' ? clock(3, 34) : d === 'wed' ? clock(3, 41) : clock(12, 6);
+      const D = today(w, d);
+      art.again('paper', paperFront(D));
+      art.again('cal', wallCalendar(D));
+      for (const k in notes) notes[k].visible = k === (v === 'fest' ? 'fest' : d);
+      /* three minutes fast, so that people get to work */
+      clock(...hour(v, D, 3));
     },
   } satisfies Partial<HeronObj> & Record<string, any>);
-  o.dress(v === 'fest' || v === 'late' ? 'wed' : 'mon');
-  if (v === 'fest') clock(7, 20);
-  else if (v === 'dusk') clock(6, 2);
-  else if (v === 'late') clock(9, 48);
-  else if (v === 'night') clock(8, 15);
-  else if (v === 'final') clock(1, 12);
+  o.dress(dressed(w.obj.day));
   photograph(w, S);
   return S;
 }

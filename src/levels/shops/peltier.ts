@@ -12,6 +12,7 @@ import {
   alive,
   bed,
   Builder,
+  dressed,
   Ease,
   glow,
   lights,
@@ -29,19 +30,20 @@ import {
   snd,
   TAU,
   till,
+  today,
   whileIn,
   type Day3,
   type Seat,
   type Till,
 } from './a/parts';
-import { goldLeaf, peltierArt } from './a/peltier-art';
+import { goldLeaf, inWindow, peltierArt } from './a/peltier-art';
 import { photograph } from './a/photo';
 import { chime, slow, think, type Bell } from './a/ticking';
 import { herring, type Cat } from './a/cat';
 export { climb, peltierLife, theTime } from './a/peltier-life';
 
-/** what the clocks say when somebody first comes in: twenty seconds later they all strike */
-const ARRIVE: Record<Day3, [number, number]> = { mon: [16, 0], wed: [18, 30], sat: [12, 0] };
+/** when they strike next. The clock on the town hall is four minutes slow, so in here it is always a little later */
+const NEXT: Record<When, number> = { day: 16, dusk: 18, night: 21.5, fest: 19, late: 24, final: 1.5 };
 export interface PeltierObj {
   /** how many there are. It has to be ninety-four */
   count: number;
@@ -2095,8 +2097,8 @@ export function peltier(w: World, l: Lot, v: When) {
   let time = 0,
     run = 0,
     goal = 0,
+    wears: Day3 = 'mon',
     fresh = true,
-    today: Day3 = 'mon',
     last = -1,
     phase = 0,
     t0 = -1;
@@ -2506,7 +2508,7 @@ export function peltier(w: World, l: Lot, v: When) {
       push() {
         if (o.top.running) return;
         o.top.run(true);
-        setFlag('peltier.top', today);
+        setFlag('peltier.top', wears);
         chime('rod', at.top, 0.3, 1.5);
       },
       run(on: boolean) {
@@ -2577,24 +2579,28 @@ export function peltier(w: World, l: Lot, v: When) {
       room: [S.at(2.6, 1.65, -1.0), S.at(-1.4, 1.2, -6.6)],
     },
     dress(d: Day3) {
-      today = d;
-      const [h, m] = ARRIVE[d];
-      goal = h * 3600 + m * 60;
+      const D = today(w, d);
+      wears = d;
+      /* on Saturday at one o'clock they all strike once, and then the one in the corner strikes twelve */
+      goal = 3600 * (v === 'day' && d === 'sat' ? 13 : NEXT[v]);
       time = goal - 20;
       fresh = true;
       last = -1;
       /* the writers may already have laid Wednesday's letter in front of him */
-      letter.visible = d !== 'mon' && !w.obj.greenBay && !(d === 'sat' && flag('peltier.letter'));
+      letter.visible = d !== 'mon' && D !== 'week' && !w.obj.greenBay && !(d === 'sat' && flag('peltier.letter'));
       lotPic.visible = d === 'sat' && !!flag('peltier.letter');
-      list.visible = d === 'sat';
-      four.visible = d === 'sat' && !flag('peltier.four');
+      list.visible = d === 'sat' && D !== 'week';
+      four.visible = d === 'sat' && D !== 'week' && !flag('peltier.four');
+      art.again('window', inWindow(D === 'week'));
+      /* after Sunday it was right all along */
+      o.wrong.off = D === 'week' ? 0 : -3600;
       cat.show(d === 'wed');
       o.top.run(!!flag('peltier.top'));
       wind.k = wind.to;
       if (stoppedSwing >= 0) swings[stoppedSwing].on = o.top.running ? 1 : 0;
     },
   });
-  o.dress('mon');
+  o.dress(dressed(w.obj.day));
   photograph(w, S);
   return S;
 }

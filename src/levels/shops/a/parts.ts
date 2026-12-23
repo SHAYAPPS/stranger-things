@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import type { Inter, LightDef, World } from '../../../core/world';
 import type { Dir } from '../../../story/director';
 import type { Mini } from '../../../story/mini';
-import type { Shop } from '../shell';
+import type { Shop, When } from '../shell';
 import { Builder } from '../../../gfx/builder';
 import { glow, mat } from '../../../gfx/materials';
 import { canvasTex } from '../../../gfx/textures';
 import { F, fit, paint } from '../../../kit/signs';
+import type { Day } from '../../../kit/current';
+import { clock } from '../../town/plan';
 import { A, type Loop } from '../../../core/audio';
 import { E } from '../../../core/engine';
 import { ui } from '../../../ui/ui';
@@ -19,6 +21,15 @@ export type G2 = CanvasRenderingContext2D;
 export type Pt = (g: G2, w: number, h: number) => void;
 /** which free afternoon it is */
 export type Day3 = 'mon' | 'wed' | 'sat';
+/** three ways to dress a shop: from Monday night on it is Wednesday in here, and from Saturday on it is Saturday */
+export const dressed = (day?: string): Day3 => (!day || day === 'mon' ? 'mon' : ['sat', 'sun', 'week'].includes(day) ? 'sat' : 'wed');
+/** the exact day, for everything with a date on it. The town knows it; if that does not go with what the scene asks for, the scene is right */
+export const today = (w: World, d: Day3): Day => (w.obj.day && dressed(w.obj.day) === d ? w.obj.day : d);
+/** what a clock on the wall says: the time of the town, and the minutes that this one is off */
+export const hour = (v: When, d: Day, off = 0): [h: number, m: number] => {
+  const t = Math.round(clock(v, d) * 60 + off);
+  return [Math.floor(t / 60) % 24, t % 60];
+};
 
 // ---------- paints: the same few everywhere, coloured by vertex, so that a whole shop is a few draw calls
 export const M = {

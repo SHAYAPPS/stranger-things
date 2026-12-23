@@ -1,6 +1,6 @@
 // Everything in Kivela's Hardware that has words or a picture on it, on one sheet, and what is in the drawers
 import { rng, TAU } from '../../../core/util';
-import { calendar } from '../../../kit/current';
+import { calendar, DATE, type Day } from '../../../kit/current';
 import { atlas, card, F, fit, grime, typed, type Day3, type G2, type Pt } from './parts';
 /** the wall: 27 across, 12 up, which makes 324 */
 export const COLS = 27,
@@ -136,7 +136,7 @@ const chips: Pt = (g, w, h) => {
 };
 /** October 1975, from the same feed store, with the same cow: the days fall just as they do in 1986. Why buy a new one? */
 export const cal =
-  (d: Day3): Pt =>
+  (d: Day): Pt =>
   (g, w, h) => {
     const H = h * 0.885;
     calendar(g, w, H, d, { 24: 'Lantern Night' });
@@ -263,8 +263,9 @@ export const pumpkinCard = (d: Day3): Pt =>
         : ['#PUMPKINS', 'Thank you.', '-There’s more in the back.'],
     { bg: '#f0e4c0', fg: '#a8381c', tape: true },
   );
-export const daysLeft = (d: Day3): Pt => {
-  const n = d === 'mon' ? 26 : d === 'wed' ? 24 : 21;
+/** the fifteenth of November */
+export const daysLeft = (d: Day): Pt => {
+  const n = 46 - DATE[d].n;
   return (g, w, h) => {
     for (const s of [0, 1]) {
       g.fillStyle = '#f0e8d0';
