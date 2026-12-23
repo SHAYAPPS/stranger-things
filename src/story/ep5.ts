@@ -15,6 +15,7 @@ export const EP5: Episode = {
   blurb: 'The Navy built a dam to hide a bell. Somebody has been paying for it ever since.',
   scenes: [
     {
+      id: 'key-card',
       who: 'Dez',
       name: 'Key card',
       run: async (s) => {
@@ -121,6 +122,7 @@ export const EP5: Episode = {
       },
     },
     {
+      id: 'man-with-the-clipboard',
       who: 'Wren',
       name: 'The man with the clipboard',
       run: async (s) => {
@@ -231,6 +233,7 @@ export const EP5: Episode = {
       },
     },
     {
+      id: 'the-sum',
       who: 'June',
       name: 'The sum',
       run: async (s) => {
@@ -381,6 +384,7 @@ export const EP5: Episode = {
       },
     },
     {
+      id: 'seventy-yards',
       who: 'June',
       name: 'Seventy yards',
       run: async (s) => {

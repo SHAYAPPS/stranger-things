@@ -102,6 +102,7 @@ export const EP4: Episode = {
   blurb: 'Underneath the lake there is a town. Somebody in it is trying very hard not to sit down.',
   scenes: [
     {
+      id: 'somebody-elses-house',
       who: 'Toby',
       name: "Somebody else's house",
       run: async (s) => {
@@ -246,6 +247,7 @@ export const EP4: Episode = {
       },
     },
     {
+      id: 'thirty-five-octobers',
       who: 'Ada',
       name: 'Thirty-five Octobers',
       run: async (s) => {
@@ -357,6 +359,7 @@ export const EP4: Episode = {
       },
     },
     {
+      id: 'grade-six',
       who: 'Toby',
       name: 'Grade Six',
       run: async (s) => {
@@ -560,6 +563,7 @@ export const EP4: Episode = {
       },
     },
     {
+      id: 'you-got-old',
       who: 'Ada',
       name: 'You got old',
       run: async (s) => {

@@ -26,7 +26,7 @@ const sfx = vol(/(?:A|this)\.sfx\('(\w+)'(, \{[^}]*\})?/g),
 const errs = [],
   PAGES = +(process.env.PAR || 4);
 const open = async () => {
-  const p = await page('bot=1&q=low&only=1&ep=1&sc=3', { view: { viewport: { width: 320, height: 180 } } });
+  const p = await page('bot=1&q=low&only=1&ep=1&sc=three-plates', { view: { viewport: { width: 320, height: 180 } } });
   p.on('pageerror', (e) => errs.push(e.message));
   await p.waitForFunction(() => window.__g?.A && window.__g?.E.world, null, { timeout: 40000 });
   await p.evaluate(() => {

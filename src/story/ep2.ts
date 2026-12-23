@@ -21,6 +21,7 @@ export const EP2: Episode = {
   blurb: 'It went missing fourteen hours ago. It has been under water for thirty-five years.',
   scenes: [
     {
+      id: 'fourteen-hours',
       who: 'Ada',
       name: 'Fourteen hours',
       run: async (s) => {
@@ -233,6 +234,7 @@ export const EP2: Episode = {
       },
     },
     {
+      id: 'toast',
       who: 'June',
       name: 'Toast',
       run: async (s) => {
@@ -380,6 +382,7 @@ export const EP2: Episode = {
       },
     },
     {
+      id: 'three-gardens',
       who: 'June',
       name: 'Three gardens and an alley',
       run: async (s) => {
@@ -493,6 +496,7 @@ export const EP2: Episode = {
       },
     },
     {
+      id: 'midnight-to-six',
       who: 'Vic',
       name: 'Midnight to six',
       run: async (s) => {

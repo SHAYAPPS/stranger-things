@@ -116,6 +116,7 @@ export const EP6: Episode = {
   blurb: 'Two hundred lanterns over Main Street, to help the old town find its way home. One of them already has.',
   scenes: [
     {
+      id: 'live-for-once',
       who: 'Vic',
       name: 'Live, for once',
       run: async (s) => {
@@ -393,6 +394,7 @@ export const EP6: Episode = {
       },
     },
     {
+      id: 'quarter-moon',
       who: 'Vic',
       name: 'Quarter Moon',
       run: async (s) => {
@@ -632,6 +634,7 @@ export const EP6: Episode = {
       },
     },
     {
+      id: 'tidy',
       who: 'Wren',
       name: 'Tidy',
       run: async (s) => {
@@ -788,6 +791,7 @@ export const EP6: Episode = {
       },
     },
     {
+      id: 'very-small-dog',
       who: 'Moose',
       name: 'A very small dog',
       run: async (s) => {

@@ -19,6 +19,8 @@ export interface Want {
   ride?: boolean;
 }
 export interface Scene {
+  /** never changes once people have played it: their saved place is kept under this */
+  id: string;
   name: string;
   who: string;
   run: (s: Dir) => Promise<void>;
@@ -65,6 +67,9 @@ export class Dir {
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
+    /* everybody can run and crouch, and nobody has a torch, until a scene says otherwise */
+    E.player.canRun = E.player.canCrouch = true;
+    E.player.canLight = false;
   }
   end(e: any = new Cancel()) {
     if (this.dead) return;
@@ -1002,5 +1007,60 @@ export class Dir {
     });
   }
 }
-export const progress = store.get('progress', { ep: 1, sc: 0, seen: [] as string[], done: false });
+/** Where the player is. `at` and `seen` are scene ids; `ep` and `sc` are worked out from them when the game starts (see `settle`). */
+export const progress = store.get('progress', { v: 2, at: '', ep: 1, sc: 0, seen: [] as string[], done: false });
 export const save = () => store.set('progress', progress);
+/** the season had 37 scenes when saves still went by number */
+const FIRST: Record<string, string> = {
+  '1.0': 'last-goodnight',
+  '1.1': 'road-into-the-lake',
+  '1.2': 'beat-the-lamps',
+  '1.3': 'three-plates',
+  '1.4': 'a-shortcut',
+  '1.5': 'twelve-past-three',
+  '2.0': 'fourteen-hours',
+  '2.1': 'toast',
+  '2.2': 'three-gardens',
+  '2.3': 'midnight-to-six',
+  '3.0': 'one-coat-hanger',
+  '3.1': 'three-bearings',
+  '3.2': 'shoreline-road',
+  '3.3': 'on-the-line',
+  '3.4': 'third-plate',
+  '4.0': 'somebody-elses-house',
+  '4.1': 'thirty-five-octobers',
+  '4.2': 'grade-six',
+  '4.3': 'you-got-old',
+  '5.0': 'key-card',
+  '5.1': 'man-with-the-clipboard',
+  '5.2': 'the-sum',
+  '5.3': 'seventy-yards',
+  '6.0': 'live-for-once',
+  '6.1': 'quarter-moon',
+  '6.2': 'tidy',
+  '6.3': 'very-small-dog',
+  '7.0': 'normal-amount-of-nice',
+  '7.1': 'under-the-blanket',
+  '7.2': 'hour-nobody-counts',
+  '8.0': 'thirty-yards',
+  '8.1': 'somebody-wrote-sorry',
+  '8.2': 'if-you-can-hear-this',
+  '8.3': 'facing-the-front',
+  '8.4': 'goodnight-again',
+  '8.5': 'real-ones-have-moths',
+  '8.6': 'everybodys-home',
+};
+/** find the saved place again, also when scenes have been added before it since */
+export function settle(all: Episode[]) {
+  if (progress.v !== 2) {
+    progress.at = FIRST[progress.ep + '.' + progress.sc] || '';
+    progress.seen = progress.seen.map((k) => FIRST[k]).filter(Boolean);
+    progress.v = 2;
+  }
+  progress.ep = clamp(progress.ep, 1, all.length);
+  progress.sc = 0;
+  for (const P of all)
+    P.scenes.forEach((S, i) => {
+      if (S.id === progress.at) ((progress.ep = P.n), (progress.sc = i));
+    });
+}

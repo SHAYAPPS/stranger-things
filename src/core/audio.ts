@@ -721,6 +721,27 @@ class AudioSys {
         this.osc(d, t + 0.12, hz(81), 1.2, 0.05, { w: 'triangle' });
         break;
       }
+      case 'find': {
+        /* something small and good, for the shoebox */
+        const d = D(0.45);
+        [76, 83, 88].forEach((m, i) => this.osc(d, t + i * 0.11, hz(m), 1.1 - i * 0.15, 0.075, { w: 'triangle' }));
+        this.nz(d, t, 0.12, 0.08, { f: 5200, q: 0.8, a: 0.02 });
+        break;
+      }
+      case 'radio': {
+        /* pressing the button on a walkie-talkie: click, a breath of static, a chirp */
+        const d = D(0.02);
+        this.nz(d, t, 0.02, 0.5, { f: 2600, q: 1.6 });
+        this.nz(d, t + 0.03, 0.16, 0.16, { f: 2100, q: 0.7, a: 0.01 });
+        this.osc(d, t + 0.05, 1240 * r, 0.07, 0.05, { w: 'square' });
+        break;
+      }
+      case 'shopbell': {
+        /* the brass bell over a shop door: struck, then rocking on its spring */
+        const d = D(0.25);
+        [0, 0.13, 0.24, 0.42].forEach((q, i) => this.bellAt(d, t + q, 2350 * (i % 2 ? 1.004 : 1), 0.34 / (1 + i * 0.7), 0.9, false));
+        break;
+      }
       case 'loon': {
         const d = D(0.9);
         this.osc(d, t, 520, 0.5, 0.12, { to: 760, a: 0.12, hold: true });

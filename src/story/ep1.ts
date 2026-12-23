@@ -17,6 +17,7 @@ export const EP1: Episode = {
   blurb: 'A boy takes a shortcut. A girl finally gets home.',
   scenes: [
     {
+      id: 'last-goodnight',
       who: 'Wren',
       name: 'The last goodnight',
       run: async (s) => {
@@ -162,6 +163,7 @@ export const EP1: Episode = {
       },
     },
     {
+      id: 'road-into-the-lake',
       who: 'June',
       name: 'The road that runs into the lake',
       run: async (s) => {
@@ -349,6 +351,7 @@ export const EP1: Episode = {
       },
     },
     {
+      id: 'beat-the-lamps',
       who: 'June',
       name: 'Beat the lamps',
       run: async (s) => {
@@ -460,6 +463,7 @@ export const EP1: Episode = {
       },
     },
     {
+      id: 'three-plates',
       who: 'June',
       name: 'Three plates',
       run: async (s) => {
@@ -617,6 +621,7 @@ export const EP1: Episode = {
       },
     },
     {
+      id: 'a-shortcut',
       who: 'Toby',
       name: 'A shortcut',
       run: async (s) => {
@@ -733,6 +738,7 @@ export const EP1: Episode = {
       },
     },
     {
+      id: 'twelve-past-three',
       who: 'June',
       name: 'Twelve minutes past three',
       run: async (s) => {

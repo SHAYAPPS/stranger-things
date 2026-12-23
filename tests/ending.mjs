@@ -2,7 +2,7 @@
 // node tests/ending.mjs outdir
 import { finish, open } from './lib.mjs';
 const [, , out] = process.argv;
-const p = await open('bot=1&watch=1&only=1&end=1&q=high&ep=8&sc=6', { view: { viewport: { width: 960, height: 540 } } });
+const p = await open('bot=1&watch=1&only=1&end=1&q=high&ep=8&sc=everybodys-home', { view: { viewport: { width: 960, height: 540 } } });
 await p.waitForFunction(() => window.__g?.dir?.(), null, { timeout: 30000 });
 /** play on without drawing until `more` seconds after the start of a part, then draw one good frame */
 await p.evaluate(() => {

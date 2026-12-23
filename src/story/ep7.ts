@@ -40,6 +40,7 @@ export const EP7: Episode = {
   blurb: "Toby is home. He'd like everybody to stop being so nice about it.",
   scenes: [
     {
+      id: 'normal-amount-of-nice',
       who: 'Toby',
       name: 'A normal amount of nice',
       run: async (s) => {
@@ -243,6 +244,7 @@ export const EP7: Episode = {
       },
     },
     {
+      id: 'under-the-blanket',
       who: 'Ada, age 11',
       name: 'Under the blanket',
       run: async (s) => {
@@ -575,6 +577,7 @@ export const EP7: Episode = {
       },
     },
     {
+      id: 'hour-nobody-counts',
       who: 'June',
       name: 'The hour nobody counts',
       run: async (s) => {

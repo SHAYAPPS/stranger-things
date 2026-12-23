@@ -1,6 +1,6 @@
 // Plays the season with the built-in automated player; every scene must finish without an error.
 // node tests/playthrough.mjs [episodes] [seconds]     e.g. node tests/playthrough.mjs 2,3
-// SC=n starts at scene n. CAMS=1 also lists shots where somebody stood in the way of the camera. PAR=how many episodes at once.
+// SC=three-plates starts at that scene (its id, or its number counted from 0). CAMS=1 also lists shots where somebody stood in the way of the camera. PAR=how many episodes at once.
 import { each, finish, open, sleep } from './lib.mjs';
 const eps = (process.argv[2] || '1,2,3,4,5,6,7,8').split(',').map(Number),
   limit = +(process.argv[3] || 300) * 1000;

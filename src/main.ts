@@ -1,7 +1,7 @@
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
-import { Cancel, Dir, progress, save } from './story/director';
+import { Cancel, Dir, progress, save, settle } from './story/director';
 import { EPISODES } from './story/index';
 import { house } from './levels/house';
 import { V, nextFrame, isTouch } from './core/util';
@@ -13,10 +13,19 @@ let dir: Dir | null = null,
   titleTok = 0;
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const log = ((window as any).__log = [] as any[]);
-const seen = (e: number, s: number) => settings.unlock || progress.seen.includes(e + '.' + s);
+const seen = (e: number, s: number) => settings.unlock || progress.seen.includes(EPISODES[e - 1].scenes[s].id);
+/** a scene by its place in the episode or by its id */
+const place = (ep: number, sc: number | string) =>
+  /^\d+$/.test('' + sc)
+    ? +sc
+    : Math.max(
+        0,
+        EPISODES[ep - 1].scenes.findIndex((S) => S.id === sc),
+      );
 const started = () => progress.seen.length > 0;
 /** run the season from a given scene, straight through to the credits */
-export async function play(ep: number, sc: number) {
+export async function play(ep: number, sc0: number | string) {
+  const sc = place(ep, sc0);
   const me = ++tok;
   titleTok++;
   dir?.end();
@@ -39,7 +48,8 @@ export async function play(ep: number, sc: number) {
       const S = P.scenes[i];
       progress.ep = e;
       progress.sc = i;
-      if (!progress.seen.includes(e + '.' + i)) progress.seen.push(e + '.' + i);
+      progress.at = S.id;
+      if (!progress.seen.includes(S.id)) progress.seen.push(S.id);
       save();
       const d = (dir = new Dir());
       d.fast = BOT && !q.has('watch');
@@ -73,6 +83,7 @@ export async function play(ep: number, sc: number) {
   progress.done = true;
   progress.ep = 1;
   progress.sc = 0;
+  progress.at = EPISODES[0].scenes[0].id;
   save();
   title();
 }
@@ -392,6 +403,7 @@ async function boot() {
     return;
   }
   ui.init(app);
+  settle(EPISODES);
   E.late.push((dt) => A.frame(dt, E.cam, !!E.world?.env.deep));
   ui.onPause = pause;
   (window as any).__g = { E, ui, play, title, progress, settings, A, V, dir: () => dir, EPISODES };
@@ -407,7 +419,7 @@ async function boot() {
     const { bot } = await import('./bot');
     bot(() => dir);
     if (TRY) attempt(TRY);
-    else play(+(q.get('ep') || 1), +(q.get('sc') || 0));
+    else play(+(q.get('ep') || 1), q.get('sc') || 0);
     E.run();
     return;
   }
@@ -425,7 +437,7 @@ async function boot() {
   if (q.has('ep')) {
     L.set(1);
     L.done();
-    play(+q.get('ep')!, +(q.get('sc') || 0));
+    play(+q.get('ep')!, q.get('sc') || 0);
     return;
   }
   const t = title();

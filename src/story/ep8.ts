@@ -112,6 +112,7 @@ export const EP8: Episode = {
   blurb: "One o'clock, and then one o'clock again. For an hour, nobody is counting.",
   scenes: [
     {
+      id: 'thirty-yards',
       who: 'Ada',
       name: 'Thirty yards',
       run: async (s) => {
@@ -328,6 +329,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'somebody-wrote-sorry',
       who: 'Dez',
       name: 'Somebody wrote sorry on it',
       run: async (s) => {
@@ -449,6 +451,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'if-you-can-hear-this',
       who: 'Vic',
       name: 'If you can hear this',
       run: async (s) => {
@@ -574,6 +577,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'facing-the-front',
       who: 'June',
       name: 'Facing the front',
       run: async (s) => {
@@ -769,6 +773,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'goodnight-again',
       who: 'Wren',
       name: 'The last goodnight, again',
       run: async (s) => {
@@ -1028,6 +1033,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'real-ones-have-moths',
       who: 'June',
       name: 'The real ones have moths',
       run: async (s) => {
@@ -1329,6 +1335,7 @@ export const EP8: Episode = {
       },
     },
     {
+      id: 'everybodys-home',
       who: 'Ray',
       name: "Everybody's home",
       run: async (s) => {

@@ -23,6 +23,7 @@ export const EP3: Episode = {
   blurb: 'If Toby has a signal, Toby has an address.',
   scenes: [
     {
+      id: 'one-coat-hanger',
       who: 'Dez',
       name: 'One coat hanger',
       run: async (s) => {
@@ -167,6 +168,7 @@ export const EP3: Episode = {
       },
     },
     {
+      id: 'three-bearings',
       who: 'Vic',
       name: 'Three bearings',
       run: async (s) => {
@@ -289,6 +291,7 @@ export const EP3: Episode = {
       },
     },
     {
+      id: 'shoreline-road',
       who: 'Ray',
       name: 'Shoreline Road',
       run: async (s) => {
@@ -358,6 +361,7 @@ export const EP3: Episode = {
       },
     },
     {
+      id: 'on-the-line',
       who: 'Ray',
       name: 'Something on the line',
       run: async (s) => {
@@ -613,6 +617,7 @@ export const EP3: Episode = {
       },
     },
     {
+      id: 'third-plate',
       who: 'Ray',
       name: 'The third plate',
       run: async (s) => {
