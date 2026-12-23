@@ -234,7 +234,7 @@ export class Aerial extends Bench<AerialOut> {
     (this as any)['$' + this.st]?.(dt);
   }
   $wind(dt: number) {
-    let turn = Math.abs(this.circ.feed(this.dx, this.dy, this.move)) / Math.max(dt, 1e-3),
+    let turn = Math.abs(this.circ.feed(this.way[0], this.way[1], this.move)) / Math.max(dt, 1e-3),
       hold = this.down;
     if (this.sim) {
       turn = 2.35;
@@ -293,7 +293,10 @@ export class Aerial extends Bench<AerialOut> {
     snd.tick({ v: 0.5 + 0.3 * this.r(), r: 0.72 + this.w * 0.11 + (b % 2) * 0.05 });
     if (this.wx.length % 4 === 0) {
       snd.pencil({ v: 0.5, r: 0.8 + this.r() * 0.3 });
-      while (this.told < this.wound) this.o.onTurn?.(++this.told);
+      while (this.told < this.wound) {
+        this.told++;
+        this.o.onTurn?.(this.told);
+      }
     }
   }
   $lay(dt: number) {

@@ -317,7 +317,8 @@ export class HoldStill {
   /** he looks at her for so long, and a little longer when he has a reason */
   private async gaze(d: number) {
     this.eyes = 'her';
-    this.o.onLook?.(++this.looks);
+    this.looks++;
+    this.o.onLook?.(this.looks);
     if (this.looks === 1) this.teach();
     let t = 0;
     const want = this.s.fast ? 0.1 : d;

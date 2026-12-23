@@ -24,7 +24,8 @@ export const upright = () => innerHeight > innerWidth * 1.02;
 /**
  * A hands-on game on a table. It has a wide picture and a tall one (`tall` says which), and fills the screen better than the plain
  * `Mini` does. A game writes `play(dt)` and `paint(g)`; before `play` the hand has been read:
- * `press` = just now, `down` = held, `move` = [x, y] of the stick or the keys, `cx, cy` = where the pointer is, `byKeys` = no pointer in use.
+ * `press` = just now, `down` = held, `move` = [x, y] of the stick or the keys, `cx, cy` = where the pointer is, `way` = how far it went,
+ * `byKeys` = no pointer in use.
  */
 export abstract class Bench<T> extends Mini<T> {
   tall: boolean;
@@ -33,9 +34,12 @@ export abstract class Bench<T> extends Mini<T> {
   press = false;
   down = false;
   move = [0, 0];
+  /** how far the pointer went in this step, pressed or not */
+  way = [0, 0];
   byKeys = false;
   cls = 'dimmed';
   private dev = '';
+  private last: number[] | null = null;
   private rows: { kb: Row[]; pad: Row[]; touch: Row[] } = { kb: [], pad: [], touch: [] };
   constructor(wide: [number, number] = [960, 600], tall: [number, number] = [460, 720]) {
     super(...(upright() ? tall : wide));
@@ -65,6 +69,9 @@ export abstract class Bench<T> extends Mini<T> {
     this.press = i.hit.has('use') || (this.click && !i.locked);
     this.down = i.down.has('use') || this.held;
     this.move = [i.mx, i.my];
+    const l = i.locked || this.held ? null : this.last;
+    this.way = l ? [this.cx - l[0], this.cy - l[1]] : [this.dx, this.dy];
+    this.last = [this.cx, this.cy];
     if (Math.abs(this.dx) + Math.abs(this.dy) > 0.6 || (this.click && !i.locked)) this.byKeys = false;
     if (Math.hypot(i.mx, i.my) > 0.3) this.byKeys = true;
     this.play(dt);

@@ -631,7 +631,8 @@ export class Slides extends Bench<SlidesOut> {
   private rub(dt: number) {
     const q = this.of(),
       c = this.cuff,
-      p = this.pose;
+      p = this.pose,
+      skip = E.input.hit.has('act') || this.tag();
     this.steer(dt, 620, p.x - 205 * p.s, p.y - 155 * p.s, p.x + 205 * p.s, p.y + 155 * p.s);
     q.step(dt);
     if (this.at < 0.18) return;
@@ -661,7 +662,6 @@ export class Slides extends Bench<SlidesOut> {
     }
     c.x = x;
     c.y = y;
-    const skip = E.input.hit.has('act') || this.tag();
     if (q.k > 0.86 || skip) {
       if (q.k > 0.86) {
         q.finish();
@@ -686,7 +686,8 @@ export class Slides extends Bench<SlidesOut> {
   private write(dt: number) {
     const p = this.pose;
     if (this.at < 0.3) return;
-    const [x, y] = this.local();
+    const enough = this.text === '' && (E.input.hit.has('act') || this.tag()),
+      [x, y] = this.local();
     if (this.text === '') {
       this.steer(dt, 330, p.x - 190 * p.s, p.y - 140 * p.s, p.x + 190 * p.s, p.y + 140 * p.s);
       const on = this.down && x > 18 && x < 382 && y > 18 && y < 282;
@@ -704,7 +705,7 @@ export class Slides extends Bench<SlidesOut> {
       if (this.bot && this.at > 0.5) {
         this.free = [ring(200, 150, 60, 60, 24), ring(180, 135, 4, 4, 8), ring(222, 135, 4, 4, 8)];
         this.to('turn');
-      } else if (this.free.length && (E.input.hit.has('act') || this.tag())) this.to('turn');
+      } else if (this.free.length && enough) this.to('turn');
       return;
     }
     /* the hand moves, and the letters come */
