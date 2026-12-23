@@ -157,7 +157,176 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
         any: ['One ticket, torn in half already.'],
       }),
     );
+  /* the ringing room */
+  const y = 0.35,
+    dry = !ob.dwellers;
+  put('ringers', V(-2.0, y + 1.5, 29.8), 'Read the board', () =>
+    say({
+      wren: [
+        'Da painted the last line himself. He says the end of it can wait.',
+        "There's room for one more under him. He says he *measured* it wrong.",
+      ],
+      toby: ['The last one has a beginning and a line. It has no *end*.', 'He never got to the other number.'],
+      june: ['“And Wren, Sundays.” In the same paint.', 'He never filled in the last year.'],
+      any: ['The last line has no end.'],
+    }),
+  );
+  put('tally', V(1.4, y + 1.55, 33.1), 'Read the pencil marks', () =>
+    say(
+      deep
+        ? {
+            toby: ['It goes *down*, and then it goes *up*.', "It's the same handwriting. The whole way."],
+            june: ['Down to nine. Then somebody starts again at *two*.', 'It stops at thirty-six.'],
+            wren: ["The top half is mine. I don't remember the rest.", "It's quite neat, though."],
+            any: ['It goes down, and then it goes up again.'],
+          }
+        : {
+            wren: ['Nine. Two of them are us.', 'I count them after the bell. The trucks take rather a lot at a time.'],
+            any: ['Two hundred and fourteen, and down to nine.'],
+          },
+    ),
+  );
+  put('ladder', dry ? V(1.55, y + 1.3, 29.7) : undefined, 'Look up the ladder', () =>
+    say({
+      wren: deep
+        ? ["I'm *still* not thirteen.", 'One could argue.']
+        : ["I'm allowed up there when I'm thirteen.", "It's only stairs with the middles missing. He is so *careful*."],
+      june: ["That's a long way up to a very big bell.", 'Nope.'],
+      any: ['It goes up to the bell.'],
+    }),
+  );
+  put('stool', dry ? V(1.5, y + 0.8, 32.9) : undefined, 'Look at the chair', () =>
+    say({
+      wren: ["That's for company. A ringer doesn't sit down till everybody's home.", 'I did once. He *looked* at me.'],
+      june: ['Nobody has ever sat on that.', 'And nobody is going to start.'],
+      any: ['The cushion has never been sat on.'],
+    }),
+  );
+  if (!deep) {
+    put('satchel', V(1.9, y + 1.2, 32.6), 'Look in the satchel', () =>
+      say({ wren: ["Everything I'm taking. It's mostly string.", 'One never regrets string.'], any: ['Mostly string.'] }),
+    );
+    put('lantern', V(-1.75, y + 0.75, 29.5), 'Turn the lamp down', async () => {
+      A.sfx('lantern', { v: 0.5, p: ob.lantern?.p });
+      const l = ob.lantern,
+        i = l?.i;
+      if (l) {
+        l.i = i * 0.45;
+        await s.wait(1.1);
+        l.i = i;
+        A.sfx('lantern', { v: 0.4, r: 1.15, p: l.p });
+      }
+      await say({ wren: ["No. There's still me.", 'Last one out does that.'], any: ['Better up.'] });
+    });
+    put('hat', V(-2.1, y + 0.75, 37.72), 'Look at the hat', () =>
+      say({ wren: ["That's Mr. Saari's. He'll be back for it.", 'He has only got the one.'], any: ['Somebody will be back for it.'] }),
+    );
+    put('mitten', V(3.2, y + 0.75, 40.7), 'Look at the mitten', () =>
+      say({ wren: ['Yellow. Mine are red. *Is* red.', 'Somebody else will be looking for somebody else.'], any: ['Only one.'] }),
+    );
+  }
+  put('hymns', ob.hymns, 'Look at the numbers', () =>
+    say({
+      wren: ['Da chose them. He said a town should go out on something it can *sing*.', 'We did all three. Then we did the first one again.'],
+      june: ['Three songs. Nobody took the numbers down.', 'They left the *numbers*.'],
+      toby: ['Three numbers. I am not adding them up.', 'Okay, I added them up. It was nothing.'],
+      any: ['Three numbers. They are still up.'],
+    }),
+  );
+  /* the churchyard: sixty-one squares of younger grass, and a wall to put your elbows on */
+  put('churchwall', V(3.5, 1.35, 31.2), 'Look over the wall', () =>
+    say({
+      wren: ['They went up in September. All sixty-one. Da wrote down who was next to whom.', 'So nobody should wake up beside a stranger, he said.'],
+      toby: ['They moved the *dead* people first.', 'That was nice of them. I guess.'],
+      june: ['Sixty-one squares where the grass is newer.', 'They took everybody. In *order*.'],
+      any: ['Sixty-one places, and all of them empty.'],
+    }),
+  );
   if (!deep) return () => off.forEach((f) => f());
+  /* the picture house has been about to open for a while */
+  put('ormsby', ob.lyricD ? V(8.7, 1.5, -16.5) : undefined, 'Read the card', () =>
+    say({
+      toby: ['“Back in five minutes.” Okay. I can wait five minutes.', 'It has been five minutes.'],
+      june: ['Back in five minutes. *Sure*, Mr. Ormsby.', "He's a little late."],
+      any: ['Back in five minutes.'],
+    }),
+  );
+  put('candy', ob.candy ? V(ob.candy.x - 0.35, 1.1, ob.candy.z) : undefined, 'Look in the counter', () =>
+    say({
+      toby: ob.dwellers
+        ? ['Somebody lives in the candy. That is the *best* house in town.', "There's popcorn on the ceiling. *All* of it."]
+        : ["Everything's a nickel. *Everything*."],
+      june: ['Boxes with nothing in them. They still look good.', 'A nickel.'],
+      any: ['Everything is a nickel.'],
+    }),
+  );
+  /* what has gone up, and what has stayed down */
+  if (ob.dwellers) {
+    put('spool', ob.spool?.p, 'Pull a thread', async () => {
+      ob.spool.tug();
+      A.sfx('swish', { v: 0.35, r: 1.4, p: ob.spool.p });
+      await s.wait(1.9);
+      await say({
+        toby: ['Got one. ...Okay. Go back, then.', "They're kites. She has *kites* in there."],
+        june: ['It wants to be up there.', 'Same.'],
+        any: ['It goes back up.'],
+      });
+    });
+    put('ceiling', V(-12.2, y + 1.7, -23.95), 'Look up', () =>
+      say({
+        toby: ['The chairs went up. The clothespins went *south*.', 'All of the chairs. Except this one.', '...Except this one.'],
+        june: ["Everything's on the ceiling. Everything but one *chair*.", 'I see you.'],
+        any: ['Everything has gone up. One chair has not.'],
+      }),
+    );
+    put('oven', V(-16.6, y + 0.8, -23.7), 'Look in the oven', () =>
+      say({
+        toby: ["There's somebody *in* there. ...Sorry.", "That isn't dinner. That's a *neighbor*."],
+        june: ['There is a fish in the oven. It lives there.', 'It has a *view*.'],
+        any: ['Somebody lives there.'],
+      }),
+    );
+    put('cage', V(-9.2, y + 1.35, -27.6), 'Look in the cage', () =>
+      say({
+        toby: ["The door's open. They could just *go*.", 'I think they like having a door.'],
+        june: ["It's open. They know it's open.", 'Huh.'],
+        any: ['The door is open. They stay.'],
+      }),
+    );
+    put('class', V(ob.board?.x - 1.3, y + 1.4, ob.board?.z), 'Watch the fish', () =>
+      say(
+        {
+          toby: ["They're having *school*. That's a joke. I just got it.", "One of them isn't paying attention. That one's me."],
+          june: ['Thirteen. In *rows*.', "They're better at it than my class."],
+          any: ['Thirteen of them, in rows.'],
+        },
+        { whisper: true },
+      ),
+    );
+    put('globe', V(16.95, y + 2.1, -4.0), 'Look at the globe', () =>
+      say({
+        toby: ["It's the world. It floats. I *knew* it was hollow.", "Marrow isn't on it. I looked upside down, too."],
+        june: ["The world's on the ceiling. Fine.", 'Somebody has put a dot on it. In pencil.'],
+        any: ['It turns out to be hollow.'],
+      }),
+    );
+  } else {
+    put('supper', V(-12.6, y + 1.2, -23.5), 'Look at the table', () =>
+      say({
+        june: ["Four plates. With Mom, that's *us*.", "That's a *really* mean table."],
+        wren: ['They had it at six. One could have set the bell by it.', 'He always left the crust.'],
+        toby: ["It's laid for four.", 'Nobody sit down.'],
+        any: ['It is laid for four.'],
+      }),
+    );
+    put('heights', ob.heights, 'Look at the marks', () =>
+      say({
+        june: ["It's one line. It's one line a *lot* of times.", "She's the same height as the doorknob, plus Toby."],
+        wren: ['I kept thinking it would be the pencil.', 'Ada has got rather far ahead.'],
+        any: ['It is always the same line.'],
+      }),
+    );
+  }
   /* the Lindqvists' bathroom: the only dry thing in the lake is the bath */
   const U = 3.17;
   put('tub', ob.tub, 'Put a hand in the bath', async () => {
@@ -244,7 +413,7 @@ export function oldtownLife(s: Dir, o: { only?: string[]; not?: string[] } = {})
         'Ada Virtanen. *In cursive.*',
         'O. Saari. *It will float.*',
         'E. Koski. *I will only go back for the lamp.*',
-        'E. Calloway, for three.',
+        'E. Calloway, for two. *One of us is ringing.*',
         'The lines go on being numbered after the names stop. They have been numbered, very neatly, as far as two hundred and fifty.',
       ],
     });

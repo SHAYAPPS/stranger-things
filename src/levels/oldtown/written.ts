@@ -32,9 +32,9 @@ const bell = (g: G, x: number, y: number, s: number, c: string) => {
   dot(g, x, y + s * 0.52, s * 0.13, s * 0.13, c);
   dot(g, x, y - s * 0.72, s * 0.1, s * 0.12, c);
 };
-/** how many there were each night after the bell, in a child's hand. The last number is the only one nobody has crossed out */
-/** whoever wrote it did not come by every year */
+/** the count that goes up again. Whoever wrote it did not come by every year */
 const AGAIN = [2, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 33, 34, 35, 36];
+/** how many there were each night after the bell, in a child's hand. The last number is the only one nobody has crossed out */
 const COUNT = [214, 209, 198, 187, 171, 160, 142, 126, 103, 88, 71, 54, 39, 26, 17, 9];
 const tally =
   (after: boolean): Cell[4] =>
@@ -139,6 +139,21 @@ Object.assign(MORE, {
       paper(g, w, h, '#e6cf98', 4);
       dot(g, 12, h / 2, 5, 5, '#5a4428');
       tx(g, 'Up the hill', w / 2 + 6, h * 0.54, w * 0.76, 22, F.mk, 400, INK);
+    },
+  ],
+  ormsby: [
+    224,
+    928,
+    112,
+    96,
+    (g, w, h) => {
+      paper(g, w, h, '#efe6cc', 5);
+      g.strokeStyle = '#8a2f2c';
+      g.lineWidth = 2;
+      g.strokeRect(5, 5, w - 10, h - 10);
+      tx(g, 'BACK IN', w / 2, 24, w - 24, 17, F.cap, 400, '#8a2f2c');
+      tx(g, 'FIVE MINUTES', w / 2, 46, w - 20, 17, F.cap, 400, '#8a2f2c');
+      tx(g, 'O. Ormsby, Mgr.', w / 2, 74, w - 22, 17, F.mk, 400, INK);
     },
   ],
   l_wren: [576, 320, 128, 48, label('Wren')],

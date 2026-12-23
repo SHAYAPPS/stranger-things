@@ -15,7 +15,8 @@ import { church } from './church';
 import { iron, type OldV, pack, Panes, type Town } from './common';
 import { lit, streetLamps, thrift } from './lamps';
 import { farHouses, green, ground, valley } from './land';
-import { lindqvist } from './lindqvist';
+import { dwellers, ripples } from './drowned';
+import { lindqvist, UP } from './lindqvist';
 import { places } from './marks';
 import { school } from './school';
 import { broom, families, HOMES, lyric, shops, things } from './street';
@@ -82,6 +83,19 @@ export function oldtown(v: OldV): World {
   }
   air(T);
   if (deep) broom(T);
+  if (v === 'deep') {
+    dwellers(T, { board: w.obj.board, counter: w.obj.candy });
+    // the light that comes up again, on every ceiling one can stand under
+    ripples(T, [
+      [-17.4, -30.4, -8.6, -28.1, T.y + T.H],
+      [-12.9, -28.1, -8.6, -21.6, T.y + T.H],
+      [-17.4, -27.0, -12.9, -21.6, T.y + T.H],
+      [-12.8, -30.4, -8.6, -27.1, UP + 2.6],
+      [-17.4, -26.9, -8.6, -25.1, UP + 2.6],
+      [8.6, -5.9, 18.4, 1.9, T.y + 3.4],
+      [-4.9, 33.5, 4.9, 47.9, 5.03],
+    ]);
+  }
   places(T);
   lit(T);
   T.panes.build(w);

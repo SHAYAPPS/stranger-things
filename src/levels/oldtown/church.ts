@@ -9,6 +9,7 @@ import { type Town, brass, cloth, iron, matt, paint_, shiny, wood } from './comm
 import { artGlow, artMat, flat, ink, pic, sign, uv } from './art';
 import { inside } from './lindqvist';
 import { sill } from './lamps';
+import { churchAdrift } from './drowned';
 import { rays, thrown, type Win } from './rays';
 import { ringing } from './ringing';
 export function church(T: Town) {
@@ -104,7 +105,10 @@ export function church(T: Town) {
   w.phys.box(0, 40.7, 10, 14.6, y + H, y + H + 1);
   for (let i = 0; i < 6; i++) for (const s of [1, -1]) w.phys.box(s * 2.75, 36.2 + i * 1.5, 3.25, 0.5, y, y + 0.9, 0, { nocam: true });
   w.phys.box(0, 46.6, 7, 2.4, 0, y + 0.22);
-  inside(T, 0, 40, 26, () => nave(T));
+  inside(T, 0, 40, 26, (q) => {
+    nave(T);
+    if (v === 'deep') churchAdrift(T, q, H);
+  });
   if (deep) {
     for (const x of [-1, 1]) for (const z of v === 'hour' ? [36, 42.4] : [36, 39.2, 42.4, 45.6]) sill(T, x * 4.84, y + 1.11, z + (x > 0 ? 0 : 0));
     const c = v === 'hour' ? ['#f4e8c4', '#e8deba'] : ['#8ee0ce', '#74ccba'];
@@ -532,6 +536,7 @@ function nave(T: Town) {
     .ry(-PI / 2);
   sign(b, 'hymns', 0, 0, 0.012, 0.44, 0.66);
   b.pop();
+  w.obj.hymns = V(4.6, y + 2.0, 44.05);
   // the book they all signed on the last Sunday, and two candlesticks too heavy to steal
   b.push().t(0, y + 1.17, 46.6);
   b.use(matt(), '#5a2f28');

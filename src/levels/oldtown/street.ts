@@ -12,6 +12,7 @@ import { artFlat, artGlow, artMat, flat, pic, sign, uv as art0 } from './art';
 import { inside } from './lindqvist';
 import { mailbox } from './mail';
 import { walk } from './land';
+import { lift, slope, tide } from './drowned';
 const pane = () => mat(null, { rough: 0.04, metal: 0.2, transparent: true, opacity: 0.2, env: 2.2, key: 'iglass' });
 /** something that moves by itself: a group of its own, one material, so one draw */
 export function mover(T: Town, x: number, y: number, z: number, f: (q: Builder) => void) {
@@ -833,8 +834,14 @@ export function lyric(T: Town) {
   b.pic(0, 1.66, -0.33, 0.92, 1.24, 0, 0, 1, 1);
   pic(b, 'ticket', 0, 2.5, -0.244, 0.96, 0.36);
   b.solid(0, 0, -0.75, 1.1, 2.6, 0.9);
+  pic(b, 'ormsby', -0.27, 1.42, -0.318, 0.14, 0.12);
   // somebody has left one ticket on the counter, torn already
   if (deep) flat(b, 'ticket', 0.18, 1.064, -0.3, 0.11, 0.045, 0.5);
+  // and the rest of the roll has let itself out
+  if (v === 'deep') {
+    lift(b, 0.24, 1.07, -0.66, 0.4, 0.034, 1.16, '#e0a93c', 1, 0.1);
+    lift(b, 0.2, 1.07, -0.72, 1.3, 0.034, 0.9, '#e0a93c', 4, -0.12);
+  }
   for (const s of [1, -1]) {
     b.use(paint_(), red);
     b.box(s * 1.65, 2.32, -1.2, 2.1, LH - 2.32, 0.1);
@@ -873,12 +880,47 @@ export function lyric(T: Town) {
       b.box(x, fl + 1.0, -4.24, 0.6, 0.035, 0.03);
       b.use(matt(), '#5a1f20');
     }
+    if (v === 'deep') {
+      // popcorn, all of it, and it has the ceiling to itself
+      const r = rng(50);
+      b.use(matt(), '#f2e4b8');
+      for (let i = 0; i < 90; i++) {
+        const a = i * 2.4,
+          q = 0.13 * Math.sqrt(i) * r.r(0.8, 1.15),
+          k = r.r(0.009, 0.015);
+        b.sphere(0.5 + Math.cos(a) * q * 1.3, LH - 0.05 - k, -2.9 + Math.sin(a) * q, k * 1.2, k, k, 6, 4);
+      }
+      tide(b, fl + 0.7, -2.65, -4.345, 2.65, -4.345, 0, 1);
+      for (const s of [1, -1]) tide(b, fl + 0.7, s * 2.648, -4.34, s * 2.648, -1.26, -s, 0);
+      slope(b, fl, 2.64, -4.34, 2.64, -3.75, -1, 0, 0.2, 0.5, 31);
+    }
     // the candy counter
     b.push().t(1.5, fl, -3.4);
     b.use(wood(), wp('#7a4a2c'));
-    b.box(0, 0, 0, 1.9, 0.86, 0.5);
+    b.box(0, 0, 0, 1.9, 0.3, 0.5);
+    b.box(0, 0.3, -0.24, 1.9, 0.54, 0.02);
+    for (const sx of [1, -1]) for (const sz of [1, -1]) b.box(sx * 0.93, 0.3, sz * 0.23, 0.04, 0.56, 0.04);
+    b.box(0, 0.545, -0.03, 1.84, 0.014, 0.36);
     b.use(brass(), '#c8a45a');
     b.box(0, 0.86, 0, 1.96, 0.03, 0.56);
+    b.box(0, 0.3, 0.246, 1.9, 0.022, 0.012);
+    // behind the glass: boxes with a lot of colour and not much in them
+    const cr = rng(72);
+    for (let q = 0; q < 2; q++)
+      for (let i = 0; i < 11; i++) {
+        if (cr() < 0.12) continue;
+        const h = cr.r(0.09, 0.17);
+        b.use(matt(), cr.pick(['#c03a28', '#d8a83c', '#2f5a6a', '#e8dcc0', '#7a9a5a', '#d0782f']));
+        b.push()
+          .t(-0.8 + i * 0.16, 0.3 + q * 0.26, cr.r(-0.1, 0.02))
+          .ry(cr.r(-0.12, 0.12));
+        b.box(0, 0, 0, 0.115, h, 0.035);
+        b.use(matt(), '#f2ead2');
+        b.box(0, h * 0.42, 0.018, 0.085, h * 0.3, 0.001);
+        b.pop();
+      }
+    b.use(pane(), '#c8e0dc');
+    b.pic(0, 0.58, 0.248, 1.84, 0.52, 0, 0, 1, 1);
     b.use(shiny(), '#d8c8a4');
     b.box(-0.5, 0.89, 0, 0.4, 0.2, 0.3, { r: 0.02 });
     for (let i = 0; i < 6; i++) {
@@ -886,6 +928,7 @@ export function lyric(T: Town) {
       b.box(0.16 + (i % 3) * 0.14, 0.89 + Math.floor(i / 3) * 0.05, 0.04, 0.12, 0.05, 0.18);
     }
     card(b, 'p_candy', 0.62, 0.89, 0.12);
+    w.obj.candy = b.world(0, 0.58, 0);
     b.solid(0, 0, 0, 1.9, 0.95, 0.5, { nocam: true });
     b.pop();
     b.push()

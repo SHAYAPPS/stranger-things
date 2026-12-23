@@ -8,6 +8,7 @@ import { type Town, cloth, iron, matt, paint_, wood } from './common';
 import { flat, pic, scrawl } from './art';
 import './written';
 import { inside } from './lindqvist';
+import { schoolAdrift } from './drowned';
 import { sill } from './lamps';
 export function school(T: Town) {
   const { w, b, v, deep, y, wp, trim: tr } = T,
@@ -207,13 +208,16 @@ function room(T: Town) {
   };
   // thirteen desks. The one by the south door was Wren's, and says so
   let n = 0;
+  const seats: [number, number][] = [];
   for (const z of [-4.6, -3.1, -0.7, 0.9])
     for (let i = 0; i < 4; i++) {
       if (z < -3 && i > (z < -4 ? 2 : 1)) continue;
       const x = 10.9 + i * 1.6;
       seat(x, z);
+      seats.push([x, z]);
       if (deep && i < 3 && n++ % 3 === 1) flat(b, ['drawA', 'drawB', 'book'][n % 3], x + 0.18, y + 0.652, z, 0.24, 0.17, PI / 2 + 0.2);
     }
+  if (v === 'deep') schoolAdrift(T, b, seats);
   flat(b, 'wrenc', 15.82, y + 0.6515, 0.98, 0.21, 0.07, PI / 2 + 0.06);
   // the door frame beside it is a wide one, and it is where they were measured
   b.use(paint_(), T.trim);

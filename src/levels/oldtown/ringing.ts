@@ -7,7 +7,8 @@ import { PI, rng, TAU } from '../../core/util';
 import { brass, cloth, iron, matt, paint_, shiny, type Town, wood } from './common';
 import { flat, pic, scrawl, sign } from './art';
 import { thing } from './carts';
-import { hurricane } from './lantern';
+import { hurricane, lanternBody } from './lantern';
+import { slope } from './drowned';
 import { inside } from './lindqvist';
 import './written';
 /** the middle of the room, and where its walls are */
@@ -526,7 +527,7 @@ function standing(T: Town, b: Builder) {
     .ry(0.7);
   besom(b);
   b.pop();
-  heap(b, -1.5, y, 32.42, 0.23, 44);
+  heap(b, -1.72, y, 32.76, 0.2, 44);
   b.push().t(1.62, y, 29.6).rx(-0.094);
   ladder(b, 4.42);
   b.pop();
@@ -569,4 +570,13 @@ function risen(T: Town, b: Builder, H: number) {
     .rx(PI / 2);
   besom(b);
   b.pop();
+  // iron stays where it falls. Somebody has swept round it ever since
+  b.push()
+    .t(-1.72, y + 0.062, 29.62)
+    .ry(1.1)
+    .rx(PI / 2 - 0.12);
+  lanternBody(b);
+  b.pop();
+  slope(b, y, -2.12, 30.3, -2.12, 29.08, 1, 0, 0.14, 0.45, 41);
+  slope(b, y, 2.12, 33.3, 2.12, 32.2, -1, 0, 0.16, 0.5, 42);
 }

@@ -185,7 +185,7 @@ export function beams(
   return { mesh: me, u };
 }
 /* ---- fish: the birds of this place ---- */
-function fishGeo() {
+export function fishGeo() {
   // nose at +z, one metre long: a body of rings, a tail, a back fin
   const P: number[] = [],
     I: number[] = [],
@@ -267,6 +267,18 @@ function fishGeo() {
   g.computeVertexNormals();
   return g;
 }
+/** they bend by themselves, the small ones faster */
+export function fishMat(hour: boolean) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, uB: { value: new THREE.Color('#2f5a5c') }, uS: { value: new THREE.Color(hour ? '#e6ead2' : '#bfe6da') } } as any,
+    side: THREE.DoubleSide,
+    vertexShader: `attribute float aUp;uniform float uTime;varying vec3 vN,vWP;varying float vK;
+     void main(){vec3 p=position;vec3 o=instanceMatrix[3].xyz;float sc=length(instanceMatrix[0].xyz);float ph=float(gl_InstanceID)*2.4;float t=uTime*(5.5/(.5+sc))+ph;float k=.5-p.z;p.x+=sin(t+p.z*5.)*.11*k*k;
+      vec4 q=modelMatrix*instanceMatrix*vec4(p,1.);vWP=q.xyz;vN=normalize(mat3(instanceMatrix)*normal);vK=aUp;gl_Position=projectionMatrix*viewMatrix*q;}`,
+    fragmentShader: `varying vec3 vN,vWP;varying float vK;uniform vec3 uB,uS;${FOG_PARS}
+     void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(cameraPosition-vWP);float l=.35+.65*max(dot(N,uSunDir),0.);vec3 c=mix(uS,uB,smoothstep(-.5,.5,vK))*l;vec3 H=normalize(V+uSunDir);c+=uS*pow(max(dot(N,H),0.),22.)*1.5;gl_FragColor=vec4(fogApply(c,vWP),1.);}`,
+  });
+}
 export interface Fish {
   mesh: THREE.InstancedMesh;
   /** frighten the ones on the fence */
@@ -278,15 +290,7 @@ export function fish(w: World, hour: boolean): Fish {
     ROW = hour ? 0 : 11,
     RUN = hour ? 90 : 0,
     n = V9 + SW + ROW + RUN;
-  const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, uB: { value: new THREE.Color('#2f5a5c') }, uS: { value: new THREE.Color(hour ? '#e6ead2' : '#bfe6da') } } as any,
-    side: THREE.DoubleSide,
-    vertexShader: `attribute float aUp;uniform float uTime;varying vec3 vN,vWP;varying float vK;
-     void main(){vec3 p=position;vec3 o=instanceMatrix[3].xyz;float sc=length(instanceMatrix[0].xyz);float ph=float(gl_InstanceID)*2.4;float t=uTime*(5.5/(.5+sc))+ph;float k=.5-p.z;p.x+=sin(t+p.z*5.)*.11*k*k;
-      vec4 q=modelMatrix*instanceMatrix*vec4(p,1.);vWP=q.xyz;vN=normalize(mat3(instanceMatrix)*normal);vK=aUp;gl_Position=projectionMatrix*viewMatrix*q;}`,
-    fragmentShader: `varying vec3 vN,vWP;varying float vK;uniform vec3 uB,uS;${FOG_PARS}
-     void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(cameraPosition-vWP);float l=.35+.65*max(dot(N,uSunDir),0.);vec3 c=mix(uS,uB,smoothstep(-.5,.5,vK))*l;vec3 H=normalize(V+uSunDir);c+=uS*pow(max(dot(N,H),0.),22.)*1.5;gl_FragColor=vec4(fogApply(c,vWP),1.);}`,
-  });
+  const m = fishMat(hour);
   const g = fishGeo(),
     me = new THREE.InstancedMesh(g, m, n),
     r = rng(77);

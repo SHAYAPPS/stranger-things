@@ -11,6 +11,9 @@ import { lerp, PI, rng, TAU, V } from '../../core/util';
 import { type Town, brass, cloth, iron, matt, paint_, shiny, wood } from './common';
 import { flat, pic, sign } from './art';
 import { thing } from './carts';
+import { cageStand, fringe, hung, hutch, kettle, kitchenTable, lawyer, marble, place, radio, ragRug, range, settee, sink, wallClock } from './home51';
+import { lindAdrift } from './drowned';
+import { coat } from './ringing';
 /** the upstairs floor, the height of its rooms, and where the stairs go through */
 export const UP = 3.17;
 const RH = 2.6,
@@ -430,43 +433,77 @@ function bare(T: Town) {
   b.bar(-9.0, y + 0.04, -30.0, -8.75, y + 1.45, -30.25, 0.014, 6);
 }
 function downstairs(T: Town) {
-  const { w, b, y, wp, deep } = T;
-  N.couch(w, [-15.2, y, -29.9, 0], 1.9, wp('#7a4a3a'));
-  N.couch(w, [-10.2, y, -28.4, -PI / 2 - 0.3], 0.95, wp('#5a6a5a'));
-  N.table(w, [-12.4, y, -28.9, 0], 1, 0.6, 0.5, wp('#8a5a34'));
-  N.shelf(w, [-17.25, y, -28.8, PI / 2], 1.4, 1.9, { n: 5, seed: 3, col: wp('#7a5030') });
-  N.table(w, [-12.6, y, -23.2, 0], 1.5, 0.9, 0.75, wp('#a8784a'));
-  for (const [dx, dz, a] of [
-    [-0.4, 0.7, PI],
-    [0.4, -0.7, 0],
-    [-0.4, -0.7, 0],
-  ])
-    N.chair(w, [-12.6 + dx, y, -23.2 + dz, a], wp('#a8784a'));
-  N.cabinet(w, [-15.6, y, -21.9, PI], 2.6, { sink: 0, col: wp('#c8c4a8'), top: wp('#b8a888') });
-  N.stove(w, [-17.05, y, -23.6, PI / 2]);
-  for (const z of [-0.2, 0.2]) N.plate(b, -12.6 + z * 1.4, y + 0.757, -23.2 + z, wp('#efe8d6'));
-  N.dresser(w, [-16.4, y, -25.35, PI], 0.9, 2, wp('#7a5030'), 0.8);
-  const frame = (k: string, x: number, h: number, z: number, yaw: number, W: number, Hh: number) => {
-    b.push().t(x, h, z).ry(yaw);
-    b.use(wood(), '#5a3a22');
-    b.box(0, -Hh / 2 - 0.03, 0.004, W + 0.06, Hh + 0.06, 0.022);
-    pic(b, k, 0, 0, 0.0165, W, Hh);
+  const { b, y, wp, deep, v } = T,
+    hour = v === 'hour',
+    ch = wp('#a8784a');
+  settee(b, [-15.34, y, -29.9, 0], 1.9, wp('#7d3f3c'), { frame: wp('#4e2f1c'), lace: v !== 'deep' });
+  settee(b, [-10.2, y, -28.4, -PI / 2 - 0.3], 0.98, wp('#4f6a58'), { frame: wp('#4e2f1c'), lace: v !== 'deep' });
+  ragRug(b, -12.7, y, -28.55, 2.7, 1.7, 0, 2);
+  marble(b, [-12.4, y, -28.9, 0]);
+  lawyer(b, [-17.24, y, -28.8, PI / 2], 1.4, 4, wp('#6a4428'));
+  radio(b, [-12.7, y, -30.2, 0], wp('#6e4228'));
+  fringe(b, [-8.98, y, -29.85, 0.4], wp('#c8885a'), v === 'deep' ? 1 : 0);
+  cageStand(b, [-9.1, y, -27.55 + 0.28, PI / 2]);
+  // the kitchen
+  kitchenTable(b, [-12.6, y, -23.2, 0], 1.5, 0.9, ch, wp('#b8483a'));
+  for (const [dx, dz, a, stays] of [
+    [0.4, -0.7, 0, 1],
+    [-0.4, -0.7, 0, 0],
+    [-0.4, 0.7, PI, 0],
+    [0.4, 0.7, PI, 0],
+  ]) {
+    if (v === 'deep' && !stays) continue;
+    thing(b, 'chair', -12.6 + dx, y, -23.2 + dz, a, 0, ch);
+    b.solid(-12.6 + dx, y, -23.2 + dz, 0.42, 0.9, 0.42, { nocam: true });
+  }
+  sink(b, [-15.6, y, -21.9, PI], 2.6, wp('#c8c4a8'));
+  range(b, [-17.05, y, -23.6, PI / 2], { open: v === 'deep', pipe: T.H - 1.39 });
+  kettle(b, -17.12, y + 0.912, -23.42, -0.6);
+  hutch(b, [-16.4, y, -25.3, PI], 0.9, wp('#7a5030'));
+  wallClock(b, [-8.58, y + 1.5, -22.15, -PI / 2]);
+  hung(b, 'family', [-11.0, y + 1.6, -26.92, 0], 0.4, 0.5);
+  // the family's coats, by size
+  b.use(wood(), wp('#7a5030'));
+  b.box(-10.1, y + 1.62, -25.085, 1.5, 0.1, 0.02, { r: 0.005 });
+  for (const [x, k, c] of [
+    [-10.62, 1, '#4a4a44'],
+    [-10.22, 0.92, '#7a4a4a'],
+    [-9.86, 0.66, '#3f5a6a'],
+    [-9.56, 0.56, '#a85a3c'],
+  ] as [number, number, string][]) {
+    b.push()
+      .t(x, y + 1.67, -25.095)
+      .ry(PI);
+    b.use(wood(), wp('#7a5030'));
+    b.bar(0, 0, 0, 0, 0.02, 0.07, 0.009, 6);
+    b.t(0, 0, 0.05).s(k * 0.86, k, k * 0.9);
+    coat(b, wp(c), v === 'deep' ? 1 : 0);
     b.pop();
-  };
-  frame('family', -11.0, y + 1.6, -26.91, 0, 0.4, 0.5);
+  }
   if (!deep) return;
-  frame('sampler', -13.0, y + 1.5, -30.41, 0, 0.32, 0.4);
-  frame('family', -16.0, y + 1.62, -30.41, 0, 0.26, 0.33);
-  frame('drawA', -15.5, y + 1.5, -30.41, 0, 0.3, 0.2);
-  // the pencil marks: two children, a line a year, until there is no more
+  if (v === 'deep') lindAdrift(T, b);
+  hung(b, 'sampler', [-13.42, y + 1.56, -30.42, 0], 0.32, 0.4);
+  hung(b, 'family', [-16.72, y + 1.62, -30.42, 0], 0.26, 0.33);
+  hung(b, 'drawA', [-16.24, y + 1.56, -30.42, 0], 0.3, 0.2);
+  // the pencil marks beside them: two children, a line a year, until there is no more
   b.use(matt(), '#4a4a58');
   for (let i = 0; i < 9; i++) {
-    const h = y + 0.72 + i * 0.075;
-    b.box(-14.42, h, -30.415, i % 2 ? 0.12 : 0.17, 0.006, 0.004);
-    if (i < 7) b.box(-14.18, h - 0.09, -30.415, i % 2 ? 0.1 : 0.14, 0.006, 0.004);
+    const h = y + 1.03 + i * 0.056;
+    b.box(-15.72, h, -30.417, i % 2 ? 0.12 : 0.17, 0.005, 0.003);
+    if (i < 7) b.box(-15.46, h - 0.07, -30.417, i % 2 ? 0.1 : 0.14, 0.005, 0.003);
+  }
+  if (hour) {
+    // supper, thirty-five years late: four plates, and nobody has to sit
+    for (const [dx, dz, a] of [
+      [0.38, -0.27, PI],
+      [-0.38, -0.27, PI],
+      [-0.38, 0.27, 0],
+      [0.38, 0.27, 0],
+    ])
+      place(b, -12.6 + dx, y + 0.752, -23.2 + dz, a);
   }
   // a pie nobody has cut, because nobody has said which day it is for
-  b.push().t(-12.45, y + 0.752, -23.32);
+  b.push().t(hour ? -12.6 : -12.45, y + 0.752, hour ? -23.2 : -23.32);
   b.use(shiny(), '#b8bcb0');
   b.lathe(
     0,
@@ -486,15 +523,6 @@ function downstairs(T: Town) {
   b.sphere(0, 0.036, 0, 0.158, 0.05, 0.158, 20, 8);
   b.col('#8a5a2c');
   for (let i = 0; i < 5; i++) b.box(Math.sin(i * 1.257) * 0.07, 0.078, Math.cos(i * 1.257) * 0.07, 0.01, 0.006, 0.05);
-  b.pop();
-  // the wooden spoon has gone up. So has everything else in this house that floats
-  b.push()
-    .t(-13.9, y + T.H - 0.012, -23.1)
-    .rz(PI / 2)
-    .rx(0.4);
-  b.use(wood(), '#c8a46c');
-  b.cyl(0, 0, 0, 0.009, 0.009, 0.3, 6);
-  b.sphere(0, 0.33, 0, 0.012, 0.045, 0.03, 8, 6);
   b.pop();
   b.push()
     .t(-8.6, y + 1.5, -24.5)
@@ -590,7 +618,7 @@ function upstairs(T: Town) {
   /* the landing */
   for (let i = 0; i < 3; i++) flat(b, 'runner', -15.1 + i * 1.72, U + 0.004, -25.98, 0.92, 1.72, PI / 2);
   // the most comfortable place in Old Marrow: a chair, a cushion, a window, a whole street to look at
-  N.couch(w, [-9.98, U, -26.36, PI / 2 + 0.06], 0.98, wp('#a8563c'));
+  settee(b, [-9.98, U, -26.36, PI / 2 + 0.06], 0.98, wp('#a8563c'), { frame: wp('#4e2f1c'), lace: false });
   b.push()
     .t(-9.98, U, -26.36)
     .ry(PI / 2 + 0.06);
