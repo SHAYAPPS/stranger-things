@@ -18,7 +18,7 @@ const PAGES: Page[] = [
   {
     date: '31 October 1951',
     head: 'Bell-Ringer and Daughter Not on Truck',
-    sub: 'Elias Calloway, 41, and Wren, 11, unaccounted for.',
+    sub: 'Elias Calloway, 41, and Wren, 12, unaccounted for.',
     body: 'A child told Navy officers that Wren Calloway was seen boarding. Her father went back down the hill to look regardless. Neither has been found.',
     hot: true,
     pic: 'face',
