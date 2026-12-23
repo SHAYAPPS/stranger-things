@@ -62,7 +62,7 @@ song('quills', {
   by: 'Marrow Consolidated Pep Band',
   year: 1985,
   gain: 0.53,
-  note: 'The fight song of the Marrow Consolidated Porcupines. They have used it at eleven games and won one.',
+  note: 'The fight song of the Marrow Consolidated Porcupines. They have used it at forty games and won one.',
   bpm: 126,
   beats: 4,
   style: 'march',

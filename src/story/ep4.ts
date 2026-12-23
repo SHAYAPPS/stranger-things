@@ -330,7 +330,7 @@ export const EP4: Episode = {
         A.sfx('paper', { v: 0.7 });
         await s.doc({
           kind: 'hand',
-          title: 'Statement of Ada Virtanen, age eleven',
+          title: 'Statement of Ada Virtanen, age twelve',
           date: '29 October 1951',
           body: [
             'Wren is my best friend. We were the last ones to get on the trucks because we were saying goodbye to things.',
