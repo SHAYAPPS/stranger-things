@@ -259,44 +259,46 @@ const denimJ: Painter = (g, w, h, r) => {
   g.fillStyle = 'rgba(30,45,75,.5)';
   g.fillRect(0, h * 0.95, w, h * 0.05);
 };
-const coatW: Painter = (g, w, h) => {
-  g.fillStyle = '#27384f';
+/** oatmeal tweed with a wine-red edge and big wooden buttons: Wren's coat, and nobody else's */
+const tweed = (g: CanvasRenderingContext2D, w: number, h: number, k: number) => {
+  g.fillStyle = '#bda988';
   g.fillRect(0, 0, w, h);
-  shade(g, w, h, 0.2);
-  for (let i = 0; i < 1500; i++) {
-    g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)';
-    g.fillRect((i * 71.7) % w, (i * 39.1) % h, 3, 2);
+  shade(g, w, h, k);
+  const flecks = ['rgba(92,66,40,.30)', 'rgba(255,246,222,.34)', 'rgba(110,42,51,.26)', 'rgba(66,74,62,.24)'];
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = flecks[i % 4];
+    g.fillRect((i * 71.7) % w, (i * 39.1 + (i % 7) * 13) % h, 2 + (i % 3), 2);
   }
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.fillRect(w * 0.53, 0, 3, h);
-  for (const x of [0.468, 0.52])
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = '#c9b48a';
-      g.beginPath();
-      g.arc(w * x, h * (0.14 + i * 0.2), 10, 0, TAU);
-      g.fill();
-      g.fillStyle = '#5a4a2e';
-      for (const [a, b] of [
-        [-3, -3],
-        [3, -3],
-        [-3, 3],
-        [3, 3],
-      ])
-        g.fillRect(w * x + a - 1, h * (0.14 + i * 0.2) + b - 1, 2.4, 2.4);
-    }
+  g.fillStyle = '#6e2a33';
+  g.fillRect(w * 0.53, 0, 5, h);
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  g.fillRect(w * 0.53 + 5, 0, 3, h);
+};
+const woodButton = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  g.beginPath();
+  g.arc(x + 1.5, y + 2.5, r, 0, TAU);
+  g.fill();
+  g.fillStyle = '#5b3a22';
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+  g.strokeStyle = '#8a6238';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(x, y, r * 0.66, 0, TAU);
+  g.stroke();
+  g.fillStyle = '#d9c49c';
+  g.fillRect(x - 3.5, y - 1, 2.5, 2.5);
+  g.fillRect(x + 1.5, y - 1, 2.5, 2.5);
+};
+const coatW: Painter = (g, w, h) => {
+  tweed(g, w, h, 0.18);
+  for (let i = 0; i < 3; i++) woodButton(g, w * 0.5, h * (0.18 + i * 0.27), 13);
 };
 const skirtCoat: Painter = (g, w, h) => {
-  g.fillStyle = '#27384f';
-  g.fillRect(0, 0, w, h);
-  shade(g, w, h, 0.22);
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.fillRect(w * 0.53, 0, 4, h);
-  g.fillStyle = '#c9b48a';
-  for (const x of [0.468, 0.52]) {
-    g.beginPath();
-    g.arc(w * x, h * 0.2, 8, 0, TAU);
-    g.fill();
-  }
+  tweed(g, w, h, 0.2);
+  woodButton(g, w * 0.5, h * 0.2, 11);
 };
 const cardigan: Painter = (g, w, h) => {
   g.fillStyle = '#6b6047';
@@ -381,7 +383,7 @@ export const CAST: Record<string, Look> = {
   },
   wren: {
     name: 'Wren',
-    age: 11,
+    age: 12,
     h: 1.42,
     skin: '#e6c2ad',
     eye: '#7c8a92',
@@ -390,11 +392,11 @@ export const CAST: Record<string, Look> = {
     build: 0.9,
     fem: 0.25,
     seed: 21,
-    hair: { s: 'braids', c: '#2a1e18', c2: '#3e2c22' },
-    ribbon: '#9c2f2c',
-    top: { p: coatW, fit: 0.55, collar: 'shirt', collarC: '#e6dfcd', hem: 0.05 },
+    hair: { s: 'braids', c: '#7d5a36', c2: '#a8804e' },
+    ribbon: '#6e2a33',
+    top: { p: coatW, fit: 0.55, collar: 'shirt', collarC: '#6e2a33', hem: 0.05 },
     skirt: { p: skirtCoat, len: 0.2, flare: 0.045 },
-    pants: { p: plain('#8d8578', 0.1), fit: 0.0 },
+    pants: { p: plain('#5f5146', 0.1), fit: 0.0 },
     shoes: { c: '#3a2418', sole: '#1f1611', t: 'shoe' },
     whistle: true,
   },
@@ -593,7 +595,15 @@ function coatK(): Painter {
 }
 
 /** townsfolk: seeded, era-aware. era 50..86 dresses the Stills by the decade that took them. */
+const FOLK = new Map<string, Look>();
+/** a stranger: always the same one for the same number */
 export function folk(seed: number, era = 86, lod = 0.62): Look {
+  const k = `${seed} ${era} ${lod}`;
+  let L = FOLK.get(k);
+  if (!L) FOLK.set(k, (L = stranger(seed, era, lod)));
+  return L;
+}
+function stranger(seed: number, era: number, lod: number): Look {
   const r = rng(seed * 7919 + 13),
     kid = era === 86 && r() < 0.16,
     fem = r() < 0.5,
@@ -720,26 +730,27 @@ export const LOCALS: Record<string, Look> = {
   } as any,
 };
 /** subtitle colours */
-export const VOICE: Record<string, { n: string; c: string; p: number }> = {
+/** `who`: what a stranger needs to know about them. The subtitles say it with the name in the first two scenes they speak in: "Fern, from the diner" */
+export const VOICE: Record<string, { n: string; c: string; p: number; who?: string }> = {
   june: { n: 'June', c: '#8fd0c4', p: 1.25 },
-  toby: { n: 'Toby', c: '#f0c25a', p: 1.5 },
-  dez: { n: 'Dez', c: '#d9c46a', p: 1.12 },
+  toby: { n: 'Toby', c: '#f0c25a', p: 1.5, who: 'her brother' },
+  dez: { n: 'Dez', c: '#d9c46a', p: 1.12, who: 'best friend' },
   wren: { n: 'Wren', c: '#a9bfe0', p: 1.32 },
-  ada: { n: 'Ada', c: '#d8b27a', p: 0.86 },
-  vic: { n: 'Vic', c: '#f08a9a', p: 1.02 },
-  ray: { n: 'Ray', c: '#e07a5f', p: 0.6 },
-  vale: { n: 'Vale', c: '#c9c3b2', p: 0.68 },
-  gil: { n: 'Gil', c: '#b8a888', p: 0.72 },
+  ada: { n: 'Ada', c: '#d8b27a', p: 0.86, who: 'chief of police' },
+  vic: { n: 'Vic', c: '#f08a9a', p: 1.02, who: 'on the radio' },
+  ray: { n: 'Ray', c: '#e07a5f', p: 0.6, who: 'their dad' },
+  vale: { n: 'Dr. Vale', c: '#c9c3b2', p: 0.68, who: 'from the dam' },
+  gil: { n: 'Gil', c: '#b8a888', p: 0.72, who: 'the deputy' },
   linnea: { n: 'Mom', c: '#f3e3b8', p: 1.0 },
   adakid: { n: 'Ada', c: '#e8c27a', p: 1.35 },
-  fern: { n: 'Fern', c: '#b9d8c8', p: 0.95 },
+  fern: { n: 'Fern', c: '#b9d8c8', p: 0.95, who: 'from the diner' },
   guard: { n: 'Guard', c: '#9fb0c4', p: 0.7 },
   radio: { n: 'Radio', c: '#f3b562', p: 0.9 },
   moose: { n: 'Moose', c: '#e8d8b8', p: 1.6 },
   crowd: { n: '', c: '#cfc8ba', p: 0.9 },
   posy: { n: 'Posy', c: '#f4b6c2', p: 1.72 },
-  dunn: { n: 'Mrs. Dunn', c: '#c9b8a0', p: 1.08 },
-  koski: { n: 'Mr. Koski', c: '#b9c4b0', p: 0.64 },
+  dunn: { n: 'Mrs. Dunn', c: '#c9b8a0', p: 1.08, who: 'from next door' },
+  koski: { n: 'Mr. Koski', c: '#b9c4b0', p: 0.64, who: 'down the road' },
   marcus: { n: 'Dad', c: '#e0b48a', p: 0.64 },
   mayor: { n: 'The mayor', c: '#d8c49a', p: 0.7 },
   elias: { n: 'Dad', c: '#c4b48c', p: 0.62 },

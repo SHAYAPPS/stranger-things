@@ -6,14 +6,53 @@ import { V, PI, lerp, clamp, rng } from '../core/util';
 import type { Episode } from './director';
 import { Bike, prop } from '../actors/actor';
 import { Truck } from '../actors/truck';
+import { folk, plaid, plain } from '../actors/cast';
+import type { Look } from '../actors/character';
 import { shore } from '../levels/shore';
 import { town } from '../levels/town';
 import { house } from '../levels/house';
 import { station } from '../levels/station';
-import { car, chat, decal, glide, inspect, near, sit, stand, tag, twin, when } from './kit';
+import { car, chat, decal, glide, inspect, near, sit, stand, tag, when } from './kit';
 import { Hold, Tuner } from './mini';
 import { patrol, Watcher } from './stealth';
 import { mat } from '../gfx/materials';
+/** somebody from down the road in a hunting coat and a cap, out with a flashlight */
+const NEIGHBOR = (seed: number, c: string): Look => ({
+  ...folk(seed),
+  age: 48,
+  h: 1.8,
+  lod: 0.7,
+  seed,
+  fem: 0,
+  build: 1.1,
+  belly: 0.03,
+  lips: '#b5695c',
+  skirt: undefined,
+  scarf: undefined,
+  hair: { s: 'short', c: '#6b5a48' },
+  hat: { s: 'cap', c, c2: '#3a3028' },
+  jacket: {
+    p: plaid(c, '#1c1817', '#1c1817', 9, 6),
+    sp: plaid(c, '#1c1817', '#1c1817', 5, 5),
+    fit: 0.7,
+    open: 0.3,
+    collar: 'flat',
+    collarC: '#2a2420',
+    hem: 0,
+  },
+  pants: { p: plain('#4c4438'), fit: 0.4 },
+  shoes: { c: '#2a1c14', t: 'boot' },
+});
+/** what they call to each other while they look. They have been at it since yesterday evening */
+const CALLS: [string, string][] = [
+  ['near2', 'Toby? You in there, bud?'],
+  ['near2', 'Check the shed.'],
+  ['near1', 'I *checked* the shed.'],
+  ['near2', 'Check it again, then.'],
+  ['near1', "He's asleep somewhere. Kids sleep anywhere."],
+  ['near2', '...Yeah.'],
+  ['near1', '*Toby!*'],
+];
 export const EP2: Episode = {
   n: 2,
   title: 'The Bicycle',
@@ -99,7 +138,7 @@ export const EP2: Episode = {
           await s.say('gil', 'Fourteen hours, Chief.', { to: ada });
           await s.say('ada', 'Fourteen hours and ten minutes.', { to: V(0, 0, 12) });
           s.close(gil, { ang: -0.4 });
-          await s.say('gil', "Dive team's coming from Alpena. They said noon.", { to: ada });
+          await s.say('gil', "Dive team's coming from Marquette. They said noon.", { to: ada });
           s.close(ada, { ang: 0.4, dur: 8 });
           await s.say('ada', "Then we've got till noon to find him somewhere *dry*.", { to: gil });
         });
@@ -134,7 +173,7 @@ export const EP2: Episode = {
             },
             {
               at: [tp.x, tp.y, tp.z],
-              label: 'Pick up the torch',
+              label: 'Pick up the flashlight',
               r: 1.8,
               f: async () => {
                 await inspect(
@@ -236,7 +275,7 @@ export const EP2: Episode = {
     {
       id: 'toast',
       who: 'June',
-      name: 'Toast',
+      name: 'The fourth one',
       run: async (s) => {
         const w = await s.level(() => house('day'));
         const june = s.actor('june', 'stove'),
@@ -249,22 +288,17 @@ export const EP2: Episode = {
           await s.fadeIn(1.4);
           wren.lookAt(s.pt('stove').add(V(0, 1.1, 0)));
           await s.wait(1);
-          await s.say('wren', 'What does it *do?*');
+          await s.say('wren', "Who's the fourth one for?");
           june.put(-3.75, 0, -2.6, 0.3);
-          s.close(june, { ang: 0.3, dur: 5 });
-          await s.say('june', "It's a toaster. It toasts.", { to: wren });
-          A.sfx('pop', { v: 0.7 });
+          s.close(june, { ang: 0.3, dur: 6 });
+          await s.say('june', "Fern always packs four. There's been three of us for two years.", { to: wren });
           s.close(wren, { ang: -0.35, d: 0.95, dur: 6 });
-          wren.expr('surprised');
-          await s.wait(0.7);
-          await s.say('wren', 'It *decides* when?', { to: june, e: 'happy' });
+          await s.wait(0.5);
+          await s.say('wren', '...So who *is* it for?', { to: june });
           june.expr('smirk');
           s.two(june, wren, { side: 1, dur: 9 });
-          await s.say(
-            'june',
-            "You've had six slices. Dad's been gone since four. If he comes back and there's no bread he's going to ask who ate it.",
-            { to: wren },
-          );
+          await s.say('june', "You, I guess. It's a pasty. It's got rutabaga in it.", { to: wren });
+          await s.say('wren', 'I know what a *pasty* is.', { to: june, e: 'smirk' });
           await s.say('wren', "I haven't eaten since Sunday.");
           await s.say('june', "It's *Tuesday*.");
           await s.say('wren', '...Which one?', { after: 0.8 });
@@ -339,7 +373,7 @@ export const EP2: Episode = {
           s.bg(s.walk(dez, [-1.55, -2.5], 1.9, false).then(() => dez.face(wren)));
           june.put(-2.05, 0, -1.65, PI);
           s.shot({ from: [-0.5, 1.5, -1.1], to: [-0.6, 1.45, -1.3], look: [-1.7, 1.15, -3.4], fov: 42, dur: 5 });
-          await s.say('dez', "My dad says the Navy sealed off the whole shore, and there's a truck going door to door asking about...", {
+          await s.say('dez', "They're doing every cellar on the road. They're so *nice* about it. My mom's making sandwiches for...", {
             to: june,
             after: 0,
           });
@@ -347,7 +381,7 @@ export const EP2: Episode = {
           s.close(dez, { ang: 0.3, dur: 5 });
           dez.expr('surprised');
           await s.wait(0.9);
-          await s.say('dez', "June. There's a *girl* eating toast.", { to: june });
+          await s.say('dez', "June. There's a *girl* eating your pasty.", { to: june });
           s.two(dez, wren, { side: -1, dur: 8 });
           wren.lookAt(dez);
           await s.say('june', "Dez, this is Wren. Wren's from 1951.");
@@ -366,14 +400,15 @@ export const EP2: Episode = {
           for (const a of [june, dez, wren]) a.lookAt(V(0.6, 1.4, 4));
           june.expr('scared');
           await s.wait(0.8);
-          await s.say('guard', 'United States Navy, folks. Anybody home?', { name: 'At the front door' });
+          await s.say('fern', "June, honey? It's only Fern. We're doing the cellars. I brought a casserole.", { name: 'At the front door' });
           june.do('low');
           await s.say('june', 'Down. Get *down*.', { whisper: true });
-          await s.say('dez', 'What do they want?', { whisper: true });
+          await s.say('dez', "It's *Fern*. She's looking for *Toby*.", { whisper: true });
           s.close(wren, { ang: -0.2, d: 0.9, dur: 6 });
-          await s.say('wren', 'Me, I should think.', { whisper: true, after: 0.6 });
+          await s.say('wren', 'Fern used to mind me on Thursdays.', { whisper: true, after: 0.6 });
           june.lookAt(dez);
-          s.close(june, { ang: 0.4, d: 0.95, dur: 6 });
+          s.close(june, { ang: 0.4, d: 0.95, dur: 11 });
+          await s.say('june', "They'd sit her down and call somebody. And then nobody's looking for *Toby*.", { to: dez, whisper: true });
           await s.say('june', "We wait till it's dark. Then we take her somewhere nobody goes.", { to: dez, whisper: true });
           await s.say('dez', 'The library?', { whisper: true });
           await s.say('june', 'The *radio station*.', { whisper: true, e: 'smirk', after: 0.4 });
@@ -384,15 +419,16 @@ export const EP2: Episode = {
     {
       id: 'three-gardens',
       who: 'June',
-      name: 'Three gardens and an alley',
+      name: 'Three backyards and an alley',
       run: async (s) => {
         await s.attempt(async (n) => {
           const w = await s.level(() => town('night'));
           const june = s.actor('june', 'makiback'),
             wren = s.actor('wren', [-29.2, 21.2], PI);
           june.empty();
-          const g1 = s.actor('guard', 'yardB'),
-            g2 = s.actor('guard2', 'alleyW', PI / 2, twin('guard', 44));
+          // two neighbors with flashlights. They are kind, they are calling her brother, and nobody may answer
+          const g1 = s.actor('near1', 'yardB', 0, NEIGHBOR(61, '#c8641e')),
+            g2 = s.actor('near2', 'alleyW', PI / 2, NEIGHBOR(48, '#a8322a'));
           for (const g of [g1, g2]) g.hold('torch', 'R', 'torch');
           A.music('dread', 2);
           const L = s.hunter({ at: [-70.5, 6.1], yaw: PI / 2, state: 'post' });
@@ -403,13 +439,13 @@ export const EP2: Episode = {
             await s.cut(async () => {
               s.shot({ from: [-25.5, 1.3, 23.4], to: [-26.6, 1.25, 22.6], look: [-33, 1.2, 17], fov: 38, dur: 8 });
               await s.fadeIn(1.2);
-              await s.say('june', "Dez rides ahead and makes sure Vic's awake. We go the back way. Three gardens and the alley.", {
+              await s.say('june', "Dez rides ahead and makes sure Vic's awake. We go the back way. Three backyards and the alley.", {
                 to: wren,
                 whisper: true,
               });
               wren.face(june);
               s.close(wren, { ang: 0.4, d: 1 });
-              await s.say('wren', 'We used to play this. Only it was my *father* with the torch.', { to: june, whisper: true, e: 'happy' });
+              await s.say('wren', 'We used to play this. Only it was my *father* with the flashlight.', { to: june, whisper: true, e: 'happy' });
               june.face(wren);
               june.lookAt(wren);
               s.close(june, { ang: -0.35, d: 1, dur: 4 });
@@ -443,13 +479,24 @@ export const EP2: Episode = {
             chat(
               s,
               [
-                ['wren', 'What are those men *for?*', { whisper: true }],
-                ['june', "Dez's dad says they guard the dam. From what, he's not allowed to say.", { whisper: true }],
+                ['near1', '*Toby!* ...Toby!', { name: 'A neighbor' }],
+                ['wren', 'They sound kind.', { whisper: true }],
+                ['june', "They *are* kind. That's the *problem*.", { whisper: true, sad: true }],
               ],
               1.2,
             );
-          await s.go('Cross the garden', 'yardA', 2.4);
-          await s.go('Get past the sailor with the torch', 'yardB', 2.6);
+          s.bg(
+            (async () => {
+              await s.wait(17);
+              for (const [who, t] of CALLS) {
+                if (!s.stealth) return;
+                s.bark(who, t, { name: 'A neighbor' });
+                await s.wait(11);
+              }
+            })(),
+          );
+          await s.go('Cross the backyard', 'yardA', 2.4);
+          await s.go('Get past the man with the flashlight', 'yardB', 2.6);
           await s.go('Through the gate', 'gateW', 1.4);
           w.obj.gateW?.open?.();
           await s.go('Down the alley', [-61.5, 7], 2.2);
@@ -511,14 +558,14 @@ export const EP2: Episode = {
         await s.cut(async () => {
           s.shot({ from: [1.2, 2.5, 13], to: [0.7, 2.2, 10.6], look: [-2.6, 1.6, 3.2], fov: 38, dur: 6, dof: 0.2 });
           await s.fadeIn(1.4);
-          await Vq("This is Dead Air, on WMRW thirteen-ten. It's eleven fifty-eight. If you're awake, that makes two of us.", {
+          await Vq("This is Dead Air, on WMRW thirteen-ten. It's two minutes to midnight. If you're awake, that makes two of us.", {
             radio: true,
             name: 'Vic, on the radio',
           });
           s.two(vic, june, { side: 1, dur: 9 });
           await Vq('No.', { to: june, g: 'shake' });
           await s.say('june', "You don't know what I was going to say.", { to: vic });
-          await Vq("You've got the whole Navy driving round town and a girl in a wet coat. I can *guess*.");
+          await Vq("The whole town's out with flashlights, and you've got a girl in a wet coat. I can *guess*.");
           s.close(wren, { ang: 0.35, d: 0.95, dur: 6 });
           await s.say('wren', "You're the lady in the wireless.", { to: vic, e: 'happy' });
           s.close(vic, { ang: -0.35, dur: 7 });
@@ -554,7 +601,7 @@ export const EP2: Episode = {
           s.shot({ from: [1.5, 1.5, 4.1], to: [1.2, 1.42, 4.15], look: [0.05, 1.16, 3.0], fov: 38, dur: 14 });
           w.obj.vuL = 0.7;
           await Vq(
-            "Forty-one degrees at the harbour, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
+            "Forty-one degrees at the harbor, wind out of the north. Lantern Night is Friday. If you haven't made your lantern, make your lantern.",
           );
           await Vq("And if anybody's seen Toby Maki, he's nine, he's got a hockey sweater that's too big for him, and he'll talk your ear off.", {
             e: 'sad',
@@ -580,6 +627,7 @@ export const EP2: Episode = {
               [1010, 'A preacher in Sault Ste. Marie'],
               [1180, 'Rain, probably'],
             ],
+            onOther: (t) => ui.hint([['', t]], 3),
           }),
         );
         await s.cut(async () => {
@@ -607,7 +655,7 @@ export const EP2: Episode = {
         dez.put(3.2, 0, 1.9, -0.6);
         s.goal('Look out of the window');
         for (const a of [june, wren, dez]) a.lookAt(V(1, 1.6, 16));
-        await s.use('window', 'Look at the car park', { r: 1.5, h: 1.4, g: '' });
+        await s.use('window', 'Look at the parking lot', { r: 1.5, h: 1.4, g: '' });
         await s.cut(async () => {
           s.shot({ from: [0.5, 1.62, 4.74], to: [0.6, 1.62, 4.95], look: [1.2, 1.7, 18], fov: 46, dur: 6, dof: 0 });
           await s.wait(1.2);

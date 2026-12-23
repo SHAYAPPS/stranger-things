@@ -245,7 +245,7 @@ export const EP7: Episode = {
     },
     {
       id: 'under-the-blanket',
-      who: 'Ada, age 11',
+      who: 'Ada, age 12',
       name: 'Under the blanket',
       run: async (s) => {
         const w = await s.level(() => oldtown('flood'));
@@ -337,7 +337,7 @@ export const EP7: Episode = {
           await s.wait(0.5);
           s.close(k, { ang: 0.35, d: 1, dur: 7 });
           k.expr('worried');
-          await s.say('ada', "I've told this story once. I was eleven, and I got it wrong on *purpose*.", { name: 'Ada', after: 0.5 });
+          await s.say('ada', "I've told this story once. I was twelve, and I got it wrong on *purpose*.", { name: 'Ada', after: 0.5 });
           s.shot({
             from: V(1.4, g(1.4, -59.4) + 1.7, -59.6),
             to: V(1.2, g(1.2, -58.9) + 1.6, -59.0),
@@ -480,7 +480,7 @@ export const EP7: Episode = {
           await s.say('navy', 'There you are. Name?', { name: 'Navy man', to: k });
           await K('Ada Virtanen.', { to: nav });
           await s.say('navy', 'Age?', { name: 'Navy man' });
-          await K('Eleven.', { after: 0.3 });
+          await K('Twelve.', { after: 0.3 });
           s.close(nav, { ang: 0.35, d: 1.05, dur: 6 });
           await s.say('navy', "And that's everybody?", { name: 'Navy man', to: k, after: 0.4 });
           s.close(k, { ang: -0.25, d: 0.92, dur: 7, push: 0.2 });
