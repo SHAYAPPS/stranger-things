@@ -146,6 +146,16 @@ export function nature(T: Town) {
     lf.follow(E.cam.position);
     lf.visible = !w.here?.interior;
   });
+  /* Wednesday: it has rained since four in the morning. `w.obj.rain.on = false` ends it */
+  if (day === 'wed' && T.sun) {
+    const rn = motes(460, [16, 9, 16], { c: '#c2ccd2', size: 0.03, vel: [0.9, -8.4, 0.4], swirl: 0, kind: 'rain', op: 0.4 }),
+      rain = (w.obj.rain = { on: true });
+    w.scene.add(rn);
+    w.ups.push(() => {
+      rn.visible = rain.on && !w.here?.interior;
+      rn.follow(E.cam.position);
+    });
+  }
 }
 
 // ---------------------------------------------------------------- the lake
