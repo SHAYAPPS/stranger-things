@@ -6,3 +6,4 @@ export { thirtySix, lost, called, foundOf, pop, type Lost, type Shoe } from './t
 import './keeps';
 import './placed';
 import './remember';
+import './lamps';

@@ -210,9 +210,9 @@ function stick(b: Builder) {
     false,
   );
   b.use(steel(), '#8a847a').cyl(at(0)[0], -0.012, at(0)[2], 0.007, 0.0142, 0.03, 16);
-  /* eleven, and room for more */
+  /* nine, and room for more */
   b.use(dull(), '#ecd8ae');
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 9; i++) {
     const t = 0.905 - i * 0.0175,
       p = at(t);
     b.push().t(p[0], p[1], p[2]).rx(0.1);
@@ -223,7 +223,7 @@ function stick(b: Builder) {
     b.pop();
   }
   b.use(dull(), '#3a2414');
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 9; i++) {
     const t = 0.905 - i * 0.0175,
       p = at(t);
     b.cyl(p[0], p[1] - 0.0005, p[2], R(t) + 0.0013, R(t) + 0.0013, 0.001, 16, { cap: false, arc: 2.2 });
@@ -244,7 +244,7 @@ function stick(b: Builder) {
     );
   }
 }
-/** gray pulp for a dozen. Eleven stones, each with a white spot of paint and a number, and one empty place */
+/** gray pulp for a dozen. Stones up to number nine, each with a white spot of paint, and one of them is missing */
 function eggBox(b: Builder) {
   const pulp = mat('fabric', { rough: 1, bump: 0.6, key: 'bl pulp' }),
     c = '#a8a294',
@@ -320,7 +320,7 @@ function eggBox(b: Builder) {
     .pic(0, P + 0.004, -0.0135, P * 4.6, P * 1.35)
     .pop();
   b.pop();
-  const stones = ['#6a5a58', '#8a4a38', '#c8bca4', '#4a5458', '#a8826a', '#787a70', '', '#3c3a3e', '#9a9488', '#7a3c34', '#5a6a5c', '#c8a888'];
+  const stones = ['#6a5a58', '#8a4a38', '#c8bca4', '#4a5458', '#a8826a', '#787a70', '', '#3c3a3e', '#9a9488', '', '', ''];
   stones.forEach((s, i) => {
     if (!s) return;
     const x = ((i % 6) - 2.5) * P,
@@ -1043,7 +1043,7 @@ export const LOOK: Record<string, Looks> = {
     const p = { col: '#4a463e', tool: 'pencil' as const, seed: 65, slant: 0.12, wild: 0.3 };
     [
       ['9', 'Merganser, six'],
-      ['11', 'Snow buntings. Early.'],
+      ['12', 'Snow buntings. Early.'],
       ['14', 'Nothing. Good sandwich.'],
       ['19', 'Raven, one. Laughed.'],
       ['23', 'Loon, one.'],
@@ -1195,18 +1195,16 @@ export const LOOK: Record<string, Looks> = {
   }),
   'keep-1973': paper('1973', 400, 660, 0.168, (g, w, h) => {
     sheet(g, w, h, '#efe9d4', { seed: 73, age: 0.6, folds: [0.33, 0.66] });
-    ruled(g, w, h, 88, 48);
+    ruled(g, w, h, 88, 52);
     const p = { col: '#23407c', seed: 73, slant: 0.1, wild: 0.8 };
     scrawl(g, 'EVENINGS', 40, 58, 30, { ...p, wild: 0.4 });
-    ['Halvorsen', 'Brandt (NOT on step)', 'Lund', 'Karvonen x2', 'Pelto', 'Rinne (dog)', 'Sippola', 'Maki', 'Kivela, back door', 'Aho'].forEach(
-      (t, i) => {
-        scrawl(g, `${i + 1}`, 34, 128 + i * 48, 22, { ...p, align: 'center' });
-        scrawl(g, t, 66, 128 + i * 48, 26, { ...p, seed: 73 + (i % 2), max: 300 });
-      },
-    );
+    ['Halvorsen', 'Brandt (NOT on step)', 'Lund', 'Karvonen x2', 'Pelto', 'Rinne (dog)', 'Sippola', 'Maki', 'Kivela, back door'].forEach((t, i) => {
+      scrawl(g, `${i + 1}`, 34, 134 + i * 52, 22, { ...p, align: 'center' });
+      scrawl(g, t, 66, 134 + i * 52, 26, { ...p, seed: 73 + (i % 2), max: 300 });
+    });
     /* not her pen, not her hand, and not in a hurry */
-    scrawl(g, '11', 34, 610, 24, { col: '#1a1814', seed: 5, wild: 0, slant: 0, align: 'center' });
-    scrawl(g, 'And us, please.', 66, 610, 30, { col: '#1a1814', seed: 5, wild: 0, slant: 0, max: 300 });
+    scrawl(g, '10', 34, 602, 24, { col: '#1a1814', seed: 5, wild: 0, slant: 0, align: 'center' });
+    scrawl(g, 'And us, please.', 66, 602, 30, { col: '#1a1814', seed: 5, wild: 0, slant: 0, max: 300 });
     trim(g, w, h, { torn: ['t'], seed: 3, bite: 0.014 });
   }),
   'keep-1974': {
