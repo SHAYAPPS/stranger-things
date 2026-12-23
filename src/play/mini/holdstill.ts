@@ -141,6 +141,7 @@ export class HoldStill {
   private mothOn: 'air' | 'nose' | 'coat' = 'air';
   private duster: THREE.Group | null = null;
   private dab: THREE.Vector3 | null = null;
+  private miss = V();
   private motes: { m: THREE.Points; v: Float32Array; t: number } | null = null;
   private dead = false;
   constructor(
@@ -183,7 +184,7 @@ export class HoldStill {
     who.lookAt(this.hp.clone().addScaledVector(this.f, 4));
     if (o.bell !== false) {
       this.bell = schoolBell();
-      who.B.bones.haR.add(this.bell.g);
+      this.take(who, this.bell.g);
     }
     this.an0 = who.an.t;
     if (o.glass !== false) {
@@ -227,8 +228,8 @@ export class HoldStill {
     for (const f of this.offs) f();
     this.offs = [];
     const { who, o } = this;
-    this.bell?.g.removeFromParent();
-    this.duster?.removeFromParent();
+    if (this.bell) who.drop('R');
+    if (this.duster) o.keeper?.drop('R');
     this.pane?.removeFromParent();
     this.motes?.m.removeFromParent();
     this.moth?.off();
@@ -242,6 +243,12 @@ export class HoldStill {
     E.pool.face.i = 0;
     A.tension = 0;
     ui.hintOff();
+  }
+  /** into the right hand. Fingers that can close do it */
+  private take(a: Actor, o: THREE.Object3D) {
+    a.B.bones.haR.add(o);
+    a.held.R = o;
+    (a as any).grip?.();
   }
   private cut(v: View) {
     this.view = v;
@@ -261,7 +268,7 @@ export class HoldStill {
       R.put(p.x, p.y, p.z, Math.atan2(this.spot.x - p.x, this.spot.z - p.z));
       snd.clunk({ v: 0.5, r: 0.8 });
     }
-    if (R.pos.distanceTo(this.spot) > 0.3) await s.walk(R, this.spot, 1.15);
+    if (R.pos.distanceTo(this.spot) > 0.3) await this.go(R, this.spot, 1.15);
     R.face(Math.atan2(who.pos.x - this.spot.x, who.pos.z - this.spot.z));
     this.base = 1;
     this.view = 'front';
@@ -306,7 +313,7 @@ export class HoldStill {
       this.eyes = 'away';
       this.base = 0;
       await s.wait(0.5);
-      const go = s.walk(R, o.from, 1.05);
+      const go = this.go(R, s.pt(o.from), 1.05);
       await s.wait(1.1);
       this.cut('wide');
       await go;
@@ -451,18 +458,24 @@ export class HoldStill {
         bye: 'We close at five.',
         ...o.words,
       },
-      dp = o.dustAt ? s.pt(o.dustAt) : who.pos.clone().addScaledVector(this.r, -0.62).addScaledVector(this.f, 0.42),
+      /* at her left shoulder, and no nearer to the glass than a person is wide */
+      dp = o.dustAt
+        ? s.pt(o.dustAt)
+        : who.pos
+            .clone()
+            .addScaledVector(this.r, -0.6)
+            .addScaledVector(this.f, o.glass === false ? 0.35 : clamp(this.glass() - 0.32, -0.1, 0.35)),
       p0 = K.pos.clone();
     this.st = 'dust';
     o.onDust?.();
     this.duster = featherDuster();
     K.empty();
-    K.B.bones.haR.add(this.duster);
+    this.take(K, this.duster);
     this.cut('dust');
-    const walk = s.walk(K, dp, 1.1);
+    const walk = this.go(K, dp, 1.1);
     s.bg(say(W.hello));
     await walk;
-    K.face(Math.atan2(who.pos.x - dp.x, who.pos.z - dp.z));
+    K.face(Math.atan2(who.pos.x - K.pos.x, who.pos.z - K.pos.z));
     await s.wait(0.25);
     /* the shoulder, the bell, the shoulder */
     const near = (a: number, b: number) =>
@@ -500,11 +513,16 @@ export class HoldStill {
     await say(W.bless);
     await s.wait(0.5);
     K.lookAt(null);
-    const back = s.walk(K, p0, 1);
+    const back = this.go(K, p0, 1);
     await s.wait(1.2);
     await say(W.bye);
     await s.wait(0.2);
     s.bg(back);
+  }
+  /** to a place, and not only to somewhere near it: paths end on a grid of half a metre */
+  private go(a: Actor, to: THREE.Vector3, v: number) {
+    const q = this.s.w.phys.path(a.pos, to, 0.26, 12000);
+    return this.s.walk(a, q && q.length > 1 ? [...q.slice(1), to] : to, v);
   }
   /** wait for something of the kit that does not know about scenes that end */
   private until(p: Promise<void>) {
@@ -657,7 +675,8 @@ export class HoldStill {
               ? null
               : aim,
       );
-      R.an.hunch = damp(R.an.hunch, aim === 'label' ? 0.55 : 0.12, 4, dt);
+      /* down to the label with his whole back, and up again: from behind, that is what says where he looks */
+      R.an.hunch = damp(R.an.hunch, aim === 'label' ? 1 : 0.05, 4, dt);
       this.lean = damp(this.lean, aim === 'her' ? 0.05 + 0.2 * this.sus : 0, 3, dt);
       R.root.position.set(this.spot.x - this.f.x * this.lean, R.root.position.y, this.spot.z - this.f.z * this.lean);
     } else {
@@ -700,6 +719,7 @@ export class HoldStill {
           .copy(this.dab)
           .addScaledVector(d, 0.44)
           .addScaledVector(this.f, 0.05)
+          .add(this.miss)
           .add(V(this.r.x * q, 0.5 * Math.abs(q), this.r.z * q));
         if (Math.floor(this.t * 3.5) !== Math.floor((this.t - dt) * 3.5) && !this.s.fast) snd.slide({ v: 0.35, len: 0.12, r: 2.1 });
       } else if (K.an.reach.R) delete K.an.reach.R;
@@ -835,15 +855,12 @@ export class HoldStill {
     }
     who.root.updateMatrixWorld(true);
     if (this.bell) {
-      const h = B.haR,
-        k = this.t < 0.6 ? 0 : this.x * 0.46;
+      const k = this.t < 0.6 ? 0 : this.x * 0.46;
       Q0.setFromAxisAngle(this.f, k + 0.3 * sn * Math.sin(this.sn.t * 40)).multiply(Q1.setFromAxisAngle(UP, Math.atan2(this.f.x, this.f.z)));
-      h.getWorldQuaternion(Q1).invert();
-      this.bell.g.quaternion.copy(Q1.multiply(Q0));
-      this.bell.g.position.set(0, -0.05 * who.look.h, 0.012 * who.look.h);
+      fist(who, this.bell.g, Q0, this.f);
       this.bell.c.rotation.z = this.clap.a - this.x * 0.46;
-      this.bell.g.updateMatrixWorld(true);
     }
+    this.camera(dt);
     if (this.moth && this.mothOn !== 'air') {
       const [a, b, p] = this.mothOn === 'nose' ? [who, 'head' as const, this.nose] : [o.reader, 'chest' as const, this.lapel];
       a.root.updateMatrixWorld(true);
@@ -858,14 +875,13 @@ export class HoldStill {
     if (this.duster && o.keeper) {
       const K = o.keeper;
       K.root.updateMatrixWorld(true);
-      const h = K.B.bones.haR,
-        p = h.getWorldPosition(V()),
-        d = this.dab ? this.dab.clone().sub(p).normalize() : V(0, 0.75, 0).addScaledVector(K.root.getWorldDirection(V()), 0.65).normalize();
-      Q0.setFromUnitVectors(UP, d);
-      h.getWorldQuaternion(Q1).invert();
-      this.duster.quaternion.copy(Q1.multiply(Q0));
-      this.duster.position.set(0, -0.05 * K.look.h, 0.012 * K.look.h);
-      this.duster.updateMatrixWorld(true);
+      const p = K.B.bones.haR.getWorldPosition(V()),
+        g = K.root.getWorldDirection(V()),
+        d = this.dab ? this.dab.clone().sub(p).normalize() : V(0, 0.75, 0).addScaledVector(g, 0.65).normalize();
+      fist(K, this.duster, Q0.setFromUnitVectors(UP, d), g);
+      /* an arm is never quite as long as one thinks: whatever is missing is added to where the hand goes */
+      if (this.dab) this.miss.addScaledVector(this.duster.localToWorld(V(0, 0.4, 0)).sub(this.dab), -Math.min(1, dt * 5)).clampLength(0, 0.3);
+      else this.miss.set(0, 0, 0);
     }
     if (this.motes) {
       const { m, v } = this.motes,
@@ -886,15 +902,21 @@ export class HoldStill {
       }
     }
     if (this.pane) {
-      const m = this.at(this.nose, 'head', 0);
-      m.y -= 0.035;
-      this.pane.position.copy(m).addScaledVector(this.f, this.glass() - 0.02);
+      /* on the glass in front of her mouth, and a good deal closer to where we see her mouth through it than it ought to be: this is what tells
+         how much she has breathed. From very near it is smaller and lower, or there would be nothing else in the picture */
+      const m = this.at(this.nose, 'head', 0),
+        c = E.cam.position.clone().sub(m),
+        G = this.glass() - 0.02,
+        far = c.dot(this.f) - G,
+        k = Math.pow(this.fog, 0.8),
+        z = far > 0 ? clamp(far / 0.9, 0.36, 1) : 1;
+      m.y -= 0.035 + 0.15 * (1 - z);
+      if (far > 0.05) m.addScaledVector(this.r, c.dot(this.r) * (G / (far + G)) - 0.035 * z).setY(m.y + 0.8 * c.y * (G / (far + G)));
+      this.pane.position.copy(m).addScaledVector(this.f, G);
       this.pane.lookAt(m.addScaledVector(this.f, 9));
-      const k = Math.pow(this.fog, 0.8);
-      this.pane.scale.setScalar(0.17 + 0.2 * k);
-      (this.pane.material as THREE.MeshBasicMaterial).opacity = 0.85 * k;
+      this.pane.scale.setScalar((0.17 + 0.2 * k) * z);
+      (this.pane.material as THREE.MeshBasicMaterial).opacity = Math.min(1, 1.1 * k);
     }
-    this.camera(dt);
   }
   private camera(dt: number) {
     const c = E.cam,
@@ -924,26 +946,25 @@ export class HoldStill {
       fov = 38;
       range = 3;
     } else if (this.view === 'front') {
-      p.copy(back(0.5, tall ? 0.36 : 0.5, 1.55));
+      /* his whole head has to be in it: where it points is all there is to go by */
+      p.copy(back(0.8, tall ? 0.3 : 0.44, 1.6));
       l.copy(hp)
-        .addScaledVector(r, tall ? 0.1 : 0.07)
-        .setY(hp.y - 0.05);
-      fov = 31 - 5 * this.sus;
+        .addScaledVector(r, tall ? 0.06 : 0.1)
+        .setY(hp.y + 0.03);
+      fov = 35 - 2.5 * +(this.eyes === 'her' || this.alarm > 0) - 5 * this.sus;
     } else if (this.view === 'face') {
       p.copy(hp)
         .addScaledVector(f, G + 0.2)
         .addScaledVector(r, 0.08);
       p.y += 0.02;
       l.copy(hp)
-        .addScaledVector(r, 0.05)
+        .addScaledVector(r, tall ? 0.1 : 0.05)
         .setY(hp.y - 0.035);
-      fov = 36 - 6 * this.itch;
+      fov = (tall ? 40 : 36) - 6 * this.itch;
       range = 0.5;
       rate = 2.2;
     } else if (this.view === 'his') {
-      p.copy(hp)
-        .addScaledVector(f, -0.42)
-        .addScaledVector(r, tall ? 0.2 : 0.3);
+      p.copy(hp).addScaledVector(f, -0.42).addScaledVector(r, 0.2);
       p.y += 0.07;
       R.headPos(l);
       l.addScaledVector(r, tall ? 0.03 : 0.02);
@@ -1004,7 +1025,25 @@ const UP = V(0, 1, 0),
   RIGHT = V(1, 0, 0),
   Q0 = new THREE.Quaternion(),
   Q1 = new THREE.Quaternion(),
-  Q2 = new THREE.Quaternion();
+  Q2 = new THREE.Quaternion(),
+  Q3 = new THREE.Quaternion(),
+  M0 = new THREE.Matrix4();
+/** the right hand closes round the handle of a thing that is turned `q` in the world: the wrist bends as far as a wrist can. `f` is where that person looks */
+function fist(a: Actor, o: THREE.Object3D, q: THREE.Quaternion, f: THREE.Vector3) {
+  const h = a.B.bones.haR,
+    hs = (a.B.dim as any).hand ?? a.look.h * 0.92,
+    u = V(0, 1, 0).applyQuaternion(q),
+    d = h.getWorldPosition(V()).sub(a.B.bones.loR.getWorldPosition(V())).normalize().addScaledVector(f, 0.35);
+  d.addScaledVector(u, -0.68 * d.dot(u)).normalize();
+  const x = V().crossVectors(u, d).normalize(),
+    y = d.negate();
+  Q3.setFromRotationMatrix(M0.makeBasis(x, y, V().crossVectors(x, y)));
+  h.parent!.getWorldQuaternion(Q1).invert();
+  h.quaternion.copy(Q1).multiply(Q3);
+  o.position.set(0.0105 * hs + 0.011, -0.046 * hs, 0.002 * hs);
+  o.quaternion.copy(Q3.invert()).multiply(q);
+  h.updateMatrixWorld(true);
+}
 /** how high a nose is, on a body that stands upright */
 const noseY = (a: Actor) => lerp(a.B.J.eyeL.y, a.B.J.mU.y, 0.52);
 /** the foremost point of somebody near x, y, as a place on that bone */

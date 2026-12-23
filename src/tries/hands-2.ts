@@ -193,7 +193,6 @@ function glassroom() {
   w.phys.height = () => -2;
   w.phys.bounds = [-5.2, -4.2, 5.2, 4.2];
   N.floor(w, -5, -4, 5, 4, 0, mat('parquet'), '#a8805a');
-  N.ceil(w, -5, -4, 5, 4, H, wall, '#cfc4ac');
   N.wall(w, -5, -4, 5, -4, H, { in_: wall, ic: '#8f9a7c' });
   N.wall(w, 5, -4, 5, 4, H, { in_: wall, ic: '#c9b48c' });
   N.wall(w, 5, 4, -5, 4, H, { in_: wall, ic: '#c9b48c' });
@@ -253,18 +252,11 @@ function glassroom() {
   w.light(-3.4, 2, 0.9, '#ffb866', 26, 8);
   w.light(-1.2, 2.3, -2.3, '#ffd9a0', 9, 4.5);
   w.light(2.6, 2.4, 0.8, '#a8c4d8', 7, 7);
+  /* the ceiling last: marks and dolls are put on the highest thing below them */
   w.mark('girl', 0.05, -2.2, 0);
   w.mark('glass', 0, -0.42, Math.PI);
   w.mark('door', 4.3, 3.2, -2.4);
   w.mark('desk', 3.6, 0.4, -2);
-  w.b.build(w.scene);
-  decal(w, [0.3, 1.8, -3.86], [2.4, 0.95], 0, (g, W, h) => {
-    g.fillStyle = 'rgba(240,240,226,.8)';
-    g.font = `${h * 0.17}px 'Permanent Marker'`;
-    g.fillText('7 x 8 = 56', W * 0.06, h * 0.3);
-    g.fillText('Ore. Pine. Fish. School.', W * 0.06, h * 0.62);
-    g.fillText('No bell before 3.', W * 0.06, h * 0.9);
-  });
   const child = (seed: number, h: number) => ({
     ...folk(seed, 50),
     age: 10,
@@ -280,6 +272,15 @@ function glassroom() {
   still(w, -1.25, -2.6, 0, 3, 50, child(11, 1.36), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
   still(w, 1.5, -2.9, 0, 4, 50, child(24, 1.32), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
   still(w, -2.0, -3.4, 0.9, 5, 50, child(37, 1.4), (a) => ((a.an.mode = 'loco'), a.do('hips'), a.expr('neutral')));
+  N.ceil(w, -5, -4, 5, 4, H, wall, '#cfc4ac');
+  w.b.build(w.scene);
+  decal(w, [0.3, 1.8, -3.86], [2.4, 0.95], 0, (g, W, h) => {
+    g.fillStyle = 'rgba(240,240,226,.8)';
+    g.font = `${h * 0.17}px 'Permanent Marker'`;
+    g.fillText('7 x 8 = 56', W * 0.06, h * 0.3);
+    g.fillText('Ore. Pine. Fish. School.', W * 0.06, h * 0.62);
+    g.fillText('No bell before 3.', W * 0.06, h * 0.9);
+  });
   return w;
 }
 async function hold(s: Dir, o: { bell?: boolean; keeper?: boolean; hard?: number } = {}) {
