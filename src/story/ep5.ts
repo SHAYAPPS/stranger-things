@@ -38,7 +38,7 @@ export const EP5: Episode = {
                 whisper: true,
               });
               await s.say('june', "We're at the loading door. It's locked.", { radio: true, whisper: true });
-              await D("The lift's locked as well. Everything's locked. It's all on Dad's card.", { whisper: true });
+              await D("The elevator's locked too. Everything's locked. It's all on Dad's card.", { whisper: true });
               await s.say('june', 'Is he going to be mad?', { radio: true, whisper: true });
               await D('He moved us seven hundred miles for this job, June.', { whisper: true, sad: true });
               await D("...He's going to be *so* mad.", { whisper: true, after: 0.3 });
@@ -85,7 +85,7 @@ export const EP5: Episode = {
           await s.doc({
             kind: 'typed',
             title: 'Naval Acoustic Station. Annual reconciliation',
-            date: 'C. Vale',
+            sign: 'C. Vale',
             body: [
               '**1951** Calloway, W. Calloway, E. *Not on truck.*',
               '**1952** Surveyor. Walked in unassisted.',
@@ -113,7 +113,7 @@ export const EP5: Episode = {
               dez.expr('sad');
               await D('...That year he was late.', { whisper: true, sad: true, after: 0.8 });
             });
-          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the lift', r: 1.9 });
+          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the elevator', r: 1.9 });
           A.sfx('bleep', { v: 0.7 });
           A.sfx('powerup', { v: 0.5 });
           s.stealth = false;

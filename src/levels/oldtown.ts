@@ -451,65 +451,15 @@ export function oldtown(v: OldV): World {
   w.build();
   return w;
 }
-/** dressed people who stopped. baked to plain geometry so a street of them is cheap */
+/** dressed people who stopped. They never move again, so a street of them is cheap */
 export function still(w: World, x: number, z: number, yaw: number, seed: number, era: number, look?: any, pose?: (a: Actor) => void): THREE.Group {
   const a = new Actor((pose ? 'folk' : 'still') + seed, look || folk(seed, era, 0.42));
   a.an.mode = 'still';
   a.expr('still');
   pose?.(a);
-  a.root.position.set(0, 0, 0);
-  a.root.rotation.set(0, 0, 0);
-  for (let i = 0; i < 3; i++) a.an.update(0.4, a.root);
-  a.root.updateMatrixWorld(true);
-  const g = new THREE.Group(),
-    hd = new THREE.Group();
-  g.add(hd);
-  const p = new THREE.Vector3(),
-    n = new THREE.Vector3(),
-    nm = new THREE.Matrix3(),
-    bm = new THREE.Matrix4();
-  a.root.traverse((o: any) => {
-    if (!o.isMesh && !o.isSkinnedMesh) return;
-    const src = o.geometry as THREE.BufferGeometry,
-      geo = src.clone();
-    const P = geo.attributes.position as THREE.BufferAttribute,
-      Nn = geo.attributes.normal as THREE.BufferAttribute;
-    if (o.isSkinnedMesh) {
-      const si = geo.attributes.skinIndex,
-        sw = geo.attributes.skinWeight;
-      const m = new THREE.Matrix4(),
-        t = new THREE.Matrix4();
-      const mats = o.skeleton.bones.map((bn: any, i: number) => new THREE.Matrix4().multiplyMatrices(bn.matrixWorld, o.skeleton.boneInverses[i]));
-      for (let i = 0; i < P.count; i++) {
-        m.elements.fill(0);
-        for (let k = 0; k < 4; k++) {
-          const wt = (sw as any).getComponent(i, k);
-          if (!wt) continue;
-          t.copy(mats[(si as any).getComponent(i, k)]);
-          for (let e = 0; e < 16; e++) m.elements[e] += t.elements[e] * wt;
-        }
-        bm.multiplyMatrices(m, o.bindMatrix);
-        p.fromBufferAttribute(P, i).applyMatrix4(bm);
-        P.setXYZ(i, p.x, p.y, p.z);
-        nm.setFromMatrix4(bm);
-        n.fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize();
-        Nn.setXYZ(i, n.x, n.y, n.z);
-      }
-      geo.deleteAttribute('skinIndex');
-      geo.deleteAttribute('skinWeight');
-    } else {
-      geo.applyMatrix4(o.matrixWorld);
-    }
-    const q = new THREE.Mesh(geo, o.material);
-    q.castShadow = true;
-    q.receiveShadow = true;
-    q.frustumCulled = true;
-    geo.computeBoundingSphere();
-    g.add(q);
-  });
+  const g = a.freeze(w);
   g.position.set(x, w.phys.ground(x, z, 4), z);
   g.rotation.y = yaw;
-  w.scene.add(g);
   (w.obj.stills ||= []).push(g);
   g.userData.yaw = yaw;
   g.userData.head = 1.5;
