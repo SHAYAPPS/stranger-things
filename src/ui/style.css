@@ -407,6 +407,35 @@ kbd {
     0 2px 9px rgba(0, 0, 0, 0.5);
   text-shadow: none;
 }
+/* words that hang in the air where they were said */
+.heard {
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 17em;
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 600;
+  font-size: calc(clamp(15px, 1.2vw, 18px) * var(--sub));
+  line-height: 1.25;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 9px rgba(0, 0, 0, 0.9),
+    0 0 3px rgba(0, 0, 0, 0.8);
+  transform-origin: 50% 100%;
+  z-index: 3;
+  will-change: transform;
+}
+.heard.hand {
+  font:
+    400 calc(clamp(19px, 1.7vw, 26px) * var(--sub)) / 1.1 'Permanent Marker',
+    cursive;
+  color: #ffe2ae;
+}
+.cine .heard:not(.hand),
+.menued > .heard {
+  visibility: hidden;
+}
 .ring {
   padding: 5px 12px 4px;
   border-radius: 10px;
