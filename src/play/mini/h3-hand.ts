@@ -153,8 +153,8 @@ export const shape = (src: string, size = 40): Stroke[] => src.split('|').map((q
 export interface Written {
   /** in the order in which a hand would make them */
   strokes: Stroke[];
-  /** which letter each stroke belongs to */
-  of: number[];
+  /** how long each stroke is */
+  lens: number[];
   w: number;
   h: number;
   /** the whole way of the pen on the paper */
@@ -170,10 +170,10 @@ export function write(text: string, o: { size?: number; slant?: number; wild?: n
     wild = o.wild ?? 0.35,
     r = rng((o.seed ?? 1) * 7919 + text.length * 31),
     strokes: Stroke[] = [],
-    of: number[] = [];
+    lens: number[] = [];
   let x = 0,
     len = 0;
-  [...text].forEach((c, n) => {
+  [...text].forEach((c) => {
     if (c === ' ') {
       x += 4.2;
       return;
@@ -185,7 +185,8 @@ export function write(text: string, o: { size?: number; slant?: number; wild?: n
       rot = (r() - 0.5) * 0.09 * wild,
       ph = r() * 9;
     for (const q of g.s) {
-      const t: number[] = [];
+      const t: number[] = [],
+        was = len;
       for (let i = 0; i < q.length; i += 2) {
         const gx = (q[i] - g.x0) * s,
           gy = q[i + 1] * s,
@@ -197,11 +198,11 @@ export function write(text: string, o: { size?: number; slant?: number; wild?: n
         t.push(px, py);
       }
       strokes.push(t);
-      of.push(n);
+      lens.push(len - was);
     }
     x += (g.x1 - g.x0) * s + (o.gap ?? 2) * (1 + (r() - 0.5) * 0.3 * wild);
   });
-  return { strokes, of, w: Math.max(0, x - (o.gap ?? 2)) * k, h: 10 * k, len };
+  return { strokes, lens, w: Math.max(0, x - (o.gap ?? 2)) * k, h: 10 * k, len };
 }
 /** x, y and direction at `d` along a stroke, for a hand that follows it */
 export function along(s: Stroke, d: number) {

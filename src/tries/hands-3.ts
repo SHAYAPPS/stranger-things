@@ -9,6 +9,7 @@ import { RingToss, ringStand } from '../play/mini/ringtoss';
 import { PhotoBooth, keepStrip, photoBooth, type FaceId } from '../play/mini/photobooth';
 import { PencilTape } from '../play/mini/penciltape';
 import { ScoreSheet, scoreWall, type Named } from '../play/mini/scoresheet';
+import { Tablecloth, judgeIt } from '../play/mini/tablecloth';
 import * as N from '../kit/int';
 import { Builder } from '../gfx/builder';
 import { folk } from '../actors/cast';
@@ -247,4 +248,54 @@ async function scoresheet(s: Dir) {
     await s.wait(2.4);
   });
 }
-export const tries = { lantern, ledger, ringtoss, photobooth, penciltape, scoresheet };
+/** the kitchen on Saturday night: where everybody has to be at one o'clock. &judge=0: nobody objects to anything */
+async function tablecloth(s: Dir) {
+  const w = await s.level(() => LEVELS.house('night')),
+    at = w.obj.table as import('three').Vector3;
+  s.play(s.actor('june', 'dining'));
+  const june = E.player.a!,
+    vic = sit(s, s.actor('vic', 'chairC'), 'chairC'),
+    ray = sit(s, s.actor('ray', 'chairD'), 'chairD'),
+    ada = s.actor('ada', V(at.x - 1.12, 0, at.z - 0.1), Math.PI / 2),
+    dez = s.actor('dez', V(at.x + 1.14, 0, at.z + 0.05), -Math.PI / 2),
+    vale = s.actor('vale', V(at.x - 0.95, 0, at.z - 0.85), 0.9);
+  await s.fadeIn(0.3);
+  const said = new Set<string>(),
+    once = (id: string, who: string, t: string, o = {}) => !said.has(id) && (said.add(id), s.bark(who, t, o)),
+    /* what each of them says to a place that is not theirs */
+    no: Record<string, string> = {
+      ada: "I'm the one who goes down. We voted.",
+      dez: "I'm where the plug is. I'm always where the plug is.",
+      vic: 'Not without my board.',
+      ray: "My winch is on the landing. So's my truck.",
+      vale: 'At my age, Miss Calloway, one is asked first.',
+    };
+  const r = await s.mini(
+    play(
+      new Tablecloth({
+        at: V(at.x, 0.752, at.z),
+        yaw: Math.PI,
+        people: { june, vic, ray, ada, dez, vale },
+        hide: [june],
+        judge:
+          q.get('judge') === '0'
+            ? () => null
+            : (p, a, n) => (p.id === 'june' && a.id === 'church' && n === 1 ? { by: 'ray', to: 'home' } : judgeIt(p, a)),
+        onHill: (a) => a.id === 'radio' && once('hill', 'vic', "That's my hill. You made it too *pretty*."),
+        onObject: (p, a, v) => {
+          if (p.id === 'june' && v.to) void s.say('ray', 'June stays *here*.', {}).then(() => s.say('june', 'Dad.', {}));
+          else if (no[p.id]) once(p.id, p.id, no[p.id]);
+        },
+        onBite: () => once('bite', 'june', "Dad. That's the *dam*."),
+        onPut: (p) => said.has('bite') && p.id !== 'ray' && once('dam', 'ray', '...It was a good dam.'),
+        onAll: () => once('all', 'vic', "Six hundred feet. Don't be stingy."),
+      }),
+    ),
+  );
+  gave('tablecloth', { ...r, table: r.table?.children.length ?? 0 });
+  await s.cut(async () => {
+    s.shot({ from: V(at.x + 1.5, 1.62, at.z + 1.35), look: V(at.x, 0.85, at.z), fov: 42, dur: 5 });
+    await s.wait(4);
+  });
+}
+export const tries = { lantern, ledger, ringtoss, photobooth, penciltape, scoresheet, tablecloth };

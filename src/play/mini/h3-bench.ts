@@ -194,6 +194,8 @@ export abstract class Bench<T = void> extends Mini<T> {
     this.hit = this.on && (!this.was_ || this.click);
     this.off = !this.on && this.was_;
     this.was_ = this.on;
+    /* pressed on the keyboard or the pad, not with the button of a mouse */
+    if (this.hit && i.hit.has('use') && !i.mouse.down && !this.held) this.keys = true;
     this.play(dt);
     this.trail.length = 0;
   }
@@ -624,6 +626,22 @@ export function slip(
   }
   g.restore();
   return { x: x - w / 2, y: y - h / 2, w, h };
+}
+/** a ring that breathes: take it here */
+export function here(g: G, x: number, y: number, t: number, r = 30, col = '255,206,130') {
+  const q = 0.5 + 0.5 * Math.sin(t * 4.2);
+  g.save();
+  g.lineWidth = 5.5;
+  g.strokeStyle = 'rgba(20,14,8,.34)';
+  g.beginPath();
+  g.arc(x, y, r + 5 * q, 0, TAU);
+  g.stroke();
+  g.lineWidth = 3;
+  g.strokeStyle = `rgba(${col},${0.5 + 0.5 * q})`;
+  g.beginPath();
+  g.arc(x, y, r + 5 * q, 0, TAU);
+  g.stroke();
+  g.restore();
 }
 /** a ring that closes while something is held, drawn like a pencil line */
 export function ring(g: G, x: number, y: number, r: number, k: number, col = '#ffb454') {

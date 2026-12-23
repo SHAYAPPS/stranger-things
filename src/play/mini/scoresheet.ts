@@ -285,7 +285,7 @@ export class ScoreWall {
     this.jobRub.tick(dt, j.tool === 'pencil' ? 0.3 : 0.8);
     let q = j.d,
       n = 0;
-    while (n < j.w.strokes.length - 1 && q > j.w.of[n]) q -= j.w.of[n++];
+    while (n < j.w.strokes.length - 1 && q > j.w.lens[n]) q -= j.w.lens[n++];
     const p = pointOn(j.w.strokes[n], q);
     this.line(j.i, j.w, j.d, false, { tool: j.tool });
     this.hand(c.x + 8 + p[0] * k, c.y + 43 + p[1], 1);
@@ -552,7 +552,7 @@ export class ScoreSheet extends Stage<Scored> {
       c = cell(this.i);
     let q = this.d,
       s = 0;
-    while (s < w.strokes.length - 1 && q > w.of[s]) q -= w.of[s++];
+    while (s < w.strokes.length - 1 && q > w.lens[s]) q -= w.lens[s++];
     if (s !== this.wasStroke) {
       this.wasStroke = s;
       if (this.d < w.len) snd({ rev: 0.12 }, (d, t) => A.nz(d, t, 0.014, 0.12, { f: 2300, q: 2 }));
