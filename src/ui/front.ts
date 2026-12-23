@@ -105,17 +105,19 @@ const onGlass = (p: THREE.Vector3) => {
 
 // ---- sound: nothing may be heard before the first press
 let woken = false;
-/** the first press on this page. True if anything can be heard */
-export async function wake(): Promise<boolean> {
+/**
+ * The light has been switched on. The first time on a page the sound does all of it by itself (`A.wake`: the switch, the bulb, a moth, the night,
+ * the theme with the name); later, and until it can, the switch is ours and the theme is started below. `heard`: can anything be heard?
+ */
+function wake(): { ours: boolean; heard: Promise<boolean> } {
   const a = A as any,
-    first = !woken;
+    ours = !a.wake || woken;
   woken = true;
-  if (a.wake) return (await a.wake()) !== false;
+  if (!ours) return { ours, heard: a.wake().then((v: any) => v !== false) };
   A.unlock();
   ui.apply();
-  if (first) ui.snd('switch', { v: 0.7 });
-  await new Promise((r) => setTimeout(r, 700));
-  return a.c?.state === 'running';
+  ui.snd('switch', { v: 0.7 });
+  return { ours, heard: new Promise((r) => setTimeout(() => r(a.c?.state === 'running'), 700)) };
 }
 /** words and surprises that belong to the finds (`src/play/finds/porch.ts`), as soon as there are any */
 const extra = async (): Promise<{ words?: Record<string, Word>; visit?: (s: Stage) => void }> => {
@@ -305,18 +307,18 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     sw.classList.add('up');
     if (isTouch()) void whole();
     store.set('here', { t: Date.now() });
-    wake().then((heard) => {
-      if (heard) return;
+    const { ours, heard } = wake();
+    heard.then((v) => {
+      if (v) return;
       settings.captions = true;
       hush.textContent = 'No sound here. The words for sounds are on.';
       hush.hidden = false;
     });
-    const early = !(A as any).wake;
     seq = [
       [0.15, () => light(true)],
       [0.5, () => el.classList.add('come')],
       [0.6, () => sw.classList.add('gone')],
-      [0.9, () => early && A.music('title', 0.2)],
+      [0.9, () => ours && A.music('title', 0.2)],
       [1.4, () => el.classList.add('named')],
       [
         1.9,

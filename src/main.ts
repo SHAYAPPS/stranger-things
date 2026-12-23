@@ -743,10 +743,14 @@ async function boot() {
     if (dir && !E.paused && !BOT) pause();
   });
   const wake = () => {
+    /* the switch on the porch is the first sound of all, and nothing may be in its way */
+    if (document.querySelector('.wall')) return;
     A.unlock();
+    removeEventListener('pointerdown', wake);
+    removeEventListener('keydown', wake);
   };
-  addEventListener('pointerdown', wake, { once: true });
-  addEventListener('keydown', wake, { once: true });
+  addEventListener('pointerdown', wake);
+  addEventListener('keydown', wake);
   if (BOT) {
     const { bot } = await import('./bot');
     bot(() => dir);
