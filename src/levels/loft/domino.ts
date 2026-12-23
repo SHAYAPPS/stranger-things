@@ -547,7 +547,7 @@ export class Domino {
           y = Math.max(a.y, b.y),
           /* a crouching child fits under the skis and the top of the hockey stick */
           y0 = a.on === 'skis' ? 0.92 : a.on === 'stick' && Math.min(a.y, b.y) > 0.95 ? 0.92 : 0;
-        w.phys.box((a.x + b.x) / 2, (a.z + b.z) / 2, 0.12, l, this.y + y0, this.y + Math.max(0.47, y + 0.12), yaw, { nocam: true, tag: 'domino' });
+        w.phys.box((a.x + b.x) / 2, (a.z + b.z) / 2, 0.12, l, this.y + y0, this.y + Math.max(0.72, y + 0.12), yaw, { nocam: true, tag: 'domino' });
       }
       i = j + 1;
     }

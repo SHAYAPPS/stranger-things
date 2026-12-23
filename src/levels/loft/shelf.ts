@@ -7,6 +7,7 @@ import { mat } from '../../gfx/materials';
 import { canvas, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { type Find, ofKind, picture } from '../../play/finds';
+import { LAMP_STEPS } from '../../play/finds/lamp';
 import { season } from '../../play/state';
 import { F as FONT, fit } from '../../kit/signs';
 import { canvasTex } from '../../gfx/textures';
@@ -24,17 +25,6 @@ export const place = (n: number) => {
     k = n % 6;
   return V(right ? -0.84 - k * STEP : 0.84 + (5 - k) * STEP, F + ROWS[2 - row] + 0.011, Z - 0.1);
 };
-/** eight steps towards the Makis' house: where the lamps without moths were seen (metres in town) */
-export const LAMPS: [number, number][] = [
-  [116, 36],
-  [92, -8],
-  [60, -17],
-  [34, -7],
-  [2, -17],
-  [-9, 36],
-  [-20, 36],
-  [-26, 34],
-];
 type R = ReturnType<typeof rng>;
 /** what stood there before: nobody throws anything away up here */
 const JUNK: Record<number, (b: Builder, r: R) => void> = {
@@ -566,8 +556,10 @@ export function shelf(w: World, v: LoftV): Shelf {
         // ---- lamps without moths: for each a flashlight bulb, pushed into the map by its foot
         if (lamps.length) {
           onSlope(q, 1, 2.72, -2.72, () => {
-            for (const [x, z] of LAMPS.slice(0, lamps.length)) {
-              const [a, e] = onMap(x, z);
+            for (const l of lamps) {
+              /* each where it stood that day: eight steps towards the Makis' house */
+              const [x, z] = (LAMP_STEPS.find((q) => q.ep === l.ep) ?? LAMP_STEPS[0]).at,
+                [a, e] = onMap(x, z);
               q.push()
                 .t((a - 0.5) * 0.98, (0.5 - e) * 0.68, 0)
                 .rx(PI / 2);

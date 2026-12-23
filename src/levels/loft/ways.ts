@@ -16,7 +16,7 @@ export function ways(w: World) {
         if (c.k === 2 || c.y1 <= y + 0.42 || c.y0 >= y + (dog ? 0.4 : 1.2) || (c.hw >= half && c.hd >= half)) continue;
         const t: Col & { of?: Col } = { ...c, hw: Math.max(c.hw, half), hd: Math.max(c.hd, half), of: c } as Col;
         /* Toby's corner is so narrow that this one may only grow away from him */
-        if (c.tag === 'domino' && c.x < -1.1 && c.z > 3.6) t.z += half - c.hd + 0.01;
+        if (c.tag === 'domino' && c.x < -1.1 && c.z > 3.6) t.z += half - Math.min(c.hw, c.hd) + 0.01;
         twin.add(t);
       }
       return twin.grid as Map<number, (Col & { of: Col })[]>;

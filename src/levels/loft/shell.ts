@@ -7,14 +7,15 @@ import { C, clamp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { F, HATCH, HOLE, KNEE, LoftV, RAFTERS, RIDGE, roofAt, ROUND, SLOPE, X, Z } from './plan';
 import { lit, M } from './mats';
+import { GLINT } from './pole';
 import { Shaft } from './shaft';
 
 /**
  * The light in the round window: towards it. The window looks east, down the whole of Main Street, so the morning sun comes in by itself (`sat`).
- * At four in the afternoon the sun is behind the house; what comes in then is the west window of the church, handing it back.
+ * At four in the afternoon the sun is behind the house; what comes in then is a mirror on the old gas pole, handing it back (pole.ts).
  */
 export const SUN: Record<LoftV, number[]> = {
-  mon: [-0.5, 0.42, 0.76],
+  mon: GLINT,
   tue: [-0.4, 0.72, 0.56],
   sat: [-0.4, 0.31, 0.86],
   week: [-0.6, 0.22, 0.77],
@@ -404,9 +405,9 @@ export function shell(w: World, v: LoftV): Shell {
     b.box(s * 1.3, F, RAFTERS[3], 0.13, roofAt(1.3) - 0.12, 0.13, { r: 0.008 });
     w.phys.box(s * 1.3, RAFTERS[3], 0.13, 0.13, F, F + 2.7, 0, { nocam: true });
   }
-  /* nail holes over the mattress. In the daytime somebody lying there has eleven stars, joined up in chalk. In the night there are none */
+  /* nail holes over the mattress. In the daytime somebody lying there has ten stars, joined up in chalk. In the night there are none */
   {
-    const st: [number, number][] = [[0, 0], [0.19, 0.1], [0.34, 0.04], [0.52, 0.16], [0.47, 0.36], [0.7, 0.42], [0.24, 0.32], [0.08, 0.45], [0.33, 0.55], [0.86, 0.3], [0.62, -0.06]], // prettier-ignore
+    const st: [number, number][] = [[0, 0], [0.19, 0.1], [0.34, 0.04], [0.52, 0.16], [0.47, 0.36], [0.7, 0.42], [0.24, 0.32], [0.08, 0.45], [0.33, 0.55], [0.86, 0.3]], // prettier-ignore
       on = (x: number, z: number): [number, number, number] => [-(2.62 + z), F + roofAt(2.62 + z) - 0.004, -2.85 + x];
     b.push();
     b.use(M.shine(), day ? lit(sky, 2.6) : lit('#6a7898', 0.25));

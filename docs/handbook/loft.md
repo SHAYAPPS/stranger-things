@@ -14,13 +14,13 @@ Orientation: +z is east, the round window and Main Street. -z is the yard with t
 
 ## Days
 
-| `loft(day)` | When                    | What is different                                                                                                                                                                                                                                 |
-| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mon`       | Monday, four o'clock    | A shaft of light through the round window. It is the church window giving the sun back, "nine minutes a day". Hatch open, stove lit, truck in, June's and Dez's lamps on. Last domino missing.                                                    |
-| `tue`       | Tuesday afternoon, gray | No truck, its door half open, garage lamps on, stove out, casseroles on the desk. Posters in a stack, crosses on Dez's map, a bed made up with a flashlight beside it. Hatch shut.                                                                |
-| `sat`       | Saturday morning        | Real sun. Truck in, hatch open. Drawings on the rug, Toby's own poster corrected in crayon.                                                                                                                                                       |
-| `week`      | the Friday after, dusk  | Six paper lanterns, the headlight on. A new domino line (132 pieces, the last nine still missing), the rest in a crate. The dress hangs there without its bag, with one moth on it. KITCHEN (L.) has gone down: they ran out of plates on Sunday. |
-| `night`     | any night, nobody there | Thin moon, street lamps from below, hatch shut.                                                                                                                                                                                                   |
+| `loft(day)` | When                    | What is different                                                                                                                                                                                                                                                                                         |
+| ----------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mon`       | Monday, four o'clock    | A shaft of light through the round window: Linnea's dresser mirror, up on the old gas pole, gives the sun back for nine minutes a day (4:03 to 4:12). Hatch open, stove lit, truck in, June's and Dez's lamps on. Last domino missing.                                                                    |
+| `tue`       | Tuesday afternoon, gray | No truck, its door half open, garage lamps on, stove out, casseroles on the desk. Posters in a stack, crosses on Dez's map, a bed made up with a flashlight beside it. Hatch shut.                                                                                                                        |
+| `sat`       | Saturday morning        | Real sun. Truck in, hatch open. Drawings on the rug, Toby's own poster corrected in crayon.                                                                                                                                                                                                               |
+| `week`      | the Friday after, dusk  | Six paper lanterns, the headlight on. A new domino line (132 pieces, the last nine still missing), the rest in a crate. The dress hangs there without its bag, with one moth on it. KITCHEN (L.) has gone down: they ran out of plates on Sunday. In the garage Saturday's paper hangs on the wall: HOME. |
+| `night`     | any night, nobody there | Thin moon, street lamps from below, hatch shut.                                                                                                                                                                                                                                                           |
 
 ## Marks
 
@@ -48,10 +48,29 @@ Down: `garage` (inside the middle door), `street` (outside it), `foot` (of the l
 | `door` `hatch` | `door.open(1.5)` is the middle door of the garage; `hatch.open(k)`, `.shut()`, `.snap(k)` with k from 0 to 1                                                                         |
 | `attic`        | `lamps {head bulb june dez bed}` (`.on`; `bed` only on `tue`), `lanterns` (six hooks), `drawer.open(k)`, `basket {p nap}` (see Moose), `hum` (the jar)                               |
 | `garage`       | `lamps {bench desk pit}`, `p` (places of `phone radio can stove keys frog calendar bench cooler photo prices jobs`), `frog.hop()`, `basin.run(on)` (the tap), `den`, `truck` or null |
-| `window`       | the town outside: `lamps` (ten), `on(v, gap)` lights them one after the other, `extra(true, k)` shows the eleventh, which goes out when it is stared at                              |
+| `window`       | the town outside, see below                                                                                                                                                          |
 | `things`       | `spy.open(k)`, `crystal.set(u)`, `setTime('4:05')` for everything with red numbers                                                                                                   |
 
+| `spike` | where the receipts are on Ray's desk, for whoever hides something among them |
+
 Lamp tags for `s.lights`: `loft` (all lamps upstairs), `bed`, `lanterns`, `garage`, `stove`, `daylight`. Each floor is only lit by its own lamps; that follows the camera and needs no help.
+
+The zones are called `garage` and `loft`; that is how the sound knows which of the two rooms it is (`sound.md`). The music for up here is the cue `loft`.
+
+## Out of the window
+
+Main Street, the hill, the lake, the church beside the yard and everything else out there is built from `src/levels/town/plan.ts`, so when a house or a lamp moves in town it moves here too. (The shops are a list of their own in `outside.ts`: `ROW`.) `w.obj.window`:
+
+```ts
+O.lamps; // where the light of the ten is. O.on(true, 0.35) lights them one after the other, O.lit
+O.extra(true); // the one too many, without moths, where `play/finds/lamp.ts` says for this day. O.extra(true, 0.3) is a third of the way nearer
+O.one; // where it is, or null. O.oneLit
+O.caught(); // somebody has stared at it: a lit one goes out and is gone, a dark one comes on for half a second
+O.mirror; // the mirror on the gas pole
+```
+
+It stands there by itself on `mon` (dark) and on `tue` (lit, in the afternoon). The ten have moths when they are lit. Whoever looks out counts: "Ten." "And one."
+The pole with the mirror is in `pole.ts`. `gasPole(b)` builds the same one for the street, inside the frame of the garage.
 
 ## Up, down, under
 
@@ -115,7 +134,7 @@ Flags: `loft.rule` 0, 1 or 2 (the tenth rule, chosen once, on the trapdoor ever 
 
 ## What is written up here
 
-Do not contradict these. The line has 371 pieces, the last one included. June's rules: 3. No grown ups. 3a. Mom can. 5. Toby gets ONE vote. 8. NOBODY MOVE IT. The board: Toby 1.265, June 1.50, in Linnea's hand until September 1984, then in June's. The shoe box: White, 7 1/2.
+Do not contradict these. The mirror of the dresser is out: June and Dez put it into the ring of the old gas sign, Ray held the ladder and did not ask. The card between the empty arms says "Mirror is out. It comes in at 4." The line has 371 pieces, the last one included. June's rules: 3. No grown ups. 3a. Mom can. 5. Toby gets ONE vote. 8. NOBODY MOVE IT. The board: Toby 1.265, June 1.50, in Linnea's hand until September 1984, then in June's. The shoe box: White, 7 1/2.
 June still needs for _Sounds of Home_ on Monday: Moose awake, the shore (3), Dez thinking, the lamps coming on, and a tenth she has not thought of. By `week` only the tenth is open (`WANTED` in `paper.ts`, `CROSSED` in `attic.ts`).
 Nobody mentions the dress. In `week` one line may.
 Linnea's hand is in more places than anybody points at: every label on the jars of screws ("Ray's mystery parts"), the note over the basin ("Hands, Ray. L."), the photograph ("She runs! May 77"), the board on the post ("If we ever move, this comes too."), the old calendar page. And one key tag says "L., house.": whoever is played stops there, each in their own words. Wren says nothing at the photograph and nothing at the calendar, on purpose.

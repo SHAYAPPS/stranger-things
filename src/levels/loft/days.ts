@@ -90,7 +90,7 @@ function draw() {
   crayon(g, '#8a6a44', 9, [[424, 204], [440, 200], [446, 206]], r); // prettier-ignore
   crayon(g, '#d99a34', 6, ring(660, 30, 17), r);
   crayon(g, '#6a8a5a', 6, [[372, 214], [450, 211], [540, 215], [690, 211]], r); // prettier-ignore
-  /* the back of another: eleven lamps. Ten have moths */
+  /* the back of another: ten lamps, and one. The ten have moths */
   back(702, 318, 248);
   for (let i = 0; i < 11; i++) {
     const x = 724 + i * 27.4,
@@ -150,7 +150,7 @@ export function days(w: World, v: LoftV) {
     /* what has been looked at already. The rest of the map is the problem */
     onSlope(b, 1, 2.72, -2.72, () => {
       b.use(M.paint(), '#b8301e');
-      for (const [X, Y] of [[-84, 26], [-48, 26], [-30, 26], [-12, 26], [7, 26], [-54, -23], [-34, -23], [-7, -23], [34, -23], [-44, -1], [-16, -1], [13, -1], [-78, -12]]) {
+      for (const [X, Y] of [[-84, 26], [-48, 26], [-30, 26], [-12, 26], [7, 26], [-54, -24.7], [-34.4, -24.7], [-7, -24.7], [34, -24.7], [-44, 0.7], [-16, 0.7], [12.6, 0.7], [-80.6, -12]]) {
         const [a, e] = onMap(X, Y),
           x = (a - 0.5) * 0.98,
           y = (0.5 - e) * 0.68,

@@ -3,6 +3,7 @@ import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { age, F as FONT, fit, paint } from '../../kit/signs';
 import { rng, TAU } from '../../core/util';
+import { HOUSES, KERB, LAMPS, TOWER } from '../town/plan';
 type G = CanvasRenderingContext2D;
 type Draw = (g: G, w: number, h: number) => void;
 export type Hand = 'june' | 'toby' | 'dez' | 'ray' | 'mom' | 'wren';
@@ -306,7 +307,7 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
     720,
     500,
     (g, w, h) => {
-      /* the real town: same roads, same corners as src/levels/town.ts. See `onMap` */
+      /* the real town: the same roads, corners, houses and lamps as in src/levels/town/plan.ts. See `onMap` */
       sheet(g, w, h, '#ede3c6', 21);
       for (let x = 0; x < w; x += 18)
         line(
@@ -388,7 +389,7 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       );
       road(
         [
-          [-78, -12],
+          [-75, -12],
           [-66, -12],
         ],
         7,
@@ -402,13 +403,23 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
         g.lineWidth = 1.2;
         g.strokeRect(X - W * 1.5, Y - D * 1.5, W * 3, D * 3);
       };
-      for (const x of [-54, -44.6, -34.4, -24.2, -7, 18, 34, 44.5, 56]) lot(x, -23, 8, 6, r.pick(['#b8a888', '#a89478', '#c8b48c']));
-      for (const x of [-54, -44, -35.4, -26, -16, -5.4, 3.4, 12.6, 22, 31.4, 41, 50.6]) lot(x, -1, 7, 5, r.pick(['#b8a888', '#a89478', '#c8b48c']));
-      for (const x of [-84, -48, -30, -12, 7, 26, 45, 64, 102, 121]) lot(x, 26, 6, 5, x === -30 ? '#c8705a' : '#cfc3a4');
-      lot(-78, -12, 8, 7, '#a83226');
+      for (const x of [-54, -44.6, -34.4, -24.2, -7, 18, 34, 44.5, 56]) lot(x, -24.7, 8, 7, r.pick(['#b8a888', '#a89478', '#c8b48c']));
+      for (const x of [-54, -44, -35.4, -26, -16, -5.4, 3.4, 12.6, 22, 31.4, 41, 50.6]) lot(x, 0.7, 7, 7, r.pick(['#b8a888', '#a89478', '#c8b48c']));
+      for (const x of HOUSES) lot(x, 26, 6, 5, x === -30 ? '#c8705a' : '#cfc3a4');
+      lot(-80.6, -12, 9, 8, '#a83226');
+      /* the church next door, the school at the other end, the station, the police, and the tank on the hill */
+      lot(-94, -27, 14, 7, '#d8d4c4');
+      lot(104, -12, 12, 30, '#c08a70');
+      lot(-84, -48, 8, 10, '#b8a888');
+      lot(-54, -41, 7, 7, '#a89478');
+      {
+        const [X, Y] = M(TOWER.x, TOWER.z);
+        dot(g, X, Y, 9, '#7a3a30');
+        dot(g, X, Y, 6, '#c9d4ce');
+      }
       /* the ten lamps of Main Street */
-      for (let i = 0; i < 10; i++) {
-        const [X, Y] = M(-72.6 + i * 15.6, i % 2 ? -7.6 : -16.4);
+      for (const [x, s] of LAMPS) {
+        const [X, Y] = M(x, KERB[s]);
         dot(g, X, Y, 4.4, '#d99a2a');
       }
       hand(g, 'june', 'MARROW, corrected', w / 2, 22, 27, { align: 'center', col: '#22314e' });
@@ -437,7 +448,7 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       L('do not', -103, -48, '#a83226');
       line(g, [M(-88, -46), M(-92, -30), M(-86, -20)], '#3f7a48', 3, [7, 7]);
       L('LAKE. They say 90 feet. Who measured?', -98, 68, '#20465e', 16);
-      L('ten lamps. I counted. Toby says eleven', -30, -44, '#8a5a14', 13);
+      L('ten lamps. I counted. Toby: "and one"', -30, -44, '#8a5a14', 13);
       /* a compass that means it */
       g.save();
       g.translate(w - 40, 62);
@@ -553,11 +564,11 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       hand(g, 'june', 'EVERY DOG', w / 2, 20, 23, { align: 'center' });
       const rows = [
         ['Moose', '10'],
-        ['Baron', '4'],
+        ['Admiral. 3 legs', '10'],
         ["The Hales' dog", '?'],
-        ['Biscuit', '9'],
+        ['Pepper', '9'],
         ["Mrs. Laine's", '7'],
-        ['Biscuit (other)', '3'],
+        ['Pepper (other)', '3'],
         ['Duke. Is a cat', '-'],
         ['Princess', '1'],
         ['dog by the dam', '8'],
@@ -569,7 +580,7 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
         g.fillText(a, 14, 66 + i * 26);
         g.fillText(n, 200, 66 + i * 26);
       });
-      hand(g, 'toby', 'MOOSE 11', 120, h - 24, 22, { col: '#3f7a48' });
+      hand(g, 'toby', 'MOOSE 13', 120, h - 24, 22, { col: '#3f7a48' });
     },
   ],
   contest: [
@@ -714,50 +725,6 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       g.textAlign = 'center';
       g.fillText('MAKI, L.  1 GOWN', w / 2, 138);
       g.fillText('READY FRI OCT 26 84', w / 2, 158);
-    },
-  ],
-  calendar: [
-    280,
-    430,
-    (g, w, h) => {
-      sheet(g, w, h, '#f1e9d2', 81);
-      const q = g.createLinearGradient(0, 0, 0, 170);
-      q.addColorStop(0, '#7fa8b8');
-      q.addColorStop(1, '#e8c890');
-      g.fillStyle = q;
-      g.fillRect(12, 12, w - 24, 156);
-      /* the picture for October: one cow, not sure about you */
-      g.fillStyle = '#7a8a3c';
-      g.fillRect(12, 118, w - 24, 50);
-      g.fillStyle = '#efe8da';
-      g.fillRect(92, 74, 92, 46);
-      g.fillRect(172, 58, 34, 32);
-      for (const x of [98, 118, 160, 176]) g.fillRect(x, 116, 9, 28);
-      g.fillStyle = '#2c241e';
-      g.fillRect(108, 78, 32, 24);
-      g.fillRect(156, 92, 22, 20);
-      g.fillRect(176, 60, 10, 12);
-      dot(g, 196, 70, 2.6, '#1a1410');
-      g.fillStyle = '#7a2f24';
-      fit(g, 'HOLMQUIST FEED & SEED', w / 2, 186, w * 0.86, 21, FONT.ov, 800);
-      fit(g, 'OCTOBER 1986', w / 2, 214, w * 0.8, 26, FONT.cap);
-      month(g, 16, 236, w - 32, h - 248, 3, 31);
-      /* every night the porch light was on, he makes a stroke. Nobody has asked */
-      for (let d = 1; d <= 19; d++) {
-        const c = (d - 1 + 3) % 7,
-          k = Math.floor((d - 1 + 3) / 7),
-          cw = (w - 32) / 7,
-          ch = (h - 248 - 16) / 5;
-        line(
-          g,
-          [
-            [16 + c * cw + cw * 0.62, 252 + k * ch + ch * 0.76],
-            [16 + c * cw + cw * 0.84, 252 + k * ch + ch * 0.4],
-          ],
-          '#3a5a9a',
-          2.4,
-        );
-      }
     },
   ],
   oldmonth: [
@@ -981,34 +948,6 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       age(g, w, h, 1, 93);
     },
   ],
-  news: [
-    260,
-    350,
-    (g, w, h) => {
-      const r = rng(95);
-      sheet(g, w, h, '#dcd3bc', 95);
-      g.fillStyle = '#26221c';
-      fit(g, 'Marrow Current', w / 2, 24, w * 0.86, 30, FONT.cap);
-      line(
-        g,
-        [
-          [12, 42],
-          [w - 12, 42],
-        ],
-        '#26221c',
-        2,
-      );
-      fit(g, "LAKE LOWEST SINCE '51", w / 2, 60, w * 0.88, 24, FONT.ov, 800);
-      for (let c = 0; c < 3; c++)
-        for (let i = 0; i < 24; i++) {
-          if (c === 1 && i < 10) continue;
-          g.fillStyle = 'rgba(40,34,26,.55)';
-          g.fillRect(14 + c * 80, 82 + i * 11, r.r(50, 72), 3.4);
-        }
-      g.fillStyle = '#8a8474';
-      g.fillRect(94, 80, 74, 100);
-    },
-  ],
   still: [
     270,
     330,
@@ -1223,7 +1162,7 @@ P.want = [
     });
   },
 ];
-[11, 10, 6, 0].forEach((n) => {
+[10, 6, 0].forEach((n) => {
   P['in' + n] = [
     120,
     28,
@@ -1373,6 +1312,17 @@ P.lace = [
         dot(x, y, 2.6);
         g.fillStyle = '#fffdf6';
       }
+  },
+];
+/* between the two arms of the dresser, where the mirror was */
+P.mirror = [
+  210,
+  120,
+  (g, w, h) => {
+    sheet(g, w, h, '#f1e4b8', 61);
+    hand(g, 'june', 'MIRROR IS OUT', w / 2, 30, 24, { align: 'center', w: w - 20, col: '#a83226' });
+    hand(g, 'june', 'It comes in at 4', w / 2, 62, 21, { align: 'center', w: w - 24 });
+    hand(g, 'dez', '4:03 to 4:12', w / 2, 95, 14, { align: 'center', col: '#2f5a8a' });
   },
 ];
 const N = 2048,

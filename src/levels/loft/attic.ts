@@ -843,11 +843,11 @@ export function attic(w: World, v: LoftV): Attic {
   b.box(0, 0, -0.006, 0.2, 0.12, 0.004);
   b.pop();
   if (tue) {
-    /* and June's, for when he is not here to say it: a broom in a paint can, right at the first piece */
+    /* and June's, for when he is not here to say it: a broom in a paint can, right behind the first piece and in nobody's way */
     b.pop();
     b.push()
-      .t(-0.84, F, 3.57)
-      .ry(PI - 0.35);
+      .t(-0.64, F, 4.05)
+      .ry(PI - 0.12);
     b.use(M.steel(), '#a8a498');
     b.cyl(0, 0, 0, 0.09, 0.09, 0.19, 18);
     b.use(M.paint(), '#c8662c');
@@ -865,7 +865,7 @@ export function attic(w: World, v: LoftV): Attic {
     b.pop();
     b.pop();
     b.push().t(0, F, 0);
-    w.phys.cyl(-0.84, 3.57, 0.1, F, F + 1.1, { nocam: true });
+    w.phys.cyl(-0.64, 4.05, 0.1, F, F + 1.1, { nocam: true });
   }
   // ---------- June's corner: a door on two crates, and quiet
   slats(b, 3.9, 0, 2.3, 0, 0.6, 0.38, 0.34, '#9a7a52');
@@ -962,11 +962,13 @@ export function attic(w: World, v: LoftV): Attic {
           b.box(0, -0.15, 0, 0.42, 0.3, 0.004);
           for (let p = 0; p < 6; p++)
             for (let q = 0; q < 4; q++) {
-              b.push()
-                .t(-0.175 + p * 0.07, -0.108 + q * 0.072, 0.004)
-                .rx(PI / 2);
-              b.cyl(0, 0, 0, 0.034, 0.014, 0.034, 5, { cap: true });
-              b.pop();
+              const x = -0.175 + p * 0.07,
+                y = -0.108 + q * 0.072,
+                R = 0.033,
+                e = 0.012,
+                h = 0.038;
+              for (const [c, k] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) b.quad([x + (c + k) * R, y + (k - c) * R, 0.004], [x + (c - k) * R, y + (k + c) * R, 0.004], [x + (c - k) * e, y + (k + c) * e, h], [x + (c + k) * e, y + (k - c) * e, h]); // prettier-ignore
+              b.quad([x - e, y - e, h], [x + e, y - e, h], [x + e, y + e, h], [x - e, y + e, h]);
             }
         },
         0.14,
@@ -1012,7 +1014,8 @@ export function attic(w: World, v: LoftV): Attic {
     .t(3.52, 0.72, Z - 0.012)
     .ry(PI);
   stick(b, 'contest', 0, 0, 0, 0.21, -0.03);
-  stick(b, 'in' + { mon: 11, tue: 10, night: 10, sat: 6, week: 0 }[v], 0.045, -0.128, 0.002, 0.1, 0.05);
+  /* June changes the card every morning. On Tuesday nobody thought of it */
+  stick(b, 'in' + { mon: 10, tue: 10, night: 10, sat: 6, week: 0 }[v], 0.045, -0.128, 0.002, 0.1, 0.05);
   b.pop();
   // ---------- Dez's corner: a drafting table made of a door, maps on the rafters
   b.use(M.steel(), '#6a746a');
@@ -1589,6 +1592,20 @@ function kickDrawer(w: World, x: number, y: number, z: number) {
     b.use(M.wood(), '#6a4428');
     b.box(0, yy, 0, W - 0.03, 0.016, 0.43);
   }
+  /* two arms at the back and nothing between them but a card. What they held is on a pole outside (pole.ts) */
+  b.use(M.wood(), '#8a5c38');
+  for (const s of [1, -1]) {
+    b.tube([[s * 0.36, H - 0.02, -0.19], [s * 0.41, H + 0.2, -0.19], [s * 0.43, H + 0.42, -0.19], [s * 0.4, H + 0.62, -0.19]], 0.017, 7); // prettier-ignore
+    b.sphere(s * 0.4, H + 0.64, -0.19, 0.026, 0.026, 0.026, 10, 7);
+    b.box(s * 0.36, H - 0.01, -0.19, 0.08, 0.03, 0.05, { r: 0.008 });
+    b.use(M.chrome(), '#b89a5a');
+    b.sphere(s * 0.405, H + 0.42, -0.19, 0.014, 0.014, 0.014, 8, 6);
+    b.box(s * 0.39, H + 0.405, -0.19, 0.012, 0.03, 0.008);
+    b.use(M.wood(), '#8a5c38');
+  }
+  b.use(M.cloth(), '#d8c8a0');
+  b.tube([[-0.415, H + 0.42, -0.19], [-0.2, H + 0.345, -0.188], [0, H + 0.32, -0.187], [0.2, H + 0.345, -0.188], [0.415, H + 0.42, -0.19]], 0.0022, 4); // prettier-ignore
+  stick(b, 'mirror', 0.02, H + 0.255, -0.183, 0.21, -0.03);
   /* the dent, at the height of a nine-year-old's boot */
   b.use(M.dark(), '#4a3020');
   b.sphere(0.24, 0.2, 0.2335, 0.05, 0.03, 0.003, 12, 6);

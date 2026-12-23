@@ -123,9 +123,9 @@ function mask(w: World, holes: 1 | 2) {
     },
   };
 }
-const NUM = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.', 'Eight.', 'Nine.', 'Ten.', 'Eleven.'];
-/** out of the round window, with the binoculars if you lean closer. Lamps get counted. Answers how many it were */
-export async function lookOut(s: Dir): Promise<number> {
+const NUM = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.', 'Eight.', 'Nine.', 'Ten.', 'And one.'];
+/** out of the round window, with the binoculars if you lean closer. Lamps get counted. Answers how many it were, and whether the one too many was seen */
+export async function lookOut(s: Dir): Promise<{ n: number; one: boolean }> {
   const O: Outside = s.w.obj.window,
     gl = mask(s.w, 2),
     all = [...O.lamps],
@@ -136,7 +136,8 @@ export async function lookOut(s: Dir): Promise<number> {
     z = 0,
     n = 0,
     cd = 0,
-    stare = 0;
+    stare = 0,
+    shy = false;
   const dir = () => V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)),
     eye = () => V(ROUND.x + yaw * 0.12, F + ROUND.y + 0.02, lerp(Z - 0.42, Z + 0.2, smooth(0, 0.6, z)));
   try {
@@ -167,17 +168,18 @@ export async function lookOut(s: Dir): Promise<number> {
           cd = 0.55;
           if (n < 10) s.bark(me(), NUM[n++], { whisper: true, dur: 0.9 });
         });
-        /* one more than there should be. It does not care for being looked at */
+        /* one more than there should be. It gets no number, and it does not care for being looked at */
         if (one && n >= 4 && on(one, 1.5)) {
           if (!seen.has(99) && cd <= 0) {
             seen.add(99);
-            cd = 0.6;
-            s.bark(me(), NUM[Math.min(10, n++)], { whisper: true, dur: 1.2 });
+            cd = 0.9;
+            s.bark(me(), NUM[10], { whisper: true, dur: 1.2 });
           }
           stare += dt;
-          if (stare > 1.6) {
-            O.extra(false);
-            A.sfx('powerdown', { v: 0.05, r: 1.6 });
+          if (stare > (O.oneLit ? 1.6 : 2.6) && !shy) {
+            shy = true;
+            A.sfx('powerdown', { v: O.oneLit ? 0.05 : 0.025, r: O.oneLit ? 1.6 : 2.3 });
+            O.caught();
           }
         }
       },
@@ -186,7 +188,7 @@ export async function lookOut(s: Dir): Promise<number> {
     gl.off();
     if (P.a) P.a.an.reach = {};
   }
-  return n;
+  return { n, one: seen.has(99) };
 }
 /** down through the hole in the floor. If nobody is there, there is always the frog */
 export async function spyDown(s: Dir) {
@@ -451,7 +453,7 @@ export const TAPE: { name: string; play(s: Dir, p: THREE.Vector3): Promise<void>
       l.stop(0.5);
       await s.wait(0.5);
     },
-    say: { june: ['He nearly says something at the end.'], toby: ['I like how he does it.'], wren: ['Papa did that, as well.'] },
+    say: { june: ['He nearly says something at the end.'], toby: ['I like how he does it.'], wren: ['Da did that, as well.'] },
   },
   {
     name: 'Moose, dreaming',

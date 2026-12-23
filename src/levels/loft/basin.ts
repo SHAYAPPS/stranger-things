@@ -57,8 +57,8 @@ export function hillWall(w: World, v: LoftV): Basin {
       if (i === 6) continue;
       b.use(M.rubber(), i === 3 ? '#4a2a22' : '#23211f');
       b.tube(
-        Array.from({ length: 29 }, (_, j) => {
-          const a = (j / 28) * TAU,
+        Array.from({ length: 21 }, (_, j) => {
+          const a = (j / 20) * TAU,
             y = 2.034 - (H / 2) * (1 - Math.cos(a));
           /* it hangs from one nail, so it is a drop and not a ring */
           return [x + Math.sin(a) * W * (0.55 + 0.45 * Math.sin(a / 2) ** 2), y, 0.038 + 0.012 * Math.sin(a * 2 + i)];

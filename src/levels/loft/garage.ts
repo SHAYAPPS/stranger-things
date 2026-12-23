@@ -5,6 +5,8 @@ import { Builder } from '../../gfx/builder';
 
 import { mat } from '../../gfx/materials';
 import { parkedCar } from '../../kit/cars';
+import { calendar, current, type Day } from '../../kit/current';
+import { cut, stick as put } from '../../kit/signs';
 import { lerp, PI, rng, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import { F, LoftV, X, Z } from './plan';
@@ -14,11 +16,30 @@ import { jar, slats } from './attic';
 import { bayDoor } from './shell';
 import { type Basin, hillWall } from './basin';
 type B = Builder;
-/** a tyre lying flat (or standing, if somebody turned the builder first) */
-export function tyre(b: B, x: number, y: number, z: number, r = 0.33, t = 0.21) {
+/** the Marrow Current of a day, and the calendar from the feed store: the same ones as everywhere else in town */
+const front = (d: Day) => cut('garage-current-' + d, 330, 440, (g, w, h) => current(g, w, h, d));
+const october = (v: LoftV) =>
+  cut('garage-october-' + v, 330, 440, (g, w, h) =>
+    calendar(
+      g,
+      w,
+      h,
+      ({ mon: 'mon', tue: 'mon', night: 'mon', sat: 'sat', week: 'sun' } as const)[v],
+      v === 'week' ? { 24: 'lanterns', 31: 'again' } : { 24: 'lanterns' },
+    ),
+  );
+/** a tyre lying flat (or standing, if somebody turned the builder first). One that lies under another has no inside: nobody can see it */
+export function tyre(b: B, x: number, y: number, z: number, r = 0.33, t = 0.21, under = false) {
   b.push().t(x, y, z);
   b.use(M.rubber(), '#24221e');
-  b.lathe(0, 0, 0, [[r * 0.62, 0.01], [r * 0.8, 0], [r * 0.96, t * 0.16], [r, t * 0.3], [r, t * 0.7], [r * 0.96, t * 0.84], [r * 0.8, t], [r * 0.62, t - 0.01], [r * 0.56, t * 0.8], [r * 0.56, t * 0.2], [r * 0.62, 0.01]], 26); // prettier-ignore
+  const wall = [[r * 0.8, 0], [r * 0.96, t * 0.16], [r, t * 0.3], [r, t * 0.7], [r * 0.96, t * 0.84], [r * 0.8, t]], // prettier-ignore
+    well = [
+      [r * 0.62, t - 0.01],
+      [r * 0.56, t * 0.8],
+      [r * 0.56, t * 0.2],
+      [r * 0.62, 0.01],
+    ];
+  b.lathe(0, 0, 0, under ? wall : [[r * 0.62, 0.01], ...wall, ...well], under ? 22 : 26);
   b.pop();
 }
 /** a dish somebody's mother brought, with foil on it and a name on tape */
@@ -266,7 +287,7 @@ export function garage(w: World, v: LoftV): Garage {
   }
   b.use(M.steel(), '#5a5650');
   b.push().t(sx, 0.55, -3.12);
-  tyre(b, 0.02, -0.54, -0.3, 0.3, 0.2);
+  tyre(b, 0.02, -0.54, -0.3, 0.3, 0.2, true);
   tyre(b, 0.02, -0.34, -0.3, 0.3, 0.2);
   tyre(b, 0.02, -0.54, 0.32, 0.3, 0.2);
   b.pop();
@@ -372,12 +393,12 @@ export function garage(w: World, v: LoftV): Garage {
   b.pop();
   w.phys.box(st.x, st.z, 0.58, 0.74, 0, 1.1, 0, { nocam: true });
   if (fire) w.light(st.x, 0.5, st.z + 0.5, '#ff9a4a', 4.5, 3.4, { fl: 'fire', tag: 'stove', pri: 0.8 });
-  /* boots on Thursday's paper, a chair with one good arm, wood */
+  /* boots on an old paper, a chair with one good arm, wood. A week later the ones about the search are good for that, too */
   b.push()
     .t(-0.02, 0.003, -3.62)
     .ry(0.24)
     .rx(-PI / 2);
-  stick(b, 'news', 0, 0, 0, 0.42);
+  put(b, front({ mon: 'mon', tue: 'mon', night: 'mon', sat: 'fri', week: 'wed' }[v] as Day), 0, 0, 0, 0.42, 0.56);
   b.pop();
   for (const [x, z, a, c, s] of [
     [-0.1, -3.68, 0.5, '#4a3626', 1],
@@ -519,6 +540,8 @@ export function garage(w: World, v: LoftV): Garage {
   b.bar(3.72, 0.76, dk.z + 0.22, 3.72, 0.9, dk.z + 0.22, 0.002, 4);
   for (let i = 0; i < 7; i++)
     N.paper(b, 3.72 + r.r(-0.01, 0.01), 0.775 + i * 0.009, dk.z + 0.22 + r.r(-0.01, 0.01), r.r(0, 6), 0.08, 0.12, r() < 0.5 ? '#efe8d4' : '#e8d0c0');
+  /* somebody may want to look through them (play/finds) */
+  w.obj.spike = V(3.72, 0.846, dk.z + 0.22);
   const can = V(2.66, 0.755, dk.z + 0.18);
   /* it stands on its open end when nobody is talking, so the string comes out on top */
   b.use(M.steel(), '#b8b0a0');
@@ -530,11 +553,14 @@ export function garage(w: World, v: LoftV): Garage {
   b.bar(can.x, can.y + 0.097, can.z, 0.115, F + 0.9, -2.95, 0.0022, 4);
   /* calendars, rules for the telephone, prices, one photograph */
   b.push().t(0, 0, -Z + 0.012);
-  stick(b, 'oldmonth', 3.12, 1.5, 0.001, 0.3, 0.02);
-  stick(b, 'calendar', 3.1, 1.62, 0.006, 0.34, 0.0);
+  stick(b, 'oldmonth', 3.13, 1.275, 0.001, 0.3, 0.03);
+  /* every night the porch light was on, he makes a stroke. He stopped on the last Sunday */
+  put(b, october(v), 3.1, 1.62, 0.006, 0.36, 0.48);
   b.use(M.dark(), '#4a3a28');
   b.cyl(3.1, 1.86, 0.008, 0.005, 0.005, 0.01, 6);
   stick(b, 'numbers', 3.56, 1.5, 0.002, 0.24, -0.02);
+  /* Saturday's paper. This one nobody puts boots on */
+  if (v === 'week') put(b, front('sat'), 3.77, 2.02, 0.004, 0.36, 0.48);
   stick(b, 'prices', 2.58, 1.62, 0.002, 0.42, 0.01);
   b.use(M.wood(), '#5a3a24');
   b.box(3.96, 1.44, 0, 0.35, 0.27, 0.015, { r: 0.004 });
@@ -571,7 +597,7 @@ export function garage(w: World, v: LoftV): Garage {
     [4.36, 3.12, 4],
     [4.4, 2.4, 2],
   ] as [number, number, number][]) {
-    for (let i = 0; i < n; i++) tyre(b, x + r.r(-0.02, 0.02), i * 0.212, z + r.r(-0.02, 0.02), 0.335, 0.21);
+    for (let i = 0; i < n; i++) tyre(b, x + r.r(-0.02, 0.02), i * 0.212, z + r.r(-0.02, 0.02), 0.335, 0.21, i < n - 1);
     w.phys.cyl(x, z, 0.35, 0, n * 0.212, { nocam: true });
     k += n;
   }
