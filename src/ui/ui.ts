@@ -11,6 +11,7 @@ import { PromptView, type Dot, type PromptO } from './prompt';
 import { Teach, type Row } from './teach';
 import { Thumbs } from './touch';
 import { settingsMenu } from './settings';
+import { Bar, type BarO } from './bar';
 import { Talk, listen, type SubO } from './talk';
 export { h };
 /** a line on the slip of paper of a free afternoon: crossed out when it is done, counted when there are several */
@@ -381,28 +382,19 @@ class UI {
     A.sfx('paper', { v: 0.6 });
     r();
   }
-  mini(el: HTMLElement | null, help: [string, string][] = [], cls = '') {
+  /** what can do the panel that is on by itself (`Mini.auto`); main.ts asks the director */
+  solver: () => (() => void) | null = () => null;
+  private bar: Bar | null = null;
+  /** put a panel on the screen, or take it away (null). `help`: what the keys do. `o`: the bar below it (bar.ts) */
+  mini(el: HTMLElement | null, help: [string, string][] = [], cls = '', o: BarO = {}) {
     const m = this.q.mini;
     m.innerHTML = '';
     m.className = 'mini ' + cls + (el ? ' v' : '');
     this.root.classList.toggle('mining', !!el);
-    if (el) {
-      m.append(el);
-      if (help.length)
-        m.append(
-          h('p', {
-            html: help
-              .map(
-                ([k, l]) =>
-                  `<span>${k
-                    .split('+')
-                    .map((x) => this.keycap(x))
-                    .join('')} ${l}</span>`,
-              )
-              .join(''),
-          }),
-        );
-    }
+    this.bar = null;
+    if (!el) return;
+    this.bar = new Bar(this, help, { auto: this.solver() || undefined, ...o });
+    m.append(h('div', { class: 'pan' }, el, o.name ? h('b', { class: 'plate' }, o.name) : null), this.bar.el);
   }
   // ---- small choices in a conversation
   /** answers with this number; the test player uses it */
@@ -560,6 +552,7 @@ class UI {
     if (this.menu) return this.nav(dt);
     if (E.paused) return;
     if (this.talk.step(dt)) return;
+    this.bar?.step(dt);
     if (this.foundRes && (i.hit.has('use') || i.hit.has('skip'))) {
       this.found(null);
       i.hit.clear();

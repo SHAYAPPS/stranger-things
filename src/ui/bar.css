@@ -1,0 +1,195 @@
+/* a panel and the bar under it */
+.mini {
+  inset: 0;
+  z-index: 14;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 1.6vh;
+  padding: calc(3vh + env(safe-area-inset-top, 0px)) 0 calc(clamp(10px, 2.2vh, 24px) + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mini.v {
+  opacity: 1;
+}
+.mini .pan {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.mini canvas {
+  max-width: 96vw;
+  max-height: 82vh;
+  pointer-events: auto;
+  touch-action: none;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.6));
+}
+.mini.low .pan {
+  align-self: end;
+}
+.mini.low canvas {
+  max-width: min(96vw, 104vh);
+}
+.mini.dimmed {
+  background: rgba(3, 8, 9, 0.6);
+}
+/* what it is: a strip of embossed label tape */
+.mini .plate {
+  position: absolute;
+  left: 18px;
+  top: -13px;
+  z-index: 1;
+  padding: 6px 12px 4px;
+  border-radius: 3px;
+  background: linear-gradient(#17303a, #0e2129);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+  font-size: 15px;
+  color: #f1f4ee;
+  text-shadow:
+    0 1px 0 #fff3,
+    0 -1px 0 #0006;
+}
+.bar {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--er) 0 var(--el);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+}
+.bar > :last-child {
+  justify-self: end;
+}
+.bar .cen {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 62vw;
+}
+.bar .mid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+}
+.bar .mid span,
+.bar > button,
+.bar .say {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: var(--plate);
+  font-weight: 600;
+  text-shadow: 0 1px 3px #000;
+}
+.bar .mid span {
+  padding: 5px 12px 5px 7px;
+}
+.bar > button {
+  justify-self: start;
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 5px 16px 4px 9px;
+}
+.bar > button i {
+  display: contents;
+}
+.bar > button i:empty + span {
+  margin-left: 7px;
+}
+.bar > button:hover {
+  background: rgba(255, 180, 84, 0.3);
+}
+.bar .say {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 16px 7px;
+  background: rgba(8, 16, 17, 0.88);
+  font-size: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+.bar .say[hidden] {
+  display: none;
+}
+.bar .say button {
+  pointer-events: auto;
+  min-height: 40px;
+  padding: 8px 15px 6px;
+  border-radius: 9px;
+  background: var(--lamp);
+  color: #20140a;
+  font-weight: 800;
+  font-size: 16px;
+  text-shadow: none;
+}
+.bar .say button + button {
+  background: rgba(247, 236, 214, 0.16);
+  color: var(--cream);
+}
+/* a phone on its side: the panel is as high as it can be, and the bar stands beside it */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .mini {
+    grid-template-rows: 1fr;
+    padding: 4vh 0;
+  }
+  .mini:not(.low) canvas {
+    width: auto !important;
+    height: auto !important;
+    max-width: calc(100vw - 2 * (var(--el) + 96px));
+    max-height: 92vh;
+  }
+  .mini .plate {
+    top: 8px;
+  }
+  .bar {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    padding-block: var(--et) var(--eb);
+    grid-template-columns: 1fr;
+    pointer-events: none;
+  }
+  .bar > button {
+    position: absolute;
+    left: var(--el);
+    max-width: 88px;
+    padding: 6px 10px 5px;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .bar > button:first-child {
+    top: var(--et);
+  }
+  .bar > button:last-child {
+    bottom: var(--eb);
+  }
+  .bar > button i:empty + span {
+    margin: 0;
+  }
+  .bar .cen {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .bar {
+    grid-template-columns: 1fr 1fr;
+    padding-inline: 14px;
+  }
+  .bar .cen {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: 100%;
+  }
+}

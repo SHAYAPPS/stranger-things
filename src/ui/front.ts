@@ -5,16 +5,19 @@ import './front.css';
 import { LOGO, NAME } from '../name';
 import { E, settings, store } from '../core/engine';
 import { A } from '../core/audio';
-import { C, V, clamp, damp, isTouch, lerp, nextFrame, smooth } from '../core/util';
+import { V, clamp, damp, isTouch, lerp, nextFrame, smooth } from '../core/util';
 import type { World } from '../core/world';
+import { Builder } from '../gfx/builder';
 import { Moths, halo } from '../gfx/fx';
 import { glow, mat } from '../gfx/materials';
-import { Dog } from '../actors/creatures';
+import { VOICE } from '../actors/cast';
+import { loon } from '../kit/landmarks';
 import { paint, fit, F } from '../kit/signs';
 import { house } from '../levels/house';
 import { h, fmt } from './dom';
 import { bell, four, pair, plate } from './comfort';
 import { ui } from './ui';
+import { WORDS, knocked, twelvePastThree, type Stage, type Word } from './words';
 
 // ---- until the porch is there: the one drawn in index.html, almost black, with a moth looking for the lamp
 /** `set` from 0 to 1: the moth comes closer. `done` lets the picture through */
@@ -126,6 +129,25 @@ const whole = () => {
   }
 };
 
+/** words and surprises that belong to the finds (`src/play/finds/porch.ts`), as soon as there are any */
+const extra = async (): Promise<{ words?: Record<string, Word>; visit?: (s: Stage) => void }> => {
+  const f = Object.values(import.meta.glob('../play/finds/porch.ts'))[0];
+  try {
+    return f ? ((await f()) as any) : {};
+  } catch (e) {
+    console.error(e);
+    return {};
+  }
+};
+/** the share of these moths that is exactly one */
+const alone = (m: Moths) => {
+  const a = m.mesh.geometry.getAttribute('aR').array as Float32Array,
+    l: number[] = [];
+  for (let i = 0; i < a.length; i += 4) l.push(a[i]);
+  l.sort((x, y) => x - y);
+  return (l[0] + l[1]) / 2;
+};
+
 /** what the first screen has to know about whoever is sitting there. main.ts tells it */
 export interface Host {
   /** false as soon as something else is on the screen */
@@ -134,8 +156,8 @@ export interface Host {
   fresh: boolean;
   /** the light is off, and somebody has to turn it on */
   dark: boolean;
-  /** 0 to 1: how much of the season has been seen. More moths */
-  far: number;
+  /** how many of the thirty-six have been found. As many moths fly there, and never fewer than twelve */
+  found: number;
   /** Duane has been noticed somewhere */
   loon: boolean;
   switchText: string;
@@ -170,7 +192,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     full = (w.env.post as any).exposure as number,
     low = when === 'night' ? 0.5 : when === 'dusk' ? 0.72 : 0.96,
     own = w.obj.moths as Moths,
-    near = new Moths(26 + Math.round(34 * o.far), {
+    near = new Moths(12 + Math.min(36, o.found), {
       path: [V(-0.2, 0.9, 17.4), V(0.2, 1.5, 14.2), V(0.4, 1.1, 10.6), V(0.9, 2.2, 7.4), V(1.3, 2.25, 5.5), V(1.36, 2.02, 4.8)],
       size: 0.058,
       glow: 0.5,
@@ -180,6 +202,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   own.m.uniforms.uSz.value = 0.075;
   near.m.uniforms.uWd.value = 0.75;
   w.scene.add(near.mesh);
+  const one = alone(own);
   let on = !o.dark,
     swarm = on ? 1 : 0,
     /** how many moths there can be at this hour */
@@ -300,12 +323,12 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       hush.textContent = 'No sound here. The words for sounds are on.';
       hush.hidden = false;
     });
-    const alone = !(A as any).wake;
+    const early = !(A as any).wake;
     seq = [
       [0.15, () => light(true)],
       [0.5, () => el.classList.add('come')],
       [0.6, () => sw.classList.add('gone')],
-      [0.9, () => alone && A.music('title', 0.2)],
+      [0.9, () => early && A.music('title', 0.2)],
       [1.4, () => el.classList.add('named')],
       [
         1.9,
@@ -330,104 +353,133 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   /** seconds until the bell the loudness is set by */
   let ring = step && !o.dark ? 2 : 0;
 
-  // ---- things nobody mentions: a word typed here, or a finger on the right spot
+  // ---- things nobody mentions: a word typed here, or a finger on the right spot (words.ts)
   let word = '',
-    follow = 0;
+    follow = 0,
+    gain = 1,
+    knocks: number[] = [];
   const mid = V(),
     ptr = { x: 0, y: 0 };
   let extras: ((dt: number) => boolean)[] = [];
-  const say = (t: string, sec = 4) => {
-    const p = h('p', { class: 'aside', html: fmt(t) });
-    el.querySelectorAll('.aside').forEach((x) => x.remove());
+  /** something on the glass for a while */
+  const put = (p: HTMLElement, sec: number) => {
     el.append(p);
     let k = sec;
     extras.push((dt) => {
       k -= dt;
-      if (k < 0.5) p.classList.add('bye');
+      if (k < 0.45) p.classList.add('bye');
       if (k < 0) p.remove();
       return k > 0;
     });
   };
-  let busy: Record<string, boolean> = {};
-  const once = (k: string, f: () => Promise<void> | void) => {
-    if (busy[k]) return;
-    busy[k] = true;
-    Promise.resolve(f()).finally(() => (busy[k] = false));
+  const stage: Stage = {
+    w,
+    until: (sec, f) =>
+      new Promise<void>((res) => {
+        let t = 0;
+        extras.push((dt) => {
+          t += dt;
+          f?.(Math.min(1, t / sec), dt);
+          if (t >= sec) res();
+          return t < sec;
+        });
+      }),
+    say(who, text, sec = 4) {
+      const v = VOICE[who];
+      el.querySelectorAll('.aside').forEach((x) => x.remove());
+      put(h('p', { class: 'aside', html: (v ? `<b style="color:${v.c}">${v.n}</b>` : '') + fmt(text) }), sec);
+      if (v) A.say(v.p, text, Math.min(sec, 0.5 + text.length * 0.05), { who } as any);
+    },
+    pop(text, x, y, sec = 1.4) {
+      put(h('p', { class: 'pop', style: `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%`, html: fmt(text) }), sec);
+    },
+    light,
+    lit: () => on,
+    async dark(sec) {
+      if (!on) return;
+      X.on = false;
+      await stage.until(sec);
+      X.on = on;
+    },
+    bright: (k) => (gain = k),
+    follow: (sec) => (follow = sec),
+    spread: (k) => (wide = k),
+    at: {
+      lamp: LAMP,
+      box: V(BOX.x, 0.7, BOX.z),
+      door: V(0.6, 1, 4.25),
+      step: V(0.6, -0.02, 6.1),
+      rail: V(2.55, 0.8, 6.36),
+      road: V(0.6, -0.55, 15.5),
+    },
   };
-  const until = (sec: number, f?: (k: number, dt: number) => void) =>
-    new Promise<void>((res) => {
-      let t = 0;
-      extras.push((dt) => {
-        t += dt;
-        f?.(Math.min(1, t / sec), dt);
-        if (t >= sec) res();
-        return t < sec;
-      });
-    });
-  const WORDS: Record<string, () => void> = {
-    /* they come to you instead */
-    MOTH: () => {
-      follow = 12;
-      A.sfx('moth', { v: 0.7 });
-    },
-    TOAST: () => once('toast', () => toast(w, until)),
-    LOON: () => once('loon', () => duane(w, until)),
-    DUANE: () => once('loon', () => duane(w, until)),
-    BISCUIT: () => once('dog', () => moose(w, until)),
-    MOOSE: () => once('dog', () => moose(w, until)),
-    BELL: () =>
-      once('bell', async () => {
-        A.sfx('handbell', { v: 0.8 });
-        await until(3.4, (k) => (wide = Math.sin(Math.min(1, k * 1.25) * Math.PI)));
-        wide = 0;
-      }),
-    LAMP: () => light(!on),
-    LIGHT: () => light(!on),
-    DEZ: () => {
-      A.sfx('radio', { v: 0.6 });
-      say('**Statistics here.** You are not on my list of people who have this channel. Over.', 6);
-    },
-    PASTY: () => say('There were four. There are always four.', 5),
-    WREN: () =>
-      once('wren', async () => {
-        A.sfx('hum5', { v: 0.5 });
-        say('Somebody hums five notes, and stops, as if that were the end.', 6);
-        await until(6);
-      }),
+  const busy = new Set<string>(),
+    more = await extra(),
+    all: Record<string, Word> = { ...WORDS, ...more.words };
+  const spell = (k: string) => {
+    if (busy.has(k)) return;
+    busy.add(k);
+    Promise.resolve(all[k](stage))
+      .catch((e) => console.error(k, e))
+      .finally(() => busy.delete(k));
+  };
+  /** the switch is the bulb itself. Whoever is inside has an opinion about that */
+  const flip = () => {
+    A.sfx('switch', { v: 0.7 });
+    light(!on);
+    if (!on) stage.until(0.9).then(() => !on && stage.say('ray', 'Leave it *on*.', 2.6));
   };
   const typed = (e: KeyboardEvent) => {
     if (!o.alive()) return removeEventListener('keydown', typed);
-    if (e.key.length !== 1 || !on || el.offsetParent === null) return;
+    if (e.key.length !== 1 || body.hidden || el.offsetParent === null) return;
     word = (word + e.key.toUpperCase()).slice(-12);
-    const k = Object.keys(WORDS).find((x) => word.endsWith(x));
-    if (k) {
-      word = '';
-      WORDS[k]();
-    }
+    if (/LAMP$|LIGHT$/.test(word)) flip();
+    const k = Object.keys(all).find((x) => word.endsWith(x));
+    if (k) spell(k);
+    if (k || /LAMP$|LIGHT$/.test(word)) word = '';
   };
   addEventListener('keydown', typed);
   el.addEventListener('pointermove', (e) => ((ptr.x = e.clientX), (ptr.y = e.clientY)));
   el.addEventListener('click', (e) => {
     ptr.x = e.clientX;
     ptr.y = e.clientY;
-    if ((e.target as Element).closest('button:not(.wall),input,.deck')) return;
+    const t = e.target as Element;
+    if (t.closest('button:not(.wall),input,.deck')) return;
     if (at >= 0 && at < 98 && body.hidden) return press();
     if (o.dark && at < 0) return press();
-    if (!body.hidden) {
-      const by = (p: THREE.Vector3, r: number) => {
-        const [x, y] = onGlass(p);
-        return Math.hypot(x - e.clientX, y - e.clientY) < r;
-      };
-      if (by(LAMP, 46)) light(!on);
-      else if (by(BOX, 44)) WORDS.TOAST();
+    if (body.hidden) return;
+    const by = (p: THREE.Vector3, r: number) => {
+      const [x, y] = onGlass(p);
+      return Math.hypot(x - e.clientX, y - e.clientY) < r;
+    };
+    if (t.closest('.logo i') || by(LAMP, 46)) return flip();
+    if (by(BOX, 44)) return spell('TOAST');
+    const [x0, y0] = onGlass(V(0.1, 2.1, 4.25)),
+      [x1, y1] = onGlass(V(1.1, 0, 4.25));
+    if (e.clientX > x0 - 12 && e.clientX < x1 + 12 && e.clientY > y0 - 12 && e.clientY < y1 + 12) {
+      A.sfx('knock', { v: 0.6, p: stage.at.door });
+      knocks = [...knocks.filter((q) => T - q < 2.6), T];
+      if (knocks.length > 2) {
+        knocks = [];
+        spell(knocked());
+      }
     }
   });
   if (eerie) wrong(w, () => ui.menu?.el !== el);
+  /* somebody has seen the light */
+  else if (now.getHours() === 3 && now.getMinutes() === 12) void twelvePastThree(stage);
   if (o.loon) {
-    const g = loon();
+    const g = new THREE.Group(),
+      q = new Builder();
+    loon(q, 0, 0, 0, 0.6 + (now.getDate() % 5) * 0.3);
+    q.build(g);
     g.position.set([-3.6, -5.2, 4.9, -1.9][now.getDate() % 4], -0.55, 9.4 + (now.getDate() % 3) * 0.6);
-    g.rotation.y = 0.6 + (now.getDate() % 5) * 0.3;
     w.scene.add(g);
+  }
+  try {
+    more.visit?.(stage);
+  } catch (e) {
+    console.error(e);
   }
 
   // ---- every frame
@@ -451,10 +503,11 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     while (flick.length && T >= flick[0][0]) X.on = flick.shift()![1];
     swarm = damp(swarm, on ? 1 : 0, on ? 0.55 : 1.4, dt);
     const k = X.k;
-    E.pool.key.intensity = (w.key?.i || 17) * k;
+    E.pool.key.intensity = (w.key?.i || 17) * k * gain;
     E.post.p.exposure = lerp(low * full, full, smooth(0, 1, k));
     const n = clamp((swarm - 0.06) * 1.2) * most;
-    own.m.uniforms.uOn.value = n;
+    /* before the light comes on there is only one, and it keeps looking */
+    own.m.uniforms.uOn.value = Math.max(n, one);
     near.m.uniforms.uOn.value = n;
     near.m.uniforms.uWd.value = 0.75 + wide * 5;
     /* the path of the camera is as slow as breathing, and the lamp never moves on the glass */
@@ -520,123 +573,6 @@ function board(w: World) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.19), new THREE.MeshBasicMaterial({ map: t }));
   m.position.set(BOX.x, 0.22, BOX.z + 0.06);
   w.scene.add(m);
-}
-type Until = (sec: number, f?: (k: number, dt: number) => void) => Promise<void>;
-/** TOAST: out of the mailbox, both sides done */
-async function toast(w: World, until: Until) {
-  const s = new THREE.Shape();
-  s.moveTo(-0.09, -0.09);
-  s.lineTo(0.09, -0.09);
-  s.lineTo(0.09, 0.03);
-  s.bezierCurveTo(0.13, 0.05, 0.12, 0.11, 0.06, 0.1);
-  s.lineTo(-0.06, 0.1);
-  s.bezierCurveTo(-0.12, 0.11, -0.13, 0.05, -0.09, 0.03);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 }),
-    m = [glow('#c98a45', 0.55), glow('#6e4220', 0.6)],
-    two = [-0.05, 0.05].map((x) => {
-      const q = new THREE.Mesh(g, m);
-      q.position.set(BOX.x + x, BOX.y - 0.05, BOX.z + 0.05);
-      w.scene.add(q);
-      return q;
-    });
-  A.sfx('toaster', { v: 0.8 });
-  A.sfx('ding', { v: 0.7 });
-  const v = [V(-0.55, 4.5, 0.2), V(0.4, 4.9, 0.35)];
-  await until(2.6, (k, dt) =>
-    two.forEach((q, i) => {
-      if (q.position.y < -0.5 && v[i].y < 0) return;
-      v[i].y -= 9.8 * dt * 0.8;
-      q.position.addScaledVector(v[i], dt);
-      q.rotation.x += dt * (5 + i * 2);
-      q.rotation.z += dt * (i ? -3 : 2.4);
-      if (q.position.y < -0.5) {
-        q.position.y = -0.52;
-        q.rotation.set(-Math.PI / 2, 0, i * 0.7);
-        A.sfx('cards', { v: 0.4 });
-      }
-      void k;
-    }),
-  );
-  await until(9);
-  for (const q of two) q.removeFromParent();
-  g.dispose();
-}
-/** a plastic lawn loon */
-function loon() {
-  const g = new THREE.Group(),
-    black = mat(null, { rough: 0.35 }),
-    add = (geo: THREE.BufferGeometry, c: string, x: number, y: number, z: number, s = [1, 1, 1], r = 0) => {
-      const m = new THREE.Mesh(geo, (black as THREE.Material).clone());
-      (m.material as any).color = C(c);
-      m.position.set(x, y, z);
-      m.scale.fromArray(s);
-      m.rotation.x = r;
-      m.castShadow = true;
-      g.add(m);
-    },
-    ball = new THREE.SphereGeometry(1, 18, 14);
-  add(ball, '#15181a', 0, 0.36, 0, [0.12, 0.1, 0.25]);
-  add(ball, '#e8e6da', 0, 0.33, 0.06, [0.1, 0.085, 0.2]);
-  add(new THREE.CylinderGeometry(0.035, 0.055, 0.17, 12), '#15181a', 0, 0.48, 0.2, [1, 1, 1], 0.25);
-  add(new THREE.CylinderGeometry(0.04, 0.045, 0.03, 12), '#e8e6da', 0, 0.47, 0.2, [1, 1, 1], 0.25);
-  add(ball, '#15181a', 0, 0.58, 0.24, [0.05, 0.047, 0.07]);
-  add(new THREE.ConeGeometry(0.017, 0.12, 8), '#23282a', 0, 0.575, 0.35, [1, 1, 1], Math.PI / 2);
-  for (const s of [1, -1]) {
-    add(ball, '#c8402c', s * 0.044, 0.595, 0.265, [0.009, 0.009, 0.009]);
-    for (let i = 0; i < 9; i++)
-      add(
-        ball,
-        '#f0eee2',
-        s * (0.05 + 0.02 * (i % 3)),
-        0.445 - 0.02 * (i % 3) ** 1.3,
-        -0.16 + 0.05 * Math.floor(i / 3) * 1.6 + 0.02 * (i % 2),
-        [0.011, 0.006, 0.011],
-      );
-    add(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 6), '#9aa09c', s * 0.04, 0.14, 0);
-  }
-  return g;
-}
-/** LOON: Duane belongs on somebody else's lawn */
-async function duane(w: World, until: Until) {
-  const g = loon();
-  g.scale.setScalar(1.15);
-  g.rotation.y = Math.PI / 2;
-  g.position.set(-9, -0.55, 11.4);
-  w.scene.add(g);
-  A.sfx('loon', { v: 0.7, rev: 0.8 });
-  const hop = (a: number, b: number, sec: number) =>
-    until(sec, (k) => {
-      g.position.x = lerp(a, b, k);
-      const q = Math.abs(Math.sin(k * sec * 7));
-      g.position.y = -0.55 + 0.07 * q;
-      g.rotation.z = 0.07 * Math.sin(k * sec * 7);
-    });
-  await hop(-9, 0.7, 5.2);
-  await until(0.5);
-  await until(0.35, (k) => (g.rotation.y = Math.PI / 2 - (Math.PI / 2 - 0.1) * k));
-  await until(2.2);
-  await until(0.3, (k) => (g.rotation.y = 0.1 + (Math.PI / 2 - 0.1) * k));
-  await hop(0.7, 10, 4.6);
-  g.removeFromParent();
-}
-/** BISCUIT: who said biscuit? */
-async function moose(w: World, until: Until) {
-  const d = new Dog().add(w),
-    y = (x: number, z: number) => w.phys.ground(x, z, 3),
-    to = (x: number, z: number, v: number) => Promise.race([d.walk(V(x, y(x, z), z), v), until(9)]);
-  A.sfx('bark', { v: 0.6 });
-  d.put(-9, y(-9, 10.6), 10.6, Math.PI / 2);
-  d.wag = 1;
-  await to(1.5, 14.2, 4.6);
-  d.sitT = 1;
-  d.yaw = 0.15;
-  await until(0.7);
-  A.sfx('bark', { v: 0.8 });
-  d.bark = 1;
-  await until(2.6);
-  d.sitT = 0;
-  await to(10, 11.6, 4.4);
-  d.remove();
 }
 /** once a year, for an hour: a lamp where none stood. Nothing flies round it. It is never seen moving */
 function wrong(w: World, away: () => boolean) {

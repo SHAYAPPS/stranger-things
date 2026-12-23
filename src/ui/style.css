@@ -849,62 +849,7 @@ kbd {
   align-items: center;
   text-shadow: 0 1px 4px #000;
 }
-/* mini-games */
-.mini {
-  inset: 0;
-  z-index: 14;
-  display: grid;
-  place-items: center;
-  padding-top: 5vh;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s;
-}
-.mini.v {
-  opacity: 1;
-}
-.mini canvas {
-  max-width: 96vw;
-  max-height: 76vh;
-  pointer-events: auto;
-  touch-action: none;
-  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.6));
-}
-.mini.low canvas {
-  max-width: min(96vw, 104vh);
-}
-.mini.low {
-  align-items: end;
-  padding-bottom: max(7vh, 60px);
-}
-.mini.dimmed {
-  background: rgba(3, 8, 9, 0.6);
-}
-.mini p {
-  position: absolute;
-  bottom: clamp(12px, 2.6vh, 28px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 92vw;
-  text-align: center;
-  font-weight: 600;
-  text-shadow:
-    0 1px 4px #000,
-    0 0 12px #000;
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.mini p span {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  padding: 5px 12px 5px 7px;
-  border-radius: 10px;
-  background: var(--plate);
-}
-/* touch */
+/* names that roll by */
 .cred {
   inset: 0;
   z-index: 32;

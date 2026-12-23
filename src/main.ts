@@ -590,7 +590,7 @@ export async function title(L?: ReturnType<typeof loading>) {
       alive: () => me === titleTok,
       fresh,
       dark: (fresh && !!L) || (again && porchOff),
-      far: progress.seen.length / EPISODES.reduce((a, e) => a + e.scenes.length, 0),
+      found: season.found.filter((id) => FINDS.get(id)?.kind === 'keep').length,
       loon: season.found.some((id) => FINDS.get(id)?.kind === 'loon'),
       switchText: again ? 'Turn it back on' : 'Turn on the porch light' + (hr >= 6 && hr < 16 ? ' anyway' : ''),
       greeting: greeting(fresh, again),
@@ -688,6 +688,7 @@ async function boot() {
     return;
   }
   ui.init(app);
+  ui.solver = () => (dir?.want?.k === 'mini' && dir.want.auto) || null;
   const N = await was;
   if (N.all && !store.ok) {
     Object.assign(progress, N.all.progress);
