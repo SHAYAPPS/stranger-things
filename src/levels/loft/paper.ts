@@ -582,7 +582,7 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
       g.fillRect(0, 0, w, 84);
       g.fillStyle = '#f0dca4';
       fit(g, 'SOUNDS OF', w / 2, 27, w * 0.84, 34, FONT.cap);
-      fit(g, 'OUR STATE', w / 2, 60, w * 0.84, 34, FONT.cap);
+      fit(g, 'HOME', w / 2, 61, w * 0.84, 38, FONT.cap);
       g.fillStyle = '#2a231a';
       fit(g, 'A contest for young people', w / 2, 104, w * 0.86, 17, FONT.ov, 700);
       fit(g, 'with a tape recorder', w / 2, 124, w * 0.86, 17, FONT.ov, 700);
@@ -592,10 +592,9 @@ const P: Record<string, [w: number, h: number, f: Draw]> = {
         g.fillRect(16 + i * 4.3, 172 - a, 2.6, a * 2);
       }
       g.fillStyle = '#2a231a';
-      fit(g, 'One tape. Your own town.', w / 2, 224, w * 0.86, 16, FONT.ov, 600);
+      fit(g, 'One tape. Ten sounds.', w / 2, 224, w * 0.86, 16, FONT.ov, 600);
       fit(g, 'In the mail by', w / 2, 248, w * 0.8, 16, FONT.ov, 600);
       fit(g, 'OCTOBER 31', w / 2, 274, w * 0.84, 30, FONT.cap);
-      hand(g, 'june', '11 days!!', 132, 296, 17, { col: '#a83226' });
       age(g, w, h, 0.5, 51);
     },
   ],
@@ -1199,6 +1198,42 @@ PARTS.forEach(
       (g, w, h) => (sheet(g, w, h, '#f1ead6', 130 + i, 2), hand(g, 'mom', t, w / 2, h / 2, 24, { align: 'center', w: w - 16 })),
     ]),
 );
+/** what June still needs for the contest. The first five were done before the story begins; see `CROSSED` in attic.ts */
+export const WANTED = [
+  'Refrigerator, night',
+  'Ice, first',
+  'Rain on the truck',
+  'Screen door x9',
+  'Dad, not talking',
+  'Moose, AWAKE',
+  'Shore (3)',
+  'Dez, thinking',
+  'The lamps coming on',
+  '',
+];
+P.want = [
+  260,
+  330,
+  (g, w, h) => {
+    sheet(g, w, h, '#f1ead6', 45);
+    hand(g, 'june', 'STILL NEED', 20, 30, 28, { w: w - 40, col: '#a83226' });
+    WANTED.forEach((t, i) => {
+      hand(g, 'june', `${i + 1}.`, 14, 66 + i * 26, 19, { w: 26 });
+      if (t) hand(g, 'june', t, 42, 66 + i * 26, 19, { w: w - 60, seed: i });
+    });
+  },
+];
+[11, 10, 6, 0].forEach((n) => {
+  P['in' + n] = [
+    120,
+    28,
+    (g, w, h) => {
+      g.fillStyle = '#efe0b0';
+      g.fillRect(0, 0, w, h);
+      hand(g, 'june', n ? `${n} days!!` : 'TODAY!!', w / 2, h / 2 + 1, 20, { col: '#a83226', align: 'center' });
+    },
+  ];
+});
 /* the crate, a week later. It was one short, and now it is not */
 P.count = [
   330,
@@ -1208,6 +1243,72 @@ P.count = [
     hand(g, 'toby', '371. I COUNTED.', w / 2, 42, 34, { align: 'center' });
     hand(g, 'wren', 'So did I. It is 371.', w / 2, 84, 26, { align: 'center' });
     hand(g, 'dez', 'CONFIRMED', w / 2, 122, 22, { align: 'center', col: '#2f5a8a' });
+  },
+];
+/** the board in the garage. It is wiped every morning; what is on it is the day */
+const JOBS: Record<string, string[]> = {
+  mon: ['Green wagon. Ditch.', 'Boat, Aho H.', 'Boat, Aho L.', 'Kids 5:30'],
+  tue: ['Toby'],
+  sat: ['Toby', 'Clocks back'],
+  week: ['Lanterns', 'Pie', 'Plates (more)'],
+  night: ['Up at the house.', 'Honk.'],
+};
+for (const day in JOBS)
+  P['job_' + day] = [
+    300,
+    216,
+    (g, w, h) => {
+      const r = rng(day.length * 7 + day.charCodeAt(0)),
+        l = JOBS[day];
+      g.fillStyle = '#2c3a34';
+      g.fillRect(0, 0, w, h);
+      /* chalk that has been wiped off with a sleeve: on Tuesday a whole day's work of it */
+      for (let i = 0; i < (day === 'tue' ? 26 : 9); i++) {
+        g.save();
+        g.translate(r.r(0, w), r.r(0, h));
+        g.rotate(r.r(-0.5, 0.2));
+        g.scale(1, 0.2);
+        const c = g.createRadialGradient(0, 0, 4, 0, 0, 80);
+        c.addColorStop(0, 'rgba(226,226,212,.13)');
+        c.addColorStop(1, 'rgba(226,226,212,0)');
+        g.fillStyle = c;
+        g.fillRect(-90, -90, 180, 180);
+        g.restore();
+      }
+      const col = '#ecead8';
+      if (l[0] === 'Toby') {
+        hand(g, 'ray', 'Toby', w / 2, day === 'tue' ? h / 2 : 82, 78, { col, align: 'center' });
+        if (day === 'sat') {
+          line(g, [[214, 124], [230, 144], [270, 88]], col, 8); // prettier-ignore
+          hand(g, 'ray', l[1], w / 2, 178, 27, { col, align: 'center' });
+        }
+        return;
+      }
+      l.forEach((t, i) => hand(g, 'ray', t, 22, h / 2 + (i - (l.length - 1) / 2) * 46, 29, { col, w: w - 40 }));
+    },
+  ];
+/* in the corner of a mirror, since the summer of 1984 */
+P.hands = [
+  150,
+  84,
+  (g, w, h) => {
+    sheet(g, w, h, '#e8dcbc', 41, 2.5);
+    hand(g, 'mom', 'Hands, Ray.', w / 2, 34, 23, { align: 'center' });
+    hand(g, 'mom', 'L.', 118, 62, 20);
+  },
+];
+P.soap = [
+  96,
+  78,
+  (g, w, h) => {
+    g.fillStyle = '#c8902c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7a2a20';
+    g.fillRect(0, 14, w, 34);
+    g.fillStyle = '#f2e6c4';
+    fit(g, 'GRAVELINE', w / 2, 32, w - 10, 20, FONT.cap);
+    g.fillStyle = '#2a1c12';
+    fit(g, 'HAND SOAP. IT BITES.', w / 2, 60, w - 12, 10, FONT.ov, 700);
   },
 ];
 TAGS.forEach(

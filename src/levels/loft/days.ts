@@ -31,8 +31,10 @@ const crayon = (g: G, c: string, w: number, p: number[][], r: () => number) => {
 };
 const ring = (x: number, y: number, a: number, b = a, n = 18) =>
   Array.from({ length: n + 2 }, (_, i) => [x + Math.sin((i / n) * TAU) * a, y - Math.cos((i / n) * TAU) * b]);
-/** one picture for all of them: his own poster, corrected, and two drawings on the backs of others */
-function drawn() {
+let sheet: THREE.Texture | null = null;
+/** one picture for all of them: his own poster, corrected, and two drawings on the backs of others. Drawn once */
+const drawn = () => (sheet ??= draw());
+function draw() {
   const [cv, g] = canvas(1024, 512),
     r = rng(14);
   /* the poster: he has been given a better hat, and the big word has been dealt with */

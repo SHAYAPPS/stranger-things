@@ -9,7 +9,7 @@ import type { LightDef, World } from '../../core/world';
 import { lantern } from '../../kit/signs';
 import { F, HIGH, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, Z } from './plan';
 import { lit, M } from './mats';
-import { paperMat, stick, uv } from './paper';
+import { paperMat, stick, uv, WANTED } from './paper';
 import { stood } from './days';
 type B = Builder;
 const TILT = PI / 2 - Math.atan(SLOPE);
@@ -23,6 +23,8 @@ export function onSlope(b: B, s: number, x: number, z: number, f: () => void, of
   f();
   b.pop();
 }
+/** how many lines of June's list are done on which day */
+export const CROSSED: Record<LoftV, number> = { mon: 5, tue: 7, night: 7, sat: 8, week: 9 };
 const COVERS = ['#7a2f2a', '#2f4a5a', '#c9a24a', '#e0d4b4', '#3f5a40', '#6a3f5a', '#b8602f', '#33383c', '#8a7a5a', '#5a7a84', '#94482f', '#d8c49a'];
 /** one book lying flat: `l` along z, `w` along x. Its pages show on the +x side */
 function book(b: B, x: number, y: number, z: number, w: number, t: number, l: number, c: string, r: () => number) {
@@ -943,6 +945,7 @@ export function attic(w: World, v: LoftV): Attic {
   b.push().t(4.24, 0.42, 2.2).rz(-0.25);
   b.box(0, 0, 0, 0.02, 0.2, 0.33);
   b.pop();
+  b.pop();
   /* egg boxes on the slope, so that the roof keeps its opinions to itself */
   for (let i = 0; i < 5; i++)
     for (let j = 0; j < 2; j++)
@@ -965,6 +968,20 @@ export function attic(w: World, v: LoftV): Attic {
         },
         0.14,
       );
+  /* the list, at the height of her nose. Whatever she has got is crossed out */
+  onSlope(b, 1, 3.3, 2.86, () => {
+    stick(b, 'want', 0, 0, 0, 0.34, 0.02);
+    b.rz(0.02);
+    b.use(M.dark(), '#22314e');
+    for (let i = 0; i < CROSSED[v]; i++) {
+      const L = (WANTED[i].length * 8.4 + 14) * (0.34 / 260),
+        x = -0.17 + 38 * (0.34 / 260);
+      b.push().t(x + L / 2, (330 / 2 - 66 - i * 26) * (0.34 / 260), 0.0015).rz(0.02 * Math.sin(i * 2.7)); // prettier-ignore
+      b.box(0, -0.0012, 0, L, 0.0024, 0.0006);
+      b.pop();
+    }
+  });
+  b.push().t(0, F, 0);
   /* where she sits: an inner tube with a cushion in it */
   b.use(M.rubber(), '#26241f');
   b.push().t(3.12, 0, 2.9);
@@ -992,6 +1009,7 @@ export function attic(w: World, v: LoftV): Attic {
     .t(3.52, 0.72, Z - 0.012)
     .ry(PI);
   stick(b, 'contest', 0, 0, 0, 0.21, -0.03);
+  stick(b, 'in' + { mon: 11, tue: 10, night: 10, sat: 6, week: 0 }[v], 0.045, -0.128, 0.002, 0.1, 0.05);
   b.pop();
   // ---------- Dez's corner: a drafting table made of a door, maps on the rafters
   b.use(M.steel(), '#6a746a');
@@ -1425,8 +1443,8 @@ export function attic(w: World, v: LoftV): Attic {
   b.bar(0.14, F + 1.98, -1.0, 0.14, F + 1.5, -1.0, 0.0025, 4);
   b.use(M.wood(), '#a83226');
   b.sphere(0.14, F + 1.49, -1.0, 0.014, 0.018, 0.014, 8, 6);
-  const jl = N.lamp(w, [4.22, F + 0.418, 3.55, -2.2], 'desk', { i: 5, r: 4, c: '#ffb868', shade: '#a83a2c', on: false, tag: 'loft' }),
-    dl = N.lamp(w, [3.86, F + 0.716, -2.5, -PI / 2], 'desk', { i: 6, r: 4.5, c: '#ffd09a', shade: '#2f5a6a', on: v === 'mon' || week, tag: 'loft' });
+  const jl = N.lamp(w, [4.22, F + 0.418, 3.55, -2.2], 'desk', { i: 3.6, r: 4, c: '#ffb868', shade: '#a83a2c', on: v === 'mon' || week, tag: 'loft' }),
+    dl = N.lamp(w, [3.86, F + 0.716, -2.5, -PI / 2], 'desk', { i: 4, r: 4.5, c: '#ffd09a', shade: '#2f5a6a', on: v === 'mon' || week, tag: 'loft' });
   head.on = week;
   bulb.on = false;
   /* a bulb that is off is a glass one, not a dark orange one */

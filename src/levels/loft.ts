@@ -15,6 +15,7 @@ import { F, LINE, LoftV, X, Z } from './loft/plan';
 import { shelf } from './loft/shelf';
 import { shell } from './loft/shell';
 import { things } from './loft/things';
+export { fall } from './loft/fall';
 export { climb } from './loft/ladder';
 export { loftLife } from './loft/life';
 /** `mon` Monday, four o'clock. `tue` grey, somebody hides here. `sat` everybody is home. `week` the Friday after. `night` nobody */
@@ -53,7 +54,9 @@ export function loft(day: string = 'mon'): World {
   w.obj.window = O;
   w.obj.garage = G;
   w.obj.attic = T;
-  w.obj.below = light(w, v, { head: T.lamps.head, stove: G.p.stove && v !== 'tue' && v !== 'night' ? G.p.stove : null });
+  const L = light(w, v, { head: T.lamps.head, stove: G.p.stove && v !== 'tue' && v !== 'night' ? G.p.stove : null, beam: S.beam });
+  w.obj.below = L.below;
+  w.obj.daylight = L.day;
   w.zone('garage', [-X, -Z, X, 9], { y0: -3, y1: 2.6, surf: 'tile', amb: 'house' });
   w.zone('loft', [-X, -Z, X, 9], { y0: 2.6, y1: 9, surf: 'wood', amb: 'house' });
   S.hatch.snap(v === 'mon' || v === 'sat' ? 1 : 0);

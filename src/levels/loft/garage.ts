@@ -12,6 +12,7 @@ import { lit, M } from './mats';
 import { stick } from './paper';
 import { jar, slats } from './attic';
 import { bayDoor } from './shell';
+import { type Basin, hillWall } from './basin';
 type B = Builder;
 /** a tyre lying flat (or standing, if somebody turned the builder first) */
 export function tyre(b: B, x: number, y: number, z: number, r = 0.33, t = 0.21) {
@@ -40,7 +41,9 @@ function dish(b: B, x: number, y: number, z: number, yaw: number, k: number, foi
 export interface Garage {
   lamps: Record<'bench' | 'desk' | 'pit', LightDef>;
   /** the telephone, the radio, the tin can, the stove, the wall of keys, the frog, the calendar */
-  p: Record<'phone' | 'radio' | 'can' | 'stove' | 'keys' | 'frog' | 'calendar' | 'bench' | 'cooler' | 'photo' | 'prices', THREE.Vector3>;
+  p: Record<'phone' | 'radio' | 'can' | 'stove' | 'keys' | 'frog' | 'calendar' | 'bench' | 'cooler' | 'photo' | 'prices' | 'jobs', THREE.Vector3>;
+  /** where one washes one's hands */
+  basin: Basin;
   frog: { g: THREE.Object3D; hop(): void };
   /** the niche behind the parts shelf, and the lane that leads to it */
   den: { p: THREE.Vector3; under: THREE.Vector3; block: { off?: boolean } };
@@ -730,6 +733,7 @@ export function garage(w: World, v: LoftV): Garage {
     0.15,
     '#7a2f24',
   );
+  const basin = hillWall(w, v);
   // ---------- a lamp over the pit, and who lives in it
   const pit = N.lamp(w, [2.6, F - 0.23, 1.3, 0], 'ceil', {
     i: 13,
@@ -757,7 +761,9 @@ export function garage(w: World, v: LoftV): Garage {
       cooler: V(0.72, 0.8, Z - 0.62),
       photo: V(3.96, 1.57, -Z + 0.03),
       prices: V(2.58, 1.62, -Z + 0.03),
+      jobs: basin.jobs,
     },
+    basin,
     frog: fr,
     den,
     truck,

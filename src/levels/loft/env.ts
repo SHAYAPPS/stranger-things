@@ -25,14 +25,15 @@ export const envOf = (v: LoftV): Env =>
       rim: '#5a4430',
       post: { exposure: 1.06, bloom: 0.55, sat: 1.06, shadow: '#7c7a88', high: '#98866c', vig: 0.48 },
     }),
+    /* the sky is a lid. What color there is comes from one small lamp in the corner */
     tue: base({
-      sky: { top: '#8a9aa4', mid: '#b8c0c0', low: '#d0d0c4', cloud: 1, cloudCol: '#949c9c', cloudLit: '#d8dcd4' },
-      fog: { c: '#aab0ae', d: 0.005, max: 0.8 },
-      sun: { c: '#dfe6e6', i: 2.6, dir: SUN.tue },
-      hemi: { s: '#a8b4ba', g: '#8c7860', i: 1.0 },
+      sky: { top: '#8496a4', mid: '#b4c0c6', low: '#ccd2d0', cloud: 1, cloudCol: '#8e999e', cloudLit: '#d4dcdc' },
+      fog: { c: '#a4aeb2', d: 0.005, max: 0.8 },
+      sun: { c: '#d4e2ec', i: 3.4, dir: SUN.tue },
+      hemi: { s: '#9cb0c0', g: '#70747a', i: 0.98 },
       env: 0.45,
-      rim: '#2c3236',
-      post: { exposure: 1.1, bloom: 0.42, sat: 0.94, shadow: '#76808a', high: '#8c8474', vig: 0.48 },
+      rim: '#2a343c',
+      post: { exposure: 1.12, bloom: 0.42, sat: 0.84, shadow: '#6e7e90', high: '#868886', vig: 0.5 },
     }),
     sat: base({
       sky: { top: '#5a8cc0', mid: '#b4d0dc', low: '#f4e4c8', cloud: 0.4, cloudCol: '#c4ccd0', cloudLit: '#fffaf0' },

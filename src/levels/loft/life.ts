@@ -24,7 +24,7 @@ import type { Things } from './things';
 import { here, type Line, lookOut, me, measure, playTape, ride, spyDown, tell, trick, tuneIn, type Who } from './toys';
 export type Toy =
   | 'rules' | 'board' | 'drawer' | 'can' | 'jar' | 'crystal' | 'tapes' | 'dominoes' | 'dress' | 'maps' | 'window' | 'spy' | 'lamp' | 'bulb' | 'armchair'
-  | 'moose' | 'shelf' | 'telephone' | 'phone' | 'radio' | 'calendar' | 'keys' | 'frog' | 'cooler' | 'photo' | 'stove' | 'periscope' | 'horn' | 'can2'; // prettier-ignore
+  | 'moose' | 'shelf' | 'cards' | 'telephone' | 'phone' | 'radio' | 'calendar' | 'keys' | 'frog' | 'cooler' | 'photo' | 'basin' | 'stove' | 'periscope' | 'horn' | 'can2'; // prettier-ignore
 export interface Life {
   /** take one of them away, or (without a name) all */
   off(t?: Toy): void;
@@ -147,8 +147,8 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       }
       await measure(s);
       await say(k, {
-        june: day === 'week' ? [['Same. It was *Friday*.']] : [['Same as Friday.', ['toby', 'I was on my toes on Friday.']]],
-        toby: day === 'sat' ? [["Nothing. I thought I'd be *taller*."]] : [['One. I grew. Two. You just can\'t see it from there.']],
+        june: day === 'week' ? [["Same. It's been six *days*."]] : day === 'sat' ? [['Same.', ['toby', 'I was gone five days.'], 'I know. I counted.']] : [['Same as Friday.', ['toby', 'I was on my toes on Friday.']]],
+        toby: day === 'sat' ? [["Nothing. I thought I'd be *taller*."]] : day === 'week' ? [["A *bit*. June says it's the hat."]] : [['One. I grew. Two. You just can\'t see it from there.']],
         dez: [["Subtract the hair. I want that on the record.", ['june', "It's *on* the record."]]],
         wren: [['The same line twice.', "Ask me again next year."]],
       }); // prettier-ignore
@@ -233,14 +233,22 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       }
     } else if (below) {
       const up = ['toby', 'june', 'dez'].find((id) => id !== me() && (w.actors.find((q: any) => q.id === id) as any)?.pos.y > F - 0.3);
+      const N = { name: 'The can' };
       if (up === 'toby') {
-        await T0(me(), 'Loft?');
-        await T0('toby', 'Password.', true, { name: 'The can' });
-        await T0(me(), "There isn't one.");
-        await T0('toby', 'Correct.', true, { name: 'The can' });
+        if (k < 2) await T0(me(), 'Loft?');
+        if (k < 2) await T0('toby', k ? 'It changed.' : 'Password.', true, N);
+        if (k === 1) {
+          await T0(me(), 'To what?');
+          await T0('toby', "There *still* isn't one.", true, N);
+        } else {
+          await T0(me(), "There isn't one.");
+          await T0('toby', 'Correct.', true, N);
+        }
       } else if (up) {
         await T0(me(), 'Loft?');
-        await T0(up, up === 'dez' ? 'Receiving. Barely.' : "We're *busy*.", true, { name: 'The can' });
+        const l =
+          up === 'dez' ? ['Receiving. Barely.', 'Better. Were you holding it upside down?', 'Receiving.'] : ["We're *busy*.", 'Busier.', 'Guess.'];
+        await T0(up, l[Math.min(k, 2)], true, N);
       } else await tell(s, { june: ['Loft? ...Nobody home.'], toby: ["It's me. I'm down here. Is it me up there too?"], wren: ['Hello, upstairs.'] });
     } else if (me() === 'wren')
       await say(k, { wren: [['We had one of these. Papa said "over" after everything. Even goodnight.'], ['Goodnight. Over.']] }); // prettier-ignore
@@ -463,10 +471,12 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
   );
   // ---------- what has been found
   if (S.n.keep + S.n.loon > 0) toy('shelf', [-1.5, up(1.42), Z - 0.2], 'Look along the shelf', () => along(s), { r: 1.3 });
+  if (S.n.card > 0) toy('cards', [2.82, up(1.6), 0.35], 'Look at the cards', () => along(s, 'cards'), { r: 1.2 });
   // ---------- Moose does what he is told, in his own time
   if (o.dog && !skip.has('moose')) {
     const d = o.dog,
       go = async () => {
+        const first = !used.has('moose');
         it.on = false;
         used.add('moose');
         await tell(s, {
@@ -476,7 +486,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
           wren: ['Go on, then. Show me.'],
         });
         await trick(s, d);
-        await tell(s, { june: [['toby', 'He has *never* knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. *Good* boy.'] }); // prettier-ignore
+        if (first) await tell(s, { june: [['toby', 'He has never knocked it over. Write that down.']], toby: ['He has never knocked it over. I have. Twice.'], dez: ['One pass. No contact.'], wren: ['Well. *Good* boy.'] }); // prettier-ignore
         await s.wait(1);
         it.on = true;
       },
@@ -535,8 +545,8 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       E.player.a?.do('reach');
       A.sfx('coin', { p, v: 0.18, r: 0.8 });
       await s.wait(0.5);
-      const t = KEYS[k % KEYS.length];
-      await s.say(me(), t);
+      const mine = [...(me() === 'toby' && (day === 'sat' || day === 'week') ? [FOUND] : []), ...(KEYS[me() as Who] || KEYS.june!)];
+      await s.say(me(), mine[k % mine.length]);
       A.sfx('coin', { p, v: 0.12, r: 0.7 });
     },
     { r: 1.05 },
@@ -550,6 +560,41 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
       await say(k, { june: [["Dad says he fixed it. She's the one with the wrench."]], toby: [["That's me. I'm not in it yet."]], dez: [['May 1977. Compression looks good.']] }); // prettier-ignore
     },
     { r: 0.8 },
+  );
+  toy(
+    'basin',
+    G.basin.p,
+    'Wash your hands',
+    async (k) => {
+      const p = G.basin.p,
+        a = E.player.a!;
+      a.do('low');
+      A.sfx('ring', { p, v: 0 });
+      A.sfx('creak', { p, v: 0.16, r: 1.9 });
+      await s.wait(0.4);
+      G.basin.run(true);
+      const l = A.loop('static', { p, v: 0, ref: 0.8 } as any);
+      l.rate(1.5);
+      l.vol(0.16, 0.2);
+      a.an.reach.L = V(p.x - 0.02, 0.9, p.z - 0.06);
+      a.an.reach.R = V(p.x - 0.02, 0.9, p.z + 0.06);
+      try {
+        await s.wait(1.5);
+      } finally {
+        a.an.reach.L = a.an.reach.R = null;
+        G.basin.run(false);
+        l.stop(0.12);
+      }
+      A.sfx('creak', { p, v: 0.12, r: 2.1 });
+      A.sfx('drip', { p, v: 0.3 });
+      await say(k, {
+        june: [['Hot is cold. Cold is also cold.'], ['"Hands, Ray." He still does.']],
+        toby: [['I did both sides.'], ['It says Ray. It means everybody.']],
+        dez: [['This soap has gravel in it. On purpose.']],
+        wren: [['Papa had soap like this. It took the skin off, and then the oil.']],
+      }); // prettier-ignore
+    },
+    { r: 1.0 },
   );
   toy(
     'cooler',
@@ -570,7 +615,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
         june: [['It says "Loon". Nobody knows what kind of *fruit* that is.']],
         toby: [['It tastes like blue.'], ['Two is the limit. Dad says it was one.']],
         dez: [["The bottle's worth ten cents. That's most of it."]],
-        wren: [['We had ginger beer. It was angrier.']],
+        wren: [['We had birch beer. It was angrier.']],
       }); // prettier-ignore
     },
     { r: 1.1 },
@@ -668,15 +713,34 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
     },
   };
 }
-const KEYS = [
-  '"Buick." Crossed out. "Buick."',
-  '"Church, side door." That is a lot of trust.',
-  '"*Not* the boat." Now I want to know about the boat.',
-  '"Found. Do not lose again."',
-  '"Aho, H." and "Aho, L." Two nails. As far apart as they go.',
-  '"Bus 2, spare." It says that on four of them.',
-  '"L., house."',
-];
+/** what is on the tags, and what whoever holds one thinks of it. Everybody comes to the last nail, and nobody explains it */
+const KEYS: Partial<Record<Who, string[]>> = {
+  june: [
+    '"Green one." Crossed out. "*Other* green one."',
+    '"Church, side door." That is a lot of trust.',
+    '"*Not* the boat." Now I want to know about the boat.',
+    '"Aho, H." and "Aho, L." Two nails. As far apart as they go.',
+    '"L., house."',
+  ],
+  toby: [
+    '"Church, side door." I know where that *goes*.',
+    '"Bus 2, spare." It says that on four of them.',
+    '"L., house." That one is Mom\'s. It still works. I checked.',
+  ],
+  dez: [
+    '"Bus 2, spare." Four of those. There is no bus one.',
+    '"*Not* the boat." That rules out one thing.',
+    '"Green one." Crossed out. "Other green one." There are three.',
+    '"L., house." I didn\'t touch that one.',
+  ],
+  wren: [
+    '"Church, side door." I expect it still sticks.',
+    '"Found. Do not lose again." I should like one of those.',
+    '"L., house." I\'ll hang that one back.',
+  ],
+};
+/** for somebody who came home on Saturday */
+const FOUND = '"Found. Do not lose again." He should hang *me* on that nail.';
 const AIRS: Partial<Record<LoftV, string[]>> = {
   mon: ['Four oh nine at WMRW, and the lake is still down nine feet.', "That was the Pelicans. They're from two towns over, and it shows."],
   tue: ["If you've got a shed, folks, go and look in it. Then look in your neighbor's.", 'He is nine. Green hat, hockey sweater, number fourteen.'],
@@ -707,34 +771,33 @@ function jarHum(w: any, p: THREE.Vector3, day: LoftV) {
   return l;
 }
 /** from one found thing to the next, left to right, and whose it was */
-export async function along(s: Dir) {
+export async function along(s: Dir, what: 'shelf' | 'cards' = 'shelf') {
   const S: Shelf = s.w.obj.shelf,
-    all = [...ofKind('keep'), ...ofKind('loon').slice(0, 1)].filter((f) => season.found.includes(f.id) && S.at(f.id));
+    kinds = what === 'cards' ? ofKind('card') : [...ofKind('keep'), ...ofKind('loon').slice(0, 1)],
+    all = kinds.filter((f) => season.found.includes(f.id) && S.at(f.id));
   if (!all.length) return;
   let i = 0,
     shown = -1,
     cd = 0;
   const p = V().copy(S.at(all[0].id)!),
-    a = p.clone();
+    /* belongings stand on the front wall and look at the yard, cards hang along the slope and look across the room */
+    [from, up] = what === 'cards' ? [V(-0.27, 0.01, 0.02), 0] : [V(0.05, 0.16, -0.62), 0.08];
   try {
     await hold(s, {
       hint: [['A D', 'Next'], ['use', 'Enough']], // prettier-ignore
       bot: 4,
-      view: () => ({ p: V(p.x + 0.05, p.y + 0.16, p.z - 0.62), a: V(a.x, a.y + 0.08, a.z), fov: 34, dof: 0.6 }),
+      view: () => ({ p: p.clone().add(from), a: V(p.x, p.y + up, p.z), fov: 34, dof: 0.6 }),
       step(dt) {
         const m = E.input.mx;
         cd -= dt;
         if (Math.abs(m) > 0.5 && cd <= 0) {
           i = (i + Math.sign(m) + all.length) % all.length;
           cd = 0.32;
-          A.sfx('type', { v: 0.12, r: 0.8 });
+          A.sfx(what === 'cards' ? 'paper' : 'type', { v: 0.12, r: what === 'cards' ? 1.4 : 0.8 });
         }
         if (Math.abs(m) < 0.2) cd = 0;
-        const f = all[i],
-          q = S.at(f.id)!,
-          e = 1 - Math.exp(-7 * dt);
-        p.lerp(q, e);
-        a.lerp(q, e);
+        const f = all[i];
+        p.lerp(S.at(f.id)!, 1 - Math.exp(-7 * dt));
         if (shown !== i) {
           shown = i;
           ui.sub(f.name, '#e8c98a', f.text);

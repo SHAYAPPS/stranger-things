@@ -1,4 +1,4 @@
-// Where found things go: thirty-six places for belongings, a rack for tapes, a line for cards, pins on the map for lamps, a sill for one loon, a beam for notes.
+// Where found things go: thirty-six places for belongings, a rack for tapes, a line for cards, bulbs on the map for lamps, a sill for one loon, a beam for notes.
 // Until something is found its place is taken by whatever was there before.
 import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
@@ -563,19 +563,21 @@ export function shelf(w: World, v: LoftV): Shelf {
           for (let i = 0; i < loons.length; i++) q.box(ROUND.x - 0.42 + i * 0.022, F + ROUND.y - ROUND.r - 0.096, Z - 0.2512, 0.004, 0.026, 0.001);
           for (const l of loons) where.set(l.id, loonP);
         }
-        // ---- lamps without moths: a red pin each, and one thread
+        // ---- lamps without moths: for each a flashlight bulb, pushed into the map by its foot
         if (lamps.length) {
-          const at = LAMPS.slice(0, lamps.length).map(([x, z]) => {
-            const [a, e] = onMap(x, z);
-            return [(a - 0.5) * 0.98, (0.5 - e) * 0.68];
-          });
           onSlope(q, 1, 2.72, -2.72, () => {
-            q.use(M.paint(), '#c8321e');
-            for (const [x, y] of at) {
-              q.sphere(x, y, 0.012, 0.0085, 0.0085, 0.0085, 8, 6);
-              q.bar(x, y, 0, x, y, 0.012, 0.0014, 4);
+            for (const [x, z] of LAMPS.slice(0, lamps.length)) {
+              const [a, e] = onMap(x, z);
+              q.push()
+                .t((a - 0.5) * 0.98, (0.5 - e) * 0.68, 0)
+                .rx(PI / 2);
+              q.use(M.chrome(), '#c8a44a');
+              q.cyl(0, 0, 0, 0.0055, 0.0055, 0.013, 10);
+              q.cyl(0, 0.013, 0, 0.0085, 0.0085, 0.002, 10);
+              q.use(M.glass(), '#f0ead8');
+              q.lathe(0, 0.015, 0, [[0.0055, 0], [0.0105, 0.008], [0.0085, 0.016], [0.001, 0.0205]], 12); // prettier-ignore
+              q.pop();
             }
-            for (let i = 1; i < at.length; i++) q.bar(at[i - 1][0], at[i - 1][1], 0.007, at[i][0], at[i][1], 0.007, 0.0012, 4);
           });
           lamps.forEach((l) => where.set(l.id, o.p.lamps));
         }

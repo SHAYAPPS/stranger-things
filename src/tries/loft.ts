@@ -7,7 +7,8 @@ import type { Beep } from '../levels/loft/things';
 import type { Below } from '../levels/loft/light';
 import type { Shelf } from '../levels/loft/shelf';
 import type { Toy } from '../levels/loft/life';
-import type { World } from '../core/world';
+import { playTape, TAPE } from '../levels/loft/toys';
+import type { Inter, World } from '../core/world';
 import type { Builder } from '../gfx/builder';
 import { E } from '../core/engine';
 import { A } from '../core/audio';
@@ -53,6 +54,25 @@ async function roam(s: Dir) {
   await s.fadeIn(0.4);
   await s.until(() => false);
 }
+/** walks from point to point the way a person at the keys would, right up against things */
+async function steer(s: Dir, to: [number, number][]) {
+  const i = E.input,
+    was = i.virt;
+  let k = 0,
+    t = 0;
+  await s.p<void>((res) =>
+    s.hook((dt) => {
+      const p = E.player.pos;
+      while (k < to.length && Math.hypot(to[k][0] - p.x, to[k][1] - p.z) < 0.12) (k++, (t = 0));
+      if (k >= to.length || (t += dt) > 5) {
+        i.virt = was && { x: 0, y: 0 };
+        return res();
+      }
+      E.player.cy = Math.atan2(to[k][0] - p.x, to[k][1] - p.z);
+      i.virt = { x: 0, y: 1 };
+    }),
+  );
+}
 /** down the ladder, under the workbench, out again, over the pit's edge, up the ladder */
 async function ways(s: Dir) {
   const { w } = await open(s, 'mon', 'toby', 'start');
@@ -60,11 +80,19 @@ async function ways(s: Dir) {
   w.obj.creaks.onCreak = (i: number) => say('creak', i, ++n);
   await s.fadeIn(0.2);
   await climb(s, false);
-  await s.go('Crawl under the workbench', 'den', 0.7);
-  say('in the other office at', E.player.pos.toArray().map((x) => x.toFixed(2)).join(' '), 'crouching', E.player.crouch); // prettier-ignore
+  await s.go('To the workbench', 'bench', 0.6);
+  /* crawling needs a hand on the stick: the automated player looks for its way standing up */
+  w.inter.find((i: any) => i.id === 'den')!.cb();
+  await steer(s, [[-1.95, -3.3], [-1.95, -4.02], [-3.2, -4.02]]); // prettier-ignore
+  const low = E.player.crouch;
+  await steer(s, [[-4.25, -4.0], [-4.28, -3.55]]); // prettier-ignore
+  say('in the other office at', E.player.pos.toArray().map((x) => x.toFixed(2)).join(' '), 'crouching below', low, 'and in there', E.player.crouch); // prettier-ignore
+  if (!low || E.player.crouch || E.player.pos.x > -3.9) throw new Error('that was no crawling');
   await s.wait(0.5);
-  await s.go('Out again', 'garage', 0.7);
-  say('out, crouching', E.player.crouch);
+  E.player.crouch = true;
+  await steer(s, [[-4.25, -4.0], [-1.95, -4.02], [-1.95, -3.2]]); // prettier-ignore
+  say('out at', E.player.pos.x.toFixed(2), E.player.pos.z.toFixed(2), 'crouching', E.player.crouch);
+  if (E.player.crouch || E.player.pos.z < -3.5) throw new Error('nobody came out');
   await climb(s, true);
   for (const c of w.obj.creaks.p) await s.go('Tread on it', [c.x, c.z], 0.25);
   await s.go('To the window', 'window', 0.6);
@@ -226,7 +254,7 @@ async function touch(s: Dir) {
       continue;
     }
     /* stand where somebody would stand for it */
-    const at = stand(w, it.p, it.r);
+    const at = stand(w, it);
     if (!at) {
       bad.push(t + ': cannot be reached');
       continue;
@@ -255,29 +283,46 @@ async function touch(s: Dir) {
   Object.assign(season, JSON.parse(was));
   if (bad.length) throw new Error(bad.join(' | '));
 }
-/** the nearest spot on the floor from which a prompt can be used and which can be walked to */
-function stand(w: World, p: THREE.Vector3, r: number): THREE.Vector3 | null {
-  const up = p.y > 2.9,
+/** every tape in the shoe box, one after the other */
+async function tapes(s: Dir) {
+  await open(s, q.get('day') || 'mon', q.get('who') || 'june', 'june');
+  await s.fadeIn(0.2);
+  for (const [i, t] of TAPE.entries()) {
+    say(t.name);
+    await playTape(s, i);
+    await s.wait(0.4);
+  }
+}
+/** the best spot on the floor to use a prompt from: it can be walked to, and looking at the thing this is the prompt that is offered */
+function stand(w: World, it: Inter): THREE.Vector3 | null {
+  const p = it.obj ? it.obj.getWorldPosition(V()) : it.p,
+    up = p.y > 2.9,
     from = up ? w.at('start') : w.at('garage'),
     P0 = V(from.x, up ? 3.1 : 0, from.z);
   let best: THREE.Vector3 | null = null,
     b = 1e9;
-  for (let a = 0; a < 16; a++)
-    for (const d of [0.35, 0.55, 0.75, 0.95, 1.15]) {
-      const x = p.x + Math.sin((a * PI) / 8) * d,
-        z = p.z + Math.cos((a * PI) / 8) * d,
+  for (let a = 0; a < 24; a++)
+    for (const d of [0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2]) {
+      if (d > it.r) continue;
+      const x = p.x + Math.sin((a * PI) / 12) * d,
+        z = p.z + Math.cos((a * PI) / 12) * d,
         y = w.phys.ground(x, z, P0.y + 0.3);
-      if (Math.abs(y - P0.y) > 0.25) continue;
-      const eye = V(x, y + 1, z);
-      if (eye.distanceTo(p) > r + 0.25 && V(x, p.y, z).distanceTo(p) > r) continue;
+      if (Math.abs(y - P0.y) > 0.25 || Math.abs(d - 0.7) >= b) continue;
       const o = V(x, y, z);
-      w.phys.resolve(o, 0.26, 1.35, 0.3);
+      w.phys.resolve(o, 0.28, 1.35, 0.3);
       if (Math.hypot(o.x - x, o.z - z) > 0.03) continue;
-      const cost = Math.abs(d - 0.7) + (Math.abs(p.z - z) < 0.01 ? 0 : 0);
-      if (cost < b && w.phys.path(P0, V(x, y, z), 0.24)) {
-        b = cost;
-        best = V(x, y, z);
-      }
+      /* the way the director chooses */
+      const f = [(p.x - x) / d, (p.z - z) / d];
+      const score = (n: Inter) => {
+        const q = n.obj ? n.obj.getWorldPosition(V()) : n.p,
+          e = Math.hypot(q.x - x, q.z - z);
+        return e > n.r || Math.abs(q.y - y - 0.9) > 1.9 ? 1e9 : e - (0.9 * ((q.x - x) * f[0] + (q.z - z) * f[1])) / (e || 1);
+      };
+      const mine = score(it);
+      if (w.inter.some((n) => n !== it && n.on && score(n) < mine)) continue;
+      if (!w.phys.path(P0, V(x, y, z), 0.24)) continue;
+      b = Math.abs(d - 0.7);
+      best = V(x, y, z);
     }
   return best;
 }
@@ -306,9 +351,11 @@ async function check(s: Dir) {
     }
     const life = loftLife(s, { dog: new Dog().add(w).put(0.95, 3.1, 0.6, 0) });
     for (const t of life.toys) {
-      const it = w.inter.find((i: any) => i.id === 'loft.' + t)!,
-        p = stand(w, it.p, it.r);
-      if (!p) bad.push(`${day} ${t}: cannot be reached`);
+      const p = stand(
+        w,
+        w.inter.find((i) => i.id === 'loft.' + t)!,
+      );
+      if (!p) bad.push(`${day} ${t}: cannot be reached, or something else is always nearer`);
       else if (day === 'mon') say(t, 'from', p.x.toFixed(2), p.z.toFixed(2));
     }
   }
@@ -323,5 +370,6 @@ export const tries = {
   'loft-shelf': shelf,
   'loft-below': below,
   'loft-touch': touch,
+  'loft-tapes': tapes,
   'loft-check': check,
 };

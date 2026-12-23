@@ -7,6 +7,7 @@ import { E } from '../../core/engine';
 import { C, canvas, clamp, damp, PI, rng, TAU, V } from '../../core/util';
 import { canvasTex } from '../../gfx/textures';
 import type { World } from '../../core/world';
+import { Ride } from './fall';
 import { F, lay, LINE, PIECE, SHELF, type Leg, type On, type Stand } from './plan';
 
 const DOTS: Record<number, number[][]> = {
@@ -193,6 +194,10 @@ export class Domino {
   /** where every piece stands: x and z in the level, y above the loft floor */
   at: Stand[];
   n: number;
+  /** how tall a piece is */
+  h = PIECE.h;
+  /** a camera that rides along with the fall and knows the room: `hit(i)`, `step(dt)`, then `p`, `a`, `fov`, `range` */
+  ride = () => new Ride(this);
   /** the pieces that are in the air right now have a place here: how far over each one is, 0 to 1 */
   a: Float32Array;
   g = new THREE.Group();
@@ -305,6 +310,16 @@ export class Domino {
     this.flush();
     this.front.copy(this.pos(0));
     return this;
+  }
+  /** all of them lie there, at once. True when the last one is among them (and then the bell has been rung) */
+  finish(): boolean {
+    const ok = !this.missing;
+    this.stopRun?.();
+    for (let i = 0; i < this.n - this.missing; i++) ((this.a[i] = 1), this.pose(i));
+    this.flush();
+    this.front.copy(this.pos(this.n - 1 - this.missing));
+    if (ok) this.ring(0.5);
+    return ok;
   }
   get fallen() {
     return this.a[Math.max(0, this.n - 1 - this.missing)] > 0.9;

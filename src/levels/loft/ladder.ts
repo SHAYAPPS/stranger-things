@@ -251,7 +251,6 @@ export function wayUp(w: World, v: LoftV) {
   b.pop();
   b.use(M.dark(), '#2a2826');
   for (const z of [-0.42, 0.42]) b.box(-0.004, 0, z, 0.02, 0.05, 0.14);
-  b.lathe(0.0, 0.8, -0.5, [[0.001, 0], [0.001, 0.001]], 3); // prettier-ignore
   b.pop();
   /* a chain that keeps it from falling on anybody's head, again */
   b.tube(

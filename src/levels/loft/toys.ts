@@ -451,7 +451,7 @@ export const TAPE: { name: string; play(s: Dir, p: THREE.Vector3): Promise<void>
       l.stop(0.5);
       await s.wait(0.5);
     },
-    say: { june: ['He nearly says something at the end.'], toby: ['I like how he does it.'] },
+    say: { june: ['He nearly says something at the end.'], toby: ['I like how he does it.'], wren: ['Papa did that, as well.'] },
   },
   {
     name: 'Moose, dreaming',
@@ -489,29 +489,52 @@ export const TAPE: { name: string; play(s: Dir, p: THREE.Vector3): Promise<void>
       const l = A.loop('static', { p, v: 0 });
       l.vol(0.05, 0.4);
       await s.wait(4.6);
-      l.stop(0.4);
+      /* on the day he is missing nobody turns this one off */
+      if (gone(s)) {
+        left = l;
+        s.w.disposables.push({ dispose: () => l.stop(0.1) } as any);
+      } else l.stop(0.4);
     },
-    say: { june: [['toby', "That's me!"], ['toby', "I'm doing it *right now*, on there."]], toby: ["I'm very good on this one."] }, // prettier-ignore
+    say: { june: [['toby', "That's me!"], ['toby', "I'm doing it *right now*, on there."]], toby: ["I'm very good on this one."], wren: ['I can hear him.', ['june', 'Leave it on.']] }, // prettier-ignore
   },
 ];
-export async function playTape(s: Dir) {
-  const k = await pick(s, [...TAPE.map((t) => t.name), 'Leave them'], { ask: 'White, 7 1/2', bot: TAPE.length }),
+const gone = (s: Dir) => s.w.obj.day === 'tue' && !here(s, 'toby');
+/** a tape somebody wanted left on */
+let left: { stop(t?: number): void } | null = null;
+/** the shoe box. With a number it plays that tape without asking */
+export async function playTape(s: Dir, n?: number) {
+  const k = n ?? (await pick(s, [...TAPE.map((t) => t.name), 'Leave them'], { ask: 'White, 7 1/2', bot: TAPE.length })),
     t = TAPE[k];
   if (!t) return;
   const p = V(4.03, F + 0.5, 2.72);
+  left?.stop(0.2);
+  left = null;
   A.sfx('button', { p, v: 0.5, r: 0.8 });
   E.player.a?.do('reach');
   await s.wait(0.6);
   await t.play(s, p);
-  A.sfx('button', { p, v: 0.4, r: 1.1 });
+  if (!left) A.sfx('button', { p, v: 0.4, r: 1.1 });
   if (t.say) await tell(s, t.say);
 }
+/** the dog goes exactly there. His own `walk` ends a step short of the place, and never ends at all when he is nearly there already */
+const trot = (s: Dir, d: Dog, x: number, z: number, v: number) => {
+  const to = V(x, F, z),
+    near = Math.hypot(d.pos.x - x, d.pos.z - z) < 1.1;
+  d.path = near ? [to] : [...(s.w.phys.path(d.pos, to, 0.18, 12000) || []).slice(1), to];
+  d.pspeed = v;
+  let t = 0;
+  return s.p<void>((res) =>
+    s.hook((dt) => {
+      if (!d.path.length || (t += dt) > 9) res();
+    }),
+  );
+};
 /** Moose crosses the bridge. Nobody breathes */
 export async function trick(s: Dir, d: Dog) {
   const D: Domino = s.w.obj.domino,
     B: { p: THREE.Vector3 } = s.w.obj.attic.basket,
     was = d.follow,
-    go = (x: number, z: number, v: number) => d.walk(V(x, F, z), v),
+    go = (x: number, z: number, v: number) => trot(s, d, x, z, v),
     w0 = d.wag;
   d.follow = null;
   d.sitT = 0;

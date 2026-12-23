@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import * as N from '../../kit/int';
 import { Builder } from '../../gfx/builder';
-import { cone, motes } from '../../gfx/fx';
 import { mat } from '../../gfx/materials';
 import { C, clamp, lerp, PI, rng, TAU, V } from '../../core/util';
 import type { World } from '../../core/world';
 import { F, HATCH, HOLE, KNEE, LoftV, RAFTERS, RIDGE, roofAt, ROUND, SLOPE, X, Z } from './plan';
 import { lit, M } from './mats';
+import { Shaft } from './shaft';
 
 /**
  * The light in the round window: towards it. The window looks east, down the whole of Main Street, so the morning sun comes in by itself (`sat`).
@@ -157,8 +157,8 @@ export function bayDoor(w: World, x: number, k: number, col: string, o: { sky?: 
 export interface Shell {
   door: N.Door;
   hatch: { open(k?: number): void; shut(): void; snap(k: number): void; k: number; p: THREE.Vector3 };
-  beam: THREE.Mesh | null;
-  dust: ReturnType<typeof motes>;
+  /** the light in the air, where there is one */
+  beam: Shaft | null;
 }
 export function shell(w: World, v: LoftV): Shell {
   const b = w.b,
@@ -458,14 +458,16 @@ export function shell(w: World, v: LoftV): Shell {
   b.surf(24, 1, (u, k) => [-Math.sin(u * TAU) * ROUND.r * k, Math.cos(u * TAU) * ROUND.r * k, 0]);
   b.pop();
   b.cast = true;
-  w.phys.box(0, Z + 0.1, 2 * X, 0.2, F, F + 4);
-  w.phys.box(0, -Z - 0.1, 2 * X, 0.2, F, F + 4);
+  /* so high that nobody can stand on it: a place given as [x, z] then means the floor up here, and not the roof */
+  const SKY = 200;
+  w.phys.box(0, Z + 0.1, 2 * X, 0.2, F, SKY);
+  w.phys.box(0, -Z - 0.1, 2 * X, 0.2, F, SKY);
   for (const s of [1, -1]) {
     w.phys.box(s * (X + 0.1), 0, 0.2, 2 * Z, 0, F + 1.2);
     /* the slope, as steps: they stop heads and cameras */
-    for (let xx = 0.8; xx < X; xx += 0.4) w.phys.box(s * (xx + 0.2), 0, 0.4, 2 * Z, F + roofAt(xx + 0.2) - 0.13, F + 4.2);
+    for (let xx = 0.8; xx < X; xx += 0.4) w.phys.box(s * (xx + 0.2), 0, 0.4, 2 * Z, F + roofAt(xx + 0.2) - 0.13, SKY);
   }
-  w.phys.box(0, 0, 1.6, 2 * Z, F + roofAt(0.4) - 0.05, F + 4.2);
+  w.phys.box(0, 0, 1.6, 2 * Z, F + roofAt(0.4) - 0.05, SKY);
   // ---------- the hatch: two leaves that open over the yard, and the beam the hay went up on
   const h = new THREE.Group(),
     leaves: THREE.Object3D[] = [];
@@ -524,24 +526,20 @@ export function shell(w: World, v: LoftV): Shell {
   // ---------- the front door
   const door = new N.Door(w, -0.15, 0, Z - 0.02, PI, { w: 0.9, h: 2.05, col: '#7a2f28', dir: 1, glass: false });
   /* light in the air */
-  const d = V(...(SUN[v] as [number, number, number])).normalize();
-  let beam: THREE.Mesh | null = null;
-  if (v === 'mon' || v === 'sat' || v === 'night') {
-    const len = Math.min(9, ROUND.y / d.y + 0.2);
-    beam = cone(v === 'night' ? '#8fb0e8' : v === 'sat' ? '#ffeecc' : '#ffd89a', ROUND.r * 0.98, len, v === 'mon' ? 0.3 : 0.17, ROUND.r * 0.9);
-    beam.position.set(wx, wy, Z + 0.02);
-    beam.quaternion.setFromUnitVectors(V(0, 1, 0), d);
-    w.scene.add(beam);
+  const air = { mon: [0.5, 300, 1], sat: [0.2, 190, 0.7], night: [0.16, 60, 0.35] }[v as string];
+  let beam: Shaft | null = null;
+  if (air) {
+    beam = new Shaft({
+      at: V(wx, wy, Z + 0.03),
+      r: ROUND.r - 0.03,
+      sun: V(...(SUN[v] as [number, number, number])),
+      floor: F,
+      c: v === 'night' ? '#8fb0e8' : v === 'sat' ? '#ffeccc' : '#ffd08a',
+      i: air[0],
+      n: air[1],
+      dust: air[2],
+    });
+    w.scene.add(beam.g);
   }
-  const dust = motes(v === 'mon' ? 190 : 110, [6, 2.6, 6], {
-    c: v === 'night' ? '#7f98c8' : v === 'tue' ? '#b8c0c0' : '#ffe2b0',
-    size: 0.011,
-    vel: [0.02, -0.012, 0.014],
-    swirl: 0.16,
-    add: true,
-    op: v === 'mon' ? 0.75 : v === 'night' ? 0.3 : 0.4,
-  });
-  dust.follow(V(0.6, F + 1.2, 1.4));
-  w.scene.add(dust);
-  return { door, hatch: hs, beam, dust };
+  return { door, hatch: hs, beam };
 }
