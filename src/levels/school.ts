@@ -259,7 +259,7 @@ export function school(v = 'tue') {
     .mark('four-desk', 3.92, 6.85, west, 0)
     .mark('four-edge', 2.72, 6.6, west, 0)
     .mark('four-front', 2.75, 2.6, west, 0)
-    .mark('gordon', 1.72, 1.0, north, 0)
+    .mark('hamster', 1.72, 1.0, north, 0)
     .mark('drawings', -2.32, 1.3, north, 0)
     .mark('toby-desk', 0.05, 6.55, 2.6, 0)
     .mark('window', 0.7, 7.45, south, 0)
@@ -382,7 +382,7 @@ export function school(v = 'tue') {
     kids,
     doors: c.doors,
     strip: six.strip,
-    gordon: four.gordon,
+    hamster: four.hamster,
     office: off,
     ...hall,
     floor: wax,

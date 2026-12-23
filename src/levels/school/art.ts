@@ -143,7 +143,7 @@ const draws: ((g: G, w: number, h: number, r: RNG) => void)[] = [
       [w * 0.54, h * 0.44],
     ]);
     g.fillStyle = '#2f3a5a';
-    fit(g, 'GORDON IS 7 (OR 9)', w / 2, h * 0.93, w * 0.86, h * 0.12, F.mk);
+    fit(g, 'LLOYD IS 7 (OR 9)', w / 2, h * 0.93, w * 0.86, h * 0.12, F.mk);
   },
   (g, w, h, r) => {
     scrub(g, r, '#9a9a98', w * 0.06, h * 0.3, w * 0.88, h * 0.34, 7);
@@ -514,7 +514,7 @@ export function art(w: World, day: Day) {
     g.fillStyle = '#3a4a8a';
     fit(g, 'then YOU drink it', a * 0.55, h * 0.8, a * 0.76, 25, F.mk);
   });
-  say('percy', 250, 100, '#f2ead6', ['PERCY', "Please don't say he looks moth-eaten.", 'He knows.'], 21, { font: F.cp, wt: 700, y: 24 });
+  say('porcupine', 250, 100, '#f2ead6', ['HERB', "Please don't say he looks moth-eaten.", 'He knows.'], 21, { font: F.cp, wt: 700, y: 24 });
   say('cup61', 240, 56, '#f2ead6', ['HOCKEY, REGIONAL CHAMPIONS 1961', 'in overtime'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   say('band79', 240, 56, '#f2ead6', ['PEP BAND, SECOND PLACE 1979', 'of two'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
   say('cup87', 240, 56, '#f2ead6', ['1987', 'reserved'], 19, { font: F.cp, wt: 700, y: 18, lh: 1.15 });
@@ -741,7 +741,7 @@ export function art(w: World, day: Day) {
       ['Chalk', 'RACHEL'],
       ['Windows', 'TODD'],
       ['Milk', 'PAUL & AMY'],
-      ['GORDON', 'TOBY'],
+      ['LLOYD', 'TOBY'],
       ['Weather', 'KRISTI'],
     ];
     J.forEach(([j, n], i) => {
@@ -756,9 +756,9 @@ export function art(w: World, day: Day) {
       fit(g, n, a * 0.715, y + 2, a * 0.38, 23, F.mk);
     });
   });
-  s.add('gordon', 230, 110, (g, a, h) => {
+  s.add('hamster', 230, 110, (g, a, h) => {
     paper(g, a, h, '#f6efdc');
-    lines(g, ['GORDON', 'Class hamster since 1979.', 'Please do not ask.'], a / 2, 30, a * 0.88, 23, { font: F.mk, wt: 400, c: '#4a2a1a' });
+    lines(g, ['LLOYD', 'Class hamster since 1979.', 'Please do not ask.'], a / 2, 30, a * 0.88, 23, { font: F.mk, wt: 400, c: '#4a2a1a' });
   });
   s.add('saturn', 200, 84, (g, a, h) => {
     paper(g, a, h, '#dfe6ec');

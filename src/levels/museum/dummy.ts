@@ -7,7 +7,7 @@ import type { Sheet } from '../school/sheet';
 import { chr, cloth, pnt, wd } from '../school/stuff';
 import { SKIN } from './art';
 export interface Dummy {
-  /** which painted face: 0 a boy with a chipped nose, 1 a lady, 2 painted again at home, 3 a mother, 4 a shopkeeper with a marker moustache */
+  /** which painted face: 0 a boy with a chipped nose, 1 a lady, 2 painted again at home, 3 a mother, 4 a shopkeeper with a moustache in marker */
   face: 0 | 1 | 2 | 3 | 4;
   /** how tall when standing */
   h: number;
@@ -305,15 +305,15 @@ export function dummy(b: Builder, art: Sheet, o: Dummy) {
   );
   if (o.hair === 'bun') b.sphere(0, ry * 0.7, -rz * 0.95, 0.04 * q, 0.036 * q, 0.034 * q, 12, 8);
   if (o.hair === 'bob') {
-    b.use(cloth(), '#c8402c');
-    for (const s of [1, -1]) {
-      b.push()
-        .t(rx * 0.75 + s * 0.024, ry * 0.98, 0.03)
-        .rz(s * 0.4);
-      b.sphere(0, 0, 0, 0.026, 0.014, 0.008, 8, 5);
-      b.pop();
-    }
-    b.sphere(rx * 0.75, ry * 0.98, 0.034, 0.009);
+    /* a clothespin holds the wig */
+    b.use(wd(), '#e4c898');
+    b.push()
+      .t(rx * 1.1, ry * 0.3, rz * 0.42)
+      .ry(0.42)
+      .rx(0.35)
+      .rz(0.1);
+    for (const k of [1, -1]) b.box(0, -0.034, k * 0.0055, 0.01, 0.062, 0.008, { r: 0.002 });
+    b.pop();
   }
   if (o.hair === 'cap') {
     b.use(cloth(), '#5a4a3a');

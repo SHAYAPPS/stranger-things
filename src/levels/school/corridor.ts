@@ -1,4 +1,4 @@
-// The corridor: lockers, a fountain, Percy, twenty coat hooks and nineteen coats.
+// The corridor: lockers, a fountain, a porcupine, twenty coat hooks and nineteen coats.
 import * as THREE from 'three';
 import type { Builder } from '../../gfx/builder';
 import { glow, mat } from '../../gfx/materials';
@@ -171,7 +171,7 @@ export function corridor(c: Ctx) {
         b.use(T.cloth(), '#b0a890');
         b.sphere(0.03, 0.27, 0.02, 0.1, 0.05, 0.1, 9, 6);
       });
-      // ---- Percy and his cups
+      // ---- Herb and his cups
       trophies(c, b);
       // ---- up there, high school
       T.at(b, 0.3, 0, N0 - 0.35, 0, () => {
@@ -398,7 +398,7 @@ function bits(c: Ctx) {
     }
     drops.instanceMatrix.needsUpdate = true;
   });
-  // ---- Percy lets go of one now and then
+  // ---- Herb lets go of one now and then
   const quills = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0045, 0.0012, 0.11, 4), mat(null, { rough: 0.8, key: 'quill' }), 12),
     fall: { t: number; x: number; a: number }[] = [];
   quills.count = 0;
@@ -436,7 +436,7 @@ function bits(c: Ctx) {
         lean = k;
       },
     },
-    percy: {
+    porcupine: {
       at: new THREE.Vector3(-4, 1.05, N0),
       quill() {
         if (fall.length < 12) fall.push({ t: 0, x: 0.12 - ((fall.length * 0.37) % 0.5), a: fall.length * 1.9 });
@@ -510,7 +510,7 @@ function trophies(c: Ctx, b: Builder) {
   pic('team', -5.35, 1.772, 0.42);
   pic('first', -4.01, 1.9 - 0.02, 0.62, 0.012);
   art.hang(b, 'pennant', -3.98 - 0.52, 2.12, z + 0.01, 0.3);
-  /* Percy: stuffed in 1961 by somebody's uncle */
+  /* Herb: stuffed in 1961 by somebody's uncle */
   T.at(b, -4, y0, N0 - 0.31, 0.35, () => {
     b.use(T.wd(), '#4a2c18');
     b.box(0, 0, 0, 0.78, 0.05, 0.4, { r: 0.012 });
@@ -549,7 +549,7 @@ function trophies(c: Ctx, b: Builder) {
       b.bar(x, y, zz, x - L * r.r(0.5, 0.9), y + Math.cos(a) * L * 0.75, zz + Math.sin(a) * L * 0.7, 0.0035, 3);
     }
   });
-  art.hang(b, 'percy', -4, y0 + 0.115, N0 - 0.07, 0.4);
+  art.hang(b, 'porcupine', -4, y0 + 0.115, N0 - 0.07, 0.4);
   b.use(T.tubeGlow());
   b.push()
     .t(x0 + 0.4, y1 - 0.03, N0 - 0.08)

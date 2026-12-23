@@ -685,7 +685,7 @@ function shop(c: Ctx, b: Builder) {
       face: 4,
       h: 1.76,
       hair: 'part',
-      hc: '#2a1c14',
+      hc: '#8a5a30',
       top: '#e4dcc8',
       collar: '#f4efe0',
       bottom: '#4a4038',

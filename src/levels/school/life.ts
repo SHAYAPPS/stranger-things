@@ -10,7 +10,7 @@ import { sides } from './side';
 import type { Strip } from './six';
 /** the names of everything here, for `not` */
 export type SchoolThing =
-  'fountain' | 'tall' | 'locker' | 'percy' | 'mittens' | 'globe' | 'moth' | 'gordon' | 'leaves' | 'mimeo' | 'microphone' | 'bell';
+  'fountain' | 'tall' | 'locker' | 'porcupine' | 'mittens' | 'globe' | 'moth' | 'hamster' | 'leaves' | 'mimeo' | 'microphone' | 'bell';
 /** the grown-ups at their places. A scene that wants somebody elsewhere moves them, or leaves them out */
 export function schoolStaff(s: Dir, o: { not?: string[] } = {}) {
   const mon = s.w.obj.day === 'mon',
@@ -100,14 +100,14 @@ export function schoolLife(
     });
   });
   add(
-    'percy',
+    'porcupine',
     [-4, 1.15, -2.95],
-    'Say good morning to Percy',
+    'Say good morning to Herb',
     async (n) => {
       turn(PI);
-      await say({ dez: ['Good morning, Percy.'], june: ['Morning, Percy.'], toby: ['Hi, Percy.'], wren: ['Good morning. ...Is he ill?'] }, n);
+      await say({ dez: ['Good morning, Herb.'], june: ['Morning, Herb.'], toby: ['Hi, Herb.'], wren: ['Good morning. ...Is he ill?'] }, n);
       await s.wait(0.6);
-      q.percy.quill();
+      q.porcupine.quill();
       await s.wait(0.38);
       A.sfx('click', { v: 0.4 });
       await s.wait(0.9);
@@ -209,13 +209,13 @@ export function schoolLife(
       a.lookAt(strip.at);
       await s.wait(1.9);
       a.lookAt(null);
-      await child('k-jason', "How'd you do the last part?");
+      await child('k-scott', "How'd you do the last part?");
     });
   // ---- the fourth grade
-  add('gordon', [1.72, 0.85, 0.5], 'Feed Gordon', async () => {
+  add('hamster', [1.72, 0.85, 0.5], 'Feed Lloyd', async () => {
     turn(PI);
     A.sfx('paper', { v: 0.4 });
-    q.gordon.do('eat');
+    q.hamster.do('eat');
     if (!mon) await child('k-missy', 'Nine. Toby gives him nine.');
     else await say({ toby: ['Nine. I counted.'] });
     await s.wait(1.4);
@@ -225,7 +225,7 @@ export function schoolLife(
       q.fed();
       await s.wait(0.8);
     }
-    q.gordon.do('look');
+    q.hamster.do('look');
     await say({ dez: ["He's looking at me."], wren: ['Is it a very small dog?'] });
   });
   if (!mon)

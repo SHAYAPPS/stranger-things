@@ -22,7 +22,7 @@ The way past Dr. Vale: he stands at the counter (`vale`), `office-door` is behin
 ### Marks
 
 - **The sixth grade** (Mr. Tervo's; June's and Dez's class): `six-1` to `six-20` (chairs, front row first), `seat-june` `seat-dez` `seat-wren`, `six-door` `six-door-out` `six-teacher` `six-front` `six-desk` `six-back`, `projector` (behind it) `projector-side` (at the knob) `beam` (beside the light, for hands), `globe`.
-- **The fourth grade** (Mr. Ostrander's; Toby's class): `four-1` to `four-20`, `seat-toby`, `four-door` `four-door-out` `four-teacher` `four-front` `four-edge` (he sits on the edge of his desk) `four-desk`, `toby-desk` (somebody stands beside it), `gordon` (the hamster) `drawings` `window` `back-of-four`.
+- **The fourth grade** (Mr. Ostrander's; Toby's class): `four-1` to `four-20`, `seat-toby`, `four-door` `four-door-out` `four-teacher` `four-front` `four-edge` (he sits on the edge of his desk) `four-desk`, `toby-desk` (somebody stands beside it), `hamster` `drawings` `window` `back-of-four`.
 - **Office**: `office-door` `office-door-out`, `counter` = `slips`, `tray-1` to `tray-5` (in front of each tray), `vale` `vale-by-door`, `secretary` `secretary-desk` `behind-counter` `flap`, `trouble` (the chair) `wait-1` `wait-2`, `mimeograph` `microphone`, `side-door` `side-door-out`.
 - **Corridor**: `start` `janitor` `locker-dez` `locker-36` `fountain` `leaves` `trophies` `stairs` `hook-toby` `hooks` `bench` `bench-2` `gym-door` `porch` `front-door`.
 - **Outside**: `steps` `walk` `bikes` `bike` (Dez's) `flagpole` `along-the-wall` `road`.
@@ -33,7 +33,7 @@ All seats: `a.an.mode = 'sit'`, `a.an.seat = 0.475` in the sixth grade, `0.41` i
 ### `w.obj`
 
 ```ts
-const { kids, doors, strip, office, lockers, gordon } = w.obj;
+const { kids, doors, strip, office, lockers, hamster } = w.obj;
 doors.six.open(1); // six, four, office, side, frontN, frontS. They open by themselves for whoever comes near; `doors.six.auto = false` stops that
 strip.frame(3); // 0 to 13, the frames of STRIP in src/play/mini/strip.ts; or any texture or canvas, 4:3. Only on `tue`
 strip.on(false); // the lamp. `strip.moth.set('hands' | 'alone' | 'off')`: the shadow of a moth on the wall; `strip.inBeam(x, y)`: where a hand has to be
@@ -41,7 +41,7 @@ office.count(210); // the number on the board behind the counter (tue 209, mon 2
 office.mimeo.crank();
 lockers[36].open(1.9); // 16, 20, 25, 29 and 36 have doors that move. `.close()`
 w.obj.fountain.run(true, 0.6); // the water, and how far it leans towards the lake
-gordon.do('run'); // 'sleep', 'eat', 'look'
+hamster.do('run'); // 'sleep', 'eat', 'look'
 w.obj.light(0.7); // turn the daylight in the room down and up again
 w.obj.art.redo('today', painter); // any piece of paper on the walls can be painted again; the ids are in art.ts
 ```
@@ -67,7 +67,7 @@ Dr. Vale has his clipboard; what he does is for the scene to write.
 ### Things to touch
 
 `schoolLife(s, { not: ['moth'], bell: true })`, once, after the level is open and somebody is being played. It returns a function that takes everything away again. Names for `not`:
-`fountain` (it leans a little more every time) `tall` (the STAND UP STRAIGHT chain) `locker` (36, sealed by the class of 1961) `percy` (a porcupine) `mittens` `globe` (stops on Marrow) `moth` (hands in the light of the projector; the shadow goes on without them) `gordon` `leaves` (look out between them) `mimeo` (a letter to the parents) `microphone`.
+`fountain` (it leans a little more every time) `tall` (the STAND UP STRAIGHT chain) `locker` (36, sealed by the class of 1961) `porcupine` (Herb, stuffed in 1961) `mittens` `globe` (stops on Marrow) `moth` (hands in the light of the projector; the shadow goes on without them) `hamster` (Lloyd) `leaves` (look out between them) `mimeo` (a letter to the parents) `microphone`.
 `bell` is only there if you ask for it. Everybody of the four has lines of their own.
 
 ### Add to it

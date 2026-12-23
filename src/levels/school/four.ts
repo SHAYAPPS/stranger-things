@@ -169,7 +169,7 @@ export function fourth(c: Ctx) {
     b.pop();
     b.use(T.chr(), '#c8c4b8');
     b.bar(3.15, 2.09, 5.6, 3.15, H, 5.6, 0.0012, 3);
-    // ---- the wall to the corridor: Gordon's shelf, the jobs, a clothes line with streets on it
+    // ---- the wall to the corridor: the hamster's shelf, the jobs, a clothes line with streets on it
     T.at(b, 0.95, 0, Z0 + 0.19, 0, () => {
       b.use(T.wd(), '#c08f54');
       b.box(0, 0, 0, 2.6, 0.05, 0.36);
@@ -198,7 +198,7 @@ export function fourth(c: Ctx) {
     });
     T.at(b, 0, 0, Z0 + 0.003, 0, () => {
       art.hang(b, 'jobs', -0.05, 1.42, 0.005, 0.62);
-      art.hang(b, 'gordon', 1.42, 1.42, 0.005, 0.38);
+      art.hang(b, 'hamster', 1.42, 1.42, 0.005, 0.38);
       art.hang(b, 'rules', 2.28, 1.45, 0.005, 0.4);
       /* the line */
       b.use(T.cloth(), '#e8dcc0');
@@ -303,7 +303,7 @@ export function fourth(c: Ctx) {
   dust.follow(new THREE.Vector3(-0.1, 1.45, 5.4));
   w.scene.add(dust);
   w.ups.push(() => (dust.visible = c.areas.four![0].g.visible));
-  return { gordon: gordon(c, see) };
+  return { hamster: hamster(c, see) };
 }
 /** paper leaves on the panes, as high as a child's eyes when the child sits down. Close together, except that nobody is ever finished */
 function leaves(c: Ctx, b: Builder) {
@@ -326,7 +326,7 @@ function leaves(c: Ctx, b: Builder) {
     });
 }
 /** seven years old, or nine, and still turning his wheel, a little */
-function gordon(c: Ctx, see: (p: THREE.Vector3) => boolean) {
+function hamster(c: Ctx, see: (p: THREE.Vector3) => boolean) {
   const { w, art } = c,
     G = new THREE.Vector3(1.72, 0.58, Z0 + 0.22);
   c.area('four', see, (b) => {

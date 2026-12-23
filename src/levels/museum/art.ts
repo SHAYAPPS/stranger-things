@@ -752,19 +752,27 @@ export function art(w: World, day: Day) {
         g.fill();
       }
       if (i === 4) {
-        /* the shopkeeper: his moustache came later, with a marker */
-        g.fillStyle = '#1c1612';
-        for (const k of [1, -1]) {
-          g.beginPath();
-          g.ellipse(a * (0.5 + k * 0.085), h * 0.672, 16, 5.6, k * -0.25, 0, TAU);
-          g.fill();
-        }
+        /* the shopkeeper: his moustache came later, with a green marker, and somebody was pushed on the left */
+        g.strokeStyle = '#2f5a40';
+        for (const k of [1, -1])
+          for (const [w, d] of [
+            [7, 0],
+            [5, 0.012],
+            [3.5, 0.024],
+          ]) {
+            g.lineWidth = w;
+            g.beginPath();
+            g.moveTo(a * (0.5 + k * 0.012), h * (0.662 + d));
+            g.bezierCurveTo(a * (0.5 + k * 0.1), h * (0.655 + d), a * (0.5 + k * 0.17), h * (0.73 + d), a * (0.5 + k * 0.27), h * (0.64 + d));
+            g.quadraticCurveTo(a * (0.5 + k * 0.315), h * 0.575, a * (0.5 + k * 0.255), h * (k > 0 ? 0.585 : 0.56));
+            g.stroke();
+          }
       }
     });
   // ---- the shop, and the kitchen
   s.add('tins', 640, 90, (g, a, h) => {
     const T: [string, string, string][] = [
-      ['#a83a2a', '#f0e2c0', 'SWAN CREEK LARD'],
+      ['#a83a2a', '#f0e2c0', 'TWO STUMP LARD'],
       ['#2f5a5a', '#f0d890', 'BIRCHBARK TEA'],
       ['#c8953a', '#3a2418', 'KETTLE CORN MUSH'],
       ['#e8dcc0', '#7a2f24', 'MRS. ODD’S SODA'],
