@@ -1,10 +1,15 @@
-// Who the lake took, one a year. This file is only a list: what they were called, what they did, and the one thing you know them by.
-// `src/play/finds` may put belongings beside it by year. Nobody here is a joke. Some of them are funny.
+// Who the lake took, one a year, as bodies: what each of them wore, the one thing you know them by, and where in the drowned street they stopped.
+// What they were called, what they did and what they left is one table for the whole game, src/play/finds/thirtysix.ts: where it says something
+// else, it wins (`join` at the end). Nobody here is a joke. Some of them are funny.
 import type { Look } from '../../actors/character';
+import type { Arm } from './left';
 import { denim, folk, knit, plaid, plain, shirt, stripes, workJacket } from '../../actors/cast';
 import { PI } from '../../core/util';
-/** something they have with them, and where: a hand, the chest, the back, the hip, or standing on the ground beside them */
-export type Slot = 'R' | 'L' | 'chest' | 'back' | 'hip' | 'foot';
+/**
+ * something they have with them, and where: a hand, the chest, the back, the hip, or standing on the ground beside them. With `!` it stands upright
+ * in that hand, however the arm is held; `open` is the palm of the hand they hold out
+ */
+export type Slot = 'R' | 'L' | 'R!' | 'L!' | 'open' | 'chest' | 'back' | 'hip' | 'foot';
 export interface Soul {
   /** the year on the ledger: 1951 to 1985, the first year twice */
   year: number;
@@ -18,10 +23,13 @@ export interface Soul {
   tell: string;
   /** one plain sentence, for somebody who has found their things and now finds them */
   line: string;
-  /** a gesture held half way (see `play` in src/actors/anim.ts), or 'sit' */
-  pose?: string;
+  /** the arm that is not held out for what they left (that one is in left.ts) */
+  arms?: { R?: Arm; L?: Arm };
+  /** one bare foot */
+  bare?: 'R' | 'L';
   look: Look;
   hat?: [kind: string, c: string, c2?: string];
+  /** what they wear and carry. What they *left* is not here: they only have that again when the player has found it */
   has?: [prop: string, at: Slot, c?: string][];
   /** where in the drowned street they stopped: x, z, yaw */
   at: [number, number, number];
@@ -101,7 +109,7 @@ export const thirtySix: Soul[] = [
     name: 'Walter Tunstall',
     age: 29,
     was: 'surveyor',
-    tell: 'laced boots to the knee',
+    tell: 'wool socks to the knee, and no boots',
     line: 'He was measuring how far it was to the light. It kept being ten yards.',
     look: L(1952, {
       h: 1.8,
@@ -111,15 +119,11 @@ export const thirtySix: Soul[] = [
       top: top(shirt('#c8bc94'), 'shirt', '#d8cca4'),
       jacket: { p: workJacket('#8a7446', 'rgba(40,24,8,.45)'), sp: shirt('#c8bc94'), fit: 0.4, open: 0.46, collar: 'none', hem: -0.02 } as any,
       pants: { p: plain('#8c7a50'), fit: 0.55, len: 0.72 } as any,
-      shoes: { c: '#5a3418', t: 'boot' },
-      socks: '#5a3418',
+      shoes: { c: '#b4aa90', sole: '#a89e84', t: 'shoe' },
+      socks: '#b4aa90',
     }),
     hat: ['fedora', '#8a7450', '#3a2a18'],
-    has: [
-      ['rule', 'R'],
-      ['transit', 'foot'],
-    ],
-    pose: 'hold',
+    has: [['transit', 'foot']],
     at: [-3.2, 5.5, 0.2],
   },
   {
@@ -128,7 +132,7 @@ export const thirtySix: Soul[] = [
     age: 66,
     was: 'farmer',
     tell: 'a hand held out as if there were a lamp in it',
-    line: 'He went back for a lamp. He still thinks he has it.',
+    line: 'He went back for a light. He still thinks he has it.',
     look: L(1953, {
       h: 1.71,
       age: 66,
@@ -142,7 +146,6 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#3a2a1c', t: 'boot' },
       hat: { s: 'cap', c: '#5a5040', c2: '#4a4234' },
     }),
-    pose: 'hold',
     at: [9.6, 27.4, -1.9],
   },
   {
@@ -166,7 +169,7 @@ export const thirtySix: Soul[] = [
     }),
     hat: ['kerchief', '#c8503a', '#efe6d0'],
     has: [['spoon', 'R']],
-    pose: 'hips',
+    arms: { R: 'up' },
     at: [-6.9, 14.7, 1.4],
   },
   {
@@ -203,26 +206,29 @@ export const thirtySix: Soul[] = [
   },
   {
     year: 1956,
-    name: 'Amos Treloar',
-    age: 61,
-    was: 'circuit preacher',
-    tell: 'a black coat and yellow galoshes',
-    line: 'Three churches every Sunday, and it was this one that had its lamp lit.',
+    name: 'Elma Aalto',
+    age: 51,
+    was: 'teacher',
+    tell: 'a letter in her hand, finished, and no stamp on it',
+    line: 'The letter was finished. She only wanted to see it go into the box.',
     look: L(1956, {
-      h: 1.78,
-      age: 61,
-      skin: '#ecbd9c',
-      hair: { s: 'side', c: '#b8b4aa' },
-      top: top(shirt('#e8e4d8'), 'shirt', '#f2eee2'),
-      tie: '#1c1a18',
-      jacket: coat('#24221f', '#24221f', -0.32, 0.3),
-      pants: { p: plain('#24221f'), fit: 0.4 },
-      shoes: { c: '#d8a828', t: 'boot' },
+      female: true,
+      h: 1.63,
+      age: 51,
+      skin: '#e6c2ad',
+      hair: { s: 'bun', c: '#8a7a64' },
+      glasses: { c: '#3a3028', round: true },
+      top: top(plain('#e8e2d2'), 'shirt', '#f2ecdc'),
+      jacket: coat('#6a3a44', '#5a2f38', -0.27, 0.42),
+      skirt: { p: plain('#4a4a4c'), len: 0.27, flare: 0.03 },
+      pants: STOCK,
+      shoes: { c: '#3a3430', t: 'shoe' },
     }),
-    hat: ['flat', '#24221f', '#24221f'],
-    has: [['book', 'chest']],
-    pose: 'hug',
-    at: [2.2, 27.8, 0.1],
+    has: [
+      ['letter', 'open'],
+      ['brooch', 'chest'],
+    ],
+    at: [-5.0, -33.7, 0.1],
   },
   {
     year: 1957,
@@ -243,8 +249,7 @@ export const thirtySix: Soul[] = [
       skirt: { p: plain('#8a7454'), len: 0.26, flare: 0.03 },
       pants: STOCK,
     }),
-    has: [['chalk', 'R', '#e8d8a0']],
-    pose: 'hold',
+    has: [['chalk', 'L', '#e8d8a0']],
     at: [15.7, -1.2, PI / 2],
   },
   {
@@ -275,10 +280,7 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#5a3a20', t: 'boot' },
     }),
     hat: ['fur', '#7a5a3c'],
-    has: [
-      ['snowshoes', 'back'],
-      ['cup', 'hip'],
-    ],
+    has: [['snowshoes', 'back']],
     at: [1.6, -20.5, 2.8],
   },
   {
@@ -310,7 +312,7 @@ export const thirtySix: Soul[] = [
       hat: { s: 'cap', c: '#8a7a4c', c2: '#6a5c38' },
     }),
     has: [['decoy', 'chest']],
-    pose: 'hug',
+    arms: { L: [-0.03, 0.62, 0.15] },
     at: [-7.4, -36.6, 0.5],
   },
   {
@@ -333,7 +335,7 @@ export const thirtySix: Soul[] = [
       scarf: '#a83a3c',
     }),
     has: [['camera', 'chest']],
-    pose: 'hug',
+    arms: { L: [0.075, 0.66, 0.14] },
     at: [-3.6, -21.6, 1.9],
   },
   {
@@ -356,7 +358,7 @@ export const thirtySix: Soul[] = [
       hat: { s: 'cap', c: '#6a7a84', c2: '#5a6a74' },
     }),
     has: [
-      ['plane', 'R'],
+      ['plane', 'L'],
       ['pencil', 'chest'],
     ],
     at: [9.85, 6.35, 1.5],
@@ -380,11 +382,7 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#efe8dc', t: 'shoe' },
     }),
     hat: ['tiara', '#f4eee4', '#e0a0a4'],
-    has: [
-      ['pad', 'L'],
-      ['apron', 'hip', '#f4eee4'],
-    ],
-    pose: 'hold',
+    has: [['apron', 'hip', '#f4eee4']],
     at: [-7.6, 9.1, 1.5],
   },
   {
@@ -439,7 +437,6 @@ export const thirtySix: Soul[] = [
     }),
     hat: ['ranger', '#8a7a54', '#3a2a18'],
     has: [['pad', 'L']],
-    pose: 'hips',
     at: [5.9, -36.4, -0.6],
   },
   {
@@ -447,7 +444,7 @@ export const thirtySix: Soul[] = [
     name: 'Peggy Sundberg',
     age: 44,
     was: 'bird-watcher',
-    tell: 'field glasses, and a list with one line left on it',
+    tell: 'field glasses, and a hand behind one ear',
     line: 'She heard a loon. It was the wrong month for a loon.',
     look: L(1965, {
       female: true,
@@ -470,6 +467,7 @@ export const thirtySix: Soul[] = [
     }),
     hat: ['bucket', '#c8bc94', '#7a8a5a'],
     has: [['binoculars', 'chest']],
+    arms: { L: 'ear' },
     at: [6.9, 17.4, -1.1],
   },
   {
@@ -478,7 +476,7 @@ export const thirtySix: Soul[] = [
     age: 50,
     was: 'accordion player',
     tell: 'an accordion',
-    line: 'Weddings, mostly. He was walking home from one because he had won the argument about the fare.',
+    line: 'Weddings, mostly. He was walking home because he had won the argument about the fare.',
     look: L(1966, {
       h: 1.68,
       age: 50,
@@ -493,7 +491,7 @@ export const thirtySix: Soul[] = [
     }),
     hat: ['fedora', '#2a2622', '#7a2a34'],
     has: [['accordion', 'chest']],
-    pose: 'hug',
+    arms: { L: [0.15, 0.64, 0.14] },
     at: [-6.6, 24.4, 0.9],
   },
   {
@@ -548,6 +546,7 @@ export const thirtySix: Soul[] = [
     }),
     hat: ['kerchief', '#d8b04c', '#8a3a2c'],
     has: [['basket', 'L', '#b8322a']],
+    arms: { L: 'load' },
     at: [-7.9, 1.0, 1.3],
   },
   {
@@ -579,6 +578,7 @@ export const thirtySix: Soul[] = [
       ['case', 'R', '#3a3a38'],
       ['pocket', 'chest'],
     ],
+    arms: { R: 'load' },
     at: [-11.4, -28.2, -2.6],
   },
   {
@@ -632,8 +632,7 @@ export const thirtySix: Soul[] = [
       gloves: '#efe4d0',
     }),
     hat: ['pillbox', '#c89a3c', '#a83a2c'],
-    has: [['samples', 'L']],
-    pose: 'point',
+    arms: { R: 'point' },
     at: [3.4, -6.4, -1.2],
   },
   {
@@ -663,7 +662,8 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#4a2c1c', t: 'boot' },
       hat: { s: 'cap', c: '#e0d6b8', c2: '#a8582c' },
     }),
-    has: [['thermos', 'R', '#a83a2c']],
+    has: [['thermos', 'L', '#a83a2c']],
+    arms: { L: 'load' },
     at: [-1.9, -30.2, -0.2],
   },
   {
@@ -710,8 +710,8 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#6a4428', t: 'boot' },
     }),
     hat: ['hard', '#e8b83c'],
-    has: [['paddle', 'R']],
-    pose: 'hold',
+    has: [['paddle', 'R!']],
+    arms: { R: 'staff' },
     at: [0.3, -52.4, 0],
   },
   {
@@ -764,11 +764,8 @@ export const thirtySix: Soul[] = [
       pants: { p: spots(['#c8503a', '#3f6a78', '#d8a03c', '#2a2622']), fit: 0.6 },
       shoes: { c: '#8a7a5c', t: 'shoe' },
     }),
-    has: [
-      ['brushes', 'R'],
-      ['paintcan', 'foot'],
-    ],
-    pose: 'reach',
+    has: [['paintcan', 'foot']],
+    arms: { R: 'high' },
     at: [4.9, -49.0, 0.5],
   },
   {
@@ -792,7 +789,7 @@ export const thirtySix: Soul[] = [
       scarf: '#f4eee4',
     }),
     has: [['mic', 'R']],
-    pose: 'wave',
+    arms: { R: 'mic' },
     at: [1.2, 12.4, 0],
   },
   {
@@ -820,7 +817,7 @@ export const thirtySix: Soul[] = [
   },
   {
     year: 1979,
-    name: 'Marguerite Dufresne',
+    name: 'Marguerite Gagnon',
     age: 66,
     was: 'looking for her dog',
     tell: 'a leash with nobody on it',
@@ -838,7 +835,8 @@ export const thirtySix: Soul[] = [
       pants: STOCK,
       shoes: { c: '#c88a94', t: 'shoe' },
     }),
-    has: [['leash', 'R', '#a83a2c']],
+    has: [['leash', 'R!', '#a83a2c']],
+    arms: { R: 'load' },
     at: [-19.6, -27.4, -0.7],
   },
   {
@@ -864,7 +862,6 @@ export const thirtySix: Soul[] = [
       ['clipboard', 'L'],
       ['shoulderbag', 'hip', '#6a4428'],
     ],
-    pose: 'chin',
     at: [-7.8, -11.9, -1.3],
   },
   {
@@ -892,6 +889,7 @@ export const thirtySix: Soul[] = [
       ['cb', 'R'],
       ['buckle', 'hip'],
     ],
+    arms: { R: 'mic' },
     at: [-1.0, -24.6, 0.3],
   },
   {
@@ -914,10 +912,7 @@ export const thirtySix: Soul[] = [
       shoes: { c: '#3a2a1c', t: 'boot' },
       hat: { s: 'beanie', c: '#3a4458', c2: '#c8a45a' },
     }),
-    has: [
-      ['chart', 'L'],
-      ['scope', 'foot'],
-    ],
+    has: [['scope', 'foot']],
     at: [6.9, 25.6, -2.4],
   },
   {
@@ -940,6 +935,7 @@ export const thirtySix: Soul[] = [
       scarf: '#5a3a5a',
     }),
     has: [['garment', 'back']],
+    bare: 'L',
     at: [7.2, -15.0, 1.6],
   },
   {
@@ -947,7 +943,7 @@ export const thirtySix: Soul[] = [
     name: 'Linnea Maki',
     age: 34,
     was: 'nurse',
-    tell: 'a name badge, and a coat over her uniform',
+    tell: 'a coat over a white uniform',
     line: 'She stopped for somebody at the side of the road. That was the kind of thing she did.',
     look: L(1984, {
       female: true,
@@ -959,7 +955,6 @@ export const thirtySix: Soul[] = [
       jacket: coat('#5a7a8a', '#4a6a7a', -0.26, 0.4),
       pants: { p: plain('#e8ecec'), fit: 0.4 },
       shoes: { c: '#f0ece2', t: 'sneaker' },
-      badge: true,
     }),
     at: [0.9, 25.6, 0],
   },
@@ -968,7 +963,7 @@ export const thirtySix: Soul[] = [
     name: 'Danny Pruett',
     age: 26,
     was: 'camper',
-    tell: 'a red camping jacket with a patch for every lake but this one',
+    tell: 'a red jacket with a patch for every lake but this one, and no boots',
     line: 'He and Gil had been coming here since they were twelve. Gil had to work.',
     look: L(1985, {
       h: 1.78,
@@ -978,11 +973,11 @@ export const thirtySix: Soul[] = [
       top: top(stripes('#e8e0cc', '#4a6a8a', 6), 'crew', '#4a6a8a'),
       jacket: { p: plain('#c8382c'), sp: plain('#c8382c'), fit: 0.95, open: 0.3, collar: 'stand', collarC: '#3a4a5a', hem: 0 } as any,
       pants: { p: denim('#4a6488'), fit: 0.4 },
-      shoes: { c: '#8a6a44', t: 'boot' },
+      shoes: { c: '#8a8e94', sole: '#7a7e84', t: 'shoe' },
+      socks: '#8a8e94',
     }),
     has: [
       ['bedroll', 'back'],
-      ['tin', 'R', '#4a6a8a'],
       ['patches', 'chest'],
     ],
     at: [2.4, -57.2, 0.1],
@@ -1004,3 +999,14 @@ function spots(cs: string[]) {
 }
 /** the person of a year. 1951 is Elias; Wren is `soul(1951, 'Wren')` */
 export const soul = (year: number, name = '') => thirtySix.find((s) => s.year === year && (!name || s.name.startsWith(name)));
+/** what the finds are called: `keep-` and the year, and Wren's is `keep-wren` */
+export const keepId = (s: Soul) => (s.stands === false ? 'keep-wren' : 'keep-' + s.year);
+/** The one table everybody shares, if it is there: its names, ages, trades and sentences replace the ones above */
+function join() {
+  const t = Object.values(import.meta.glob('../../play/finds/thirtysix.ts', { eager: true }))[0] as any;
+  for (const l of (t?.thirtySix || []) as { year: number; id: string; name: string; later?: string; age: number; was: string; line: string }[]) {
+    const s = thirtySix.find((q) => keepId(q) === l.id);
+    if (s) Object.assign(s, { name: l.name, age: l.age, was: l.was, line: l.line }, l.later ? { later: l.later } : {});
+  }
+}
+join();

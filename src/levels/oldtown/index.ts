@@ -20,9 +20,9 @@ import { places } from './marks';
 import { school } from './school';
 import { broom, families, HOMES, lyric, shops, things } from './street';
 export type { OldV } from './common';
-export { still, person, gaze, otherWay, standAll, restless, find } from './people';
+export { still, person, gaze, otherWay, standAll, restless, find, give, hands, holds } from './people';
 export type { Person } from './people';
-export { thirtySix, soul } from './thirtysix';
+export { thirtySix, soul, keepId } from './thirtysix';
 export { oldtownLife } from './life';
 /** Old Marrow. The road comes down from the north (-z). The church is at the bottom of the street (+z). */
 export function oldtown(v: OldV): World {

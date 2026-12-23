@@ -10,7 +10,9 @@ import { folk } from '../../actors/cast';
 import { F, fit } from '../../kit/signs';
 import { clamp, damp, lerp, PI, smooth, TAU, V, wrapA } from '../../core/util';
 import { matt, shiny } from './common';
-import { type Slot, type Soul, soul, thirtySix } from './thirtysix';
+import { has } from '../../play/state';
+import { type Arm, LEFT } from './left';
+import { keepId, type Slot, type Soul, soul, thirtySix } from './thirtysix';
 /* ---- one sheet for everybody's clothes ---- */
 const S = 2048,
   CW = 204,
@@ -379,18 +381,6 @@ const box = (q: Builder, x: number, y: number, z: number, w: number, h: number, 
 };
 /** 0,0,0 is the middle of the palm with y up the forearm; on the chest, back and hip it is the bone; at the foot it is the ground a step to the left */
 const PROPS: Record<string, (q: Builder, c: string) => void> = {
-  rule(q) {
-    q.use(matt(), '#e0c050');
-    let x = 0,
-      y = -0.04;
-    for (let i = 0; i < 5; i++) {
-      const nx = i % 2 ? 0 : 0.17,
-        ny = y - 0.07;
-      q.bar(x, y, 0.02 + i * 0.004, nx, ny, 0.02 + i * 0.004, 0.009, 4);
-      x = nx;
-      y = ny;
-    }
-  },
   transit(q) {
     q.use(matt(), '#a8783c');
     for (let i = 0; i < 3; i++) q.bar(0, 1.28, 0, Math.sin(i * 2.094) * 0.42, 0, Math.cos(i * 2.094) * 0.42, 0.018, 5);
@@ -437,9 +427,17 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
     for (let i = 0; i < 4; i++) ring(q, 0.2 - i * 0.012, 0.25 - i * 0.012, (i - 1.5) * 0.022, 0.012, 16);
     q.pop();
   },
-  book(q) {
-    box(q, 0, -0.12, 0.23, 0.16, 0.23, 0.045, '#1c1a18');
-    box(q, 0, -0.115, 0.228, 0.15, 0.22, 0.034, '#d8b45c');
+  letter(q) {
+    q.use(matt(), '#f0e8d4');
+    q.box(0, 0.006, 0.03, 0.155, 0.0035, 0.09);
+    q.use(matt(), '#3a4a6a');
+    for (let i = 0; i < 3; i++) q.box(-0.006 + i * 0.006, 0.0098, 0.022 + i * 0.013, 0.07 - i * 0.012, 0.0006, 0.0034);
+  },
+  brooch(q) {
+    q.use(shiny(), '#c8a45a');
+    q.sphere(0, 0.125, 0.125, 0.018, 0.022, 0.012, 12, 7);
+    q.use(matt(), '#e8dcc8');
+    q.sphere(0, 0.125, 0.131, 0.012, 0.016, 0.01, 10, 6);
   },
   chalk(q) {
     box(q, 0, -0.09, 0.03, 0.08, 0.05, 0.13, '#e8d8a0');
@@ -464,30 +462,6 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
       for (let i = -3; i <= 4; i++) q.bar(-0.13, i * 0.085 + 0.05, 0, 0.13, i * 0.085, 0, 0.004, 3);
       q.pop();
     }
-  },
-  cup(q) {
-    q.use(shiny(), '#c0c4bc');
-    q.lathe(
-      -0.23,
-      -0.18,
-      0.06,
-      [
-        [0.036, 0],
-        [0.042, 0.085],
-        [0.038, 0.085],
-        [0.033, 0.008],
-      ],
-      12,
-    );
-    q.tube(
-      [
-        [-0.27, -0.11, 0.06],
-        [-0.3, -0.13, 0.06],
-        [-0.27, -0.165, 0.06],
-      ],
-      0.006,
-      5,
-    );
   },
   decoy(q) {
     q.push()
@@ -600,10 +574,11 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
     q.tube(
       [
         [-0.14, 0.14, -0.13],
-        [-0.09, 0.22, 0.0],
-        [0.02, 0.05, 0.155],
-        [0.15, -0.16, 0.12],
-        [0.17, -0.26, -0.08],
+        [-0.1, 0.235, 0.02],
+        [-0.02, 0.09, 0.165],
+        [0.09, -0.09, 0.19],
+        [0.17, -0.2, 0.12],
+        [0.18, -0.28, -0.08],
       ],
       0.016,
       5,
@@ -798,31 +773,6 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
       10,
     );
   },
-  samples(q) {
-    box(q, 0, -0.4, 0.02, 0.13, 0.32, 0.42, '#6a3a24');
-    for (const s of [1, -1])
-      for (let i = 0; i < 6; i++) {
-        q.use(shiny(), '#d8b45c');
-        q.push()
-          .t(s * 0.068, -0.16 - Math.floor(i / 3) * 0.13, -0.1 + (i % 3) * 0.12)
-          .rz((-s * PI) / 2);
-        q.cyl(0, 0, 0, 0.036, 0.032, 0.01, 12);
-        q.use(shiny(), ['#f4f0e4', '#c03a28', '#2a2622'][i % 3]);
-        q.cyl(0, 0.01, 0, 0.014, 0.012, 0.01, 9);
-        q.pop();
-      }
-    q.use(matt(), '#3a2014');
-    q.tube(
-      [
-        [0, -0.08, -0.07],
-        [0, -0.045, -0.04],
-        [0, -0.045, 0.08],
-        [0, -0.08, 0.11],
-      ],
-      0.012,
-      5,
-    );
-  },
   thermos(q, c) {
     q.use(matt(), c);
     q.cyl(0, -0.27, 0.03, 0.045, 0.045, 0.24, 14);
@@ -908,14 +858,6 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
     q.sphere(-0.21, -0.08, 0.05, 0.035, 0.025, 0.04, 8, 6);
     q.col('#a87a6a');
     q.sphere(-0.2, -0.075, 0.1, 0.03, 0.024, 0.026, 8, 6);
-  },
-  brushes(q) {
-    ['#c8503a', '#3f6a78', '#2a2622'].forEach((c, i) => {
-      q.use(matt(), '#d8b078');
-      q.bar(-0.01 + i * 0.012, 0.08, 0.02, -0.04 + i * 0.04, -0.12, 0.05 + i * 0.01, 0.006, 5);
-      q.col(c);
-      q.bar(-0.04 + i * 0.04, -0.12, 0.05 + i * 0.01, -0.052 + i * 0.052, -0.2, 0.06 + i * 0.013, 0.012, 5);
-    });
   },
   paintcan(q) {
     for (const [x, z, c] of [
@@ -1006,15 +948,6 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
     q.use(shiny(), '#d8b45c');
     q.sphere(0, -0.035, 0.18, 0.055, 0.04, 0.014, 12, 6);
   },
-  chart(q) {
-    q.push().t(0, -0.08, 0.06).rx(-0.35);
-    tag(q, 'stars', 0, -0.06, 0.002, 0.32, 0.32);
-    q.push().ry(PI);
-    q.use(matt(), '#e8e0cc');
-    q.pic(0, -0.06, 0.002, 0.32, 0.32, 0, 0, 1, 1);
-    q.pop();
-    q.pop();
-  },
   scope(q) {
     q.use(matt(), '#a8783c');
     for (let i = 0; i < 3; i++) q.bar(0, 1.12, 0, Math.sin(i * 2.094 + 0.5) * 0.4, 0, Math.cos(i * 2.094 + 0.5) * 0.4, 0.018, 5);
@@ -1071,21 +1004,6 @@ const PROPS: Record<string, (q: Builder, c: string) => void> = {
       );
     }
   },
-  tin(q, c) {
-    box(q, 0, -0.17, 0.03, 0.11, 0.11, 0.17, c, shiny());
-    q.use(shiny(), '#d8d4c4');
-    q.box(0, -0.075, 0.03, 0.112, 0.012, 0.172);
-    q.tube(
-      [
-        [0, -0.06, -0.02],
-        [0, -0.03, 0.0],
-        [0, -0.03, 0.06],
-        [0, -0.06, 0.08],
-      ],
-      0.006,
-      5,
-    );
-  },
   patches(q) {
     tag(q, 'patch', 0.085, 0.03, 0.185, 0.1, 0.1);
   },
@@ -1095,28 +1013,99 @@ interface Baked {
   body: THREE.BufferGeometry;
   head: THREE.BufferGeometry;
   neck: THREE.Vector3;
+  /** where what they left belongs, and whether it is there */
+  hand?: THREE.Matrix4;
+  got: boolean;
+  pose?: (a: Actor) => void;
 }
+const thing = (year: number, hand: THREE.Matrix4) => {
+  const q = new Builder();
+  LEFT[year].draw(q, (t, x, y, z, w, h) => tag(q, t, x, y, z, w, h), hand.elements[13] / hand.getMaxScaleOnAxis());
+  return q;
+};
 const cache = new Map<string, Baked>();
 type Buf = { p: number[]; n: number[]; u: number[]; c: number[]; i: number[] };
 const HEAD = new Set(['head', 'eyeL', 'eyeR', 'lidL', 'lidR', 'browL', 'browR', 'mU', 'mD', 'mL', 'mR']);
+/** [upper arm, forearm, hand], side 1 is the left */
+const ARMS: Record<string, (s: number) => number[][]> = {
+  // held out, with the palm up. This is what all of them do who are still waiting for what they put down
+  open: (s) => [
+    [-0.7, 0.12 * s, 0.1 * s],
+    [-0.68, 0.85 * s, 0],
+    [-0.1, 0.62 * s, 0],
+  ],
+  lap: (s) => [
+    [-0.36, 0.05 * s, 0.06 * s],
+    [-1.02, 0.85 * s, 0],
+    [0.05, 0.62 * s, 0],
+  ],
+  hip: (s) => [
+    [0.25, 0, 0.75 * s],
+    [-1, 0, -1.25 * s],
+  ],
+  point: (s) => [
+    [-1.42, 0.05 * s, 0.12 * s],
+    [-0.12, 0, 0],
+  ],
+  high: (s) => [
+    [-1.75, 0.1 * s, 0.12 * s],
+    [-0.5, 0, 0],
+  ],
+  ear: (s) => [
+    [-0.75, -0.55 * s, 0.36 * s],
+    [-2.3, -0.1 * s, 0],
+  ],
+  mic: (s) => [
+    [-0.62, -0.45 * s, 0.18 * s],
+    [-2, -0.1 * s, 0],
+  ],
+  up: (s) => [
+    [-0.4, 0, 0.12 * s],
+    [-1.6, 0, 0],
+  ],
+  load: (s) => [
+    [-0.04, 0, 0.11 * s],
+    [-0.14, 0, 0],
+  ],
+  staff: (s) => [
+    [-0.5, 0.05 * s, 0.22 * s],
+    [-0.95, 0, 0],
+  ],
+};
+function pose_(a: Actor, side: 'R' | 'L', p: Arm | undefined, H: number) {
+  if (!p || p === 'down') return;
+  if (Array.isArray(p)) return a.an.ik(side, V(p[0] * H, p[1] * H, p[2] * H), 1, a.root);
+  const B = a.B.bones as any,
+    [u, l, h] = ARMS[p](side === 'L' ? 1 : -1);
+  B['up' + side].rotation.set(u[0], u[1], u[2]);
+  B['lo' + side].rotation.set(l[0], l[1], l[2]);
+  B['ha' + side].rotation.set(h?.[0] || 0, h?.[1] || 0, h?.[2] || 0);
+}
+/** for the sandbox: `all` shows everybody with what they left in their hand */
+export const hands = { all: false };
+/** has the player found what this one put down? */
+export const holds = (s: Soul) => !!LEFT[s.year] && s.stands !== false && (hands.all || has(keepId(s)));
 function bake(s: Soul, pose?: (a: Actor) => void): Baked {
-  const id = `${s.year}${s.name}${pose ? '!' : ''}`,
+  const left = s.stands === false ? undefined : LEFT[s.year],
+    got = holds(s),
+    id = `${s.year}${s.name}${pose ? '!' : ''}${got ? '+' : ''}`,
     had = pose ? undefined : cache.get(id);
   if (had) return had;
   const cell = thirtySix.indexOf(s),
-    a = new Actor('soul' + s.year, s.look),
-    sit = s.pose === 'sit';
+    a = new Actor('soul' + s.year, s.look);
   a.an.mode = 'still';
   a.expr('still');
-  if (pose) pose(a);
-  else if (s.pose && !sit) {
-    a.do(s.pose);
-    a.an.gt = -0.45;
-  }
+  pose?.(a);
   const seated = (a.an.mode as string) === 'sit';
   a.root.position.set(0, 0, 0);
   a.root.rotation.set(0, 0, 0);
   for (let i = 0; i < 3; i++) a.an.update(0.4, a.root);
+  if (left)
+    for (const side of ['R', 'L'] as const) {
+      const mine = side === left.hand,
+        p = mine ? (got && left.arm) || s.arms?.[side] || 'open' : s.arms?.[side];
+      pose_(a, side, seated ? (mine ? 'lap' : undefined) : p, s.look.h);
+    }
   a.root.updateMatrixWorld(true);
   const g = sheet(),
     out: Record<'body' | 'head', Buf> = { body: { p: [], n: [], u: [], c: [], i: [] }, head: { p: [], n: [], u: [], c: [], i: [] } },
@@ -1130,6 +1119,8 @@ function bake(s: Soul, pose?: (a: Actor) => void): Baked {
       for (let q: any = b; q; q = q.parent) if (HEAD.has(q.name)) return true;
       return false;
     }),
+    foot = bones.findIndex((b) => b.name === 'ft' + s.bare),
+    sk = new THREE.Color(s.look.skin || '#e0b494'),
     M = bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, a.B.meshes[0].skeleton.boneInverses[i]));
   for (const o of a.B.meshes) {
     const kind = KINDS[a.B.mats.indexOf(o.material as THREE.Material)];
@@ -1175,7 +1166,8 @@ function bake(s: Soul, pose?: (a: Actor) => void): Baked {
       b.n.push(n.x, n.y, n.z);
       const q = kind === 'cloth' ? clothUV(Uv.getX(i), Uv.getY(i)) : ev ? ev(Uv.getX(i), Uv.getY(i)) : WHITE(0, 0);
       b.u.push(q[0], q[1]);
-      if (kind === 'eye' || !Co) b.c.push(1, 1, 1, ROUGH[kind]);
+      if (kind === 'shoe' && s.bare && si.getComponent(i, 0) === foot) b.c.push(sk.r, sk.g, sk.b, ROUGH.skin);
+      else if (kind === 'eye' || !Co) b.c.push(1, 1, 1, ROUGH[kind]);
       else b.c.push(Co.getX(i), Co.getY(i), Co.getZ(i), ROUGH[kind]);
       return b.p.length / 3 - 1;
     };
@@ -1231,18 +1223,43 @@ function bake(s: Soul, pose?: (a: Actor) => void): Baked {
     m.makeScale(hh, hh, hh).setPosition(0, ear[1] + 0.015 * hh, ear[2] + 0.035 * hh);
     add(q, m.premultiply(B.head.matrixWorld), out.head);
   }
+  const sc = H / 1.75,
+    /** the open palm: x to their left, y out of it, z to the finger tips */
+    palm = (side: 'R' | 'L') => {
+      const q = side === 'L' ? 1 : -1;
+      return new THREE.Matrix4()
+        .makeBasis(V(0, 0, q), V(-q, 0, 0), V(0, -1, 0))
+        .setPosition(-q * 0.0125 * H, -0.052 * H, 0.004 * H)
+        .premultiply(B['ha' + side].matrixWorld);
+    },
+    /** the closed hand, upright */
+    grip = (side: 'R' | 'L') => {
+      const p = V(0, -0.05 * H, 0.008 * H).applyMatrix4(B['ha' + side].matrixWorld);
+      return new THREE.Matrix4().makeScale(sc, sc, sc).setPosition(p);
+    };
   for (const [k, at, c] of s.has || []) {
-    if (k === 'lantern' || (seated && (at === 'back' || at === 'foot'))) continue;
+    if (k === 'lantern' || (seated && (at === 'back' || at === 'foot' || at.endsWith('!')))) continue;
     const q = new Builder();
     PROPS[k](q, c || '#8a5a34');
-    const sc = H / 1.75;
     if (at === 'foot') m.makeTranslation(0.52, 0, 0.16);
+    else if (at === 'open') m.copy(palm(left?.hand || 'R'));
+    else if (at === 'R!' || at === 'L!') m.copy(grip(at[0] as 'R' | 'L'));
     else {
       m.makeScale(sc, sc, sc);
       if (at === 'R' || at === 'L') m.setPosition(0, -0.045 * H, 0.01 * H);
-      m.premultiply(B[{ R: 'haR', L: 'haL', chest: 'chest', back: 'chest', hip: 'hips' }[at as Exclude<Slot, 'foot'>]].matrixWorld);
+      m.premultiply(B[{ R: 'haR', L: 'haL', chest: 'chest', back: 'chest', hip: 'hips' }[at as 'R' | 'L' | 'chest' | 'back' | 'hip']].matrixWorld);
     }
     add(q, m, out.body);
+  }
+  let hand: THREE.Matrix4 | undefined;
+  if (left) {
+    hand =
+      left.how === 'hang' && !seated
+        ? grip(left.hand)
+        : left.how === 'chest'
+          ? new THREE.Matrix4().makeScale(sc, sc, sc).premultiply(B.chest.matrixWorld)
+          : palm(left.hand);
+    if (got) add(thing(s.year, hand), hand, out.body);
   }
   const geo = (b: Buf, off: THREE.Vector3) => {
       const ge = new THREE.BufferGeometry();
@@ -1261,7 +1278,7 @@ function bake(s: Soul, pose?: (a: Actor) => void): Baked {
       return ge;
     },
     neck = new THREE.Vector3().setFromMatrixPosition(B.head.matrixWorld),
-    r: Baked = { body: geo(out.body, V()), head: geo(out.head, neck), neck };
+    r: Baked = { body: geo(out.body, V()), head: geo(out.head, neck), neck, hand, got, pose };
   // the figure itself was only a pattern
   a.B.meshes.forEach((o) => o.geometry.dispose());
   a.B.mats.forEach((q: any) => {
@@ -1287,6 +1304,7 @@ export interface Person extends THREE.Group {
     wait: number;
     /** the body turns as well when the head alone cannot */
     by: number | null;
+    b: Baked;
   };
 }
 /** Put one of the thirty-six somewhere: `person(w, 1971, x, z, yaw)`. Finds the ground by itself */
@@ -1320,12 +1338,27 @@ export function person(w: World, who: number | Soul, x: number, z: number, yaw: 
     k: 1.6,
     wait: 0,
     by: null,
+    b,
   };
   if (!w.obj.gazing) {
     w.obj.gazing = true;
     w.ups.push((dt) => heads(w, dt));
   }
   return g;
+}
+/** Somebody gets back what they put down, now: their thing is in their hand. False if they are not here or already have it */
+export function give(w: World, year: number) {
+  const g = people(w).find((q) => q.userData.who.year === year),
+    b = g?.userData.b;
+  if (!g || !b || b.got || !b.hand) return false;
+  const s = g.userData.who,
+    was = hands.all;
+  hands.all = true;
+  const n = bake(s, b.pose);
+  hands.all = was;
+  (g.children[0] as THREE.Mesh).geometry = n.body;
+  g.userData.b = n;
+  return true;
 }
 const people = (w: World) => ((w.obj.stills || []) as Person[]).filter((g) => g.userData.who);
 function heads(w: World, dt: number) {
