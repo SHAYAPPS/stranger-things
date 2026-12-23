@@ -11,7 +11,7 @@ import { E } from '../core/engine';
 import { ui } from '../ui/ui';
 import { title, HIT, LAST, LATER, type TitleFilm } from '../levels/title';
 import { opening, previously, seasonFrame, credits, lastLight } from '../ui/season';
-import { pages, shoot } from '../ui/season/next';
+import { nextOf, pages, shoot } from '../ui/season/next';
 import { UNDER, wake } from '../ui/season/opening';
 import { Letters } from '../ui/season/letters';
 import { FRAME } from '../story/frame';
