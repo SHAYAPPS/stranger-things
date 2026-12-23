@@ -438,6 +438,8 @@ export function stationLife(s: Dir, o: { doors?: boolean } = {}) {
     },
     { id: 'station wash', r: 1.1 },
   );
-  if (o.doors !== false) for (const k of ['studio', 'live', 'lib', 'rack'] as const) off.push(doorUse(s, O.doors[k], { id: 'station door ' + k }));
+  if (o.doors !== false)
+    for (const k of ['studio', 'live', 'lib', 'rack'] as const)
+      off.push(doorUse(s, O.doors[k], { id: 'station door ' + k, k: k === 'live' ? 2.97 : 1.52 }));
   return away;
 }

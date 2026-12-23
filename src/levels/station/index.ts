@@ -1120,6 +1120,47 @@ function records(w: World, v: StationV, P: Paper, D: Dials) {
     Q.boots(b, 0.36, 0, 0.46, 0.4, '#5a3a2a', '#e8b84a');
   });
   w.obj.bag = V(-6.12, 0.35, -3.3);
+  /* a trouble light from the garage hangs over it, and stays on so that she finds her way back at six */
+  {
+    const q = new Builder();
+    b.push().t(-6.34, 1.42, -4.47);
+    b.use(chromeM(), '#b8b4a8');
+    b.box(0, 0, 0, 0.012, 0.012, 0.05);
+    b.tube(
+      [
+        [0, 0.008, 0.012],
+        [0, -0.05, 0.03],
+        [0, -0.07, 0.035],
+      ],
+      0.004,
+      5,
+    );
+    b.push().t(0, 0, 0.035);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      b.tube(
+        [
+          [0, -0.07, 0],
+          [Math.sin(a) * 0.045, -0.1, Math.cos(a) * 0.045],
+          [Math.sin(a) * 0.05, -0.19, Math.cos(a) * 0.05],
+          [Math.sin(a) * 0.026, -0.24, Math.cos(a) * 0.026],
+        ],
+        0.0024,
+        4,
+        false,
+      );
+    }
+    b.use(darkM(), '#c8702a');
+    b.cyl(0, -0.4, 0, 0.018, 0.026, 0.16, 12);
+    Q.sag(b, [0, -0.4, 0], [0.5, -1.36, -0.02], 0.1, 0.006, '#c8702a', 10);
+    q.M.copy(b.M);
+    q.use(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0').multiplyScalar(4) }));
+    q.sphere(0, -0.155, 0, 0.026, 0.036, 0.026, 10, 8);
+    b.pop();
+    b.pop();
+    const l = w.light(-6.3, 1.2, -4.2, '#ffca88', 4.2, 3.2, { mesh: q.build(w.scene).children as any, tag: 'bag' });
+    l.on = v === 'night' || v === 'after';
+  }
   /* socks on a string between Polka and Hymns */
   Q.sag(b, [-6.63, 1.92, -3.9], [-5.6, 1.92, -3.86], 0.07, 0.0025, '#d8cfb8', 8);
   for (const [x, c] of [
