@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { instance, shapeOf, type Built, type Look, type Shape } from './character';
 import { Anim, type Expr } from './anim';
 import { CAST, LOCALS } from './cast';
-import { prop, thing } from './props';
+import { closed, SHAPES, type Side } from './limbs';
+import { fit, GRIP, known, prop, thing } from './props';
+import { WORK } from './work';
 import { lighter, Street, type Walkon } from './street';
 import { clamp, damp, dampA, wrapA } from '../core/util';
+import { E } from '../core/engine';
 import type { World } from '../core/world';
 export { prop } from './props';
 export { Bike } from './bike';
@@ -97,8 +100,11 @@ export class Actor {
     this.root.visible = true;
     this.an = new Anim(b);
     this.an.stepCb = (run) => this.stepSnd?.(run, this.root.position);
+    this.an.onJob = () => this.equip();
+    this.an.probe = () => this.feel();
     for (const h in b.carried) this.hush(h);
     for (const k of ['haL', 'haR', 'head', 'chest'] as const) for (const c of [...b.bones[k].children]) if (!(c as any).isBone) b.bones[k].remove(c);
+    for (const o of [b.root, ...Object.values(b.bones)]) for (const c of [...o.children]) if (c.userData.on) o.remove(c);
     this.on = b.on ??= {
       root: b.root,
       bones: b.meshes[0].skeleton.bones,
@@ -149,6 +155,7 @@ export class Actor {
       tidy();
     }
     for (const h in this.held) this.show(h);
+    for (const h in this.tools) this.show(h);
   }
   /** stop for good, as they stand (or sit) now: the people of the old town, somebody in a crowd. They cost next to nothing. What comes back is a group to put, turn and hide */
   freeze(w: World) {
@@ -190,10 +197,10 @@ export class Actor {
   }
   /** what they hold is drawn by the street too */
   private show(hand: string) {
-    const o = this.held[hand],
+    const o = this.held[hand] || this.tools[hand],
       B = this.B,
       st = B.street;
-    if (!o || !st || B.carried?.[hand]?.root === o) return;
+    if (!o || !st || !known(o.name) || B.carried?.[hand]?.root === o) return;
     this.hush(hand);
     st.join(((B.carried ??= {})[hand] = { root: o, bones: [o], inv: [ONE], lods: [thing(o.name)], h: 0.3, by: this.on }));
     for (const c of o.children) c.visible = false;
@@ -212,39 +219,169 @@ export class Actor {
       return null;
     }
     const o = prop(n),
-      H = this.look.h;
-    o.position.set(0, -0.052 * H, 0.012 * H);
-    if (n === 'torch' || n === 'micro') {
-      o.rotation.set(1.35, 0, 0);
-    } else if (n === 'phone' && carry === 'phone') {
-      const e = this.B.dim.ear,
+      H = this.look.h,
+      B = this.B;
+    if (n === 'phone' && carry === 'phone') {
+      const e = B.dim.ear,
         q = hand === 'L' ? 1 : -1;
       this.an.side = hand;
       o.position.set(q * (e[0] + 0.03 * H), e[1] - 0.04 * H, e[2] + 0.026 * H);
       o.rotation.set(-0.38, q * -1.42, 0, 'YXZ');
       o.scale.setScalar(clamp(H / 1.65, 0.86, 1.05));
-      this.B.bones.head.add(o);
-      this.held[hand] = o;
-      this.show(hand);
-      this.an.carry = 'phone';
-      return o;
-    } else if (n === 'mic') o.rotation.set(-2.6, 0, 0);
-    else if (n === 'deck') {
-      o.rotation.set(1.1, 0, 0);
-      o.position.y -= 0.02;
-    } else if (n === 'loop') o.rotation.set(1.9, 0, 0);
-    else if (n === 'lantern' || n === 'bell') o.rotation.set(1.4, 0, 0);
-    else if (n === 'mug') o.rotation.set(1.3, 0, 0);
-    this.B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
+      B.bones.head.add(o);
+    } else {
+      fit(o, n, hand === 'L' ? 1 : -1, B.dim.hand);
+      B.bones[hand === 'R' ? 'haR' : 'haL'].add(o);
+    }
     this.held[hand] = o;
     this.show(hand);
+    this.grip();
     if (carry !== undefined) this.an.carry = carry;
     return o;
+  }
+  /** what is in the hands because of the job they are at */ tools: Record<string, THREE.Object3D> = {};
+  /** fetch what the job needs, and put away what the last one needed */
+  private equip() {
+    for (const k in this.tools) {
+      this.hush(k);
+      this.tools[k].removeFromParent();
+    }
+    this.tools = {};
+    const b = this.an.body;
+    if (b) {
+      const [kind, other] = this.an.job!.split(':'),
+        T = WORK[kind].things || {};
+      let first = true;
+      for (const k in T) {
+        const [n, on] = T[k],
+          what = first && other && known(other) ? other : n;
+        first = false;
+        /* they brought something of their own */
+        if ((on === 'L' || on === 'R') && this.held[on]) continue;
+        const o = prop(what);
+        if (on === 'L' || on === 'R') {
+          fit(o, what, on === 'L' ? 1 : -1, this.B.dim.hand);
+          this.B.bones[`ha${on}`].add(o);
+        } else if (on === 'root') this.root.add(o);
+        else this.B.bones[on].add(o);
+        o.userData.on = on;
+        this.tools[k] = b.things[k] = o;
+        this.show(k);
+      }
+    }
+    this.grip();
+  }
+  /** what is round them, for the jobs: a counter in front, a wall or a car to lean on, and how the others near by are standing */
+  private feel() {
+    const o = { top: 0, edge: 0, wall: { back: 9, left: 9, right: 9, front: 9 }, high: { back: 9, left: 9, right: 9, front: 9 } },
+      w = this.w,
+      p = this.root.position,
+      an = this.an;
+    an.taken = [];
+    if (!w) return o;
+    const s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw),
+      at = new THREE.Vector3(),
+      d = new THREE.Vector3();
+    for (const [k, x, z] of [
+      ['back', 0, -1],
+      ['left', 1, 0],
+      ['right', -1, 0],
+      ['front', 0, 1],
+    ] as const) {
+      d.set(x * c + z * s, 0, -x * s + z * c);
+      o.wall[k] = w.phys.ray(at.set(p.x, p.y + 0.8, p.z), d, 1.2, false);
+      o.high[k] = w.phys.ray(at.set(p.x, p.y + Math.min(1.45, this.look.h * 0.82), p.z), d, 1.2, false);
+      if (o.wall[k] >= 1.2) o.wall[k] = 9;
+      if (o.high[k] >= 1.2) o.high[k] = 9;
+    }
+    /* d is straight ahead now: is there something to put the hands on? */
+    for (let z = 0.15; z < 0.85 && !o.top; z += 0.1) {
+      const g = w.phys.ground(p.x + d.x * z, p.z + d.z * z, p.y + 1.22, 0) - p.y;
+      if (g < 0.42) continue;
+      o.top = g;
+      o.edge = w.phys.ray(at.set(p.x, p.y + g - 0.04, p.z), d, z + 0.1, false);
+    }
+    for (const a of w.actors as Actor[])
+      if (a !== this && (a as any).isActor && a.an.body?.way && a.pos.distanceTo(p) < 12) an.taken.push(a.an.body.way);
+    return o;
+  }
+  private seen = { t: 0, next: 0.5, who: null as unknown, since: 0 };
+  /** somebody who comes close gets a glance; whoever is being looked at makes the hands stop for a moment */
+  private notice(dt: number) {
+    const e = this.seen,
+      an = this.an,
+      P = E.player,
+      me = P?.a;
+    let near = 0;
+    if (this.lookTgt !== e.who) {
+      e.who = this.lookTgt;
+      e.since = 0;
+    }
+    e.since += dt;
+    if (this.lookTgt) near = this.lookTgt instanceof Actor && e.since < 3 ? 1 : 0;
+    else if (me && me !== this && !E.cine && P.mode !== 'none' && !P.hidden && E.world === this.w && !this.parentAct && me.w === this.w) {
+      const p = this.root.position,
+        dx = me.pos.x - p.x,
+        dz = me.pos.z - p.z,
+        d = Math.hypot(dx, dz);
+      e.next -= dt;
+      if (d > 5) e.next = Math.min(e.next, 0.2 + an.seed * 0.5);
+      else if (e.t <= 0 && e.next <= 0 && d < 3.4 && Math.abs(wrapA(Math.atan2(dx, dz) - this.yaw)) < 1.75 && Math.abs(me.pos.y - p.y) < 1.5) {
+        e.t = 1.2 + Math.random() * 1.4;
+        e.next = 8 + Math.random() * 9;
+      }
+      if (e.t > 0) {
+        e.t -= dt;
+        near = 1;
+        an.lookW = me.headPos(new THREE.Vector3());
+      }
+    }
+    an.near = damp(an.near, near, 7, dt);
+  }
+  private pal: Actor | null = null;
+  private palT = 0;
+  /** two people whose job is to talk find each other */
+  private meet(dt: number) {
+    const an = this.an;
+    if (!an.job?.startsWith('talk')) {
+      an.mate = this.pal = null;
+      return;
+    }
+    const p = this.root.position;
+    if ((this.palT -= dt) < 0) {
+      this.palT = 0.7;
+      let best = 2.6;
+      this.pal = null;
+      for (const a of (this.w?.actors || []) as Actor[]) {
+        if (a === this || !(a as any).isActor || !a.an.job?.startsWith('talk') || !a.root.parent) continue;
+        const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z);
+        if (d < best) {
+          best = d;
+          this.pal = a;
+        }
+      }
+    }
+    const q = this.pal;
+    if (!q) return void (an.mate = null);
+    const h = this.root.worldToLocal(q.headPos(new THREE.Vector3())),
+      k = Math.sin((p.x + q.pos.x) * 12.9 + (p.z + q.pos.z) * 78.2) * 437.5;
+    an.mate = { x: h.x, y: h.y, z: h.z, pair: k - Math.floor(k), time: E.t, first: p.x + p.z * 0.31 < q.pos.x + q.pos.z * 0.31 };
+  }
+  /** how the fingers close round what is in the hands */
+  private grip() {
+    for (const s of ['L', 'R'] as Side[]) {
+      const o = this.held[s] || Object.values(this.tools).find((t) => t.userData.on === s),
+        g = o && GRIP[o.name];
+      this.an.holds[s] = o ? o.name || '?' : '';
+      this.an.grips[s] = !o ? null : g?.hand ? SHAPES[g.hand] : closed(g?.r ?? 0.016, this.B.dim.hand);
+    }
   }
   drop(hand: 'L' | 'R' = 'R') {
     this.hush(hand);
     this.held[hand]?.removeFromParent();
     delete this.held[hand];
+    this.grip();
   }
   empty() {
     this.drop('L');
@@ -262,8 +399,12 @@ export class Actor {
   }
   /** what they are doing with their hands while nothing else is going on: 'sweep', 'read', 'lean'... It pauses while they walk or talk. null: nothing */
   busy(k: string | null) {
-    this.an.busy = k === 'stand' ? null : k;
-    if (k === 'sit') this.an.mode = 'sit';
+    const an = this.an,
+      m = k && WORK[k.split(':')[0]]?.mode,
+      was = an.busy && WORK[an.busy.split(':')[0]]?.mode;
+    an.busy = k;
+    if (m) an.mode = m;
+    else if (was && an.mode === was) an.mode = 'loco';
     return this;
   }
   lookAt(t: THREE.Vector3 | Actor | null) {
@@ -380,6 +521,8 @@ export class Actor {
       this.root.rotation.y = this.yaw;
     }
     an.lookW = this.lookTgt ? (this.lookTgt instanceof Actor ? this.lookTgt.headPos(new THREE.Vector3()) : this.lookTgt) : null;
+    this.notice(dt);
+    this.meet(dt);
     an.deep = this.w?.env?.deep ? 1 : 0;
     this.on.talk = an.talk > 0 ? 1 : 0;
     /* somebody small in the picture, or behind you, gets a new pose less often */

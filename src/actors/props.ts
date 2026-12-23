@@ -9,61 +9,75 @@ export interface Grip {
   /** the middle of the grip in the thing's own space */ at?: number[];
   /** how it is turned in the fist (radians, x y z) */ rot?: number[];
   /** how thick it is where the hand closes, in metres. The fingers close as far as that lets them */ r?: number;
-  /** a hand of its own instead (see HANDS in anim.ts) */ hand?: string;
+  /** a shape of the hand instead (see SHAPES in limbs.ts) */ hand?: string;
+  /** lies on the open hand: its y away from the palm, its z towards the fingertips */ flat?: boolean;
+  /** held between thumb and finger, its y away from the paper */ pen?: boolean;
   /** hangs straight down whatever the hand does: a lantern, a bucket */ hang?: boolean;
-  /** what the arm does with it when nothing else is said (see `carry` in anim.ts) */ carry?: string;
 }
-const UP = PI / 2;
 export const GRIP: Record<string, Grip> = {
-  torch: { at: [0, 0, -0.035], rot: [0.62, 0, 0], r: 0.018 },
-  micro: { at: [0, 0, -0.005], rot: [0.5, 0, 0], r: 0.013 },
-  deck: { at: [0.02, -0.112, 0.02], rot: [UP + 0.12, 0, 0], hand: 'tray' },
-  phone: { at: [0, 0, 0], r: 0.016 },
-  mic: { at: [0, -0.035, 0], rot: [UP, 0, 0], r: 0.015 },
-  bell: { at: [0, -0.045, 0], rot: [UP, 0, 0], r: 0.013 },
+  torch: { at: [0, 0, -0.035], rot: [-PI / 2, 0, 0], r: 0.018 },
+  micro: { at: [0, 0, -0.005], rot: [-PI / 2, 0, 0], r: 0.013 },
+  deck: { at: [0, -0.112, 0.02], flat: true, hand: 'tray' },
+  phone: { r: 0.016 },
+  mic: { at: [0, -0.035, 0], r: 0.015 },
+  bell: { at: [0, -0.045, 0], r: 0.013 },
   lantern: { at: [0, -0.01, 0], r: 0.008, hang: true },
-  loop: { at: [0, -0.02, 0], rot: [UP, 0, 0], r: 0.017 },
-  key: { at: [0, -0.005, 0.02], rot: [UP, 0, 0], hand: 'pinch' },
-  book: { at: [0.09, -0.12, 0.03], rot: [0, 0, 0], hand: 'clasp' },
-  fork: { at: [0, -0.035, 0], rot: [UP, 0, 0], hand: 'pinch' },
-  mug: { at: [0, -0.008, 0.03], rot: [UP, 0, 0], r: 0.037 },
-  broom: { rot: [UP, 0, 0], r: 0.013 },
-  paper: { rot: [UP, 0, 0], hand: 'pinch' },
-  folded: { rot: [UP, 0, 0], r: 0.02 },
-  paddle: { rot: [UP, 0, 0], r: 0.014 },
-  pad: { rot: [UP, 0, 0], hand: 'tray' },
-  pencil: { rot: [UP + 0.7, 0, 0], hand: 'pinch' },
-  chalk: { rot: [UP + 0.7, 0, 0], hand: 'pinch' },
-  brush: { rot: [UP, 0, 0], r: 0.011 },
-  rag: { rot: [0, 0, 0], hand: 'claw' },
-  glass: { rot: [UP, 0, 0], r: 0.034 },
-  box: { hand: 'tray' },
-  shoebox: { hand: 'tray' },
-  bag: { hand: 'tray' },
+  loop: { at: [0, -0.02, 0], r: 0.017 },
+  key: { at: [0, -0.005, 0.02], pen: true, hand: 'pinch' },
+  book: { at: [0.09, -0.12, 0.03], rot: [-PI / 2, 0, 0], hand: 'clasp' },
+  fork: { at: [0, -0.035, 0], hand: 'pinch' },
+  mug: { at: [0, -0.008, 0.03], r: 0.037 },
+  broom: { r: 0.013 },
+  paper: { hand: 'pinch' },
+  folded: { r: 0.02 },
+  paddle: { r: 0.014 },
+  pad: { flat: true, at: [0, 0, -0.01], hand: 'tray' },
+  pencil: { pen: true, hand: 'pinch' },
+  chalk: { pen: true, hand: 'pinch' },
+  brush: { r: 0.011 },
+  rag: { flat: true, hand: 'claw' },
+  glass: { r: 0.034 },
+  cup: { r: 0.034 },
+  thermos: { r: 0.038 },
+  sandwich: { at: [0, 0, 0], hand: 'claw' },
+  pasty: { at: [0, -0.05, 0], r: 0.026 },
+  spoon: { pen: true, hand: 'pinch' },
+  pot: { r: 0.014 },
+  pole: { r: 0.015 },
   bucket: { r: 0.009, hang: true },
-  pie: { hand: 'tray' },
-  sandwich: { rot: [UP, 0, 0], hand: 'claw' },
-  pasty: { rot: [UP, 0, 0], hand: 'claw' },
-  plate: { hand: 'tray' },
-  spoon: { rot: [UP, 0, 0], hand: 'pinch' },
-  pot: { rot: [UP, 0, 0], r: 0.014 },
-  pole: { rot: [UP, 0, 0], r: 0.015 },
-  letter: { rot: [UP, 0, 0], hand: 'clasp' },
-  ladder: { hand: 'tray' },
-  needles: { rot: [UP, 0, 0], hand: 'pinch' },
-  needle: { rot: [UP, 0, 0], hand: 'pinch' },
-  gadget: { rot: [UP, 0, 0], hand: 'claw' },
-  driver: { rot: [UP, 0, 0], r: 0.014 },
-  shirt: { rot: [UP, 0, 0], hand: 'claw' },
-  poster: { rot: [UP, 0, 0], hand: 'pinch' },
-  stapler: { rot: [UP, 0, 0], r: 0.018 },
-  accordion: { hand: 'flat' },
-  cane: { rot: [UP, 0, 0], r: 0.013 },
-  umbrella: { rot: [UP, 0, 0], r: 0.013 },
-  cup: { rot: [UP, 0, 0], r: 0.034 },
-  thermos: { rot: [UP, 0, 0], r: 0.038 },
-  yarn: { hand: 'tray' },
+  needles: { hand: 'pinch' },
+  needle: { hand: 'pinch' },
+  gadget: { at: [0, -0.02, -0.01], r: 0.028 },
+  driver: { r: 0.014 },
+  stapler: { r: 0.018 },
+  cane: { at: [0, 0.075, 0.035], r: 0.013 },
+  umbrella: { r: 0.013 },
 };
+const e_ = new THREE.Euler(),
+  q_ = new THREE.Quaternion(),
+  m_ = new THREE.Matrix4(),
+  v_ = new THREE.Vector3(),
+  v2_ = new THREE.Vector3(),
+  v3_ = new THREE.Vector3();
+/** put a thing into a hand: k is 1 for the left hand and -1 for the right, hs the size of the hand */
+export function fit(o: THREE.Object3D, name: string, k: number, hs: number) {
+  const g = GRIP[name] || {},
+    r = g.r ?? 0.012;
+  if (g.flat) {
+    o.position.set(-k * 0.0125 * hs, -0.036 * hs, 0);
+    o.quaternion.setFromRotationMatrix(m_.makeBasis(v_.set(0, 0, k), v2_.set(-k, 0, 0), v3_.set(0, -1, 0)));
+  } else if (g.pen) {
+    o.position.set(-k * 0.018 * hs, -0.066 * hs, 0.016 * hs);
+    v2_.set(k * 0.3, 0.62, 0.72).normalize();
+    v_.set(1, 0, 0).addScaledVector(v2_, -v2_.x).normalize();
+    o.quaternion.setFromRotationMatrix(m_.makeBasis(v_, v2_, v3_.crossVectors(v_, v2_)));
+  } else {
+    o.position.set(-k * (0.0105 * hs + r), -0.046 * hs, 0.002 * hs);
+    o.quaternion.setFromAxisAngle(v_.set(1, 0, 0), PI / 2);
+  }
+  if (g.rot) o.quaternion.multiply(q_.setFromEuler(e_.set(g.rot[0], g.rot[1], g.rot[2])));
+  if (g.at) o.position.sub(v_.fromArray(g.at).applyQuaternion(o.quaternion));
+}
 const P: Record<string, () => THREE.Object3D> = {
   torch: () => {
     const b = new Builder();
@@ -452,12 +466,12 @@ const P: Record<string, () => THREE.Object3D> = {
         const i = Math.round(v * 7) * 8 + Math.round(u * 7),
           x = (u - 0.5) * 0.17,
           z = (v - 0.5) * 0.15;
-        return [x + h[(i + 9) % 64] * 0.008, -0.062 - 0.03 * (x * x + z * z) * 40 + h[i % 64] * 0.007, z + h[(i + 23) % 64] * 0.008];
+        return [x + h[(i + 9) % 64] * 0.008, 0.012 - 0.03 * (x * x + z * z) * 14 + h[i % 64] * 0.005, z + h[(i + 23) % 64] * 0.008];
       },
       {},
     );
     b.col('#5f8fa8');
-    b.box(0, -0.0565, 0.045, 0.14, 0.002, 0.012);
+    b.box(0, 0.0125, 0.045, 0.14, 0.002, 0.012);
     return b.build();
   },
   glass: () => {
@@ -892,6 +906,7 @@ const P: Record<string, () => THREE.Object3D> = {
     return b.build();
   },
 };
+export const known = (n: string) => n in P;
 const pc = new Map<string, Pack>();
 let pm: THREE.Material | null = null;
 /** the shape of a thing, as one piece */

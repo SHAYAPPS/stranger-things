@@ -538,6 +538,12 @@ export interface Dim {
   sh: number;
   foot: number;
   /** middle of an ear in head space, x is for the left one */ ear: [number, number, number];
+  /** size of the hands: 1.6 for somebody 1.7 m tall */ hand: number;
+  /** half as wide as they are at this height, clothes and all, in metres; and how far the front and the back are from the middle */
+  wide(y: number): number;
+  front(y: number): number;
+  back(y: number): number;
+  /** middle of the mouth, seen from between the feet */ mouth: [number, number, number];
 }
 /** what somebody looks like: made once, shared by everybody who looks like that */
 export interface Shape {
@@ -1538,7 +1544,19 @@ export function shapeOf(L: Look): Shape {
       ),
     };
   }
-  const tex = canvasTex(cv);
+  const tex = canvasTex(cv),
+    /* the outside of whatever they wear, for hands that rest on it */
+    out = th + (L.jacket ? 0.006 + (L.jacket.fit ?? 0.3) * 0.013 : 0),
+    skinAt = (y: number, k: number) => {
+      const t = clamp((y - T0) / TW),
+        be = (L.belly || 0) * Math.exp(-(((t - 0.3) / 0.22) ** 2)),
+        bu = fem * 0.012 * Math.exp(-(((t - 0.7) / 0.1) ** 2)),
+        fl = L.jacket ? 0.006 : L.top.flare || 0,
+        hipped = y < legY ? 0.01 : 0;
+      return k === 0
+        ? (X(t) * B + out + fl * 0.5 + be * 0.45 + hipped) * H
+        : (Z(t) * B + out + fl * 0.4 + be * 0.6 + bu * 0.6 + (k === 1 ? 1 : -1) * (be * 0.5 + bu * 0.5 - 0.004)) * H;
+    };
   return {
     L,
     J,
@@ -1558,6 +1576,11 @@ export function shapeOf(L: Look): Shape {
       sh: knee - ank,
       foot: ank,
       ear: [HC.x - J.head.x + hs.w(-0.02) * 0.985 * hh, HC.y - J.head.y + (hs.EY - 0.005) * hh, HC.z - J.head.z - 0.035 * hh],
+      hand: H * (kid ? 0.98 : 0.94) * (1 - fem * 0.06),
+      wide: (y) => skinAt(y, 0),
+      front: (y) => skinAt(y, 1),
+      back: (y) => skinAt(y, 2),
+      mouth: [J.mU.x, J.mU.y, J.mU.z],
     },
   };
 }
