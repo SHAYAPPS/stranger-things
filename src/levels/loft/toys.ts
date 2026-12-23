@@ -438,7 +438,7 @@ export const TAPE: { name: string; play(s: Dir, p: THREE.Vector3): Promise<void>
       A.sfx('gate', { p, v: 0.1, r: 1.5 });
       await s.wait(1.6);
     },
-    say: { june: ["When it stops. That's the good part."], wren: ['Is it all right?', ['june', "It's a *refrigerator*."]], toby: ['Ours.'], dez: ["That compressor has a year left in it."] }, // prettier-ignore
+    say: { june: ["When it stops. That's the good part."], wren: ['It goes a little flat, just before.', ['june', '...It *does*.']], toby: ['Ours.'], dez: ["That compressor has a year left in it."] }, // prettier-ignore
   },
   {
     name: 'Dad, not talking',

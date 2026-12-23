@@ -146,7 +146,12 @@ export function bayDoor(w: World, x: number, k: number, col: string, o: { sky?: 
     b.bar(X0, H + 0.1, Z - 2.7, X0, F - 0.2, Z - 2.7, 0.012, 5);
     b.box(X0, H + 0.06, Z - 0.2, 0.05, 0.05, 0.4);
   }
-  b.bar(x - W / 2, H + 0.26, Z - 0.16, x + W / 2, H + 0.26, Z - 0.16, 0.028, 8);
+  /* the shaft it hangs from, on three brackets, with a spring to each side */
+  b.bar(x - W / 2, H + 0.26, Z - 0.16, x + W / 2, H + 0.26, Z - 0.16, 0.018, 8);
+  for (const s of [-1, 0, 1]) b.box(x + s * (W / 2 - 0.05), H + 0.21, Z - 0.1, 0.03, 0.1, 0.2);
+  b.use(M.dark(), '#4a4a46');
+  for (const s of [1, -1]) b.bar(x + s * 0.09, H + 0.26, Z - 0.16, x + s * 0.78, H + 0.26, Z - 0.16, 0.042, 10);
+  b.use(M.steel(), '#8a8c84');
   /* the handle, and the rope he pulls it down with */
   const [hy, hz] = at(up + 0.2);
   b.box(x, hy, hz - 0.05, 0.16, 0.03, 0.04);
@@ -252,11 +257,11 @@ export function shell(w: World, v: LoftV): Shell {
   ]);
   wall(-X, -Z, X, -Z);
   wall(-X, Z, -X, -Z, [[3.0, 1.1, 1.3, 2.2]]);
-  wall(X, -Z, X, Z, [[3.6, 1.4, 1.2, 2.2]]);
+  wall(X, -Z, X, Z, [[5.06, 1.4, 1.2, 2.2]]);
   /* two windows that have not been washed since the last truck */
   for (const [x, z, W, y0, y1, yaw] of [
     [-X - 0.12, 1.4, 1.1, 1.3, 2.2, PI / 2],
-    [X + 0.12, -0.8, 1.4, 1.2, 2.2, -PI / 2],
+    [X + 0.12, 0.66, 1.4, 1.2, 2.2, -PI / 2],
   ]) {
     b.push().t(x, 0, z).ry(yaw);
     b.use(M.shine(), out);
@@ -500,8 +505,7 @@ export function shell(w: World, v: LoftV): Shell {
     .rz(PI / 2);
   b.cyl(0, -0.03, 0, 0.09, 0.09, 0.06, 16);
   b.pop();
-  b.use(mat(null, { rough: 0.95, key: 'twine' }), '#b09a6a');
-  b.bar(HATCH.x + 0.08, F + 2.12, -Z - 1.25, HATCH.x + 0.08, 0.6, -Z - 1.25, 0.012, 5);
+  for (const s of [1, -1]) b.box(HATCH.x + s * 0.042, F + 2.08, -Z - 1.25, 0.012, 0.19, 0.036);
   const hs = {
     k: 0,
     t: 0,

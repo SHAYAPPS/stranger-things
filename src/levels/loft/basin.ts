@@ -100,7 +100,7 @@ export function hillWall(w: World, v: LoftV): Basin {
     b.box(-0.21, 1.121, 0.055, 0.09, 0.024, 0.055, { r: 0.011 });
     /* a mirror that has seen enough of everybody */
     b.use(M.wood(), '#5a4632');
-    b.box(0, 1.3, 0, 0.42, 0.52, 0.02, { r: 0.005 });
+    b.box(0, 1.3, -0.014, 0.42, 0.52, 0.048, { r: 0.005 });
     b.use(mat(null, { rough: 0.12, metal: 1, env: 0.9, key: 'mirror' }), '#8e9896');
     b.box(0, 1.33, 0.012, 0.36, 0.46, 0.0095);
     b.push().t(0.115, 1.4, 0.0225).rz(-0.06); // prettier-ignore

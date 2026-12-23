@@ -627,7 +627,7 @@ export function garage(w: World, v: LoftV): Garage {
   w.phys.box(4.36, 0.55, 0.42, 0.9, 0, 0.8, 0, { nocam: true });
   /* the hose, on half a wheel */
   b.push()
-    .t(X - 0.03, 1.5, 1.5)
+    .t(X - 0.03, 1.5, 1.9)
     .ry(-PI / 2);
   b.use(M.steel(), '#7a7a70');
   b.push().rx(PI / 2);

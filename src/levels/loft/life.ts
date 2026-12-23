@@ -438,7 +438,7 @@ export function loftLife(s: Dir, o: { skip?: Toy[]; dog?: Dog } = {}): Life {
   );
   toy(
     'bulb',
-    [0.14, up(1.5), -1.0],
+    [0.04, up(1.5), -1.0],
     'Pull the string',
     () => {
       const l = T.lamps.bulb;

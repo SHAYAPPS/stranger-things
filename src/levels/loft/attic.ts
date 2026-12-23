@@ -7,7 +7,7 @@ import { glow, mat } from '../../gfx/materials';
 import { C, clamp, damp, lerp, PI, rng, smooth, TAU, V } from '../../core/util';
 import type { LightDef, World } from '../../core/world';
 import { lantern } from '../../kit/signs';
-import { F, HIGH, LAMP, LoftV, PIECE, RAFTERS, roofAt, ROUND, SHELF, SLOPE, Z } from './plan';
+import { F, HIGH, LAMP, LoftV, PIECE, RAFTERS, RIDGE, roofAt, ROUND, SHELF, SLOPE, Z } from './plan';
 import { dress } from './dress';
 import { lit, M } from './mats';
 import { Nap } from './nap';
@@ -208,7 +208,7 @@ function hub(b: B, x: number, y: number, z: number, r0: number, k: number) {
 }
 /** a braided rug: rings that got bigger every winter */
 function braid(b: B, x: number, z: number, rx: number, rz: number, yaw: number, cols: string[]) {
-  b.push().t(x, F, z).ry(yaw);
+  b.push().t(x, 0, z).ry(yaw);
   b.use(M.cloth());
   const n = cols.length;
   for (let i = 0; i < n; i++) {
@@ -997,7 +997,7 @@ export function attic(w: World, v: LoftV): Attic {
         0.14,
       );
   /* the list, at the height of her nose. Whatever she has got is crossed out */
-  onSlope(b, 1, 3.3, 2.86, () => {
+  onSlope(b, 1, 3.3, 3.2, () => {
     stick(b, 'want', 0, 0, 0, 0.34, 0.02);
     b.rz(0.02);
     b.use(M.dark(), '#22314e');
@@ -1097,7 +1097,8 @@ export function attic(w: World, v: LoftV): Attic {
   b.use(M.paint(), '#c8c0ac');
   b.box(0, 0.05, -0.05, 0.2, 0.012, 0.06, { r: 0.004 });
   b.pop();
-  N.stool(w, [2.78, F, -2.5, 0], 0.5);
+  /* pulled out, for whoever wants to see what he is doing. (This frame already stands on the loft's floor) */
+  N.stool(w, [2.94, 0, -2.74, 0], 0.46);
   /* the big walkie at home: it has a handle, a lamp that means yes, and a coat hanger for an aerial */
   b.push()
     .t(3.76, 0.716, -3.2)
@@ -1219,7 +1220,7 @@ export function attic(w: World, v: LoftV): Attic {
       .rx(0.2);
     b.pop();
     b.pop();
-    if (week) onSlope(b, -1, 3.72, -3.15, () => stick(b, 'still', 0, 0, 0, 0.33, 0.02));
+    if (week) onSlope(b, -1, 3.72, -3.31, () => stick(b, 'still', 0, 0, 0, 0.33, 0.02));
     b.push().t(0, F, 0);
   }
   /* a flashlight standing on its end: whoever sleeps here has slept with the light on */
@@ -1256,7 +1257,7 @@ export function attic(w: World, v: LoftV): Attic {
   b.use(M.wood(), '#b8905c');
   b.bar(-2.66, 1.78, -4.1, -1.02, 1.78, -4.1, 0.014, 8);
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#b8a478');
-  for (const x of [-2.52, -1.12]) b.bar(x, 1.78, -4.1, x, roofAt(x) - 0.1, -4.16, 0.005, 5);
+  for (const x of [-2.52, -1.12]) b.bar(x, 1.78, -4.1, x, roofAt(x) + 0.01, -4.16, 0.005, 5);
   const garment = (x: number, W: number, H: number, c: string, m: THREE.Material, flare = 1.1, z = -4.1) => {
     b.use(M.dark(), '#4a4640');
     b.tube(
@@ -1496,18 +1497,18 @@ export function attic(w: World, v: LoftV): Attic {
   tag(3, -0.75, F + 1.42, -3.95 + 0.0795, 0, 0.1);
   tag(6, 2.28, F + 0.78, -4.13 + 0.232, 0, 0.18);
   // ---------- light
-  const bulb = N.lamp(w, [0.1, F + 2.36, -1.0, 0], 'bare', { i: 15, r: 9, c: '#ffc27c', drop: 0.34, on: false, tag: 'loft' });
+  const bulb = N.lamp(w, [0, F + RIDGE - 0.2, -1.0, 0], 'bare', { i: 15, r: 9, c: '#ffc27c', drop: RIDGE - 2.22, on: false, tag: 'loft' });
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#d8c8a0');
-  b.bar(0.14, F + 1.98, -1.0, 0.14, F + 1.5, -1.0, 0.0025, 4);
+  b.bar(0.04, F + 1.98, -1.0, 0.04, F + 1.5, -1.0, 0.0025, 4);
   b.use(M.wood(), '#a83226');
-  b.sphere(0.14, F + 1.49, -1.0, 0.014, 0.018, 0.014, 8, 6);
+  b.sphere(0.04, F + 1.49, -1.0, 0.014, 0.018, 0.014, 8, 6);
   const jl = N.lamp(w, [4.22, F + 0.418, 3.55, -2.2], 'desk', { i: 3.6, r: 4, c: '#ffb868', shade: '#a83a2c', on: v === 'mon' || week, tag: 'loft' }),
     dl = N.lamp(w, [3.86, F + 0.716, -2.5, -PI / 2], 'desk', { i: 4, r: 4.5, c: '#ffd09a', shade: '#2f5a6a', on: v === 'mon' || week, tag: 'loft' });
   head.on = week;
   bulb.on = false;
   /* a bulb that is off is a glass one, not a dark orange one */
   b.use(M.glass(), '#e8e4d8');
-  b.sphere(0.1, F + 1.93, -1.0, 0.043, 0.05, 0.043, 12, 9);
+  b.sphere(0, F + 1.93, -1.0, 0.043, 0.05, 0.043, 12, 9);
   const lights = [bulb, jl, dl, ...(night ? [night] : [])];
   w.ups.push(() => {
     for (const l of lights) (l.mesh as THREE.Mesh).visible = l.v > 0.02;

@@ -280,8 +280,8 @@ export function wayUp(w: World, v: LoftV) {
   w.phys.box(HOLE.x0 - 0.05, dz - 0.03, 0.08, 1.36, F, F + 0.88, 0, { nocam: true });
   w.phys.box((HOLE.x0 + HOLE.x1) / 2, HOLE.z0 - 0.05, 1.0, 0.08, F, F + 0.88, 0, { nocam: true });
   // ---------- the lift: up to one Moose
-  const lx = HATCH.x + 0.08,
-    lz = -Z - 1.25,
+  const lx = HATCH.x,
+    lz = -Z - 1.34,
     ly = F + 0.34;
   slats(b, lx, ly, lz, 0, 0.5, 0.26, 0.4, '#b8945f');
   b.use(M.cloth(), '#a83a2c');
@@ -289,7 +289,8 @@ export function wayUp(w: World, v: LoftV) {
   b.use(mat(null, { rough: 0.95, key: 'twine' }), '#b09a6a');
   for (const s of [1, -1]) for (const q of [1, -1]) b.bar(lx + s * 0.24, ly + 0.26, lz + q * 0.19, lx, ly + 0.72, lz, 0.007, 5);
   b.bar(lx, ly + 0.72, lz, lx, F + 2.12, lz, 0.011, 5);
-  b.bar(lx + 0.16, F + 2.12, lz, HATCH.x + 0.46, F + 1.05, -Z - 0.1, 0.009, 5);
+  /* over the wheel, and in to whoever pulls */
+  b.bar(lx, F + 2.17, lz + 0.17, HATCH.x + 0.46, F + 1.05, -Z - 0.1, 0.009, 5);
   b.push().t(lx, ly + 0.14, lz + 0.207);
   stick(b, 'lift', 0, 0, 0, 0.34, 0.03);
   b.pop();

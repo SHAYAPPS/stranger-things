@@ -73,7 +73,7 @@ function draw() {
     [404, 1, '#c8502c', '#7a4a2a'],
     [452, 0.8, '#3f7a48', '#c89a5a'],
     [500, 1, '#2f5a8a', '#1c1612'],
-    [546, 0.92, '#d8b040', '#5a3a22'],
+    [546, 0.92, '#c0a274', '#a06a34'],
     [648, 1.35, '#4a5a4a', '#4a3a2a'],
   ];
   for (const [x, k, c, hair] of who) {
@@ -85,6 +85,9 @@ function draw() {
     crayon(g, '#8a5a3a', 4, ring(x, hY, 14, 15, 12), r);
     crayon(g, hair, 8, [[x - 13, hY - 4], [x - 4, hY - 16], [x + 8, hY - 15], [x + 14, hY - 3]], r); // prettier-ignore
   }
+  /* Wren has a collar and two ribbons, and they have to be the right red */
+  for (const x of [530, 562]) crayon(g, '#7a2a34', 6, [[x - 2, 108], [x + 2, 116]], r); // prettier-ignore
+  crayon(g, '#7a2a34', 6, [[538, 132], [554, 131]], r); // prettier-ignore
   crayon(g, '#b0a890', 4, ring(598, 206 - 104 * 1.22, 14, 15, 12), r);
   crayon(g, '#b0a890', 4, [[598, 206 - 90 * 1.22], [580, 158], [576, 206], [620, 206], [616, 158], [598, 206 - 90 * 1.22]], r); // prettier-ignore
   crayon(g, '#8a6a44', 9, [[424, 204], [440, 200], [446, 206]], r); // prettier-ignore
@@ -203,7 +206,7 @@ export function days(w: World, v: LoftV) {
       b.pop();
       b.use(m);
       onSlope(b, -1, 3.3, -2.35, () => b.pic(0, 0, 0, 0.34, 0.255, ...part(ON.family)));
-      onSlope(b, -1, 3.36, -1.9, () => b.pic(0, 0, 0, 0.3, 0.234, ...part(ON.lamps)));
+      onSlope(b, -1, 3.36, -1.62, () => b.pic(0, 0, 0, 0.3, 0.234, ...part(ON.lamps)));
     }
   }
   if (v === 'week') {
