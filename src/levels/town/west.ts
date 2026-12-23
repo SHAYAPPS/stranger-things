@@ -325,6 +325,7 @@ function station(T: Town) {
   w.mark('stationback', -90.2, -44.4, PI / 2).mark('station', -77, -46, -PI / 2);
   T.keep.push([-98, -58, -70, -36]);
   tower(w, -100, -58, 34);
+  w.obj.mast = new THREE.Vector3(-100, sy + 24, -58);
   const bd = w.light(-90.2, 2.5, -44.4, '#ffcf8a', 13, 8, { tag: 'win', moths: true });
   bd.on = !T.sun && !T.fin;
   L.add('station', 'third', [sign, bd], sign.p, { also: ['wmrw'] });

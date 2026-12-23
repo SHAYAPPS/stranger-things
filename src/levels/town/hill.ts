@@ -8,6 +8,7 @@ import { logBench, price, small } from '../../kit/street';
 import { height, hides, onHill, PLOW, run, TOWER, VIEW, type Town } from './plan';
 import { onPath } from './ground';
 import { far, kept } from './nature';
+import { lowLight } from './telescope';
 import { lerp, PI, rng, TAU } from '../../core/util';
 const paint = () => mat(null, { rough: 0.62, key: 'wpaint' });
 const iron = () => mat('metal', { rough: 0.7 });
@@ -138,6 +139,7 @@ function overlook(T: Town) {
   const t = telescope(w, x + 1.4, y, z + 2.55, 0);
   t.head.rotation.x = 0.17;
   w.obj.telescope = t;
+  if (!T.sun && !T.fin) lowLight(w);
   /* somebody carved the year off again */
   logBench(b, x - 0.6, y, z - 1.35, 0, 'R + L|home before the lamps');
   w.mark('overlook', x + 1.4, z + 1.55, 0, y)
