@@ -382,6 +382,36 @@ const WAYS = {
     await go(0.1);
     ok($('.handset').innerText.length > 2, 'the radio says who is on it: ' + flat($('.handset').innerText));
   },
+  async bindings() {
+    await start('ep=1&sc=road-into-the-lake', { store: kept({}) });
+    await playing('in the middle of');
+    if (!E.input.bind) return tell('       (keys cannot be changed yet)');
+    const cell = (a, k = 0) => $(`[data-k="${a}${k}"]`),
+      saved = () => JSON.parse(p.kept.get('porchlight.settings') || '{}').keys || {};
+    await key('Escape');
+    await click('Settings');
+    await click('Controls');
+    cell('light').click();
+    await go(0.1);
+    ok(/new key/.test(cell('light').innerText), 'the flashlight: ' + cell('light').innerText);
+    await key('KeyG');
+    ok(E.input.keys.light[0] === 'KeyG' && saved().light?.[0] === 'KeyG', `now on ${cell('light').innerText}, and kept`);
+    ok(document.activeElement === cell('light'), 'the light stays on that key');
+    cell('light').click();
+    await key('Escape');
+    ok(E.input.keys.light[0] === 'KeyG' && $('.keytab'), 'Escape changes nothing and leaves nothing');
+    /* a key that already does something */
+    const was = E.input.keys.use[0];
+    cell('light').click();
+    await key(was);
+    ok(E.input.keys.light[0] === was, `${was} is the flashlight now, and "use" has ${E.input.keys.use.map((c) => c || 'nothing').join(' and ')}`);
+    ok(E.input.keys.use.some(Boolean), 'nothing is left without a key');
+    await click('As they were');
+    ok(E.input.keys.light[0] === 'KeyF' && E.input.keys.use[0] === was && !Object.keys(saved()).length, 'and everything as it was');
+    await key('Escape');
+    await key('Escape');
+    ok(!E.paused, 'and on');
+  },
   async card() {
     await start(EVENING, { store: kept({ progress: at1(1, 'road-into-the-lake') }), touch: true, w: 390, h: 844 });
     await click('Continue');

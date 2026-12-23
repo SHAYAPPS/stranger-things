@@ -5,11 +5,12 @@ import './front.css';
 import { LOGO, NAME } from '../name';
 import { E, settings, store } from '../core/engine';
 import { A } from '../core/audio';
-import { V, clamp, damp, isTouch, lerp, nextFrame, smooth } from '../core/util';
+import { V, clamp, damp, isTouch, lerp, smooth } from '../core/util';
 import type { World } from '../core/world';
 import { Builder } from '../gfx/builder';
 import { Moths, halo } from '../gfx/fx';
 import { glow, mat } from '../gfx/materials';
+import { Bike } from '../actors/bike';
 import { VOICE } from '../actors/cast';
 import { loon } from '../kit/landmarks';
 import { paint, fit, F } from '../kit/signs';
@@ -37,6 +38,22 @@ export function loading() {
   };
 }
 
+/**
+ * Until the picture can really be seen: two frames have been drawn, and the graphics card is done with them. The very first one keeps a slow card
+ * busy for seconds, and nobody should look at nothing in the meantime. At most `max` seconds
+ */
+async function seen(max: number) {
+  const end = performance.now() + max * 1000,
+    on = () => performance.now() < end && !document.hidden,
+    wait = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+    g = E.r.getContext() as WebGL2RenderingContext;
+  for (const n = E.frame + 2; E.frame < n && on();) await wait(16);
+  const done = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!done) return;
+  g.flush();
+  while (on() && g.clientWaitSync(done, 0, 0) === g.TIMEOUT_EXPIRED) await wait(30);
+  g.deleteSync(done);
+}
 // ---- what time it is where the player is
 /** `?clock=2026-10-26T01:26` for a look at another hour */
 export const clock = () => {
@@ -150,6 +167,8 @@ export interface Host {
   found: number;
   /** Duane has been noticed somewhere */
   loon: boolean;
+  /** the season is over, and everybody is where they belong */
+  home: boolean;
   switchText: string;
   greeting: string;
   lines: () => (HTMLElement | null | false)[];
@@ -180,7 +199,8 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   // ---- light: K is how bright the lamp is, and everything follows it
   const X = w.obj.porch,
     full = (w.env.post as any).exposure as number,
-    low = when === 'night' ? 0.5 : when === 'dusk' ? 0.72 : 0.96,
+    low = when === 'night' ? 0.62 : when === 'dusk' ? 0.76 : 0.96,
+    color = E.post.p.sat,
     own = w.obj.moths as Moths,
     near = new Moths(12 + Math.min(36, o.found), {
       path: [V(-0.2, 0.9, 17.4), V(0.2, 1.5, 14.2), V(0.4, 1.1, 10.6), V(0.9, 2.2, 7.4), V(1.3, 2.25, 5.5), V(1.36, 2.02, 4.8)],
@@ -242,7 +262,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
       ? h(
           'div',
           { class: 'comfort' },
-          plate('four', ...four(true)),
+          plate('four', ...four(() => void stage.say('june', 'This is how big we talk.', 3.2))),
           h('button', { type: 'button', class: 'begin', 'data-first': true, onclick: () => start() }, 'Start episode one'),
           small,
           less,
@@ -488,6 +508,13 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     g.position.set([-3.6, -5.2, 4.9, -1.9][now.getDate() % 4], -0.55, 9.4 + (now.getDate() % 3) * 0.6);
     w.scene.add(g);
   }
+  if (o.home) {
+    /* what rusted in one night leans where it always leaned */
+    const b = new Bike('#c8402c', { rust: true }).put(-1.2, -0.55, 6.8, Math.PI / 2);
+    b.g.rotation.order = 'YXZ';
+    b.g.rotation.z = -0.2;
+    w.scene.add(b.g);
+  }
   try {
     more.visit?.(stage);
   } catch (e) {
@@ -517,7 +544,9 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
     swarm = damp(swarm, on ? 1 : 0, on ? 0.55 : 1.4, dt);
     const k = X.k;
     E.pool.key.intensity = (w.key?.i || 17) * k * gain;
+    /* eyes that are used to the dark see less color, and the sky is not ink */
     E.post.p.exposure = lerp(low * full, full, smooth(0, 1, k));
+    E.post.p.sat = color * lerp(when === 'morning' ? 0.9 : 0.55, 1, smooth(0, 1, k));
     const n = clamp((swarm - 0.06) * 1.2) * most;
     /* before the light comes on there is only one, and it keeps looking */
     own.m.uniforms.uOn.value = Math.max(n, one);
@@ -563,8 +592,7 @@ export async function porch(o: Host, L?: { done(): void; set(k: number): void })
   };
   E.hooks.push(tick);
   L?.set(0.92);
-  await nextFrame();
-  await nextFrame();
+  await seen(L ? 20 : 4);
   if (!o.alive()) return;
   L?.set(1);
   ui.open({ el }, true);

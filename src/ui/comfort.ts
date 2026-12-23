@@ -97,37 +97,43 @@ export const plate = (cls: string, ...k: (HTMLElement | null)[]) =>
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** a bell to set the loudness by */
 export const bell = () => ui.snd('bell', { v: 0.55 });
+/** a name plate as dark as the darkest thing that matters: what the shader of the picture (core/post.ts) makes of a dark gray */
+function brightness() {
+  const dim = (b: number) => Math.round(255 * Math.pow(0.0152 * (0.55 + 0.45 * b), 1 / (2.2 * (0.45 + 0.55 * b)))),
+    r = fader('bright', 'Brightness', 0.7, 1.5, 0.05, { note: 'Just enough to read *The Makis*', then: () => show() }),
+    name = r.querySelector<HTMLElement>('small i')!,
+    show = () => (name.style.color = `rgb(${dim(s.bright)}, ${dim(s.bright)}, ${dim(s.bright)})`);
+  show();
+  return r;
+}
 /**
- * Loudness, brightness, how big the words are, how scary it may get. `scene`: there is a mailbox in the picture behind the plate.
- * The same four rows stand on the first screen and on the first page of the settings
+ * Loudness, brightness, how big the words are, how scary it may get. The same four rows stand on the first screen and on the first page of the
+ * settings. `say`: somebody is there who can show how big
  */
-export function four(scene = false) {
-  const say = h('small', { class: 'say', html: '<b>June</b> This is how big we talk.' }),
-    size = keys(
-      'subs',
-      'Words',
-      [
-        [1, 'Aa'],
-        [1.25, 'Aa'],
-        [1.55, 'Aa'],
-      ],
-      { cls: 'aa' },
-    );
-  size.querySelector('.nm')!.append(say);
+export function four(say?: () => void) {
+  /* the letters on the keys are as big as the words will be */
+  const size = keys(
+    'subs',
+    'Words',
+    [
+      [1, 'Aa'],
+      [1.25, 'Aa'],
+      [1.55, 'Aa'],
+    ],
+    { cls: 'aa', note: 'How big we talk.', then: say },
+  );
   size.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', ['Regular', 'Large', 'Huge'][i]));
   let t = 0;
   return [
     fader('loud', 'Loudness', 0, 1, 0.05, {
-      note: apple() ? 'You should hear the bell. Nothing? Look at the switch on its side.' : 'You should hear the bell.',
+      note: apple() ? 'Hear the bell? If not: the switch on its side.' : 'Hear the bell?',
       then: () => {
         const now = performance.now();
         if (now - t > 420) bell();
         t = now;
       },
     }),
-    fader('bright', 'Brightness', 0.7, 1.5, 0.05, {
-      note: scene ? 'You should just be able to read the mailbox.' : 'Night should be dark, and never black.',
-    }),
+    brightness(),
     size,
     keys('story', 'The scary parts', [
       [false, 'can catch me'],

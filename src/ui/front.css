@@ -3,6 +3,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  isolation: isolate;
   --l: max(4.6vw, 22px, env(safe-area-inset-left));
   --r: max(4.4vw, 22px, env(safe-area-inset-right));
   --b: env(safe-area-inset-bottom, 0px);
@@ -311,11 +312,14 @@
   position: absolute;
   right: var(--r);
   bottom: max(4vh, 18px);
-  max-width: min(46vw, 480px);
+  max-width: min(48vw, 620px);
   padding: 8px 15px 7px;
   border-radius: 10px;
   background: rgba(8, 16, 17, 0.88);
   font-weight: 600;
+  /* as big as everything that is said later (talk.css) */
+  font-size: calc(clamp(18px, 1.75vw, 34px) * var(--sub));
+  line-height: 1.25;
   z-index: 2;
   transition: opacity 0.45s;
 }
@@ -371,48 +375,64 @@
   .front .list button.wide {
     grid-column: 1 / -1;
   }
+  /* the porch stays free: the four rows on the left, the way on under the right thumb */
   .front.step .col {
     width: auto;
     right: var(--r);
     justify-content: space-between;
-    padding: 16px 0 calc(8px + var(--b));
-  }
-  .front.step .shade {
-    background:
-      linear-gradient(0deg, rgba(3, 7, 13, 0.86), rgba(3, 7, 13, 0.6) 46%, transparent 66%),
-      linear-gradient(90deg, rgba(3, 7, 13, 0.7), transparent 44%);
+    padding: 10px 0 calc(6px + var(--b));
   }
   .front.step .comfort {
-    width: 100%;
-    max-width: 780px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0 24px;
+    width: min(410px, 60vw);
   }
   .front.step .facia {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 30px;
-    padding: 4px 22px;
+    padding: 2px 18px 4px;
   }
-  .front.step .facia .frow {
-    grid-template-columns: 1fr minmax(0, 58%);
-    border: 0;
-    box-shadow: none;
+  .front.step .frow {
+    grid-template-columns: 1fr 162px;
+    min-height: 44px;
+    gap: 0 12px;
+  }
+  .front.step .frow:last-child {
+    grid-template-columns: auto minmax(0, 258px);
+  }
+  .front.step .frow .nm {
+    padding: 3px 0 1px;
+    font-size: 16px;
+  }
+  .front.step .frow small {
+    margin-top: 1px;
+    font-size: 13px;
   }
   .front.step .begin {
-    margin-top: 9px;
-    height: 48px;
-    grid-column: 1;
+    position: absolute;
+    right: 0;
+    bottom: calc(14px + var(--b));
+    width: min(300px, 34vw);
+    margin: 0;
+  }
+  .front.step .long {
+    margin-top: 7px;
+    font-size: 14px;
   }
   .front.step .less {
-    margin-top: 9px;
+    margin-top: 0;
+  }
+  .front.step .aside {
+    bottom: calc(82px + var(--b));
   }
   .front .legend,
   .snap {
     display: none;
+  }
+}
+/* ...with the bars of a browser above and below */
+@media (max-height: 350px) and (min-aspect-ratio: 1/1) {
+  .front.step .long {
+    display: none;
+  }
+  .front.step .frow {
+    min-height: 41px;
   }
 }
 /* a phone held upright */
@@ -421,9 +441,9 @@
     --l: max(20px, env(safe-area-inset-left));
     --r: max(20px, env(safe-area-inset-right));
   }
-  .front .shade,
-  .front.morning .shade {
-    background: linear-gradient(0deg, rgba(3, 7, 13, 0.93) 44%, rgba(3, 7, 13, 0.72) 54%, transparent 66%);
+  /* it grows out of the bottom with whatever stands there, so the lamp stays free on a small one too */
+  .front .shade {
+    display: none;
   }
   .front .col {
     width: auto;
@@ -431,7 +451,21 @@
     top: auto;
     bottom: calc(10px + var(--b));
     justify-content: flex-end;
-    max-height: 60vh;
+  }
+  .front .col::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(-1 * var(--l));
+    right: calc(-1 * var(--r));
+    top: -40px;
+    bottom: calc(-10px - var(--b));
+    background: linear-gradient(transparent, rgba(3, 7, 13, 0.66) 44px, rgba(3, 7, 13, 0.93) 100px);
+    opacity: 0;
+    transition: opacity 0.9s;
+  }
+  .front.named .col::before {
+    opacity: 1;
   }
   .front .logo {
     font-size: min(15vw, 9vh, 104px);
@@ -447,17 +481,25 @@
     width: min(460px, 100%);
     align-self: center;
   }
+  /* on one line, whatever the phone */
   .less {
-    justify-content: space-around;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .front .less button {
+    font-size: min(17px, 4.45vw);
   }
   .front .legend,
   .snap {
     display: none;
   }
+  /* above the lamp: nothing else is there */
   .front .aside {
     left: var(--l);
     max-width: none;
-    bottom: 58vh;
+    top: calc(14px + var(--t));
+    bottom: auto;
+    text-align: center;
   }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
@@ -465,11 +507,18 @@
     min-height: 44px;
     font-size: 20px;
   }
+  .front.step .logo {
+    margin-bottom: 8px;
+  }
   .front.step .facia {
-    padding-block: 4px 6px;
+    padding-block: 2px 5px;
   }
   .front.step .frow {
     min-height: 46px;
+  }
+  .front.step .long {
+    margin-top: 9px;
+    font-size: 14px;
   }
   .begin {
     height: 52px;

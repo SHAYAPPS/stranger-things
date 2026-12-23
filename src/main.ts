@@ -593,6 +593,7 @@ export async function title(L?: ReturnType<typeof loading>) {
       dark: (fresh && !!L) || (again && porchOff),
       found: season.found.filter((id) => FINDS.get(id)?.kind === 'keep').length,
       loon: season.found.some((id) => FINDS.get(id)?.kind === 'loon'),
+      home: again,
       switchText: again ? 'Turn it back on' : 'Turn on the porch light' + (hr >= 6 && hr < 16 ? ' anyway' : ''),
       greeting: greeting(fresh, again),
       lines: () => [
