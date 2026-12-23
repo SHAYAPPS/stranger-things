@@ -25,7 +25,7 @@ async function school(s: Dir) {
 async function schoolbell(s: Dir) {
   const w = await s.level(() => LEVELS.school('tue')),
     k = w.obj.kids;
-  s.play(s.actor('dez', [-1.2, -1.7], -Math.PI / 2));
+  s.play(s.actor('dez', [-1.2, 0, -1.7], -Math.PI / 2));
   schoolStaff(s);
   await Promise.all([k.fill('six'), k.fill('four')]);
   await s.fadeIn(0.2);
