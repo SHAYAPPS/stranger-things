@@ -18,6 +18,8 @@ export type FaceId = 'laugh' | 'wow' | 'tough' | 'duck' | 'asleep' | 'straight' 
 interface Mug {
   /** inner and outer end of the brows, eyelids, corners of the mouth, jaw */
   f: [number, number, number, number, number];
+  /** what a mouth does that nobody does while talking: wider, corners up, corners forward, jaw down (in heads) */
+  m?: [number, number, number, number];
   /** where the head goes, in metres: to the outside, up, towards the glass */
   p: [number, number, number];
   /** tilted towards the others, and back */
@@ -28,11 +30,11 @@ interface Mug {
 }
 const MUGS: Record<FaceId, Mug> = {
   straight: { f: [0, 0, 0, 0, 0], p: [0, 0, 0], roll: 0, pitch: 0 },
-  laugh: { f: [0.35, 0.3, 1.15, 1.25, 0.62], p: [-0.02, 0.015, 0.02], roll: 0.24, pitch: -0.16 },
-  wow: { f: [1.1, 1.25, -0.55, -0.1, 1.05], p: [0.01, 0.035, 0.05], roll: -0.05, pitch: -0.06, arms: 'up' },
-  tough: { f: [-1.25, 0.35, 0.42, -0.85, 0], p: [0.012, 0.012, -0.03], roll: -0.12, pitch: -0.13, arms: 'cross' },
+  laugh: { f: [0.3, 0.5, 1.75, 0, 1.1], m: [0.06, 0.03, -0.005, 0.03], p: [-0.02, 0.015, 0.02], roll: 0.24, pitch: -0.16 },
+  wow: { f: [1.1, 1.25, -0.55, -0.1, 1.1], m: [-0.012, 0.004, 0.004, 0.035], p: [0.01, 0.035, 0.05], roll: -0.05, pitch: -0.06, arms: 'up' },
+  tough: { f: [-1.4, 0.35, 0.5, -1.1, 0], m: [-0.012, -0.006, 0, 0], p: [0.012, 0.012, -0.03], roll: -0.12, pitch: -0.13, arms: 'cross' },
   duck: { f: [0.5, 0.6, -0.3, 0, 0], p: [0, -0.245, 0.02], roll: 0.03, pitch: -0.05 },
-  asleep: { f: [0.12, -0.1, 2.1, 0.15, 0.22], p: [-0.025, -0.03, 0], roll: 0.5, pitch: 0.05 },
+  asleep: { f: [0.12, -0.1, 2.1, 0, 0.55], m: [-0.01, -0.012, 0, 0.012], p: [-0.025, -0.03, 0], roll: 0.5, pitch: 0.05 },
   away: { f: [0.1, 0.35, 0, 0.25, 0], p: [0.02, 0.01, 0], roll: 0, pitch: 0, eyes: 'out' },
 };
 /** the little drawing of a face, as it is painted on the machine */
@@ -425,6 +427,7 @@ interface Seat {
   /** since the face changed */
   since: number;
   f: number[];
+  m: number[];
   p: THREE.Vector3;
   v: THREE.Vector3;
   roll: number;
@@ -433,7 +436,8 @@ interface Seat {
   was: { p: THREE.Vector3; r: THREE.Euler; yaw: number; an: any; vis: boolean; look: any; ground: boolean; held: THREE.Object3D[]; by: any };
 }
 const EYE = 1.2,
-  SEE = 0.64,
+  /** how much of the height one sees through the glass, in metres */
+  SEE = (n: number) => (n > 2 ? 0.8 : n > 1 ? 0.7 : 0.62),
   KEYS = (): [string, string][] => [[stick('W A S D'), 'Make a face']];
 export class PhotoBooth extends Stage<Snapped> {
   private seats: Seat[] = [];
@@ -509,9 +513,9 @@ export class PhotoBooth extends Stage<Snapped> {
     this.o.who.forEach((w, i) => {
       const s: Sitter = 'a' in w && (w as Sitter).a ? (w as Sitter) : { a: w as Actor },
         a = s.a,
-        x = n === 1 ? 0 : n === 2 ? (i ? 0.105 : -0.105) : [0, -0.152, 0.152][i],
+        x = n === 1 ? 0 : n === 2 ? (i ? 0.128 : -0.128) : [0, -0.155, 0.155][i],
         /* three on one stool: the player sits in front, on two pairs of knees, and the others look over her shoulders */
-        home = n === 3 ? V(x, EYE + [-0.125, 0.07, 0.086][i], i ? -0.07 : 0.1) : V(x, EYE - 0.012 * i, 0.03 * (i % 2)),
+        home = n === 3 ? V(x, EYE + [-0.14, 0.09, 0.106][i], i ? -0.07 : 0.1) : V(x, EYE + 0.014 * i, i ? -0.03 : 0.05),
         an = a.an;
       this.seats.push({
         a,
@@ -523,6 +527,7 @@ export class PhotoBooth extends Stage<Snapped> {
         at: 0,
         since: 9,
         f: [0, 0, 0, 0, 0],
+        m: [0, 0, 0, 0],
         p: V(),
         v: V(),
         roll: 0,
@@ -607,7 +612,7 @@ export class PhotoBooth extends Stage<Snapped> {
     this.plate = null;
     this.fov = 40;
     /* three need more room than two */
-    const see = ((this.o.who.length > 2 ? 0.76 : SEE) * H) / h;
+    const see = (SEE(this.o.who.length) * H) / h;
     this.fov = (2 * Math.atan(see / 2 / 1.04) * 180) / PI;
     this.eye = this.root.localToWorld(V(0, EYE - 0.045, 1.04));
     this.look = this.root.localToWorld(V(0, EYE - 0.045, 0));
@@ -919,7 +924,7 @@ export class PhotoBooth extends Stage<Snapped> {
     s.next = null;
     s.since = 0;
     const m = MUGS[f];
-    s.a.an.gesture = m.arms === 'cross' ? 'cross' : '';
+    s.a.an.gesture = '';
     s.a.an.gt = 0;
     /* wood and cloth: three people on one stool */
     snd({ v: 0.6 }, (d, t) => {
@@ -936,9 +941,13 @@ export class PhotoBooth extends Stage<Snapped> {
       early = this.n === (this.o.early === undefined ? 2 : this.o.early),
       shut = s.habit === 'blink' && !early && soon < 0.16;
     m.f.forEach((q, i) => (s.f[i] = i === 2 && shut ? 2.2 : q + (s.f[i] - q) * e));
+    s.m = s.m.map((q, i) => (m.m?.[i] ?? 0) + (q - (m.m?.[i] ?? 0)) * e);
     /* a spring for the head, so that it arrives with weight */
     const to = V(m.p[0] * s.side, m.p[1], m.p[2]),
+      low = 0.007 * Math.sin(s.home.x * 40),
       sway = 0.004 * Math.sin(this.t * 1.3 + s.home.x * 20);
+    /* whoever ducks stops when the eyes are just over the edge */
+    if (s.now === 'duck') to.y = EYE - 0.045 - (SEE(this.seats.length) / 2 - 0.1 - low) * (1 - s.home.z / 1.04) - s.home.y;
     s.v.addScaledVector(to.sub(s.p), 170 * dt).multiplyScalar(Math.exp(-15 * dt));
     s.p.addScaledVector(s.v, dt);
     s.rv = (s.rv + (m.roll * s.side + sway * 3 - s.roll) * 150 * dt) * Math.exp(-14 * dt);
@@ -966,6 +975,11 @@ export class PhotoBooth extends Stage<Snapped> {
       const y = s.home.y + s.p.y;
       an.reach.L = this.root.localToWorld(V(s.home.x + s.p.x + 0.105, y - 0.235, s.home.z + 0.14));
       an.reach.R = this.root.localToWorld(V(s.home.x + s.p.x - 0.105, y - 0.225, s.home.z + 0.14));
+    } else if (m.arms === 'cross') {
+      /* folded: each hand on the other arm */
+      const y = s.home.y + s.p.y;
+      an.reach.L = this.root.localToWorld(V(s.home.x + s.p.x - 0.1, y - 0.34, s.home.z + 0.16));
+      an.reach.R = this.root.localToWorld(V(s.home.x + s.p.x + 0.1, y - 0.375, s.home.z + 0.19));
     } else (delete an.reach.L, delete an.reach.R);
     if (a === E.player.a) E.player.yaw = this.root.rotation.y;
   }
@@ -985,6 +999,14 @@ export class PhotoBooth extends Stage<Snapped> {
       const h = a.headPos(V()),
         to = this.root.localToWorld(V().copy(s.home).add(s.p));
       r.position.add(to.sub(h));
+      /* the figures set their mouths anew in every step, and this comes after it */
+      if (!E.paused) {
+        const j = a.B.bones,
+          q = s.m.map((v) => v * a.B.hh);
+        j.mL.position.add(V(q[0], q[1], q[2]));
+        j.mR.position.add(V(-q[0], q[1], q[2]));
+        j.mD.position.y -= q[3];
+      }
       r.updateMatrixWorld(true);
     }
     const W = (x: number, y: number, z: number) => this.root.localToWorld(V(x, y, z)),
