@@ -1086,7 +1086,7 @@ function card(g: G, C: Box, c: Cart, kind: Layout['kind']) {
   let px = wide ? Math.min(C.h * 0.17, C.w * 0.045) : Math.min(C.w * 0.098, 15);
   /* every rule in rows of its own. On a wide card there are two columns, and no rule is cut in half */
   const lay = () => {
-    const w = (wide ? C.w / 2 : C.w) - px * 1.7,
+    const w = (wide ? C.w / 2 : C.w) - px * 1.6,
       gap = px * (wide ? 0.22 : 0.62);
     g.font = `600 ${px}px ${OV}`;
     const rules = c.card.map((line) => {
