@@ -46,6 +46,8 @@ export interface Env {
   hemi: { s: any; g: any; i: number };
   env?: number;
   deep?: boolean;
+  /** under water: how much silt lies on things, 0 (swept) to 0.72 */
+  silt?: number;
   caus?: any;
   wet?: number;
   wind?: number;
@@ -345,6 +347,7 @@ export function applyEnv(w: World) {
   if (e.sun) U.uSunDir.value.fromArray(e.sun.dir).normalize();
   else U.uSunDir.value.set(0, 1, 0);
   U.uDeep.value = e.deep ? 1 : 0;
+  U.uSiltK.value = e.silt ?? 0.72;
   U.uCaus.value.set(e.caus ?? 0);
   U.uWet.value = e.wet ?? 0;
   U.uWind.value = e.wind ?? 1;

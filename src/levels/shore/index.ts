@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { World, Env } from '../core/world';
-import { mat, glow } from '../gfx/materials';
-import { lake } from '../gfx/sky';
-import { motes, mist, Moths, halo, pool } from '../gfx/fx';
-import { Flora } from '../kit/flora';
-import * as X from '../kit/ext';
-import { Builder } from '../gfx/builder';
-import { board, road, poster, missing, F } from '../kit/signs';
-import { E } from '../core/engine';
-import { C, clamp, fbm, lerp, noise2, PI, smooth, V, rng } from '../core/util';
+import { World, Env } from '../../core/world';
+import { mat, glow } from '../../gfx/materials';
+import { lake } from '../../gfx/sky';
+import { motes, mist, Moths, halo, pool } from '../../gfx/fx';
+import { Flora } from '../../kit/flora';
+import * as X from '../../kit/ext';
+import { Builder } from '../../gfx/builder';
+import { board, road, poster, missing, F } from '../../kit/signs';
+import { E } from '../../core/engine';
+import { C, clamp, fbm, lerp, noise2, PI, smooth, V, rng } from '../../core/util';
 export type ShoreV = 'gold' | 'fog' | 'grey' | 'night' | 'dawn';
 const ENV: Record<ShoreV, Env> = {
   gold: {

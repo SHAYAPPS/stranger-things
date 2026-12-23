@@ -10,6 +10,7 @@ export const U = {
   uDeep: { value: 0 },
   uCaus: { value: new THREE.Color(0, 0, 0) },
   uSilt: { value: new THREE.Color(0.16, 0.17, 0.13) },
+  uSiltK: { value: 0.72 }, // how much silt lies on whatever faces up: 0 = swept
   uWet: { value: 0 },
   uWind: { value: 1 },
   uRim: { value: new THREE.Color(0.1, 0.12, 0.2) },
@@ -98,7 +99,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
         );
     s.fragmentShader =
       D +
-      `uniform float uTime,uDeep,uWet;uniform vec3 uCaus,uSilt,uRim;varying vec3 vWP;\n` +
+      `uniform float uTime,uDeep,uWet,uSiltK;uniform vec3 uCaus,uSilt,uRim;varying vec3 vWP;\n` +
       FOG_PARS +
       CAUSTIC +
       s.fragmentShader
@@ -108,7 +109,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
  float upF=0.;
 #ifdef DEEPABLE
  { vec3 gn=normalize(cross(dFdx(vWP),dFdy(vWP)));upF=smoothstep(.35,.95,gn.y);
-  if(uDeep>.5){float n=.5+.5*sin(vWP.x*1.7+sin(vWP.z*2.3))*sin(vWP.z*1.3+sin(vWP.y*3.+vWP.x));float k=clamp(upF*.85+.28*n,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.78,.74),uSilt*(.7+.5*n),k*.72);roughnessFactor=mix(roughnessFactor,.95,k);}
+  if(uDeep>.5){float n=.5+.5*sin(vWP.x*1.7+sin(vWP.z*2.3))*sin(vWP.z*1.3+sin(vWP.y*3.+vWP.x));float k=clamp(upF*.85+.28*n,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.78,.74),uSilt*(.7+.5*n),k*uSiltK);roughnessFactor=mix(roughnessFactor,.95,k*min(1.,uSiltK*1.4));}
   if(uWet>0.){float w=uWet*(.35+.65*upF);diffuseColor.rgb*=1.-.45*w;roughnessFactor=mix(roughnessFactor,.12+.25*roughnessFactor,w);}
  }
 #endif`,
