@@ -6,6 +6,8 @@ import { noise } from './singer';
 import { hz } from './theory';
 export type Inst =
   | 'felt'
+  | 'kantele'
+  | 'glass'
   | 'celesta'
   | 'bell'
   | 'reed'
@@ -101,6 +103,64 @@ const BANK: Record<Inst, Recipe> = {
       n.stop(t + 0.2);
       d.env(g, t, 0.003, 0.5, 0, 0.02, 0.05, 0.02);
       d.drum('thud', t, 0.05, to, 1.3);
+    },
+  },
+  /** the theme's own instrument: steel strings on a box, plucked with the flesh of the finger, and nobody stops them. One hangs in the History Room, off Ada's wall.
+   * Where a string is tied with a knot it swings in two ways that do not quite agree: that is the slow beating */
+  kantele: {
+    lo: 54,
+    hi: 98,
+    every: 4,
+    len: (m) => lasting(m, 5, 2.4),
+    rel: 0.4,
+    soft: 7,
+    f: (d, to, t, m, l) => {
+      const f = hz(m),
+        k = lasting(m, 1.5, 0.5),
+        box = d.filter('peaking', 310, 1.2, d.filter('peaking', 1250, 0.8, to, 2.5), 4);
+      for (let q = 1; q <= 12; q++) {
+        const p = f * q * (1 + 0.00006 * q * q);
+        if (p > 9500) break;
+        const v = (Math.abs(Math.sin(Math.PI * q * 0.29)) / q ** 1.3) * (q === 2 ? 1.5 : 1);
+        for (const [s, w, e] of [
+          [-1.4, 0.6, 1],
+          [1.4, 0.4, 1.5],
+        ]) {
+          const g = d.gain(0, box);
+          d.osc('sine', p, t, l, g, s);
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(v * w, t + 0.002 + 0.002 / q);
+          g.gain.setTargetAtTime(0, t + 0.004, (k * e) / (1 + 0.4 * (q - 1)));
+        }
+      }
+      d.drum('thud', t, 0.06, to, 2.2);
+      d.drum('tick', t, 0.05, to, 0.5);
+    },
+  },
+  /** a good glass, and a finger nail. The Lamplighter's head is made of it: what is beautiful down there, and what is wrong with it, are the same sound */
+  glass: {
+    lo: 66,
+    hi: 98,
+    every: 4,
+    len: (m) => lasting(m, 5, 2.8),
+    rel: 0.5,
+    f: (d, to, t, m, l) => {
+      const f = hz(m),
+        k = lasting(m, 1.6, 0.8);
+      for (const [q, v, e] of [
+        [1, 0.5, 1],
+        [1.0026, 0.34, 0.9],
+        [2.32, 0.3, 0.42],
+        [2.327, 0.16, 0.36],
+        [4.25, 0.16, 0.16],
+        [6.63, 0.07, 0.07],
+      ]) {
+        if (f * q > 10000) continue;
+        const g = d.gain(0, to);
+        d.osc('sine', f * q, t, l, g);
+        d.env(g, t, 0.004, v, 0, k * e, l * 0.9, 0.1);
+      }
+      d.drum('tick', t, 0.07, to, 1.7);
     },
   },
   celesta: {

@@ -2,7 +2,7 @@
 // The name of the game is the end of its theme: two bars, 'd5:2 b4 | c5:2 c5'. Good- (two beats) night (one), Mar- (two) row. Nobody sings it.
 import type { Inst } from './bank';
 import type { Bar, Cue } from './cue';
-import { chordAt, danger, hold, root, sing } from './cues';
+import { chordAt, danger, hold, pluck, root, sing } from './cues';
 import { low, voice } from './theory';
 export interface TitleHit {
   /** seconds from the first bell */
@@ -80,17 +80,17 @@ const goodnight = (b: Bar, from = 0) => {
   };
   /* the orchestra is still in the walls */
   say(0, (t) => {
-    b.play('celesta', t, 86, 2, 2);
+    b.play('kantele', t, 86, 2, 2);
     b.play('felt', t, 74, 2, 1.2);
   });
-  say(2, (t) => b.play('celesta', t, 83, 1, 1.4));
+  say(2, (t) => b.play('kantele', t, 83, 1, 1.4));
   say(3, (t) => {
-    b.play('celesta', t, 84, 8, 1.6);
+    b.play('kantele', t, 84, 8, 1.6);
     b.play('felt', t, 72, 8, 1);
     b.play('bell', t, 45, 9, 0.8);
   });
   say(5, (t) => {
-    b.play('celesta', t, 84, 6, 0.9);
+    b.play('kantele', t, 84, 6, 0.9);
     b.play('felt', t, 60, 6, 0.8);
   });
 };
@@ -101,6 +101,7 @@ const SEATS: Cue['seats'] = {
   bell: [1.5],
   horn: [1.05],
   felt: [1],
+  kantele: [1.35],
   celesta: [1.35],
   bass: [0.66],
   oo: [0.6],
@@ -125,15 +126,15 @@ export const TITLES: Record<string, Cue> = {
           for (const m of [33, 45, 52]) b.play('pad', 1, m, 15, 0.7);
         }
       } else if (b.sec === 'Q') {
-        sing(b, 'celesta', 12, 1.1, 1.3);
-        sing(b, 'felt', 0, 0.5, 1.3);
+        pluck(b, 1.1, 1.3);
+        sing(b, 'felt', 0, 0.45, 1.3);
         if (b.n === 2) for (const m of [45, 57]) b.play('pad', 1, m, 5, 0.6);
       } else if (b.sec === 'A' || b.sec === 'B') {
         const B = b.sec === 'B';
         root(b, 'bass', 33, B ? 1 : 0.8);
         voice(b.c, 69, 3).forEach((m, i) => i && b.play('felt', i, m, 1.6, B ? 0.5 : 0.42));
         sing(b, 'strings', 0, B ? 1.15 : 0.95, 1.05);
-        sing(b, 'celesta', 12, 0.7);
+        sing(b, 'kantele', 12, 0.7, 1.2);
         hold(b, 'pad', 55, 3, B ? 0.8 : 0.55);
         b.hit('low', 0, B ? 0.36 : 0.24);
         if (B) {
@@ -177,7 +178,7 @@ export const TITLES: Record<string, Cue> = {
     once: true,
     ch: { A: 'Am | Am | Am | Am | Am' },
     v: 1.3,
-    seats: { pedal: [0.4], bell: [1.8], horn: [1.6, 0], celesta: [1.4], hits: [0.7, 0], strings: [1.4] },
+    seats: { pedal: [0.4], bell: [1.8], horn: [1.6, 0], glass: [1.4], hits: [0.7, 0], strings: [1.4] },
     tremble: { strings: [11, 0.9] },
     bar: (b) => {
       const W = [57, 64, 62, 59, 58],
@@ -189,7 +190,7 @@ export const TITLES: Record<string, Cue> = {
       for (const [i, x] of X.entries())
         if (Math.floor(x / 4) === b.n) {
           b.play('bell', x % 4, W[i] + 12, 8, 1);
-          b.play('celesta', x % 4, W[i] + 24, 6, 0.8);
+          b.play('glass', x % 4, W[i] + 24, 6, 0.8);
           b.play('horn', x % 4, W[i], 3, 0.6);
         }
       if (b.n === 4) b.hit('swell', 0, 0.7, 0.9);
@@ -306,7 +307,7 @@ export const HITS: Record<
     when: 'beat',
     len: 1.6,
     notes: [
-      ...[69, 76, 81, 88].map((m, i): Stroke => ['celesta', i * 0.11, m, 2.4, 1 + i * 0.12]),
+      ...[69, 76, 81, 88].map((m, i): Stroke => ['kantele', i * 0.11, m, 2.4, 1 + i * 0.12]),
       ...[57, 64, 69].map((m, i): Stroke => ['felt', i * 0.11, m, 2.2, 0.8]),
       ['glock', 0.33, 88, 1.5, 0.7],
     ],
@@ -331,7 +332,7 @@ export const HITS: Record<
       const t = [0, 0.9, 1.35, 2.25][i],
         d = [1.2, 0.45, 5, 4][i];
       return [
-        ['celesta', t, m + 12, d, [0.8, 0.9, 1.1, 0.6][i]],
+        ['kantele', t, m + 12, d, [0.8, 0.9, 1.1, 0.6][i]],
         ['felt', t, i === 3 ? 60 : m, d, 0.6],
         ...(i === 2 ? [57, 64].map((q): Stroke => ['felt', t, q, 4, 0.4]) : []),
       ];
@@ -349,11 +350,11 @@ export const HITS: Record<
         return [
           ['bell', t, m, ring(6), 1.1],
           ['strings', t, m, i === 4 ? 4 : 1, 1.1],
-          ['celesta', t, m + 12, ring(5), 0.8],
+          ['kantele', t, m + 12, ring(5), 0.8],
         ];
       }),
       ['bell', 3.6, 57, 5, 0.6],
-      ['celesta', 3.6, 81, 4, 0.5],
+      ['kantele', 3.6, 81, 4, 0.5],
       ...[57, 61, 64, 69].map((m): Stroke => ['pad', 2.7, m, 3.6, 1]),
       ...[45, 57, 61, 64].map((m): Stroke => ['felt', 2.7, m, 4, 0.7]),
       ['bass', 2.7, 45, 3, 1.1],
@@ -370,7 +371,7 @@ export const HITS: Record<
           d = [1.2, 0.6, 1.2, 8][i];
         return [
           ['felt', t, m, d + 1, 1.1],
-          ['celesta', t, m + 12, d + 1, 0.7],
+          ['kantele', t, m + 12, d + 1, 0.7],
           ['strings', t, m, d, i === 3 ? 0.75 : 0.6],
         ];
       }),
@@ -385,8 +386,8 @@ export const HITS: Record<
     notes: [
       ['bell', 0, 69, 6, 1.2],
       ['bell', 0, 57, 7, 0.8],
-      ['celesta', 0, 81, 4, 1.2],
-      ['celesta', 1.25, 69, 5, 0.8],
+      ['kantele', 0, 81, 4, 1.2],
+      ['kantele', 1.25, 69, 5, 0.8],
       ['felt', 1.25, 57, 5, 0.6],
       ...[45, 57, 61, 64, 69].map((m, i): Stroke => ['felt', 0.03 * i, m, 6, 1]),
       ...[57, 64, 69, 73].map((m): Stroke => ['strings', 0, m, 4.5, 0.85]),
@@ -400,7 +401,7 @@ export const HITS: Record<
     when: 'beat',
     len: 5,
     notes: [69, 76, 74, 71, 70].flatMap((m, i): Stroke[] => [
-      ['celesta', [0, 0.9, 1.35, 2.25, 2.7][i], m + 12, i === 4 ? 4 : 2, i === 4 ? 1.1 : 0.9],
+      ['glass', [0, 0.9, 1.35, 2.25, 2.7][i], m + 12, i === 4 ? 4 : 2, i === 4 ? 1.1 : 0.9],
       ['felt', [0, 0.9, 1.35, 2.25, 2.7][i], m, i === 4 ? 4 : 2, 0.5],
     ]),
   },

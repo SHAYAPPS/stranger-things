@@ -1,6 +1,6 @@
 // A small WebAudio without a browser, for tests that listen: written after the W3C text, and where that leaves room, after the way Chromium does it.
 // Everything is worked out in blocks of 128 samples, from the loudspeaker backwards, faster than real time. Compared with Chromium on 22 cues of the
-// score it is never more than half a decibel off. It is no good for real time, for pictures, or for how long something takes in a browser.
+// score it is never more than 0.6 decibels off. It is no good for real time, for pictures, or for how long something takes in a browser.
 // Used through tests/nobrowser.mjs.
 const Q = 128;
 const lin = (db) => 10 ** (db / 20),
@@ -615,11 +615,18 @@ class BiquadFilterNode extends AudioNode {
     if (key === this.key && this.ty === ty) return;
     this.key = key;
     this.ty = ty;
-    const w = Math.PI * Math.max(1e-6, Math.min(0.999999, f / (this.c.sampleRate / 2))),
+    const x = f / (this.c.sampleRate / 2),
+      A = 10 ** (db / 40);
+    if (x <= 0 || x >= 1) {
+      /* off the scale: open, shut, or as loud as the whole shelf */
+      this.b0 = { lowpass: +(x >= 1), highpass: +(x <= 0), bandpass: 0, peaking: 1, lowshelf: x >= 1 ? A * A : 1, highshelf: x <= 0 ? A * A : 1 }[ty];
+      this.b1 = this.b2 = this.a1 = this.a2 = 0;
+      return;
+    }
+    const w = Math.PI * x,
       c = Math.cos(w),
       s = Math.sin(w),
       al = s / (2 * (ty === 'lowpass' || ty === 'highpass' ? 10 ** (q / 20) : q)),
-      A = 10 ** (db / 40),
       p = A + 1,
       m = A - 1,
       k = Math.sqrt(2 * A) * s,

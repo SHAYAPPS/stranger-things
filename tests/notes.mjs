@@ -43,7 +43,21 @@ const N = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
   chord = (c) => N[c.r] + (c.min ? 'm' : '') + (c.q.length > 3 ? '+' : '') + (c.b === c.r ? '' : '/' + N[c.b]);
 let bad = 0;
 /** what is struck dies away by itself, however long it is written */
-const RING = { felt: 1.6, piano: 1.6, celesta: 1.2, glock: 1.2, guitar: 1.4, pluck: 1.4, pizz: 0.5, tines: 1.8, bass: 1.6, chime: 1.4, bell: 3 };
+const RING = {
+  felt: 1.6,
+  piano: 1.6,
+  celesta: 1.2,
+  kantele: 1.4,
+  glass: 1.4,
+  glock: 1.2,
+  guitar: 1.4,
+  pluck: 1.4,
+  pizz: 0.5,
+  tines: 1.8,
+  bass: 1.6,
+  chime: 1.4,
+  bell: 3,
+};
 /** notes [{ who, t, m, d }] that rub for longer than `long` seconds; `where(t)` names the place */
 const rubs = (l, where) => {
   const o = new Map();

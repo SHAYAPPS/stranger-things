@@ -41,8 +41,12 @@ export const STYLES: Record<string, Style> = {
       }
       yield;
     }
-    /* bells ring on, but not into a neighbor */
-    b.tune(P.lead).forEach((n, i, l) => ce(T(n.t), n.m, b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 0.8)));
+    /* bells ring on, but not into a neighbor. `pick`: the guitar has the tune, from the amplifier that trembles */
+    b.tune(P.lead).forEach((n, i, l) => {
+      const d = b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 0.8);
+      if (P.pick) gp(T(n.t), n.m - 12, d, 1.7);
+      else ce(T(n.t), n.m, d);
+    });
     yield;
     const v = b.bus('voice', 1.39, 0.5);
     yield* b.choir(v, 0.42, [{ oct: -1, vib: 15, air: 0.4 }]);

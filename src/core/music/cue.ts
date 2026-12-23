@@ -66,6 +66,8 @@ export interface Cue {
 /** where everybody sits when a cue does not say otherwise */
 const CHAIR: Record<Inst | 'hits', [number, number, number]> = {
   felt: [1, -0.22, 0.24],
+  kantele: [0.62, 0.3, 0.4],
+  glass: [0.6, 0.36, 0.6],
   celesta: [0.62, 0.34, 0.5],
   bell: [0.6, -0.05, 0.7],
   reed: [0.5, -0.4, 0.3],

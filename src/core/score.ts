@@ -193,7 +193,7 @@ export class Score extends Sound implements Studio {
   }
   /** record the usual instruments in the background, a little at a time, the ones for the title first */
   warm() {
-    void need([...Object.keys(CUES.title.seats), ...Object.keys(TITLES.opening.seats), 'pizz', 'pedal', 'glock'], false);
+    void need([...Object.keys(CUES.title.seats), ...Object.keys(TITLES.opening.seats), 'pizz', 'pedal', 'glock', 'glass'], false);
   }
   /**
    * The score. `A.music('sad')` changes at the next bar line, `A.music(null, 2)` dies away over two seconds, `A.music('dread', { at: 'now' })` does not wait.
@@ -517,7 +517,7 @@ export class Score extends Sound implements Studio {
     if (this.old.length) this.old = this.old.filter((s) => !s.done(now));
     if (now > this.swept + 20) {
       this.swept = now;
-      tidy([...Object.keys(this.on?.cue.seats ?? {}), 'felt', 'celesta', 'bell', 'strings'] as Inst[]);
+      tidy([...Object.keys(this.on?.cue.seats ?? {}), 'felt', 'kantele', 'glass', 'celesta', 'bell', 'strings'] as Inst[]);
     }
   }
   private swept = 0;

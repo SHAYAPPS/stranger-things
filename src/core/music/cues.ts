@@ -20,6 +20,12 @@ const chords = (b: Bar) => {
   });
   return o;
 };
+/** the theme on the kantele: at its own height and an octave above, and under every first beat a hand across the open strings */
+export const pluck = (b: Bar, v = 1, long = 1.35) => {
+  sing(b, 'kantele', 0, 0.8 * v, long);
+  sing(b, 'kantele', 12, 0.62 * v, long);
+  if (b.n % 2 === 0) [0, 7, 12].forEach((x, i) => b.play('kantele', 0.09 * (i + 1), low(b.c.r, 55) + x, 4, (0.3 - 0.04 * i) * v));
+};
 /** every chord of the bar, held */
 export const hold = (b: Bar, who: Inst, at: number, n = 3, v = 1, layer = 0) => {
   for (const [c, q, d] of chords(b)) for (const m of voice(c, at, n)) b.play(who, q, m, d * 1.02, v, layer);
@@ -106,27 +112,27 @@ export const CUES: Record<string, Cue> = {
       D: 'a4:2 e5 | d5:2 b4 | c5:3 | b4:3',
       Z: 'a4:2 e5 | d5:2 b4 | c5:3 | -:3',
     },
-    seats: { felt: [0.8], celesta: [1.1], strings: [1.1], pad: [0.65], bass: [0.48], reed: [1.1], oo: [0.7] },
+    seats: { felt: [0.8], kantele: [1.1], strings: [1.1], pad: [0.65], bass: [0.48], reed: [1.1], oo: [0.7] },
     arc: { Q: 0.85, A: 0.8, B: 0.95, C: 1.15, D: 0.85, A2: 0.85, B2: 1, D2: 0.75, Z: 0.7 },
     v: 1.25,
     bar: (b) => {
       if (b.sec === 'Q') {
         if (!b.n) for (const m of [45, 52, 57]) b.play('pad', 0, m, 12, 1);
-        sing(b, 'celesta', 12, 1, 1.4);
-        sing(b, 'felt', 0, 0.55, 1.6);
+        pluck(b, 1);
+        sing(b, 'felt', 0, 0.5, 1.6);
         return;
       }
       root(b, 'bass', 33, 0.9);
       lilt(b, 'felt', b.turn > 1 ? 67 : 64, 0.42);
       hold(b, 'pad', 57, 3, 0.5);
       if (b.sec === 'Z') {
-        sing(b, 'felt', 0, 1, 1.5);
-        sing(b, 'celesta', 12, 0.7, 1.5);
+        sing(b, 'felt', 0, 0.8, 1.5);
+        pluck(b, 0.8);
         return;
       }
       if (b.turn > 1) sing(b, 'reed', 0, 1);
       else sing(b, 'strings', 0, 1.1, 1.05);
-      sing(b, 'celesta', 12, b.sec === 'C' ? 0.5 : 0.8);
+      sing(b, 'kantele', 12, b.sec === 'C' ? 0.5 : 0.8, 1.3);
       if (b.sec === 'B' || b.sec === 'C') hold(b, 'oo', 64, 3, 0.6);
     },
   },
@@ -149,7 +155,7 @@ export const CUES: Record<string, Cue> = {
       C: 'a4 c5 f5 | e5:2 d5 | g5:2 e5 | c5:3 | a4 d5 c5 | b4:2 d5 | c5:3 | -:3',
       Z: 'a4 c5 a4 | b4:2 d5 | c5:3 | -:3',
     },
-    seats: { felt: [0.8], celesta: [1.1], pizz: [0.38], reed: [1.5], strings: [0.7], hits: [1] },
+    seats: { felt: [0.8], kantele: [1.1], pizz: [0.38], reed: [1.5], strings: [0.7], hits: [1] },
     v: 0.69,
     arc: { A: 0.9, A2: 1, B: 1.05, A3: 1.1, C: 1, Z: 0.85 },
     bar: (b) => {
@@ -160,7 +166,7 @@ export const CUES: Record<string, Cue> = {
       else if (b.sec === 'B') {
         sing(b, 'felt', 0, 1, 1.2);
         hold(b, 'strings', 60, 3, 0.6);
-      } else sing(b, 'celesta', 0, 1, 1.3);
+      } else sing(b, 'kantele', 0, 1, 1.3);
       if (b.turn === 3) sing(b, 'reed', -12, 0.6, 0.95);
       if (b.sec === 'C') hold(b, 'strings', 64, 3, 0.7);
       if (b.sec !== 'B' && b.sec !== 'Z' && b.turn > 1) for (const q of [1, 2]) b.hit('brush', q, 0.35);
@@ -181,14 +187,14 @@ export const CUES: Record<string, Cue> = {
       C: 'd5:1.5 a5:1.5 g5 | e5:2 f5:2 | -:4 | - a4 d5 e5',
       Z: 'bb4:2 e5:2 | c5:4',
     },
-    seats: { celesta: [1.6], glock: [1.4, 0.5], pad: [0.58], oo: [0.8], felt: [0.8], strings: [0.7], bell: [0.75] },
+    seats: { glass: [1.6], glock: [1.4, 0.5], pad: [0.58], oo: [0.8], felt: [0.8], strings: [0.7], bell: [0.75] },
     v: 0.67,
     arc: { A: 0.75, B: 0.95, A2: 0.9, C: 1.25, Z: 0.8 },
     bar: (b) => {
       hold(b, 'pad', 57, 4, 0.8);
       root(b, 'pad', 41, 0.8, 1);
       hold(b, 'oo', 64, 3, 0.75);
-      sing(b, 'celesta', 12, 1, 2);
+      sing(b, 'glass', 12, 1, 2);
       /* and once more, further away */
       for (const n of b.tune) b.play('glock', n.t + 0.75, n.m + 24, 1, 0.45);
       if (!b.tune.length) roll(b, 'felt', 69, [-1, 2, 1, 3, 2, 1, -1, -1], 0.5);
@@ -215,7 +221,7 @@ export const CUES: Record<string, Cue> = {
       C: 'd5:2 f5 | e5:2 c5 | a4:3 | - d4 e4 | f4:2 g4 | e4:2 c#4 | d4:3 | -:3',
       Z: 'g4 f4 e4 | c#4:2 e4 | d4:3 | -:3',
     },
-    seats: { felt: [1.1], reed: [0.8], strings: [0.65], oo: [0.56], celesta: [1] },
+    seats: { felt: [1.1], reed: [0.8], strings: [0.65], oo: [0.56], kantele: [1] },
     v: 0.68,
     arc: { A: 0.9, B: 1, A2: 0.95, C: 1.15, Z: 0.85 },
     bar: (b) => {
@@ -230,7 +236,7 @@ export const CUES: Record<string, Cue> = {
       b.play('felt', 2, V(2)[b.n % 2 ? 2 : 1] ?? V(2)[1], 0.95, 0.42);
       sing(b, 'felt', b.sec === 'A' || b.sec === 'Z' ? 12 : 0, 1, 1.25);
       if (b.sec === 'A' && b.turn > 1) {
-        sing(b, 'celesta', 24, 0.42, 1.4);
+        sing(b, 'kantele', 24, 0.42, 1.4);
         hold(b, 'oo', 58, 3, 0.7);
       }
       if (b.sec === 'B') hold(b, 'reed', 53, 2, 0.7);
@@ -256,7 +262,7 @@ export const CUES: Record<string, Cue> = {
       C: 'd5:2 f#5 | b5:2 g5 | a5:3 | e5:3 | f#5:2 d5 | b4 c#5 d5 | e5:2 c#5 | d5:3',
       Z: 'b4 d5 g5 | e5:2 c#5 | d5:3 | -:3',
     },
-    seats: { felt: [0.9], celesta: [1.1], reed: [0.7], strings: [1.2], glock: [0.9], bass: [0.44], choir: [0.6], horn: [0.7], hits: [0.7] },
+    seats: { felt: [0.9], kantele: [1.1], reed: [0.7], strings: [1.2], glock: [0.9], bass: [0.44], choir: [0.6], horn: [0.7], hits: [0.7] },
     v: 0.74,
     arc: { A: 0.8, B: 0.9, A2: 1, C: 1.15, Z: 0.8 },
     bar: (b) => {
@@ -265,7 +271,7 @@ export const CUES: Record<string, Cue> = {
       roll(b, 'felt', 62, [-1, 0, 1, 2, 3, 2], b.sec === 'Z' ? 0.34 : 0.46);
       hold(b, 'reed', 57, 3, 0.6);
       if (b.sec === 'B') sing(b, 'strings', 0, 1, 1.05);
-      else sing(b, 'celesta', 0, 1, 1.4);
+      else sing(b, 'kantele', 0, 1, 1.4);
       if (big) {
         sing(b, 'strings', 0, 0.9, 1.05);
         sing(b, 'glock', 12, 0.7);
@@ -307,7 +313,7 @@ export const CUES: Record<string, Cue> = {
       felt: [0.7],
       reed: [0.6],
       bass: [0.6],
-      celesta: [0.6],
+      kantele: [0.8],
       glock: [1.1],
       hits: [0.7],
     },
@@ -315,7 +321,7 @@ export const CUES: Record<string, Cue> = {
     bar: (b) => {
       const k = { A: 0.7, B: 0.82, C: 1, H: 1, Z: 0.9 }[b.sec] ?? 1,
         home = b.sec === 'H' || b.sec === 'Z';
-      if (b.sec === 'Z' && b.n > 2) return b.n === 3 ? b.play('celesta', 0, 93, 5, 0.6) : undefined;
+      if (b.sec === 'Z' && b.n > 2) return b.n === 3 ? b.play('kantele', 0, 93, 5, 0.6) : undefined;
       root(b, 'bass', 33, k);
       hold(b, 'reed', 57, 3, 0.8 * k);
       roll(b, 'felt', 62, [-1, 1, 2, 3, 4, 3], 0.45);
@@ -349,7 +355,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'Am B7 | Em | Em',
     },
     tune: {
-      A: '- e4 g4 b4 | a4:1.5 g4:.5 f#4:2 | - e4 g4 c5 | b4:3 - | - e4 g4 b4 | d5:1.5 c5:.5 b4:2 | a4 c5 e5 c5 | b4:3 -',
+      A: '- e4 g4 b4 | a4:1.5 b4:.5 f#4:2 | - e4 g4 c5 | b4:3 - | - e4 g4 b4 | d5:1.5 c5:.5 b4:2 | a4 c5 e5 c5 | b4:3 -',
       B: 'c5:2 b4 a4 | b4:3 - | c5:2 d5 e5 | b4:3 - | e5:2 d5 c5 | d5:2 b4 g4 | a4 c5 f#5 e5 | d#5:3 -',
       Z: 'c5 a4 f#4 d#4 | e4:3 b5 | -:4',
     },
@@ -394,7 +400,7 @@ export const CUES: Record<string, Cue> = {
     key: 'Am',
     form: 'A B',
     ch: { A: 'Am | Am | Am | Am | Am | Am | Am | Am', B: 'Bb/A | Bb/A | Bb/A | Bb/A | Am | Am | Am | Am' },
-    seats: { pedal: [0.32], celesta: [1.2, 0.6], strings: [0.55], horn: [0.75, 0], bell: [0.5], hits: [0.8, 0], oo: [0.8] },
+    seats: { pedal: [0.32], glass: [1.2, 0.6], strings: [0.55], horn: [0.75, 0], bell: [0.5], hits: [0.8, 0], oo: [0.8] },
     tremble: { strings: [11, 0.9] },
     layers: layers(),
     bar: (b) => {
@@ -404,7 +410,7 @@ export const CUES: Record<string, Cue> = {
       /* the flat second leans on it */
       if (b.n % 8 === 4) b.play('pedal', 0, 46, 14, 0.7);
       if (b.n % 8 === 5) b.play('oo', 0, b.sec === 'A' ? 58 : 63, 10, 0.7);
-      if (b.n % 4 === 1 && b.r() > 0.4) b.play('celesta', 2, 88 - (b.r() > 0.5 ? 1 : 0), 6, 0.6);
+      if (b.n % 4 === 1 && b.r() > 0.4) b.play('glass', 2, 88 - (b.r() > 0.5 ? 1 : 0), 6, 0.6);
       danger(b);
     },
   },
@@ -416,7 +422,7 @@ export const CUES: Record<string, Cue> = {
     form: 'A B',
     rest: [25, 50],
     ch: { A: 'Dm9 | Bbmaj7/D | Gm/D | Dm | Asus', B: 'Fmaj7/D | Dm | Eb/D | Dm | Dm', Z: 'Eb/D | Dm | Dm' },
-    seats: { pedal: [0.4], oo: [0.7], celesta: [1.2], bell: [1.4, 0, 1], pad: [0.6], strings: [0.55], horn: [0.75, 0], hits: [0.8] },
+    seats: { pedal: [0.4], oo: [0.7], glass: [1.2], bell: [1.4, 0, 1], pad: [0.6], strings: [0.55], horn: [0.75, 0], hits: [0.8] },
     tremble: { strings: [11, 0.9] },
     v: 0.74,
     layers: layers(1.25),
@@ -430,7 +436,7 @@ export const CUES: Record<string, Cue> = {
       /* the bells of the other Marrow: never quite all five */
       const m = [50, 57, 55, 52, 53][b.n % 5];
       if (b.sec !== 'Z' && b.r() > 0.22) b.play('bell', [0, 1, 2, 0.5, 3][b.n % 5], m, 6, 0.75);
-      if (b.r() > 0.45) b.play('celesta', 1.5 + Math.floor(b.r() * 4) / 2, voice(b.c, 86, 3)[Math.floor(b.r() * 3)], 4, 0.5);
+      if (b.r() > 0.45) b.play('glass', 1.5 + Math.floor(b.r() * 4) / 2, voice(b.c, 86, 3)[Math.floor(b.r() * 3)], 4, 0.5);
       danger(b, 0.4 * (b.beats / 3.2), 2);
     },
   },

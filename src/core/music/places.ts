@@ -61,7 +61,7 @@ export const PLACES: Record<string, Cue> = {
     ch: { A: 'F | Dm | Bb | C | F | Am | Bb | C', B: 'Dm | Am | Bb | F | Gm | Dm | G7 | C', C: 'F | F | Bb | C', Z: 'Bb C | F | F' },
     tune: {
       A: 'a4:1.5 c5:.5 f5:2 | e5:1.5 d5:.5 a4:2 | bb4:1.5 d5:.5 f5 d5 | c5:3 - | a4:1.5 c5:.5 f5:2 | g5:1.5 e5:.5 c5:2 | d5 c5 bb4 g4 | c5:3 -',
-      B: 'f5:2 e5 d5 | c5:3 - | d5:2 c5 bb4 | a4:3 - | bb4 d5 g5 f5 | a5:2 f5 d5 | b4:1.5 d5:.5 g5:2 | e5:3 -',
+      B: 'd5:.5 f5:.5 a5 - f5 | e5:3 - | d5:.5 f5:.5 bb5 - f5 | c5:3 - | bb4 d5 g5 f5 | a5:2 f5 d5 | b4:1.5 d5:.5 g5:2 | e5:3 -',
       Z: 'd5 c5 bb4 e5 | f5:4 | -:4',
     },
     seats: { tines: [1], bass: [0.42], hits: [0.7, 0.3, 0.2], glock: [1.3], pad: [0.5] },

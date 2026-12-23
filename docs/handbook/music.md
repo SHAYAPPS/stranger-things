@@ -28,6 +28,8 @@ Everything is made in code while the game runs; there are no recordings. Nobody 
 5. **The Lamplighter's signature** is Wren's five bells with a last note that is not right (`A.hit('wrong')`, and the top layer of danger). At most once an episode outside of danger.
 6. **The phrase never comes home** (A E D B **A**) before episode eight. Only Linnea's record, `final` and `A.hit('home')` may do that.
 7. **The name of the game is the end of that phrase**, two bars: _Good-_ (two beats) _night,_ (one) _Mar-_ (two) _row_. The opening ends on it, `A.hit('goodnight')` says it, and in the last episode it comes home. Nobody ever sings it.
+8. **Two sounds mean something.** The theme is played on a _kantele_: steel strings on a box, and nobody stops them. There is one in the History Room ("That's off Ada's wall. Her mother plays it when it _snows_."), and Koski gets his mother's out on the last night. Struck _glass_ is the Lamplighter, whose head is made of it:
+   `A.hit('wrong')`, the high notes in `dread` and `deep`, and all of `wonder`, because what is beautiful down there and what is wrong with it are the same thing. Nobody ever explains it. For a small sign of one of them: `A.hit('goodnight', 0.5)`, `A.hit('wrong', 0.5)`.
 
 ## The score
 
@@ -199,6 +201,14 @@ p.record(radios, where); // the needle goes down: everybody listens, and the rec
 p.line(); p.bar(); p.vol(0.5); p.stop(2); // the refrain is 30 s long and goes round
 ```
 
+With the helper that plays the whole scene (`src/play/folk/porch.ts`, builder `townlife`) it comes to this:
+
+```ts
+const { speak, last } = callers(),
+  p = A.porches([...speak, last].map((c) => c.id)); // who will come is known beforehand, so nobody has to be waited for
+await porchLights(s, { lit: (c, at) => p.add(c.id, at), all: () => p.record(radios) });
+```
+
 Each press that answers a line is one `add`. The newest one stands out for four seconds, about as long as a porch fills the picture; after that they are one of many, and the street stays about as loud as four people, however many come out. Somebody who comes late is on the beat with the others.
 `add` takes the ids of `LIGHTS` and of the cast. Whoever is not in this list picks up something that is lying about, and always the same thing:
 
@@ -333,7 +343,7 @@ Before every episode: `A.previously()` under "previously", then the opening, 36 
 | `thirty-five-octobers` | `invest`, once, over the folders. `sad` from "I was cold. I was _cold_"; out with the door |  | Her own statement, while it is read. "We're closed." |
 | `grade-six` | `deep` in the yard, danger from the distance. `wonder`, once, in the classroom. `chase`, `at: 'now'`. Then `A.previously('town')` from "Mom?": the tune of the house at home, remembered |  | "They're all just... facing the church." to "Those are clinic shoes." "Hide, baby." |
 | `same-projector` * | Below: `drowned`, danger from the usher; it is the organist's tune, much too slow | Above: the same tune as it should be, `A.song('hats', { p: organ })`, Mrs. Nyholm practicing for Friday. Cut from one to the other on `s.beat()` | When the hand is on the screen. From KEEP TALKING to the end: no more organ, only the projector |
-| `please-do-not-touch` * | `museum`, once, as soon as she is alone with her own childhood |  | Dr. Vale comes in: `A.music(null, 0.2)`, she holds still and so does everything. "I counted." |
+| `please-do-not-touch` * | `museum`, once, as soon as she is alone with her own childhood. When the card under the kantele is right: `A.hit('goodnight', 0.5)` |  | Dr. Vale comes in: `A.music(null, 0.2)`, she holds still and so does everything. "I counted." |
 | `you-got-old` | `hope`, once, from "You got _old_." |  | Until then. "Ada?" |
 | Tag | `A.hit('wrong')` on "_answering_ somebody" | The bulb |  |
 
@@ -452,7 +462,7 @@ Neither of the two needs a browser, a build or a turn on a shared machine.
 - `node tests/notes.mjs [sad,linnea]` first, always; it takes four seconds. It reads every cue, every hit and every arrangement and names the bar where two notes rub or where the tune leans on the wrong chord. `LONG=0.45` is stricter (passing notes show up too).
 - `node tests/music.mjs [cues,danger,titles,songs,porches,rules] [folder]` plays everything into a recording, faster than real time, and measures it. With a folder it writes a `.wav` of each. `ONLY=sad,town` picks some. It complains if something is silent, too loud to talk over, gone on a phone
   (more than 8 dB lost without the bass), late, if danger does not grow, if a hit in the titles is more than 50 ms off, or if one of the rules on this page is broken.
-- `tests/nobrowser.mjs` is what makes that possible: a small WebAudio in plain JavaScript (`webaudio.mjs`) in the place of the page. Within half a decibel of Chromium on 22 cues. `BROWSER=1 node tests/music.mjs …` listens to the real thing (`PAR=2` on two pages at once);
+- `tests/nobrowser.mjs` is what makes that possible: a small WebAudio in plain JavaScript (`webaudio.mjs`) in the place of the page. Within 0.6 decibels of Chromium on 22 cues. `BROWSER=1 node tests/music.mjs …` listens to the real thing (`PAR=2` on two pages at once);
   `node tests/nobrowser.mjs sound.mjs moments` runs another listening test without one. It says nothing about pictures, or about how long something takes in a browser.
 - `?try=listen` puts everything on buttons, `?try=radio` is a street with a radio on five porches, `?try=porches` the end of episode eight in small.
 - In the console: `__g.A.music('deep')`, `__g.A.tension = 0.7`, `__g.A.hit('wrong')`, `__g.A.playing`.
