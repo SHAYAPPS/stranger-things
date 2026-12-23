@@ -18,6 +18,10 @@ A miniature on a table, lit by somebody who knows how, photographed on film. Mos
 
 Try it: `?try=film`, `puddles`, `water`, `panes`, `moths`, `feet`, `surfaces` (add `&stay` to walk about).
 
+**A new level** needs `sky` or `bg`, `fog`, `hemi`, `post.stock`, and `cold` if people can stand outside in it. Rooms: put lamps where lamps hang, give the
+windows a glass material, and leave the rest alone; `hemi` may be brighter than you think, because it is taken down where lamps do the work.
+Then measure it: `node tests/light.mjs name:variant` tells how much of the picture is so dark that nothing can be seen in it.
+
 ## What a level says in `env`
 
 | Field | Meaning |
@@ -48,12 +52,14 @@ how much darker a strong color gets, how red light bleeds round a lamp, how stro
 ## Light
 
 - **Lamps.** `w.light(x, y, z, color, strength, reach, {...})` as before. Right next to a lamp the light no longer grows without end: a bulb a hand
-  from the wall makes a warm spot, not a white hole.
+  from the wall makes a warm spot, not a white hole. `E.pool.steady` (the setting "Flashing lights") holds every unsteady lamp at 0.8.
 - **Shadows.** The nearest lit lamp that hangs at least 1.9 m above you throws them, and hands over to the next one as you walk. It must be one
   that can be seen (`mesh`, `halo` or `moths`); `key: true` makes any light do it, `key: false` keeps one out of it. A level with its own `w.key` keeps that.
+  That lamp is a point light and a spotlight in one place, and the shader (`twin`) sees to it that together they are exactly as bright as the lamp alone.
 - **Patches.** Nothing to do. People, dogs, cars and everything with a solid shape get one. A solid that nobody can see should be `{ k: 2 }` or lower than 22 cm.
 - **Rooms.** Nothing to do either, if lamps have walls round them and window panes use the material `iglass` (as `N.wall` does) or any name that
   starts with `iglass`, `shellglass` or `roomglass`. A sunny wall or a warm floor without a lamp: `w.light(x, y, z, c, i, r, { noPool: true })` exists only in the bounced light.
+  When the lamps go out, the even light comes back up a little, as it does for an eye.
 - **Faces** never burn out: people are held back by the material itself, whatever lamp stands next to them. `E.pool.face` is the soft light for close-ups.
 - **`U.uExpo`** is the exposure right now, for a shader that has to know how bright it will look.
 
@@ -65,7 +71,13 @@ tree, attribute `aN`) or `leaf: 'flat'`, with `trans` for light from behind and 
 
 To paint a new surface add one entry to `RECIPES`: `tile` (meters that one picture covers), `bump` (relief) and `g`, the GLSL function `S surf(vec2 u)` that
 gives color `c`, height `h`, roughness `r` and metal `m` for a place from 0 to 1. For chance use `h1` (one number), `vn` (soft noise), `fb` (layers of it), `wo` (cells),
-`leaf`: they repeat at the edge of the picture, and `sin` tricks show lines. Look at it with `?try=surfaces&k=name`. Each costs 17 MB at high and 4 MB at low.
+`leaf`: they repeat at the edge of the picture, and `sin` tricks show lines. Look at it with `?try=surfaces&k=name`.
+
+A surface is two pictures: the color, and one in which relief (red, alpha), roughness (green) and metal (blue) lie together. At high quality it costs 7 MB;
+11 MB with `fine: true` (the relief at full size too, for stones and blades), under 3 MB with `half: true` (small tiles, nothing fine). At low a quarter of that.
+All of them together stay under 170 MB, and under 45 MB at low. Use `half` unless you can see the difference.
+
+Rounded edges (`r` in `b.box`) of anything rougher than 0.66 are worn: bare metal, or bare wood under paint. Things that shine are looked after.
 
 ## Air
 
@@ -102,11 +114,14 @@ For a shader of your own there is `ROOM`: `vec3 roomAt(vec2 at, vec2 size, vec3 
 ## Low quality keeps
 
 film, grade, grain, halation, patches (darker), bounced light, shafts through windows, puddles without a mirror, the sky, all of the air at 45 %.
-It drops multisampling, corner shading, the roaming shadow, sun rays, the mirror and half the size of every surface.
+It drops multisampling, corner shading, the roaming shadow, sun rays, the mirror and half the size of every surface and of every sheet of signs.
 
 ## Traps
 
 - GLSL is not checked by the compiler. Take a picture after every change; an error in a shader is only a line in the console.
+- Many pictures from one page: in the picture lab `window.__go('town:night', 'at=0,1.6,-12&look=...')` builds another level in the same page. Surfaces and
+  shaders are there already, so the second level takes a fifth of the time.
+- A copy of one of our materials (`m.clone()`) keeps the fog and everything else. A new `MeshStandardMaterial` has none of it.
 - `mat(..., { key })`: the key alone decides. Two calls with one key and different options give you the first.
 - The people's shaders replace pieces of ours by their exact text: `#define RIM`, `#define FUZZ` and the `#include <...>` lines must stay as they are.
 - Do not judge light at full brightness of your screen only. `settings.bright` runs from 0.8 to 1.4.

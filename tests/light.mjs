@@ -6,12 +6,16 @@ const EVERY =
   'shore:gold,shore:fog,shore:grey,shore:night,shore:dawn,town:day,town:dusk,town:night,town:late,town:fest,town:final,house:evening,house:night,house:title,house:day,house:home,house:dawn,station:night,station:day,station:final,archive:,oldtown:bell,oldtown:flood,oldtown:deep,oldtown:hour,dam:inside,dam:shaft,dam:gate';
 const want = (process.argv[2] || EVERY).split(','),
   limit = +(process.argv[3] || 45);
-let bad = 0;
+let bad = 0,
+  p = null;
 const view = { viewport: { width: 256, height: 144 } };
 for (const id of want) {
-  const p = await open(`lab=${id}&q=low`, { view });
   try {
-    await p.waitForFunction(() => window.__ready, null, { timeout: 240000 });
+    /* one page for all of them: surfaces and shaders are made once */
+    if (!p) {
+      p = await open(`lab=${id}&q=low`, { view });
+      await p.waitForFunction(() => window.__ready, null, { timeout: 240000 });
+    } else await p.evaluate((id) => window.__go(id, ''), id);
     const r = await p.evaluate((all) => {
       const E = window.E,
         w = E.world,
@@ -39,12 +43,15 @@ for (const id of want) {
       ok = worst <= limit;
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'DARK'} ${id.padEnd(16)} ${r.map((q) => `${q.n} ${q.dark}% (${q.mid})`).join('  ')}`);
+    for (const e of [...new Set(p.errs)].slice(0, 3)) (bad++, console.log('ERROR', id, e));
+    p.errs.length = 0;
   } catch (e) {
     bad++;
     console.log('FAIL', id, e.message.slice(0, 200));
+    await p?.close();
+    p = null;
   }
-  for (const e of [...new Set(p.errs)].slice(0, 3)) (bad++, console.log('ERROR', id, e));
-  await p.close();
 }
+await p?.close();
 console.log(bad ? `${bad} place(s) need light` : 'Nothing is lost in the dark.');
 await finish(bad ? 1 : 0);
