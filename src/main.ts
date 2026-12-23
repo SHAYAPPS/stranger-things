@@ -1,3 +1,4 @@
+import { LOGO, NAME } from './name';
 import { E, settings } from './core/engine';
 import { A } from './core/audio';
 import { ui, h, Menu } from './ui/ui';
@@ -172,7 +173,7 @@ function tape(): Menu {
       h(
         'div',
         { class: 'tape' },
-        h('div', { class: 'spine' }, h('b', {}, 'Porchlight')),
+        h('div', { class: 'spine' }, h('b', {}, NAME)),
         col('Side A', sides[0]),
         col('Side B', sides[1]),
         h(
@@ -208,7 +209,7 @@ function howto(): Menu {
                 ['Right thumb', 'Drag to look around'],
                 ['Tap', 'Use, talk, hide, step out'],
                 ['Duck', 'Slower, much quieter'],
-                ['Light', 'Your torch, when you have one'],
+                ['Light', 'Your flashlight, when you have one'],
                 ['Moth', 'Lost? It knows the way to where you need to be'],
                 ['Hold to skip', 'Jump past a scene'],
                 ['II', 'Pause'],
@@ -219,7 +220,7 @@ function howto(): Menu {
                 ['E', 'Use, talk, hide, step out'],
                 ['Shift', 'Run. It can hear you run'],
                 ['C', 'Crouch. Slower, much quieter'],
-                ['F', 'Torch, when you have one'],
+                ['F', 'Flashlight, when you have one'],
                 ['Q', 'Send a moth. It knows the way to where you need to be'],
                 ['Space', 'Hold to skip a scene'],
                 ['Esc', 'Pause'],
@@ -318,7 +319,7 @@ export async function title() {
   const el = h(
     'div',
     { class: 'title' },
-    h('div', { class: 'logo', html: 'Porchl<i>ı</i>ght', 'aria-label': 'Porchlight' }),
+    h('div', { class: 'logo', html: LOGO, 'aria-label': NAME }),
     h('p', { class: 'tag' }, 'Be home before the lights come on.'),
     h(
       'div',
@@ -364,7 +365,7 @@ async function boot() {
       h(
         'div',
         { class: 'nogl' },
-        h('h1', {}, 'Porchlight'),
+        h('h1', {}, NAME),
         h(
           'p',
           {},

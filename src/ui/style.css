@@ -468,6 +468,7 @@ kbd {
     Georgia,
     serif;
   letter-spacing: -0.012em;
+  text-wrap: balance;
   color: var(--cream);
   text-shadow: 0 0 90px rgba(255, 165, 64, 0.28);
 }

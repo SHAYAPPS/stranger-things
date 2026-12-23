@@ -37,7 +37,7 @@ export const EP5: Episode = {
                 whisper: true,
               });
               await s.say('june', "We're at the loading door. It's locked.", { radio: true, whisper: true });
-              await D("The lift's locked as well. Everything's locked. It's all on Dad's card.", { whisper: true });
+              await D("The elevator's locked too. Everything's locked. It's all on Dad's card.", { whisper: true });
               await s.say('june', 'Is he going to be mad?', { radio: true, whisper: true });
               await D('He moved us seven hundred miles for this job, June.', { whisper: true, sad: true });
               await D("...He's going to be *so* mad.", { whisper: true, after: 0.3 });
@@ -112,7 +112,7 @@ export const EP5: Episode = {
               dez.expr('sad');
               await D('...That year he was late.', { whisper: true, sad: true, after: 0.8 });
             });
-          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the lift', r: 1.9 });
+          await s.use(w.obj.lift.clone(), 'Swipe the card', { goal: 'Get to the elevator', r: 1.9 });
           A.sfx('bleep', { v: 0.7 });
           A.sfx('powerup', { v: 0.5 });
           s.stealth = false;
@@ -214,7 +214,7 @@ export const EP5: Episode = {
           s.close(wren, { ang: 0.35, d: 0.95, dur: 7 });
           wren.expr('happy');
           await W("That's my *school* bell!", { after: 0.3 });
-          await s.say('toby', '...and the Tigers lost, and the *other* Tigers lost, and this one\'s called "Song About a Frog"...', {
+          await s.say('toby', '...and the Porcupines lost, and the *other* Porcupines lost, and this one\'s called "Song About a Frog"...', {
             radio: true,
             name: 'The deep bell',
           });

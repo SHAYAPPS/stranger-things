@@ -1,3 +1,4 @@
+import { NAME } from '../name';
 import * as THREE from 'three';
 import './style.css';
 import { E, settings, saveSettings } from '../core/engine';
@@ -644,7 +645,7 @@ class UI {
     const c = this.q.cred;
     c.hidden = false;
     c.innerHTML = '';
-    const d = h('div', {}, h('h1', {}, 'Porchlight'), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))]));
+    const d = h('div', {}, h('h1', {}, NAME), ...rows.flatMap(([t, l]) => [h('h3', {}, t), ...l.map((x) => h('p', {}, x))]));
     let held = false;
     c.onpointerdown = () => (held = true);
     c.onpointerup = c.onpointercancel = c.onpointerleave = () => (held = false);
@@ -667,8 +668,8 @@ class UI {
     });
   }
   load() {
-    const s = h('span', {}, 'Porchlight'),
-      b = h('b', {}, 'Porchlight', s),
+    const s = h('span', {}, NAME),
+      b = h('b', {}, NAME, s),
       p = h('p', {}, 'Warming up');
     const d = h('div', { class: 'load' }, b, p);
     this.root.append(d);

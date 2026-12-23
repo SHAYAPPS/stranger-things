@@ -463,7 +463,7 @@ export function town(v: TownV): World {
   S(22, -1, { name: 'Bay Bakery', w: 8.6, bg: '#c8a05a', fg: '#2a1c10', aw: ['#f0e6d0', '#c8a05a'], goods: 'round' });
   S(31.4, -1, { name: 'Dr. Aalto', sub: 'dentist', w: 8.6, bg: '#5a6a5c' });
   S(41, -1, { name: 'Lake Loan', w: 8.6, bg: '#4a3a2c', neon: ['Cash', '#ffd23a'] });
-  S(50.6, -1, { name: 'VFW Post 1913', w: 8.6, bg: '#23405a', fl: 1 });
+  S(50.6, -1, { name: 'Marrow Veterans’ Hall', w: 8.6, bg: '#23405a', fl: 1 });
   S(-0 + 45.4, 1, { name: 'Pine Star', sub: 'five & dime', w: 4.6, bg: '#2f5a5a', fl: 2 });
   for (let i = 0; i < 9; i++) {
     const x = -52 + i * 13.4;
