@@ -38,8 +38,8 @@ const ENV: Record<DriveV, Env> = {
       sunSize: 0,
     },
     fog: { c: '#1b2b38', sun: '#4e4644', d: 0.0072, k: 0.05, y: 0, max: 0.93 },
-    sun: { c: '#8fb2dc', i: 1.25, dir: [-0.3, 0.6, -0.74] },
-    hemi: { s: '#45628a', g: '#26261f', i: 1.45 },
+    sun: { c: '#8fb2dc', i: 1.45, dir: [-0.3, 0.6, -0.74] },
+    hemi: { s: '#4c6a92', g: '#2c2c24', i: 1.9 },
     env: 0.7,
     wind: 1.0,
     wet: 0.15,
@@ -51,7 +51,7 @@ const ENV: Record<DriveV, Env> = {
     sky: { top: '#060d1e', mid: '#122136', low: '#24384a', stars: 0.8, cloud: 0.3, cloudCol: '#0c1522', cloudLit: '#24384c' },
     fog: { c: '#182634', sun: '#2c4254', d: 0.0075, k: 0.05, y: 0, max: 0.93 },
     sun: { c: '#86a8d4', i: 0.7, dir: [-0.3, 0.6, -0.74] },
-    hemi: { s: '#3e587c', g: '#26241f', i: 1.3 },
+    hemi: { s: '#435f84', g: '#2a2822', i: 1.6 },
     env: 0.6,
     wind: 0.8,
     wet: 0.1,
@@ -189,9 +189,9 @@ export function drivein(v: DriveV = 'wed'): World {
       worn(x, z) > 0.32 || near(x, z) || z < -49.4 || (Math.abs(x - 10.5) < 2.4 && z < -36) || (Math.abs(x + 14.7) < 2.2 && z < -36),
     straw = ['#b89c62', '#a58a56', '#c8ac74', '#8f7a50', '#9c8a62'];
   f.grass([-41, -49, 41, 50], 7600, (x, z) => bare(x, z), straw, 0.4);
-  f.grass([-41, -49, 41, 51], 1250, (x, z) => bare(x, z) || fbm(x * 0.1, z * 0.1 + 4, 3) < 0.52, ['#a8925e', '#8c7850', '#bca470'], 0.9, 'weed');
-  f.grass([-41, 44.5, 41, 47.6], 420, (x) => x > GAP.x0 + 0.5 && x < GAP.x1 - 0.5, straw, 0.95, 'weed');
-  f.grass([-41, -49.4, 41, -46.6], 420, (x) => (x > -18 && x < -11.5) || (x > 7 && x < 14), straw, 0.85, 'weed');
+  f.grass([-41, -49, 41, 51], 1500, (x, z) => bare(x, z) || fbm(x * 0.1, z * 0.1 + 4, 3) < 0.52, ['#a8925e', '#8c7850', '#bca470'], 0.62, 'weed');
+  f.grass([-41, 44.5, 41, 47.6], 420, (x) => x > GAP.x0 + 0.5 && x < GAP.x1 - 0.5, straw, 0.78, 'weed');
+  f.grass([-41, -49.4, 41, -46.6], 420, (x) => (x > -18 && x < -11.5) || (x > 7 && x < 14), straw, 0.7, 'weed');
   f.litter([-38, -48, 38, 44], 420, (x, z) => near(x, z));
   f.done();
   /* poles along the road, and the wire that has nothing in it */
@@ -510,7 +510,7 @@ function places(w: World, cams: Record<string, Cam>) {
   cam('lake', [-4, 9, 66], [0, 9, 40], 52);
   const I = (n: string, from: THREE.Vector3, look: THREE.Vector3, fov: number) =>
     (cams[n] = { from: from.toArray() as [number, number, number], look: look.toArray() as [number, number, number], fov });
-  I('booth', inBooth(1.95, 1.75, -1.95), inBooth(-1.1, 1.05, 0.7), 62);
+  I('booth', inBooth(1.95, 1.7, -0.95), inBooth(-1.35, 1.0, 0.45), 66);
   I('nest', inBooth(-0.55, 0.72, -0.95), inBooth(-1.95, 0.28, -1.12), 58);
   I('bench', inBooth(-0.35, 1.6, -0.3), inBooth(-2.1, 1.3, -0.75), 56);
   I('port', inBooth(1.1, 1.72, 0.7), inBooth(0.0, 1.5, 6), 50);
@@ -519,5 +519,5 @@ function places(w: World, cams: Record<string, Cam>) {
   I('bar', inBar(4.6, 1.75, 2.4), inBar(-2.4, 1.0, -1.6), 62);
   I('counter', inBar(-0.4, 1.55, 0.35), inBar(-1.6, 1.4, -3.2), 58);
   I('summers', inBar(-3.4, 1.55, -0.55), inBar(-5.7, 1.5, -0.55), 58);
-  I('barDoor', inBar(-2.6, 1.6, 10.5), inBar(0.6, 1.7, 3), 50);
+  I('barDoor', inBar(4.6, 1.55, 9.6), inBar(-0.9, 1.7, 3), 50);
 }

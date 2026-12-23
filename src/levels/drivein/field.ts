@@ -38,10 +38,12 @@ export function land(w: World) {
     L = mat('leaves'),
     P = mat('pebbles'),
     c = new THREE.Color(),
-    straw = new THREE.Color('#d8c08a'),
-    dun = new THREE.Color('#a89468'),
-    mud = new THREE.Color('#6f5c44'),
-    wet = new THREE.Color('#7a7264');
+    /* dead grass is the palest thing in a field at night, much paler than the summer grass it is painted over: more than white is meant */
+    straw = new THREE.Color(2.75, 2.25, 2.6),
+    dun = new THREE.Color(2.0, 1.7, 2.1),
+    mud = new THREE.Color(1.2, 0.98, 1.1),
+    wet = new THREE.Color(0.3, 0.27, 0.22),
+    sand = new THREE.Color(0.95, 0.75, 0.42);
   /** 0..1: worn down to the ground by thirty summers of wheels */
   const worn = (x: number, z: number) => {
     const d = Math.hypot(x - SCREEN.x, z - SCREEN.z),
@@ -86,11 +88,12 @@ export function land(w: World) {
         e = 0.3,
         n = fbm(x * 0.09 + 2, z * 0.09, 3),
         q = m === G ? worn(x, z) : 0;
-      if (m === P) c.copy(wet).lerp(straw, 1 - smooth(50, 55.5, z));
+      if (m === P) c.copy(wet).lerp(sand, 1 - smooth(50, 55.5, z));
       else
         c.copy(straw)
           .lerp(dun, smooth(0.3, 0.7, n))
           .lerp(mud, q * 0.85);
+      if (m === L) c.multiplyScalar(0.36);
       c.multiplyScalar(0.82 + 0.36 * noise2(x * 0.45, z * 0.45));
       b.tint.copy(c);
       const v = b.v(x, H(x, z), z, H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e), x * T, z * T);

@@ -88,7 +88,7 @@ const SAYS: [Does, string, string?][] = [
   ['look', 'ONE GLOVE, LEFT', 'Is it yours?'],
   ['saucer', 'OUR DISHES', 'A free saucer with every ticket'],
   ['turn', 'YOUR PROJECTIONIST', 'He is up there'],
-  ['left', 'IN CASE OF FIRE', 'the door is on the left'],
+  ['left', 'AT THE ORGAN', 'Please do not help'],
   ['close', 'IT IS COLD OUT', 'Sit closer'],
   ['down', 'PLEASE\nBE SEATED'],
   ['sigh', 'THE END'],
