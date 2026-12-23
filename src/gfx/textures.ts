@@ -145,8 +145,20 @@ export const RECIPES: Record<string, Recipe> = {
   },
   dirt: {
     tile: 4,
-    bump: 1.6,
-    g: `float a=fb(u,30.,5),b=fb(u,4.,5);vec3 w=wo(u,vec2(42.));float st=step(.62,w.z)*ss(.34,.26,w.x);vec3 c=mix(vec3(.10,.068,.042),vec3(.24,.175,.115),a*.6+b*.5);c=mix(c,vec3(.27,.25,.23)*(.5+.6*fract(w.z*31.)),st*.8);return S(c,a*.5+st*.6*(1.-w.x),.95,0.);`,
+    bump: 1.1,
+    fine: true,
+    g: `vec2 j=.010*vec2(fb(u,24.,3),fb(u+.5,24.,3));float a=fb(u,30.,5),b=fb(u,4.,5),f=fb(u,170.,2),wet=ss(.46,.66,fb(u+.27,3.,4));
+   vec3 c=mix(vec3(.100,.070,.045),vec3(.235,.176,.118),a*.55+b*.55)*(.74+.52*f);float h=a*.34+f*.10;
+   /* where a puddle stood the ground is smooth and pale */
+   c*=1.+.16*wet;h=mix(h,.17,wet*.7);
+   /* stones trodden into it: flat, angular, no two of one size. Most are only a corner that looks out */
+   for(int i=0;i<3;i++){float q=float(i),n=i==0?86.:i==1?44.:17.;vec3 w=wo(u+j*(1.+q)+q*.37,vec2(n));float e=fract(w.z*61.),on=step(i==0?.80:i==1?.88:.93,w.z),t=.10+.42*e,m=on*ss(t,t+.07+.05*q,w.y-w.x);
+    vec3 l=mix(vec3(.17,.155,.135),vec3(.33,.30,.262),fract(w.z*37.))*(.74+.5*fb(u+q*.2,60.,3));c*=1.-.38*on*ss(t-.14,t,w.y-w.x)*(1.-m);c=mix(c,mix(l,c*1.35,.35),m);h=mix(h,h*.35+.16+.07*q+.09*(w.y-w.x),m);}
+   /* pine needles and bits of straw, where the wind left them */
+   for(int i=0;i<6;i++){float q=float(i),n=33.+mod(q*7.,13.);vec2 p=u*n+vec2(q*3.71,q*7.13),ci=mod(floor(p),n),d=fract(p)-.5;float e=h1(ci+q*9.),o=h1(ci+q*9.+4.);if(o>.62*ss(.50,.86,vn(ci/n*6.,vec2(6.)))+.03)continue;
+    d-=(vec2(e,fract(e*37.))-.5)*.3;d=mat2(cos(e*44.),-sin(e*44.),sin(e*44.),cos(e*44.))*d;d.x+=(fract(e*71.)-.5)*.5*d.y*d.y;float m=ss(.021,.009,abs(d.x))*ss(.36,.33,abs(d.y));
+    c=mix(c*(1.-.25*ss(.07,.0,abs(d.x+.02))*step(abs(d.y),.36)),mix(vec3(.115,.062,.030),vec3(.33,.25,.13),step(.62,fract(e*13.))),m*.75);h+=.06*m;}
+   return S(c,h,.95,0.);`,
   },
   pebbles: {
     tile: 2.6,

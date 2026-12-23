@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR, FOG_PARS, U } from './materials';
 import { canvasTex, LEAF } from './textures';
+import { wetPanes } from './glass';
 import { canvas, clamp, rng, TAU } from '../core/util';
 import { E } from '../core/engine';
 let _halo: THREE.Texture, _soft: THREE.Texture, _pool: THREE.Texture;
@@ -184,14 +185,18 @@ export function motes(
   me.renderOrder = 6;
   const more = k === 'leaf' ? gusts(vel) : k === 'rain' ? splashes(o.c) : null;
   if (more) me.add(more.mesh);
-  let last = U.uTime.value;
+  let last = U.uTime.value,
+    panes: ((p: THREE.Vector3) => void) | null = null;
   me.follow = (c) => {
     const p = (c as THREE.Object3D).isObject3D ? (c as THREE.Object3D).position : (c as THREE.Vector3),
       dt = clamp(U.uTime.value - last, 0, 0.4);
     last = U.uTime.value;
     m.uniforms.uCen.value.copy(p);
     off.addScaledVector(vel, dt * (k === 'leaf' ? 1 + 3.5 * U.uGust.value : 1));
-    if (k === 'rain') U.uRain.value = me.visible ? clamp((m.uniforms.uOp.value as number) * 1.6) : 0;
+    if (k === 'rain') {
+      U.uRain.value = me.visible ? clamp((m.uniforms.uOp.value as number) * 1.6) : 0;
+      if (E.world) (panes ||= wetPanes(E.world))(p);
+    }
     more?.up(p, dt);
   };
   return me;

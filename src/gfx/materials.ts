@@ -108,6 +108,8 @@ type MOpt = {
   fuzz?: number;
   /** relief, roughness and metal lie in one picture (all surfaces of `textures.ts`). `mat` sets it */
   packed?: boolean;
+  /** 0 to 1: how far the paint has come off at rounded edges, down to steel or wood. `mat` gives 1 to painted boards and metal */
+  worn?: number;
 };
 export function patch(m: THREE.Material, o: MOpt = {}) {
   const defs: string[] = [];
@@ -126,6 +128,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
   const D = defs.join('\n') + '\n';
   m.onBeforeCompile = (s) => {
     for (const k in U) s.uniforms[k] = (U as any)[k];
+    s.uniforms.uWorn = { value: o.worn || 0 };
     s.vertexShader =
       D +
       `uniform float uTime,uWind,uDeep,uGust;varying vec3 vWP;\n#ifdef CROWN\nattribute vec3 aN;\n#endif\n` +
@@ -165,7 +168,7 @@ export function patch(m: THREE.Material, o: MOpt = {}) {
         );
     s.fragmentShader =
       D +
-      `uniform float uTime,uDeep,uWet,uExpo;uniform vec2 uTide;uniform sampler2D tBo;uniform vec4 uBoA,uBoB;uniform vec3 uCaus,uSilt,uRim;varying vec3 vWP;\n` +
+      `uniform float uTime,uDeep,uWet,uExpo,uWorn;uniform vec2 uTide;uniform sampler2D tBo;uniform vec4 uBoA,uBoB;uniform vec3 uCaus,uSilt,uRim;varying vec3 vWP;\n` +
       FOG_PARS +
       CAUSTIC +
       (o.ground ? NOISE + 'uniform sampler2D tMir;uniform mat4 uMir;uniform float uMk,uMy,uRain;float gPud=0.,gDamp=0.;vec2 gRip=vec2(0.);\n' : '') +
@@ -222,8 +225,8 @@ ${ROAD}
           `#include <metalnessmap_fragment>
 #if defined(PACKED) && !defined(FUZZ) && !defined(GROUND) && !defined(FLAT_SHADED)
  /* paint comes off where hands and boots and other boxes touch it: at the edges. On a rounded edge the normal is on its way from one side to
-    the next, and shorter there. What shines (rough below .66) is looked after */
- { float e=1.-length(vNormal);if(e>.05&&roughness>.66){float k=smoothstep(.06,.22,e)*smoothstep(.25,.8,.5+.5*sin(vWP.x*23.+vWP.y*31.+3.*sin(vWP.z*19.+vWP.y*11.)+2.*sin(vWP.x*47.)));
+    the next, and shorter there (.29 on a box, never above .15 on a pipe with six sides). What shines (rough below .66) is looked after */
+ { float e=1.-length(vNormal);if(uWorn>0.&&e>.15&&roughness>.66){float k=uWorn*smoothstep(.16,.27,e)*smoothstep(.25,.8,.5+.5*sin(vWP.x*23.+vWP.y*31.+3.*sin(vWP.z*19.+vWP.y*11.)+2.*sin(vWP.x*47.)));
   float st=step(.02,texelRoughness.b);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.22,.15),vec3(.52,.50,.47),st),k*(.45+.35*st));metalnessFactor=mix(metalnessFactor,.85,k*st);roughnessFactor=mix(roughnessFactor,.38,k*st);}}
 #endif`,
         )
@@ -285,6 +288,8 @@ const cache = new Map<string, THREE.MeshStandardMaterial>();
 const BUMP: Record<string, number> = { asphalt: 1.8 };
 /** cloth has a nap: light catches in it where you look along it */
 const CLOTH = /^(fabric|curtain|carpet)$/;
+/** what is painted, and handled */
+const WORN = /^(siding|board|plank|panel|metal|wood)$/;
 const GROUNDS: Record<string, 1 | 2> = { asphalt: 1, concrete: 2, dirt: 2, pebbles: 2, sand: 2 };
 /* a lamp is not a point: right next to it light stops growing, so a bulb no longer burns a white hole into the wall behind it */
 THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(
@@ -348,6 +353,7 @@ export function mat(kind: string | null, o: MOpt = {}): THREE.MeshStandardMateri
     p.normalScale = new THREE.Vector2(1, 1).multiplyScalar((o.bump ?? 1) * (BUMP[kind] ?? 1));
     if (GROUNDS[kind] && !o.decal) o = { ...o, ground: GROUNDS[kind] };
     if (CLOTH.test(kind) && o.fuzz === undefined) o = { ...o, fuzz: 0.6 };
+    if (WORN.test(kind) && o.worn === undefined) o = { ...o, worn: 1 };
   }
   if (o.map !== undefined) p.map = o.map;
   if (o.normalMap) p.normalMap = o.normalMap;

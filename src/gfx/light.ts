@@ -184,11 +184,6 @@ export class LightPool {
         this.by = to;
         if (to) {
           const k = this.key;
-          k.color.copy(to.c);
-          k.position.copy(to.p);
-          k.position.y -= 0.12;
-          k.target.position.set(to.p.x, y, to.p.z + 0.001);
-          k.target.updateMatrixWorld();
           k.distance = to.r;
           k.angle = 1.17;
           k.penumbra = 0.75;
@@ -199,6 +194,15 @@ export class LightPool {
       }
     } else if (to) this.byV = Math.min(1, this.byV + dt * 3.2);
     const l = this.by;
+    if (l) {
+      /* it may swing, or be carried */
+      const k = this.key;
+      k.color.copy(l.c);
+      k.position.copy(l.p);
+      k.position.y -= 0.12;
+      k.target.position.set(l.p.x, y, l.p.z + 0.001);
+      k.target.updateMatrixWorld();
+    }
     this.key.intensity = l ? l.i * l.v * this.byV * (1 - this.spill(w)) : 0;
     /* thirty shadows a second are plenty */
     if (l && ++this.tick % 2 === 0) this.key.shadow.needsUpdate = true;

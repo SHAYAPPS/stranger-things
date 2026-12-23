@@ -1,6 +1,7 @@
 // Things you can look into: windows with a room behind them, paper lanterns with a flame inside, a pane with rain on it.
 import * as THREE from 'three';
 import type { Builder } from './builder';
+import type { World } from '../core/world';
 import { AIR, FOG_PARS, NOISE, U } from './materials';
 /**
  * A room that is not there. `roomAt` follows the line of sight through the pane into a box with wallpaper, a floor, a lamp, a picture and a piece
@@ -171,7 +172,7 @@ export function paperLantern(
     o.i ?? 1.5,
   );
 }
-/** a pane with rain running down it, to be laid over a window. It shows only while it rains (`U.uRain`) or when `k` says so */
+/** a pane with rain running down it, to be laid over a window. When it rains, `wetPanes` does that by itself */
 export function wetPane(k = 1) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U, uK: { value: k } } as any,
@@ -191,4 +192,29 @@ export function wetPane(k = 1) {
       float a=q.z>0.?.30+.55*(1.-q.z):.10*tr;if(a<.01)discard;vec3 sky=textureLod(tSky,normalize(vec3(q.x*.5,.25-q.y*.6,1.)),2.).rgb;vec3 c=mix(sky*.18,sky*1.25,smoothstep(.35,-.75,q.y));c+=pow(max(dot(q,normalize(vec3(-.4,.55,.7))),0.),40.)*(.6+sky);
       gl_FragColor=vec4(fogApply(c,vWP),a*uK);}`,
   });
+}
+let wet: THREE.ShaderMaterial | null = null;
+/**
+ * Drops on every window in the level. The rain calls this itself (`motes` with `kind: 'rain'`), once, and then the function it gets back on every
+ * frame: a drop is as large as a pea, so only the panes near the camera are drawn a second time.
+ */
+export function wetPanes(w: World) {
+  const all: { q: THREE.Mesh; s: THREE.Sphere }[] = [],
+    found: THREE.Mesh[] = [];
+  w.scene.traverse((o: any) => {
+    if (o.isMesh && !o.isInstancedMesh && /^(shopglass|glassdark)$/.test(o.material?.name || '')) found.push(o);
+  });
+  wet ||= wetPane();
+  for (const o of found) {
+    const q = new THREE.Mesh(o.geometry, wet);
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    q.renderOrder = 3;
+    q.visible = false;
+    q.userData.noMirror = true;
+    o.add(q);
+    all.push({ q, s: o.geometry.boundingSphere!.clone().applyMatrix4(o.matrixWorld) });
+  }
+  return (p: THREE.Vector3) => {
+    for (const a of all) a.q.visible = a.s.center.distanceTo(p) < a.s.radius + 8;
+  };
 }
