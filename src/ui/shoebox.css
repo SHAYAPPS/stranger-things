@@ -247,7 +247,7 @@
 }
 .words p {
   font:
-    400 max(15px, calc(17px * var(--u))) / max(20px, calc(24px * var(--u))) 'Courier Prime',
+    400 var(--px, 17px) / var(--lh, 24px) 'Courier Prime',
     monospace;
   text-wrap: pretty;
 }
@@ -736,6 +736,12 @@
 .print .write {
   position: absolute;
   cursor: text;
+}
+/* the strip is thin, a thumb is not */
+.print .write::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
 }
 .print .ink {
   position: absolute;

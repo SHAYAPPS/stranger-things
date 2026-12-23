@@ -109,7 +109,9 @@ function plan(vw: number, vh: number, tapes: number): Plan {
       ox = (vw - 390 * u) / 2,
       q = (x: number, y: number, w: number, h: number) => b(ox + x * u, y * u, w * u, h * u),
       rows = Math.max(4, tapes),
-      y1 = 742 + rows * 45 + 12;
+      /* no strip is thinner than a thumb, also on the smallest phone */
+      rh = Math.max(45, 45 / u),
+      y1 = 742 + rows * rh + 12;
     return {
       mode: 'tall',
       u,
@@ -117,8 +119,8 @@ function plan(vw: number, vh: number, tapes: number): Plan {
       H: (y1 + 46 + 96) * u,
       lamp: { x: ox + 306 * u, y: -46 * u, r: 1050 * u },
       box: { ...q(6, 52, 378, y1 - 52), face: 46 * u, back: 16 * u, wall: 10 * u },
-      rim: { ...q(18, 30, 0, 0), step: 44.4 * u, s: 44 * u },
-      tapes: { ...q(20, 742, 350, rows * 45), cols: 1, rows, row: 45 * u },
+      rim: { ...q(18, 30, 0, 0), step: 44.4 * u, s: Math.max(44, 44 * u) },
+      tapes: { ...q(20, 742, 350, rows * rh), cols: 1, rows, row: rh * u },
       cloth: { ...q(20, 82, 0, 0), cell: 56 * u, hem: 7 * u },
       tin: q(20, 446, 214, 138),
       people: q(254, 442, 112, 144),
@@ -339,7 +341,7 @@ class Shoebox {
       if (last) this.go(last, { quiet: true });
       else this.empty();
     } else if (at && f) this.go(f, { quiet: true });
-    else if (f) this.mark(f);
+    else if (f) this.mark(f, true);
   }
 
   // ---- laying it out
@@ -453,7 +455,8 @@ class Shoebox {
         g.restore();
       };
     const c = P.cloth;
-    w(tally('cloth'), c.x + 6 * c.cell + 2 * c.hem - 2, c.y + 6 * c.cell + 2 * c.hem + 11 * u);
+    /* the notebook begins under the corner of the cloth */
+    w(tally('cloth'), P.mode !== 'flat' ? P.people.x - 12 * u : c.x + 6 * c.cell + 2 * c.hem - 2, c.y + 6 * c.cell + 2 * c.hem + 11 * u);
     if (P.mode === 'wide') w(tally('tapes'), P.tapes.x + P.tapes.w, P.tapes.y + P.tapes.h + 11 * u);
   }
   private lidPaint(g: D.G, b: Box) {
@@ -790,7 +793,7 @@ class Shoebox {
     else this.heap(q.t.at);
   }
   /** draw the ring round a thing */
-  private mark(t: Thing) {
+  private mark(t: Thing, still = false) {
     this.cur = t;
     const e = t.el;
     if (!e) return;
@@ -806,7 +809,8 @@ class Shoebox {
     r.classList.remove('drawn');
     void r.offsetWidth;
     r.classList.add('drawn');
-    if (this.P.mode !== 'wide') e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    /* on a phone the box is larger than the glass. It opens at its beginning, whatever is marked */
+    if (this.P.mode !== 'wide' && !still) e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   }
   /** take it out and put it in the lid */
   private go(t: Thing, o: { quiet?: boolean; tap?: boolean } = {}) {
@@ -871,20 +875,27 @@ class Shoebox {
     const w = this.words,
       P = this.P.words,
       k = this.P.mode === 'wide' ? this.P.u : 1,
-      y0 = (name ? 50 : 24) * k,
-      c = D.sheet(P.w, P.h, (g) => D.indexCard(g, P.w, P.h, { y0, lh: 24 * k, seed: name.length + 9 }));
-    c.className = 'cardback';
-    w.replaceChildren(
-      c,
-      h(
+      t0 = h(
         'div',
         { class: 'text' },
         name ? h('h2', {}, name) : null,
         n ? h('span', { class: 'n' }, n) : null,
         text ? h('p', { class: 'say' }, text) : null,
         ...facts.filter(Boolean).map((f) => (typeof f === 'string' ? h('p', { class: 'fact' }, f) : f)),
-      ),
-    );
+      );
+    w.replaceChildren(t0);
+    /* whoever has a lot to say writes smaller, and then closer: the card has no second page */
+    let lh = 24;
+    const SIZES = [[17, 24], [16, 24], [15, 24], [15, 21], [14, 19], [13, 17.5]]; // prettier-ignore
+    for (const [px, l] of SIZES) {
+      lh = l;
+      t0.style.setProperty('--px', px * k + 'px');
+      t0.style.setProperty('--lh', l * k + 'px');
+      if (t0.scrollHeight <= t0.clientHeight + 1) break;
+    }
+    const c = D.sheet(P.w, P.h, (g) => D.indexCard(g, P.w, P.h, { y0: (name ? 50 : 24) * k, lh: lh * k, seed: name.length + 9 }));
+    c.className = 'cardback';
+    w.prepend(c);
     /* a long name gets smaller, not longer */
     const t = w.querySelector('h2');
     if (t) {
@@ -1267,7 +1278,11 @@ class Shoebox {
     q.el.append(e);
     if (k.look)
       bust(k.id, k.look, k.face).then(
-        (c) => this.held === q && draw(c),
+        (c) => {
+          if (this.held !== q) return;
+          draw(c);
+          e.dataset.face = '1';
+        },
         () => 0,
       );
     this.say(k.name, k.say, [...k.ties.slice(0, 2), k.where ? `Look for ${k.where === 'us' ? 'our house' : k.where}.` : null]);
