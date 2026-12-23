@@ -1,5 +1,13 @@
-// Life in town, tried out: ?try=folk&day=mon (the whole street; &who= &at=x,z,yaw), ?try=folk&id=vera&day=wed (one person and what they say).
-// Whoever has no file in src/play/folk/ yet is played by a stand-in with the place and the draft line of the review, so the town can be looked at early.
+// Life in town, tried out:
+//   ?try=folk&day=mon                  the whole street on that day (&who= &at=x,z,yaw)
+//   ?try=folk&id=vera&day=wed          one person, and what they say
+//   ?try=smalltalk                     every way of talking, side by side
+//   ?try=animals                       the cat, the dog, the porcupine and the gulls, close enough to touch
+//   ?try=called                        the ride home past ten porches (&again=1: everybody is called in, one after the other, while you stand there)
+//   ?try=lantern&hour=2                Lantern Night (&then=turn: they look at the stage and go on; &then=run: the lights go out from the west)
+//   ?try=lastnight&known=some          the porch lights (known: none, some, all)
+// Whoever has no file in src/play/folk/ yet is played by a stand-in with the place and the draft line of the review. Once everybody has one, the list below
+// does nothing and can go.
 import type { Dir } from '../story/director';
 import { E } from '../core/engine';
 import { PI } from '../core/util';
@@ -9,7 +17,13 @@ import { LEVELS } from '../levels/index';
 import { LOTS } from '../levels/shops';
 import { neighbours, populate, TOWN, type Day, type Spot } from '../play/folk';
 import { talker } from '../play/talk';
+import { advance, meet } from '../play/state';
+import { everyName } from '../play/folk/calls';
+import { lanternNight } from '../play/folk/lantern';
+import { porchLights } from '../play/folk/porch';
+import { admiral, herring, porcupine } from '../play/folk/pets';
 const q = new URLSearchParams(location.search);
+const town = LEVELS.town as (v?: string, day?: string) => ReturnType<typeof LEVELS.town>;
 const N = PI,
   S = 0,
   W = -PI / 2;
@@ -504,7 +518,7 @@ async function street(s: Dir) {
     D = DAYS[day],
     id = q.get('id');
   standIns();
-  await s.level(() => LEVELS.town(q.get('v') || D.v));
+  await s.level(() => town(q.get('v') || D.v, day));
   standInMarks(s);
   const at = (q.get('at') || D.at.join()).split(',').map(Number),
     you = s.actor(q.get('who') || D.who, [at[0], at[1]], at[2] ?? 0);
@@ -533,7 +547,7 @@ async function street(s: Dir) {
 /** every way of talking, side by side in front of the drugstore: one line, three lines and a goodbye, somebody who speaks first, somebody on the move, a story */
 async function smalltalk(s: Dir) {
   standIns();
-  await s.level(() => LEVELS.town('day'));
+  await s.level(() => town('day'));
   const june = s.actor('june', [-20, -12], W),
     dot = s.actor('dot', [-24, -13], 0.4),
     fern = s.actor('fern', [-28, -10.4], 1),
@@ -593,4 +607,68 @@ async function smalltalk(s: Dir) {
   }
   if (!s.fast) await s.until(() => false);
 }
-export const tries = { folk: street, smalltalk };
+/** the ride home on Monday, or the Friday after */
+async function called(s: Dir) {
+  const again = !!q.get('again');
+  standIns();
+  await s.level(() => town(again ? 'fest' : 'dusk', again ? 'week' : 'mon'));
+  const june = s.actor('june', again ? [-29, 36] : [150, 36.4], again ? 0 : W);
+  s.play(june);
+  const c = everyName(s, again ? { again, pace: 2.8 } : {});
+  await s.fadeIn(0.3);
+  if (again) await c.done();
+  else {
+    /* on foot it takes a minute and a half. Bring a bicycle in the real scene */
+    await s.go('Ride home', [-31, 36], 4);
+  }
+  if (!s.fast) await s.until(() => false);
+}
+async function lantern(s: Dir) {
+  const hour = q.get('hour') === '2' ? 2 : 1,
+    at = (q.get('at') || (hour === 1 ? '-52,-12,1.57' : '-47.5,-12,1.57')).split(',').map(Number);
+  standIns();
+  await s.level(() => town('fest', 'fri'));
+  standInMarks(s);
+  s.play(s.actor(hour === 1 ? 'wren' : 'vic', [at[0], at[1]], at[2]));
+  const f = lanternNight(s, { hour });
+  await s.fadeIn(0.3);
+  if (q.get('then') === 'turn' || s.fast) {
+    await s.wait(6);
+    await f.turn();
+    await s.wait(8);
+    f.back();
+  }
+  if (q.get('then') === 'run' || s.fast) {
+    await s.wait(4);
+    const t = s.t;
+    await f.run({ dark: () => -58 + (s.t - t) * 3.95 }).done;
+  }
+  if (!s.fast) await s.until(() => false);
+}
+/** what the player has done since Monday, for the last night */
+async function lastnight(s: Dir) {
+  const k = q.get('known') || 'some',
+    all = ['koski', 'fern', 'gil', 'pelto', 'dunn', 'whitlock', 'peltier', 'aho', 'tierney', 'brandt'];
+  if (k !== 'none') for (const id of k === 'all' ? all : ['fern', 'pelto', 'aho']) advance(id, 3);
+  if (k !== 'none') for (const id of ['toivo', 'lou', 'dot', 'arvo', 'rose']) meet(id);
+  standIns();
+  await s.level(() => town('final', 'sun'));
+  standInMarks(s);
+  await s.cut(async () => {
+    s.bg(s.fadeIn(1.5));
+    await porchLights(s);
+  });
+  if (!s.fast) await s.until(() => false);
+}
+/** the cat and the dog where one can walk round them */
+async function animals(s: Dir) {
+  await s.level(() => town('day', 'mon'));
+  s.play(s.actor('toby', [-30.5, -12], N));
+  herring(s, [-31.6, 0.02, -13.2], { yaw: 0.6 });
+  admiral(s, [-29, 0.02, -13.4], { yaw: 0.3 });
+  porcupine(s, [-33.6, 0.02, -13.6], 1.2);
+  await s.fadeIn(0.3);
+  if (s.fast) return void (await s.wait(1));
+  await s.until(() => false);
+}
+export const tries = { folk: street, smalltalk, animals, called, lantern, lastnight };

@@ -279,6 +279,12 @@ export function lanternNight(s: Dir, o: LanternO): LanternNight {
       a.pos.set(q.p.x, q.p.y, q.p.z);
       a.busy('watch');
       seat(a, q.sit);
+      if (p.kid) {
+        const k = p.slots[1];
+        p.kid.pos.set(k.p.x, k.p.y, k.p.z);
+        p.kid.busy('watch').face(k.yaw);
+        seat(p.kid, k.sit);
+      }
     } else if (q.kind === 'line') a.busy('stand').lookAt(w.marks[q.at + '.keep'] ? w.at(q.at + '.keep').add(V(0, 1.45, 0)) : null);
     else a.busy(p.has || (q.kind === 'fire' ? 'warm' : q.kind === 'talk' ? 'talk' : 'watch'));
     if (q.kind === 'stage') a.lookAt(stage);
@@ -289,6 +295,7 @@ export function lanternNight(s: Dir, o: LanternO): LanternNight {
     if (q?.sit) {
       rise(a);
       a.pos.set(q.p.x, w.phys.ground(q.p.x, q.p.z, 0.5), q.p.z + 0.5);
+      if (p.kid) rise(p.kid.busy(null));
     }
     if (q?.kind === 'line') p.has = GIVES[q.at] || '';
     else p.has = '';
