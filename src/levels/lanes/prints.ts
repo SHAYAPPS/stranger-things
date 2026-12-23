@@ -27,12 +27,19 @@ const felt = (g: G, w: number, h: number, rows: [string, string?][], o: { head?:
   const r = rng(o.seed ?? 5),
     px = o.px ?? h * 0.065;
   let y = h * 0.1;
-  const put = (t: string, x: number, size: number, right = false, col = '#f2ead6') => {
+  const put = (t: string, x: number, size: number, right = false, col = '#f2ead6', max = 1e9) => {
     g.font = `800 ${size}px ${F.ov}`;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
-    const W = [...t].map((c) => g.measureText(c).width + size * 0.09),
-      L = W.reduce((a, c) => a + c, 0);
+    let W = [...t].map((c) => g.measureText(c).width + size * 0.09),
+      L = W.reduce((a, c) => a + c, 0),
+      k = 1;
+    /* a long line is pushed together */
+    if (L > max) {
+      k = max / L;
+      W = W.map((q) => q * k);
+      L = max;
+    }
     let q = right ? x - L : x;
     [...t].forEach((c, i) => {
       g.save();
@@ -40,6 +47,7 @@ const felt = (g: G, w: number, h: number, rows: [string, string?][], o: { head?:
       g.rotate(r.r(-0.03, 0.03));
       g.fillStyle = col;
       g.textAlign = 'center';
+      g.scale(k, 1);
       g.fillText(c, 0, 0);
       g.restore();
       q += W[i];
@@ -47,11 +55,11 @@ const felt = (g: G, w: number, h: number, rows: [string, string?][], o: { head?:
   };
   if (o.head) {
     g.font = `800 ${px * 1.4}px ${F.ov}`;
-    put(o.head, w * 0.06, px * 1.4, false, '#e8a83c');
+    put(o.head, w * 0.06, px * 1.4, false, '#e8a83c', w * 0.88);
     y += px * 2.1;
   }
   for (const [a, c] of rows) {
-    put(a, w * 0.06, px);
+    put(a, w * 0.06, px, false, undefined, w * (c ? 0.89 : 0.6) - (c?.length ?? 0) * px * 0.62);
     if (c) put(c, w * 0.95, px, true);
     y += (h * 0.96 - (o.head ? px * 2.1 : 0) - h * 0.08) / rows.length;
   }
@@ -63,7 +71,7 @@ export const menu: Painter = (g, w, h) =>
     h,
     [
       ['HOT DOG', '.75'],
-      ['HOT DOG, THE GOOD KIND', '1.10'],
+      ['THE GOOD HOT DOG', '1.10'],
       ['PASTY', '1.25'],
       ['PASTY, TODAYS', '1.50'],
       ['FRIES', '.60'],
@@ -139,7 +147,7 @@ export const RECORDS: [string, string, string][] = [
   ['smelt', 'SMELT RUN', 'The Ice Augers'],
   ['harbor', 'LAST ONE ON THE PIER (SLOW)', 'Dale Harju & the Pelicans'],
   ['corner', 'SAVE ME THE CORNER PIECE', 'The Sunday Hats'],
-  ['loyly', "SHUT THE DOOR, YOU'RE LETTING THE L\u00d6YLY OUT", 'The Steam Room Six'],
+  ['loyly', "YOU'RE LETTING THE L\u00d6YLY OUT", 'The Steam Room Six'],
   ['harbor', 'LAST ONE ON THE PIER (POLKA)', 'The Steam Room Six'],
   ['linnea', "COME IN, LOVE, IT'S LATE", 'The Larkspur Sisters'],
   ['', 'HAPPY BIRTHDAY, DOT', 'everybody'],
@@ -286,7 +294,7 @@ const lockers: Painter = (g, w, h) => {
     for (const q of [0.1, 0.13, 0.16, 0.82, 0.85, 0.88]) g.fillRect(x + W * 0.26, y + H * q, W * 0.48, 3.4);
     g.fillStyle = '#c8c0ac';
     g.fillRect(x + W * 0.8, y + H * 0.46, W * 0.08, H * 0.1);
-    tape(g, x + W * 0.13, y + H * 0.22, W * 0.72, H * 0.1, r.r(-0.03, 0.03), '#efe4c4');
+    tape(g, x + W * 0.49, y + H * 0.272, W * 0.74, H * 0.1, r.r(-0.03, 0.03), '#efe4c4');
     letters(g, n, x + W * 0.49, y + H * 0.302, H * 0.078, { align: 'center', max: W * 0.62, wt: 800 });
   });
   const note = (i: number, t: string[], col = BLUE) => {
@@ -331,7 +339,7 @@ const oilCan: Painter = (g, w, h) => {
   g.fillStyle = INK;
   fit(g, 'LANE OIL', w / 2, h * 0.36, w * 0.8, h * 0.17, F.cap);
   fit(g, '1 GAL.', w / 2, h * 0.55, w * 0.4, h * 0.1, F.ov, 800);
-  tape(g, w * 0.12, h * 0.74, w * 0.76, h * 0.17, -0.03, '#efe4c4');
+  tape(g, w * 0.5, h * 0.83, w * 0.8, h * 0.17, -0.03, '#efe4c4');
   scrawl(g, "DOT'S. HANDS OFF.", w * 0.16, h * 0.865, h * 0.095, { col: RED, max: w * 0.68, up: 0.01 });
 };
 const scoresheet: Painter = (g, w, h) => {
@@ -356,7 +364,7 @@ const scoresheet: Painter = (g, w, h) => {
   ['Swede', 'Dot', 'Rose', 'Aalto'].forEach((n, i) => {
     script(g, n, w * 0.05, h * (0.23 + i * 0.1), h * 0.062, { up: 0 });
     for (let k = 0; k < 8 - i; k++)
-      script(g, r.pick(['X', '7 /', '9 -', '8 1', '6 /', '5 3', 'X']), w * (0.21 + (k * 0.76) / 11), h * (0.23 + i * 0.1), h * 0.055, { up: 0 });
+      script(g, r.pick(['X', '9', '/', '8', '-', '7', 'X']), w * (0.222 + (k * 0.76) / 11), h * (0.23 + i * 0.1), h * 0.06, { up: 0 });
   });
   ring(g, w * 0.86, h * 0.86, h * 0.1);
 };
@@ -515,7 +523,7 @@ export const prints = () =>
       ]),
     );
     s.add('jb', 70, 24, (g, w, h) => {
-      tape(g, 0, 0, w, h, 0, '#e8dcb8');
+      tape(g, w / 2, h / 2, w, h, 0, '#e8dcb8');
       letters(g, 'J.B.', w / 2, h * 0.78, h * 0.66, { align: 'center' });
     });
     s.add(

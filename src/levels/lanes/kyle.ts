@@ -15,6 +15,14 @@ export class Kyle {
   to = 0.22;
   /** where his hand is needed (null: nowhere) */
   hand: THREE.Vector3 | null = null;
+  /** the lane he is busy with: there are six, and one of him */
+  who: unknown = null;
+  /** back on the plank, over the middle, where he can see who is coming in */
+  rest() {
+    this.who = this.hand = null;
+    this.mode = 'sit';
+    this.to = 0.22;
+  }
   private legs: { hip: THREE.Group; knee: THREE.Group; s: number }[] = [];
   private arm = new THREE.Group();
   private hy = 0.95;

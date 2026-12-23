@@ -9,7 +9,7 @@ import { snd } from '../whitlock/look';
 import { ball as drawBall, RACK } from './back';
 import { Pins, R, railPath, railY, SPOTS } from './hall';
 import { Kyle } from './kyle';
-import { FOUL, HEAD, LANE, LX, PIT } from './oil';
+import { FOUL, HEAD, LANE, LX, PIT, PX } from './oil';
 const MP = 1.55,
   MB = 7.4,
   COM = 0.147,
@@ -75,7 +75,9 @@ export class Alley {
   private noise = 0;
   private late = 0;
   private x0: number;
-  private job: (() => boolean) | null = null;
+  /** the rail it comes home on: two lanes share one */
+  private rx: number;
+  private job: ((now: boolean) => boolean) | null = null;
   private jt = 0;
   private rackT = -1;
   private before = 10;
@@ -89,6 +91,7 @@ export class Alley {
     public l = 3,
   ) {
     this.x0 = LX[l];
+    this.rx = PX[l >> 1];
     for (let i = 0; i < 10; i++)
       this.pins.push({ p: V(0, 0, 0), v: V(0, 0, 0), q: new THREE.Quaternion(), w: V(0, 0, 0), a: V(0, 1, 0), on: false, out: false, still: 0 });
     this.stand();
@@ -126,7 +129,7 @@ export class Alley {
     this.b.on = false;
     this.b.home = -1;
     this.b.v.set(0, 0, 0);
-    this.b.p.set(-0.02, RACK.y + 0.045, RACK.z0 + 0.2);
+    this.b.p.set(this.rx - 0.02, RACK.y + 0.045, RACK.z0 + 0.2);
     this.place();
   }
   /** where a hand would take it from */
@@ -145,12 +148,13 @@ export class Alley {
     return this.pins.filter((_, i) => this.isUp(i)).length;
   }
   /** let go of it. x: where on the lane (metres from its middle), aim: to the right is positive (radians), k: 0..1 how hard, hook: a little sideways, -1..1 */
-  roll(x: number, aim: number, k: number, hook = 0) {
+  roll(x: number, aim: number, k: number, hook = 0, from?: THREE.Vector3) {
     if (this.phase !== 'ready') return false;
     const v = lerp(5.2, 8.6, clamp(k)),
       b = this.b;
     this.before = this.up;
-    b.p.set(this.x0 + x, R, FOUL + 0.25);
+    if (from) b.p.copy(from);
+    else b.p.set(this.x0 + x, R, FOUL + 0.25);
     b.v.set(Math.sin(aim) * v, 0, -Math.cos(aim) * v);
     b.gut = 0;
     b.on = true;
@@ -165,14 +169,26 @@ export class Alley {
     snd(
       V(this.x0, 0.1, -3),
       (g, t) => {
-        S.nz(g, t, 0.1, 0.8, { ty: 'lowpass', f: 210, a: 0.004 });
-        S.osc(g, t, 74, 0.16, 0.7, { w: 'sine', a: 0.002, to: 48 });
         S.nz(g, t + 0.05, secs, 0.34, { ty: 'lowpass', f: 260, to: 150, a: 0.12, hold: true });
         S.nz(g, t + 0.05, secs, 0.1, { ty: 'bandpass', f: 620, to: 380, q: 2, a: 0.12, hold: true });
       },
       { v: 0.8, rev: 0.35, ref: 4 },
     );
+    if (!from) this.land(0.6);
     return true;
+  }
+  /** fourteen pounds, and a floor of maple */
+  private land(v: number) {
+    if (this.noise > 90) return;
+    snd(
+      this.b.p,
+      (g, t) => {
+        S.nz(g, t, 0.1, 0.35 + 0.6 * v, { ty: 'lowpass', f: 210 + 160 * v, a: 0.004 });
+        S.osc(g, t, 78, 0.16, 0.3 + 0.5 * v, { w: 'sine', a: 0.002, to: 48 });
+        S.osc(g, t, 236, 0.05, 0.2 * v, { w: 'triangle', a: 0.001, to: 180 });
+      },
+      { v: 0.8, rev: 0.35, ref: 3 },
+    );
   }
   /** Kyle clears away what has fallen, and with `all` sets ten new ones. The ball comes back by itself */
   clear(all: boolean) {
@@ -180,8 +196,6 @@ export class Alley {
     this.phase = 'busy';
     const K = this.kyle,
       todo: (() => void)[] = [];
-    K.to = clamp(this.x0 - 0.1, -1.6, 1.6);
-    K.mode = 'down';
     const grab = (i: number) => {
       const p = this.pins[i];
       K.to = this.x0 + clamp((p.p.x - this.x0) * 0.7, -0.4, 0.4);
@@ -217,18 +231,28 @@ export class Alley {
           tok(p.p, 0.34, 0.92 + 0.04 * (i % 3));
         });
     let n = 0,
-      next = 0.42;
+      next = 0.36,
+      here = false;
     this.jt = 0;
     this.b.home = 0;
-    this.job = () => {
+    this.job = (now) => {
+      if (!here) {
+        /* one boy, six lanes: he comes when he comes */
+        this.jt = 0;
+        if (!now && K.who && K.who !== this) return false;
+        K.who = this;
+        K.mode = 'down';
+        K.to = this.x0 - 0.1;
+        if (now) K.x = K.to;
+        if (Math.abs(K.x - K.to) > 0.5) return false;
+        here = true;
+      }
       if (this.jt > next) {
         if (n < todo.length) {
           todo[n++]();
           next += all && n > todo.length - 10 ? 0.105 : 0.085;
         } else {
-          K.hand = null;
-          K.mode = 'sit';
-          K.to = 0.22;
+          if (K.who === this) K.rest();
           return this.jt > next + 0.25 && this.b.home < 0;
         }
       }
@@ -250,7 +274,7 @@ export class Alley {
     this.noise = Math.max(0, this.noise - dt * 9);
     if (quiet) this.noise = 99;
     if (this.phase === 'rolling') {
-      K.mode = b.p.z < -7.5 || this.late > 0 ? 'up' : 'sit';
+      if (!K.who && Math.abs(K.x - this.x0) < 1.9) K.mode = b.p.z < -7.5 || this.late > 0 ? 'up' : 'sit';
       const n = Math.max(1, Math.ceil(dt / 0.0042));
       for (let i = 0; i < n; i++) this.step(dt / n);
       this.pins.forEach((p, i) => p.on && this.draw(i));
@@ -261,13 +285,13 @@ export class Alley {
         if (calm || this.late > 2.3) {
           this.hit = this.before - this.up;
           this.phase = 'down';
-          K.mode = 'sit';
+          if (!K.who) K.mode = 'sit';
         }
       }
     } else if (this.phase === 'busy') {
       this.jt += dt;
       this.comeBack(dt);
-      if (this.job?.()) {
+      if (this.job?.(quiet)) {
         this.job = null;
         this.phase = 'ready';
       }
@@ -280,7 +304,7 @@ export class Alley {
     b.home += dt;
     const wait = 0.7;
     if (b.home < wait) return;
-    const P = railPath(0),
+    const P = railPath(this.rx),
       z0 = P[0].z,
       z1 = P[P.length - 1].z,
       /* it is not in a hurry, and slows down on the hill */
@@ -289,7 +313,7 @@ export class Alley {
     if (this.rackT < 0) {
       this.rackT = 0;
       snd(
-        V(0, 0.5, -7),
+        V(this.rx, 0.5, -7),
         (g, q) => {
           S.nz(g, q, 3.0, 0.2, { ty: 'lowpass', f: 340, to: 420, a: 0.3, hold: true });
           for (let i = 0; i < 9; i++) S.nz(g, q + 0.3 * i, 0.03, 0.12, { ty: 'bandpass', f: 900, q: 4 });
@@ -308,7 +332,7 @@ export class Alley {
     }
     const y = railY(z) + 0.0095 + Math.sqrt(R * R - 0.055 * 0.055);
     this.turn(0, z - b.p.z);
-    b.p.set(0, y, z);
+    b.p.set(this.rx, y, z);
     this.place();
   }
   private turn(dx: number, dz: number) {
@@ -325,6 +349,15 @@ export class Alley {
       b.v.multiplyScalar(1 - 0.035 * dt);
       b.p.addScaledVector(b.v, dt);
       const off = b.p.x - this.x0;
+      if (!b.gut && b.p.z > PIT && b.p.y > R + 1e-4) {
+        /* out of a hand, and on to the floor */
+        b.v.y -= 9.81 * dt;
+        if (b.p.y + b.v.y * dt <= R) {
+          this.land(clamp(-b.v.y / 3));
+          b.p.y = R;
+          b.v.y = 0;
+        }
+      }
       if (!b.gut && Math.abs(off) > GUT - 0.02 && b.p.z > PIT) {
         b.gut = Math.sign(off);
         b.v.x = 0;
@@ -520,47 +553,82 @@ export class Alley {
 const G1 = V(0, 0, 0),
   G2 = V(0, 0, 0),
   G3 = V(0, 0, 0);
-/** the way the sheet is kept: ten, or what is left, and everybody has a bad ninth */
+/** the way the sheet is kept: ten frames, two balls each, and extra ones at the end for people who deserve them */
 export class Sheet10 {
   /** pins of every ball, in order */
   rolls: number[] = [];
-  /** each frame as it is written down */
-  get rows() {
-    const out: string[] = [];
-    for (let i = 0; i < this.rolls.length;) {
-      if (this.rolls[i] === 10) {
-        out.push('X');
-        i++;
-      } else {
-        const a = this.rolls[i],
-          c = this.rolls[i + 1],
-          t = (n: number) => (n ? String(n) : '-');
-        out.push(c === undefined ? t(a) : a + c === 10 ? t(a) + ' /' : t(a) + ' ' + t(c));
-        i += 2;
-      }
+  /** the balls of every frame that has begun */
+  get parts() {
+    const out: number[][] = [],
+      r = this.rolls;
+    for (let i = 0; i < r.length && out.length < 10;) {
+      const n = out.length === 9 ? 3 : r[i] === 10 ? 1 : 2;
+      out.push(r.slice(i, i + n));
+      i += n;
     }
     return out;
   }
-  /** is the next ball the first one of a frame? */
-  get fresh() {
-    let i = 0;
-    while (i < this.rolls.length) i += this.rolls[i] === 10 ? 1 : 2;
-    return i === this.rolls.length;
+  private ready(f: number[], i: number) {
+    return i < 9 ? f[0] === 10 || f.length === 2 : f.length === 3 || (f.length === 2 && f[0] + f[1] < 10);
   }
+  /** how many frames are finished */
   get frames() {
-    return this.rows.length - (this.fresh ? 0 : 1);
+    return this.parts.filter((f, i) => this.ready(f, i)).length;
   }
-  get total() {
-    const r = this.rolls;
-    let s = 0;
-    for (let i = 0, f = 0; i < r.length && f < 10; f++) {
-      if (r[i] === 10) ((s += 10 + (r[i + 1] || 0) + (r[i + 2] || 0)), i++);
-      else {
-        const a = r[i] + (r[i + 1] || 0);
-        s += a + (a === 10 ? r[i + 2] || 0 : 0);
-        i += 2;
+  get over() {
+    return this.frames === 10;
+  }
+  /** do all ten have to stand for the next ball? */
+  get clean() {
+    const p = this.parts,
+      f = p[p.length - 1];
+    if (!f || this.ready(f, p.length - 1)) return true;
+    if (p.length < 10) return false;
+    return f[f.length - 1] === 10 || f[0] + (f[1] ?? 0) === 10;
+  }
+  /** what is written in the little boxes */
+  get marks() {
+    const t = (n: number) => (n === 10 ? 'X' : n ? String(n) : '-');
+    return this.parts.map((f, i) => {
+      if (i < 9) return f[0] === 10 ? ['', 'X'] : f.length < 2 ? [t(f[0])] : [t(f[0]), f[0] + f[1] === 10 ? '/' : t(f[1])];
+      const o: string[] = [];
+      let up = 10;
+      for (const n of f) {
+        o.push(up < 10 && n === up ? '/' : t(n));
+        up = up === n ? 10 : up - n;
       }
-    }
+      return o;
+    });
+  }
+  /** what is written below them: so far, or null as long as it depends on what comes */
+  get sums(): (number | null)[] {
+    const r = this.rolls,
+      out: (number | null)[] = [];
+    let i = 0,
+      s = 0;
+    this.parts.forEach((f, n) => {
+      const need = n === 9 ? (this.ready(f, 9) ? f.length : 9) : f[0] === 10 || f[0] + (f[1] ?? -99) === 10 ? 3 : 2;
+      if (i + need > r.length) out.push(null);
+      else out.push((s += r.slice(i, i + need).reduce((a, b) => a + b, 0)));
+      i += f.length;
+    });
+    return out;
+  }
+  /** counting everything that can be counted */
+  get total() {
+    let s = 0,
+      i = 0;
+    const r = this.rolls;
+    this.parts.forEach((f, n) => {
+      s += f.reduce((a, b) => a + b, 0);
+      if (n < 9 && f[0] === 10) s += (r[i + 1] || 0) + (r[i + 2] || 0);
+      else if (n < 9 && f[0] + (f[1] ?? 0) === 10) s += r[i + 2] || 0;
+      i += f.length;
+    });
     return s;
+  }
+  /** as it is written on the wall: one string for each frame */
+  get rows() {
+    return this.marks.map((m) => m.filter(Boolean).join(' '));
   }
 }

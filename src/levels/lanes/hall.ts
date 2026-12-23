@@ -153,6 +153,8 @@ export const railPath = (x: number) => [
   V(x, 0.62, 0.72),
   V(x, 0.66, 0.95),
 ];
+/** where no lamp of the hall reaches, but the light of the pins does */
+const bright = (c: string) => new THREE.Color(c).multiplyScalar(2.1);
 export function hall(w: World, S: Sheet, M: Mirror) {
   const keep = w.b,
     b = (w.b = new Builder());
@@ -220,8 +222,10 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   b.box(0, -0.35, PIT - 1.0, HW * 2, 0.1, 2);
   b.use(fabric(), '#2a221c');
   for (const x of LX) {
-    b.surf(14, 2, (u, v) => [x + (u - 0.5) * 1.4, 1.02 - v * 1.05, PIT - 0.72 + 0.03 * Math.sin(u * 26) * v]);
+    b.surf(14, 2, (u, v) => [x + (u - 0.5) * 1.4, 1.02 - v * 1.05, PIT - 0.72 + 0.03 * Math.sin(u * 26) * v], { flip: true });
   }
+  b.use(black(), '#0f0d0b');
+  b.box(0, -0.35, PIT - 1.2, HW * 2, 1.6, 0.06);
   b.use(wood(), '#4a2f1c');
   for (const x of [...PX, -1.8, 1.8, -HW + 0.25, HW - 0.25]) b.box(x, -0.05, PIT - 0.45, x % 3.6 ? 0.2 : 0.32, 1.1, 1.0);
   /* a plank over the pits, for sitting on */
@@ -232,7 +236,7 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   b.box(0, y0 - 0.02, z - 0.06, ww + 0.1, y1 - y0 + 0.04, 0.1);
   b.use(paint(), '#d2c6a8');
   b.box(0, y0, z - 0.008, ww, y1 - y0, 0.012);
-  b.use(paint(), '#e9dcbc');
+  b.use(paint(), bright('#e9dcbc'));
   b.box(0, 0.76, z - 0.02, HW * 2, 0.27, 0.09);
   b.use(gloss(), '#c05a28');
   b.box(0, 0.745, z + 0.012, HW * 2, 0.03, 0.04);
@@ -240,10 +244,10 @@ export function hall(w: World, S: Sheet, M: Mirror) {
   b.use(wood(), '#5a3822');
   b.box(0, y1 + 0.02, z - 0.02, HW * 2, TOP - y1 - 0.02, 0.1);
   for (const s of [1, -1]) b.box(s * (HW - 0.14), 1.05, z - 0.02, 0.28, TOP - 1.05, 0.1);
-  LX.forEach((x, i) => S.pic(b, 'n' + (i + 1), x, 0.9, z + 0.027, 0.23, 0.2));
+  LX.forEach((x, i) => S.pic(b, 'n' + (i + 1), x, 0.9, z + 0.027, 0.27, 0.235, bright('#ffffff')));
   /* there was going to be a seventh. The paint has never quite covered it */
-  S.pic(b, 'n7', HW - 0.22, 0.9, z + 0.027, 0.2, 0.175);
-  S.pic(b, 'boy', 0, 0.9, z + 0.027, 1.16, 0.177);
+  S.pic(b, 'n7', HW - 0.22, 0.9, z + 0.027, 0.22, 0.19, bright('#ffffff'));
+  S.pic(b, 'boy', 0, 0.9, z + 0.027, 1.2, 0.183, bright('#ffffff'));
   w.phys.box(0, z - 0.5, HW * 2, 0.2, 0, 4, 0, {} as any);
   // ---- side walls and the ceiling with its hidden lamps
   _mural = _mural || mural();

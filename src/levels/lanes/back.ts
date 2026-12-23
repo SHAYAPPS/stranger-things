@@ -294,7 +294,7 @@ function shoe(b: Builder, x: number, y: number, z: number, a: string, c: string,
   b.use(black(), '#5a3a22');
   b.surf(7, 1, (u, v) => {
     const q = u * PI;
-    return [Math.cos(q) * prof(0) * (1 - v * 0) * 1.04, v * 0.018, Math.sin(q) * 0.028 - 0.02];
+    return [Math.cos(q) * prof(0) * 1.04, v * 0.018, Math.sin(q) * 0.028 - 0.02];
   });
   b.use(vinyl(), a);
   /* the heel and what you see of the sides */
@@ -326,7 +326,6 @@ function shoes(w: World, S: Sheet) {
   b.use(wood(), '#a87444');
   for (let i = 0; i <= COLS; i++) b.box(x0 + i * cw, y0, z - D / 2 - 0.01, 0.018, H, D);
   for (let j = 0; j <= ROWS_; j++) b.box((x0 + x1) / 2, y0 + j * rh - 0.009, z - D / 2 - 0.01, W + 0.018, 0.018, D);
-  S.pic(b, 'sizes', 0, 0, 0, 0.001, 0.001);
   at(b, [(x0 + x1) / 2, y1 + 0.06, z - D - 0.022, PI], () => {
     b.use(wood(), '#6a4326');
     b.box(0, -0.045, -0.012, W + 0.05, 0.13, 0.02);
@@ -1017,8 +1016,8 @@ function walls(w: World, S: Sheet) {
     const X = s * HW,
       q = (y0: number, y1: number, x: number) =>
         s > 0
-          ? b.quad([x, y0, ZW], [x, y0, 2.75], [x, y1, 2.75], [x, y1, ZW], [0, 0, 1, 0, 1, 1, 0, 1])
-          : b.quad([x, y0, 2.75], [x, y0, ZW], [x, y1, ZW], [x, y1, 2.75], [0, 0, 1, 0, 1, 1, 0, 1]);
+          ? b.quad([x, y0, 2.75], [x, y0, ZW], [x, y1, ZW], [x, y1, 2.75], [0, 0, 1, 0, 1, 1, 0, 1])
+          : b.quad([x, y0, ZW], [x, y0, 2.75], [x, y1, 2.75], [x, y1, ZW], [0, 0, 1, 0, 1, 1, 0, 1]);
     q(0, TOP, X);
     for (const [y, h, c] of bands) {
       b.col(c);
@@ -1335,14 +1334,17 @@ export function back(w: World, S: Sheet) {
       W = x1 - x0;
     b.use(wood(), '#8a5630');
     b.box(c, Y2 + 0.98, 6.24, W, 0.035, 0.2, { r: 0.01 });
-    b.use(paint(), '#6a3a20');
-    b.box(c, Y2, 6.24, W, 0.9, 0.05);
+    b.use(paint(), '#8a4a26');
+    b.box(c, Y2, 6.24, W, 0.5, 0.05);
     b.use(paint(), '#dc9a34');
-    b.box(c, Y2 + 0.62, 6.24, W, 0.07, 0.056);
+    b.box(c, Y2 + 0.36, 6.24, W, 0.07, 0.056);
     b.use(paint(), '#c05a28');
-    b.box(c, Y2 + 0.52, 6.24, W, 0.07, 0.056);
+    b.box(c, Y2 + 0.26, 6.24, W, 0.07, 0.056);
+    b.use(wood(), '#8a5630');
+    b.box(c, Y2 + 0.5, 6.24, W, 0.025, 0.08, { r: 0.006 });
     b.use(chrome(), '#b8b2a4');
-    for (const x of [x0 + 0.05, x1 - 0.05]) b.box(x, Y2 + 0.88, 6.24, 0.03, 0.1, 0.03);
+    const n = Math.max(1, Math.round((W - 0.1) / 1.1));
+    for (let i = 0; i <= n; i++) b.box(lerp(x0 + 0.05, x1 - 0.05, i / n), Y2 + 0.52, 6.24, 0.03, 0.46, 0.03);
     w.phys.box(c, 6.24, W, 0.16, Y2, Y2 + 1.0, 0, { nocam: true } as any);
   }
   shoes(w, S);
