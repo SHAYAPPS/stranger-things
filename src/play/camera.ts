@@ -909,7 +909,7 @@ class Camera {
     this.o.el.querySelector('.camsaid')?.remove();
     const e = h('p', { class: 'camsaid', role: 'status' }, t);
     this.finder.append(e);
-    setTimeout(() => e.remove(), 2600);
+    setTimeout(() => e.remove(), 1600 + t.length * 55);
   }
   private close() {
     if (this.busy) return;
@@ -999,7 +999,7 @@ class Out {
     const pic = await own(this.c, this.p.cap);
     if (this.sc) pic.sc = this.sc;
     snd('lid', { v: 0.6 });
-    this.leave(pic.loose ? 'There is no room to keep it. Save it now, or it is gone when you close the game.' : 'It is in the shoebox.');
+    this.leave(pic.loose ? 'There is no room to keep it for good. Save it from the shoebox before you close the game.' : 'It is in the shoebox.');
   }
   private save() {
     if (this.saving || !canSave()) return;
