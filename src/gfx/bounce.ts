@@ -28,13 +28,15 @@ export class Bounce {
   private H = 0;
   private F = 1;
   private due = 0;
-  /** what the sky's even light is multiplied with where this map does its work */
+  /** what the sky's even light is multiplied with where this map does its work. In a house where the lamps are out, the eye gets used to it */
   even = 1;
+  private less = 0;
   apply(w: World, panes: Pane[] = []) {
     this.t?.dispose();
     this.t = null;
     this.lamps = [];
     this.even = 1;
+    this.less = 0;
     U.uBoB.value.set(0, 1, 0, 0);
     const e = w.env,
       k = e.bounce ?? 1,
@@ -151,7 +153,7 @@ export class Bounce {
     U.tBo.value = this.t;
     U.uBoA.value.set(x0, z0, 1 / (W * c), 1 / (H * c));
     U.uBoB.value.set(k, F, floors[0], F > 1 ? (floors[F - 1] - floors[0]) / (F - 1) : 1e3);
-    if (e.interior) this.even = 1 - 0.42 * k;
+    if (e.interior) this.less = 0.42 * k;
     this.due = 0;
     this.draw();
   }
@@ -164,8 +166,12 @@ export class Bounce {
   private draw() {
     const { W, H, F, sum, px } = this;
     sum.fill(0);
+    let on = 0,
+      all = 0;
     for (const q of this.lamps) {
       const v = (q.v = q.l.on ? q.l.v : Math.min(q.l.v, q.l.k)) * q.l.i * (q.l.bounce ?? 1) * 0.4;
+      on += v;
+      all += q.l.i * (q.l.bounce ?? 1) * 0.4;
       if (v <= 0) continue;
       const { r, g, b } = q.l.c;
       for (let j = 0; j < q.h; j++)
@@ -178,6 +184,7 @@ export class Bounce {
           sum[k + 2] += a * b;
         }
     }
+    this.even = 1 - this.less * clamp((1.7 * on) / Math.max(all, 1e-3), 0, 1);
     for (let i = 0; i < W * H * F; i++) for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.min(255, Math.sqrt(sum[i * 3 + k] / 8) * 255);
     this.t!.needsUpdate = true;
   }

@@ -235,7 +235,7 @@ export class LightPool {
       draw.call(m, [k], this.cast, cam);
     };
   }
-  /** what the lamp that throws the shadow still sends everywhere, also behind things */
+  /** how much of the lamp that throws the shadow still arrives behind things */
   private spill(w: World) {
     return w.env.sky ? 0.2 : 0.42;
   }
@@ -292,6 +292,7 @@ export class LightPool {
       sc.length = Math.min(sc.length, this.pts.length);
     }
     this.walls.update(t);
+    this.hemi.intensity = damp(this.hemi.intensity, e.hemi.i * this.walls.even, 5, dt);
     this.roam(w, foc, dt);
     this.feet.update(w, cam);
     this.breath.update(w, cam, dt);
@@ -319,7 +320,7 @@ export class LightPool {
       p.position.copy(l.p);
       p.color.copy(l.c);
       p.distance = l.r;
-      if (sc.includes(l)) p.intensity = damp(p.intensity, l.i * l.v * (l === this.by ? 1 - this.byV * (1 - this.spill(w)) : 1), 12, dt);
+      if (sc.includes(l)) p.intensity = damp(p.intensity, l.i * l.v, 12, dt);
     });
     /* and for whatever floats in the air */
     let n = 0;

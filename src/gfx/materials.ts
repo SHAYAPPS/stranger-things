@@ -276,6 +276,26 @@ THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replac
   '1.0 / max( pow( lightDistance, decayExponent ), 0.01 )',
   '1.0 / ( pow( lightDistance, decayExponent ) + 0.1 )',
 );
+/* The lamp that throws the shadow is two lights in one place: it shines everywhere, and its twin (a spotlight) shines down and has the shadow.
+   Inside the cone of the twin the lamp gives up what the twin brings, so that nothing gets brighter or darker when the shadow moves to
+   another lamp. The twin is known by its falloff (1.8: a light that a level puts up by itself has 1.6). */
+THREE.ShaderChunk.lights_pars_begin += `
+#if NUM_SPOT_LIGHTS > 1 && NUM_POINT_LIGHTS > 4
+vec3 twin(PointLight l, vec3 p){
+  SpotLight s = spotLights[1];
+  vec3 d = l.position - s.position;
+  if (dot(d, d) > .06 || s.decay < 1.7) return l.color;
+  return max(l.color - s.color * getSpotAttenuation(s.coneCos, s.penumbraCos, dot(normalize(s.position - p), s.direction)), 0.);
+}
+#endif
+`;
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'pointLight = pointLights[ i ];',
+  `pointLight = pointLights[ i ];
+		#if NUM_SPOT_LIGHTS > 1 && NUM_POINT_LIGHTS > 4
+		pointLight.color = twin(pointLight, geometryPosition);
+		#endif`,
+);
 /** textured, tinted-by-vertex-colour, fogged PBR material */
 export function mat(kind: string | null, o: MOpt = {}): THREE.MeshStandardMaterial {
   const key = o.key || kind + JSON.stringify(o, (k, v) => (v && v.isTexture ? v.uuid : v));
