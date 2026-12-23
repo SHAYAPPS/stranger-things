@@ -143,7 +143,7 @@ export const DAYS: Record<Exclude<HouseV, 'kit'>, Day> = {
   day: TUE,
   tue: TUE,
   wed: WED,
-  home: { ...SAT, light: 'home', clock: [11, 20], lamps: [], table: 'many', pies: 1, sauna: false },
+  home: { ...SAT, light: 'home', clock: [10, 40], lamps: [], table: 'many', pies: 1, sauna: false },
   sundown: { ...SAT, clock: [6, 47], table: 'supper', pies: 8 },
   sat: SAT,
   midnight: { ...SAT, light: 'night', clock: [0, 30], lamps: ['desk', 'hall'], table: 'cleared', sauna: false },

@@ -157,7 +157,7 @@ const TAPES: ((s: Dir, p: THREE.Vector3, d: Day) => Promise<void>)[] = [
     if (d.toby) {
       await s.say('june', 'Shh!', { radio: true, name: 'The tape', after: 0.5 });
       await s.say('toby', 'How long was *that?*', { radio: true, name: 'The tape', after: 0.3 });
-      await s.say('june', "Eleven seconds. It's the record.");
+      await s.say('june', "Nine seconds. It's the record.");
     } else {
       A.sfx('button', { p, v: 0.6 });
       E.player.a?.expr('sad');
@@ -733,7 +733,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     say:
       me === 'june'
         ? undefined
-        : { dez: ["I'm not touching those. She knows the order."], toby: ["That one's me being quiet. It's *eleven seconds*."] },
+        : { dez: ["I'm not touching those. She knows the order."], toby: ["That one's me being quiet. It's *nine seconds*."] },
     f:
       me !== 'june' || night
         ? undefined
@@ -819,12 +819,12 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       june: [
         mon
           ? [
-              ['june', 'Ten, ten, ten, ten, ten, eleven.', { after: 0.4 }],
+              ['june', 'Ten, ten, ten, ten, ten. Ten and *one*.', { after: 0.4 }],
               ['june', 'I told him to count again.'],
             ]
           : gone && !night && 'He had it right. On Sunday. He *told* me.',
       ],
-      toby: ['Eleven. I *said*.'],
+      toby: ['Ten *and one*. I said.'],
       dez: ["He's got better data than the county."],
     },
   });

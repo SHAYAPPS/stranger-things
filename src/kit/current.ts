@@ -284,7 +284,7 @@ export function calendar(g: CanvasRenderingContext2D, w: number, h: number, day:
   q.addColorStop(1, '#6a5f2a');
   g.fillStyle = q;
   g.fillRect(0, 0, w, h * 0.42);
-  /* the October cow. She has been October for eleven years */
+  /* the October cow. She has been October for nine years */
   g.translate(w * 0.52, h * 0.27);
   const c = w * 0.0021;
   g.scale(c * 100, c * 100);

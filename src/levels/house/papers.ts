@@ -10,6 +10,36 @@ export const night1 = (d: number) => 706 + d;
 /** the calendar from the feed store, as big as it is on the sheet. Ray does not cross the days off, he writes a number into each */
 const CW = 360,
   CH = 480;
+/** one of Toby's came out on a Saturday, and he drew it where it happened */
+const tooth = (g: G, x: number, y: number, s: number) => {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.beginPath();
+  g.moveTo(-0.46, -0.36);
+  g.bezierCurveTo(-0.3, -0.62, -0.1, -0.4, 0, -0.42);
+  g.bezierCurveTo(0.1, -0.4, 0.32, -0.62, 0.46, -0.34);
+  g.bezierCurveTo(0.56, 0, 0.36, 0.1, 0.32, 0.5);
+  g.bezierCurveTo(0.24, 0.62, 0.16, 0.12, 0, 0.12);
+  g.bezierCurveTo(-0.16, 0.12, -0.2, 0.64, -0.3, 0.5);
+  g.bezierCurveTo(-0.36, 0.1, -0.56, 0, -0.46, -0.36);
+  g.closePath();
+  g.fillStyle = '#fffdf4';
+  g.fill();
+  g.strokeStyle = '#2f5aa0';
+  g.lineWidth = 0.085;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.beginPath();
+  g.arc(0, -0.16, 0.15, 0.4, PI - 0.4);
+  g.stroke();
+  for (const k of [-0.14, 0.14]) {
+    g.beginPath();
+    g.arc(k, -0.22, 0.035, 0, TAU);
+    g.stroke();
+  }
+  g.restore();
+};
 const counted = (g: G, w: number, h: number, from: number, to: number) => {
   calendar(g, w, h, 'mon', { 24: '' });
   const at = (n: number) => dayBox(n).map((v, i) => v * (i % 2 ? h : w));
@@ -18,6 +48,10 @@ const counted = (g: G, w: number, h: number, from: number, to: number) => {
     const [x, y, a, b] = at(n);
     box(g, x, y, a, b, '#f0e8d4');
     box(g, x, y, a, b, 'rgba(35,29,22,.35)', Math.max(0.6, w * 0.0024));
+    if (n === 11) {
+      tooth(g, x + a * 0.31, y + b * 0.4, b * 0.66);
+      continue;
+    }
     g.fillStyle = (n + 2) % 7 ? '#231d16' : '#a83a2c';
     g.textBaseline = 'middle';
     fit(g, String(n), x + a * 0.3, y + b * 0.36, a * 0.5, b * 0.52, F.ov, 700);
@@ -202,7 +236,7 @@ const INLAYS: [string, string, string][] = [
   ['#3f7f86', 'Doors of Marrow', 'side B: Doors, slower'],
   ['#e8b84a', 'Loons 1-31', '14 is Dez'],
   ['#8a3a44', 'Quiet, vol. 2', 'school, Sunday, 6:10 am'],
-  ['#4a5a7a', 'Toby being quiet', '(11 seconds)'],
+  ['#4a5a7a', 'Toby being quiet', '(9 seconds)'],
   ['#5a7a4a', 'The dam', 'nobody else hears it'],
 ];
 /** the sounds on June's map: x, y in shares, colour of the pin, what is on the tape */
@@ -405,7 +439,7 @@ function card(g: G, w: number, h: number, i: number) {
     '#3a2a1c',
     { seed: i, wob: 0.2 },
   );
-  print(g, String([14, 7, 31, 22, 9, 4, 18, 11][i % 8]), w * 0.2, h * 0.9, h * 0.2, { wt: 800, col: '#efe8d6', align: 'center' });
+  print(g, String([14, 7, 31, 22, 9, 4, 18, 13][i % 8]), w * 0.2, h * 0.9, h * 0.2, { wt: 800, col: '#efe8d6', align: 'center' });
   box(g, w * 0.36, h * 0.8, w * 0.5, 2.4, 'rgba(240,232,214,.75)');
   box(g, w * 0.36, h * 0.87, w * 0.34, 1.8, 'rgba(240,232,214,.5)');
 }
@@ -535,7 +569,7 @@ export const makiPapers = (): Sheet =>
       S.add('lamps', 96, 140, (g, w, h) => {
         ground(g, w, h, '#f3f0e2', { lines: 15, margin: 14, seed: 6 });
         hand(g, 'STREET LAMPS', 18, 14, 10.5, { k: 'child', max: 74 });
-        ['Tues  10', 'Wed   10', 'Thur  10', 'Fri   10', 'Sat   10', 'Sun   11'].forEach((t, i) =>
+        ['Tues  10', 'Wed   10', 'Thur  10', 'Fri   10', 'Sat   10', 'Sun   10+1'].forEach((t, i) =>
           hand(g, t, 20, 33 + i * 15, 12, { k: 'child', col: i === 5 ? '#c8402c' : '#2f5aa0', seed: i }),
         );
         for (const q of [112, 116])
@@ -558,7 +592,7 @@ export const makiPapers = (): Sheet =>
         const W: [string, boolean][] = [
           ['neighbor', true],
           ['lantern', true],
-          ['eleven', true],
+          ['twelve', true],
           ['believe', true],
           ['defanitely', false],
           ['county', true],

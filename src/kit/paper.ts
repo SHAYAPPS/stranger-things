@@ -523,7 +523,7 @@ export const papers = () =>
         'somebody is coming on Friday to',
         'fix the pump.',
         'Tell the children there are still',
-        'eleven kittens. Tell them twice.',
+        'seven kittens. Tell them twice.',
         'It is quiet here. It is nice, but',
         'you can have too much of it.',
         'Love, and wear a hat,',

@@ -840,14 +840,24 @@ const dialplate = (g: CanvasRenderingContext2D, a: number, hr: number, mn: numbe
   g.fillStyle = '#efe6cf';
   g.fillRect(0, 0, a, a);
   g.fillStyle = '#231c14';
-  for (let i = 1; i <= 12; i++) {
-    const q = (i / 12) * TAU;
-    g.font = '800 30px Overpass';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String(i), c + Math.sin(q) * 92, c - Math.cos(q) * 92 + 3);
-  }
+  /* four figures and a stroke for every hour between them */
   g.strokeStyle = '#231c14';
+  g.font = '800 38px Overpass';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let i = 1; i <= 60; i++) {
+    const q = (i / 60) * TAU,
+      x = Math.sin(q),
+      y = -Math.cos(q);
+    if (i % 15 === 0) g.fillText(String(i / 5), c + x * 88, c + y * 88 + 3);
+    else {
+      g.lineWidth = i % 5 ? 2 : 7;
+      g.beginPath();
+      g.moveTo(c + x * (i % 5 ? 104 : 88), c + y * (i % 5 ? 104 : 88));
+      g.lineTo(c + x * 109, c + y * 109);
+      g.stroke();
+    }
+  }
   g.lineCap = 'round';
   for (const [q, l, lw] of [
     [((hr % 12) + mn / 60) / 12, 54, 10],
