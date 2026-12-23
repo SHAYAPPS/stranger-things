@@ -159,6 +159,7 @@ class UI {
         ([k, l]) =>
           `<span>${fmt(l)} ${k
             .split('+')
+            .filter((x) => E.input.word(x))
             .map((x) => this.keycap(x))
             .join('')}</span>`,
       )

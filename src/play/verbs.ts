@@ -2,7 +2,7 @@
 // Each one is a line in a scene or a level, looks after itself, knows who you are, and is over when you walk away. Nothing waits for any of them:
 // no goal, no hint, no moth, and the automated player leaves them alone. Every function gives back how to take the thing away again.
 import * as THREE from 'three';
-import type { Dir, See } from '../story/director';
+import type { Dir } from '../story/director';
 import type { World } from '../core/world';
 import type { Actor } from '../actors/actor';
 import { E } from '../core/engine';
@@ -49,8 +49,8 @@ export function lake(w: World, x: number, z: number): number | null {
 export function rings(w: World, p: THREE.Vector3, k = 1) {
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(
-      new THREE.RingGeometry(0.94, 1, 40).rotateX(-PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#e8f0f0', transparent: true, opacity: 0, depthWrite: false }),
+      new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#f2f7f6', transparent: true, opacity: 0, depthWrite: false }),
     );
     m.position.set(p.x, p.y + 0.012 + i * 0.002, p.z);
     m.renderOrder = 3;
@@ -58,8 +58,8 @@ export function rings(w: World, p: THREE.Vector3, k = 1) {
     const f = (dt: number) => {
       t += dt;
       const q = clamp(t / 1.9);
-      m.scale.setScalar(0.05 + 1.35 * k * (1 - (1 - q) * (1 - q)));
-      (m.material as THREE.MeshBasicMaterial).opacity = t < 0 ? 0 : 0.34 * (1 - q) * (1 - i * 0.25);
+      m.scale.setScalar(0.05 + 1.5 * k * (1 - (1 - q) * (1 - q)));
+      (m.material as THREE.MeshBasicMaterial).opacity = t < 0 ? 0 : 0.6 * (1 - q) * (1 - i * 0.25);
       if (q < 1) return;
       m.removeFromParent();
       m.geometry.dispose();
@@ -71,6 +71,43 @@ export function rings(w: World, p: THREE.Vector3, k = 1) {
   }
 }
 /** the shine on something small: now and then, for somebody within six steps, and never through a wall */
+/** a handful of drops where something has hit the water */
+export function spray(w: World, p: THREE.Vector3, k = 1) {
+  const n = 18,
+    g = new THREE.BufferGeometry(),
+    a = new Float32Array(n * 3),
+    v: number[] = [];
+  for (let i = 0; i < n; i++) {
+    a.set([p.x, p.y, p.z], i * 3);
+    const q = Math.random() * PI * 2,
+      r = (0.15 + Math.random() * 0.7) * k;
+    v.push(Math.sin(q) * r, (1 + Math.random() * 1.9) * (0.45 + 0.55 * k), Math.cos(q) * r);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const m = new THREE.Points(
+    g,
+    new THREE.PointsMaterial({ color: '#f7fbfa', size: 0.05 + 0.03 * k, transparent: true, opacity: 0.9, depthWrite: false }),
+  );
+  m.frustumCulled = false;
+  let t = 0;
+  const f = (dt: number) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      v[i * 3 + 1] -= 9.8 * dt;
+      for (let c = 0; c < 3; c++) a[i * 3 + c] += v[i * 3 + c] * dt;
+      if (a[i * 3 + 1] < p.y) a[i * 3 + 1] = p.y - 1;
+    }
+    g.attributes.position.needsUpdate = true;
+    m.material.opacity = 0.9 * (1 - clamp(t / 0.8));
+    if (t < 0.8) return;
+    m.removeFromParent();
+    g.dispose();
+    m.material.dispose();
+    w.ups = w.ups.filter((u) => u !== f);
+  };
+  w.scene.add(m);
+  w.ups.push(f);
+}
 export function glint(s: Dir, at: At | (() => THREE.Vector3), o: { r?: number; every?: number } = {}): Off {
   const w = s.w,
     p =
@@ -120,7 +157,8 @@ export class Loose {
   constructor(
     private w: World,
     readonly g: THREE.Object3D,
-    private o: { r: number; bounce: number; roll: number; skip?: boolean; hit?: (what: 'ground' | 'wall' | 'water' | 'sunk', k: number) => void },
+    /** `skip`: how good a stone it is for the water, 0.86 to 1 */
+    private o: { r: number; bounce: number; roll: number; skip?: number; hit?: (what: 'ground' | 'wall' | 'water' | 'sunk', k: number) => void },
   ) {}
   push(v: THREE.Vector3) {
     this.v.copy(v);
@@ -142,29 +180,37 @@ export class Loose {
       p.addScaledVector(v, h);
       const y = lake(this.w, p.x, p.z);
       if (y !== null && p.y - r < y && this.was.y - r >= y - 0.3 && v.y < 0) {
-        const f = Math.hypot(v.x, v.z);
-        if (this.o.skip && f > 4.6 && -v.y / f < 0.42) {
-          /* flat and fast: the water gives it back, a little lower every time */
+        const f = Math.hypot(v.x, v.z),
+          steep = -v.y / f;
+        if (this.o.skip && f > 4.2 && steep < 0.6 && this.skips < 10) {
+          /* flat and fast: the water gives it back, a little lower every time, and the steeper it came the more it keeps */
           this.skips++;
-          v.y = Math.max(1.1, -v.y * 0.7) * (0.96 - this.skips * 0.02);
-          v.x *= 0.83;
-          v.z *= 0.83;
+          v.y = Math.min(1.15 - 0.12 * v.y, 2) * (1 - 0.03 * this.skips);
+          v.x *= (0.93 - 0.4 * steep) * this.o.skip;
+          v.z *= (0.93 - 0.4 * steep) * this.o.skip;
           p.y = y + r;
           this.o.hit?.('water', clamp(f / 12));
-          rings(this.w, V(p.x, y, p.z), 0.45);
+          rings(this.w, V(p.x, y, p.z), 0.55);
+          spray(this.w, V(p.x, y, p.z), 0.45);
         } else {
           this.wet = this.still = true;
           p.y = y;
           this.o.hit?.('sunk', clamp(v.length() / 10));
           rings(this.w, V(p.x, y, p.z), 1);
+          spray(this.w, V(p.x, y, p.z), clamp(this.o.r * 12, 0.5, 1));
           this.g.visible = false;
         }
         continue;
       }
       /* a wall pushes it out again: the way it was pushed is where the wall faces */
       const x0 = p.x,
-        z0 = p.z;
-      if (ph.resolve(p, r, r * 1.4, r * 0.5)) {
+        z0 = p.z,
+        /* where people have to turn round, a stone flies on */
+        edge = ph.bounds;
+      ph.bounds = null;
+      const hit = ph.resolve(p, r, r * 1.4, r * 0.5);
+      ph.bounds = edge;
+      if (hit) {
         const nx = p.x - x0,
           nz = p.z - z0,
           l = Math.hypot(nx, nz);
@@ -258,7 +304,7 @@ export function can(s: Dir, at: At, o: { col?: string } = {}): Off {
       g.removeFromParent();
       off();
       mutter(s, { [who()]: id[1] });
-    }, { r: 1.2 }); // prettier-ignore
+    }, { r: 1.2, hands: true }); // prettier-ignore
   return () => {
     off();
     gone();
@@ -320,7 +366,7 @@ export function bottle(s: Dir, at: At | number, o: { lie?: boolean; then?: (n: n
         mutter(s, FOUND);
         o.then?.(n);
       },
-      { r: 1.5 },
+      { r: 1.5, hands: true },
     );
   return () => {
     shine();
@@ -353,7 +399,7 @@ export function bank(s: Dir, at: At = 'bottlebank'): Off {
       A.sfx('coins', { p, v: 0.8 });
       ui.heard(n * 10 + '¢', p.clone(), { hand: true });
     },
-    { id: 'bank', again: true },
+    { id: 'bank', again: true, hands: true },
   );
   return () => {
     off();
@@ -418,13 +464,13 @@ const OOPS: Record<string, string> = {
 };
 const COUNT: Record<string, (n: number) => string> = {
   /* he can count perfectly well */
-  toby: (n) => ['One!', 'Two!', 'Four!', 'Seven!', 'A *hundred!*', 'A hundred and *one!*'][Math.min(n, 6) - 1],
+  toby: (n) => ['One!', 'Two!', 'Four!', 'Seven!', 'A *hundred!*', 'A hundred and *one!*', 'A *thousand!*', 'A thousand and *one!*', 'A *million!*', 'A million and *one!*'][n - 1], // prettier-ignore
 };
 const SKIPS: Record<string, [none: string, some: string, many: string]> = {
   june: ['That one went straight down.', 'It says its name every time it lands.', 'Did anybody *hear* that?'],
-  toby: ['It wanted to swim.', 'I am the best in the whole third grade.', 'It is still *going*. It is just going *down*.'],
+  toby: ['It wanted to swim.', 'I am the best in the whole fourth grade.', 'It is still *going*. It is just going *down*.'],
   dez: ['Wind.', 'Twenty degrees. It is all in the angle.', 'Write that down. Somebody write that down.'],
-  wren: ['Plop.', 'You need a flat one, and a flat *mood*.', 'Father could do nine.'],
+  wren: ['Plop.', 'You need a flat one, and a flat *mood*.', 'Da could do nine.'],
   vic: ['And that was Stone, with *Plop*.', 'Better.', 'And the crowd goes *home*.'],
   ray: ['Nobody saw that.', 'Still got it.', '...Huh.'],
   ada: ['Four seconds to the bottom.', 'It remembers being a mountain.', 'Well. Look at *you*.'],
@@ -464,7 +510,7 @@ export function stones(s: Dir, at: At, o: { n?: number; label?: string } = {}): 
         drop = throwing(s, o.n ?? 4, () => res());
       });
     },
-    { r: 1.6, again: true },
+    { r: 1.6, again: true, hands: true },
   );
   return () => {
     drop();
@@ -473,14 +519,44 @@ export function stones(s: Dir, at: At, o: { n?: number; label?: string } = {}): 
     pile.removeFromParent();
   };
 }
+/** a light dot with a dark rim */
+let dotMap: THREE.Texture | null = null;
+function dotTex() {
+  if (dotMap) return dotMap;
+  const c = document.createElement('canvas'),
+    g = ((c.width = c.height = 64), c.getContext('2d')!);
+  g.fillStyle = 'rgba(28,20,14,.72)';
+  g.beginPath();
+  g.arc(32, 32, 29, 0, 7);
+  g.fill();
+  g.fillStyle = '#fff3d6';
+  g.beginPath();
+  g.arc(32, 32, 20, 0, 7);
+  g.fill();
+  dotMap = new THREE.CanvasTexture(c);
+  dotMap.colorSpace = THREE.SRGBColorSpace;
+  return dotMap;
+}
 /** stones in the hand, until they are gone or you want your hands back */
 export function throwing(s: Dir, n: number, done: () => void): Off {
   const w = s.w,
     P = E.player,
     i = E.input,
     flying = new Set<Loose>(),
+    /* with a dark rim, so that they can be seen in front of bright water and in front of a dark hedge */
     dots = Array.from({ length: 5 }, (_, k) => {
-      const h = halo('#fff1cf', 0.07 - k * 0.006, 0.75);
+      const h = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: dotTex(),
+          transparent: true,
+          opacity: 0.95 - k * 0.09,
+          depthTest: false,
+          depthWrite: false,
+          sizeAttenuation: false,
+        }),
+      );
+      h.scale.setScalar(0.026 - k * 0.0025);
+      h.renderOrder = 6;
       h.visible = false;
       w.scene.add(h);
       return h;
@@ -551,7 +627,7 @@ export function throwing(s: Dir, n: number, done: () => void): Off {
           from,
           (b) => {
             b.use(mat('stone', { bump: 0.5 }), '#9aa09c');
-            b.sphere(0, 0, 0, 0.036, 0.013, 0.03, 8, 5);
+            b.sphere(0, 0, 0, 0.05, 0.017, 0.042, 8, 5);
           },
           P.cy,
         ),
@@ -559,7 +635,8 @@ export function throwing(s: Dir, n: number, done: () => void): Off {
           r: 0.02,
           bounce: 0.35,
           roll: 2.2,
-          skip: true,
+          /* no two stones are the same */
+          skip: 0.86 + 0.14 * Math.random(),
           hit: (what, k) => {
             if (what === 'sunk') A.sfx('plop', { p: g.position, v: 0.5 + 0.3 * k });
             else if (what === 'water') {
@@ -588,7 +665,7 @@ export function throwing(s: Dir, n: number, done: () => void): Off {
 // ---------------------------------------------------------------- sitting down
 const SIT: Record<string, string[]> = {
   june: ['If you sit still long enough, everything turns out to have a *sound*.'],
-  toby: ['I can sit still for eleven seconds. Ten. Nine.'],
+  toby: ['I can sit still for *nine* seconds. Eight. Seven.'],
   dez: ['So this is what people do.'],
   wren: ['Nobody minds if you just sit. I like that about them.'],
   vic: ['Dead air. It is not so bad out here.'],
@@ -609,8 +686,7 @@ export interface BenchO {
 }
 /** sit down and look. The picture gets wide and quiet, after a while one thing happens, and any key gets you up again */
 export function bench(s: Dir, at: At, o: BenchO = {}): Off {
-  const w = s.w,
-    m = s.pt(at),
+  const m = s.pt(at),
     front = typeof at === 'string' && o.yaw === undefined,
     /* a mark stands in front of the bench and looks at it */
     y = o.yaw ?? (front ? s.yawOf(at) + PI : s.yawOf(at)),
@@ -618,7 +694,6 @@ export function bench(s: Dir, at: At, o: BenchO = {}): Off {
     p = seat.clone().setY(seat.y + 0.55);
   let up: Off = () => {};
   const gone = s.side(p, o.label || 'Sit down', () => new Promise<void>((res) => (up = sitDown(s, seat, y, o, res))), { r: 1.5, again: true });
-  void w;
   return () => {
     up();
     gone();
@@ -795,12 +870,12 @@ export function swing(s: Dir, at: At, yaw = 0, o: { h?: number; seat?: THREE.Obj
       q.root.rotation.set(0, yaw, 0);
       const sp = v * L * Math.cos(a),
         f = V(pos.x, p.y, pos.z);
-      if (jump && sp > 1.2) {
+      if (jump && (sp > 1.2 || pos.y > p.y + 0.25)) {
         /* out into the air, and down where there is room */
         const up = Math.max(0.5, v * L * Math.sin(a) + 1.4),
           fly = new Loose(w, new THREE.Object3D(), { r: 0.05, bounce: 0, roll: 40 });
         fly.g.position.copy(pos);
-        fly.push(V(fwd.x * sp, up, fwd.z * sp));
+        fly.push(V(fwd.x * sp * 0.75, up, fwd.z * sp * 0.75));
         A.sfx('whoosh', { v: 0.25, r: 1.4 });
         const off = s.hook((dt) => {
           fly.step(dt);
@@ -885,7 +960,7 @@ export function swing(s: Dir, at: At, yaw = 0, o: { h?: number; seat?: THREE.Obj
             }
           });
         }),
-      { r: 1.5, again: true },
+      { r: 1.5, again: true, hands: true },
     );
   return () => {
     down(false);
@@ -947,7 +1022,7 @@ export function pet(s: Dir, b: Beast, o: { label?: string; h?: number; snd?: str
         if (o.then) o.then(n);
         else mutter(s, GOOD);
       },
-      { r: 1.3, again: true, id },
+      { r: 1.3, again: true, id, hands: true },
     );
   return () => {
     off();
@@ -998,7 +1073,7 @@ const RAN: Record<string, string> = {
   dez: 'We are twelve. We are too old for this. Again?',
   wren: 'That was very bad of me. It was a lovely bell.',
   vic: 'And *that* is live radio.',
-  adakid: 'Eleven years old and still wanted by the police.',
+  adakid: 'Twelve years old, and wanted by the police.',
 };
 
 // ---------------------------------------------------------------- both hands full
@@ -1058,6 +1133,7 @@ export async function carry(s: Dir, kind: Kind, o: CarryO): Promise<{ slips: num
     calm = 1,
     own: THREE.Object3D | null = null;
   P.canRun = P.canCrouch = P.canLight = false;
+  s.full = kind;
   P.slow = was.slow * (kind === 'crate' || kind === 'box' ? 0.8 : 0.92);
   /* the job for the arms comes from src/actors/work.ts. Until it is there the thing floats in front of the chest, which is at least where it belongs */
   if ((WORK as any).carry) a.busy('carry:' + kind);
@@ -1092,6 +1168,7 @@ export async function carry(s: Dir, kind: Kind, o: CarryO): Promise<{ slips: num
   } finally {
     off();
     Object.assign(P, { canRun: was.run, canCrouch: was.duck, canLight: was.light, slow: was.slow });
+    s.full = '';
     a.busy(null);
     own?.removeFromParent();
     if (a.an.gesture === 'hold') a.do('');
@@ -1111,4 +1188,3 @@ export async function take(
   await s.use(at, label, { goal: o.goal, r: o.r, h: 0.15, hints: o.hints as any, g: 'reach' });
   g.removeFromParent();
 }
-export type { See };

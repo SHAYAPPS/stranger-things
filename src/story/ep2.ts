@@ -273,7 +273,6 @@ export const EP2: Episode = {
         stand(june);
         wren.lookAt(null);
         s.pov('june', 'Twelve. Has not slept. Has a visitor.');
-        let found = 0;
         const J = (t: string, o: any = {}) => s.say('june', t, o),
           W = (t: string, o: any = {}) => s.say('wren', t, { to: june, ...o });
         await s.all(
@@ -283,21 +282,16 @@ export const EP2: Episode = {
               label: 'Check her coat',
               r: 1.7,
               f: async () => {
-                found++;
-                s.bg(
-                  inspect(
-                    s,
-                    V(-3.1, 1.0, -3.7),
-                    [
-                      ['june', "There's a label sewn in. *W. Calloway. Old Marrow School. Grade Six.*"],
-                      ['june', "There isn't an Old Marrow School. There isn't an Old *Marrow*.", { e: 'worried' }],
-                      ['wren', "It's the red one across from the church.", { name: 'Wren' }],
-                    ],
-                    { d: 0.9, h: 0.25 },
-                  ),
+                await inspect(
+                  s,
+                  V(-3.1, 1.0, -3.7),
+                  [
+                    ['june', "There's a label sewn in. *W. Calloway. Old Marrow School. Grade Six.*"],
+                    ['june', "There isn't an Old Marrow School. There isn't an Old *Marrow*.", { e: 'worried' }],
+                    ['wren', "It's the red one across from the church.", { name: 'Wren' }],
+                  ],
+                  { d: 0.9, h: 0.25 },
                 );
-                await s.until(() => !E.cine && found > 0 && s.t > 0);
-                await s.wait(0.2);
               },
             },
             {
@@ -566,7 +560,7 @@ export const EP2: Episode = {
         vic.put(-0.4, 0, 2.5, 0);
         A.music(null, 4);
         s.bark('dez', "Vic? There's something on the other receiver. It's *under* us.");
-        await s.use(w.obj.recv.clone(), 'Try the other receiver', { goal: 'Something is on the air under your signal', r: 1.7 });
+        await s.use(w.obj.recv.clone(), 'Try the other receiver', { goal: 'Something is under your signal', r: 1.7 });
         await s.mini(
           new Tuner({
             target: 1951 / 1.5,

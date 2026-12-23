@@ -39,6 +39,8 @@ export interface Inter {
   key?: string;
   /** the scene is waiting for this one: it comes before everything that may be done and need not (`s.use` and `s.all` set it) */
   must?: boolean;
+  /** it takes both hands: not offered to somebody who is carrying a pie */
+  hands?: boolean;
 }
 export interface Env {
   /** strength of the soft close-up light, when the level needs to set it by hand */ face?: number;

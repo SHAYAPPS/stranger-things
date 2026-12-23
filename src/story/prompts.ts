@@ -66,7 +66,8 @@ export class Prompts {
       P = E.player,
       i = E.input,
       w = s.w,
-      on = !E.cine && !s.modal && P.mode !== 'none' && !ui.docOpen && !ui.holding;
+      /* somebody who sits on a bench is offered nothing. That is what the bench is for */
+      on = !E.cine && !s.modal && P.mode !== 'none' && !ui.docOpen && !ui.holding && !P.rest;
     if (!on) {
       this.free = s.hold = 0;
       s.near = null;
@@ -91,7 +92,7 @@ export class Prompts {
       hide: (typeof w.hides)[0] | null = null;
     if (!P.hidden) {
       for (const n of w.inter) {
-        if (!n.on) continue;
+        if (!n.on || (n.hands && s.full)) continue;
         const p = n.obj ? n.obj.getWorldPosition(eye) : n.p,
           dx = p.x - P.pos.x,
           dz = p.z - P.pos.z,

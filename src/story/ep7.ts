@@ -76,12 +76,14 @@ export const EP7: Episode = {
           [
             ['vic', "...hasn't said a word about it. Not one.", { radio: true, whisper: true, name: 'Downstairs' }],
             ['ray', 'So nobody ask him. We just act normal. Everybody be *normal*.', { radio: true, whisper: true, name: 'Downstairs' }],
-            ['june', "Shh. Shh! He's up.", { radio: true, whisper: true, name: 'Downstairs' }],
           ],
           0.4,
         );
         await s.go('Go downstairs', [0.2, 0, 0.8], 1.3);
-        await s.go('Go downstairs', [-2.6, 0, -0.75], 1.3);
+        /* they hear him on the stairs, whenever that is */
+        chat(s, [['june', "Shh. Shh! He's up.", { radio: true, whisper: true, name: 'Downstairs' }]], 0.2);
+        await s.go(null, [-2.6, 0, -0.75], 1.3);
+        await s.talkDone();
         await s.cut(async () => {
           toby.put(-2.45, 0, -0.5, PI);
           for (const a of [ray, vic]) a.face(toby);

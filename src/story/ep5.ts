@@ -282,6 +282,7 @@ export const EP5: Episode = {
           1,
         );
         await s.go('Walk her to the edge', 'edge', 0.9);
+        await s.talkDone(16);
         await s.cut(async () => {
           const e = s.pt('edge');
           june.put(e.x - 0.3, 0, e.z - 0.1, 0.5);

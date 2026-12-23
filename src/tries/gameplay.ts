@@ -1,4 +1,4 @@
-// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, stones, errands, lost.
+// The sandbox for how the game feels in the hands: ?try=yard, bike, race, verbs, useless (the same in the real town), stones, errands, lost.
 // tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
@@ -193,6 +193,35 @@ async function tryVerbs(s: Dir) {
   }
   await s.until(() => false);
 }
+/** the same things where they belong: Main Street by day, all twenty-two bottles, the machine, the benches, the swings, a doorbell. &who=, &at=bench2 */
+async function tryUseless(s: Dir) {
+  const w = await s.level(() => town('day')),
+    at = q.get('at') || 'bench1',
+    a = s.actor(q.get('who') || 'june', at),
+    moose = new Dog();
+  w.scene.add(moose.root);
+  moose.w = w;
+  const m = s.pt('bench1');
+  moose.pos.set(m.x - 1.6, m.y, m.z + 0.5);
+  moose.yaw = 1.2;
+  moose.sit = 1;
+  w.ups.push((dt) => moose.update(dt));
+  s.play(a);
+  E.player.cy = s.yawOf(at);
+  w.obj.bottles.forEach((_: any, i: number) => bottle(s, i));
+  bank(s, 'bottlebank');
+  for (const k of [1, 2, 3, 4]) bench(s, 'bench' + k, { look: [0, 3, 0], guest: k === 2 ? { id: 'vic', from: [-20, -16.6], lines: [['vic', 'I always sit here when there is nothing to sit here for.']] } : undefined }); // prettier-ignore
+  const S = s.pt('swings');
+  swing(s, [S.x, S.z], 0);
+  pet(s, moose);
+  doorbell(s, 'house5', { who: 'otto' });
+  can(s, [m.x + 2.4, m.z + 1.2]);
+  can(s, [20, -10]);
+  (window as any).__verbs = { s, log: [], V };
+  s.goal('Do something useless');
+  await s.fadeIn(0.2);
+  await s.until(() => false);
+}
 /** the lake on Monday afternoon, and flat stones. &who= */
 async function tryStones(s: Dir) {
   await s.level(() => shore('gold'));
@@ -239,7 +268,7 @@ async function tryLost(s: Dir) {
   await s.level(yard);
   const a = s.actor(q.get('who') || 'june', 'start');
   s.play(a);
-  (window as any).__lost = { s, heard: [] };
+  (window as any).__help = { s, heard: [] };
   await s.fadeIn(0.2);
   if (q.has('panel')) return void (await s.mini(new Wires({} as any)));
   if (q.has('radio'))
@@ -261,6 +290,7 @@ export const tries: Record<string, (s: Dir) => Promise<void>> = {
   bike: tryBike,
   race: tryRace,
   verbs: tryVerbs,
+  useless: tryUseless,
   stones: tryStones,
   errands: tryErrands,
   lost: tryLost,

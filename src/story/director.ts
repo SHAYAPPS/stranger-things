@@ -130,6 +130,8 @@ export class Dir {
   offs = new Set<() => void>();
   /** nobody jogs in this scene, though it is outdoors and nobody is after them: a night in the fog, a funeral, somebody by the hand */
   stroll = false;
+  /** what somebody carries in both hands ('pie'), while they do. `carry` in play/verbs.ts sets it */
+  full = '';
   constructor() {
     this.me = (dt) => this.step(dt);
     E.hooks.push(this.me);
@@ -328,7 +330,7 @@ export class Dir {
       ada: 'Ada',
       vic: 'Vic',
       ray: 'Ray',
-      adakid: 'Ada, age 11',
+      adakid: 'Ada, age 12',
       moose: 'Moose',
     };
     ui.pov(L[id] || v.n, v.c, line);
@@ -501,6 +503,8 @@ export class Dir {
   async talkDone(max = 12) {
     if (this.fast) return;
     const t0 = this.t;
+    /* nothing is asked of anybody any more: there is only listening left */
+    if (this.reached && this.reached === this.goalText && this.talkLeft > 0.5) this.goal('');
     await this.until(() => this.t - t0 > max || (!this.chats.size && !ui.speaking));
   }
   /** where the sentence that is being said right now is over: not in the middle of a word, and `max` seconds from now at the latest */
@@ -516,13 +520,17 @@ export class Dir {
   /** how many cuts there have been, short looks at something (`keep`) not counted. A line that a cut broke off, or that was still waiting for its turn, is not said any more */
   cuts = 0;
   /**
-   * The game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set,
-   * and then every conversation is over: nobody goes on with something from before the cut. If the rest of it matters, write `await s.talkDone()` before the cut.
+   * The game shows something, the player watches. Whoever is talking finishes the sentence first, unless somebody is after you or `now` is set
+   * (and the whole conversation, when less than five seconds of it are left), and then every conversation is over: nobody goes on with something from before the cut. If the rest of it matters, write `await s.talkDone()` before the cut.
    * `keep`: only a short look at something, the talk goes on afterwards (`inspect` does that)
    */
   async cut(f: () => Promise<void>, o: { skip?: boolean; bars?: boolean; now?: boolean; keep?: boolean } = {}) {
     const first = !this.cine;
-    if (first && !o.keep) for (const c of this.chats) c.stop();
+    if (first && !o.keep) {
+      /* a conversation that is all but over may end: the last line is often the one it was all about */
+      if (!o.now && !this.stealth && !this.fast && this.chats.size && this.talkLeft < 5) await this.talkDone(6);
+      for (const c of this.chats) c.stop();
+    }
     /* the street does not get to finish: the story waits for nobody who only wanted to say something */
     if (first && !o.now && !this.stealth && !this.fast && this.line?.pri) {
       const L = this.line,
@@ -961,8 +969,11 @@ export class Dir {
   }
   // ---- play
   /** `list`: a slip of paper with things to cross out, for a free afternoon. Say it again with the same title when something has changed */
+  /** the goal that has been reached already, while its words are still on the screen */
+  private reached = '';
   goal(t: string, list?: { t: string; done?: boolean; n?: number; of?: number }[]) {
     this.goalText = t;
+    this.reached = '';
     (ui.goal as (t: string, list?: any[]) => void).call(ui, t, list);
   }
   /**
@@ -986,6 +997,7 @@ export class Dir {
       },
       { k: 'reach', p: f, r, ride: o.ride },
     );
+    this.reached = this.goalText;
   }
   /** interact with something once */
   async use(
@@ -1009,15 +1021,21 @@ export class Dir {
     } finally {
       if (!o.keep) this.w.unuse(id);
     }
+    this.reached = this.goalText;
     if (o.g !== '' && E.player.a) {
       E.player.a.do(o.g || (p.y - E.player.pos.y < 0.55 ? 'low' : 'reach'));
     }
   }
   /**
    * Something you may do and never have to: the hint moth and the automated player leave it alone, and the scene goes on without it.
-   * Runs once, or as often as you like with `again`. Gives back a function that takes it away
+   * Runs once, or as often as you like with `again`; `hands`: not while something is being carried. Gives back a function that takes it away
    */
-  side(at: P3, label: string, f: () => Promise<void> | void, o: { r?: number; h?: number; id?: string; again?: boolean; hold?: number } = {}) {
+  side(
+    at: P3,
+    label: string,
+    f: () => Promise<void> | void,
+    o: { r?: number; h?: number; id?: string; again?: boolean; hold?: number; hands?: boolean } = {},
+  ) {
     const p = this.pt(at).clone(),
       w = this.w,
       id = o.id || `side ${label} ${p.x.toFixed(1)},${p.z.toFixed(1)}`;
@@ -1033,7 +1051,8 @@ export class Dir {
             try {
               await f();
             } finally {
-              if (o.again) it.on = true;
+              /* a moment later, so that one press is never two */
+              if (o.again) this.bg(this.wait(0.6).then(() => void (it.on = true)));
               else w.unuse(id);
             }
           })(),
@@ -1041,6 +1060,7 @@ export class Dir {
       },
       { r: o.r ?? 1.7, hold: o.hold },
     );
+    it.hands = o.hands;
     return () => w.unuse(id);
   }
   /** any order: use every one of these */
@@ -1052,7 +1072,8 @@ export class Dir {
     let n = items.length;
     const left = new Set(items.map((_, i) => i)),
       say = () => {
-        if (goal && n) this.goal(goal(n));
+        /* the last one is done: 'One more' must not stay up there */
+        if (goal) this.goal(n ? goal(n) : '');
         if (o.hints) this.hints(...o.hints);
       };
     say();

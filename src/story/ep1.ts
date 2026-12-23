@@ -89,7 +89,7 @@ export const EP1: Episode = {
         ui.hint(
           [
             ['W A S D', 'Walk'],
-            ['Mouse', 'Look'],
+            ['Mouse+← →', 'Look'],
             ['run', 'Run'],
             ['alt', 'Lost? Send a moth'],
           ],
@@ -275,7 +275,8 @@ export const EP1: Episode = {
           (n) => (n === 3 ? 'Record three sounds for the contest' : n === 2 ? 'Two more sounds' : 'One more sound'),
         );
         void TL;
-        await s.wait(s.fast ? 0.1 : 6);
+        await s.talkDone(24);
+        await s.wait(s.fast ? 0.1 : 1.2);
         A.music(null, 3);
         A.sfx('deepbell', { v: 0.35, rev: 1 });
         await s.wait(1.6);
@@ -590,6 +591,7 @@ export const EP1: Episode = {
           (n) => (n === 3 ? 'Look for Toby' : 'Keep looking'),
         );
         void dresser;
+        await s.talkDone(14);
         await s.cut(async () => {
           ray.put(0.6, 0, 2.6, PI);
           june.put(0.2, 0, 0.7, 0);
@@ -697,6 +699,8 @@ export const EP1: Episode = {
         E.player.canLight = true;
         E.player.toggle(true);
         s.pov('toby', 'Nine. Not lost. Taking the scenic way.');
+        /* nobody jogs through this, and there is time to say something */
+        s.stroll = true;
         ui.hint([['light', 'Flashlight']], 6);
         s.goal('See whose light it is');
         A.music('wonder', 3);
@@ -723,6 +727,7 @@ export const EP1: Episode = {
         await s.go(null, 'oldsign', 5);
         A.sfx('deepbell', { v: 0.3, rev: 1 });
         await s.go(null, 'lind', 2.6);
+        await s.talkDone(9);
         await s.use('porchstep', 'Knock', { r: 2.2, h: 1.3, goal: "Knock. It's only polite", g: 'point' });
         A.sfx('knock', { v: 0.8, rev: 0.5 });
         await s.cut(async () => {

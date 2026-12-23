@@ -547,6 +547,8 @@ export class Input {
     if (k in this.keys) return this.label(k as Act);
     const legs = /^[WASD]( [WASD])*$/.test(k),
       head = k === 'Mouse';
+    /* arrow keys, next to the mouse: there are none on a pad and none on a phone */
+    if (/^[←→↑↓]( [←→↑↓])*$/.test(k)) return this.dev === 'kb' ? k : '';
     if (this.dev === 'touch') return legs ? 'Left thumb' : head ? 'Right thumb' : k;
     if (this.dev === 'pad') return legs ? 'Left stick' : head ? 'Right stick' : k;
     if (head) return this.refused ? 'Drag' : 'Mouse';

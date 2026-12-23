@@ -175,7 +175,8 @@ export const EP4: Episode = {
               ],
               () => 'Look around, quietly',
             );
-            await s.wait(s.fast ? 0.1 : 1.6);
+            await s.talkDone(16);
+            await s.wait(s.fast ? 0.1 : 0.8);
           }
           A.sfx('ring', { p: w.obj.phone, v: 0.9, r: 0.8, rev: 0.6 });
           toby.lookAt(null);
@@ -478,7 +479,7 @@ export const EP4: Episode = {
           s.stealth = true;
           s.bark('toby', 'It hates bells. It hates bells. It *hates bells!*', { e: 'scared' });
           ui.hint([['act', 'Ring the bell when it is close']], 8);
-          await s.go('Ring the bell, then get out the back', 'schoolrear', 1.5);
+          await s.go('Ring the bell, get out the back', 'schoolrear', 1.5);
           L.runV = 3.5;
           L.put(6.2, -8, 0.6);
           L.set('search');
