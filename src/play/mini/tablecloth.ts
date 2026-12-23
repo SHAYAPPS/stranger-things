@@ -968,7 +968,7 @@ export class Tablecloth extends Stage<Planned> {
   stop() {
     for (const a of Object.values(this.o.people ?? {})) if (a.lookTgt === this.eyes) a.lookAt(null);
     this.hand.g.visible = false;
-    if (this.o.leave !== false && E.world) {
+    if (this.stays && E.world) {
       /* the table stays as it was left */
       const w = E.world,
         t = this.left;
@@ -989,10 +989,14 @@ export class Tablecloth extends Stage<Planned> {
     super.stop();
   }
   private left = new THREE.Group();
+  /** a game that somebody has skipped leaves nothing half done on the table */
+  private get stays() {
+    return this.ended && this.o.leave !== false;
+  }
   protected sweep() {
     this.hand.dispose();
     this.arms.forEach((a) => a.f.dispose());
-    if (this.o.leave === false) this.cloth.dispose();
+    if (!this.stays) this.cloth.dispose();
   }
   // ---- where the hand is
   private table(y = 0.02): THREE.Vector3 | null {
