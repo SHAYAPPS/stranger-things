@@ -66,7 +66,7 @@ export interface ClockOpts {
   onTick?: () => void;
 }
 const WIDE = { W: 1000, H: 640, c: [500, 318], R: 188, knob: [690, 480], from: [1010, 830], news: [180, 176], tape: [838, 176] },
-  TALL = { W: 480, H: 760, c: [240, 382], R: 168, knob: [392, 566], from: [560, 930], news: [134, 104], tape: [356, 92] };
+  TALL = { W: 480, H: 760, c: [240, 382], R: 168, knob: [392, 566], from: [560, 930], news: [138, 112], tape: [364, 84] };
 type Phase = 'look' | 'turn' | 'land' | 'still' | 'back' | 'on';
 export class StoveClock extends Bench<ClockOut> {
   cls = 'dimmed';
@@ -433,8 +433,8 @@ export class StoveClock extends Bench<ClockOut> {
       g.textAlign = 'center';
       g.save();
       g.translate(kx, ky);
-      if (!tall) g.fillText('Push to set', 0, 74);
-      else g.fillText('Push to set', -6, 72);
+      if (!tall) g.fillText('Push to set', 54, -62);
+      else g.fillText('Push to set', -118, 66);
       g.restore();
       void a;
       g.fillStyle = 'rgba(40,20,4,.5)';
@@ -451,20 +451,20 @@ export class StoveClock extends Bench<ClockOut> {
       g.save();
       g.translate(nx, ny);
       g.rotate(-0.055);
-      const w = tall ? 216 : 262,
-        h = tall ? 118 : 146;
+      const w = tall ? 242 : 262,
+        h = tall ? 132 : 146;
       sheet(g, -w / 2, -h / 2, w, h, { c: '#e2d6b8', torn: true, seed: 5, shadow: 10 });
       g.fillStyle = '#231c15';
       g.textAlign = 'left';
       const big = tall ? 24 : 29;
       g.font = `400 ${big}px ${CAP}`;
       wrap(g, nw[0], -w / 2 + 14, -h / 2 + big + 8, w - 28, big * 1.02);
-      g.font = `400 ${tall ? 17.5 : 18}px ${CP}`;
+      g.font = `400 ${tall ? 16.6 : 18}px ${CP}`;
       wrap(g, nw[1], -w / 2 + 14, h / 2 - (tall ? 30 : 38), w - 26, tall ? 19 : 21);
       g.restore();
       tape(g, nx + 4, ny - h / 2 - 1, 74, 24, 0.05, '', { seed: 2, c: '#e9dcb4' });
       const [tx, ty] = L.tape;
-      tape(g, tx, ty, tall ? 196 : 236, tall ? 38 : 46, 0.045, this.o.note ?? '5 min fast. On purpose.', { size: tall ? 18 : 20.5, seed: 9 });
+      tape(g, tx, ty, tall ? 192 : 236, tall ? 38 : 46, 0.045, this.o.note ?? '5 min fast. On purpose.', { size: tall ? 18 : 20.5, seed: 9 });
       /* a tube light somewhere above it */
       g.fillStyle = grad(g, 0, 0, 0, H * 0.5, [0, 'rgba(255,248,220,.34)'], [1, 'rgba(255,248,220,0)']);
       g.fillRect(0, 0, W, H * 0.5);

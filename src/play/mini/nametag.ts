@@ -6,11 +6,14 @@ import { clamp, damp, lerp, rng, smooth, PI, TAU } from '../../core/util';
 import {
   bake,
   Bench,
+  clink,
+  rustle,
   brushed,
   buzz,
   CP,
   CREAM,
   cue,
+  fist,
   glowAt,
   grad,
   grain,
@@ -134,6 +137,8 @@ export class NameTag extends Bench<TagOut> {
   private sign = 0;
   private right = false;
   private dip = 0;
+  /** the test player is on his way back from this number */
+  private away = -1;
   private dust: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
   private pic!: Pic;
   private doorPic!: Pic;
@@ -167,10 +172,11 @@ export class NameTag extends Bench<TagOut> {
       const i = this.nums.length,
         d = i % 2 ? -1 : 1,
         want = this.code[i];
-      if (this.n === want && this.dir === d && this.rest < 0.5) return;
+      if (this.away === i) return this.turn(-d * 24 * dt);
       if (this.n === want && this.dir === d) {
+        if (this.rest < 0.5) return;
         if (i === 2) this.tap = true;
-        else this.turn(-d * 24 * dt);
+        else this.away = i;
         return;
       }
       const left = ((((want - this.p) * d) % 60) + 60) % 60;
@@ -247,7 +253,7 @@ export class NameTag extends Bench<TagOut> {
           },
           { rev: 0.2 },
         );
-        A.sfx('cloth', { v: 0.4 });
+        rustle(0.7);
       }
     }
     if (ph === 'take' && this.pt > 1.7) {
@@ -344,7 +350,7 @@ export class NameTag extends Bench<TagOut> {
     if (all.length < 3) {
       /* too early: it only rattles */
       this.lever.v += 5;
-      A.sfx('clink', { v: 0.3, r: 0.7 });
+      clink(0.6, 1500);
       return;
     }
     this.right = all.every((v, i) => v === this.code[i]);
@@ -495,7 +501,7 @@ export class NameTag extends Bench<TagOut> {
           g.fillStyle = 'rgba(8,14,10,.8)';
           g.fill();
         }
-        /* Nurmi has been told about the stickers */
+        /* from the year they voted on turning the clocks. Nurmi has not taken it off */
         g.save();
         g.translate(104, 344);
         g.rotate(-0.09);
@@ -508,9 +514,9 @@ export class NameTag extends Bench<TagOut> {
         g.stroke();
         g.fillStyle = '#8a3a1c';
         g.textAlign = 'center';
-        g.font = `800 22px ${OV}`;
-        g.fillText('I voted', 0, -3);
-        g.fillText('no', 0, 20);
+        g.font = `800 17px ${OV}`;
+        g.fillText('Leave the', 0, -4);
+        g.fillText('clocks alone', 0, 16);
         g.restore();
       }
     });
@@ -968,14 +974,14 @@ export class NameTag extends Bench<TagOut> {
     g.textAlign = 'center';
     const s = tall ? 21 : 23;
     g.font = `400 ${s}px ${PM}`;
-    g.fillText(this.o.note ?? "Mom's birthday", 0, -h / 2 + (tall ? 38 : 48));
+    g.fillText(this.o.note ?? "Mom's birthday", 0, -h / 2 + (tall ? 33 : 46));
     const cur = this.phase === 'dial' ? { n: [...this.nums, ...(this.dir ? [this.n] : [])], bad: false, live: this.nums.length } : null,
       rows: { n: number[]; bad: boolean; live?: number }[] = [...this.lines, ...(cur ? [cur] : [])],
       show = tall ? rows.slice(-1) : rows,
       gap = w * 0.31,
       num = tall ? 33 : 38;
     show.forEach((r, k) => {
-      const yy = tall ? 24 : -46 + k * 60,
+      const yy = tall ? 26 : -34 + k * 62,
         last = r === cur || (!cur && k === show.length - 1);
       for (let i = 0; i < 3; i++) {
         const xx = (i - 1) * gap;
@@ -988,7 +994,7 @@ export class NameTag extends Bench<TagOut> {
           g.font = `600 ${this.fs(tall ? 15.5 : 16)}px ${OV}`;
           g.fillText(['month', 'day', 'year'][i], xx, yy + (tall ? 26 : 27));
           /* which way round */
-          if (cur && i === cur.live) turnArrow(g, xx, yy - num * (tall ? 0.98 : 1.02), tall ? 11 : 13, (i % 2 ? -1 : 1) * this.first, t, '#c8502f');
+          if (cur && i === cur.live) turnArrow(g, xx, yy - num * (tall ? 1.16 : 1.2), tall ? 11 : 13, (i % 2 ? -1 : 1) * this.first, t, '#c8502f');
         }
         const v = r.n[i];
         if (v === undefined) continue;
@@ -1178,68 +1184,11 @@ export class NameTag extends Bench<TagOut> {
       k = this.phase === 'jam' ? (this.hand > 0 ? smooth(0, 1, this.hand) : 0) : smooth(0, 1, this.hand),
       back = 1 - k,
       px = x + 60 * back + (this.phase === 'swing' ? 240 * (1 - this.hand) : 0),
-      py = y + 34 * back + (this.phase === 'swing' ? 260 * (1 - this.hand) : 0),
-      h = this.h,
-      s = 1.25 * (h.size ?? 1) * (1 + 0.14 * back),
-      c = h.c;
+      py = y + 34 * back + (this.phase === 'swing' ? 260 * (1 - this.hand) : 0);
     if (this.phase === 'swing' && this.hand <= 0) return;
     g.save();
     g.globalAlpha = this.phase === 'jam' ? smooth(0.2, 0.6, this.pt + (this.hits ? 1 : 0)) : 1;
-    g.translate(px, py);
-    g.rotate(0.5);
-    g.scale(s, s);
-    if (k > 0.4) {
-      g.strokeStyle = `rgba(255,246,220,${(k - 0.4) * 1.2})`;
-      g.lineWidth = 4;
-      g.lineCap = 'round';
-      for (let i = 0; i < 7; i++) {
-        const a = PI * 0.75 + (i / 6) * PI * 1.1;
-        line(g, [Math.cos(a) * 58, Math.sin(a) * 58], [Math.cos(a) * (72 + 14 * (i % 2)), Math.sin(a) * (72 + 14 * (i % 2))]);
-        g.stroke();
-      }
-    }
-    /* sleeve */
-    line(g, [54, -31], [330, -48], [330, 48], [54, 33]);
-    g.closePath();
-    g.fillStyle = grad(g, 0, -40, 0, 40, [0, tone(h.sleeve || '#8a7a3a', 0.16)], [1, tone(h.sleeve || '#8a7a3a', -0.45)]);
-    g.fill();
-    g.strokeStyle = tone(h.sleeve || '#8a7a3a', -0.75);
-    g.lineWidth = 3;
-    g.stroke();
-    rr(g, 46, -34, 22, 70, 7);
-    g.fillStyle = h.cuff || '#6d602c';
-    g.fill();
-    g.stroke();
-    /* the hand, seen from the side of the little finger */
-    through(
-      g,
-      [
-        [52, -29],
-        [22, -38],
-        [-14, -36],
-        [-36, -24],
-        [-41, 2],
-        [-33, 26],
-        [-6, 35],
-        [30, 34],
-        [52, 30],
-      ],
-      true,
-    );
-    g.fillStyle = grad(g, -30, -40, 20, 40, [0, tone(c, 0.2)], [0.5, c], [1, tone(c, -0.35)]);
-    g.fill();
-    g.strokeStyle = tone(c, -0.76);
-    g.lineWidth = 2.8;
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-34, -6);
-    g.quadraticCurveTo(-8, -16, 8, -2);
-    g.quadraticCurveTo(14, 10, 2, 16);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-12, -36);
-    g.quadraticCurveTo(-6, -26, 4, -22);
-    g.stroke();
+    fist(g, px, py, 0.5, this.h, k, 1.25);
     g.restore();
   }
 }

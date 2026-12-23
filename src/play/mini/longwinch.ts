@@ -182,6 +182,7 @@ export class LongWinch extends Bench<WinchOut> {
   private fibres: { x: number; a: number; l: number }[] = [];
   private smoke: { x: number; y: number; t: number; r: number }[] = [];
   private breath = 2;
+  private puff: { x: number; y: number; t: number; r: number }[] = [];
   private drip = 0;
   private hatch = 0;
   private still = 0;
@@ -474,7 +475,7 @@ export class LongWinch extends Bench<WinchOut> {
     if (m === 'open') {
       this.openR = Math.min(1, this.openR + dt * (this.end === 'held' ? 0.5 : 0.9));
       this.openL = Math.min(1, this.openL + dt * 0.75);
-      if (this.mt > 3.4) this.win({ secs: this.t, lets: this.lets, slips: this.slips, end: this.end }, 0.1);
+      if (this.mt > 4.4) this.win({ secs: this.t, lets: this.lets, slips: this.slips, end: this.end }, 0.1);
     } else if (m === 'free') {
       const q = this.lets < 3 ? 1 : 0.34 * Math.sin(clamp(this.mt / 1.5) * PI);
       this.openR = damp(this.openR, q, 22, dt);
@@ -511,11 +512,11 @@ export class LongWinch extends Bench<WinchOut> {
       if (this.handT <= 0 && this.hands.length < l.length) {
         const i = this.hands.length,
           h = l[i],
-          k = (this.tall ? [0.33, 0.18, 0.47, 0.06] : [0.55, 0.41, 0.28, 0.15])[i] ?? 0.1;
+          k = (this.tall ? [0.41, 0.29, 0.17, 0.05] : [0.55, 0.41, 0.28, 0.15])[i] ?? 0.1;
         this.hands.push({
           h: typeof h === 'string' ? HANDS[h] || HANDS.gil : h,
           k,
-          f: this.tall ? [-40 + i * 40, 700] : [(L.C[0] - L.tip[0]) * k + L.tip[0] + (i % 2 ? -60 : 50), 640],
+          f: this.tall ? [-110 - i * 24, 540 - i * 46] : [(L.C[0] - L.tip[0]) * k + L.tip[0] + (i % 2 ? -60 : 50), 640],
           t: 0,
         });
         this.handT = 2.3;
@@ -626,11 +627,18 @@ export class LongWinch extends Bench<WinchOut> {
     this.drops.step(dt, L.deck + 6);
     if ((this.breath -= dt) < 0) {
       this.breath = wind ? 1.5 : 2.6;
-      for (let i = 0; i < 5; i++)
-        this.smoke.push({ x: L.W - (this.tall ? 40 : 70) - L.C[0], y: -(this.tall ? 210 : 120), t: -i * 0.12, r: 18 + i * 5 });
+      for (let i = 0; i < 8; i++)
+        this.puff.push({
+          x: L.W + 20 + this.rnd.r(-10, 16),
+          y: (this.tall ? 170 : 92) + this.rnd.r(-12, 12),
+          t: -i * 0.07,
+          r: this.rnd.r(16, 34) * L.k,
+        });
     }
     for (const q of this.smoke) q.t += dt;
+    for (const q of this.puff) q.t += dt;
     this.smoke = this.smoke.filter((q) => q.t < 1.5);
+    this.puff = this.puff.filter((q) => q.t < 2);
   }
   /** where the prompt stands: [x, y, w, h] */
   private promptBox(): [number, number, number, number] | null {
@@ -966,7 +974,15 @@ export class LongWinch extends Bench<WinchOut> {
       const a = this.cord.at(h.k),
         q = 1 - Math.pow(1 - h.t, 3),
         o = this.mode === 'open' ? this.openL : 0;
-      grip(g, a[0], a[1] - jy + (1 - q) * 260 + o * 26, a[2], h.h, [h.f[0], h.f[1] + (1 - q) * 200], { open: Math.max(1 - q, o) });
+      grip(
+        g,
+        a[0],
+        a[1] - jy + (1 - q) * 260 + o * 26,
+        a[2],
+        this.tall ? { ...h.h, size: (h.h.size ?? 1) * 0.72 } : h.h,
+        [h.f[0], h.f[1] + (1 - q) * 200],
+        { open: Math.max(1 - q, o) },
+      );
     }
     const lh = this.cord.at(L.lk),
       li = this.openL,
@@ -1003,14 +1019,19 @@ export class LongWinch extends Bench<WinchOut> {
     g.stroke();
     g.restore();
     grip(g, px, py, ha, hs(who), fr, { open: ox });
-    /* breath, and what the rope did to the gloves */
+    /* his breath, and what the rope did to the gloves */
+    for (const q of this.puff) {
+      if (q.t < 0) continue;
+      const a = smooth(0, 0.3, q.t) * (1 - q.t / 2);
+      g.save();
+      g.translate(q.x - (1 - Math.exp(-q.t * 1.6)) * 170 * kk, q.y - q.t * 16 + 5 * Math.sin(q.t * 3 + q.x));
+      g.scale(1.9, 0.75);
+      glowAt(g, 0, 0, q.r * (1.1 + q.t * 1.8), '#dfe6e2', 0.06 * a);
+      g.restore();
+    }
     for (const q of this.smoke) {
       if (q.t < 0) continue;
-      const a = 0.2 * (1 - q.t / 1.5),
-        near = Math.abs(q.x) < 30,
-        x = near ? lh[0] + q.x : cx + q.x - q.t * 60,
-        y = near ? lh[1] + q.y - q.t * 70 : cy + q.y - q.t * 22;
-      glowAt(g, x, y, q.r * (1 + q.t * 2.4), '#e8ece6', a);
+      glowAt(g, lh[0] + q.x, lh[1] + q.y - q.t * 70, q.r * (1 + q.t * 2.4), '#e8ece6', 0.2 * (1 - q.t / 1.5));
     }
     this.drops.draw(g);
     this.light(g);
@@ -1187,15 +1208,11 @@ export class LongWinch extends Bench<WinchOut> {
     /* and one that comes to sit on his glove when it is over */
     if (this.still > 0.05) {
       const q = this.cord.at(L.lk),
-        k = smooth(0.05, 0.75, this.still);
-      moth(
-        g,
-        lerp(L.W, q[0] - 4, k) + (1 - k) * 60 * Math.sin(t * 5),
-        lerp(-20, q[1] + 62 * L.k, k) + (1 - k) * 30 * Math.cos(t * 7),
-        1.15,
-        k > 0.98 ? 0.75 + 0.25 * Math.sin(t * 2.6) : Math.abs(Math.sin(t * 19)),
-        0.3,
-      );
+        k = smooth(0.05, 0.75, this.still),
+        x = lerp(L.W, q[0] - 6, k) + (1 - k) * 60 * Math.sin(t * 5),
+        y = lerp(-20, q[1] + 74 * L.k, k) + (1 - k) * 30 * Math.cos(t * 7);
+      glowAt(g, x + 5 * k, y + 8, 26, '#1a0e04', 0.55 * k);
+      moth(g, x, y, 1.75 * L.k, k > 0.98 ? 0.72 + 0.28 * Math.sin(t * 2.6) : Math.abs(Math.sin(t * 19)), 0.3, '#f6ead0');
     }
     /* one stroke for every pull */
     for (const q of this.tally) {

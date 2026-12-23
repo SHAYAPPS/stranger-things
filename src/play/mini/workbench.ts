@@ -204,6 +204,15 @@ export function snd(f: (d: AudioNode, t: number) => void, o: { v?: number; rev?:
   if (!c || c.state !== 'running' || !E.draw) return;
   f(A.node({ v: o.v ?? 1, rev: o.rev ?? 0.06 }), c.currentTime + 0.004);
 }
+/** something small and hard on something hard: a coin, a hook, a key */
+export const clink = (v = 0.4, f = 2400) =>
+  snd((d, t) => {
+    A.osc(d, t, f, 0.12, 0.2 * v, { w: 'triangle' });
+    A.osc(d, t, f * 1.51, 0.08, 0.12 * v);
+    A.nz(d, t, 0.012, 0.4 * v, { f: 5200, q: 2 });
+  });
+/** a sleeve, a glove, a page */
+export const rustle = (v = 0.4, f = 1500) => snd((d, t) => A.nz(d, t, 0.12, 0.3 * v, { k: 'pink', f, to: f * 1.4, q: 0.8, a: 0.02 }));
 export interface Part {
   /** a note: hertz, and the kind of wave */
   f?: number;
@@ -645,6 +654,8 @@ export interface RopeLook {
   wet?: number;
   /** wire instead of rope */
   wire?: boolean;
+  /** ends cut off flat, for a rope drawn in pieces */
+  flat?: boolean;
 }
 /** a laid rope along points: outline, body, strands, light on top */
 export function ropeAlong(g: G, p: P2[], w: number, o: RopeLook = {}) {
@@ -652,7 +663,8 @@ export function ropeAlong(g: G, p: P2[], w: number, o: RopeLook = {}) {
   const c = o.c || '#b99a63',
     path = () => line(g, ...p);
   g.save();
-  g.lineCap = g.lineJoin = 'round';
+  g.lineJoin = 'round';
+  g.lineCap = o.flat ? 'butt' : 'round';
   if (o.shadow) {
     g.save();
     g.translate(w * 0.22, w * 0.5);
@@ -709,6 +721,62 @@ export function ropeAlong(g: G, p: P2[], w: number, o: RopeLook = {}) {
   g.lineWidth = Math.max(1, w * 0.13);
   g.stroke(lite);
   g.restore();
+}
+/** a point of a rope that lies over and under itself: `z` says how high the piece after it lies */
+export type P3 = [number, number, number];
+/** a smooth line through points that are not evenly spaced (it never loops where it should not) */
+export function curve(p: P3[], every = 7): P3[] {
+  const o: P3[] = [],
+    n = p.length;
+  if (n < 2) return p;
+  const d = (a: P3, b: P3) => Math.max(1e-3, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+  for (let i = 0; i < n - 1; i++) {
+    const p1 = p[i],
+      p2 = p[i + 1],
+      p0 = p[i - 1] || ([2 * p1[0] - p2[0], 2 * p1[1] - p2[1], 0] as P3),
+      p3 = p[i + 2] || ([2 * p2[0] - p1[0], 2 * p2[1] - p1[1], 0] as P3),
+      t1 = d(p0, p1),
+      t2 = t1 + d(p1, p2),
+      t3 = t2 + d(p2, p3),
+      m = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / every));
+    for (let q = 0; q < m; q++) {
+      const t = lerp(t1, t2, q / m),
+        f = (k: 0 | 1) => {
+          const a1 = (p0[k] * (t1 - t) + p1[k] * t) / t1,
+            a2 = (p1[k] * (t2 - t) + p2[k] * (t - t1)) / (t2 - t1),
+            a3 = (p2[k] * (t3 - t) + p3[k] * (t - t2)) / (t3 - t2),
+            b1 = (a1 * (t2 - t) + a2 * t) / t2,
+            b2 = (a2 * (t3 - t) + a3 * (t - t1)) / (t3 - t1);
+          return (b1 * (t2 - t) + b2 * (t - t1)) / (t2 - t1);
+        };
+      o.push([f(0), f(1), p1[2]]);
+    }
+  }
+  o.push([p[n - 1][0], p[n - 1][1], p[n - 2][2]]);
+  return o;
+}
+/** a rope that goes over and under itself. `between` draws other things (a ring, a post) at their own height */
+export function ropeOver(g: G, p: P3[], w: number, o: RopeLook = {}, between: [number, () => void][] = []) {
+  const parts: [number, () => void][] = [...between];
+  let s = 0;
+  for (let i = 0; i < p.length - 1;) {
+    let j = i,
+      l = 0;
+    while (j < p.length - 1 && p[j][2] === p[i][2]) {
+      l += Math.hypot(p[j + 1][0] - p[j][0], p[j + 1][1] - p[j][1]);
+      j++;
+    }
+    const a = Math.max(0, i - 1),
+      b = Math.min(p.length - 1, j + 1),
+      back = i ? Math.hypot(p[i][0] - p[a][0], p[i][1] - p[a][1]) : 0,
+      pts = p.slice(a, b + 1).map((q) => [q[0], q[1]] as P2),
+      s0 = s - back,
+      cut = i > 0 || j < p.length - 1;
+    parts.push([p[i][2], () => ropeAlong(g, pts, w, { ...o, flat: cut, run: (o.run ?? 0) - s0 })]);
+    s += l;
+    i = j;
+  }
+  parts.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
 }
 /** a hanging rope: points that pull at each other, with weight. Pin the ends, change `len`, kick it */
 export class Cord {
@@ -1026,6 +1094,69 @@ export function grip(g: G, x: number, y: number, a: number, h: HandLook, from: P
       }
     }
   }
+  g.restore();
+}
+/** the side of a fist coming down on something. `k` 0 = in the air, 1 = there; `a` the way the arm goes */
+export function fist(g: G, x: number, y: number, a: number, h: HandLook, k = 1, size = 1) {
+  const s = size * (h.size ?? 1) * (1 + 0.14 * (1 - k)),
+    c = h.c,
+    sl = h.sleeve || '#8a7a3a';
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(s, s);
+  g.lineJoin = 'round';
+  if (k > 0.4) {
+    g.strokeStyle = `rgba(255,246,220,${(k - 0.4) * 1.2})`;
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const b = PI * 0.75 + (i / 6) * PI * 1.1;
+      line(g, [Math.cos(b) * 58, Math.sin(b) * 58], [Math.cos(b) * (72 + 14 * (i % 2)), Math.sin(b) * (72 + 14 * (i % 2))]);
+      g.stroke();
+    }
+  }
+  line(g, [54, -31], [330, -48], [330, 48], [54, 33]);
+  g.closePath();
+  g.fillStyle = grad(g, 0, -40, 0, 40, [0, tone(sl, 0.16)], [1, tone(sl, -0.45)]);
+  g.fill();
+  g.strokeStyle = tone(sl, -0.75);
+  g.lineWidth = 3;
+  g.stroke();
+  rr(g, 46, -34, 22, 70, 7);
+  g.fillStyle = h.cuff || '#6d602c';
+  g.fill();
+  g.stroke();
+  /* seen from the side of the little finger */
+  through(
+    g,
+    [
+      [52, -29],
+      [22, -38],
+      [-14, -36],
+      [-36, -24],
+      [-41, 2],
+      [-33, 26],
+      [-6, 35],
+      [30, 34],
+      [52, 30],
+    ],
+    true,
+  );
+  g.fillStyle = grad(g, -30, -40, 20, 40, [0, tone(c, 0.2)], [0.5, c], [1, tone(c, -0.35)]);
+  g.fill();
+  g.strokeStyle = tone(c, -0.76);
+  g.lineWidth = 2.8;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-34, -6);
+  g.quadraticCurveTo(-8, -16, 8, -2);
+  g.quadraticCurveTo(14, 10, 2, 16);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-12, -36);
+  g.quadraticCurveTo(-6, -26, 4, -22);
+  g.stroke();
   g.restore();
 }
 /** a small brown moth. `f` 0..1 how open the wings are; `a` which way it faces */
