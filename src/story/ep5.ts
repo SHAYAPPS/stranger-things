@@ -85,7 +85,7 @@ export const EP5: Episode = {
           await s.doc({
             kind: 'typed',
             title: 'Naval Acoustic Station. Annual reconciliation',
-            date: 'C. Vale',
+            sign: 'C. Vale',
             body: [
               '**1951** Calloway, W. Calloway, E. *Not on truck.*',
               '**1952** Surveyor. Walked in unassisted.',
