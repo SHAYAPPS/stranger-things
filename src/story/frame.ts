@@ -480,3 +480,94 @@ export const HELPED: Record<string, string> = {
   whitlock: 'the Whitlocks',
   tierney: 'somebody we never met',
 };
+
+// ---- the credits
+/** Somebody in the credits: id (src/play/folk), name, one thing about them a week later, and what it says instead if the player has helped them */
+export type Credit = [id: string, name: string, now: string, helped?: string];
+/** everybody one can meet in Marrow, by the picture they stand beside. One thing each, and it is small and good */
+export const TOWNSPEOPLE: Record<'shore' | 'air' | 'dam' | 'main', { head: string; who: Credit[] }> = {
+  shore: {
+    head: 'Shoreline Road',
+    who: [
+      ['brandt', 'Otto Brandt', 'Left a light on. All of them, in fact', 'Eleven cents a night. Says it is worth it'],
+      ['koski', 'Tauno Koski', 'Sleeps through', 'Has a lamp in his window'],
+      ['helmi', 'Helmi Aho', 'Said it'],
+      ['lempi', 'Lempi Aho', 'Said it first'],
+      ['peltier', 'Armand Peltier', 'Turned back forty clocks', 'Kept the sign'],
+      ['luc', 'Luc Peltier', 'Son'],
+      ['dunn', 'Mrs. Dunn', 'Nurse. Up at three, off at seven', 'Found the right hands for that bag'],
+      ['posy', 'Posy Dunn', 'Waved. Somebody waved back'],
+      ['nora', 'Nora Laine', 'Wrote the front page twice'],
+      ['arlo', 'Arlo Laine', 'Sold out by seven'],
+      ['lund', 'Captain Lund', 'Four rowboats. All four are back'],
+      ['rose', 'Rose Tervo', 'Took the wreath down'],
+    ],
+  },
+  air: {
+    head: 'Midnight to six',
+    who: [
+      ['lou', 'Luisa “Lou” Zanetti', 'Ask about her knee'],
+      ['vera', 'Vera Niemi', 'Crossing guard. Also Windrow'],
+      ['gil', 'Deputy Gil Arsenault', "The other half of Marrow's police", 'Went camping'],
+      ['reino', 'Reino Aho', 'The mail, in shorts. In November'],
+      ['ostrander', 'Mr. Ostrander', 'Says it was a very good diorama'],
+      ['mayor', 'Mayor Dwight Hale', 'Had a speech. Did not give it'],
+    ],
+  },
+  dam: {
+    head: 'Up at the dam',
+    who: [
+      ['marcus', 'Marcus Whitlock', 'Checked it twice. It is fine', 'Checked it twice. It is fine'],
+      ['lorraine', 'Lorraine Whitlock', 'Forty lanterns, one jacket'],
+      ['vale', 'Dr. Conrad Vale', 'Has stopped counting'],
+      ['ochoa', 'Pete Ochoa', 'Half the Navy'],
+      ['krug', 'Lyle Krug', 'The other half'],
+      ['swede', 'Swede Moen', 'Is Norwegian'],
+    ],
+  },
+  main: {
+    head: 'Main Street',
+    who: [
+      ['fern', 'Fern', 'Packs four', 'Packs four. It comes out right'],
+      ['wally', 'Wally Pelto', 'One big screen, lit', 'Lit the big screen. Tina brought the film'],
+      ['tina', 'Tina Pelto', 'Has forgiven one customer'],
+      ['ines', 'Ines Ruiz', 'Found the E'],
+      ['marisol', 'Marisol Ruiz', 'Passed algebra'],
+      ['tomas', 'Tomás Ruiz', 'In focus since 1952'],
+      ['toivo', 'Toivo Rautio', 'Two chairs, both taken'],
+      ['urho', 'Urho Rinne', 'Won the argument. Nobody knows which'],
+      ['della', 'Della Savela', "Has a drawer of other people's keys", 'One red coat went home'],
+      ['kivela', 'Hilda Kivela', 'The pumpkin took second'],
+      ['arvo', 'Arvo Kivela', 'Sold the last light bulb'],
+      ['onni', 'Onni Salmela', 'Tried the new one. It works'],
+      ['corinne', 'Corinne Gagnon', 'Bought an accordion. Will not discuss it'],
+      ['dot', 'Dot Beaudry', 'Six lanes. The seventh is a joke'],
+      ['curtis', 'Curtis Beaudry', 'Change for a dollar'],
+      ['kyle', 'Kyle', 'Turns out he has a face'],
+      ['connie', 'Connie Lund', 'Asked him'],
+      ['nettie', 'Nettie Pascoe', 'Gets the change wrong, on purpose'],
+      ['tess', 'Tess Abad', 'Came for two years. Is staying'],
+      ['aalto', 'Dr. Saimi Aalto', 'Can still hear taffy'],
+      ['duane', 'Duane', 'Loon. Was on the lawn the whole time'],
+    ],
+  },
+};
+/** the seven who were played, and the one who was followed */
+export const PLAYED: Credit[] = [
+  ['june', 'June Maki', ''],
+  ['toby', 'Toby Maki', ''],
+  ['dez', 'Dez Whitlock', ''],
+  ['vic', 'Vic Sorensen', ''],
+  ['ada', 'Chief Ada Virtanen', ''],
+  ['wren', 'Wren Calloway', ''],
+  ['ray', 'Ray Maki', ''],
+  ['moose', 'and Moose', ''],
+];
+/** what it is made of. Nobody is named here who is not real */
+export const MADE = [
+  'An original story. Town, people, songs, voices and moths',
+  'were made for this game, from nothing.',
+  'Built on three.js. Lettered in Caprasimo, Overpass,',
+  'Permanent Marker and Courier Prime.',
+];
+export const LAST = 'For anybody who ever left one on.';

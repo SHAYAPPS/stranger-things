@@ -125,7 +125,7 @@ const cassette = (b: Builder, name: string) => {
     g.translate(w * 0.53, 144);
     g.rotate(-0.045);
     g.fillStyle = '#1f3f7a';
-    g.font = `400 196px ${F.mk}`;
+    g.font = `400 ${name.length > 5 ? 148 : 196}px ${F.mk}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(name, 0, 0);
@@ -219,7 +219,8 @@ const knit = (a: string, c: string, stripe = 4) => {
   t.anisotropy = 4;
   return mat(null, { map: t, rough: 0.95, key: 'title-knit' + a + c + stripe, fuzz: 0.5, side: THREE.DoubleSide });
 };
-export function basket(w: World) {
+/** `later`: as it is a week after the story, for the credits */
+export function basket(w: World, later = false) {
   const b = w.b;
   w.env = BASKET;
   w.phys.height = () => 0;
@@ -401,7 +402,7 @@ export function basket(w: World) {
     .ry(-0.1)
     .rx(-0.92)
     .rz(0.07);
-  cassette(b, 'June');
+  cassette(b, later ? 'Anything' : 'June');
   w.obj.tape = b.world(0, 0, 0.006);
   b.pop();
   b.pop();
@@ -490,7 +491,7 @@ const dymo = (text: string, bg: string) =>
       g.fillText(c, x, y);
     }
   });
-export function bench(w: World) {
+export function bench(w: World, later = false) {
   const b = w.b,
     r = rng(23);
   w.env = BENCH;
@@ -641,7 +642,7 @@ export function bench(w: World) {
   b.box(0, 0, -0.004, cw, cd, 0.006, { r: 0.0015 });
   for (const s of [1, -1]) b.box((s * cw) / 2 - s * 0.004, 0, 0.004, 0.008, cd, 0.014);
   b.box(0, cd - 0.008, 0.004, cw, 0.008, 0.014);
-  const lt = dymo('DEZ WHITLOCK', '#1c3f63');
+  const lt = dymo(later ? 'DEZ + DAD' : 'DEZ WHITLOCK', later ? '#7a2c22' : '#1c3f63');
   lt.anisotropy = 8;
   b.use(mat(null, { map: lt, rough: 0.28, env: 1.1, key: 'title-label', decal: true }));
   b.push()
@@ -753,7 +754,7 @@ export const BOOTH: Env = {
   interior: true,
   post: { exposure: 1.05, bloom: 0.62, sat: 1.06, contrast: 1.07, shadow: '#7a7690', high: '#9c8868', vig: 0.6 },
 };
-export function booth(w: World) {
+export function booth(w: World, later = false) {
   const b = w.b;
   w.env = BOOTH;
   const brass = mat(null, { rough: 0.28, metal: 0.85, env: 1.3, key: 'title-brass' }),
@@ -839,13 +840,13 @@ export function booth(w: World) {
   }
   w.obj.card = V(0, 1.29, 0.01);
   /* a strip of tape under it, in her own hand */
-  const tape = paint('title-knock', 512, 96, (g, W, H) => {
+  const tape = paint('title-knock' + later, 512, 96, (g, W, H) => {
     g.fillStyle = '#e2d3a4';
     g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,.2)';
     for (let i = 0; i < W; i += 6) g.fillRect(i, 0, 2, H);
     g.fillStyle = '#26221e';
-    fit(g, 'knock like you mean it', W / 2, H * 0.54, W * 0.9, 50, F.mk);
+    fit(g, later ? 'it’s open. it always was' : 'knock like you mean it', W / 2, H * 0.54, W * 0.9, 50, F.mk);
   });
   b.use(mat(null, { map: tape, rough: 0.8, key: 'title-knock', decal: true }));
   b.push()

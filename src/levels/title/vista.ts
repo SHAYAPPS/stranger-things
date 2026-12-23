@@ -21,8 +21,8 @@ export const RAIN: Env = {
   post: { exposure: 1.02, bloom: 0.62, sat: 1.1, contrast: 1.07, shadow: '#747494', high: '#9a8868', vig: 0.52 },
 };
 /** black letters that somebody put up from a ladder. The box had no M left, so the first one is a W upside down */
-const letters = () =>
-  paint('title-moths', 2048, 300, (g, W, H) => {
+const letters = (later: boolean) =>
+  paint('title-moths' + later, 2048, 300, (g, W, H) => {
     const q = g.createLinearGradient(0, 0, 0, H);
     q.addColorStop(0, '#fff0cc');
     q.addColorStop(0.5, '#fff8e6');
@@ -52,32 +52,33 @@ const letters = () =>
     }
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
-    g.font = `800 262px ${F.ov}`;
-    const base = 246,
-      L: [string, number, number, number, boolean][] = [
-        ['W', 560, 0, 0.006, true],
-        ['O', 830, 2, 0, false],
-        ['T', 1056, -1, -0.012, false],
-        ['H', 1276, 0, 0.004, false],
-        ['S', 1494, 4, 0.05, false],
-      ];
-    for (const [c, x, dy, a, up] of L) {
+    const px = later ? 212 : 262,
+      base = later ? 228 : 246,
+      gap = later ? 20 : 44,
+      words = later ? 'WOTHS WELCOWE' : 'WOTHS';
+    g.font = `800 ${px}px ${F.ov}`;
+    const wide = (c: string) => (c === ' ' ? px * 0.42 : g.measureText(c).width + gap);
+    let x = (W - [...words].reduce((q, c) => q + wide(c), 0)) / 2;
+    [...words].forEach((c, i) => {
+      const w = wide(c),
+        k = (i * 5) % 7;
       g.save();
-      g.translate(x, base + dy);
-      g.rotate(a);
-      if (up) {
+      g.translate(x + w / 2, base + [0, 2, -1, 0, 4, 1, -2][k]);
+      g.rotate([0.006, 0, -0.012, 0.004, 0.034, -0.008, 0.01][k]);
+      if (c === 'W' && (i === 0 || i > 9)) {
         /* the letter is turned about its own middle: capitals are .7 of the type high */
-        g.translate(0, -262 * 0.35);
+        g.translate(0, -px * 0.35);
         g.rotate(PI);
-        g.translate(0, 262 * 0.35);
+        g.translate(0, px * 0.35);
       }
       g.fillStyle = '#17120e';
       g.fillText(c, 0, 0);
-      g.globalCompositeOperation = 'source-atop';
       g.restore();
-    }
+      x += w;
+    });
   });
-export function vista(w: World) {
+/** `later`: a week after the story the box of letters is complete, nearly */
+export function vista(w: World, later = false) {
   const b = w.b,
     r = rng(36);
   w.env = RAIN;
@@ -153,7 +154,7 @@ export function vista(w: World) {
   for (const s of [1, -1]) b.box(s * 4.81, 3.1, 2.2, 0.06, 1.62, 0.06, { r: 0.015 });
   const board = new Builder();
   board.M.copy(b.M);
-  board.use(glow('#ffffff', 1.42, { map: letters() }));
+  board.use(glow('#ffffff', 1.42, { map: letters(later) }));
   board.pic(0, 3.92, 2.225, 9.4, 1.377);
   const face = board.build(w.scene).children[0] as THREE.Mesh;
   /* warm glass at the ends of it */

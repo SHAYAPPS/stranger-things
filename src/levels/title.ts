@@ -32,6 +32,9 @@ export const HIT = {
 /** the twelve-second version: a quick look across the water (it stands at `lead` in the film), and from `from` seconds on the end of the long one, this much later */
 export const SHORT = { from: 1.8, plus: 23.4, end: 13.5, lead: -10 };
 
+/** the same places a week after the story, for the credits: when each of them is on, in seconds of `A.music('credits')` (a line of the song is 7.5) */
+export const LATER = { lake: 15, brandt: 22.5, booth: 30, bench: 37.5, vista: 45, boats: 67.5, home: 90, end: 105 };
+
 interface Cut {
   n: string;
   a: number;
@@ -90,26 +93,36 @@ export class TitleFilm {
   still = false;
   /** the light between two pictures */
   private glare = halo('#ffd596', 1, 1);
-  /** `short`: only what the twelve seconds need */
-  constructor(public short = false) {
-    const f = this.film;
-    f.add('lake', DUSK, lakeside);
-    if (!short) {
+  /**
+   * 'full': the thirty-six seconds. 'short': only what the twelve seconds need. 'lake': only the lake, for `evening`.
+   * 'later': the pictures of the credits (`LATER`). 'home': only the porch, for the last light
+   */
+  constructor(public kind: 'full' | 'short' | 'lake' | 'later' | 'home' = 'full') {
+    const f = this.film,
+      full = kind === 'full',
+      later = kind === 'later';
+    if (kind !== 'home') f.add('lake', DUSK, (w) => lakeside(w, later));
+    if (later) {
+      f.add('booth', BOOTH, (w) => booth(w, true));
+      f.add('bench', BENCH, (w) => bench(w, true));
+    }
+    if (full) {
       f.add('basket', BASKET, basket);
       f.add('bench', BENCH, bench);
       f.add('booth', BOOTH, booth);
       f.add('road', NIGHT, roadEnd);
       f.add('deep', DEEP, drowned);
     }
-    f.add('vista', RAIN, vista);
-    f.add('home', HOME, porch);
-    this.lake();
-    if (!short) {
+    if (kind !== 'lake' && kind !== 'home') f.add('vista', RAIN, (w) => vista(w, later));
+    if (kind !== 'lake') f.add('home', HOME, porch);
+    if (later) this.week();
+    else if (kind !== 'home') this.lake();
+    if (full) {
       this.things();
       this.under();
     }
-    this.street();
-    this.last();
+    if (full || kind === 'short') this.street();
+    if (kind !== 'lake') this.last();
     this.hero.g.visible = false;
     const m = this.glare.material;
     m.depthTest = false;
@@ -131,7 +144,7 @@ export class TitleFilm {
       const order = ['Hale', 'Ruiz', 'Laine', 'Koski', 'Peltier'];
       for (const L of o.lamps) {
         const i = order.indexOf(L.name);
-        L.l.on = i >= 0 && (t < 0 || t >= HIT.lamps[i]);
+        L.l.on = i >= 0 && (this.lit >= 0 ? i < this.lit : t < 0 || t >= HIT.lamps[i]);
         L.far.visible = L.l.on && t < 7.8;
       }
     };
@@ -187,7 +200,41 @@ export class TitleFilm {
         lamp(t);
       },
       shiver: 0.02,
+      into: o.lamps.find((l: any) => l.name === 'Peltier').l.p,
       still: [0.35, 2.4, 3.6, 4.8, 5.4, 6.6, 7.2],
+    });
+    /* the short version begins here: every lamp is on already, and there is no time to look. Down it goes, and comes up in front of the movies */
+    wt.ring(3, 53.2, 90.9, SHORT.lead + 1.5, 1);
+    this.cuts.push({
+      n: 'dash',
+      a: SHORT.lead,
+      b: SHORT.lead + SHORT.from,
+      place: 'lake',
+      cam: new Track([
+        [-10, 63, LAKE_Y + 2, 105.6, 50, LAKE_Y + 2.4, 86, 35, -2],
+        [-9.4, 59.8, LAKE_Y + 1.5, 100.8, 47.5, LAKE_Y + 1.9, 82.6, 36, 3],
+        [-8.9, 57, LAKE_Y + 0.95, 96.6, 46.6, LAKE_Y + 0.5, 81.4, 39, -3],
+        [-8.5, 55.2, LAKE_Y + 0.42, 93.9, 48, LAKE_Y - 1.4, 84, 43, -2],
+        [-8.2, 54.2, LAKE_Y + 0.03, 92.4, 50, LAKE_Y - 3.4, 87, 47, 0],
+      ]),
+      hero: inPicture(
+        new Track([
+          [-10, 0.34, 0.2, 1.5],
+          [-9.5, 0.02, 0.05, 1.6],
+          [-9.1, -0.2, 0.24, 1.8],
+          [-8.8, -0.05, 0.05, 1.9],
+          [-8.5, 0.02, -0.1, 1.9],
+          [-8.35, 0.02, -0.35, 1.9],
+          [-8.2, 0.02, -0.7, 1.9],
+        ]),
+      ),
+      size: 0.05,
+      each: (t) => {
+        wt.at(t);
+        lamp(t);
+      },
+      shiver: 0.02,
+      still: [SHORT.lead + 0.6],
     });
     const tops: THREE.Vector3[] = o.tops,
       hop: number[][] = [];
@@ -217,10 +264,11 @@ export class TitleFilm {
       },
       dof: [1, 1.4],
       shiver: 0.008,
+      from: [-0.7, 0.9],
       still: [7.8, 9.0, 10.2],
     });
   }
-  /** four names, a bar each */
+  /** four names, and each comes out of the light of its own lamp */
   private things() {
     const at = (n: string) => this.film.at.get(n)!.obj;
     {
@@ -251,6 +299,7 @@ export class TitleFilm {
         size: 0.03,
         dof: [1, 0.16],
         shiver: 0.002,
+        from: o.lamp,
         still: [12.2],
       });
     }
@@ -289,6 +338,7 @@ export class TitleFilm {
         },
         dof: [1, 0.12],
         shiver: 0.0014,
+        from: o.lamp,
         still: [14.1],
       });
     }
@@ -323,6 +373,7 @@ export class TitleFilm {
         size: 0.034,
         dof: [0.8, 0.4],
         shiver: 0.003,
+        from: o.lamp,
         still: [15.9],
       });
     }
@@ -369,6 +420,7 @@ export class TitleFilm {
         },
         dof: [0.6, 1.6],
         shiver: 0.008,
+        from: o.lamps[1] || o.lamps[0],
         still: [17.2, 18.7],
       });
     }
@@ -408,6 +460,7 @@ export class TitleFilm {
       },
       dof: [0.9, 0.5],
       shiver: 0.006,
+      from: [-0.35, 0.95],
       still: [21.2],
     });
     this.cuts.push({
@@ -465,6 +518,7 @@ export class TitleFilm {
         o.silt.follow(E.cam.position);
       },
       shiver: 0.02,
+      into: [0, 0.15],
       still: [24.6],
     });
   }
@@ -516,11 +570,196 @@ export class TitleFilm {
       still: [25.5, 27, 28.2, 28.8, 30, 30.6],
     });
   }
+  /** the credits: every place once more, a week later, for long enough to look round. What happens in them is small and good */
+  private week() {
+    const L = LATER,
+      at = (n: string) => this.film.at.get(n)!.obj,
+      o = at('lake'),
+      wt = o.water;
+    const lamp = (t: number) => {
+      for (const l of o.lamps) {
+        l.l.on = l.name !== 'Brandt' || t >= L.brandt;
+        l.far.visible = l.l.on;
+      }
+    };
+    this.cuts.push({
+      n: 'lake',
+      a: -10,
+      b: L.booth,
+      place: 'lake',
+      cam: new Track([
+        [L.lake, 62, LAKE_Y + 1.9, 104.5, 46.5, LAKE_Y + 2.7, 84, 34, 0],
+        [L.lake + 7, 58.6, LAKE_Y + 1.75, 99.6, 40.5, LAKE_Y + 2.7, 79, 33, -0.6],
+        [L.booth, 54.4, LAKE_Y + 1.6, 94, 32, LAKE_Y + 2.7, 74, 32, 0],
+      ]),
+      hero: inPicture(
+        new Track([
+          [L.lake, 0.1, 0.42, 2.2],
+          [L.lake + 2.5, 0.3, 0.22, 2],
+          [L.lake + 5, 0.12, 0.34, 2.2],
+          [L.lake + 7.5, -0.12, 0.16, 2.4],
+          [L.lake + 9.5, 0.06, 0.3, 2.6],
+          [L.lake + 12, 0.34, 0.24, 2.4],
+          [L.booth, 0.2, 0.4, 2.2],
+        ]),
+      ),
+      size: 0.05,
+      each: (t) => {
+        wt.at(t);
+        o.boats.hide();
+        lamp(t);
+      },
+      shiver: 0.012,
+      still: [L.lake + 1, L.brandt],
+    });
+    {
+      const c = at('booth').card as THREE.Vector3,
+        l = at('booth').lamp as THREE.Vector3;
+      this.cuts.push({
+        n: 'booth',
+        a: L.booth,
+        b: L.bench,
+        place: 'booth',
+        cam: new Track([
+          [L.booth, 0.16, 1.52, 1.12, 0.0, 1.5, 0, 35, 0],
+          [L.bench, 0.12, 1.42, 0.86, 0.0, 1.41, 0, 34, 0.5],
+        ]),
+        hero: inPlace(
+          new Track([
+            [L.booth, l.x + 0.1, l.y - 0.04, l.z + 0.1],
+            [L.booth + 1.2, l.x + 0.24, l.y - 0.26, l.z + 0.06],
+            [L.booth + 2.2, c.x + 0.24, c.y + 0.16, 0.05],
+            [L.booth + 2.8, c.x + 0.2, c.y + 0.078, 0.014],
+            [L.bench, c.x + 0.2, c.y + 0.078, 0.014],
+          ]),
+        ),
+        fly: (t) => 1 - smooth(L.booth + 2.6, L.booth + 2.9, t),
+        size: 0.034,
+        dof: [0.7, 0.5],
+        shiver: 0.002,
+        still: [L.booth + 4],
+      });
+    }
+    {
+      const q = at('bench'),
+        lb: THREE.Vector3 = q.label,
+        ed: THREE.Vector3 = q.edge;
+      this.cuts.push({
+        n: 'bench',
+        a: L.bench,
+        b: L.vista,
+        place: 'bench',
+        cam: new Track([
+          [L.bench, -0.02, 0.32, 0.5, lb.x + 0.02, lb.y - 0.03, lb.z + 0.03, 34, 0],
+          [L.vista, 0.05, 0.26, 0.39, lb.x + 0.015, lb.y - 0.012, lb.z + 0.01, 33, -0.6],
+        ]),
+        hero: inPlace(
+          new Track([
+            [L.bench, 0.2, 0.3, 0.1],
+            [L.bench + 1.2, 0.05, 0.27, 0.1],
+            [L.bench + 2, ed.x + 0.02, ed.y + 0.03, ed.z + 0.01],
+            [L.bench + 2.4, ed.x, ed.y + 0.003, ed.z],
+            [L.vista, ed.x, ed.y + 0.003, ed.z],
+          ]),
+        ),
+        fly: (t) => 1 - smooth(L.bench + 2.2, L.bench + 2.5, t),
+        size: 0.028,
+        each: (t) => {
+          const u = q.smoke.uniforms;
+          u.uK.value = 0.5;
+          u.uAt.value = 0.42 + ((t * 0.12) % 0.6);
+        },
+        dof: [0.9, 0.18],
+        shiver: 0.0012,
+        still: [L.bench + 4],
+      });
+    }
+    {
+      const q = at('vista');
+      this.cuts.push({
+        n: 'vista',
+        a: L.vista,
+        b: L.boats,
+        place: 'vista',
+        cam: new Track([
+          [L.vista, -2.4, 1.5, 13.6, 0, 3.7, 2.2, 42, 0],
+          [L.vista + 11, -0.4, 1.75, 12.9, 0, 3.8, 2.2, 41, 0.5],
+          [L.boats, 1.8, 2, 12.2, 0, 3.85, 2.2, 40, 0],
+        ]),
+        hero: inPicture(
+          new Track([
+            [L.vista, 0.4, -0.2, 3],
+            [L.vista + 3, 0.1, 0.1, 3.4],
+            [L.vista + 6, 0.36, 0.24, 3.8],
+            [L.vista + 10, 0.02, 0.18, 4],
+            [L.vista + 14, 0.3, 0.02, 3.8],
+            [L.vista + 18, 0.1, 0.26, 4],
+            [L.boats, 0.24, 0.1, 4],
+          ]),
+        ),
+        size: 0.055,
+        each: (t) => {
+          q.water.at(t);
+          q.count(320);
+        },
+        shiver: 0.008,
+        still: [L.vista + 1, L.vista + 12],
+      });
+    }
+    this.cuts.push({
+      n: 'boats',
+      a: L.boats,
+      b: L.home,
+      place: 'lake',
+      cam: new Track([
+        [L.boats, 61.5, LAKE_Y + 2.5, 103.4, 52.4, LAKE_Y + 0.75, 88, 38, 0],
+        [L.boats + 11, 60.4, LAKE_Y + 2.05, 101.6, 48.6, LAKE_Y + 1.3, 85, 37, 0],
+        [L.home, 59.4, LAKE_Y + 1.8, 100, 45, LAKE_Y + 2.1, 82, 36, 0],
+      ]),
+      hero: inPicture(
+        new Track([
+          [L.boats, 0.42, 0.5, 2.4],
+          [L.boats + 4, 0.16, 0.12, 2.8],
+          [L.boats + 8, 0.36, 0.02, 3],
+          [L.boats + 13, 0.06, 0.22, 3.2],
+          [L.boats + 18, 0.3, 0.34, 2.8],
+          [L.home, 0.12, 0.6, 2.4],
+        ]),
+      ),
+      size: 0.05,
+      each: (t) => {
+        wt.at(t);
+        lamp(t);
+        o.boats.at(t - L.boats + 6, (i: number) => this.glow(i, t));
+      },
+      shiver: 0.01,
+      still: [L.boats + 2, L.boats + 12],
+    });
+  }
+  /** how bright lantern number i is. The credits say so: a name lights it, a year alone lets it glow */
+  glow = (i: number, t: number) => smooth(LATER.boats + 0.5 + i * 0.5, LATER.boats + 1.4 + i * 0.5, t);
+
   /** black, a switch, sixty watts */
   private last() {
     const p = this.film.at.get('home')!,
       o = p.obj;
     const only = new Set<THREE.Object3D>([o.wireAt, o.glass]);
+    if (this.kind === 'later' || this.kind === 'home') {
+      this.cuts.push({
+        n: 'home',
+        a: this.kind === 'home' ? -1e9 : LATER.home,
+        b: 1e9,
+        place: 'home',
+        cam: new Track([[0, BULB.x + 3, BULB.y, BULB.z, BULB.x, BULB.y, BULB.z, 30, 0]]),
+        each: () => {
+          o.burn(this.power);
+          o.moths.m.uniforms.uOn.value = this.company;
+        },
+        shiver: 0,
+        still: [LATER.home],
+      });
+      return;
+    }
     this.cuts.push({
       n: 'home',
       a: HIT.black,
@@ -540,6 +779,9 @@ export class TitleFilm {
       still: [HIT.fourth + 0.4, HIT.name + 1.2],
     });
   }
+  /** the last light: how much of it is left, and how many of its moths */
+  power = 1;
+  company = 1;
   /** the last picture is built round the name: the camera stands where the bulb falls exactly on the i */
   private stand(t: number) {
     const c = E.cam,
@@ -593,6 +835,17 @@ export class TitleFilm {
     g.material.opacity = Math.min(1, 0.25 + 1.5 * k) * Math.min(1, k * 8);
     g.material.color.set('#ffd596').multiplyScalar(0.7 + 5 * k * k);
   }
+  /** the road from the lake, with its first `n` lamps lit, for as long as somebody has something to say. The dark house stays dark */
+  evening(t: number, n: number) {
+    this.lit = n;
+    const c = this.cuts.find((q) => q.n === 'lake')!,
+      w = 3.7 + (this.still ? 0 : 3.4 * (1 - Math.exp(-t / 14)));
+    this.seek(Math.min(w, c.b - 0.4));
+    this.film.at.get('lake')!.obj.water.at(40 + t);
+  }
+  /** 1: there are words on the left (in a narrow window: below), and the picture makes room for them */
+  beside = 0;
+  private lit = -1;
   /** everything as it is at `t` seconds */
   seek(t: number) {
     const f = this.film,
@@ -625,7 +878,12 @@ export class TitleFilm {
     cam.fov = Math.min(100, (Math.atan(Math.tan((k[6] * PI) / 360) * (cam.aspect < 1.5 ? Math.pow(1.5 / cam.aspect, 0.75) : 1)) * 360) / PI);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
-    if (c.n === 'home' && t >= HIT.name) this.stand(t);
+    if (c.n === 'home' && (t >= HIT.name || this.kind === 'later' || this.kind === 'home')) this.stand(t);
+    /* words beside the picture: what matters moves over. In a narrow window it moves up */
+    const W = cam.aspect * 1000;
+    if (this.beside && c.n !== 'home')
+      cam.setViewOffset(W, 1000, cam.aspect > 1.1 ? -W * 0.17 * this.beside : 0, cam.aspect > 1.1 ? 0 : 190 * this.beside, W, 1000);
+    else if (cam.view) cam.clearViewOffset();
     const d = c.dof,
       q = E.post.p;
     q.dof = d?.[0] ?? 0;
@@ -664,9 +922,9 @@ export class TitleFilm {
     if (fresh) f.settle();
   }
 }
-/** the level the titles play in. `w.obj.film` is the film: `film.seek(t)` shows any moment of it. `short`: only the places of the twelve-second version */
-export function title(short = false): World {
-  const f = new TitleFilm(short),
+/** the level the titles play in. `w.obj.film` is the film: `film.seek(t)` shows any moment of it */
+export function title(kind: TitleFilm['kind'] = 'full'): World {
+  const f = new TitleFilm(kind),
     w = f.film.w;
   w.obj.film = f;
   return w;

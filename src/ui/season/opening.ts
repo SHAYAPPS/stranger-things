@@ -19,7 +19,7 @@ export async function opening(s: Dir, short = false): Promise<void> {
   ui.blockPause = true;
   ui.fade(1, 0);
   if (!au.opening) A.music(null, 0.4);
-  const w = await s.level(() => title(short)),
+  const w = await s.level(() => title(short ? 'short' : 'full')),
     f = w.obj.film as TitleFilm;
   A.amb('none');
   if (s.fast) {

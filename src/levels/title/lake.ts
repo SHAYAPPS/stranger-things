@@ -1,7 +1,8 @@
 // Shoreline Road at dusk: from the lake, with five porches and one dark one; along the mailboxes; and June's bicycle under the lamp.
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
-import { mat } from '../../gfx/materials';
+import { glow, mat } from '../../gfx/materials';
+import { Builder } from '../../gfx/builder';
 import { halo, mist } from '../../gfx/fx';
 import { Flora } from '../../kit/flora';
 import * as X from '../../kit/ext';
@@ -120,6 +121,13 @@ const HANDS: Record<string, (g: CanvasRenderingContext2D, w: number, h: number) 
     g.fillStyle = '#6d6a63';
     for (let i = 0; i < 130; i++) g.fillRect(r() * w, r() * h, r.r(3, 26), r.r(1, 5));
   },
+  /* a week after the story: somebody has bought a pot of paint */
+  BrandtLater: (g, w, h) => {
+    g.fillStyle = '#ece4cd';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7a2c22';
+    fit(g, 'O. Brandt', w / 2, h * 0.52, w * 0.84, h * 0.66, F.cap);
+  },
   Koski: (g, w, h) => {
     g.fillStyle = '#d9d6c8';
     g.fillRect(0, 0, w, h);
@@ -196,7 +204,129 @@ function letterbox(
 }
 export const BOX = { x0: 15.2, dx: -4.1, z: 35.9 };
 
-export function lakeside(w: World) {
+/** thirty-six lanterns on the water: paper on a little raft of cedar, the way they are folded in the fourth grade */
+function lanterns(w: World) {
+  const n = 36,
+    r = rng(1951),
+    q = new Builder(),
+    side = paint('title-lantern', 128, 160, (g, W, H) => {
+      const k = g.createRadialGradient(W / 2, H * 0.68, 6, W / 2, H * 0.6, H * 0.72);
+      k.addColorStop(0, '#fff4d0');
+      k.addColorStop(0.35, '#ffc873');
+      k.addColorStop(1, '#c8642a');
+      g.fillStyle = k;
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(90,40,14,.5)';
+      g.lineWidth = 5;
+      g.strokeRect(2, 2, W - 4, H - 4);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(W / 2, 0);
+      g.lineTo(W / 2, H);
+      g.stroke();
+      /* cut out with nail scissors: a moth */
+      g.fillStyle = 'rgba(255,250,226,.95)';
+      for (const s of [1, -1]) {
+        g.beginPath();
+        g.ellipse(W / 2 + s * 17, 66, 17, 10, s * -0.5, 0, 7);
+        g.ellipse(W / 2 + s * 12, 82, 11, 8, s * 0.6, 0, 7);
+        g.fill();
+      }
+    });
+  q.use(glow('#ffffff', 1.5, { map: side }));
+  for (let i = 0; i < 4; i++) {
+    q.push()
+      .ry((i * PI) / 2)
+      .t(0, 0.135, 0.082);
+    q.pic(0, 0, 0, 0.164, 0.21);
+    q.pop();
+  }
+  q.use(mat('wood'), '#7a5a3a');
+  q.box(0, -0.01, 0, 0.26, 0.032, 0.26, { r: 0.006 });
+  const g = new THREE.Group(),
+    M: THREE.InstancedMesh[] = [];
+  q.build(g);
+  for (const m of [...g.children] as THREE.Mesh[]) {
+    const I = new THREE.InstancedMesh(m.geometry, m.material as THREE.Material, n);
+    I.frustumCulled = false;
+    w.scene.add(I);
+    M.push(I);
+  }
+  /* where they are: let go at the pier, one after the other, and the wind is from the land */
+  const at: { x: number; z: number; a: number; s: number }[] = [];
+  for (let i = 0, k = 0; i < n && k < 4000; k++) {
+    const d = 4.5 + 30 * Math.pow(r(), 0.8),
+      v = r.r(-0.46, 0.4) * d,
+      x = 59 - d * 0.55 + v * 0.83,
+      z = 100 - d * 0.83 - v * 0.55;
+    if (at.every((p) => Math.hypot(p.x - x, p.z - z) > 1.15 + d * 0.03)) {
+      at.push({ x, z, a: r() * 6, s: r.r(0, 9) });
+      i++;
+    }
+  }
+  /* the nearest one is lit first */
+  at.sort((p, q) => q.z - p.z + (q.x - p.x) * 0.5);
+  const pos = new Float32Array(n * 3),
+    on = new Float32Array(n),
+    geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aOn', new THREE.BufferAttribute(on, 1));
+  const gl = new THREE.Points(
+    geo,
+    new THREE.ShaderMaterial({
+      uniforms: { uH: { value: 600 } },
+      vertexShader:
+        'attribute float aOn;varying float vO;uniform float uH;void main(){vO=aOn;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(400.,uH*projectionMatrix[1][1]*1.05/max(.4,-p.z));}',
+      fragmentShader:
+        'varying float vO;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.6)*.62*vO;gl_FragColor=vec4(vec3(1.,.6,.25)*a,a);}',
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  gl.frustumCulled = false;
+  gl.onBeforeRender = (R) => ((gl.material as THREE.ShaderMaterial).uniforms.uH.value = R.getRenderTarget()?.height || R.domElement.height) as any;
+  w.scene.add(gl);
+  const m4 = new THREE.Matrix4(),
+    e = new THREE.Euler(),
+    qn = new THREE.Quaternion(),
+    one = new THREE.Vector3(1, 1, 1),
+    c = new THREE.Color();
+  const all = [...M, gl];
+  w.obj.boats = {
+    n,
+    /** shows them `t` seconds after the first was let go; `k(i)`: how bright number i is, 0 to 1 */
+    at(t: number, k: (i: number) => number) {
+      for (const o of all) o.visible = true;
+      at.forEach((p, i) => {
+        const x = p.x + 0.055 * t + 0.1 * Math.sin(t * 0.21 + p.s),
+          z = p.z + 0.075 * t + 0.1 * Math.cos(t * 0.17 + p.s * 2),
+          y = LAKE_Y + 0.012 + 0.008 * Math.sin(t * 1.1 + p.s),
+          b = k(i);
+        m4.compose(V(x, y, z), qn.setFromEuler(e.set(0.03 * Math.sin(t * 0.9 + p.s), p.a + 0.05 * t, 0.03 * Math.cos(t * 0.8 + p.s))), one);
+        for (const I of M) {
+          I.setMatrixAt(i, m4);
+          I.instanceMatrix.needsUpdate = true;
+        }
+        M[0].setColorAt(i, c.setScalar(0.1 + 0.9 * b));
+        pos[i * 3] = x;
+        pos[i * 3 + 1] = y + 0.13;
+        pos[i * 3 + 2] = z;
+        on[i] = b;
+      });
+      M[0].instanceColor!.needsUpdate = true;
+      geo.attributes.position.needsUpdate = geo.attributes.aOn.needsUpdate = true;
+    },
+    hide() {
+      for (const o of all) o.visible = false;
+    },
+  };
+  w.obj.boats.at(0, () => 0);
+  w.obj.boats.hide();
+}
+
+/** `later`: a week after the story, for the credits. The dark house has a lamp, and there are lanterns on the lake */
+export function lakeside(w: World, later = false) {
   const b = w.b,
     r = rng(1986);
   w.phys.height = ground;
@@ -259,11 +389,13 @@ export function lakeside(w: World) {
     Hale: { col: '#c9cdc4', flag: true },
     Ruiz: { col: '#34655e', lean: 0.03 },
     Laine: { col: '#8f9a9a', lean: -0.04, flag: true },
-    Brandt: { col: '#6d6a63', lean: 0.075, post: '#6a6056' },
+    Brandt: later ? { col: '#ece4cd', lean: 0.01, flag: true } : { col: '#6d6a63', lean: 0.075, post: '#6a6056' },
     Koski: { col: '#d9d6c8', lean: 0.01 },
     Peltier: { col: '#1f3a34', lean: -0.02 },
   };
-  w.obj.tops = ROW.map(([name], i) => letterbox(w, BOX.x0 + BOX.dx * i, BOX.z + 0.12 * Math.sin(i * 2.1), name, O[name]));
+  w.obj.tops = ROW.map(([name], i) =>
+    letterbox(w, BOX.x0 + BOX.dx * i, BOX.z + 0.12 * Math.sin(i * 2.1), later && name === 'Brandt' ? 'BrandtLater' : name, O[name]),
+  );
   /* a low rail along the water, posts and wires, trees between the houses */
   X.guardrail(w, [
     [-110, 46.4],
@@ -293,6 +425,7 @@ export function lakeside(w: World) {
   w.scene.add(wt.mesh);
   w.obj.water = wt;
   w.obj.mirror = wt.mirror;
+  if (later) lanterns(w);
   const mi = mist(26, [-90, 62, 70, 96], LAKE_Y + 0.05, 15, '#6a5672', 0.16, 4);
   w.scene.add(mi);
   wt.mirror.not.push(mi);

@@ -1,0 +1,138 @@
+// "Next time": three pictures from the coming episode and three lines, ten seconds, and with the last one the choice: go on, or take a break.
+// It stands in front of the choice, so that somebody who stops for tonight takes something along.
+import * as THREE from 'three';
+import { E } from '../../core/engine';
+import { A } from '../../core/audio';
+import { ui, h } from '../ui';
+import { VOICE } from '../../actors/cast';
+import type { Actor } from '../../actors/actor';
+import { Cancel, type Dir } from '../../story/director';
+import type { Next, Shot } from '../../story/frame';
+import { calm, grab, hushed, say, settleWorld, upTo } from './common';
+
+/** seconds of one picture; the bells of `A.music('next')` ring on them */
+export const PAGE_LEN = 3;
+
+/** take one of the pictures: open its level, put everybody in their place, let them live for a second, and press the button. null if it could not be taken */
+export async function shoot(s: Dir, q: Shot): Promise<HTMLCanvasElement | null> {
+  const x = E as any,
+    was = x.tape;
+  try {
+    const w = await s.level(q.level),
+      a: Record<string, Actor> = {};
+    hushed();
+    E.cine = true;
+    for (const [id, at, yaw] of q.cast || []) a[id] = s.actor(id, at as any, yaw);
+    if (q.cam)
+      s.shot({
+        from: new THREE.Vector3(...(q.cam[0] as [number, number, number])),
+        look: new THREE.Vector3(...(q.cam[1] as [number, number, number])),
+        fov: q.cam[2],
+        dur: 1e4,
+        hand: 0,
+      });
+    q.set?.(s, w, a);
+    settleWorld(s, q.wait ?? 1.3);
+    /* the way it looked when it came over the antenna */
+    if (typeof was === 'number') x.tape = 0.55;
+    await s.wait(0.02);
+    settleWorld(s, 0.1);
+    return await grab(s, 1600);
+  } catch (e) {
+    if (e instanceof Cancel) throw e;
+    console.warn('no picture for "next time": ' + q.scene, e);
+    return null;
+  } finally {
+    if (typeof was === 'number') x.tape = was;
+  }
+}
+
+/** who says it, and in which colour */
+export const speaker = (who: string) => VOICE[who] || { n: who, c: '#cfc8ba', p: 1 };
+
+/**
+ * Three pictures on the whole screen, each with its line, and buttons with the last one. `pics` may still be on their way: a picture is shown when it is there.
+ * Gives back the number of the button.
+ */
+export async function pages(
+  s: Dir,
+  o: { label: [string, string]; lines: Next[]; pics: Promise<HTMLCanvasElement | null>[]; buttons: string[]; under?: HTMLElement | null },
+) {
+  const pg = o.lines.map((l, i) => {
+      const v = speaker(l.who);
+      return h('div', { class: 'pg p' + (i % 3) }, h('p', { class: 'ln', html: `<b style="color:${v.c}">${v.n}</b><span>${say(l.text)}</span>` }));
+    }),
+    root = h(
+      'div',
+      { class: 'sea sea-next' + (calm() ? ' calm' : '') },
+      ...pg,
+      h('p', { class: 'tp lb' }, h('small', {}, o.label[0]), ' ', o.label[1]),
+    );
+  let picked = -1,
+    asked = false,
+    hurry = false;
+  const row = h(
+    'div',
+    { class: 'bt' },
+    ...o.buttons.map((b, i) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'tp' + (i ? ' two' : ''),
+          'data-first': !i,
+          disabled: true,
+          onclick: () => (picked = i),
+          onpointerenter: () => A.sfx('ui'),
+        },
+        b,
+      ),
+    ),
+  );
+  root.append(row);
+  if (o.under) root.prepend(o.under);
+  ui.open({ el: root }, true);
+  /* a press shows the next picture */
+  const push = () => {
+    if (!asked) hurry = true;
+  };
+  const on = (e: Event) => {
+    if ((e as KeyboardEvent).repeat || /^(Tab|Control|Alt|Meta|Shift|F\d+)$/.test((e as KeyboardEvent).key || '')) return;
+    push();
+  };
+  addEventListener('keydown', on);
+  root.addEventListener('pointerdown', on);
+  s.want = { k: 'mini', auto: () => (asked ? (picked = 0) : push()) } as any;
+  try {
+    for (let i = 0; i < pg.length; i++) {
+      const c = await s.p<HTMLCanvasElement | null>((res) => void o.pics[i].then(res, () => res(null)));
+      hurry = false;
+      if (c) {
+        c.className = 'im';
+        pg[i].prepend(c);
+      }
+      /* the bells begin with the first picture */
+      if (!i) A.music('next', { at: 'now' } as any);
+      pg[i - 1]?.classList.remove('on');
+      pg[i].classList.add('on');
+      const v = speaker(o.lines[i].who),
+        t = o.lines[i].text;
+      A.say(v.p, t, Math.min(2.7, 0.8 + t.length * 0.05), { radio: true, who: o.lines[i].who, pace: (v as any).pace } as any);
+      await upTo(s, i === pg.length - 1 ? 0.9 : PAGE_LEN, () => hurry);
+      if (i === 0 && o.under) o.under.remove();
+    }
+    asked = true;
+    root.classList.add('ask');
+    for (const b of row.querySelectorAll('button')) b.disabled = false;
+    if (!('ontouchstart' in window)) row.querySelector('button')!.focus({ preventScroll: true });
+    await s.until(() => picked >= 0);
+    A.sfx('uiok');
+    root.classList.add('bye');
+    ui.fade(1, 0.45);
+    await s.wait(0.5);
+    return picked;
+  } finally {
+    removeEventListener('keydown', on);
+    s.want = null;
+  }
+}

@@ -84,6 +84,18 @@ export function prints(l: (Said & { ep: number })[]): (Picture | null)[] {
   });
 }
 
+// ---- time
+/** until something is true, and never longer than so many seconds */
+export async function upTo(s: Dir, sec: number, f: () => any) {
+  let t = 0;
+  const off = s.hook((dt) => (t += dt));
+  try {
+    await s.until(() => t >= (s.fast ? Math.min(sec, 0.1) : sec) || f());
+  } finally {
+    off();
+  }
+}
+
 // ---- the glass
 /** a sheet of our own over the picture. It is taken away again when the piece ends, whatever happens */
 export function sheet(cls: string, ...k: (Node | string | null)[]) {
