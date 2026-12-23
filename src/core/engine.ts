@@ -9,6 +9,10 @@ import { Player } from './player';
 import { A } from './audio';
 import { clamp, damp, isTouch, lerp, ease as E_, nextFrame } from './util';
 export const store = {
+  /** false while this browser keeps nothing for us: a private window, a frame without storage, or no room at all */
+  ok: true,
+  /** makes room when there is none left; true if something could be thrown away (src/play/tapes.ts: old quiet pictures go, never the place) */
+  room: null as (() => boolean) | null,
   get<T>(k: string, d: T): T {
     try {
       const v = localStorage.getItem('porchlight.' + k);
@@ -17,12 +21,16 @@ export const store = {
       return d;
     }
   },
-  set(k: string, v: any) {
-    try {
-      localStorage.setItem('porchlight.' + k, JSON.stringify(v));
-    } catch {
-      /* private mode: progress lasts for this visit */
-    }
+  set(k: string, v: any): boolean {
+    const s = JSON.stringify(v);
+    for (;;)
+      try {
+        localStorage.setItem('porchlight.' + k, s);
+        return (store.ok = true);
+      } catch (e: any) {
+        /* private mode: progress lasts for this visit */
+        if (!/quota/i.test(e?.name + e?.message) || !store.room?.()) return (store.ok = false);
+      }
   },
 };
 export const settings = store.get('settings', {
@@ -42,6 +50,26 @@ export const settings = store.get('settings', {
   bright: 1,
   /** the picture as an old video tape would show it */
   tape: false,
+  /** the keys the player has changed (see `KEYS` and `bind` in input.ts) */
+  keys: {} as Record<string, string[]>,
+  /** running: 'both' (hold it, or tap it to keep running), 'hold', 'tap' */
+  run: 'both' as 'both' | 'hold' | 'tap',
+  /** prompts that want a key held down take one press instead */
+  press: false,
+  /** small knocks in the hand, on phones and pads */
+  buzz: true,
+  /** what stands behind words on the glass: a dark plate you can see through, a solid one, or nothing */
+  plate: 'soft' as 'soft' | 'solid' | 'none',
+  /** how long spoken words stay, times the usual */
+  stay: 1,
+  /** words for the sounds that matter: [a bell, behind you] */
+  captions: false,
+  /** how much the camera breathes, 0 to 1 */
+  sway: 1,
+  /** danger is shown by a pattern as well as by colour */
+  pattern: false,
+  /** width of view while you play, 45 to 75 degrees */
+  fov: 52,
 });
 export const saveSettings = () => store.set('settings', settings);
 type Shot = {
@@ -85,12 +113,23 @@ class Engine {
   late: ((dt: number) => void)[] = [];
   /** wanted: a look at the next picture, straight after it has been drawn */
   shots: ((from: HTMLCanvasElement) => void)[] = [];
+  /** something went wrong three frames in a row and has been taken out, or ('picture') the graphics are gone (src/main.ts) */
+  broken: ((e: any, what: 'hook' | 'world' | 'picture') => void) | null = null;
+  private bad = new Map<any, number>();
+  private told = new Set<any>();
   q = { px: 1.5, ao: true, msaa: 4, pts: 6, sh: 2048, dens: 1 };
   dyn = 1;
   private ft: number[] = [];
   aim = new THREE.Vector3();
   fovBase = 52;
-  fovAdd = 0;
+  private fa = 0;
+  /** degrees on top of the player's view, for a scene. What the player has chosen in the settings is already in it */
+  get fovAdd() {
+    return this.fa + settings.fov - 52;
+  }
+  set fovAdd(v: number) {
+    this.fa = v;
+  }
   uiEl!: HTMLElement;
   focusOverride: number | null = null;
   ready = false;
@@ -121,6 +160,11 @@ class Engine {
     this.r.setPixelRatio(1);
     el.append(this.r.domElement);
     this.r.domElement.className = 'gl';
+    this.r.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.draw = false;
+      this.broken?.(new Error('the graphics context was lost'), 'picture');
+    });
     initTextures(this.r, lvl === 'low' ? 512 : 1024);
     this.post = new Post(this.r);
     this.post.useAO = this.q.ao;
@@ -238,13 +282,14 @@ class Engine {
     const c = this.cam,
       s = this.shot;
     if (s && this.cine) {
-      s.t += dt;
+      /* a paused shot stands still, or you would come back into the middle of it */
+      if (!this.paused) s.t += dt;
       const k = s.ease(clamp(s.t / s.dur));
       c.position.lerpVectors(s.from, s.to, k);
       if (s.ride) c.position.add(s.ride());
       this.aim.lerpVectors(s.a, s.b, k);
       if (s.track) this.aim.add(s.track());
-      const h = s.hand,
+      const h = s.hand * settings.sway,
         t = this.t;
       c.position.x += h * 0.012 * Math.sin(t * 0.9) + h * 0.005 * Math.sin(t * 2.3);
       c.position.y += h * 0.01 * Math.sin(t * 1.1 + 1);
@@ -302,21 +347,43 @@ class Engine {
       }
     }
   }
+  /** an error in one place must not stop the rest. Three in a row: false, and somebody is told */
+  private guard(key: any, f: () => void, what: 'hook' | 'world') {
+    try {
+      f();
+      if (this.bad.size) this.bad.delete(key);
+      return true;
+    } catch (e) {
+      const n = (this.bad.get(key) || 0) + 1;
+      this.bad.set(key, n);
+      if (!this.told.has(key)) console.error(e);
+      this.told.add(key);
+      if (n < 3) return true;
+      this.bad.delete(key);
+      this.broken?.(e, what);
+      return false;
+    }
+  }
   step(dt: number) {
     this.dt = dt;
     this.t += dt;
     U.uTime.value = this.t;
     this.input.poll(dt);
     const w = this.world;
-    for (const h of [...this.hooks]) h(dt);
-    if (w && !this.paused) {
-      this.player.update(dt);
-      for (const a of [...w.actors]) if (a !== this.player.a) a.update(dt);
-      for (const u of w.ups) u(dt, this.t);
-      this.zone(w, dt);
-    }
-    this.camera(dt);
-    for (const h of [...this.late]) h(dt);
+    for (const h of [...this.hooks]) if (!this.guard(h, () => h(dt), 'hook')) this.hooks = this.hooks.filter((x) => x !== h);
+    if (w && !this.paused)
+      this.guard(
+        'world',
+        () => {
+          this.player.update(dt);
+          for (const a of [...w.actors]) if (a !== this.player.a) a.update(dt);
+          for (const u of w.ups) u(dt, this.t);
+          this.zone(w, dt);
+        },
+        'world',
+      );
+    this.guard('camera', () => this.camera(dt), 'world');
+    for (const h of [...this.late]) if (!this.guard(h, () => h(dt), 'hook')) this.late = this.late.filter((x) => x !== h);
     this.input.end();
   }
   tick(dt: number) {
