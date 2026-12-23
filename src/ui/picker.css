@@ -24,7 +24,7 @@
   /* both words are ten letters-high long, and the stripes take what is below */
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  margin-bottom: 13cqh;
+  margin-bottom: 15cqh;
   white-space: nowrap;
   font:
     400 min(8cqh, 60cqw)/1 Caprasimo,
