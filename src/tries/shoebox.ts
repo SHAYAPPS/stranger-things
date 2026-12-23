@@ -247,9 +247,11 @@ async function camera(s: Dir) {
     home = l === 'house';
   await s.level(() => LEVELS[l](v));
   s.id = home ? 'three-plates' : 'beat-the-lamps';
-  const [x, z, yaw] = (q.get('at') || (home ? '-1.15,-1.2,-1.9' : '-8,-12,1.6')).split(',').map(Number);
+  /* in the house, everybody stands downstairs, by the table with three plates on it */
+  const [x, z, yaw] = (q.get('at') || (home ? '-1.15,-1.2,-1.92' : '-8,-12,1.6')).split(',').map(Number),
+    at = (x: number, z: number) => (home ? [x, 0, z] : [x, z]);
   (q.get('who') || (home ? 'june,ray' : 'june,toby')).split(',').forEach((id, i) => {
-    const a = s.actor(id, i ? [x + (home ? -1.1 : 1.5) * i, z + 0.5 * i] : [x, z], i ? yaw + (home ? 2.4 : 2.7) : yaw);
+    const a = s.actor(id, i ? at(x + (home ? -1.1 : 1.5) * i, z + 0.5 * i) : at(x, z), i ? yaw + (home ? 2.4 : 2.7) : yaw);
     if (!i) s.play(a);
   });
   E.player.cy = num('cy', yaw + 0.7);
@@ -272,8 +274,8 @@ async function camera(s: Dir) {
 async function print(s: Dir) {
   dry();
   await s.level(() => LEVELS.house('evening'));
-  s.play(s.actor('june', [-1.15, -1.2], -1.9));
-  s.actor('ray', [-2.2, -0.7], 0.5);
+  s.play(s.actor('june', [-1.15, 0, -1.2], -1.9));
+  s.actor('ray', [-2.2, 0, -0.7], 0.5);
   await s.fadeIn(0.05);
   await s.wait(0.3);
   const { Print } = await import('../ui/print');

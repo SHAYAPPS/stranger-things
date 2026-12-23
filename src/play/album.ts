@@ -76,9 +76,14 @@ class Pic implements Picture {
     const { id, ep, n, cap, sc, worth, by } = o;
     Object.assign(this, { id, ep, n: n ?? (ep || 0) * 1000, cap, sc, worth, by });
   }
+  /** its line in the storage: two people can have a picture of the same moment */
+  get key() {
+    return (this.by ? this.by + '@' : '') + this.id;
+  }
   get src() {
-    let s = mem.get(this.id);
-    if (s === undefined) mem.set(this.id, (s = read(this.id)));
+    const k = this.key;
+    let s = mem.get(k);
+    if (s === undefined) mem.set(k, (s = read(k)));
     return s;
   }
 }
@@ -130,9 +135,9 @@ function load() {
   all = p.filter((x) => x?.id).map((x) => new Pic(x));
   if (p.some((x) => x?.src)) {
     /* the first album kept everything in one line. Make the line short first, so that there is room for the pictures */
-    for (const x of p) if (x?.id && x.src) mem.set(x.id, x.src);
+    for (const x of p) if (x?.id && x.src) mem.set(new Pic(x).key, x.src);
     list();
-    for (const q of all) if (mem.get(q.id) && !write(q.id, mem.get(q.id)!)) q.loose = true;
+    for (const q of all) if (mem.get(q.key) && !write(q.key, mem.get(q.key)!)) q.loose = true;
   }
   try {
     const have = new Set<string>();
@@ -141,9 +146,13 @@ function load() {
       if (k.startsWith(KEY)) have.add(k.slice(KEY.length));
     }
     have.delete('~');
-    all = all.filter((q) => have.has(q.id) || mem.get(q.id));
+    all = all.filter((q) => have.has(q.key) || mem.get(q.key));
     /* a picture nobody has written down: what its name says is enough to put it back in its place */
-    for (const id of have) if (!all.some((q) => q.id === id)) all.push(new Pic({ id, ep: parseInt(id) || 0, sc: /^\d+\.~(.+)\.\d+$/.exec(id)?.[1] }));
+    for (const k of have) {
+      if (all.some((q) => q.key === k)) continue;
+      const [, by, id] = /^(?:([^@]+)@)?(.+)$/.exec(k)!;
+      all.push(new Pic({ id, by, ep: parseInt(id) || 0, sc: /^\d+\.~(.+)\.\d+$/.exec(id)?.[1] }));
+    }
     const n = all.length;
     while (all.length > SIZE.room) forget(first());
     if ((n || p.length) && (s?.v !== 2 || n !== p.length || n !== all.length)) list();
@@ -165,8 +174,8 @@ function first(but?: Pic) {
 }
 function forget(p: Pic) {
   all = all.filter((x) => x !== p);
-  wipe(p.id);
-  mem.delete(p.id);
+  wipe(p.key);
+  mem.delete(p.key);
 }
 /** make room in a full storage: true if a picture could go. Never one of the player's own (`store.room` calls it before a saved place would be lost) */
 export function makeRoom() {
@@ -181,11 +190,11 @@ store.room ??= makeRoom;
 /** the next picture of the player's own would push out the oldest of them */
 export const full = () => all.length >= SIZE.room && all.every(isOwn);
 function add(p: Pic, src: string) {
-  all = all.filter((q) => q.id !== p.id);
+  all = all.filter((q) => q.key !== p.key);
   /* the player has filled the album: nothing of theirs goes for something they have not asked for */
   if (!isOwn(p) && full()) return p;
   all.push(p);
-  mem.set(p.id, src);
+  mem.set(p.key, src);
   while (all.length > SIZE.room) forget(first(p));
   const more = () => {
     const q = first(p);
@@ -194,7 +203,7 @@ function add(p: Pic, src: string) {
     return true;
   };
   p.loose = false;
-  while (!write(p.id, src))
+  while (!write(p.key, src))
     if (!more()) {
       p.loose = true;
       break;
@@ -204,7 +213,7 @@ function add(p: Pic, src: string) {
     let air = write('~', 'x'.repeat(SPARE));
     while (!air && more()) air = write('~', 'x'.repeat(SPARE));
     if (!air) {
-      wipe(p.id);
+      wipe(p.key);
       p.loose = true;
     }
   }

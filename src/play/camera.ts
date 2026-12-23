@@ -1077,13 +1077,15 @@ function board(g: D.G, w: number, hh: number, mode: Plan['mode']) {
   else cloth(0, 0, w, 9);
   g.restore();
   if (mode === 'wide') {
+    /* on a narrower camera it is a shorter strip: the dials begin right beside it */
+    const l = w < 1000 ? 146 : 178;
     g.save();
-    g.translate(118, hh - 36);
+    g.translate(w < 1000 ? 88 : 116, hh - 30);
     g.rotate(-0.025);
-    tape(g, 178, 32, rng(5));
+    tape(g, l, 30, rng(5));
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    marker(g, 'Say nothing', 0, 1, 19, 160, 'rgba(38,30,26,.9)');
+    marker(g, 'Say nothing', 0, 1, 18, l - 20, 'rgba(38,30,26,.9)');
     g.restore();
   }
 }
