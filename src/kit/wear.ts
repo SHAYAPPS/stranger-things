@@ -46,6 +46,7 @@ export const coat = (b: B, x: number, y: number, z: number, o: CoatO = {}) => {
     },
     {
       closed: true,
+      flip: true,
       shade: (u, v) =>
         (o.dust && v < 0.3 ? 1.32 - v : 1) * (0.86 + 0.14 * Math.cos(u * TAU)) * (o.kind === 'plaid' && Math.floor(v * 9) % 2 ? 0.55 : 1),
     },
@@ -74,7 +75,7 @@ export const coat = (b: B, x: number, y: number, z: number, o: CoatO = {}) => {
           0.075 * k + Math.cos(a) * 0.055 * k * Math.sin(v * PI * 0.8 + 0.3) + 0.045 * k,
         ];
       },
-      { closed: true },
+      { closed: true, flip: true },
     );
   else
     for (const s of [1, -1]) {
@@ -85,19 +86,27 @@ export const coat = (b: B, x: number, y: number, z: number, o: CoatO = {}) => {
       b.pop();
     }
   small(b, () => {
+    /* the buttons follow the cloth, or half of them sink into it */
+    const front = (v: number) => 1.72 * (0.034 + 0.05 * Math.min(1, v * 3)) * (0.8 + 0.2 * k) * (1 + 0.1 * Math.sin(sway * 2) * v * v);
     b.use(pt(), shade(c, 0.45));
-    b.box(0.012 * k, 0.03 - L, 0.158 * k * (0.8 + 0.2 * k), 0.006, L * 0.8, 0.004);
+    b.tube(
+      [0.14, 0.35, 0.6, 0.98].map((v) => [0.012 * k, 0.015 - v * L, front(v)]),
+      0.0028,
+      4,
+    );
     b.use(gloss(), o.kind === 'parka' ? '#c8a24a' : '#2a221a');
-    for (let i = 0; i < 4; i++) dial(b, -0.018 * k, -0.2 * L - i * L * 0.17, 0.148 * k * (0.8 + 0.2 * k) + 0.004, 0.0095, 0.006, 8);
+    for (let i = 0; i < 4; i++) dial(b, -0.018 * k, 0.015 - L * (0.215 + i * 0.17), front(0.215 + i * 0.17) + 0.002, 0.0095, 0.007, 8);
   });
   b.pop();
 };
-/** a board with hooks and what hangs on them, first hook at -x. Leave one `null` and it stays bare */
-export const pegs = (w: World, p: P, list: (CoatO | null)[], o: { gap?: number; col?: string; shelf?: boolean } = {}) =>
+/** a board with hooks and what hangs on them, first hook at -x. Leave one `null` and it stays bare. Hooks that are close together (`gap`) make the coats hang
+ * a little sideways, one in front of the other, with their buttons towards +x; `turn` says how far, and -0.5 is the other way */
+export const pegs = (w: World, p: P, list: (CoatO | null)[], o: { gap?: number; col?: string; shelf?: boolean; turn?: number } = {}) =>
   at(w, p, (b) => {
     const g = o.gap ?? 0.2,
       n = list.length,
-      W = g * n;
+      W = g * n,
+      a = o.turn ?? (n > 1 ? 0.62 * Math.min(1, Math.max(0, (0.36 - g) / 0.16)) : 0);
     b.use(wood(), o.col || '#8a5a34');
     b.box(0, -0.06, 0.012, W + 0.06, 0.11, 0.022, { r: 0.006 });
     if (o.shelf) {
@@ -119,7 +128,13 @@ export const pegs = (w: World, p: P, list: (CoatO | null)[], o: { gap?: number; 
         );
         ball(b, x, 0.012, 0.076, 0.011, 7);
       });
-      if (c) coat(b, x, -0.012, 0.02, c);
+      if (!c) return;
+      b.push()
+        .t(x, -0.012, 0.03)
+        .ry(a)
+        .s(1 - 0.12 * Math.abs(a), 1, 1 - 0.3 * Math.abs(a));
+      coat(b, 0, 0, 0, c);
+      b.pop();
     });
   });
 export interface ShoeO {

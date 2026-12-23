@@ -543,18 +543,18 @@ export function hall(c: Ctx) {
     at = o.at as Record<string, THREE.Vector3>,
     on = (t: string) => d.lamps.includes(t);
   N.rug(w, [0.05, 0, 2.6, 0], 1.0, 1.8, '#3f5a58', '#d8b070', '#8a4a34', 'rag');
-  // ---- four pegs, four sizes. One coat has not been down from its peg
+  // ---- four pegs, four sizes: Ray, Linnea, June, Toby. One coat has not been down from its peg
   const dusty = !d.mom;
   N.pegs(
     w,
-    [-0.818, 1.6, 3.69, PI / 2],
+    [-0.818, 1.6, 3.675, PI / 2],
     [
       { c: '#8a9a70', L: 1.08, k: 1.12, kind: 'coat', c2: '#5a4a34' },
       { c: '#6f8a96', L: 1.0, k: 0.98, kind: 'coat', c2: '#4a5f6a', dust: dusty },
-      d.light === 'evening' || d.light === 'night' ? { c: '#d8a02a', L: 0.86, k: 0.86, kind: 'slicker', hood: true } : null,
+      d.light === 'evening' || d.light === 'night' ? { c: '#2a6a74', L: 0.86, k: 0.86, kind: 'slicker', hood: true } : null,
       { c: '#a83a2c', L: 0.62, k: 0.7, kind: 'parka', hood: true, c2: '#e8dcc0' },
     ],
-    { gap: 0.18, col: '#8a5a34', shelf: true },
+    { gap: 0.2, col: '#8a5a34', shelf: true },
   );
   if (d.date === 'week') {
     /* a fifth hook, on the other side of the door. He used screws */
@@ -565,7 +565,7 @@ export function hall(c: Ctx) {
   for (const [z, s, k, dust, kind] of [
     [3.96, 1, '#3a3024', false, 'work'],
     [3.76, 0.86, '#5f6a5a', dusty, 'rubber'],
-    [3.57, 0.84, '#c8a02a', false, 'rubber'],
+    [3.57, 0.84, '#2a6a74', false, 'rubber'],
     [3.4, 0.68, '#23583e', false, 'rubber'],
   ] as [number, number, string, boolean, any][])
     N.boots(b, -0.68, 0, z, PI / 2, { kind, c: k, s, dust, tip: s < 0.7 });

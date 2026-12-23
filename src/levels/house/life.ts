@@ -14,6 +14,7 @@ import { PI, rng, V } from '../../core/util';
 import type { Inter, World } from '../../core/world';
 import type { Clock } from '../../kit/int';
 import type { Radio, Steam } from '../../kit/home';
+import { mothwings } from '../../kit/wear';
 import type { Dir } from '../../story/director';
 import { type Day, type Room, roomAt, U } from './plan';
 import { playPiano } from './waltz';
@@ -480,7 +481,7 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
     at: 'heights',
     label: 'Look at the door frame',
     r: 1,
-    look: { yaw: -PI / 2, size: d.mom ? 0.34 : 0.8, x: 0.12, h: 0.06, fov: 40, at: [-1.0, d.mom ? 1.5 : 1.36, -2.91] },
+    look: { yaw: -PI / 2, size: d.mom ? 0.3 : 0.42, x: 0.12, h: 0.04, fov: 40, at: [-1.0, d.mom ? 1.45 : 1.39, -2.91] },
     say: {
       june: [
         mon ? "He measures himself every week. That's all one inch." : 'He measures himself every week.',
@@ -1127,6 +1128,12 @@ export function houseLife(s: Dir, o: { skip?: string[]; only?: string[] } = {}) 
       say: { june: ["He's not in the washroom. He's *never* in the washroom."] },
     });
   }
+  /* Halloween. His mother let the wings out, and he has had them on since four o'clock. `w.obj.moth.off()` takes them off again */
+  if (week && !(o.skip || []).includes('moth'))
+    s.hook(() => {
+      const t = s.w === w && !w.obj.moth ? s.get('toby') : undefined;
+      if (t?.B) w.obj.moth = mothwings(t);
+    });
   // ------------------------------------------------------------------ a line of tape, and what it costs to cross it
   let side = 0,
     owed = 0,

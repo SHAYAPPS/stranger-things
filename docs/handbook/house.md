@@ -62,23 +62,26 @@ Upstairs the walls stand on the walls below: the **children's room** over living
 Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); back x −3 (1.2), 3.4 (1.1). The numbers are constants too: `H U UH GY X Z` in
 `src/levels/house/plan.ts`. `roomAt(x, y, z)` there says which room you stand in.
 
+The counter by the back window has a steel basin 0.54 × 0.31 and 0.17 deep since this version (`N.cabinet(…, { sink })`, for everybody): what you put into a sink stands at 0.73, not at 0.9.
+
 ## 2. Which day it is
 
 `house(v)`. A variant is a row in `DAYS` (`plan.ts`): light, clock, lamps, table, dishes and so on. Add a row for a new day; nothing else has to change.
 
-| `v`                   | When                   | What is different                                                                                                                                                                                                                |
-| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `evening` `eve` `mon` | Mon 6:31 pm, night 726 | table laid for three with Fern's bag beside the stove, Channel 6 is on, Toby's slicker is on its peg                                                                                                                             |
-| `night`               | Mon 3:12 am            | only June's desk lamp. Pillow and blanket on the couch. A plate kept warm for Toby with a note. The TV wishes good night                                                                                                         |
-| `day` `tue`           | Tue 8:05 am, 727       | toast for two, Wren's wet coat in the sink, her bed on June's floor, a fourth toothbrush, the blanket folded                                                                                                                     |
-| `wed`                 | Wed 9:40 pm, 728       | lamps on, three places laid, the posters are up next to the tape gun, four casseroles from the neighbors                                                                                                                         |
-| `home`                | Sat 10:40 am, 731      | everybody at the table, the posters are back in a stack by the back door, the bottles are gone, Toby's new drawing                                                                                                               |
-| `sundown`             | Sat 6:47 pm, 731       | supper for three again, and this time they are all there; eight pies, nine dishes; the sauna is hot                                                                                                                              |
-| `sat`                 | Sat 10:02 pm, 731      | the blue tablecloth is the lake, pasties and salt shakers are people; nine pies; the sauna is hot                                                                                                                                |
-| `midnight`            | Sat night, 12:30 am    | the same table when everybody has gone; desk lamp and hall lamp                                                                                                                                                                  |
-| `dawn` `sun`          | Sun 7:05 am, 732       | mugs in front of the couch, the recorder shows the right time, four towels, the blueberries are open, her coat and boots have no dust on them, her shoes are gone from under the wardrobe, the lamp at her side of the bed is on |
-| `title`               | the title screen       | only the outside                                                                                                                                                                                                                 |
-| `kit`                 |                        | the showroom                                                                                                                                                                                                                     |
+| `v`                   | When                            | What is different                                                                                                                                                                                                                                                                                                                                           |
+| --------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `evening` `eve` `mon` | Mon 6:31 pm, night 726          | table laid for three with Fern's bag beside the stove, Channel 6 is on, June's slicker is on its peg                                                                                                                                                                                                                                                        |
+| `night`               | Mon 3:12 am                     | only June's desk lamp. Pillow and blanket on the couch. A plate kept warm for Toby with a note. The TV wishes good night                                                                                                                                                                                                                                    |
+| `day` `tue`           | Tue 8:05 am, 727                | a pasty on a plate in front of chair A, Wren's wet coat in the sink with one sleeve over the edge (it drips), the weatherman on Channel 6, her bed on June's floor, a fourth toothbrush, the blanket folded                                                                                                                                                 |
+| `wed`                 | Wed 9:40 pm, 728                | lamps on, three places laid, the posters are up next to the tape gun, four casseroles from the neighbors                                                                                                                                                                                                                                                    |
+| `home`                | Sat 10:40 am, 731               | everybody at the table, the posters are back in a stack by the back door, the bottles are gone, Toby's new drawing                                                                                                                                                                                                                                          |
+| `sundown`             | Sat 6:47 pm, 731                | supper for three again, and this time they are all there; eight pies, nine dishes; the sauna is hot                                                                                                                                                                                                                                                         |
+| `sat`                 | Sat 10:02 pm, 731               | the blue tablecloth is the lake, pasties and salt shakers are people; nine pies; the sauna is hot                                                                                                                                                                                                                                                           |
+| `midnight`            | Sat night, 12:30 am             | the same table when everybody has gone; desk lamp and hall lamp                                                                                                                                                                                                                                                                                             |
+| `dawn` `sun`          | Sun 7:05 am, 732                | mugs in front of the couch, the recorder shows the right time, four towels, the blueberries are open, her coat and boots have no dust on them, her shoes are gone from under the wardrobe, the lamp at her side of the bed is on                                                                                                                            |
+| `week`                | Fri, Oct 31, 5:52 pm, after 732 | Halloween, and nobody is missing: five suppers on the table and a folding chair for the fifth, a fifth hook, towel and toothbrush, two lines with a W on the door frame, this year's school picture done over, a rota from the clinic for November, an ordinary calendar. The bed upstairs has been slept in. Nobody looks out of the front window any more |
+| `title`               | the title screen                | only the outside                                                                                                                                                                                                                                                                                                                                            |
+| `kit`                 |                                 | the showroom                                                                                                                                                                                                                                                                                                                                                |
 
 `w.obj.day` is the row. June's "He still did it this morning" and the like in `houseLife` follow from it.
 
@@ -94,6 +97,7 @@ Windows upstairs: front x −2.4 (1.5), 0.6 (0.9), 3.4 (1.2); left z 0 (1.1); ba
 | `tv`                                              | `show(id)` another programme, `show(null)` snow. On and off is `s.lights('tv', on)`                                                                                                                                                                                                                         |
 | `radio`                                           | `set(on)`: its dial lights up                                                                                                                                                                                                                                                                               |
 | `kettle`                                          | `set(true)`: the ring glows, after nine seconds it steams. With `houseLife` it also sings                                                                                                                                                                                                                   |
+| `moth`                                            | on `week` only, with `houseLife`: Toby's wings (`N.mothwings`). `moth.open = 1` spreads them, `moth.off()` takes them off. `skip: ['moth']` and he comes without                                                                                                                                            |
 | `tel`                                             | `lift(true)` takes the receiver off. It does so by itself while somebody next to it has `hold('phone')`                                                                                                                                                                                                     |
 | `piano`                                           | `lid(k)`, `press(i, down)`, `up`, `midi`. `await playPiano(s)` is the whole thing, see below                                                                                                                                                                                                                |
 | `wardrobe`                                        | `open(k)`: the doors in the bedroom                                                                                                                                                                                                                                                                         |
@@ -113,17 +117,17 @@ does nine tenths of a second later; `w.obj.extraLamp.follow = false` stops that.
 
 `s.actor('ray', 'stove')`, `s.go(goal, 'landing', 1.3)`. They bring the way to face. All of them can be reached from the hall.
 
-| Room                | Marks                                                                             |
-| ------------------- | --------------------------------------------------------------------------------- |
-| hall                | `frontin hall stairs phone pegs freezer`                                          |
-| living room         | `living sofa sofaA sofaB sofaC raychair tv`                                       |
-| kitchen             | `dining stove sink backdoor calendar fridge`, seats `chairA chairB chairC chairD` |
-| piano room          | `pianodoor piano pianostool` (seat .5) `rocker`                                   |
-| washroom, sauna     | `washdoor wash saunadoor sauna`, seats `benchA` (.48) `benchB` (.94)              |
-| children's room (U) | `kids kidsmid junebed tobybed desk dress window guest`                            |
-| landing (U)         | `landing lookout`                                                                 |
-| bedroom (U)         | `bedroomdoor bedroom uniform bedside bedL bedR`                                   |
-| outside             | `porch porchgirl swing walk gate street backyard`                                 |
+| Room                | Marks                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| hall                | `frontin hall stairs phone pegs freezer`                                                                        |
+| living room         | `living sofa sofaA sofaB sofaC raychair tv`                                                                     |
+| kitchen             | `dining stove sink coat backdoor calendar fridge`, seats `chairA chairB chairC chairD`, on `week` also `chairE` |
+| piano room          | `pianodoor piano pianostool` (seat .5) `rocker`                                                                 |
+| washroom, sauna     | `washdoor wash saunadoor sauna`, seats `benchA` (.48) `benchB` (.94)                                            |
+| children's room (U) | `kids kidsmid junebed tobybed desk dress window guest`                                                          |
+| landing (U)         | `landing lookout`                                                                                               |
+| bedroom (U)         | `bedroomdoor bedroom uniform bedside bedL bedR`                                                                 |
+| outside             | `porch porchgirl swing walk gate street backyard`                                                               |
 
 Somebody who sits needs `an.mode = 'sit'` and the seat height; chairs are .47. The couch takes three.
 
@@ -142,12 +146,19 @@ houseLife(s, { only: ['piano', 'tapes'] });
 - piano room `piano wedding pianolamp rocker` · washroom `towels brushes washlight` · `sauna`
 - children's room `tapes map contest handles mybed guest frog lamps cards kidslight` · landing `lookout books`
 - bedroom `bed wardrobe shirts ironing diploma wings book bedlamp bedlight`
-- only on Monday, while June looks for Toby: `search-couch search-wash`
+- only on Monday, while June looks for Toby: `search-couch search-wash` · only on `week`: `chairE bag hook5`
+
+**The door frame** between kitchen and hall (`heights`) is where June and Toby have been measured since 1978. After 1984 nobody did it for them: June writes with a marker, Toby measures himself every week.
+On `sun` there is a new line in his blue pencil with a W, at Wren's height; on `week` a second one a hair above it. On `week` June says "Two lines. She _grew_.", and when Toby is there he says that it is only the
+pencil. A scene that wants those words for itself skips `heights`. A camera for it stands in the kitchen: from `[-1.72, 1.52, -2.85]`, looking at `[-1, 1.42, -2.91]`.
 
 One more thing happens by itself: whoever crosses the tape owes the other one a quarter, and it adds up.
 
 To add one, put an `add('id', { at, label, look, say: { june: [first time, second time] }, f })` into `life.ts`. A person without a line does not get the prompt. Lines: at most 90
-characters, only that person could say it, and it never explains the plot.
+characters, only that person could say it, and it never explains the plot. A line may be a function `(s) => …`, asked when somebody looks, for the times when it matters who stands next to you.
+On `week` the table `FRIDAY` at the top of the file replaces what people say on all the other days, thing by thing and person by person; an empty list means nothing to say.
+
+`look` is a camera for something small: `{ yaw, size }` with the way the thing faces and how tall it is. Whoever looks is not in the way, and the thing sits above the words. `at`, `x`, `h`, `fov` and `d` correct it.
 
 On Monday June names the three places her brother hides in: behind the couch, behind the sauna stove, under a bed. When she has looked at all of them she says what that means.
 
@@ -172,7 +183,8 @@ from Tuesday to Saturday, and on Sunday "10+1", underlined twice · the neighbor
 
 ## 6. What it costs
 
-Ground floor, upper floor, the three rooms on the right, the front yard with the road and the back yard are parts of their own (`w.obj.rooms`), drawn only while the camera could see them; the lamps of a room drop out of the pool with it.
+Ground floor, upper floor, the pictures on the stairs, the three rooms on the right, the front yard with the road and the back yard are parts of their own (`w.obj.rooms`: `down up stairs piano bath bed front back`), drawn only while the
+camera could see them; the lamps of a room drop out of the pool with it. From upstairs the ground floor is drawn while a piece of the stairwell is in the picture.
 A scene that puts the camera somewhere unusual need not do anything: `w.obj.see(camera)` looks every frame. The shadow of the porch lamp is drawn again only while somebody walks out there, the front door moves or you stand outside.
 
 ---
@@ -231,6 +243,7 @@ Ready-made, for any table: `N.papers()` with `letter note envelope bill form lis
 `[x, y, w, h]` of a day in shares of the page.
 
 `N.photo(w, S, 'name', [{ id: 'june', x: 0.2, k: 0.8 }], { year: 1984 })` takes a picture of the actors themselves and develops it onto the sheet; `N.developed(S, 'name')` gives it back to show it large.
+One person is drawn in each frame that is really shown, so a house full of photographs needs half a second. A test that does not draw sees gray fog in the frames: let it draw some thirty frames first.
 
 ## Things
 
@@ -238,14 +251,15 @@ Ready-made, for any table: `N.papers()` with `letter note envelope bill form lis
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kitchen           | `kettle percolator toaster casserole pie jar mug bowl saltpepper dishrack bottle steam`                                                                                                                       |
 | Living            | `radio telephone vcr piano metronome rocker plant blanket pillow freezer`                                                                                                                                     |
-| Hall and wardrobe | `pegs coat boots dress wardrobe basket towel snowshoes broom`                                                                                                                                                 |
-| Bath and sauna    | `toilet basin brushes washer saunastove bench bucket whisk`                                                                                                                                                   |
+| Hall and wardrobe | `pegs coat boots dress wardrobe basket towel snowshoes broom mothwing`; `mothwings(actor)` puts them on somebody, with two feelers: they open wider the faster he runs                                        |
+| Bath and sauna    | `toilet basin brushes(…, jar) washer saunastove bench bucket whisk`                                                                                                                                           |
 | Children          | `tapedeck cassettes headphones alarm eggs rodmike stick`                                                                                                                                                      |
 | Elsewhere         | `hurricane` (a lantern with a moving flame; `hang: true` for a hook) `foldchair binoculars ironing volumes`                                                                                                   |
 | Changed           | `lamp` (shade follows), `stove(…, { bare, clock })`, `fridge(…, { bare })`, `tvset(…, { tex })` with `tube()` from `play/tv.ts`, `bed(…, { under, slept, turn, W })`, `rug(…, 'rag')`, `shelf` kind `'empty'` |
 
 `telephone`, `radio`, `piano`, `vcr`, `wardrobe`, `clock`, `steam`, `hurricane` and `ironing` give back something you can use. Every option has a comment where it is defined: `src/kit/home.ts`, `wear.ts`, `rest.ts`,
-`door.ts`, `hide.ts`, `paper.ts`, `photo.ts`. Helpers for modelling (`P wood pt gloss ch blk fab cloth tin clear at small shade lit ball dial put`) come from `src/kit/base.ts`.
+`door.ts`, `hide.ts`, `paper.ts`, `photo.ts`. Helpers for modelling (`P wood lacquer pt gloss ch blk fab cloth linen tin clear at small shade lit ball dial put`) come from `src/kit/base.ts`.
+Cloth: `cloth()` has folds woven into it and is for what hangs (coats, towels, curtains), `linen()` is for what lies (a tablecloth, a pillow, a bedspread), `fab()` for what is stuffed. Wood: `lacquer()` is polished.
 
 ## Sounds that are asked for by name
 
