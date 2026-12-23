@@ -4,7 +4,8 @@ import type { Dir } from '../../story/director';
 import type { Actor } from '../../actors/actor';
 import { E } from '../../core/engine';
 import { V } from '../../core/util';
-import type { Ctx, Day } from './who';
+import { TOWN, type Ctx, type Day } from './who';
+import { give } from './carried';
 import { minds, pick, type Line, type Says, type Talk } from '../talk';
 import { flag, has, keep, setFlag } from '../state';
 import { FINDS, show } from '../finds';
@@ -209,6 +210,40 @@ export const steps = (c: Ctx, ...l: [key: string, when: unknown, f: (t: Telling)
       run.toString = () => 'talk ' + key;
       return run;
     });
+/**
+ * Everybody in town remembers one of the thirty-six (src/play/finds/thirtysix.ts), and says so once, on any day, to whoever brings what that person left.
+ * The player holds the thing up, a face, two lines, the face again. Afterwards `flag('recall.<year>')` is set. Call it after `neighbours`.
+ */
+export function remembers(id: string, year: number, ...l: Ln[] | [(near: (id: string) => boolean) => Ln[]]) {
+  const n = TOWN[id],
+    was = n.talk,
+    key = 'recall.' + year;
+  n.talk = (c) => {
+    const says = was?.(c) ?? null,
+      me = asker(c),
+      now = has('keep-' + year) && !flag(key) && me !== 'wren' && me !== 'vic';
+    if (!now) return says;
+    const mine = steps(c, [
+      key,
+      true,
+      async (t) => {
+        await recall(t, year, ...((typeof l[0] === 'function' ? l[0]((x) => (t.here(x)?.pos.distanceTo(c.a.pos) ?? 99) < 7) : l) as Ln[]));
+      },
+    ]);
+    return { ...says, talks: [...(says?.talks || []), ...mine] };
+  };
+}
+/** the same as a part of a longer talk */
+export async function recall(t: Telling, year: number, ...l: Ln[]) {
+  const m = t.here('me')!,
+    f = FINDS.get('keep-' + year);
+  setFlag('recall.' + year);
+  if (f?.model) give(m, 'R', f.model, { up: 1.2 });
+  await t.hold(t.a.id, 1.4);
+  await t.lines(...l);
+  await t.hold(t.a.id, 0.9);
+  m.drop('R');
+}
 type Pair = [who: string, text: string][];
 /**
  * Two people who are talking to each other, not to the player: heard once in a level, by whoever comes within `r` meters. No camera, no button.

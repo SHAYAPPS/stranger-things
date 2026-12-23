@@ -12,13 +12,15 @@ import * as THREE from 'three';
 import { Builder } from '../../gfx/builder';
 import { advance, fav, flag, has, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
-import { ofKind } from '../finds';
+import type { Says } from '../talk';
+import type { Actor } from '../../actors/actor';
 import { CAST, VOICE } from '../../actors/cast';
 import type { Dir } from '../../story/director';
 import { A } from '../../core/audio';
+import { E } from '../../core/engine';
 import { V } from '../../core/util';
-import { asker, aside, steps, type Telling } from './telling';
-import { beside, coat, coatOver, give, ladder, poster, posters, sandwich } from './carried';
+import { asker, aside, remembers, steps, type Telling } from './telling';
+import { beside, coat, coatOver, give, poster, posters, sandwich } from './carried';
 
 export const GIL = {
   /** Tuesday, on the shore: he will not stand where the tent was */
@@ -39,8 +41,15 @@ export const GIL = {
     plain: 'Deputy Arsenault. I have got the light bar on. Do you want the siren?',
   },
 };
-/** the sandwich tin from below, whatever the finds call it */
-const tin = () => ofKind('keep').find((f) => /sandwich|lunch/i.test(f.name + ' ' + f.id) && has(f.id));
+/** the end of his car, by day: what the second sandwich lies on, in its paper. Under it, if the level has parked no car there */
+const lid = (s: Dir, a: Actor) => {
+  const c = Math.cos(a.yaw),
+    q = Math.sin(a.yaw),
+    [x, z] = [-0.36, -0.62],
+    y = s.w.phys.ground(a.pos.x + x * c + z * q, a.pos.z - x * q + z * c, a.pos.y + 1.6) - a.pos.y;
+  if (y < 0.6 || y > 1.3) return;
+  s.w.obj.gilSecond = beside(s.w, a, x, z, (b) => (b.push().t(0, 0.022, -0.03), sandwich()(b), b.pop()), 0.4, 0.935);
+};
 
 const mon = async (t: Telling) => {
   const kid = t.or('toby');
@@ -53,8 +62,8 @@ const mon = async (t: Telling) => {
     ['gil', '...The good kind.', { to: kid, g: 'offer' }],
   );
   const o = t.here(kid)!;
-  t.a.drop('L');
-  give(o, 'R', sandwich(), { up: 1.3 });
+  t.s.w.obj.gilSecond?.removeFromParent();
+  give(o, 'R', sandwich(), { as: 'sandwich' });
   A.sfx('paper', { v: 0.4 });
   t.s.bg(
     (async () => {
@@ -66,16 +75,16 @@ const mon = async (t: Telling) => {
   advance('gil', 1);
 };
 
-/** the lake side of Main Street: one lamp post after another, from the lanes down to the church */
-const POLES = [52.2, 21, -10.2, -41.4];
+/** the lake side of Main Street, from the lanes down to the church: a sheet on every second lamp post, for whoever walks along there */
+const POSTS = [51.6, 23.2, -5.2, -33.6, -62];
 function otherSide(s: Dir) {
   const w = s.w,
-    main = ((w.obj.main || []) as { p: { x: number; z: number } }[]).filter((l) => l.p.z > -12).map((l) => l.p.x),
-    xs = (main.length > 2 ? main : POLES).slice().sort((a, b) => b - a);
+    lake = ((w.obj.main || []) as { p: { x: number; z: number } }[]).filter((l) => l.p.z > -12).map((l) => l.p.x).sort((a, b) => b - a), // prettier-ignore
+    xs = lake.length > 6 ? lake.filter((_, i) => i % 2) : lake.length > 2 ? lake : POSTS;
   let n = 0;
   xs.forEach((x, i) => {
     s.side(
-      [x, 1.25, -7.2],
+      [x, 1.25, -6.6],
       'Tape one up',
       () => {
         w.scene.add(poleSheet(x));
@@ -84,7 +93,7 @@ function otherSide(s: Dir) {
         if (n === 1) s.bg((async () => (await s.say('dez', 'Is it straight?'), await s.say('june', "It's straight. *He's* crooked.")))());
         if (n === xs.length) aside(s, 'dez', "He's going to think he did it asleep.");
       },
-      { r: 1.7, h: 0, id: 'pole' + i },
+      { r: 1.7, h: 0, id: 'post' + i },
     );
   });
 }
@@ -93,7 +102,7 @@ const poleSheet = (x: number) => {
     g = new THREE.Group();
   poster(0.27)(b);
   b.build(g);
-  g.position.set(x, 1.5, -7.6 + 0.085);
+  g.position.set(x, 1.6, -6.98 + 0.095);
   return g;
 };
 
@@ -113,6 +122,7 @@ const wed = async (t: Telling) => {
   }
   if (k === 1) {
     await t.lines(['me', 'Gil.']);
+    a.busy('sit');
     a.an.mode = 'sit';
     await t.lines(
       ['gil', "I'm *up*, Chief."],
@@ -158,8 +168,44 @@ const fri2 = async (t: Telling) => {
     );
   setFlag('gil.thanked');
 };
+/** the street's ladder on Saturday: its foot, and the place on one of its two sides that is `h` metres above the ground (they are 0.42 apart) */
+const steep = 0.2027;
+const foot = (s: Dir) => {
+  const L = s.w.obj.ladder as THREE.Vector3 | undefined;
+  return L && V(L.x, 0.14, L.z - 0.6);
+};
+const rail = (F: THREE.Vector3, h: number, side: number) => V(F.x + side * 0.21, F.y + h, F.z + h * steep - 0.02);
+/** he stands on its third rung with both hands on it, and talks over his shoulder */
+function climb(s: Dir, a: Actor) {
+  const F = foot(s);
+  if (!F) return;
+  a.put(F.x, 0.98, F.z + 0.84 * steep - 0.07, -0.25);
+  a.ground = false;
+  a.an.reach = { L: rail(F, 1.95, 1), R: rail(F, 2.25, -1) };
+  a.face = () => a;
+}
+/** Toby has hold of the ladder: one look at the two of them from the street */
+const holding = (t: Telling) => {
+  const F = foot(t.s),
+    m = t.here('me')!;
+  if (!F) return;
+  m.finish();
+  m.put(F.x - 0.62, F.y, F.z - 0.08, 1.15);
+  m.lookAt(t.a);
+  m.an.reach = { L: rail(F, 1.12, -1), R: rail(F, 0.86, -1) };
+  t.s.shot({ from: [F.x - 2.5, 1.35, F.z - 2.7], look: [F.x - 0.15, 1.5, F.z], fov: 38, dur: 14, ease: 'lin', dof: 0.4 });
+  t.s.bg(t.s.until(() => !E.cine).then(() => (m.an.reach = {})));
+};
 const sat = async (t: Telling) => {
-  if (tin())
+  /* he cannot turn round up there: whoever talks to him stands beside the ladder */
+  const F = foot(t.s),
+    [m, j] = [t.here('me')!, t.here('june')];
+  if (F) {
+    m.finish();
+    m.put(F.x - 1.05, F.y, F.z + 0.1, 1.5);
+    if (j && j !== m) j.put(F.x - 1.75, F.y, F.z - 0.35, 1.4);
+  }
+  if (has('keep-1985')) {
     await t.lines(
       ['me', "There's still a sandwich in it."],
       ['gil', 'In what?'],
@@ -168,13 +214,15 @@ const sat = async (t: Telling) => {
       ['me', 'Cheese and pickle.', { after: 1 }],
       ['gil', "That's mine. He took *mine*.", { after: 1.2 }],
     );
+    setFlag('recall.1985');
+  }
   await t.lines(['gil', 'There was a fellow went out there last year. Big boots.'], ['gil', 'I told him it was a good spot.', { after: 0.8 }]);
   const k = await t.ask(["I'd have gone anyway.", 'Was it a good spot?', 'You want me to hold the ladder?']);
   setFlag('gil.said', ['went', 'spot', 'ladder'][k]);
   if (k === 0) {
     await t.lines(['me', 'I saw a light and I went. Nobody *sent* me.', { after: 0.6 }]);
     await t.hold('june', 1.4, 'sad');
-    await t.lines(['gil', '...Hold the ladder, would you.'], ['me', "I'm holding it."]);
+    await t.lines(['gil', '...Hold the ladder, would you.']);
   }
   if (k === 1)
     await t.lines(
@@ -182,12 +230,12 @@ const sat = async (t: Telling) => {
       ['me', 'Then you told him right.', { after: 1.2 }],
       ['gil', '...Hold the ladder, would you.'],
     );
-  if (k === 2)
-    await t.lines(
-      ['gil', "I've been up ladders all week. Nobody's asked me that."],
-      ['me', "Well, I've got it."],
-      ['gil', "Yeah. ...Yeah, you've got it.", { after: 0.5 }],
-    );
+  if (k === 2) await t.lines(['gil', "I've been up ladders all week. Nobody's asked me that."]);
+  holding(t);
+  await t.s.wait(0.7);
+  await t.s.say(m.id, k === 2 ? "Well, I've got it." : "I'm holding it.", { pri: 1, to: t.a });
+  if (k === 2) await t.s.say('gil', "Yeah. ...Yeah, you've got it.", { pri: 1, to: m });
+  await t.s.wait(1.4);
   advance('gil', 3);
 };
 
@@ -211,33 +259,27 @@ neighbours({
   light: 'lightbar',
   look: CAST.gil,
   days: {
-    mon: { at: [49.9, -16.55], yaw: 0.15, do: 'eat' },
+    /* behind his car, for whoever comes from the school */
+    mon: { at: [49.98, -15.35], yaw: 1.35, do: 'eat' },
     wed: { at: 'bench4.b', or: [51.42, 0.14, -18.5], yaw: 0, do: 'doze', sits: true },
     fri: { at: 'barrier', or: [-60.6, -14.6], yaw: 1.4, do: 'stand' },
-    /* up a ladder at the lamp post by Pine Star, taking the lanterns down */
-    sat: { at: [36.6, 1.12, -17.13], yaw: 0, do: 'ladder' },
+    /* up the ladder by the hobby shop, taking down what was put up on Monday */
+    sat: { at: 'ladder', or: [18.15, -5.8], yaw: 0, do: 'stand' },
     satdusk: { at: 'lanes.seat4', do: 'sit' },
-    week: { at: [49.9, -16.55], yaw: 0.15, do: 'eat' },
+    week: { at: [49.98, -15.35], yaw: 1.35, do: 'eat' },
   },
   dress: ({ s, a, day }) => {
-    if (day === 'mon') {
-      give(a, 'R', sandwich(), { up: 1.4, carry: 'lantern' });
-      if (!fav('gil')) give(a, 'L', sandwich(), {});
-    }
-    if (day === 'week') give(a, 'R', sandwich(), { up: 1.4, carry: 'lantern' });
+    if (day === 'mon' || day === 'week') a.busy('eat:sandwich');
+    if (day === 'mon' && !fav('gil')) lid(s, a);
     if (day === 'wed') {
       a.an.mode = 'doze';
       a.an.lean = 0.7;
       const k = flag('gil.coat');
       lap(s, a, k === 'coat' ? 'coat' : k === 'side' ? 'none' : 'asleep');
     }
-    if (day === 'sat') {
-      a.ground = false;
-      beside(s.w, a, 0, 0, ladder(3.1, 0.2), 0, -0.98);
-      a.an.reach = { L: V(a.pos.x + 0.17, a.pos.y + 1.2, a.pos.z + 0.42), R: V(a.pos.x - 0.17, a.pos.y + 1.2, a.pos.z + 0.42) };
-    }
+    if (day === 'sat') climb(s, a);
   },
-  talk: (c: Ctx) => {
+  talk: (c: Ctx): Says | null => {
     const n = fav('gil'),
       k = flag('gil.coat');
     switch (c.day) {
@@ -261,6 +303,7 @@ neighbours({
     return null;
   },
 });
+remembers('gil', 1985, ['gil', "That's mine.", { after: 0.8 }], ['gil', 'He took *mine*.', { after: 0.9 }]);
 LIGHTS.gil = {
   who: 'gil',
   light: 'lightbar',

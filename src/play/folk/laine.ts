@@ -4,7 +4,7 @@ import { denim, plain } from '../../actors/cast';
 import type { Painter } from '../../actors/character';
 import { neighbours, type Ctx } from './who';
 import { oneLine, overheard, said, type Lines } from './telling';
-import { beside, bundle, camera, give, hairPencil, newspaper, pad, pageOne, pencil, satchel, wear } from './carried';
+import { beside, bundle, camera, give, hairPencil, newspaper, pad, openPaper, pencil, satchel, wear } from './carried';
 export const NORA: Lines = {
   mon: ["Four pages to fill and it's Monday. Do something, would you?", '~Anything at all.'],
   wed: ['Page one. Both sides of the fold.', '~Both sides.'],
@@ -106,7 +106,7 @@ neighbours(
     dress: ({ a, day }) => {
       const h = a.look.h;
       wear(a, 'head', 'pencil', hairPencil(h));
-      if (day === 'wed') give(a, 'L', pageOne(), { up: 1.9, at: [0, 0.02, 0.04], carry: 'loop' });
+      if (day === 'wed') give(a, 'L', openPaper(day), { up: 1.9, at: [0, 0.02, 0.04], carry: 'loop' });
       else {
         wear(a, 'chest', 'camera', camera(h));
         if (day !== 'week') {
@@ -162,7 +162,7 @@ neighbours(
       /* down to his knees */
       if (day !== 'sat') wear(a, 'chest', 'bag', satchel(h, { c: '#c9b88c', flap: '#b8a474', w: 0.36, hh: 0.34, d: 0.13, y: 0.56, words: 'Marrow/Current', fill: day === 'week' ? undefined : '#e4decb' })); // prettier-ignore
       if (day === 'mon' && !s.w.marks['hobby.step']) (beside(s.w, a, 0, -0.03, bundle(0.4)), (a.an.seat = 0.47));
-      if (day === 'fri' || day === 'wed') give(a, 'R', newspaper(day === 'wed' ? 'HAVE YOU SEEN TOBY?' : 'LANTERN NIGHT'), { at: [0, 0.05, 0.02] });
+      if (day === 'fri' || day === 'wed') give(a, 'R', newspaper(day), { at: [0, 0.05, 0.02] });
     },
     here: (c) => {
       if (c.day === 'mon') overheard(c, 'nora arlo', [['nora', 'Front doors, Arlo. Not bushes.'], ['arlo', 'The bushes never complain.']], 6); // prettier-ignore

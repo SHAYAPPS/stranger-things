@@ -1,5 +1,6 @@
 // The neighbors of writer B by themselves: walk among them, hear a whole story, see their looks, their places and their porch lights.
-// Everything here takes &flags=fav.gil:2,gil.coat:side (what has happened so far), &pick=1 (which answers are given) and &v=dusk (which town).
+// Everything here takes &flags=fav.gil:2,gil.coat:side (what has happened so far), &found=keep-1955,brandt-page (what is in the shoebox),
+// &pick=1 (which answers are given) and &v=dusk (which town).
 import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { LEVELS } from '../levels/index';
@@ -63,7 +64,7 @@ function clean(pick = +(q.get('pick') || 0)) {
   season.met = {};
   season.fav = {};
   season.flags = {};
-  season.found = [];
+  season.found = [...list('found', [])];
   for (const x of list('flags', [])) {
     const [k, v] = x.split(':');
     if (k.startsWith('fav.')) season.fav[k.slice(4)] = +v;
@@ -72,7 +73,7 @@ function clean(pick = +(q.get('pick') || 0)) {
   bot.pick = pick;
 }
 async function street(s: Dir, day: Day, at: number[], ids: string[] | undefined, v = q.get('v') || TOWNS[day], party = list('me', PARTY[day])) {
-  await s.level(() => (v === 'empty' ? field() : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(v)));
+  await s.level(() => (v === 'empty' ? field() : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(`${v}-${day === 'satdusk' ? 'sat' : day}`)));
   const a = s.actor(party[0], [at[0], at[1]], at[2] ?? 0);
   s.play(a);
   party.slice(1).forEach((id, i) => {
@@ -160,35 +161,40 @@ async function story(s: Dir) {
       console.log(`LAB -- ${JSON.stringify({ fav: season.fav, flags: season.flags, found: season.found })}`);
     }
 }
-/** ?try=folk-b-look&ids=brandt,helmi&day=mon: people side by side in a plain room, dressed for that day, 4 seconds for each six. &back, &face, &yaw=0.8 */
+/** ?try=folk-b-look&ids=brandt,helmi&day=mon: people side by side on Main Street by day, dressed for that day, 4 seconds for each six. &back, &face, &yaw=0.8 */
 async function look(s: Dir) {
   clean();
   const ids = list('ids', MINE).filter((i) => TOWN[i]),
     face = q.has('face'),
     per = face ? 4 : 6,
     gap = face ? 0.62 : 0.95;
-  await s.level(() => field());
+  const X = 4,
+    Z = -12.4;
+  await s.level(() => (q.get('v') === 'empty' ? field() : LEVELS.town(q.get('v') || 'day-tue')));
   await s.fadeIn(0.05);
   await s.cut(async () => {
     for (let i = 0; i < ids.length; i += per) {
-      const l = ids.slice(i, i + per).map((id, k, L) => {
-        const sp = TOWN[id].days[DAY] || Object.values(TOWN[id].days)[0],
-          a = s.actor(id, [(k - (L.length - 1) / 2) * gap, 0, -1.4], q.has('back') ? Math.PI : +(q.get('yaw') || 0)),
-          sits = sp?.sits || ['sit', 'doze'].includes(sp?.do || '');
-        a.busy(sp?.do && !sits ? sp.do : 'stand');
-        TOWN[id].dress?.({ s, day: DAY, me: asker({ day: DAY, me: '' }), a });
-        a.an.mode = 'loco';
-        a.ground = true;
-        return a;
-      });
-      ui.note(DAY, l.map((a) => TOWN[a.id].name).join('   '));
+      const there = new Set(s.w.scene.children),
+        l = ids.slice(i, i + per).map((id, k, L) => {
+          const sp = TOWN[id].days[DAY] || Object.values(TOWN[id].days)[0],
+            a = s.actor(id, [X + (k - (L.length - 1) / 2) * gap, Z], q.has('back') ? Math.PI : +(q.get('yaw') || 0)),
+            sits = sp?.sits || ['sit', 'doze'].includes(sp?.do || '');
+          a.busy(sp?.do && !sits ? sp.do : 'stand');
+          TOWN[id].dress?.({ s, day: DAY, me: asker({ day: DAY, me: '' }), a });
+          a.an.mode = 'loco';
+          a.ground = true;
+          return a;
+        });
+      console.log(`LAB ${l.map((a) => TOWN[a.id].name).join(', ')}`);
       s.shot(
         face
-          ? { from: [0, 1.6, 0.75], to: [0, 1.6, 0.7], look: [0, 1.55, -1.4], fov: 34, dur: 30 }
-          : { from: [0, 1.45, 3.4], to: [0, 1.45, 3.35], look: [0, 0.92, -1.4], fov: 38, dur: 30 },
+          ? { from: [X, 1.6, Z + 2.15], to: [X, 1.6, Z + 2.1], look: [X, 1.55, Z], fov: 34, dur: 30 }
+          : { from: [X, 1.45, Z + 4.8], to: [X, 1.45, Z + 4.75], look: [X, 0.92, Z], fov: 38, dur: 30 },
       );
       await s.until(() => s.t > 2 + (i / per + 1) * 4);
       l.forEach((a) => a.remove());
+      /* and what they had standing beside them */
+      for (const o of [...s.w.scene.children]) if (!there.has(o)) o.removeFromParent();
     }
   });
 }
@@ -218,7 +224,10 @@ async function places(s: Dir) {
     { bars: false },
   );
 }
-/** ?try=folk-b-check: every day once with everybody on it, and what is wrong with where they stand, in the console (LAB). &day=mon,wed for only these */
+/**
+ * ?try=folk-b-check: every day once with everybody on it, and what is wrong with where they stand, in the console (LAB). &day=mon,wed for only these.
+ * &map: a plan of Main Street first, two characters to the metre: # something stands there, . sidewalk, blank street, = a step up, @ somebody. And all marks
+ */
 async function check(s: Dir) {
   clean();
   for (const d of list('day', ['mon', 'tue', 'wed', 'fri', 'sat', 'week']) as Day[]) {
@@ -227,6 +236,28 @@ async function check(s: Dir) {
     await s.wait(0.3);
     const w = s.w,
       A = [...f.all.values()];
+    if (q.has('map')) {
+      console.log(`LAB marks ${Object.entries(w.marks).map(([k, m]) => `${k} ${(m as number[]).map((x) => +x.toFixed(2)).join(' ')}`).join(' | ')}`); // prettier-ignore
+      console.log(`LAB map ${d}     x ${Array.from({ length: 15 }, (_, i) => String(i * 10 - 64).padEnd(20)).join('')}`);
+      for (let z = -21; z <= -2.9; z += 0.5) {
+        let l = '';
+        for (let x = -64; x < 81; x += 0.5) {
+          const p = V(x, w.phys.ground(x, z, 0.7), z),
+            r = p.clone();
+          w.phys.resolve(r, 0.28, 1.5);
+          l += A.some((a) => Math.hypot(a.pos.x - x, a.pos.z - z) < 0.36)
+            ? '@'
+            : r.distanceTo(p) > 0.05
+              ? '#'
+              : p.y > 0.25
+                ? '='
+                : p.y > 0.07
+                  ? '.'
+                  : ' ';
+        }
+        console.log(`LAB map ${z.toFixed(1).padStart(6)} ${l}`);
+      }
+    }
     console.log(`LAB == ${d}: ${A.length} people. No place for: ${f.lost.join(', ') || 'nobody'}`);
     for (const id of MINE) {
       const a = f.all.get(id);

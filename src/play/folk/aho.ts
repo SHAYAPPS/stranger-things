@@ -11,15 +11,17 @@
 // aho.plain, aho.kind, aho.bad   how often a message was carried that way (Wednesday twice, Saturday once)
 // pie.helmi, pie.lempi   true   Toby has both of them, and the leaf is the same leaf
 // aho.wren        true        Wren has told them what they used to talk about
+// saw.helmi, saw.lempi   true   Tuesday: each has shown the Chief which lamp it was (for the pins on her map)
 // The reward is a find: `aho-card`.
 import { advance, fav, flag, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
+import type { Says } from '../talk';
 import { define } from '../finds';
 import { plain } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { F, fit } from '../../kit/signs';
-import { asker, steps, tally, type Telling } from './telling';
-import { deadLantern, give, pie, postcard } from './carried';
+import { asker, remembers, steps, tally, type Telling } from './telling';
+import { carryFlat, deadLantern, give, pie, postcard } from './carried';
 
 /** how the messages have mostly been carried */
 export const manner = (): 'none' | 'plain' | 'kind' | 'bad' => {
@@ -34,6 +36,8 @@ export const AHO = {
   /** Tuesday night, at two windows, when a neighbor asks what that noise was */
   night: { helmi: 'Raccoons.', lempi: 'Two raccoons.' },
   fri: { helmi: "My sister's cold. Don't tell her I said so.", lempi: "She's got my scarf on. Let her think I haven't noticed." },
+  /** Friday, second hour, into the microphone */
+  air: { helmi: 'Ask my sister. She knows everything.', lempi: 'Ask her. She was there.' },
 };
 const card: Painter = (g, w, h) => {
   g.fillStyle = '#e6d8b8';
@@ -74,6 +78,14 @@ define({
   art: (g, w, h) => card(g, w, h, (() => 0) as any),
 });
 
+/** Tuesday: whoever is asked first gets the lake for an answer, the other one her sister */
+const tue = (id: 'helmi' | 'lempi') => async (t: Telling) => {
+  const second = flag(id === 'helmi' ? 'saw.lempi' : 'saw.helmi');
+  await t.lines(['me', 'Which lamp was it?'], [id, AHO.tue[id], { g: 'point' }]);
+  if (second) await t.lines(['me', 'Your sister says it was you.'], [id, 'She would.', { after: 0.7 }]);
+  else await t.lines(['me', "The old house is under the lake."], [id, 'Then somebody ought to go down and see to it.', { after: 0.7 }]); // prettier-ignore
+  setFlag('saw.' + id);
+};
 /** both sisters have to be there; whoever was walked up to is `a` */
 const mon = (me: 'helmi' | 'lempi') => async (t: Telling) => {
   if (me === 'helmi')
@@ -285,52 +297,73 @@ const sister = (name: string, coat: string, dark: string, h: number, age: number
 });
 const dress = (c: Ctx, kind: 'helmi' | 'lempi') => {
   const { a, day } = c;
-  if (day === 'sat') give(a, 'R', pie('leaf'), { up: 2.0, at: [0.13, 0, 0.06], carry: 'loop' });
-  if (day === 'fri' && kind === 'helmi') give(a, 'L', deadLantern('#ffb45a'), {});
+  if (day === 'sat') carryFlat(c.s, a, pie('leaf'));
+  if (day === 'fri' && kind === 'helmi') give(a, 'L', deadLantern('#ffb45a'), { as: 'lantern' });
   if (day === 'week' && fav('aho') && kind === 'lempi' && !flag('aho.card')) give(a, 'R', postcard(), {});
 };
-const talk = (id: 'helmi' | 'lempi') => (c: Ctx) => {
-  const n = fav('aho'),
-    st = flag('aho.step') || 0;
-  switch (c.day) {
-    case 'mon':
-      return {
-        talks: steps(c, ['aho mon', n < 1, mon(id), ['toby']], ['aho mon2', n < 2, mon2, ['toby']]),
-        after: id === 'helmi' ? 'Tell her... No. That was all.' : "You can tell her I'm not cold.",
-      };
-    case 'tue':
-      return { talks: [], after: AHO.tue[id] };
-    case 'wed':
-      if (id === 'helmi')
+const talk =
+  (id: 'helmi' | 'lempi') =>
+  (c: Ctx): Says | null => {
+    const n = fav('aho'),
+      st = flag('aho.step') || 0;
+    switch (c.day) {
+      case 'mon':
         return {
-          talks: steps(c, ['aho ask', n < 2 && st < 1, ask, ['dez']], ['aho back', st === 2, back, ['dez']]),
-          after: st === 1 ? "She'll be at the bakery. She'll say she isn't hungry." : "I'm going. I'm going. It's only soup.",
+          talks: steps(c, ['aho mon', n < 1, mon(id), ['toby']], ['aho mon2', n < 2, mon2, ['toby']]),
+          after: id === 'helmi' ? 'Tell her... No. That was all.' : "You can tell her I'm not cold.",
         };
-      return {
-        talks: steps(c, ['aho carry', st === 1, carry, ['dez']]),
-        after:
-          st === 0 ? "My sister's down by the flowers. She'll have something to say. Not to me." : 'It goes cold, you know. Tell her that as well.',
-      };
-    case 'fri':
-      if (asker(c) !== 'wren') return { talks: [], after: AHO.fri[id] };
-      return {
-        talks: steps(c, ['aho fri', !flag('aho.wren'), fri]),
-        after: id === 'helmi' ? 'By the pump. Yes.' : 'It was my turn. It was *always* my turn.',
-      };
-    case 'sat':
-      return {
-        talks: steps(c, ['aho sat', true, sat], ['aho sat2', n < 3, sat2, []]),
-        after: id === 'helmi' ? 'Eat. You went a long way on nothing.' : 'Tell her I said that first.',
-      };
-    case 'week':
-      if (n < 2) return { talks: [], after: id === 'helmi' ? "Tell my sister it's going to snow." : 'Tell her I can see the sky from here.' };
-      return {
-        talks: steps(c, ['aho week', !flag('aho.card'), week]),
-        after: id === 'helmi' ? 'She wants the window side now. Thirty-five years, and now she says.' : "I'm telling her about 1958. She missed it.",
-      };
-  }
-  return null;
-};
+      case 'tue':
+        return {
+          talks: steps(c, ['aho tue ' + id, !flag('saw.' + id), tue(id)]),
+          after: id === 'helmi' ? "I'd know it anywhere. I paid for half of it." : "I'd know it anywhere. Half of that lamp is mine.",
+        };
+      case 'wed':
+        if (id === 'helmi')
+          return {
+            talks: steps(c, ['aho ask', n < 2 && st < 1, ask, ['dez']], ['aho back', st === 2, back, ['dez']]),
+            after: st === 1 ? "She'll be at the bakery. She'll say she isn't hungry." : "I'm going. I'm going. It's only soup.",
+          };
+        return {
+          talks: steps(c, ['aho carry', st === 1, carry, ['dez']]),
+          after:
+            st === 0 ? "My sister's down by the flowers. She'll have something to say. Not to me." : 'It goes cold, you know. Tell her that as well.',
+        };
+      case 'fri':
+        if (asker(c) === 'vic')
+          return {
+            talks: [
+              [
+                ['me', "What's Lantern Night about?"],
+                [id, AHO.air[id]],
+              ],
+            ],
+            after: AHO.fri[id],
+          };
+        /* the film stops before the end, and has since 1951: everybody in town can tell you how it goes on */
+        if (asker(c) !== 'wren')
+          return {
+            talks: [[['me', 'How does the movie end?'], ['helmi', 'He marries the landlady.'], ['lempi', 'He does not.']]], // prettier-ignore
+            after: AHO.fri[id],
+          };
+        return {
+          talks: steps(c, ['aho fri', !flag('aho.wren'), fri]),
+          after: id === 'helmi' ? 'By the pump. Yes.' : 'It was my turn. It was *always* my turn.',
+        };
+      case 'sat':
+        return {
+          talks: steps(c, ['aho sat', true, sat], ['aho sat2', n < 3, sat2, []]),
+          after: id === 'helmi' ? 'Eat. You went a long way on nothing.' : 'Tell her I said that first.',
+        };
+      case 'week':
+        if (n < 2) return { talks: [], after: id === 'helmi' ? "Tell my sister it's going to snow." : 'Tell her I can see the sky from here.' };
+        return {
+          talks: steps(c, ['aho week', !flag('aho.card'), week]),
+          after:
+            id === 'helmi' ? 'She wants the window side now. Thirty-five years, and now she says.' : "I'm telling her about 1958. She missed it.",
+        };
+    }
+    return null;
+  };
 neighbours(
   {
     id: 'helmi',
@@ -372,6 +405,13 @@ neighbours(
     talk: talk('lempi'),
   },
 );
+/* they answer together if they stand together */
+for (const id of ['helmi', 'lempi'] as const)
+  remembers(id, 1960, (near) =>
+    near('helmi') && near('lempi')
+      ? [['helmi', 'She always told us to stand closer.'], ['lempi', '*Closer*, she said.', { after: 0.8 }]] // prettier-ignore
+      : [[id, 'She always told us to stand closer.', { after: 0.8 }]],
+  );
 LIGHTS.aho = { who: 'helmi', light: 0, order: 40, known: () => fav('aho') >= 2, line: () => AHO_LIGHT()[0]?.[1] || '', call: () => AHO_LIGHT() };
 /** two hands, one switch */
 function AHO_LIGHT(): [string, string][] {

@@ -1,16 +1,23 @@
 // The things people in this folder carry, wear on a strap or have standing beside them. Everything is drawn with a Builder at its real size.
 // Hands: the origin is where the fingers close. With the arm down, y is up; `up` turns the thing upright for a bent forearm.
+// Three ways to get something into somebody's hands: `give` (it is in the hand and stays there), `instead` (a job of src/actors/work.ts holds it, and it
+// looks like ours) and `carryFlat` (a pie on both hands, which is `instead` with the right job).
 import * as THREE from 'three';
 import type { Actor } from '../../actors/actor';
 import type { BoneName } from '../../actors/character';
+import { fit as grasp, GRIP } from '../../actors/props';
+import { WORK } from '../../actors/work';
 import type { World } from '../../core/world';
 import type { Dir } from '../../story/director';
+import { A } from '../../core/audio';
 import { E } from '../../core/engine';
 import { V } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { PI, TAU, rng } from '../../core/util';
 import { F, fit, missing, paint } from '../../kit/signs';
+import { current } from '../../kit/current';
+import type { Day } from './who';
 
 type Draw = (b: Builder) => void;
 /** everything here shares one plain material and gets its colour from the vertices, so a bag with a book in it is one draw call */
@@ -23,15 +30,20 @@ const near = (g: THREE.Object3D, far: number) => {
   l.addLevel(new THREE.Object3D(), far);
   return l;
 };
+/** what the bodies have besides what they show: the things a job has fetched, and how the fingers close */
+type Hands = { tools: Record<string, THREE.Object3D>; hush?(key: string): void; grip?(): void };
+/** is there such a job for the hands yet? */
+export const can = (job: string) => job.split(':')[0] in WORK;
 /**
  * Put something in somebody's hand, in the same place as `a.hold`: what was there is gone, and `a.drop(hand)` takes this away again.
- * `up`: how far the thing is turned about x, for a forearm that is held out (1.4) or for both hands before the chest (1.9).
+ * `as`: it is held the way people hold a pad, a lantern, a bucket, a pole (any name of GRIP in src/actors/props.ts), so the fingers close round it and what
+ * hangs hangs straight. Without it `up` says how far the thing is turned about x, for a forearm that is held out (1.4) or both hands before the chest (1.9).
  */
 export function give(
   a: Actor,
   hand: 'L' | 'R',
   draw: Draw,
-  o: { at?: number[]; up?: number; ry?: number; rz?: number; carry?: Actor['an']['carry']; far?: number } = {},
+  o: { as?: string; at?: number[]; up?: number; ry?: number; rz?: number; carry?: Actor['an']['carry']; far?: number } = {},
 ) {
   a.drop(hand);
   const b = new Builder();
@@ -39,12 +51,78 @@ export function give(
   const g = near(b.build(), o.far ?? 24),
     H = a.look.h,
     [x, y, z] = o.at || [0, 0, 0];
-  g.position.set(x, -0.052 * H + y, 0.012 * H + z);
-  g.rotation.set(o.up || 0, o.ry || 0, o.rz || 0);
+  if (o.as && GRIP[o.as]) {
+    g.name = 'our ' + o.as;
+    GRIP[g.name] = GRIP[o.as];
+    grasp(g, g.name, hand === 'L' ? 1 : -1, a.B.dim.hand);
+  } else {
+    g.position.set(x, -0.052 * H + y, 0.012 * H + z);
+    g.rotation.set(o.up || 0, o.ry || 0, o.rz || 0);
+  }
   a.B.bones[hand === 'R' ? 'haR' : 'haL'].add(g);
   a.held[hand] = g;
   if (o.carry !== undefined) a.an.carry = o.carry;
+  /* somebody who stands about puts his hands in his pockets, and whatever is in them would go too */
+  if (!a.an.carry && a.an.busy === 'stand') a.busy('stand:loose');
+  (a as unknown as Hands).grip?.();
   return g;
+}
+/**
+ * Jobs fetch their own things: a plain pie for 'carry:pie', a blank newspaper for 'read'. This puts ours in the same place, for as long as they are in the level.
+ * `key`: what the job calls it (`things` in src/actors/work.ts): load, paper, pad, pole, plate, food.
+ */
+export function instead(s: Dir, a: Actor, key: string, draw: Draw) {
+  const w = s.w,
+    b = new Builder(),
+    body = a as unknown as Hands,
+    had = OURS.get(a),
+    ours = had?.w === w ? had.o : {};
+  draw(b);
+  ours[key] = near(b.build(), 40);
+  if (had?.o === ours) return;
+  OURS.set(a, { w, o: ours });
+  const off = s.hook(() => {
+    if (s.w !== w) return off();
+    for (const k in ours) {
+      const o = body.tools[k];
+      if (!o || ours[k].parent === o) continue;
+      body.hush?.(k);
+      if (o.name !== 'our ' + k) GRIP['our ' + k] = GRIP[o.name] || {};
+      o.name = 'our ' + k;
+      for (const c of o.children) c.visible = false;
+      o.add(ours[k]);
+    }
+  });
+}
+const OURS = new WeakMap<Actor, { w: World; o: Record<string, THREE.Object3D> }>();
+/** something flat on both hands in front of the chest: a pie in its tin, a box. It is drawn standing on y = 0. `putDown` ends it */
+export function carryFlat(s: Dir, a: Actor, draw: Draw) {
+  if (!can('carry')) return void give(a, 'R', draw, { up: 2, at: [0.13, 0, 0.06], carry: 'loop' });
+  a.empty();
+  a.busy('carry:pie');
+  instead(s, a, 'load', draw);
+}
+/** empty hands, and somebody who just stands there */
+export function putDown(a: Actor) {
+  a.empty();
+  a.busy('stand');
+}
+/**
+ * In a talk on Saturday: the pie goes out of the hands of whoever has it into Toby's (or `to`), who holds it until they have finished. Where he puts nine of
+ * them is his business.
+ */
+export function takes({ s, a }: { s: Dir; a: Actor }, draw: Draw, to = E.player.a!) {
+  putDown(a);
+  carryFlat(s, to, draw);
+  A.sfx('tap', { v: 0.25 });
+  s.bg(
+    s
+      .until(() => !E.cine)
+      .then(() => {
+        to.empty();
+        to.busy(to === E.player.a ? null : 'stand');
+      }),
+  );
 }
 /** hang something on somebody: drawn in metres from between their feet, as if they stood there with their arms down, and it moves with that bone */
 export function wear(a: Actor, bone: BoneName, key: string, draw: Draw) {
@@ -143,37 +221,50 @@ export const paperBag =
         ),
       ).pic(0, -h * 0.6, 0.051, 0.13, 0.065);
   };
-/** a folded newspaper under the arm or in the hand */
-export const newspaper =
-  (head = 'MARROW CURRENT'): Draw =>
-  (b) => {
-    b.use(plain(), '#d9d3c4').box(0, -0.15, 0, 0.2, 0.3, 0.012, { r: 0.004 });
-    b.use(flat(front(head))).pic(0, 0, 0.0072, 0.2, 0.3);
-  };
-const front = (head: string) =>
-  paint('front' + head, 300, 450, (g, w, h) => {
-    const r = rng(head.length);
-    g.fillStyle = '#ddd7c8';
+/** the front page of the day, as everywhere else in town */
+const front = (day: Day, w = 300) => paint(`our front ${day} ${w}`, w, (w * 4) / 3, (g, W, H) => current(g, W, H, day === 'satdusk' ? 'sat' : day));
+/** a page nobody reads: columns and a picture */
+const inside = (seed: number) =>
+  paint('inside page' + seed, 240, 320, (g, w, h) => {
+    const r = rng(seed);
+    g.fillStyle = '#e2dac4';
     g.fillRect(0, 0, w, h);
+    g.fillStyle = '#6d675c';
+    g.fillRect(w * 0.37, h * 0.1, w * 0.56, h * 0.24);
     g.fillStyle = '#2a2622';
-    fit(g, 'MARROW CURRENT', w / 2, 34, w * 0.9, 40, F.cap);
-    g.fillRect(14, 58, w - 28, 2);
-    fit(g, head, w / 2, 92, w * 0.9, 44, F.ov, 800);
-    g.fillStyle = '#8d877a';
-    g.fillRect(24, 124, w * 0.52, 140);
-    g.fillStyle = '#5a554c';
-    g.beginPath();
-    g.ellipse(24 + w * 0.26, 196, 40, 50, 0, 0, 7);
-    g.fill();
-    g.fillStyle = 'rgba(42,38,34,.55)';
-    for (let y = 128; y < h - 20; y += 9)
-      for (const x of y < 268 ? [w * 0.64] : [24, w * 0.36, w * 0.66]) g.fillRect(x, y, w * 0.26 * r.r(0.7, 1), 3);
+    g.fillRect(w * 0.06, h * 0.045, w * r.r(0.4, 0.8), 8);
+    g.fillStyle = 'rgba(42,38,34,.5)';
+    for (let y = h * 0.1; y < h - 14; y += 7)
+      for (const x of y < h * 0.37 ? [0.06] : [0.06, 0.37, 0.68]) g.fillRect(w * x, y, w * 0.25 * r.r(0.72, 1), 2.4);
   });
-/** page one of Wednesday, spread out */
-export const pageOne = (): Draw => (b) => {
-  b.use(flat(front('HAVE YOU SEEN TOBY?')));
-  b.pic(0, 0, 0, 0.3, 0.45);
-};
+/** a newspaper folded once, in the hand or under the arm. Hangs from its upper edge */
+export const newspaper =
+  (day: Day): Draw =>
+  (b) => {
+    b.use(plain(), '#d9d3c4').box(0, -0.245, 0, 0.2, 0.267, 0.014, { r: 0.004 });
+    b.use(flat(front(day))).pic(0, -0.1115, 0.0082, 0.2, 0.267);
+    b.push().ry(PI);
+    b.use(flat(inside(2))).pic(0, -0.1115, 0.0082, 0.2, 0.267);
+    b.pop();
+  };
+/** a newspaper held open in front of somebody who reads it ('read'): from the outside you see page one. x runs from the right hand to the left */
+export const openPaper =
+  (day: Day): Draw =>
+  (b) => {
+    const page = (x0: number, z0: number, x1: number, z1: number, t: THREE.Texture, off: number) => {
+      const n = 4,
+        at = (u: number) => [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u + 0.014 * Math.sin(u * PI) + off];
+      b.use(mat(null, { map: t, rough: 0.92, key: 'paper' + t.uuid } as any));
+      for (let i = 0; i < n; i++) {
+        const [[ax, az], [bx, bz]] = [at(i / n), at((i + 1) / n)];
+        b.quad([ax, -0.27, az], [bx, -0.27, bz], [bx, 0.13, bz], [ax, 0.13, az], [i / n, 0, (i + 1) / n, 0, (i + 1) / n, 1, i / n, 1]);
+      }
+    };
+    page(0.29, 0.1, 0.58, 0, front(day, 480), 0.0008);
+    page(0, 0, 0.29, 0.1, inside(5), 0.0008);
+    page(0.58, 0, 0.29, 0.1, inside(3), -0.0008);
+    page(0.29, 0.1, 0, 0, inside(4), -0.0008);
+  };
 /** loose sheets with writing on them: a speech, spelling tests, a list. Lying flat, top edge at -z */
 export const sheets =
   (n = 3, key = 'speech', w = 0.21, c = '#efe9da'): Draw =>
@@ -555,7 +646,7 @@ const band = (b: Builder, h: number, w: number, out: number, front: THREE.Materi
             .getTangent(u)
             .cross(n)
             .normalize()
-            .multiplyScalar((v - 0.5) * w * s);
+            .multiplyScalar((0.5 - v) * w);
         return [p.x + q.x + n.x * 0.005, p.y + q.y, p.z + q.z + n.z * 0.005];
       },
       { us: 1, vs: 1 },
@@ -662,8 +753,11 @@ export const hairPencil =
 export const skipper =
   (h: number): Draw =>
   (b) => {
-    const y = 0.957 * h,
-      z = 0.004 * h;
+    b.push()
+      .t(0, 0.972 * h, 0.004 * h)
+      .s(1.08);
+    const y = 0,
+      z = 0;
     b.use(plain(), '#e6e0d0');
     b.lathe(0, y, z, [[0.102, 0.022], [0.112, 0.038], [0.118, 0.052], [0.1, 0.064], [0.05, 0.068], [0.001, 0.068]], 22); // prettier-ignore
     b.col('#1c2434').lathe(0, y, z, [[0.0985, -0.012], [0.1015, 0.0], [0.102, 0.022]], 22); // prettier-ignore
@@ -676,6 +770,7 @@ export const skipper =
       const a = (u - 0.5) * 2.1;
       return [Math.sin(a) * (0.098 + v * 0.012), -v * 0.004, (Math.cos(a) - 0.92) * 0.1 + v * 0.052 * Math.cos(a)];
     });
+    b.pop();
     b.pop();
   };
 

@@ -11,12 +11,13 @@
 // The page itself is a find: `brandt-page`.
 import { advance, fav, flag, setFlag } from '../state';
 import type { Actor } from '../../actors/actor';
+import type { Dir } from '../../story/director';
 import { neighbours, LIGHTS } from './who';
 import { define } from '../finds';
 import { workJacket, plain, shirt } from '../../actors/cast';
 import { F, fit } from '../../kit/signs';
-import { asker, steps, type Telling } from './telling';
-import { deadLantern, give, lightOnCord, openBook, pencil, satchel, wear } from './carried';
+import { asker, remembers, steps, type Telling } from './telling';
+import { beside, deadLantern, give, lightOnCord, openBook, satchel, wear } from './carried';
 
 /** what stands in the book behind the last zero */
 const WORDS = ['so Toby can find the door', 'for their mother', 'just on'];
@@ -28,6 +29,8 @@ export const BRANDT = {
     sat: "County's sending a fellow to check my figures. I look forward to it.",
     week: "There's a lamp in the pantry I'd never seen on. It's a nice pantry.",
   },
+  /** the microphone, and what he says when it is off */
+  air: "Twenty-two dollars, this street. If they're out by midnight.",
   vic: "You leave the sign on at the station all night. I don't mind. I'm only telling you.",
   week: ['The new fellow read my meter. He had to sit down.'],
   /** one more, for how Toby took it */
@@ -78,9 +81,17 @@ define({
 
 /** book and pencil, the way he stands at every meter */
 const book = (a: Actor) => {
-  give(a, 'L', openBook('#2f3a34', 0.12, 0.18), { up: 1.9, at: [-0.05, 0, 0.03], carry: 'loop' });
-  give(a, 'R', pencil(), { up: 1.9 });
+  a.empty();
+  give(a, 'L', openBook('#2f3a34', 0.12, 0.18), { as: 'pad' });
+  a.busy('write');
 };
+/** on Friday he has a lantern with nothing in it. When he writes, it stands on the ground beside him */
+const putBeside = (s: Dir, a: Actor) =>
+  (s.w.obj.brandtLantern ??= beside(s.w, a, -0.36, 0.2, (b) => {
+    b.push().t(0, 0.353, 0);
+    deadLantern()(b);
+    b.pop();
+  }));
 const mon = async (t: Telling) => {
   const kid = t.or('toby');
   await t.lines(
@@ -134,7 +145,9 @@ const fri = async (t: Telling) => {
     ['me', "It wasn't on a meter. Papa filled it himself."],
     ['brandt', "...That'd be why.", { after: 0.9 }],
   );
+  putBeside(t.s, t.a);
   book(t.a);
+  await t.hold('brandt', 1.2);
   await t.lines(['me', 'What are you writing?'], ['brandt', "I've had a blank there for thirty-five years.", { after: 0.7 }]);
   setFlag('brandt.wren');
 };
@@ -223,8 +236,9 @@ neighbours({
     const { a, day } = c;
     wear(a, 'chest', 'bag', satchel(a.look.h, { sign: fav('brandt') >= 2 && day !== 'week' }));
     wear(a, 'chest', 'light', lightOnCord(a.look.h));
-    if (day === 'fri') give(a, 'R', deadLantern(), {});
-    else book(a);
+    if (day === 'fri' && !flag('brandt.wren')) return void give(a, 'R', deadLantern(), { as: 'lantern' });
+    if (day === 'fri') putBeside(c.s, a);
+    book(a);
   },
   talk: (c) => {
     const n = fav('brandt'),
@@ -235,6 +249,7 @@ neighbours({
       case 'wed':
         return { talks: steps(c, ['wed', n < 2, wed, ['dez']]), after: B.after.wed };
       case 'fri':
+        if (asker(c) === 'vic') return { talks: [[['me', "What's all this about, Otto?"], ['brandt', B.air]]], after: B.vic }; // prettier-ignore
         if (asker(c) !== 'wren') return { talks: [], after: B.vic };
         return { talks: steps(c, ['fri', !flag('brandt.wren'), fri]), after: B.after.fri };
       case 'sat':
@@ -247,6 +262,12 @@ neighbours({
     return null;
   },
 });
+remembers(
+  'brandt',
+  1969,
+  ['brandt', 'That was our set. Clara said there was somebody in it.'],
+  ['brandt', 'I told her to turn it off.', { after: 0.7 }],
+);
 LIGHTS.brandt = {
   who: 'brandt',
   light: 6,

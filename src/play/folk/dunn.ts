@@ -9,18 +9,22 @@
 // posy.crack      true        Toby has told her what it is like past the crack
 // pie.dunn        true        Toby has it
 // dunn.hands      true        she has warmed Wren's hands
-// The list from the bag is a find: `dunn-list`.
+// The list from the bag is a find: `dunn-list`. At the bottom of the bag is one of the thirty-six, if there are any: `keep-1984`, their mother's badge.
 import { advance, fav, flag, has, keep, setFlag } from '../state';
 import { neighbours, LIGHTS, type Ctx } from './who';
-import { define, ofKind } from '../finds';
+import type { Says } from '../talk';
+import { define, FINDS, ofKind } from '../finds';
+import { LAMP_STEPS } from '../finds/lamp';
+import type { Dir } from '../../story/director';
+import type { Actor } from '../../actors/actor';
 import { LOCALS, plain, VOICE } from '../../actors/cast';
 import type { Look, Painter } from '../../actors/character';
 import { V } from '../../core/util';
 import type { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { F, fit, paint } from '../../kit/signs';
-import { asker, lookAt, overheard, steps, type Telling } from './telling';
-import { beside, give, paperBag, pie, sandwich } from './carried';
+import { asker, lookAt, overheard, recall, remembers, steps, type Telling } from './telling';
+import { beside, carryFlat, give, paperBag, pie, sandwich, takes, together } from './carried';
 
 export const DUNN = {
   /** Tuesday, on the shore, to Ada */
@@ -83,14 +87,22 @@ const houses = async (t: Telling) => {
     ['posy', "I can't draw ours. It's the Halvorsens'.", { after: 0.5 }],
   );
 };
-/** somewhere to look: the lamp that nobody put there, if the level has one, otherwise the nearest lamp that is not lit */
-const low = (c: Telling) => {
-  const w = c.s.w,
-    x = w.obj.extraLamp,
-    p = x?.top || x?.p || x?.position || (x?.isVector3 ? x : null);
-  if (p) return V(p.x, p.y, p.z);
-  const l = ((w.obj.main || []) as { p: { x: number; y: number; z: number } }[]).map((q) => V(q.p.x, q.p.y, q.p.z));
-  return l.sort((a, b) => a.distanceTo(c.a.pos) - b.distanceTo(c.a.pos))[1] || V(c.a.pos.x + 9, 4, c.a.pos.z + 6);
+/** the lamp that nobody put there (src/play/finds/lamp.ts): the glass of it */
+const low = (c: Pick<Ctx, 's'>) => {
+  const top = c.s.w.obj.extraLamp?.top,
+    [x, z] = LAMP_STEPS.find((l) => l.day === 'wed')!.at;
+  return top ? V(top.x, top.y, top.z) : V(x, 4.2, z - 0.7);
+};
+/** what a nurse carries home for two years: it stands on the bench beside her, and on Saturday at her feet */
+const standBag = (s: Dir, a: Actor, x: number, z: number, y?: number) =>
+  (s.w.obj.dunnBag = beside(s.w, a, x, z, (b) => (b.push().t(0, 0.24, 0), paperBag({ name: 'L. MAKI' })(b), b.pop()), 0.12, y));
+/** June has it now, and it goes home with her */
+const takeBag = (s: Dir, who?: Actor) => {
+  s.w.obj.dunnBag?.removeFromParent();
+  s.w.obj.dunnBag = null;
+  if (!who) return;
+  give(who, 'L', paperBag({ name: 'L. MAKI' }), { as: 'bucket' });
+  s.bg(s.wait(45).then(() => who.drop('L')));
 };
 const wave = async (t: Telling) => {
   const { s, a } = t;
@@ -99,15 +111,27 @@ const wave = async (t: Telling) => {
   if (k === 1) return void (await t.lines(['posy', "That's what Mom said.", { after: 0.5 }]));
   setFlag('posy.looked');
   const L = low(t),
-    d = L.clone().sub(a.pos).setY(0).normalize();
+    d = L.clone().sub(a.pos).setY(0).normalize(),
+    m = t.here('me')!;
+  /* over her shoulder, down the whole street; then as near as a long lens gets, with the honest ones behind it */
+  a.face(L);
   a.do('point');
   a.lookAt(L);
-  t.here('me')!.lookAt(L);
-  lookAt(s, L, V(a.pos.x - d.x * 1.1 + d.z * 0.5, a.pos.y + 1.0, a.pos.z - d.z * 1.1 - d.x * 0.5), 34, 9);
-  await s.say('posy', 'The *low* one.');
-  await s.say(t.here('me')!.id, "It's a street lamp.");
-  await s.say('posy', 'It was over there yesterday.', { after: 0.7 });
-  a.lookAt(t.here('me')!);
+  m.lookAt(L);
+  lookAt(
+    s,
+    V(a.pos.x + d.x * 20, 2.6, a.pos.z + d.z * 20),
+    V(a.pos.x - d.x * 1.5 + d.z * 0.55, a.pos.y + 1.15, a.pos.z - d.z * 1.5 - d.x * 0.55),
+    34,
+    9,
+  );
+  await s.say('posy', 'The *low* one.', { pri: 1 });
+  await s.wait(0.5);
+  lookAt(s, V(L.x, L.y - 1.3, L.z), V(L.x - d.x * 17 - d.z * 2.4, 1.5, L.z - d.z * 17 + d.x * 2.4), 20, 9);
+  await s.say(m.id, "It's a street lamp.", { pri: 1 });
+  await s.say('posy', 'It was over there yesterday.', { pri: 1, after: 0.9 });
+  a.face(m);
+  a.lookAt(m);
   await t.lines(['dez', '...Can we do the other side of the street?', { to: 'me' }], ['posy', 'It *bends*, though.', { after: 0.6 }]);
   /* whoever looks gets the lamp of this episode, if somebody has hidden one */
   const f = ofKind('lamp').find((x) => x.ep === 3 && !has(x.id));
@@ -125,6 +149,9 @@ const past = async (t: Telling) => {
 const window_ = async (t: Telling) => {
   await t.lines(['posy', "I saw you in the window. I didn't tell."], ['me', 'Why ever not?'], ['posy', 'Nobody asked me.', { after: 0.5 }]);
 };
+/** their loon travels (src/play/finds/loon.ts). It came with the house, like everything else they have */
+const loon: [string, string][] = [['me', "Your loon isn't on your roof."], ['posy', 'He goes out.']]; // prettier-ignore
+const met = () => ofKind('loon').some((f) => has(f.id));
 // ---------- her mother
 const next = async (t: Telling) => {
   await t.lines(
@@ -137,8 +164,9 @@ const next = async (t: Telling) => {
   );
 };
 const bag = async (t: Telling) => {
-  const { a } = t,
+  const { s, a } = t,
     me = t.here('me')!;
+  await t.detail('dunn', [-0.45, 0.62, 0.06], [-0.05, 1.05, 1.15], 1.3, 30);
   await t.lines(
     ['dunn', "I've had this two years. I never knew how to ring your bell."],
     ['me', 'You just push it.'],
@@ -147,30 +175,33 @@ const bag = async (t: Telling) => {
   const k = await t.ask(['Can we open it here?', "I'll take it home.", 'Could you keep it one more day?']);
   setFlag('dunn.bag', ['open', 'home', 'keep'][k]);
   if (k === 0) {
+    await t.detail('dunn', [-0.45, 0.62, 0.06], [-0.2, 1.2, 0.75], 1, 30);
     await t.lines(
       ['dunn', "They're her outside shoes. She'd have had the white ones on. Like mine.", { after: 0.6 }],
-      ['me', 'Hand cream.', { after: 0.7 }],
-      ['me', "...And there's a list."],
+      ['me', "Hand cream. ...And there's a list."],
     );
     await t.find('dunn-list');
     await t.lines(['dez', "Clear. That's what your dad always...", { to: 'me' }], ['me', 'I know.', { to: 'dez', after: 0.6 }]);
-    a.drop('R');
+    if (FINDS.has('keep-1984')) {
+      await t.find('keep-1984');
+      await recall(t, 1984, ...FROG);
+    }
+    takeBag(s, me);
   }
   if (k === 1) {
-    a.drop('R');
-    give(me, 'L', paperBag({ name: 'L. MAKI' }), {});
+    takeBag(s, me);
     await t.lines(['dunn', "There's a list. On top.", { after: 0.9 }], ['dunn', "...I imagine it's on top."]);
     keep('dunn-list');
-    t.s.bg(
-      (async () => {
-        await t.s.wait(40);
-        me.drop('L');
-      })(),
-    );
+    if (FINDS.has('keep-1984')) keep('keep-1984');
   }
   if (k === 2) await t.lines(['dunn', "I can keep it as long as you like. I'm good at it.", { after: 0.7 }]);
   advance('dunn', 1);
+  a.lookAt(null);
 };
+const FROG: [string, string, { after: number }?][] = [
+  ['dunn', "There's an old man on two who still asks for the nurse with the frog."],
+  ['dunn', "I tell him it's her night off.", { after: 0.9 }],
+];
 const hands = async (t: Telling) => {
   await t.lines(
     ['dunn', 'Your hands are like ice. Give them here.', { g: 'offer' }],
@@ -182,10 +213,9 @@ const hands = async (t: Telling) => {
   setFlag('dunn.hands');
 };
 const nights = async (t: Telling) => {
+  await t.lines(['dunn', "It's from all of nights."], ['me', 'What are nights?'], ['dunn', "The people who are up when you're not."]);
+  takes(t, pie('bandage'));
   await t.lines(
-    ['dunn', "It's from all of nights."],
-    ['me', 'What are nights?'],
-    ['dunn', "The people who are up when you're not."],
     ['me', "There's a bandage on it."],
     [t.here('posy') ? 'posy' : 'dunn', t.here('posy') ? 'It was *hurt*.' : 'Somebody took that very seriously.', { to: 'me', after: 0.6 }],
   );
@@ -194,8 +224,10 @@ const nights = async (t: Telling) => {
 };
 const kept = async (t: Telling) => {
   await t.lines(['dunn', 'You said one more day. That was Wednesday.', { to: 'june' }], ['june', "I'll take it now.", { after: 0.6 }]);
+  takeBag(t.s, t.here('june'));
   await t.find('dunn-list');
   await t.lines(['june', 'She was going to the *store*.', { to: 'me', after: 0.8 }]);
+  await t.find('keep-1984');
   setFlag('dunn.bag', 'given');
 };
 
@@ -306,13 +338,15 @@ neighbours(
     days: {
       mon: { at: 'chalk', or: [-60, -17.6], yaw: 0.4, do: 'chalk' },
       tue: { at: [5.2, -8.8], yaw: 0, do: 'watch' },
-      wed: { at: [-52.4, -16.9], yaw: 0.6, do: 'wave' },
+      /* beside the bench her mother sits on, and what she waves at is a hundred steps down the street */
+      wed: { at: [-46.0, -17.8], yaw: 1.42, do: 'wave' },
       fri: { at: [15.4, -13.1], yaw: Math.PI, do: 'stand' },
       sat: { at: [-1.6, -17.1], yaw: 0.5, do: 'stand' },
       week: { at: [15.4, -13.1], yaw: 0.4, do: 'stand' },
     },
     dress: ({ s, a, day }) => {
-      if (day === 'wed') give(a, 'L', sandwich(), { up: 0.7 });
+      if (day === 'wed') give(a, 'L', sandwich(), { as: 'sandwich' });
+      if (day === 'tue' || day === 'fri' || day === 'week') together(s, 'posy', 'dunn');
       if (day !== 'mon') return;
       a.an.mode = 'kneel';
       beside(s.w, a, -0.1, 0.72, chalk, 0.1);
@@ -320,11 +354,11 @@ neighbours(
     here: (c) => {
       if (c.day === 'wed') overheard(c, 'posy lake', [['posy', 'Mom, is he in the lake?'], ['dunn', '...Eat your sandwich.']], 7); // prettier-ignore
     },
-    talk: (c: Ctx) => {
+    talk: (c: Ctx): Says | null => {
       switch (c.day) {
         case 'mon':
           return {
-            talks: steps(c, ['posy crack', true, crack, ['toby']], ['posy houses', true, houses]),
+            talks: [...steps(c, ['posy crack', true, crack, ['toby']], ['posy houses', true, houses]), ...(met() ? [loon] : [])],
             after: 'You can walk on it. Not on the *light*.',
           };
         case 'tue':
@@ -338,7 +372,7 @@ neighbours(
           return { talks: steps(c, ['posy past', !flag('posy.crack'), past]), after: 'I waved at you on the poster. Every day.' };
         case 'week':
           return {
-            talks: [],
+            talks: met() ? [loon] : [],
             after: ["The low one's gone. I looked under everything.", ...(fav('dunn') ? ['I drew ours. It has a door now.'] : [])],
           };
       }
@@ -355,20 +389,19 @@ neighbours(
     look: mother,
     days: {
       mon: { at: [-61.3, -18.3], yaw: 0.7, do: 'watch' },
-      tue: { at: [4.1, -9.6], yaw: 0.2, do: 'stand' },
+      tue: { at: [4.35, -9.0], yaw: 0.1, do: 'stand' },
       wed: { at: 'bench1.b', or: [-46.58, 0.14, -18.5], yaw: 0, do: 'sit' },
-      fri: { at: [16.7, -13.1], yaw: Math.PI, do: 'stand' },
+      fri: { at: [16.35, -13.1], yaw: Math.PI, do: 'stand' },
       sat: { at: [-2.7, -17.4], yaw: 0.4, do: 'stand' },
-      week: { at: [16.7, -13.1], yaw: -0.3, do: 'stand' },
+      week: { at: [16.35, -13.1], yaw: 0.2, do: 'stand' },
     },
-    dress: ({ a, day }) => {
-      if (day === 'wed') {
-        const k = flag('dunn.bag');
-        if (!k || k === 'keep') give(a, 'R', paperBag({ name: 'L. MAKI' }), {});
-      }
-      if (day === 'sat') give(a, 'R', pie('bandage'), { up: 2.0, at: [0.14, 0, 0.06], carry: 'loop' });
+    dress: ({ s, a, day }) => {
+      const k = flag('dunn.bag');
+      if (day === 'wed' && (!k || k === 'keep')) standBag(s, a, -0.45, 0.04, 0.45);
+      if (day === 'sat' && k === 'keep') standBag(s, a, 0.34, 0.12);
+      if (day === 'sat' && !flag('pie.dunn')) carryFlat(s, a, pie('bandage'));
     },
-    talk: (c: Ctx) => {
+    talk: (c: Ctx): Says | null => {
       const k = flag('dunn.bag');
       switch (c.day) {
         case 'mon':
@@ -401,6 +434,8 @@ neighbours(
     },
   },
 );
+remembers('posy', 1965, ['me', '"Loon, one. On a roof?"'], ['posy', "That's *ours*!", { after: 0.7 }]);
+remembers('dunn', 1984, ...FROG);
 LIGHTS.posy = { who: 'posy', light: 1, order: 0, known: () => true, line: () => (flag('posy.looked') ? DUNN.posy.moths : DUNN.posy.light) };
 LIGHTS.dunn = {
   who: 'dunn',
