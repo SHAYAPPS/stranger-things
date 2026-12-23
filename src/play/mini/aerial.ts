@@ -94,7 +94,7 @@ export class Aerial extends Bench<AerialOut> {
   private part = 1;
   private u = [0.5, 0.5, 0.5];
   private lastU = -1;
-  private knife = { x: 0, y: 0, a: 0, k: 0 };
+  private knife = { x: 0, y: 0, a: 0, k: 0, f: 1 };
   private flakes: { x: number; y: number; vx: number; vy: number; a: number; g: number }[] = [];
   private vib: number[];
   private phase = 0;
@@ -378,7 +378,10 @@ export class Aerial extends Bench<AerialOut> {
     K.k = damp(K.k, by ? 1 : 0, 18, dt);
     const px = lerp(X, at[0], K.k),
       py = lerp(Y, at[1], K.k);
-    K.a = damp(K.a, clamp((px - K.x) * 0.012, -0.22, 0.22) - (this.tall ? 0.46 * smoothstep((K.y - 540) / 110) : 0), 9, dt);
+    /* on a narrow picture it turns over at the right end of the wire, or its handle would be cut off */
+    const over = this.tall && K.y > 560 && K.x > this.W - 135;
+    K.f = damp(K.f, over ? -1 : 1, 13, dt);
+    K.a = damp(K.a, clamp((px - K.x) * 0.012, -0.22, 0.22) - (this.tall ? (over ? 0.2 : 0.46) * smoothstep((K.y - 540) / 110) : 0), 9, dt);
     K.x = px;
     K.y = py;
     if (by) {
@@ -1439,8 +1442,9 @@ export class Aerial extends Bench<AerialOut> {
     if (E.input.dev === 'touch' && !this.held && !this.sim && !this.byKeys) return this.idle(g, 'knife', [this.W * 0.5, this.H * 0.94], 0.72, -0.4);
     g.save();
     g.translate(K.x, K.y - (1 - K.k) * 10);
-    g.rotate(K.a);
-    g.scale(s, s);
+    const f = Math.abs(K.f) < 0.15 ? 0.15 : K.f;
+    g.rotate(K.a * Math.sign(f));
+    g.scale(s * f, s);
     g.shadowColor = 'rgba(2,6,6,.55)';
     g.shadowBlur = (6 + 8 * (1 - K.k)) * this.q;
     g.shadowOffsetY = (5 + 12 * (1 - K.k)) * this.q;
