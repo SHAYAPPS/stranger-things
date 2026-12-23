@@ -454,7 +454,8 @@ export class Player {
     /* it can pedal by itself (autoV), in a cut as well, and find the road by itself (guide) for as long as nobody steers */
     const out = this.frozen || this.stun > 0,
       hand = !out && !fz,
-      my = out ? 0 : this.autoV ? Math.max(this.autoV, hand ? i.my : 0) : hand ? i.my : 0,
+      /* whoever pulls the brake means it */
+      my = out ? 0 : this.autoV && !(hand && i.my < -0.2) ? Math.max(this.autoV, hand ? i.my : 0) : hand ? i.my : 0,
       road = out ? null : this.guide?.(p),
       mx = hand && Math.abs(i.mx) > 0.1 ? i.mx : road != null ? clamp(-wrapA(road - b.yaw) * 1.7, -0.7, 0.7) : 0,
       soft = SOFT.test(w.foot(p));
@@ -473,8 +474,9 @@ export class Player {
       else
         b.v = damp(
           b.v,
-          my > 0 ? my * top : my < 0 ? -1.2 : b.v * (hand ? 0.86 : 0.2),
-          my > 0 ? (b.v > top + 0.2 ? 0.7 : 1.25 * (1 - 0.25 * this.heavy)) : 1.1,
+          /* both brakes on: nobody goes anywhere now */
+          !this.maxV ? 0 : my > 0 ? my * top : my < 0 ? -1.2 : b.v * (hand ? 0.86 : 0.2),
+          !this.maxV ? 3 : my > 0 ? (b.v > top + 0.2 ? 0.7 : 1.25 * (1 - 0.25 * this.heavy)) : 1.1,
           dt,
         );
     }

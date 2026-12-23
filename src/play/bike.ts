@@ -1,14 +1,16 @@
 // Bicycles. Get on, get off wherever you like, ring, brake until the back wheel slides, fall off, take somebody along, and race the street lamps home.
 // How a bike moves is in src/core/player.ts (`upBike`). This is what it sounds like, what it does to other people, and what a scene can ask of it.
 import * as THREE from 'three';
-import type { Dir } from '../story/director';
+import { lineTime, type Dir } from '../story/director';
 import type { World, LightDef } from '../core/world';
 import type { Actor, Bike } from '../actors/actor';
 import type { Loop } from '../core/audio';
 import { E, settings } from '../core/engine';
 import { A } from '../core/audio';
 import { ui } from '../ui/ui';
+import { VOICE } from '../actors/cast';
 import { mat } from '../gfx/materials';
+import { thing } from '../story/kit';
 import { clamp, damp, wrapA, V } from '../core/util';
 type At = string | number[] | THREE.Vector3;
 
@@ -17,9 +19,18 @@ type At = string | number[] | THREE.Vector3;
 export class Road {
   private at: number[] = [0];
   readonly len: number;
+  /** how many real corners it has: a rider has to lean into those */
+  readonly corners: number;
   constructor(readonly pts: number[][]) {
     for (let i = 1; i < pts.length; i++) this.at.push(this.at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     this.len = this.at[this.at.length - 1];
+    let bend = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = Math.atan2(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]),
+        b = Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      bend += Math.abs(wrapA(b - a));
+    }
+    this.corners = Math.round(bend / (Math.PI / 2));
   }
   /** how far along it you are, in metres */
   on(p: { x: number; z: number }) {
@@ -341,9 +352,10 @@ export function pillion(s: Dir, b: Bike, a: Actor, where: 'bars' | 'back' = 'bar
 // ---------------------------------------------------------------- rides
 /**
  * The easy half of a ride: the bike rolls along by itself, just as fast as the talk needs, and holds the road while nobody steers.
- * Pedalling makes it quicker, steering is allowed. Over when you are at the end of the road and everything has been said.
+ * Pedalling makes it quicker, steering is allowed, and so is stopping. Over when you are at the end of the road and everything has been said.
+ * `rest`: seconds of talk that may be left for the end of the road; then it is over as soon as you are there
  */
-export async function cruise(s: Dir, road: Road, o: { goal?: string | null; v?: [number, number]; talk?: number; r?: number } = {}) {
+export async function cruise(s: Dir, road: Road, o: { goal?: string | null; v?: [number, number]; rest?: number; r?: number } = {}) {
   const P = E.player,
     [lo, hi] = o.v || [3, 5.6],
     end = road.to(road.len);
@@ -351,88 +363,166 @@ export async function cruise(s: Dir, road: Road, o: { goal?: string | null; v?: 
   const off = s.hook(() => {
     if (!P.bike) return;
     const left = Math.max(0, road.len - road.on(P.pos) - 6),
-      say = Math.max(0.1, o.talk ?? s.talkLeft);
+      say = Math.max(0.1, s.talkLeft - (o.rest || 0));
     P.autoV = clamp(left / say, lo, hi) / 5.6;
   });
   try {
-    await s.go(o.goal ?? null, end, o.r ?? 6, { ride: true } as any);
+    await s.go(o.goal ?? null, end, o.r ?? 6, { ride: true });
     if (P.bike) P.autoV = 0;
     off();
-    await s.talkDone(12);
+    if (!o.rest) await s.talkDone(12);
   } finally {
     off();
     P.autoV = 0;
     P.guide = null;
   }
 }
+/** words from a porch or a window: they hang in the air where somebody has called them, in a voice from over there. Nobody has to hear them */
+export function call(s: Dir, at: At, text: string, who = '') {
+  const p = s.pt(at).clone();
+  if (Array.isArray(at) ? at.length < 3 : typeof at === 'string') p.y += 1.9;
+  const v = VOICE[who];
+  if (!s.fast) A.say(v?.p ?? 1, text, lineTime(text, { pace: (v as any)?.pace }), { who: who || 'call' + text, pos: p, shout: true, v: 0.7 });
+  return ui.heard(text, p);
+}
 export interface LampRace {
   road: Road;
   /** the lamps along it, in any order. They are switched off when the race starts */
   lamps: LightDef[];
-  /** metres of road a second. At 7.4 a clean ride flat out beats them by about two seconds, and one fall loses it */
+  /** by how many seconds somebody wins who rides flat out and hits nothing. 2 if you say nothing: then one fall loses it */
+  margin?: number;
+  /** or simply how fast the light runs, in metres of road a second */
   speed?: number;
   goal?: string;
-  /** what somebody shouts when they get close, when they overtake you, and when you come off */
-  cries?: { close?: [string, string, any?]; past?: [string, string, any?]; fall?: [string, string, any?] };
+  /** what somebody shouts at the start, when the lamps get close, when they overtake you, and when you come off */
+  cries?: Partial<Record<'start' | 'close' | 'past' | 'fall', [string, string, any?]>>;
+  /** what is called from the porches as the light goes by: `[{ at: 'house1', text: 'Posy! Lamps!', who: 'mrsdunn' }]` */
+  calls?: { at: At; text: string; who?: string }[];
 }
+/** how long a clean ride takes, flat out all the way, from standing still or already rolling */
+const flatOut = (r: Road, v0 = 0) => (r.len + (8.4 - v0) / 1.25) / 8.4 + 0.45 * r.corners;
 /**
  * You against the street lamps, which come on one after another behind you and do not wait. There is no failing: you get to the end first, or they do.
- * `by`: seconds between the two of you, more than 0 when you were first. Say something different then, and keep it with `setFlag('lamps', by > 0)`
+ * `by`: seconds between the two of you, more than 0 when you were first. Say something different then, and keep it with `setFlag('lamps', won)`
  */
 export async function raceLamps(s: Dir, o: LampRace): Promise<{ won: boolean; by: number; falls: number }> {
   const P = E.player,
     road = o.road,
-    v = o.speed ?? 7.4,
+    end = road.len - 5,
+    from = road.on(P.pos),
+    /* they begin a little way behind you: the first one comes on over your shoulder */
+    lead = 10,
+    v = o.speed ?? (end - from + lead) / (flatOut(road, P.bike?.v) * ((end - from) / road.len) + (o.margin ?? 2)),
     ls = o.lamps.map((l) => ({ l, m: road.on(l.p) })).sort((a, b) => a.m - b.m),
+    calls = (o.calls || []).map((c) => ({ ...c, m: road.on(s.pt(c.at)) + 3 })),
     said = new Set<string>(),
     f0 = s.fell,
-    cry = (k: 'close' | 'past' | 'fall') => {
+    cry = (k: 'start' | 'close' | 'past' | 'fall') => {
       const c = o.cries?.[k];
       if (!c || said.has(k)) return;
       said.add(k);
-      s.bark(c[0], c[1], { start: true, ...(c[2] || {}) } as any);
+      s.bark(c[0], c[1], { shout: true, ...c[2] });
     };
   for (const q of ls) q.l.on = false;
-  let front = road.on(P.pos),
-    me = front,
+  let front = from - lead,
+    me = from,
     k = 0,
     t = 0,
     mine = -1,
     theirs = -1;
-  const off = s.hook((dt) => {
-    t += dt;
-    front += v * dt;
-    me = Math.max(me, road.on(P.pos));
-    while (k < ls.length && ls[k].m <= front) {
+  const light = (v: number) => {
       const L = ls[k++].l;
       L.on = true;
-      A.sfx('lampon', { p: L.p, v: 0.9 });
-    }
-    if (mine < 0 && me >= road.len - 5) mine = t;
-    if (theirs < 0 && front >= road.len - 5) theirs = t;
-    if (t > 3 && front < me && me - front < 13) cry('close');
-    if (front > me + 3 && mine < 0) cry('past');
-    if (s.fell > f0) cry('fall');
-  });
+      /* the ones round the corner are only seen */
+      if (L.p.distanceTo(P.pos) < 60) A.sfx('lampon', { p: L.p, v });
+    },
+    off = s.hook((dt) => {
+      t += dt;
+      front += v * dt;
+      me = Math.max(me, road.on(P.pos));
+      while (k < ls.length && ls[k].m <= front) light(0.9);
+      for (const c of calls)
+        if (c.m <= front) {
+          c.m = 1e9;
+          call(s, c.at, c.text, c.who);
+        }
+      if (mine < 0 && me >= end) mine = t;
+      if (theirs < 0 && front >= end) theirs = t;
+      if (t > 5 && front < me && me - front < 9) cry('close');
+      if (front > me + 3 && t > 2 && mine < 0) cry('past');
+      if (s.fell > f0) cry('fall');
+    });
+  cry('start');
   try {
-    await s.go(o.goal ?? 'Beat the lamps home', road.to(road.len), 5, { ride: true } as any);
+    await s.go(o.goal ?? 'Beat the lamps home', road.to(road.len), 5, { ride: true });
   } finally {
     off();
   }
   if (mine < 0) mine = t;
-  if (theirs < 0) theirs = t + Math.max(0, road.len - 5 - front) / v;
+  if (theirs < 0) theirs = t + Math.max(0, end - front) / v;
   /* the ones that are left go on by themselves, whatever the scene does next */
   s.bg(
     (async () => {
-      for (; k < ls.length; k++) {
-        await s.wait(k ? clamp((ls[k].m - Math.max(front, ls[k - 1].m)) / v, 0, 4) : 0);
-        ls[k].l.on = true;
-        A.sfx('lampon', { p: ls[k].l.p, v: 0.7 });
+      while (k < ls.length) {
+        const m = ls[k].m;
+        if (m > front) await s.wait(clamp((m - front) / v, 0, 4));
+        front = Math.max(front, m);
+        light(0.7);
       }
     })(),
   );
   const by = +(theirs - mine).toFixed(1);
   return { won: by > 0, by, falls: s.fell - f0 };
+}
+/**
+ * A board on two bricks, the way children build them. Ride over it fast enough and you fly; `on` is told how far, in metres.
+ * The board looks along `yaw`: that is the way you have to come over it
+ */
+export function plank(s: Dir, at: At, yaw?: number, o: { h?: number; on?: (far: number) => void } = {}) {
+  const w = s.w,
+    p = s.pt(at).clone(),
+    y = yaw ?? s.yawOf(at),
+    h = o.h ?? 0.44,
+    len = 2.2,
+    g = thing(
+      w,
+      p,
+      (b) => {
+        b.use(mat('plank'), '#a88a5a');
+        b.push()
+          .t(0, h / 2 - 0.02, 0)
+          .rx(-Math.atan2(h, len));
+        for (const x of [-0.25, 0, 0.25]) b.box(x, 0, 0, 0.235, 0.035, len + 0.06, { r: 0.008 });
+        b.pop();
+        b.use(mat('brick'), '#a85a40');
+        for (const x of [-0.24, 0.24])
+          for (let i = 0; i * 0.07 < h - 0.1; i++)
+            b.box(x + (i % 2 ? 0.02 : -0.02), i * 0.07, len / 2 - 0.16 - (i % 2) * 0.03, 0.21, 0.065, 0.1, { r: 0.006 });
+      },
+      y,
+    ),
+    sin = Math.sin(y),
+    cos = Math.cos(y),
+    col = w.phys.ramp(p.x, p.z, 0.84, len, p.y, p.y + h, y);
+  let from: THREE.Vector3 | null = null;
+  const off = s.hook(() => {
+    const P = E.player,
+      q = P.pos;
+    if (P.bike && P.air && !from) {
+      const dx = q.x - p.x,
+        dz = q.z - p.z;
+      if (Math.hypot(dx, dz) < 2.2 && dx * sin + dz * cos > 0.4) from = q.clone();
+    } else if (from && !P.air) {
+      const far = Math.hypot(q.x - from.x, q.z - from.z);
+      from = null;
+      if (P.bike && far > 0.8) o.on?.(+far.toFixed(1));
+    }
+  });
+  return () => {
+    off();
+    col.off = true;
+    g.removeFromParent();
+  };
 }
 /** a friend on a bike of their own who keeps beside you, falls back, catches up, and rings back when you ring */
 export function rideWith(s: Dir, b: Bike, side = 1.3, back = 1.6) {

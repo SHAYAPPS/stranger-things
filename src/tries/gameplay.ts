@@ -1,9 +1,11 @@
-// The sandbox for how the game feels in the hands: ?try=yard. tests/players.mjs plays in it with real keys, a mouse, a pad and thumbs.
+// The sandbox for how the game feels in the hands: ?try=yard, ?try=bike, ?try=race. tests/hands.mjs plays in the yard with real keys, a mouse, a pad and thumbs.
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { World } from '../core/world';
 import { E } from '../core/engine';
-import { ui } from '../ui/ui';
+import { Bike } from '../actors/actor';
+import { town } from '../levels/town';
+import { park, pillion, plank, raceLamps, Road } from '../play/bike';
 import { mat } from '../gfx/materials';
 import { bench, streetLamp } from '../kit/ext';
 import { V, PI } from '../core/util';
@@ -74,5 +76,72 @@ async function tryYard(s: Dir) {
   await s.fadeIn(0.2);
   await s.until(() => false);
 }
-export const tries: Record<string, (s: Dir) => Promise<void>> = { yard: tryYard };
-void ui;
+/** a bike of your own in the yard: get on, ride over the board at 30 m, brake until it slides, get off, take Toby along. &who= */
+async function tryBike(s: Dir) {
+  const w = await s.level(yard),
+    a = s.actor(q.get('who') || 'june', [1.4, -4], 0),
+    toby = s.actor('toby', [3.6, -2], -0.6),
+    b = new Bike('#3f7a72', { basket: true }),
+    jumps: number[] = [];
+  s.play(a);
+  const bike = park(s, b, [0, -2], 0);
+  plank(s, [0, 30], 0, {
+    on: (m) => {
+      jumps.push(m);
+      s.bark('toby', m > 4 ? `${Math.round(m * 3.3)} feet! That's *flying!*` : 'Go faster!', { shout: true });
+    },
+  });
+  plank(s, [6, 60], 0, { h: 0.6 });
+  let off: (() => void) | null = null;
+  w.use(
+    'along',
+    toby.pos,
+    'Hop on, Toby',
+    () => {
+      off = pillion(s, b, toby, q.get('seat') === 'back' ? 'back' : 'bars');
+    },
+    { obj: toby.B.bones.chest as any, r: 1.8 },
+  );
+  s.hook(() => {
+    w.inter.find((n) => n.id === 'along')!.on = E.player.bike === b && !off && Math.abs(b.v) < 1;
+    if (off && !bike.ridden()) {
+      off();
+      off = null;
+    }
+  });
+  (window as any).__bike = { b, jumps, bike, s, toby, pillion: () => (off = pillion(s, b, toby)) };
+  s.goal('Ride about');
+  await s.fadeIn(0.2);
+  await s.until(() => false);
+}
+/** you against the lamps of Main Street, again and again. &margin=2 */
+async function tryRace(s: Dir) {
+  const w = await s.level(() => town('dusk')),
+    a = s.actor(q.get('who') || 'june', [76, -10.6], -PI / 2),
+    b = new Bike('#3f7a72', { basket: true }),
+    road = new Road([[76, -10.6], [-60, -10.6], [-66, -5], [-66, 32], [-60, 38.4], [-29, 38.4]]), // prettier-ignore
+    out: any[] = ((window as any).__race = []);
+  w.scene.add(b.g);
+  s.play(a);
+  await s.fadeIn(0.2);
+  for (;;) {
+    b.put(76, 0.03, -10.6, -PI / 2);
+    b.v = 0;
+    if (!E.player.bike) E.player.ride(b);
+    E.player.cy = -PI / 2;
+    const r = await raceLamps(s, {
+      road,
+      lamps: [...w.obj.main, ...w.obj.lamps],
+      margin: +(q.get('margin') || 2),
+      cries: {
+        start: ['dez', "First one's on. *Go!*"],
+        close: ['dez', 'Nobody outruns electricity, June!'],
+        past: ['june', "They don't even have *legs!*"],
+      },
+      calls: [{ at: 'house1', text: 'Posy! Lamps!' }],
+    });
+    out.push(r);
+    await s.note(r.won ? `${r.by} seconds ahead` : `${-r.by} seconds too late`, r.falls ? 'Off the bike: ' + r.falls : 'Never off the bike', 2.5);
+  }
+}
+export const tries: Record<string, (s: Dir) => Promise<void>> = { yard: tryYard, bike: tryBike, race: tryRace };

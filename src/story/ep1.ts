@@ -10,6 +10,8 @@ import { town } from '../levels/town';
 import { house } from '../levels/house';
 import { chat, glide, lampAt, near, rideAlong, rideOff, sit, stand, tag, when } from './kit';
 import { Rec, Toll } from './mini';
+import { cruise, raceLamps, Road } from '../play/bike';
+import { setFlag } from '../play/state';
 export const EP1: Episode = {
   n: 1,
   title: 'Home by Dark',
@@ -369,12 +371,34 @@ export const EP1: Episode = {
           k.put(S.x + z, S.y, S.z + z * 0.8, -PI / 2).mount(a);
           k.sync(0);
         }
+        /* the long way round: up School Street, all ten lamps of Main Street, and home from the other side */
+        const lamps = [...w.obj.lamps, ...w.obj.main];
+        for (const l of lamps) l.on = false;
+        const there = new Road([
+            [S.x, S.z],
+            [92, 40.5],
+            [84.5, 36],
+            [84, -3],
+            [81.5, -8.4],
+            [76, -10.6],
+            [70, -10.6],
+          ]),
+          home = new Road([
+            [76, -10.6],
+            [-60, -10.6],
+            [-66, -5],
+            [-66, 32],
+            [-60, 38.4],
+            [-29, 38.4],
+          ]);
         s.play(june);
         E.player.ride(b);
+        const stop = rideAlong(s, d, 1.5, 1.2);
         A.music('town', 1);
         await s.cut(
           async () => {
             E.player.autoV = 0.6;
+            E.player.guide = there.way;
             s.shot({
               from: [S.x - 9, 1.5, S.z - 3],
               to: [S.x - 12, 1.6, S.z - 2.4],
@@ -387,33 +411,19 @@ export const EP1: Episode = {
             await s.fadeIn(1);
             await s.say('dez', 'That was cold, back there.', { to: june });
             await s.say('june', "He'll live.", { after: 0.4 });
+            await s.say('dez', 'Long way round?', { to: june });
           },
           { skip: false },
         );
-        E.player.autoV = 0;
-        const stop = rideAlong(s, d, 1.5, 1.2);
-        s.goal('Get home before the lamps come on');
         ui.hint(
           [
             ['W', 'Pedal'],
             ['A', 'Left'],
             ['D', 'Right'],
-            ['run', 'Stand up and pedal'],
+            ['act', 'Ring the bell'],
           ],
           9,
         );
-        const ls = [...w.obj.lamps].sort((p: any, q: any) => q.p.x - p.p.x);
-        let k = 0,
-          t = 0;
-        s.hook((dt) => {
-          t += dt;
-          const x = E.player.pos.x;
-          while (k < ls.length && (ls[k].p.x > x + 14 || (t > 34 && ls[k].p.x > x - 30))) {
-            const L = ls[k++];
-            L.on = true;
-            A.sfx('switch', { p: L.p, v: 0.5, r: 0.7 });
-          }
-        });
         chat(
           s,
           [
@@ -431,10 +441,27 @@ export const EP1: Episode = {
             ['dez', 'Who?'],
             ['june', "I don't know. That's just what you *say*."],
           ],
-          1,
+          0.6,
         );
-        await s.go(null, 'makiroad', 6, { ride: true });
-        for (; k < ls.length; k++) ls[k].on = true;
+        /* whatever has not been said by the time they get to the corner is said there, one foot on the ground, with the whole dark street in front of them */
+        await cruise(s, there, { goal: 'Ride up to Main Street', r: 4, rest: 16 });
+        E.player.maxV = 0;
+        s.goal('Wait for the first lamp');
+        await s.talkDone(20);
+        await s.wait(1.6);
+        E.player.maxV = 99;
+        const race = await raceLamps(s, {
+          road: home,
+          lamps,
+          goal: 'Beat the lamps home',
+          cries: {
+            start: ['dez', "First one's on. *Go!*"],
+            close: ['dez', 'Nobody outruns electricity, June!'],
+            past: ['june', "They don't even have *legs!*"],
+            fall: ['dez', "You're bleeding a normal amount! Get *up!*"],
+          },
+        });
+        setFlag('lamps', race.won);
         E.player.maxV = 0;
         await s.cut(async () => {
           stop();
@@ -443,12 +470,16 @@ export const EP1: Episode = {
           june.put(-28.4, s.w.phys.ground(-28.4, 36.4, 1), 36.4, PI);
           dez.root.rotation.set(0, 0, 0);
           d.dismount();
-          d.put(-24.6, 0.05, 38.6, -PI / 2);
+          d.put(-24.6, 0.05, 38.6, PI / 2);
           dez.put(-26.6, s.w.phys.ground(-26.6, 37.8, 1), 37.8, -2.0);
-          b.put(-27.4, 0.05, 37.2, -PI / 2);
+          b.put(-27.4, 0.05, 37.2, PI / 2);
           s.shot({ from: [-22.4, 1.7, 42.6], to: [-23.4, 1.65, 41.6], look: [-29.2, 1.7, 30], fov: 40, dur: 7, dof: 0.4, range: 5 });
           await s.wait(1);
-          await s.say('dez', 'Lamps beat us.', { to: june });
+          if (race.won) {
+            await s.say('dez', 'Beat them.', { to: june, e: 'happy' });
+            await s.say('june', 'By *one*.', { to: dez, e: 'smirk', after: 0.5 });
+            await s.say('dez', 'That one was on already.', { to: V(m.step.x, 2, m.step.z), g: 'point' });
+          } else await s.say('dez', 'Lamps beat us.', { to: june });
           await s.say('june', "Ours doesn't count. It's always on.", { to: V(m.step.x, 2, m.step.z) });
           s.two(june, dez, { side: 1, dur: 8 });
           await s.say('dez', 'Tell Toby he still owes me a quarter.', { e: 'smirk' });
