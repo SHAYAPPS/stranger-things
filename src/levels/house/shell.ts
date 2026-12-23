@@ -354,7 +354,7 @@ function bent(w: World, x: number, z: number, yaw: number) {
     [1.815, 0.915],
   ];
   b.tube(
-    p.map(([h, f]) => [0, h, f]),
+    new THREE.CatmullRomCurve3(p.map(([h, f]) => new THREE.Vector3(0, h, f))).getPoints(22).map((q) => q.toArray()),
     0.047,
     8,
     false,
