@@ -403,6 +403,23 @@ export const line = (g: G, ...p: P2[]) => {
   g.beginPath();
   p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
 };
+/** one pull on a rope, as a stroke on a slate (n: how much of it is there already). They lean, so that two pulls are two pulls and not a number */
+export function notch(g: G, x: number, y: number, a: number, h: number, n: number, c: string, o: number) {
+  if (o <= 0) return;
+  g.save();
+  g.globalAlpha = o;
+  g.translate(x, y);
+  g.rotate(0.34 + a);
+  g.lineCap = 'round';
+  g.lineWidth = 11;
+  g.strokeStyle = 'rgba(0,0,0,.5)';
+  line(g, [0, -h], [2, -h + h * 2 * n]);
+  g.stroke();
+  g.strokeStyle = c;
+  g.lineWidth = 6.5;
+  g.stroke();
+  g.restore();
+}
 /** a smooth line through points */
 export function through(g: G, p: P2[], close = false) {
   const n = p.length;

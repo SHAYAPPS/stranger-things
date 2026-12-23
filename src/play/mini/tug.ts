@@ -17,6 +17,7 @@ import {
   HANDS,
   LAMP,
   line,
+  notch,
   Pic,
   PM,
   put,
@@ -203,7 +204,7 @@ export class Tug extends Bench<TugOut> {
   private mark(me: boolean) {
     const l = this.marks.filter((m) => m.me === me && m.t < 2.2),
       p = me ? this.L.own : this.L.their;
-    this.marks.push({ x: p[0] + l.length * 34 * this.L.k, y: p[1], a: (this.rnd() - 0.5) * 0.24 + 0.1, t: 0, me });
+    this.marks.push({ x: p[0] + l.length * 34 * this.L.k, y: p[1], a: (this.rnd() - 0.5) * 0.2, t: 0, me });
   }
   private thunk(v: number) {
     buzz(70, 0.8 * v);
@@ -473,29 +474,12 @@ export class Tug extends Bench<TugOut> {
     const ph = this.phase;
     if (ph === 'echo' && this.idle > 1.6)
       for (let i = 0; i < this.want; i++)
-        this.stroke(g, L.own[0] + i * 34 * L.k, L.own[1], 0.1, 1, 'rgba(255,243,214,.3)', smooth(1.6, 2.2, this.idle));
-    for (const m of this.marks) this.stroke(g, m.x, m.y, m.a, Math.min(1, m.t * 9), m.me ? '#fff3d6' : '#9fe0d2', 1 - smooth(2.3, 3.2, m.t));
+        notch(g, L.own[0] + i * 34 * L.k, L.own[1], 0, 25 * L.k, 1, 'rgba(255,243,214,.3)', smooth(1.6, 2.2, this.idle));
+    for (const m of this.marks) notch(g, m.x, m.y, m.a, 25 * L.k, Math.min(1, m.t * 9), m.me ? '#fff3d6' : '#9fe0d2', 1 - smooth(2.3, 3.2, m.t));
     const s = this.fs(L.s);
     if ((ph === 'send' || ph === 'any') && this.pt > 0.5 && !this.n && (this.pulled < 1 || this.idle > 5))
       cue(g, L.own[0] + 70, L.own[1] - 6, 'use', 'Pull', s, smooth(0.5, 0.9, this.pt));
     if (ph === 'echo' && this.idle > 1.6 && !this.n) cue(g, L.own[0] + 70, L.own[1] + 56 * L.k, 'use', 'Pull back', s, smooth(1.6, 2.2, this.idle));
-  }
-  private stroke(g: G, x: number, y: number, a: number, n: number, c: string, o: number) {
-    if (o <= 0) return;
-    const h = 25 * this.L.k;
-    g.save();
-    g.globalAlpha = o;
-    g.translate(x, y);
-    g.rotate(a);
-    g.lineCap = 'round';
-    g.lineWidth = 11;
-    g.strokeStyle = 'rgba(0,0,0,.5)';
-    line(g, [0, -h], [2, -h + h * 2 * n]);
-    g.stroke();
-    g.strokeStyle = c;
-    g.lineWidth = 6.5;
-    g.stroke();
-    g.restore();
   }
   /** the code, on a page that hangs from the rope by a clothes-peg */
   private page(g: G) {

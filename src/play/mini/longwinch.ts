@@ -25,6 +25,7 @@ import {
   LAMP,
   line,
   moth,
+  notch,
   OV,
   P2,
   Pic,
@@ -557,7 +558,7 @@ export class LongWinch extends Bench<WinchOut> {
         j.f?.();
         const i = this.tally.length ? this.tally.filter((q) => q.t < 1.2).length : 0,
           at = L.tal;
-        this.tally.push({ x: at[0] + i * 34 * L.k, y: at[1], a: (this.rnd() - 0.5) * 0.24, t: 0, it: j.it });
+        this.tally.push({ x: at[0] + i * 34 * L.k, y: at[1], a: (this.rnd() - 0.5) * 0.2, t: 0, it: j.it });
         for (let q = 1; q < 9; q++) this.cord.kick(q, -230 * L.k * L.k, -520 * L.k * L.k * (1 - q / 10));
         for (let q = 0; q < 5; q++) this.drops.add(this.S[0] + this.rnd.r(-40, 200), this.S[1] + 6, this.rnd.r(-60, 60), this.rnd.r(-160, 0));
       }
@@ -1236,24 +1237,17 @@ export class LongWinch extends Bench<WinchOut> {
       moth(g, x, y, 1.75 * L.k, k > 0.98 ? 0.72 + 0.28 * Math.sin(t * 2.6) : Math.abs(Math.sin(t * 19)), 0.3, '#f6ead0');
     }
     /* one stroke for every pull */
-    for (const q of this.tally) {
-      const a = Math.min(1, q.t * 14) * (1 - smooth(2.3, 3.4, q.t));
-      g.save();
-      g.globalAlpha = a;
-      g.translate(q.x, q.y);
-      g.rotate(q.a + 0.12);
-      g.strokeStyle = 'rgba(0,0,0,.55)';
-      g.lineCap = 'round';
-      g.lineWidth = 11;
-      const h = this.tall ? 21 : 26,
-        n = Math.min(1, q.t * 9);
-      line(g, [0, -h], [2, -h + h * 2 * n]);
-      g.stroke();
-      g.strokeStyle = q.it ? '#8fe0d0' : '#fff3d6';
-      g.lineWidth = 6.5;
-      g.stroke();
-      g.restore();
-    }
+    for (const q of this.tally)
+      notch(
+        g,
+        q.x,
+        q.y,
+        q.a,
+        this.tall ? 21 : 26,
+        Math.min(1, q.t * 9),
+        q.it ? '#8fe0d0' : '#fff3d6',
+        Math.min(1, q.t * 14) * (1 - smooth(2.3, 3.4, q.t)),
+      );
     /* the prompt. The same words in the same place, first kind, then not */
     const b = this.promptBox();
     if (b) {
