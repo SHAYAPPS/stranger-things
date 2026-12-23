@@ -1,6 +1,6 @@
 # The machines in the Quarter Moon
 
-Eight machines, by one small company, KORPELA & DAUGHTER. Five can be played, two only show themselves off, one is out of order. Everything is in `src/play/arcade/`; the room around them is `src/levels/shops/arcade.ts` and belongs to the shops.
+Eight machines, by one small company, KORPELA & DAUGHTER. Five can be played, two only show themselves off, one is out of order. Everything is in `src/play/arcade/`; the room around them is `src/levels/shops/arcade` and belongs to the shops.
 A game knows nothing about the browser, the story or the sound system: it is rules and a picture of 224 x 288 or 288 x 224 squares in 16 colors. That is why it can be played ten thousand times without a window.
 
 | `id` (never changes) | On the sign   | What it is                                                                                                                                                                   |
@@ -38,7 +38,10 @@ const a = attract('mothrun'); // { tex, W, H, tick(dt), dispose() }: title, rule
 w.ups.push((dt) => near && a.tick(dt)); // ten pictures a second, a few hundredths of a millisecond each; does nothing in between
 sign('mothrun', g, 1280, 256); // paints the lit sign on any canvas, about five times as wide as high
 champions('mothrun'); // [{ n: 'DEZ', s: 88450, d: '9/86' }, ...] for the wall
+CARTS.mothrun.card; // the rules, word for word as they stand beside the glass, four or five short lines
 ```
+
+Give each cabinet in `w.obj.arc.cabs` its `id`, its sign `n`, the point `p` in front of it, its light `l`, and `glass: { p, n }`: the middle of the picture and the way it looks. The camera stops 72 cm in front of that.
 
 ## The tables of champions
 
@@ -63,10 +66,10 @@ Each of the five has an end that very few people see, and on it one sentence. Ju
 
 ## Adding or changing a game
 
-1. `src/play/arcade/games/<id>.ts`: `class X extends Game` with `tick(p)`, `draw()` and `think(k)`, and a `Cart` that says everything else (title, page of rules, card, table heading, colors). `game.ts` has the parts every game uses, `screen.ts` draws: `rect disc line poly mist text tiny strip put`, pictures from letters with `spr` and `sprs`.
+1. `src/play/arcade/games/<id>.ts`: `class X extends Game` with `tick(p)`, `draw()` and `think(k)`, and a `Cart` that says everything else (title, page of rules, card, table heading, colors). `game.ts` has the parts every game uses, `screen.ts` draws: `rect disc line poly mist hole text tiny strip put`, pictures from letters with `spr` and `sprs`.
 2. Sixty ticks a second, always. Chance only from the game's own dice (`this.r`), never `Math.random`, so that a game can be repeated from its seed.
-3. Every sound is one line in `noises.ts`. The tune comes from `src/core/songs.ts` under the same id, if there is one: it speeds up with `pace` and falls apart when the game is lost.
-4. `think(k)` is a player who sees only what is on the screen: 0 is somebody's first quarter, 1 is good. It plays the demonstration, and it plays the test.
+3. Every sound is one line in `noises.ts`. The tune is the one in `src/core/songs/cabinets.ts` with the same id: it speeds up with `pace` and falls over its own feet when the game is lost.
+4. `think(k)` is a player who sees only what is on the screen: 0 is somebody's first quarter, 1 is good. It plays the demonstration, and it plays the test. If the good one does no better than the beginner, there is nothing to learn in the game yet, or he has not learned it.
 5. `cabinet(...)` in `index.ts`, eight names in `champions.ts`, sign and side art in `front.ts` (`COATS`).
 
 ```bash

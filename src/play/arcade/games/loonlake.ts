@@ -982,9 +982,9 @@ export class LoonDive extends Game {
         all: i < this.belly ? (this.fed ? 12 : 10) : i < all ? 6 : 3,
       });
     }
-    s.tiny(`${Math.round(this.y / 4)} FT`, 5, H - 10, 5);
+    s.tiny(`${Math.round(this.y / 4)} FT`, 5, H - 10, 5, { on: 0 });
     const day = 20 + this.n * 3 + Math.floor((this.pt / 60) * 0.55);
-    s.tiny(day > 31 ? `NOV ${day - 31}` : `OCT ${day}`, W - 4, H - 10, 5, { end: true });
+    s.tiny(day > 31 ? `NOV ${day - 31}` : `OCT ${day}`, W - 5, H - 10, 5, { end: true, on: 0 });
     if (this.phase === 'lake' && this.pt < 150 && (this.pt < 110 || this.pt & 4)) {
       s.text(this.n ? 'AND ANOTHER YEAR' : 'OCTOBER', W / 2, 158, 7, { mid: true, sh: 0 });
       s.text(`EAT ${this.meal}, THEN FLY`, W / 2, 172, 10, { mid: true, sh: 0 });

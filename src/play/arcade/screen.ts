@@ -328,11 +328,12 @@ export class Screen {
     this.rect(Math.round(x - w / 2), y - 3, w, 13, back);
     this.text(t, x, y, c, { mid: true });
   }
-  /** the small print, four squares a letter */
-  tiny(t: string | number, x: number, y: number, c: number, o: { mid?: boolean; end?: boolean } = {}) {
+  /** the small print, four squares a letter. `on`: a strip of this colour behind it, where the picture would eat the letters */
+  tiny(t: string | number, x: number, y: number, c: number, o: { mid?: boolean; end?: boolean; on?: number } = {}) {
     const s = String(t).toUpperCase(),
       w = s.length * 4 - 1;
     let u = Math.round(o.mid ? x - w / 2 : o.end ? x - w : x);
+    if (o.on !== undefined) this.rect(u - 2, y - 2, w + 4, 9, o.on);
     for (const ch of s) {
       const g = small.get(ch);
       if (g) this.put(g, u, y, { all: c });

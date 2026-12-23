@@ -54,7 +54,7 @@ void main() {
   float r1 = smoothstep(.09, .0, abs(h.y - .72 - h.x * .12)) * smoothstep(.34, .1, abs(h.x + .3));
   float r2 = smoothstep(.05, .0, abs(h.y - .5 - h.x * .1)) * smoothstep(.2, .05, abs(h.x - .32));
   float r3 = smoothstep(.12, .06, abs(h.x - .58 + h.y * .1)) * smoothstep(.5, .3, abs(h.y + .35));
-  c += vec3(.030, .027, .040) * r1 + vec3(.022, .02, .03) * r2 + vec3(.012, .015, .02) * r3 + vec3(.0045, .005, .0065);
+  c += vec3(.019, .017, .026) * r1 + vec3(.014, .013, .019) * r2 + vec3(.0055, .007, .0095) * r3 + vec3(.0045, .005, .0065);
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.05));
   c += (hash(gl_FragCoord.xy + t) - .5) * .012;
   o = vec4(c * in_, in_);
