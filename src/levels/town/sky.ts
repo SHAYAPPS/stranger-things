@@ -18,10 +18,11 @@ const nightEnv = (o: Partial<Env> = {}): Env => ({
   hemi: { s: '#6478a8', g: '#4a4038', i: 1.75 },
   env: 0.95,
   wind: 0.8,
+  cold: 0.7,
   wet: 0.35,
   rim: '#30406a',
   amb: 'night',
-  post: { exposure: 1.32, bloom: 0.55, sat: 1.06, contrast: 1.06, shadow: '#70789a', high: '#94846c', vig: 0.5 },
+  post: { stock: 'night', exposure: 1.32, bloom: 0.55, sat: 1.06, contrast: 1.06, shadow: '#70789a', high: '#94846c', vig: 0.5 },
   ...o,
 });
 /* half past three. The sun is low over the bay and shines up the street: one side of Main Street in the light, the other in the shade */
@@ -34,6 +35,7 @@ const MON: Env = {
     sunCol: '#fff0d0',
     sunSize: 0.35,
     cloud: 0.55,
+    high: 0.5,
     cloudCol: '#aab6c2',
     cloudLit: '#fff4e2',
   },
@@ -45,7 +47,7 @@ const MON: Env = {
   wet: 0.25,
   rim: '#7a90a0',
   amb: 'town',
-  post: { exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
+  post: { stock: 'slide', exposure: 0.92, bloom: 0.34, sat: 1.08, contrast: 1.05, shadow: '#7a8294', high: '#8e8474', vig: 0.36 },
 };
 /* a boy is missing and it has rained since four in the morning. One bright strip far out over the lake */
 const WED: Env = {
@@ -68,7 +70,7 @@ const WED: Env = {
   wet: 0.6,
   rim: '#8a98a0',
   amb: 'town',
-  post: { exposure: 0.95, bloom: 0.3, sat: 0.9, contrast: 1.04, shadow: '#78848e', high: '#88868a', vig: 0.4 },
+  post: { stock: 'slide', exposure: 0.95, bloom: 0.3, sat: 0.9, contrast: 1.04, shadow: '#78848e', high: '#88868a', vig: 0.4 },
 };
 /* he is home. Noon, washed, cold, every edge sharp */
 const SAT: Env = {
@@ -80,6 +82,7 @@ const SAT: Env = {
     sunCol: '#fff6e4',
     sunSize: 0.3,
     cloud: 0.38,
+    high: 0.6,
     cloudCol: '#b8c4d0',
     cloudLit: '#ffffff',
   },
@@ -90,7 +93,7 @@ const SAT: Env = {
   wind: 0.8,
   rim: '#84a0b4',
   amb: 'town',
-  post: { exposure: 0.9, bloom: 0.32, sat: 1.1, contrast: 1.06, shadow: '#74829a', high: '#8c8678', vig: 0.34 },
+  post: { stock: 'slide', exposure: 0.9, bloom: 0.32, sat: 1.1, contrast: 1.06, shadow: '#74829a', high: '#8c8678', vig: 0.34 },
 };
 /* the sun is down behind the ore dock: blue coming in from the hill, one warm band over the lake, warm windows */
 const DUSK: Env = {
@@ -102,6 +105,7 @@ const DUSK: Env = {
     sunCol: '#ffb070',
     sunSize: 0.5,
     cloud: 0.62,
+    high: 0.5,
     cloudCol: '#5c4c74',
     cloudLit: '#ffa67c',
     stars: 0.16,
@@ -111,9 +115,10 @@ const DUSK: Env = {
   hemi: { s: '#8098cc', g: '#5e565a', i: 1.7 },
   env: 0.85,
   wind: 1,
+  cold: 0.3,
   rim: '#5a5a80',
   amb: 'town',
-  post: { exposure: 1.05, bloom: 0.55, sat: 0.99, contrast: 1.04, shadow: '#6e7e9c', high: '#96846a', vig: 0.42 },
+  post: { stock: 'slide', shafts: 0.9, exposure: 1.05, bloom: 0.55, sat: 0.99, contrast: 1.04, shadow: '#6e7e9c', high: '#96846a', vig: 0.42 },
 };
 const ENV: Record<TownV, Env> = {
   day: MON,
@@ -125,7 +130,22 @@ const ENV: Record<TownV, Env> = {
     fog: { c: '#3a3450', sun: '#8a5058', d: 0.0066, k: 0.045, y: 0, max: 0.9 },
   }),
   fest: nightEnv({ amb: 'fest', hemi: { s: '#7a78a0', g: '#8a5a38', i: 1.95 } }),
-  final: nightEnv({ hemi: { s: '#5470a0', g: '#34302c', i: 1.5 }, sun: { c: '#a4c0f0', i: 2.3, dir: [-0.4, 0.62, 0.6] } }),
+  /* every light is out: the moon is low over the lake, and for once all the stars are there */
+  final: nightEnv({
+    sky: {
+      top: '#060a1c',
+      mid: '#131d3a',
+      low: '#2c3048',
+      stars: 1,
+      cloud: 0.16,
+      cloudCol: '#10162a',
+      cloudLit: '#353c58',
+      moon: [-0.3, 0.17, 0.94],
+      moonI: 0.9,
+    },
+    hemi: { s: '#5470a0', g: '#34302c', i: 1.5 },
+    sun: { c: '#a4c0f0', i: 2.3, dir: [-0.26, 0.56, 0.72] },
+  }),
 };
 export const envOf = (v: TownV, d: Day): Env =>
   v !== 'day' ? ENV[v] : d === 'tue' || d === 'wed' || d === 'thu' ? WED : d === 'sat' || d === 'sun' ? SAT : MON;

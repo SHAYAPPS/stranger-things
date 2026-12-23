@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTex } from '../gfx/textures';
+import { canvasTex, drawingSize } from '../gfx/textures';
 import { canvas, rng } from '../core/util';
 import { glow, mat } from '../gfx/materials';
 import type { Builder } from '../gfx/builder';
@@ -45,7 +45,9 @@ interface Sheet {
 const sheets: Sheet[] = [],
   cuts = new Map<string, Cut>();
 const sheet = () => {
-  const [c, g] = canvas(SHEET, SHEET);
+  const k = drawingSize(),
+    [c, g] = canvas(SHEET * k, SHEET * k);
+  g.scale(k, k);
   /* a white corner, for everything on a glowing mesh that has no picture */
   g.fillStyle = '#fff';
   g.fillRect(0, 0, 24, 24);

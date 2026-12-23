@@ -565,6 +565,7 @@ export const EP8: Episode = {
           vic.lookAt(V(2, -2, 70));
           s.shot({ from: [0.9, 1.62, 1.9], to: [0.7, 1.7, 2.7], look: [0, -1.4, 80], fov: 50, fovTo: 40, dur: 14, dof: 0 });
           s.bg(glide(s, 6, (k) => setLit(0.9 + 0.1 * k)));
+          s.bg(glide(s, 11, (k) => E.sky.aurora(0.75 * k))); // the only northern lights of the season
           await s.wait(3);
           await s.say('dez', "That's everybody. That's the whole *shoreline*.", { whisper: true, after: 1 });
           s.close(vic, { ang: -0.3, d: 0.98, dur: 10, push: 0.2 });

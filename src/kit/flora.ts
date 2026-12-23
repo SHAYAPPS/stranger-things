@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Builder } from '../gfx/builder';
 import { mat } from '../gfx/materials';
 import { canvas, clamp, lerp, rng, TAU, PI, smooth } from '../core/util';
-import { canvasTex } from '../gfx/textures';
+import { cutout } from '../gfx/textures';
 import { E } from '../core/engine';
 import type { World } from '../core/world';
 const T: Record<string, THREE.Texture> = {};
@@ -26,29 +26,40 @@ const leafShape = (g: CanvasRenderingContext2D, x: number, y: number, s: number,
 };
 function leafTex(k: 'maple' | 'birch' | 'pine' | 'grass' | 'one' | 'weed') {
   if (T[k]) return T[k];
-  const [c, g] = canvas(256, 256),
+  /* a card with a twig of leaves is about a metre wide: the leaves on it are as big as leaves */
+  const N = k === 'maple' || k === 'birch' ? 512 : 256,
+    [c, g] = canvas(N, N),
     r = rng(k.length * 31 + 5);
   if (k === 'maple' || k === 'birch') {
+    const tw: number[][] = [];
     g.strokeStyle = '#5a4634';
-    g.lineWidth = 3;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU + r.r(-0.3, 0.3),
+        L = r.r(120, 215),
+        x = 256 + Math.cos(a) * L,
+        y = 256 + Math.sin(a) * L;
+      g.lineWidth = 3.5;
       g.beginPath();
-      g.moveTo(128, 128);
-      g.lineTo(128 + r.r(-90, 90), 128 + r.r(-90, 90));
+      g.moveTo(256, 256);
+      g.quadraticCurveTo(256 + Math.cos(a + 0.3) * L * 0.5, 256 + Math.sin(a + 0.3) * L * 0.5, x, y);
       g.stroke();
+      for (let j = 0; j < 3; j++) tw.push([lerp(256, x, 0.45 + j * 0.27), lerp(256, y, 0.45 + j * 0.27)]);
     }
-    for (let i = 0; i < (k === 'maple' ? 34 : 46); i++) {
-      const a = r() * TAU,
-        d = Math.sqrt(r()) * 98,
-        v = r.r(0.62, 1);
-      g.fillStyle = `rgb(${255 * v},${248 * v},${240 * v})`;
-      if (k === 'maple') leafShape(g, 128 + Math.cos(a) * d, 128 + Math.sin(a) * d, r.r(20, 31), r() * TAU);
+    for (let i = 0; i < (k === 'maple' ? 128 : 150); i++) {
+      const p = tw[i % tw.length],
+        d = r() * r() * 74,
+        a = r() * TAU,
+        v = r.r(0.58, 1),
+        x = clamp(p[0] + Math.cos(a) * d, 26, 486),
+        y = clamp(p[1] + Math.sin(a) * d, 26, 486);
+      g.fillStyle = `rgb(${255 * v},${248 * v},${238 * v})`;
+      if (k === 'maple') leafShape(g, x, y, r.r(17, 27), r() * TAU);
       else {
         g.save();
-        g.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d);
+        g.translate(x, y);
         g.rotate(r() * TAU);
         g.beginPath();
-        g.ellipse(0, 0, 15, 9, 0, 0, 7);
+        g.ellipse(0, 0, 15, 8.5, 0, 0, 7);
         g.fill();
         g.restore();
       }
@@ -112,12 +123,9 @@ function leafTex(k: 'maple' | 'birch' | 'pine' | 'grass' | 'one' | 'weed') {
       g.quadraticCurveTo(x + b * 0.2 + w, 256 - h * 0.5, x + w, 256);
       g.fill();
     }
-  const t = canvasTex(c);
-  t.generateMipmaps = true;
-  t.anisotropy = 4;
-  return (T[k] = t);
+  return (T[k] = cutout(c, k === 'pine' ? 0.3 : 0.4));
 }
-type Inst = { m: THREE.Matrix4; c: THREE.Color };
+type Inst = { m: THREE.Matrix4; c: THREE.Color; n?: number[] };
 /** collects every leaf, tuft and needle in a level and hands them to the GPU as a few instanced draws */
 export class Flora {
   G = new Map<string, Inst[]>();
@@ -133,7 +141,7 @@ export class Flora {
     this.b = w.b;
     this.dens = clamp(E.q.dens, 0.4, 1.3);
   }
-  private add(k: string, x: number, y: number, z: number, s: number, sy: number, e: [number, number, number], c: THREE.Color) {
+  private add(k: string, x: number, y: number, z: number, s: number, sy: number, e: [number, number, number], c: THREE.Color, n?: number[]) {
     this.o.position.set(x, y, z);
     this.o.rotation.set(e[0], e[1], e[2], 'YXZ');
     this.o.scale.set(s, sy, s);
@@ -141,10 +149,25 @@ export class Flora {
     const q = k + '|' + Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell);
     let a = this.G.get(q);
     if (!a) this.G.set(q, (a = []));
-    a.push({ m: this.o.matrix.clone(), c });
+    a.push({ m: this.o.matrix.clone(), c, n });
   }
-  private crown(k: string, cx: number, cy: number, cz: number, rx: number, ry: number, n: number, s: number, pal: string[], r: any) {
-    const p = new THREE.Vector3();
+  /** `of`: the middle of the whole tree, when this is only one of its branches */
+  private crown(
+    k: string,
+    cx: number,
+    cy: number,
+    cz: number,
+    rx: number,
+    ry: number,
+    n: number,
+    s: number,
+    pal: string[],
+    r: any,
+    of: number[] | null = null,
+  ) {
+    const p = new THREE.Vector3(),
+      out = new THREE.Vector3(),
+      whole = of ? new THREE.Vector3(cx - of[0], cy - of[1], cz - of[2]).normalize() : null;
     for (let i = 0; i < n; i++) {
       const u = r() * 2 - 1,
         a = r() * TAU,
@@ -157,7 +180,21 @@ export class Flora {
         z = cz + p.z * rx * d * lump;
       const c = new THREE.Color(r.pick(pal)).multiplyScalar(lerp(0.42, 1.12, smooth(0.35, 1, d)) * lerp(0.62, 1.1, (u + 1) / 2));
       const S = s * r.r(0.75, 1.25);
-      this.add(k, x, y, z, S, S, [-Math.asin(clamp(u * 0.8 + r.r(-0.35, 0.35), -1, 1)), Math.atan2(p.x, p.z) + r.r(-0.5, 0.5), r() * TAU], c);
+      out.copy(p);
+      if (whole) out.multiplyScalar(0.7).add(whole);
+      out.y += 0.22;
+      out.normalize();
+      this.add(
+        k,
+        x,
+        y,
+        z,
+        S,
+        S,
+        [-Math.asin(clamp(u * 0.8 + r.r(-0.35, 0.35), -1, 1)), Math.atan2(p.x, p.z) + r.r(-0.5, 0.5), r() * TAU],
+        c,
+        out.toArray(),
+      );
     }
   }
   /** limbs from a trunk; returns branch tips */
@@ -208,14 +245,15 @@ export class Flora {
     const pal =
       o.pal ||
       r.pick([
-        ['#d9651f', '#e8852a', '#c4481c'],
-        ['#e0a02c', '#d9861f', '#f0bb45'],
-        ['#b8381f', '#d2521f', '#9c2c1c'],
-        ['#c98a2a', '#a8842c', '#d9a03a'],
+        ['#c8702a', '#d48536', '#b45c26'],
+        ['#d29a38', '#c98a2e', '#dfb04c'],
+        ['#a6492c', '#b55a32', '#8f3d2a'],
+        ['#b8863a', '#a07c38', '#c99a44'],
       ]);
     const n = Math.round(230 * this.dens);
     this.crown('maple', x, y + h * 0.7, z, h * 0.34, h * 0.31, n, h * 0.115, pal, r);
-    for (const t of tips) this.crown('maple', t[0], t[1] + 0.25, t[2], h * 0.13, h * 0.11, Math.round(17 * this.dens), h * 0.1, pal, r);
+    for (const t of tips)
+      this.crown('maple', t[0], t[1] + 0.25, t[2], h * 0.13, h * 0.11, Math.round(17 * this.dens), h * 0.1, pal, r, [x, y + h * 0.62, z]);
   }
   birch(x: number, z: number, o: { h?: number; seed?: number; y?: number; bare?: boolean } = {}) {
     const r = rng((o.seed ?? 1) * 71 + 3),
@@ -250,8 +288,9 @@ export class Flora {
             h * 0.12,
             Math.round(20 * this.dens),
             h * 0.07,
-            ['#e8b93a', '#d9a02a', '#f2cf5c', '#c98c22'],
+            ['#d9b044', '#cc9c36', '#e3c260', '#bd8b30'],
             r,
+            [X, y + H * 0.6, Z],
           );
     }
     this.w.phys.cyl(x, z, 0.16, y - 1, y + 4, { nocam: true });
@@ -292,6 +331,7 @@ export class Flora {
           L * 1.15,
           [1.16 + r.r(-0.1, 0.18), a, r.r(-0.15, 0.15)],
           c,
+          [Math.sin(a) * 0.84, 0.54, Math.cos(a) * 0.84],
         );
       }
     }
@@ -421,8 +461,15 @@ export class Flora {
         b.pop();
       }
       const g = b.merged();
-      const N = g.attributes.normal;
-      for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0);
+      const N = g.attributes.normal,
+        P = g.attributes.position,
+        c = new Float32Array(N.count * 3);
+      /* lit from above like the ground it stands on, and dark at the foot */
+      for (let i = 0; i < N.count; i++) {
+        N.setXYZ(i, 0, 1, 0);
+        c.fill(P.getY(i) > 0.5 ? 1.12 : 0.42, i * 3, i * 3 + 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       return g;
     };
     const geo: Record<string, THREE.BufferGeometry> = { maple: quad(), birch: quad(), pine: quad(1), one: quad(), grass: cross(), weed: cross() };
@@ -431,16 +478,28 @@ export class Flora {
     for (const k in geo)
       M[k] = mat(null, {
         map: leafTex(k as any),
-        alphaTest: k === 'pine' ? 0.3 : 0.42,
+        alphaTest: k === 'pine' ? 0.3 : 0.4,
+        a2c: E.q.msaa > 0,
         side: THREE.DoubleSide,
         rough: 0.82,
+        leaf: k === 'maple' || k === 'birch' || k === 'pine' ? 'crown' : 'flat',
         wind: k === 'one' ? 0 : k === 'grass' || k === 'weed' ? 1.1 : 0.16,
         trans: k === 'one' ? 0 : 0.55,
         key: 'leaf' + k,
       });
     for (const [q, a] of this.G) {
       const k = q.split('|')[0];
-      const m = new THREE.InstancedMesh(geo[k], M[k], a.length);
+      let G = geo[k];
+      if (a[0].n) {
+        /* the same card, with its own list of directions */
+        const n = new Float32Array(a.length * 3);
+        a.forEach((i, j) => n.set(i.n!, j * 3));
+        G = new THREE.BufferGeometry();
+        G.setIndex(geo[k].index);
+        for (const q in geo[k].attributes) G.setAttribute(q, geo[k].attributes[q]);
+        G.setAttribute('aN', new THREE.InstancedBufferAttribute(n, 3));
+      }
+      const m = new THREE.InstancedMesh(G, M[k], a.length);
       const col = new THREE.Color();
       a.forEach((i, n) => {
         m.setMatrixAt(n, i.m);
