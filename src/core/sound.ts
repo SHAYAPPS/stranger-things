@@ -1,8 +1,14 @@
 import * as THREE from 'three';
-import { clamp, damp, lerp, rng } from './util';
+import { clamp, damp, lerp } from './util';
 import { settings } from './engine';
-/* Everything you hear is synthesised. This file is the sound system, the effects, the surroundings and the voices; the music is in score.ts. */
-export type Node_ = AudioNode;
+import { Devices } from './sound/device';
+import { BELLS, hz, Syn, type Node_ } from './sound/syn';
+import { Talk, type SayO } from './sound/talk';
+import type { BodyNoise } from './sound/voice';
+export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
+export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
+export type { SayO } from './sound/talk';
+/* Everything you hear is synthesised. This file is the sound system; what it plays is in src/core/sound/, the music in score.ts. */
 type O = { p?: THREE.Vector3; v?: number; r?: number; bus?: 'sfx' | 'amb' | 'music' | 'voice'; rev?: number; ref?: number };
 export interface Loop {
   vol(v: number, t?: number): Loop;
@@ -25,10 +31,6 @@ const NOOP: Loop = {
   stop() {},
   g: null as any,
 };
-/** Wren's five bells, A E D B C. The score is built from them. */
-export const BELLS = [69, 76, 74, 71, 72];
-/** MIDI note number to hertz */
-export const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 /** Levels found by measuring every sound (tests/sound.mjs): speech on top, music under it, surroundings under that. */
 const VOICE_UP = 2.5;
 const TRIM: Record<string, number> = {
@@ -65,26 +67,28 @@ const BED: Record<string, number> = {
   fest: 0.75,
   archive: 0.7,
 };
-export class Sound {
-  c: AudioContext | null = null;
+export class Sound extends Syn {
+  declare c: AudioContext | null;
   out!: GainNode;
   bus: Record<string, GainNode> = {};
   lp!: BiquadFilterNode;
   rev!: ConvolverNode;
   revIn!: GainNode;
-  nb: Record<string, AudioBuffer> = {};
   deep = 0;
   protected dv = 0;
   muted = false;
-  protected r = rng(77);
   bed: { n: string; l: Loop[]; tick?: (t: number) => void; at: number } | null = null;
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
   protected dip: GainNode[] = [];
+  /** what steps back in the music while somebody talks: [what it goes to, what it comes back to] */
+  protected duck: [AudioParam, number, number][] = [];
   protected steps = 0;
   want: { amb?: string; music?: string } = {};
   off = false;
   sysVoice = false;
+  readonly dev = new Devices(this);
+  readonly talk = new Talk(this);
   unlock() {
     if (this.off) return;
     if (this.c) {
@@ -117,45 +121,28 @@ export class Sound {
     this.lp.type = 'lowpass';
     this.lp.frequency.value = 20000;
     this.lp.connect(this.out);
-    for (const k of ['sfx', 'amb', 'music', 'voice']) {
+    this.rev = c.createConvolver();
+    this.rev.buffer = this.impulse(3.4, 2.6);
+    this.revIn = c.createGain();
+    this.revIn.connect(this.rev);
+    for (const k of ['sfx', 'amb', 'voice']) {
       const g = c.createGain(),
-        to = k === 'music' || k === 'voice' ? this.out : this.lp;
+        to = k === 'voice' ? this.out : this.lp;
       this.bus[k] = g;
-      if (k === 'music' || k === 'amb') {
+      if (k === 'amb') {
         const d = c.createGain();
         g.connect(d);
         d.connect(to);
         this.dip.push(d);
       } else g.connect(to);
     }
-    this.rev = c.createConvolver();
-    this.rev.buffer = this.impulse(3.4, 2.6);
-    this.revIn = c.createGain();
-    this.revIn.connect(this.rev);
+    this.bus.music = this.musicBus(this.out);
+    this.bus.musicRev = this.musicBus(this.revIn);
     const rg = c.createGain();
     rg.gain.value = 0.55;
     this.rev.connect(rg);
     rg.connect(this.out);
-    for (const k of ['white', 'pink', 'brown']) {
-      const b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate),
-        d = b.getChannelData(0);
-      let p = [0, 0, 0],
-        l = 0;
-      for (let i = 0; i < d.length; i++) {
-        const w = Math.random() * 2 - 1;
-        if (k === 'white') d[i] = w * 0.6;
-        else if (k === 'pink') {
-          p[0] = 0.997 * p[0] + w * 0.03;
-          p[1] = 0.963 * p[1] + w * 0.09;
-          p[2] = 0.57 * p[2] + w * 0.25;
-          d[i] = (p[0] + p[1] + p[2] + w * 0.05) * 0.8;
-        } else {
-          l = (l + 0.02 * w) / 1.02;
-          d[i] = l * 3.2;
-        }
-      }
-      this.nb[k] = b;
-    }
+    this.noises();
     this.levels();
     if (this.want.amb) {
       const a = this.want.amb;
@@ -168,9 +155,26 @@ export class Sound {
       this.music(m);
     }
   }
+  /** Music leaves twice, dry and through the reverb. Both ways sit behind the slider (zero is silence) and both step back for speech. */
+  private musicBus(to: Node_) {
+    const c = this.c!,
+      g = c.createGain(),
+      eq = c.createBiquadFilter(),
+      d = c.createGain();
+    /* most of the dip is taken out of the middle, where voices live */
+    eq.type = 'peaking';
+    eq.frequency.value = 950;
+    eq.Q.value = 0.45;
+    eq.gain.value = 0;
+    g.connect(eq);
+    eq.connect(d);
+    d.connect(to);
+    this.duck.push([eq.gain, -5, 0], [d.gain, 0.82, 1]);
+    return g;
+  }
   levels() {
     if (!this.c) return;
-    this.bus.music.gain.value = settings.music * 0.8;
+    this.bus.music.gain.value = this.bus.musicRev.gain.value = settings.music * 0.8;
     this.bus.sfx.gain.value = settings.sfx;
     this.bus.amb.gain.value = settings.sfx * 0.85;
     this.bus.voice.gain.value = settings.voice * VOICE_UP;
@@ -192,6 +196,7 @@ export class Sound {
   }
   frame(dt: number, cam: THREE.Camera, deep: boolean) {
     const c = this.c;
+    this.talk.frame(dt);
     if (!c) return;
     const L = c.listener,
       p = cam.position,
@@ -235,99 +240,9 @@ export class Sound {
       const s = c.createGain();
       s.gain.value = o.rev;
       last.connect(s);
-      s.connect(this.revIn);
+      s.connect(o.bus === 'music' ? this.bus.musicRev : this.revIn);
     }
     return g;
-  }
-  osc(
-    d: Node_,
-    t: number,
-    f: number,
-    dur: number,
-    v: number,
-    o: { w?: OscillatorType; a?: number; to?: number; det?: number; hold?: boolean; vib?: number; vf?: number } = {},
-  ) {
-    const c = this.c!,
-      s = c.createOscillator(),
-      g = c.createGain();
-    s.type = o.w || 'sine';
-    s.frequency.setValueAtTime(Math.max(1, f), t);
-    if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t + dur);
-    if (o.det) s.detune.value = o.det;
-    if (o.vib) {
-      const l = c.createOscillator(),
-        lg = c.createGain();
-      l.frequency.value = o.vf || 5;
-      lg.gain.value = o.vib;
-      l.connect(lg);
-      lg.connect(s.detune);
-      l.start(t);
-      l.stop(t + dur + 0.05);
-    }
-    const a = o.a ?? 0.004;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a);
-    if (o.hold) {
-      g.gain.setValueAtTime(v, t + Math.max(a, dur * 0.6));
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    } else g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(g);
-    g.connect(d);
-    s.start(t);
-    s.stop(t + dur + 0.03);
-    return s;
-  }
-  nz(
-    d: Node_,
-    t: number,
-    dur: number,
-    v: number,
-    o: { k?: string; ty?: BiquadFilterType; f?: number; to?: number; q?: number; a?: number; hold?: boolean } = {},
-  ) {
-    const c = this.c!,
-      s = c.createBufferSource(),
-      f = c.createBiquadFilter(),
-      g = c.createGain();
-    s.buffer = this.nb[o.k || 'white'];
-    s.loop = true;
-    f.type = o.ty || 'bandpass';
-    f.frequency.setValueAtTime(o.f || 1000, t);
-    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-    f.Q.value = o.q ?? 0.8;
-    const a = o.a ?? 0.003;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a);
-    if (o.hold) g.gain.setValueAtTime(v, t + dur * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f);
-    f.connect(g);
-    g.connect(d);
-    s.start(t, Math.random() * 2);
-    s.stop(t + dur + 0.03);
-  }
-  bellAt(d: Node_, t: number, f: number, v: number, dur: number, big = true) {
-    for (const [m, a, k] of big
-      ? [
-          [0.5, 0.6, 1],
-          [1, 1, 0.8],
-          [1.19, 0.62, 0.62],
-          [1.5, 0.3, 0.5],
-          [2, 0.75, 0.42],
-          [2.52, 0.22, 0.26],
-          [3.01, 0.25, 0.2],
-          [4.17, 0.18, 0.12],
-          [5.43, 0.12, 0.08],
-        ]
-      : [
-          [1, 1, 1],
-          [2.71, 0.5, 0.5],
-          [5.2, 0.32, 0.25],
-          [8.1, 0.15, 0.1],
-        ]) {
-      this.osc(d, t, f * m, dur * k, v * a * 0.3, { a: 0.002 });
-      this.osc(d, t, f * m * 1.0013, dur * k, v * a * 0.18, { a: 0.002 });
-    }
-    this.nz(d, t, 0.05, v * 0.4, { f: f * 5, q: 1 });
   }
   // ---- one-shots
   sfx(n: string, o: O = {}) {
@@ -511,13 +426,30 @@ export class Sound {
       }
       case 'bell': {
         const d = D(0.9);
-        this.bellAt(d, t, 196 * r, 0.75, 7.5);
+        /* A, the home note of the score; at r 0.5, the church bell, an A an octave above the deep one */
+        this.bellAt(d, t, 220 * r, 0.75, 7.5);
         break;
       }
       case 'deepbell': {
         const d = D(1);
-        this.bellAt(d, t, 82 * r, 1, 11);
-        this.osc(d, t, 41 * r, 7, 0.7, { a: 0.03 });
+        /* the same A, two octaves down. Most of what you hear of it are its upper partials: a small speaker has nothing below 150 Hz */
+        for (const [m, a, k] of [
+          [1, 0.7, 1],
+          [2, 0.62, 0.72],
+          [2.38, 0.24, 0.5],
+          [3, 0.22, 0.42],
+          [4, 0.66, 0.42],
+          [5.02, 0.24, 0.26],
+          [6.04, 0.3, 0.22],
+          [8.1, 0.2, 0.15],
+          [10.9, 0.09, 0.08],
+        ])
+          for (const [q, b] of [
+            [1, 0.3],
+            [1.0016, 0.2],
+          ])
+            this.osc(d, t, 55 * r * m * q, 11 * k, a * b, { a: m < 3 ? 0.012 : 0.004 });
+        this.nz(d, t, 0.09, 0.3, { f: 420 * r, q: 0.8 });
         break;
       }
       case 'handbell': {
@@ -951,11 +883,12 @@ export class Sound {
       g: d,
       f: F,
       vol: (v, k = 0.25) => {
-        if (!dead) d.gain.setTargetAtTime(v, c.currentTime, k);
+        if (!dead && Number.isFinite(v)) d.gain.setTargetAtTime(v, c.currentTime, k);
         return L;
       },
       rate: (r) => {
-        if (!dead)
+        r = Math.max(0.05, r); // a value of zero or less would throw below and stop the picture
+        if (!dead && Number.isFinite(r))
           for (const s of src) {
             if (s instanceof AudioBufferSourceNode) s.playbackRate.setTargetAtTime(r, c.currentTime, 0.1);
             else if (s.frequency.value > 20) s.detune.setTargetAtTime(1200 * Math.log2(r), c.currentTime, 0.1);
@@ -1064,84 +997,95 @@ export class Sound {
   /** the score lives in score.ts, which builds on this class */
   music(_n: string | null, _fade = 1.6) {}
   protected seq() {}
-  // ---- murmured voices: vowels only, pitched to the speaker
-  say(p: number, text: string, dur: number, o: { radio?: boolean; whisper?: boolean; pos?: THREE.Vector3; sad?: boolean } = {}) {
+  /** the music makes room for a line of `dur` seconds, and stays back until nobody has said anything for two and a half seconds: it must not pump between lines */
+  protected stepBack(dur: number) {
+    if (!this.c) return;
+    const q = this.c.currentTime;
+    for (const [p, lo, up] of this.duck) {
+      p.cancelScheduledValues(q);
+      p.setTargetAtTime(lo, q, 0.12);
+      p.setTargetAtTime(up, q + dur + 2.5, 0.5);
+    }
+  }
+  // ---- voices, see sound/voice.ts
+  get speaks() {
+    return !!this.c && this.c.state === 'running' && settings.voice >= 0.02 && !this.muted;
+  }
+  voiceOut(pos: THREE.Vector3 | undefined, v: number, room: boolean) {
+    const g = this.gain(this.bus.voice, 1);
+    let last: Node_ = g,
+      pan: PannerNode | undefined;
+    if (pos) {
+      g.disconnect();
+      const p = (pan = this.c!.createPanner());
+      p.panningModel = 'equalpower';
+      p.distanceModel = 'inverse';
+      p.refDistance = 4;
+      p.rolloffFactor = 0.7;
+      p.positionX.value = pos.x;
+      p.positionY.value = pos.y;
+      p.positionZ.value = pos.z;
+      g.connect(p);
+      p.connect(this.bus.voice);
+      last = p;
+    }
+    const s = room ? this.gain(this.revIn, 0.07) : null;
+    if (s) last.connect(s);
+    g.gain.value = v;
+    return {
+      g,
+      pan,
+      end: () => {
+        g.disconnect();
+        last.disconnect();
+        s?.disconnect();
+      },
+    };
+  }
+  /**
+   * Somebody says something, without words. `p` is how high (1 is a woman, 0.6 a man; from 20 up it is hertz), `dur` how long the subtitle stands.
+   * With `who` it is that person's voice; `e` is a face from the scripts ('sad', 'scared' ...). Returns how long it takes
+   */
+  say(p: number, text: string, dur: number, o: SayO = {}) {
     if (this.sysVoice && 'speechSynthesis' in window) {
+      if (settings.voice >= 0.02) this.stepBack(dur);
       try {
         const u = new SpeechSynthesisUtterance(text.replace(/[*_]/g, ''));
-        u.pitch = clamp(p * 0.95, 0.1, 2);
+        u.pitch = clamp((p > 20 ? p / 168 : p) * 0.95, 0.1, 2);
         u.rate = clamp(text.length / 15 / Math.max(dur - 0.5, 0.8), 0.85, 1.35);
-        u.volume = settings.voice;
+        u.volume = settings.voice * (o.whisper ? 0.6 : 1);
         speechSynthesis.cancel();
         speechSynthesis.speak(u);
-        return;
+        return this.talk.say(p, text, dur, o);
       } catch {
         /* no voices installed */
       }
     }
-    const c = this.c;
-    if (!c || c.state !== 'running' || settings.voice < 0.02) return;
-    for (const d of this.dip) {
-      const g = d.gain,
-        q = c.currentTime;
-      g.cancelScheduledValues(q);
-      g.setTargetAtTime(0.5, q, 0.1);
-      g.setTargetAtTime(1, q + dur, 0.45);
-    }
-    const V: Record<string, number[]> = { a: [760, 1250], e: [520, 1850], i: [340, 2250], o: [500, 880], u: [350, 760], y: [360, 2000] };
-    const syl = (text.toLowerCase().match(/[aeiouy]+|[.,!?—…]/g) || ['a']).slice(0, 60);
-    const n = syl.filter((s) => /[a-z]/.test(s)).length;
-    let t = c.currentTime + 0.05;
-    const sp = clamp((dur - 0.5) / Math.max(n, 1), 0.09, 0.2);
-    const f0 = 168 * p,
-      q = /\?\s*$/.test(text),
-      d = this.node({ p: o.pos, bus: 'voice', v: 0.42, rev: 0.06, ref: 3 });
-    let D: Node_ = d;
-    if (o.radio) {
-      const b = c.createBiquadFilter();
-      b.type = 'bandpass';
-      b.frequency.value = 1500;
-      b.Q.value = 1.1;
-      b.connect(d);
-      D = b;
-    }
-    let k = 0;
-    for (const s of syl) {
-      if (!/[a-z]/.test(s)) {
-        t += sp * (s === ',' ? 0.8 : 1.5);
-        continue;
-      }
-      const u = k / Math.max(1, n - 1),
-        v = V[s[0]] || V.a;
-      const f = f0 * (1.1 - 0.2 * u + 0.09 * Math.sin(k * 2.4 + text.length) + (q && u > 0.75 ? (u - 0.75) * 1.3 : 0)) * (o.sad ? 0.93 : 1);
-      const L = sp * 1.12;
-      const m = c.createGain();
-      m.gain.value = 1;
-      for (const [i, fr] of v.entries()) {
-        const b = c.createBiquadFilter();
-        b.type = 'bandpass';
-        b.frequency.value = fr * lerp(0.92, 1.16, clamp(p - 0.6));
-        b.Q.value = i ? 7 : 5;
-        const bg = c.createGain();
-        bg.gain.value = i ? 0.55 : 1;
-        m.connect(b);
-        b.connect(bg);
-        bg.connect(D);
-      }
-      if (o.whisper) this.nz(m, t, L, 0.5, { k: 'pink', f: 1500, q: 0.3, a: 0.02 });
-      else {
-        this.osc(m, t, f, L, 0.5, { w: 'sawtooth', a: 0.025, to: f * (0.95 + 0.08 * Math.sin(k * 3.7)), hold: true });
-        this.nz(m, t, 0.03, 0.12, { f: 2500, q: 0.6 });
-      }
-      t += sp * (0.85 + 0.35 * Math.abs(Math.sin(k * 1.9)));
-      k++;
-    }
+    const end = this.talk.say(p, text, dur, o);
+    if (this.speaks) this.stepBack(end);
+    return end;
   }
-  hush() {
+  /** a noise somebody makes without talking: a sigh, a gasp, a laugh ... in their own voice */
+  body(who: string, what: BodyNoise, o: SayO & { pitch?: number } = {}) {
+    return this.talk.body(what, o.pitch ?? 1, { ...o, who });
+  }
+  /** ends what somebody is saying, at once. Without a name it ends everybody's line */
+  hush(who?: string) {
     if ('speechSynthesis' in window && this.sysVoice) speechSynthesis.cancel();
+    this.talk.hush(who);
+  }
+  /** how open somebody's mouth is at this moment, 0 to 1. Works without any sound as well */
+  mouth(who: string) {
+    return this.talk.mouth(who)[0];
+  }
+  /** the same with its shape: [how open 0..1, from -1 round (o, u) to 1 wide (e, i)] */
+  lips(who: string) {
+    return this.talk.mouth(who);
   }
   /** quieten the world while paused */
   mute(on: boolean) {
+    this.muted = on;
+    this.talk.pause(on);
     if (!this.c) return;
     const t = this.c.currentTime;
     for (const k of ['sfx', 'amb', 'voice'] as const) {

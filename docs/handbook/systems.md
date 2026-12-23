@@ -77,7 +77,7 @@ Songs that people in the story can hear: Vic's show, the jukebox, June's tapes. 
 ## Finds: `src/play/finds/`
 
 ```ts
-define({ id: 'tape-harbor', kind: 'tape', ep: 2, name: 'Harbor Lights, Side B', text: '...', song: 'harbor', art: (g, w, h) => {...}, ratio: 1.6 });
+define({ id: 'tape-harbor', kind: 'tape', ep: 2, name: 'Last One on the Pier, Side B', text: '...', song: 'harbor', art: (g, w, h) => {...}, ratio: 1.6 });
 drop(s, 'tape-harbor', [x, y, z], { yaw: 0.4 });   // in the scene; nothing happens if the player has it already
 ```
 
