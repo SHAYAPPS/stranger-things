@@ -61,12 +61,12 @@ const split = <T>(l: T[], n: number) =>
 /** every page there is */
 function book_(): Page[] {
   const got = Object.keys(season.fav).filter((k) => season.fav[k] > 0),
-    /* whoever the player has helped stands on a page of their own, at the front, and nowhere else */
+    /* whoever the player has helped comes first, by name. What became of them stands with their place in town, like everybody's */
     mine = new Set(got.flatMap((k) => WHOSE[k] || [k])),
     done = new Set(got.filter((k) => season.fav[k] >= 3).flatMap((k) => WHOSE[k] || [k])),
-    all = Object.values(TOWNSPEOPLE).flatMap((g) => g.who),
-    helped = all.filter((c) => mine.has(c[0])),
-    rest = (k: keyof typeof TOWNSPEOPLE) => TOWNSPEOPLE[k].who.filter((c) => !mine.has(c[0])),
+    helped = Object.values(TOWNSPEOPLE)
+      .flatMap((g) => g.who)
+      .filter((c) => mine.has(c[0])),
     P: Page[] = [];
   P.push(
     page(
@@ -81,19 +81,19 @@ function book_(): Page[] {
       page(
         LINE,
         'You helped',
-        helped.map((c, i) => row(c, i, done.has(c[0]))),
-        helped.length > 7 ? 'two' : '',
+        helped.map((c, i) => row([c[0], c[1], ''], i * (helped.length > 9 ? 0.6 : 1), false)),
+        helped.length > 9 ? 'two many' : helped.length > 6 ? 'two' : '',
       ),
     );
   const put = (k: keyof typeof TOWNSPEOPLE, t: number, n: number) =>
-    split(rest(k), n).forEach(
+    split(TOWNSPEOPLE[k].who, n).forEach(
       (l, i) =>
         l.length &&
         P.push(
           page(
             t + i * LINE,
             TOWNSPEOPLE[k].head,
-            l.map((c, j) => row(c, j, false)),
+            l.map((c, j) => row(c, j, done.has(c[0]))),
           ),
         ),
     );

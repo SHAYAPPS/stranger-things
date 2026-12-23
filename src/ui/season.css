@@ -1238,6 +1238,11 @@
 .sea-credits .made p {
   font: 600 clamp(15px, 1.45vw, 26px)/1.5 Overpass;
   color: #d8c9a8;
+  max-width: 28em;
+  text-wrap: balance;
+}
+.sea-credits .made p + p {
+  margin-top: 0.9em;
 }
 .sea-credits .last p {
   font: 400 clamp(26px, 3.3vw, 62px)/1.12 Caprasimo;
@@ -1248,7 +1253,6 @@
 /* the last button of the season */
 .sea-name .sw {
   position: absolute;
-  left: 0.2em;
   bottom: clamp(18px, 6vh, 70px);
   left: clamp(20px, 8.5vw, 170px);
   display: flex;
@@ -1298,8 +1302,31 @@
   .sea-credits ul {
     gap: 1.2vh 6vw;
   }
+  /* names only: one column, and two of smaller names for somebody who has helped the whole street */
+  .sea-credits .two ul {
+    grid-template-columns: max-content;
+  }
+  .sea-credits .many ul {
+    grid-template-columns: max-content max-content;
+  }
+  .sea-credits .many li b {
+    font-size: clamp(14px, 4.1vw, 34px);
+  }
+  .sea-credits:has(.lost) .veil {
+    background: linear-gradient(rgba(5, 6, 10, 0.2), rgba(5, 6, 10, 0) 16%, rgba(5, 6, 10, 0.78) 40%, rgba(5, 6, 10, 0.92));
+  }
+  /* what they were stands under the name */
+  .sea-credits .lost ul {
+    gap: 0.55vh;
+  }
   .sea-credits .lost li {
     font-size: clamp(14px, min(3.9vw, 1.9vh), 24px);
+    grid-template-columns: 3.1em 1fr;
+  }
+  .sea-credits .lost span {
+    grid-column: 2;
+    font-size: 0.88em;
+    line-height: 1.1;
   }
   .sea-credits .last p {
     font-size: 8.4vw;
@@ -1313,7 +1340,19 @@
     gap: 0.6em 1.2em;
   }
 }
+/* a small phone held upright: the year and the name */
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .sea-credits .veil {
+    background: linear-gradient(rgba(5, 6, 10, 0.2), rgba(5, 6, 10, 0) 12%, rgba(5, 6, 10, 0.8) 36%, rgba(5, 6, 10, 0.92));
+  }
+  .sea-credits .lost span {
+    display: none;
+  }
+}
 @media (max-height: 520px) {
+  .sea-credits .veil {
+    background: linear-gradient(90deg, rgba(5, 6, 10, 0.9), rgba(5, 6, 10, 0.76) 48%, rgba(5, 6, 10, 0) 88%);
+  }
   .sea-credits ul {
     grid-template-columns: max-content max-content;
     gap: 7px 26px;
@@ -1334,10 +1373,11 @@
     font-size: 19px;
   }
   .sea-credits li span {
-    font-size: 13px;
-    max-width: 22em;
+    font-size: 13.5px;
+    line-height: 1.15;
+    max-width: 17em;
   }
   .sea-credits :is(.pg, .gone) {
-    width: 62vw;
+    width: 66vw;
   }
 }

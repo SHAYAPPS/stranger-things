@@ -596,9 +596,7 @@ export const PLAYED: Credit[] = [
 ];
 /** what it is made of. Nobody is named here who is not real */
 export const MADE = [
-  'An original story. Town, people, songs, voices and moths',
-  'were made for this game, from nothing.',
-  'Built on three.js. Lettered in Caprasimo, Overpass,',
-  'Permanent Marker and Courier Prime.',
+  'An original story. Town, people, songs, voices and moths were made for this game, from nothing.',
+  'Built on three.js. Lettered in Caprasimo, Overpass, Permanent Marker and Courier Prime.',
 ];
 export const LAST = 'For anybody who ever left one on.';
