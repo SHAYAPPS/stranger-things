@@ -623,7 +623,7 @@ export const EP6: Episode = {
           );
           await Wt("So it ought to be me. I'm not being brave. I'm being *tidy*.", { sad: true, after: 0.6 });
           june.expr('sad');
-          await Wt('Thank you for the toast.', { sad: true, after: 0.5 });
+          await Wt('Thank you for the fourth one.', { sad: true, after: 0.5 });
           await Wt('Please tell Ada I got on the truck.', { sad: true, after: 1 });
           A.sfx('button', { v: 0.8, r: 0.8 });
           h.stop();
@@ -874,7 +874,7 @@ export const EP6: Episode = {
             [Y(-17.6, -8.4), Y(-14, -11.6), Y(-9, -14.2), Y(-5.2, -15.0), Y(-2.6, -14.6), Y(-0.6, -13.0), Y(0.5, -10.6)],
             "That wasn't it. Try again",
             [
-              ['*Shoes*. The wet girl. She gave me toast.', ''],
+              ['*Shoes*. The wet girl. She gave me crust.', ''],
               ["She went in. She didn't come *out*.", ''],
             ],
             '#9fb4e0',

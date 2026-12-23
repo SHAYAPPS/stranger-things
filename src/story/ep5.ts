@@ -277,7 +277,7 @@ export const EP5: Episode = {
           [
             ['wren', "You needn't hold so tight.", { whisper: true, sad: true }],
             ['wren', "He'll be cold. When he comes up. You should have a blanket.", { whisper: true, sad: true }],
-            ['wren', 'And toast.', { whisper: true, sad: true }],
+            ['wren', 'He can have the fourth one.', { whisper: true, sad: true }],
           ],
           1,
         );
