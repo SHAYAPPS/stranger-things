@@ -273,7 +273,7 @@ export type NzO = { k?: string; ty?: BiquadFilterType; f?: number; to?: number; 
 export class Syn {
   c: BaseAudioContext | null = null;
   nb: Record<string, AudioBuffer> = {};
-  protected r: RNG = rng(77);
+  /** the dice: a number from 0 to 1, different every time */ r: RNG = rng(77);
   /** a number between a and b, different every time */
   rand(a = 0, b = 1) {
     return this.r.r(a, b);

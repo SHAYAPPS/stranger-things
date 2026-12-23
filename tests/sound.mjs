@@ -27,31 +27,42 @@ const e = await (await import('./ear.mjs')).ear(p),
   N = await p.evaluate(() => window.__g.A.names);
 
 if (part === 'trim') {
-  /* an effect is multiplied until it is as loud as its table says, unless its first click would hurt before that */
+  /* everything is multiplied until it is as loud as its table says, unless its first click would hurt before that */
   const F = 'src/core/sound/trims.ts',
-    T = Object.fromEntries([...readFileSync(F, 'utf8').matchAll(/^ {2}(\w+): ([\d.]+),/gm)].map((m) => [m[1], +m[2]])),
-    was = { ...T };
-  for (const n of pick(Object.keys(N.fx))) {
-    const [lv, big] = N.fx[n],
-      cap = big ? 0.75 : 0.5;
+    src = readFileSync(F, 'utf8'),
+    [T, LT] = src.split('LOOPTRIM').map((s) => Object.fromEntries([...s.matchAll(/^ {2}(\w+): ([\d.]+),/gm)].map((m) => [m[1], +m[2]])));
+  const find = async (n, T, lv, cap, sec, o, play) => {
+    const was = T[n] ?? 1;
     for (let i = 0; i < 4; i++) {
-      const r = await e.hear(big ? 5 : 3.6, `X.sfx('${n}', { v: ${(T[n] ?? 1) / (was[n] ?? 1)} })`);
+      const r = await e.hear(sec, play((T[n] ?? 1) / was), o);
       if (r.mom < -90) {
         no(`${n} is silent`);
         break;
       }
       const k = Math.min(10 ** ((lv - r.mom) / 20), cap / r.peak);
+      if (list) say(n, T[n] ?? 1, 'gives', r.mom, 'peak', r.peak, 'meant to be', lv);
       if (Math.abs(k - 1) < 0.03) break;
       T[n] = +((T[n] ?? 1) * k).toPrecision(3);
     }
-    if (list) say(n, was[n], '->', T[n]);
-  }
-  const all = Object.keys(N.fx).filter((n) => T[n] !== undefined);
+  };
+  for (const [n, [lv, big]] of Object.entries(N.fx))
+    if (!list || list.includes(n)) await find(n, T, lv, big ? 0.75 : 0.5, big ? 5 : 3.6, {}, (v) => `X.sfx('${n}', { v: ${v} })`);
+  /* loops are measured at a quarter, or their neighbors in the desk would squeeze them */
+  for (const [n, [lv]] of Object.entries(N.loops))
+    if (!list || list.includes(n)) await find(n, LT, lv - 12, 0.7, 8, { from: 1.2 }, (v) => `X.loop('${n}', { v: ${0.25 * v} })`);
+  const rows = (N, T) =>
+    Object.keys(N)
+      .filter((n) => T[n] !== undefined)
+      .map((n) => `  ${n}: ${T[n]},`)
+      .join('\n');
   writeFileSync(
     F,
-    `// Written by \`node tests/sound.mjs trim\`, do not change by hand: what each effect is multiplied by, so that it is as loud as its table says.\nexport const TRIM: Record<string, number> = {\n${all.map((n) => `  ${n}: ${T[n]},`).join('\n')}\n};\n`,
+    `// Written by \`node tests/sound.mjs trim\`, do not change by hand: what each effect is multiplied by, so that it is as loud as its table says.
+export const TRIM: Record<string, number> = {\n${rows(N.fx, T)}\n};
+/** the same for the loops */
+export const LOOPTRIM: Record<string, number> = {\n${rows(N.loops, LT)}\n};\n`,
   );
-  say(`${all.length} effects`);
+  say(`${Object.keys(T).length} effects, ${Object.keys(LT).length} loops`);
 }
 if (want('fx')) {
   let n = 0;
@@ -67,6 +78,18 @@ if (want('fx')) {
     if (lv >= -26 && r.small < r.mom - 13) no(`${k} is hardly there on a small loudspeaker: ${r.small}`);
   }
   say(`effects: ${n}`);
+}
+if (want('loops')) {
+  let n = 0;
+  for (const k of pick(Object.keys(N.loops))) {
+    const [lv] = N.loops[k],
+      r = await e.hear(10, `X.loop('${k}', { v: 0.25 })`, { from: 1.2, ...file('loop-' + k) });
+    n++;
+    if (list) say(k, r);
+    if (Math.abs(r.mom + 12 - lv) > 3) no(`the loop ${k}: ${(r.mom + 12).toFixed(1)}, meant to be ${lv}`);
+    if (r.nodes > 5) no(`the loop ${k} costs ${r.nodes} nodes`);
+  }
+  say(`loops: ${n}`);
 }
 if (want('voices')) {
   const L = "It's not a light, Dez. It's *looking* for one.",
@@ -136,12 +159,14 @@ if (want('names')) {
       let n = 0;
       for (const [f, s] of src)
         for (const m of s.matchAll(re)) {
+          const x = m[1] ?? m[2];
           n++;
-          if (!have.has(m[1])) no(`${f}:${s.slice(0, m.index).split('\n').length} asks for the ${what} "${m[1]}", which there is not`);
+          if (!have.has(x)) no(`${f}:${s.slice(0, m.index).split('\n').length} asks for the ${what} "${x}", which there is not`);
         }
       say(`${what}: ${n} calls`);
     };
   look(/\bA\.sfx\(\s*'(\w+)'/g, new Set(Object.keys(N.fx)), 'effect');
+  look(/\b(?:A|s)\.loop\(\s*'(\w+)'|\bloop: '(\w+)'/g, new Set(Object.keys(N.loops)), 'loop');
 }
 for (const x of p.errs || []) no(x);
 await p.close();

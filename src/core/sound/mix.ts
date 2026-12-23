@@ -2,10 +2,10 @@
 //
 //   effects  -> bus.sfx ----> makes room -> under water -> not too wide -+
 //   places   -> bus.amb ----> makes room -> (the same)                   |
-//   rooms    <- sent by effects and voices, comes back through bus.sfx   +-> out -> glue -> ceiling -> stereo or mono -> ear
+//   echo     <- bus.room: sent by effects and voices, comes back here    +-> out -> glue -> ceiling -> stereo or mono -> ear
 //   voices   -> bus.voice ----------------> not too wide ----------------+
 //   music    -> bus.music, bus.musicRev --> makes room ------------------+
-//   buttons  -> bus.ui: stays open while the game stands still ----------+
+//   buttons  -> bus.ui: past glue and ceiling, open while the game stands still
 import { settings } from '../engine';
 
 /** What things should measure, in LUFS over their loudest 0.4 seconds, with the sliders where they are at first. tests/sound.mjs holds everything to this */
@@ -21,8 +21,8 @@ export const PLAN = {
   ui: -30,
 };
 /** small signals leave the desk this much louder than they came: other people's sounds are written against this number, so it stays */
-export const THROUGH = 3.3;
-export type Bus = 'sfx' | 'amb' | 'voice' | 'music' | 'musicRev' | 'ui' | 'hall';
+export const THROUGH = 4.2;
+export type Bus = 'sfx' | 'amb' | 'voice' | 'music' | 'musicRev' | 'ui' | 'hall' | 'room';
 /** makes room: [what is turned down, to this while somebody talks, to that otherwise, how many seconds it waits after the last word, to this after something loud] */
 export type Duck = { p: AudioParam; lo: number; up: number; after: number; bang: number; now: number };
 
@@ -30,6 +30,7 @@ export class Desk {
   /** everything ends here */ readonly out: GainNode;
   readonly bus = {} as Record<Bus, GainNode>;
   /** what water does to effects and places */ readonly lp: BiquadFilterNode;
+  /** where the echo of a room comes in */ readonly roomBack: GainNode;
   private hallLp: BiquadFilterNode;
   readonly ducks: Duck[] = [];
   private day: GainNode;
@@ -99,8 +100,13 @@ export class Desk {
       this.bus[k] = g(d);
       this.duck(d.gain, k === 'amb' ? 0.63 : 0.71, 1, k === 'amb' ? 0.7 : 0.3, k === 'amb' ? 0.5 : 1);
     }
+    /* the echo of the place you are in: rooms.ts hangs it between these two */
+    this.bus.room = g(null);
+    this.roomBack = g(this.lp);
+    this.duck(this.roomBack.gain, 0.8, 1, 0.3, 1);
     this.bus.voice = g(world);
-    this.bus.ui = g(this.out);
+    /* buttons go past the compressors: these need a third of a second before they let the first sound of all through, and that is the snap of the switch */
+    this.bus.ui = g(g(post, Math.pow(10, THROUGH / 20) / 0.9));
     // ---- the big room, which effects and music share
     this.bus.hall = g(this.hallLp);
     this.hallLp.connect(hall);
@@ -147,6 +153,7 @@ export class Desk {
     to(this.bus.sfx.gain, w);
     to(this.bus.amb.gain, w * 0.85);
     to(this.bus.hall.gain, w);
+    to(this.bus.room.gain, w);
     to(this.bus.voice.gain, shut ? 0 : settings.voice * VOICE_UP);
     to(this.bus.ui.gain, settings.sfx);
     const m = settings.music * 0.8 * (shut ? 0.4 : 1);

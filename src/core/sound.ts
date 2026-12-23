@@ -1,52 +1,41 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp } from './util';
-import { settings } from './engine';
+import { E, settings } from './engine';
+import type { World } from './world';
+import { Air, PLACES, SAME } from './sound/air';
 import { Devices } from './sound/device';
+import { air, behind, Near } from './sound/emit';
+import { Going, type Loop, type LoopO } from './sound/going';
+import { Oven } from './sound/loom';
+import { LOOPS } from './sound/loops';
 import { FX } from './sound/fx';
 import { Desk, type Bus } from './sound/mix';
-import { BELLS, hz, Syn, type Node_ } from './sound/syn';
-import { TRIM } from './sound/trims';
+import { outside } from './sound/places';
+import { Rooms } from './sound/rooms';
+import { BELLS, hz, OWN_NOTE, Syn, type Node_ } from './sound/syn';
+import { floorOf, step, type Shoe } from './sound/steps';
+import { STEPTRIM, TRIM } from './sound/trims';
 import { Talk, type SayO } from './sound/talk';
 import type { BodyNoise } from './sound/voice';
+import { Walls } from './sound/walls';
 export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
 export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
 export type { SayO } from './sound/talk';
 /* Everything you hear is synthesised. This file is the sound system; what it plays is in src/core/sound/, the music in score.ts. */
-type O = { p?: THREE.Vector3; v?: number; r?: number; bus?: Bus; rev?: number; ref?: number };
-export interface Loop {
-  vol(v: number, t?: number): Loop;
-  rate(r: number): Loop;
-  at(p: THREE.Vector3): Loop;
-  stop(t?: number): void;
-  g: GainNode;
-  f?: BiquadFilterNode;
-}
-const NOOP: Loop = {
-  vol() {
-    return NOOP;
-  },
-  rate() {
-    return NOOP;
-  },
-  at() {
-    return NOOP;
-  },
-  stop() {},
-  g: null as any,
+type O = {
+  p?: THREE.Vector3;
+  v?: number;
+  r?: number;
+  bus?: Bus;
+  rev?: number;
+  ref?: number;
+  /** nothing above so many hertz */ dull?: number;
+  /** whose it is, for things that have a note for each of them */ who?: string;
 };
+export type { Loop } from './sound/going';
+export type { Noise, NoiseO } from './sound/emit';
 /** these belong to the menus and are heard while the game stands still */
 const UI = new Set(['ui', 'uiok', 'uiback', 'uino', 'slide', 'tab', 'pause', 'unpause', 'saved']);
-const BED: Record<string, number> = {
-  shore: 0.3,
-  shorenight: 0.3,
-  deep: 0.24,
-  dam: 0.42,
-  town: 0.62,
-  night: 0.56,
-  old: 0.56,
-  fest: 0.75,
-  archive: 0.7,
-};
 export class Sound extends Syn {
   declare c: AudioContext | null;
   /** the mixing desk, see sound/mix.ts */ mix!: Desk;
@@ -57,7 +46,6 @@ export class Sound extends Syn {
   deep = 0;
   protected dv = 0;
   muted = false;
-  bed: { n: string; l: Loop[]; tick?: (t: number) => void; at: number } | null = null;
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
   /** not used any more: who steps back stands in sound/mix.ts */ protected dip: GainNode[] = [];
@@ -67,6 +55,13 @@ export class Sound extends Syn {
   want: { amb?: string; music?: string } = {};
   off = false;
   sysVoice = false;
+  /** the echo of the place you are in, see sound/rooms.ts */ room: Rooms | null = null;
+  /** where a sound goes that a room answers to */
+  get roomIn(): GainNode {
+    return this.bus.room;
+  }
+  /** the sound of the place you are in, and of what is outside while you are in a house: sound/air.ts */ readonly here = new Air(this);
+  readonly beyond = new Air(this);
   readonly dev = new Devices(this);
   readonly talk = new Talk(this);
   unlock() {
@@ -91,8 +86,10 @@ export class Sound extends Syn {
     this.out = this.mix.out;
     this.bus = this.mix.bus;
     this.rev.connect(this.gain(this.out, 0.55));
+    this.room = new Rooms(c, this.bus.room, this.mix.roomBack);
     this.noises();
     this.levels();
+    for (const l of this.going) l.begin();
     if (this.want.amb) {
       const a = this.want.amb;
       this.want.amb = undefined;
@@ -128,7 +125,7 @@ export class Sound extends Syn {
     this.talk.frame(dt);
     if (!c) return;
     const L = c.listener,
-      p = cam.position,
+      p = this.head.copy(cam.position),
       m = cam.matrixWorld.elements;
     if (L.positionX) {
       L.positionX.value = p.x;
@@ -146,14 +143,50 @@ export class Sound extends Syn {
     if (this.talk.loud) this.said = c.currentTime;
     this.mix.makeRoom(this.said, this.banged);
     this.seq();
-    this.bed?.tick?.(c.currentTime);
+    this.room?.tick();
+    this.around(dt, p);
+    this.near.frame(dt, p);
+  }
+  private look = 0;
+  /** what goes on in this place, and in front of its door */
+  private around(dt: number, ear: THREE.Vector3) {
+    const t = this.c!.currentTime,
+      quiet = this.muted || t < this.said + 1 || t < this.banged || this.hushed > 0.3;
+    this.here.tick(t, ear, quiet);
+    this.beyond.tick(t, ear, quiet);
+    if ((this.look -= dt) > 0) return;
+    this.look = 0.25;
+    if (this.beyond.name && E.world) this.beyond.behind(this.walls.look(E.world as World, ear));
+  }
+  /** where the listener is */ readonly head = new THREE.Vector3();
+  readonly walls = new Walls();
+  /** what is left of a sound at `p`, 0 to 1: the same sum that the panner does */
+  reach(p: THREE.Vector3, ref = 2.4) {
+    return ref / (ref + 1.15 * (Math.max(ref, this.head.distanceTo(p)) - ref));
   }
   // ---- building blocks
   node(o: O): Node_ {
     const c = this.c!,
       g = c.createGain();
-    g.gain.value = o.v ?? 1;
+    let dull = o.dull,
+      v = o.v ?? 1;
+    /* it is over there: the air takes some of the treble, a wall takes most of everything */
+    if (o.p && dull === undefined) {
+      const k = this.walls.between(E.world as World, this.head, o.p);
+      dull = Math.min(air(this.head.distanceTo(o.p)), behind(k));
+      v *= 1 - 0.62 * k;
+      if (dull > 9000) dull = undefined;
+    }
+    g.gain.value = v;
     let last: Node_ = g;
+    if (dull && dull < 17000) {
+      const f = this.c!.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = dull;
+      f.Q.value = 0.5;
+      g.connect(f);
+      last = f;
+    }
     if (o.p) {
       const p = c.createPanner();
       p.panningModel = 'equalpower';
@@ -163,20 +196,32 @@ export class Sound extends Syn {
       p.positionX.value = o.p.x;
       p.positionY.value = o.p.y;
       p.positionZ.value = o.p.z;
-      g.connect(p);
+      last.connect(p);
       last = p;
     }
     last.connect(this.bus[o.bus || 'sfx']);
     if (o.rev) {
-      const s = c.createGain();
-      s.gain.value = o.rev;
-      last.connect(s);
-      s.connect(o.bus === 'music' ? this.bus.musicRev : this.bus.hall);
+      /* what belongs into a big space (bells, loons, scares) gets the hall. Everything gets an answer from the room it is in, and the further away it is the more */
+      if (o.bus === 'music') last.connect(this.gain(this.bus.musicRev, o.rev));
+      else {
+        if (o.rev > 0.55) last.connect(this.gain(this.bus.hall, o.rev));
+        (o.p ? g : last).connect(this.gain(this.bus.room, Math.min(1, 0.25 + 1.5 * o.rev) * (o.p ? Math.sqrt(this.reach(o.p, o.ref ?? 2.4)) : 1)));
+      }
     }
     return g;
   }
+  /** moves a fader without a click, in about `k` seconds */
+  glide(p: AudioParam, v: number, k = 0.3) {
+    const t = this.c?.currentTime ?? 0;
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+    else p.cancelScheduledValues(t);
+    p.setTargetAtTime(v, t, Math.max(0.004, k * 0.5));
+  }
   // ---- one-shots
-  /** plays one of the effects in sound/fx*.ts. An unknown name makes a small tick and is reported once */
+  /**
+   * Plays one of the effects in sound/fx/. p is where, v how loud (1 is as loud as that thing should be), r its pitch or size: 2 is an octave higher.
+   * An unknown name makes a small tick and is reported once
+   */
   sfx(n: string, o: O = {}) {
     const c = this.c;
     if (!c || c.state !== 'running') return;
@@ -186,15 +231,37 @@ export class Sound extends Syn {
       if (n !== 'click') this.sfx('click', o);
       return;
     }
-    const v = (o.v ?? 1) * (TRIM[n] ?? 1),
-      d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v });
+    let r = Number.isFinite(o.r) ? Math.min(12, Math.max(0.05, o.r!)) : 1;
+    if (n === 'bikebell' && o.who && OWN_NOTE[o.who]) r = hz(OWN_NOTE[o.who]) / hz(OWN_NOTE.june);
+    /* every find plays the next of the five notes */
+    if (n === 'find' && o.r === undefined) r = hz(BELLS[this.finds++ % 5]) / hz(BELLS[0]);
+    const v = Math.max(0, Number.isFinite(o.v) ? o.v! : 1),
+      t = c.currentTime + 0.005,
+      d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v: v * (TRIM[n] ?? 1) });
     /* bells, scares and crashes: for a moment nothing else matters */
-    if (x[3] && (o.v ?? 1) > 0.4) this.banged = c.currentTime + 0.8;
-    x[2](this, d, c.currentTime + 0.005, o.r ?? 1, this.r);
+    if (x[3] && v > 0.4) this.banged = c.currentTime + 0.8;
+    /* what has very many parts is worked out once, and is one source from then on */
+    if (x[4]) {
+      const b = this.oven.get('fx ' + n, { L: x[4], lv: 0, once: true, f: (S) => x[2](S, S.out, 0.004, 1, S.r) });
+      if (b) {
+        const s = c.createBufferSource();
+        s.buffer = b;
+        s.playbackRate.value = r * this.rand(0.994, 1.006);
+        s.connect(d);
+        s.start(t);
+        s.onended = () => d.disconnect();
+        return;
+      }
+    }
+    x[2](this, d, t, r, this.r);
   }
+  /** the next find rings with the next of the five notes. An episode begins with the first */ finds = 0;
   /** everything there is, by name: for tests and for the sandbox. fx: how loud each is meant to be, and whether everything else steps back for it */
   get names() {
-    return { fx: Object.fromEntries(Object.entries(FX).map(([k, x]) => [k, [x[0], !!x[3]] as [number, boolean]])) };
+    return {
+      loops: Object.fromEntries(Object.entries(LOOPS).map(([k, x]) => [k, [x.lv, x.near ?? 1] as [number, number]])),
+      fx: Object.fromEntries(Object.entries(FX).map(([k, x]) => [k, [x[0], !!x[3]] as [number, boolean]])),
+    };
   }
   private told = new Set<string>();
   private unknown(k: string, n: string) {
@@ -202,312 +269,86 @@ export class Sound extends Syn {
     this.told.add(k + n);
     console.warn(`[sound] no ${k} called "${n}" (docs/handbook/sound.md has the names)`);
   }
-  step(surface: string, run: number, p?: THREE.Vector3, w = 1) {
+  /** what somebody has on their feet instead of what the cast says, until it is taken off again: `A.shoes.toby = 'socks'` */ readonly shoes: Record<
+    string,
+    Shoe | undefined
+  > = {};
+  /**
+   * One footstep on a floor (sound/steps.ts). `run` 0 is a walk, 1 as fast as they can; `p` where, nothing for the one who is played; `w` how loud.
+   * `o.who` and `o.shoe` say what is on the foot
+   */
+  step(surface: string, run: number, p?: THREE.Vector3, w = 1, o: { who?: string; shoe?: Shoe; size?: number } = {}) {
     const c = this.c;
     if (!c || c.state !== 'running') return;
-    const t = c.currentTime + 0.003,
-      R = this.r,
-      v = (0.3 + run * 0.4) * w * (surface === 'carpet' ? 2.4 : surface === 'wood' || surface === 'metal' ? 1.2 : 1.6),
-      d = this.node({ p, v, rev: surface === 'concrete' || surface === 'metal' ? 0.3 : 0.05, ref: 3 });
-    this.steps++;
-    switch (surface) {
-      case 'wood':
-        this.osc(d, t, 135 + R() * 40, 0.09, 0.7, { to: 70 });
-        this.nz(d, t, 0.045, 0.3, { f: 700 + R() * 200, q: 1.4 });
-        if (R() < 0.05) this.osc(d, t + 0.05, 260, 0.16, 0.05, { w: 'sawtooth', to: 300 });
-        break;
-      case 'grass':
-      case 'leaves':
-        for (let i = 0; i < 4; i++) this.nz(d, t + R() * 0.09, 0.05 + R() * 0.05, 0.28, { ty: 'highpass', f: 2400 + R() * 2200, q: 0.4, a: 0.008 });
-        this.osc(d, t, 85, 0.06, 0.3, { to: 50 });
-        break;
-      case 'gravel':
-        for (let i = 0; i < 7; i++) this.nz(d, t + R() * 0.1, 0.02 + R() * 0.02, 0.42, { f: 1900 + R() * 2600, q: 1.6 });
-        this.osc(d, t, 90, 0.06, 0.3, { to: 50 });
-        break;
-      case 'carpet':
-        this.nz(d, t, 0.08, 0.3, { k: 'pink', ty: 'lowpass', f: 480 });
-        break;
-      case 'metal':
-        for (const f of [412, 977, 1630]) this.osc(d, t, f * (0.98 + R() * 0.04), 0.3, 0.12);
-        this.nz(d, t, 0.03, 0.4, { f: 1800, q: 1 });
-        break;
-      case 'water':
-        this.nz(d, t, 0.26, 0.6, { k: 'pink', f: 700 + R() * 300, to: 1900, q: 0.6, a: 0.02 });
-        break;
-      case 'silt':
-        this.osc(d, t, 66, 0.2, 0.6, { to: 38 });
-        this.nz(d, t, 0.3, 0.45, { k: 'pink', ty: 'lowpass', f: 700, a: 0.03 });
-        break;
-      case 'tile':
-        this.nz(d, t, 0.03, 0.4, { f: 1500 + R() * 500, q: 1.2 });
-        this.osc(d, t, 170, 0.05, 0.3, { to: 100 });
-        break;
-      default:
-        this.nz(d, t, 0.045, 0.45, { f: 950 + R() * 500, q: 0.8 });
-        this.osc(d, t, 100, 0.06, 0.45, { to: 60 });
-    }
+    run = clamp(run);
+    const f = floorOf(surface),
+      shoe = this.shoes[o.who ?? ''] ?? o.shoe ?? 'sneaker',
+      v = (0.3 + run * 0.17) * w * (STEPTRIM[f] ?? 1) * 2.4;
+    if (p && v * this.reach(p, 3) < 0.012) return;
+    step(this, this.node({ p, v, rev: 0.14, ref: 3 }), c.currentTime + 0.003, f, shoe, run, o.size ?? 1, this.steps++ % 2 > 0);
   }
   // ---- loops
-  loop(n: string, o: O = {}): Loop {
-    const c = this.c;
-    if (!c) return NOOP;
-    const d = this.node({ ...o, v: 0 }) as GainNode,
-      src: (OscillatorNode | AudioBufferSourceNode)[] = [],
-      t = c.currentTime;
-    const N = (k: string, ty: BiquadFilterType, f: number, q: number, v: number, lfo?: [number, number]) => {
-      const s = c.createBufferSource(),
-        fl = c.createBiquadFilter(),
-        g = c.createGain();
-      s.buffer = this.nb[k];
-      s.loop = true;
-      fl.type = ty;
-      fl.frequency.value = f;
-      fl.Q.value = q;
-      g.gain.value = v;
-      if (lfo) {
-        const l = c.createOscillator(),
-          lg = c.createGain();
-        l.frequency.value = lfo[0];
-        lg.gain.value = v * lfo[1];
-        l.connect(lg);
-        lg.connect(g.gain);
-        l.start(t);
-        src.push(l);
-      }
-      s.connect(fl);
-      fl.connect(g);
-      g.connect(d);
-      s.start(t, Math.random() * 2);
-      src.push(s);
-      return fl;
-    };
-    const S = (w: OscillatorType, f: number, v: number, lfo?: [number, number]) => {
-      const s = c.createOscillator(),
-        g = c.createGain();
-      s.type = w;
-      s.frequency.value = f;
-      g.gain.value = v;
-      if (lfo) {
-        const l = c.createOscillator(),
-          lg = c.createGain();
-        l.frequency.value = lfo[0];
-        lg.gain.value = v * lfo[1];
-        l.connect(lg);
-        lg.connect(g.gain);
-        l.start(t);
-        src.push(l);
-      }
-      s.connect(g);
-      g.connect(d);
-      s.start(t);
-      src.push(s);
-    };
-    let F: BiquadFilterNode | undefined;
-    switch (n) {
-      case 'wind':
-        N('pink', 'bandpass', 420, 0.8, 0.5, [0.09, 0.6]);
-        N('pink', 'bandpass', 900, 2.5, 0.13, [0.13, 0.9]);
-        break;
-      case 'waves':
-        N('pink', 'lowpass', 520, 0.3, 0.55, [0.13, 0.85]);
-        N('white', 'bandpass', 2600, 0.5, 0.035, [0.13, 0.95]);
-        break;
-      case 'crickets':
-        for (const f of [4100, 4480, 4730]) S('sine', f, 0.012, [f / 260, 1]);
-        N('white', 'bandpass', 5200, 9, 0.02, [7.2, 1]);
-        break;
-      case 'leaves':
-        N('white', 'highpass', 3200, 0.3, 0.03, [0.17, 0.9]);
-        break;
-      case 'fridge':
-        S('sine', 60, 0.1);
-        S('sine', 120, 0.05, [0.4, 0.3]);
-        S('triangle', 181, 0.01);
-        break;
-      case 'tube':
-        S('sawtooth', 120, 0.012);
-        S('sine', 240, 0.02);
-        N('white', 'bandpass', 6000, 3, 0.006);
-        break;
-      case 'static':
-        F = N('white', 'bandpass', 2300, 0.35, 0.28);
-        N('white', 'highpass', 5000, 0.3, 0.05, [3.1, 0.9]);
-        break;
-      case 'carrier':
-        S('sine', 1000, 0.12);
-        break;
-      case 'deep':
-        S('sine', 41, 0.5, [0.07, 0.5]);
-        S('sine', 61.7, 0.24, [0.11, 0.6]);
-        N('brown', 'lowpass', 190, 0.6, 0.9, [0.06, 0.4]);
-        N('pink', 'bandpass', 640, 4, 0.05, [0.09, 1]);
-        break;
-      case 'turbine':
-        S('sawtooth', 58, 0.07);
-        S('sawtooth', 58.6, 0.07);
-        S('sine', 116, 0.14);
-        N('brown', 'lowpass', 340, 0.5, 0.9);
-        N('pink', 'bandpass', 1500, 1.2, 0.05);
-        break;
-      case 'engine':
-        F = N('brown', 'lowpass', 300, 0.8, 1.1, [22, 0.5]);
-        S('sawtooth', 44, 0.16, [11, 0.4]);
-        S('square', 88, 0.05, [22, 0.5]);
-        break;
-      case 'crowd':
-        N('pink', 'bandpass', 520, 1, 0.5, [0.31, 0.4]);
-        N('pink', 'bandpass', 1150, 1.6, 0.26, [0.53, 0.6]);
-        N('pink', 'bandpass', 780, 3, 0.25, [1.9, 0.9]);
-        break;
-      case 'siren':
-        S('sawtooth', 466, 0.06, [0.9, 1]);
-        S('sawtooth', 233, 0.06, [0.9, 1]);
-        break;
-      case 'freewheel':
-        F = N('white', 'bandpass', 2700, 3, 0.06, [18, 1]);
-        N('pink', 'bandpass', 700, 0.8, 0.12);
-        break;
-      case 'fire':
-        N('pink', 'bandpass', 700, 0.5, 0.2, [9, 0.6]);
-        break;
-      case 'hum':
-        S('sine', 60, 0.16);
-        S('sine', 180, 0.05, [0.7, 0.3]);
-        break;
-      case 'lamp':
-        S('sawtooth', 120, 0.022, [13, 0.3]);
-        S('sine', 241, 0.05, [5, 0.4]);
-        S('sine', 361.5, 0.024, [0.4, 0.7]);
-        break;
-      case 'whir':
-        S('sawtooth', 210, 0.03);
-        N('white', 'bandpass', 3100, 2, 0.05, [24, 0.6]);
-        break;
-      case 'arcade':
-        S('square', 110, 0.012, [3.7, 1]);
-        S('square', 164.8, 0.01, [4.9, 1]);
-        S('triangle', 660, 0.008, [6.3, 1]);
-        break;
-      default:
-        N('pink', 'lowpass', 400, 0.5, 0.3);
+  /** everything that is going on */ readonly going = new Set<Going>();
+  readonly oven = new Oven(this);
+  /** something that goes on until it is stopped: see sound/loops.ts for the names */
+  loop(n: string, o: LoopO = {}): Loop {
+    if (!LOOPS[n]) {
+      this.unknown('loop', n);
+      n = 'hum';
+      o = { ...o, v: (o.v ?? 1) * 0.1 };
     }
-    d.gain.setTargetAtTime(o.v ?? 1, t, 0.4);
-    const pn = o.p ? (d as any) : null;
-    let dead = false;
-    const L: Loop = {
-      g: d,
-      f: F,
-      vol: (v, k = 0.25) => {
-        if (!dead) d.gain.setTargetAtTime(v, c.currentTime, k);
-        return L;
-      },
-      rate: (r) => {
-        if (!dead)
-          for (const s of src) {
-            if (s instanceof AudioBufferSourceNode) s.playbackRate.setTargetAtTime(r, c.currentTime, 0.1);
-            else if (s.frequency.value > 20) s.detune.setTargetAtTime(1200 * Math.log2(r), c.currentTime, 0.1);
-          }
-        return L;
-      },
-      at: () => L,
-      stop: (k = 0.4) => {
-        if (dead) return;
-        dead = true;
-        d.gain.setTargetAtTime(0, c.currentTime, k);
-        for (const s of src) s.stop(c.currentTime + k * 6);
-        setTimeout(() => d.disconnect(), k * 7000);
-      },
-    };
-    void pn;
-    return L;
+    const l = new Going(this, n, o);
+    this.going.add(l);
+    l.begin();
+    return l;
   }
+  /** things in the level that make their own noise */ readonly near = new Near(this);
+  /** when nothing has to be worked out any more */
+  ready() {
+    return this.oven.ready();
+  }
+  /**
+   * Where you are: a name from sound/air.ts. A house keeps a little of what is in front of its door; the time of day and the rain are read from the light of
+   * the level, so that `town` at dusk sounds like dusk
+   */
   amb(n: string) {
     if (!this.c) {
       this.want.amb = n;
       return;
     }
-    if (this.bed?.n === n) return;
-    this.bed?.l.forEach((l) => l.stop(0.9));
-    const B: any = { n, l: [], at: 0 };
-    const L = (k: string, v: number) => B.l.push(this.loop(k, { v: v * (BED[n] ?? 1), bus: 'amb' }));
-    const R = this.r;
-    const every = (a: number, b: number, f: () => void) => {
-      let nx = this.c!.currentTime + R.r(a, b);
-      return (t: number) => {
-        if (t > nx) {
-          nx = t + R.r(a, b);
-          f();
-        }
-      };
-    };
-    const T: ((t: number) => void)[] = [];
-    switch (n) {
-      case 'shore':
-        L('waves', 0.5);
-        L('wind', 0.22);
-        L('leaves', 0.7);
-        T.push(every(16, 34, () => this.sfx('loon', { v: 0.16, bus: 'amb' })));
-        break;
-      case 'shorenight':
-        L('waves', 0.5);
-        L('wind', 0.2);
-        L('crickets', 0.5);
-        T.push(every(14, 30, () => this.sfx('loon', { v: 0.18, bus: 'amb' })));
-        break;
-      case 'town':
-        L('wind', 0.13);
-        L('leaves', 1);
-        L('crickets', 0.12);
-        T.push(every(12, 30, () => this.sfx('bark', { v: 0.03, r: 0.7, bus: 'amb', rev: 0.8 })));
-        break;
-      case 'night':
-        L('wind', 0.14);
-        L('crickets', 0.75);
-        L('leaves', 0.6);
-        break;
-      case 'house':
-        L('fridge', 0.22);
-        L('wind', 0.05);
-        T.push(every(1, 1, () => this.sfx('click', { v: 0.028, r: 0.8, bus: 'amb' })));
-        T.push(every(14, 40, () => this.sfx('creak', { v: 0.05, bus: 'amb' })));
-        break;
-      case 'station':
-        L('hum', 0.12);
-        L('tube', 0.5);
-        break;
-      case 'deep':
-        L('deep', 0.65);
-        T.push(every(7, 17, () => this.sfx('creak', { v: 0.14, r: 0.5, bus: 'amb', rev: 1 })));
-        T.push(every(5, 13, () => this.sfx('bubble', { v: 0.12, bus: 'amb' })));
-        T.push(every(24, 46, () => this.sfx('deepbell', { v: 0.1, bus: 'amb' })));
-        break;
-      case 'dam':
-        L('turbine', 0.32);
-        L('tube', 0.6);
-        T.push(every(2, 7, () => this.sfx('drip', { v: 0.12, bus: 'amb' })));
-        break;
-      case 'archive':
-        L('tube', 1.2);
-        L('fridge', 0.12);
-        T.push(every(10, 25, () => this.sfx('creak', { v: 0.05, bus: 'amb' })));
-        break;
-      case 'fest':
-        L('crowd', 0.26);
-        L('wind', 0.08);
-        break;
-      case 'dead':
-        L('wind', 0.16);
-        L('hum', 0.04);
-        break;
-      case 'old':
-        L('wind', 0.16);
-        L('leaves', 0.8);
-        L('waves', 0.12);
-        break;
+    const w = E.world as World | undefined;
+    n = outside(SAME[n] ?? n, w);
+    if (!PLACES[n]) {
+      this.unknown('place', n);
+      n = 'silence';
     }
-    B.tick = (t: number) => T.forEach((f) => f(t));
-    this.bed = B;
+    const p = PLACES[n],
+      out = p.out || !w || p.room === 'none' ? '' : outside('', w);
+    if (n === this.here.name && out === this.beyond.name) return;
+    this.here.set(n);
+    /* through a wall only the loudest of it is left */
+    this.beyond.set(out, 0.9, -43);
+    this.room?.set(p.room);
+  }
+  /** the name of the place that is heard */
+  get spot() {
+    return this.here.name;
+  }
+  /** 0 to 1: how much everything that lives holds its breath, because something walks among the lamps that is no lamp */ protected hushed = 0;
+  /**
+   * Something happens somewhere around you, nobody knows where: `lv` is how loud it arrives (LUFS), `far` how far away it sounds in metres.
+   * `@cough`, `@sneeze`, `@laugh` ... is somebody you do not see
+   */
+  somewhere(n: string, lv: number, far: number, r: number, ear: THREE.Vector3) {
+    const a = this.rand(0, Math.PI * 2),
+      p = new THREE.Vector3(ear.x + Math.sin(a) * far, ear.y + this.rand(-0.3, 0.6) * Math.min(4, far * 0.3), ear.z + Math.cos(a) * far);
+    if (n[0] === '@') {
+      if (this.speaks)
+        this.talk.body(n.slice(1) as BodyNoise, r, { pos: p, v: Math.pow(10, (lv + 18) / 20) * Math.pow(Math.max(1, (4 + 0.7 * (far - 4)) / 4), 1) });
+      return;
+    }
+    /* the panner is told that this far is where the sound is as loud as it should be */
+    this.sfx(n, { p, ref: far, v: Math.pow(10, (lv + 3 - (FX[n]?.[0] ?? -30)) / 20), r, bus: 'amb', dull: air(far) });
   }
   /** the score lives in score.ts, which builds on this class */
   music(_n: string | null, _fade = 1.6) {}
@@ -540,7 +381,7 @@ export class Sound extends Syn {
       p.connect(this.bus.voice);
       last = p;
     }
-    const s = room ? this.gain(this.bus.hall, 0.07) : null;
+    const s = room ? this.gain(this.bus.room, 0.45) : null;
     if (s) last.connect(s);
     g.gain.value = v;
     return {
