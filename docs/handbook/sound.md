@@ -63,15 +63,17 @@ By material: `A.door('wood' | 'heavy' | 'metal' | 'glass' | 'screen' | 'sauna' |
 ### Loops: `A.loop`, `s.loop`, `w.sound(..., { loop })`
 
 `wind` `waves` `crickets` `leaves` `fridge` `tube` `static` `carrier` `deep` `turbine` `engine` `crowd` `siren` `freewheel` `fire` `hum` `lamp` (the wrong one) `whir` `arcade`
-+ `water` (tap) `rain` `rainroof` (on tin) `rainglass` `drips` `stream` `fountain` `dockwater` `streetlamp` (with moths) `neon` `clock` `clocks` (forty) `grill` `coffee` `kettle` `fan` `soda` (vending machine) `slush` `tv` `laundry` `booth`
-`projector` `mimeo` `hamster` `sewing` `clippers` `barber` `compressor` `keycut` `shaker` (paint) `printer` `furnace` `radiator` `lift` `winch` `alarm` `arc` `rewind` `groove` (run-out) `tapehiss` `dialtone` `busy` `ringback`
-`bowl` (a ball rolls) `lanes` `pinball` `murmur` (a room talks) `kids` `badcylinder` `idle` `carcool` `boat` `spokes` `purr` `flies` `flag` `chainwind` `swingchain` `hum5` (somebody hums).
+
+- `water` (tap) `rain` `rainroof` (on tin) `rainglass` `drips` `stream` `fountain` `dockwater` `streetlamp` (with moths) `neon` `clock` `clocks` (forty) `grill` `coffee` `kettle` `fan` `soda` (vending machine) `slush` `tv` `laundry` `booth`
+  `projector` `mimeo` `hamster` `sewing` `clippers` `barber` `compressor` `keycut` `shaker` (paint) `printer` `furnace` `radiator` `lift` `winch` `alarm` `arc` `rewind` `groove` (run-out) `tapehiss` `dialtone` `busy` `ringback`
+  `bowl` (a ball rolls) `lanes` `pinball` `murmur` (a room talks) `kids` `badcylinder` `idle` `carcool` `boat` `spokes` `purr` `flies` `flag` `chainwind` `swingchain` `hum5` (somebody hums).
 
 ### Places: `env.amb`, `w.zone(n, box, { amb })`
 
 `shore` `shorenight` `town` `night` `house` `station` `deep` `dam` `archive` `fest` `dead` `old`
-+ `dusk` `dawn` `noon` `fog` `rain` `sundown` (the last evening of 1951) `diner` `hardware` `clocks` `video` `hobby` `barber` `arcade` `records` `booth` `lanes` `classroom` `school` `office` `library` `gym` `loft` `loftrain` `garage` `cinema` `lyric` (full, and drowned)
-`projection` `drivein` `police` `whitlock` `museum` `church` `shaft` `lift` `sauna` `attic` `cellar` `flood` `hour`.
+
+- `dusk` `dawn` `noon` `fog` `rain` `sundown` (the last evening of 1951) `diner` `hardware` `clocks` `video` `hobby` `barber` `arcade` `records` `booth` `lanes` `classroom` `school` `office` `library` `gym` `loft` `loftrain` `garage` `cinema` `lyric` (full, and drowned)
+  `projection` `drivein` `police` `whitlock` `museum` `church` `shaft` `lift` `sauna` `attic` `cellar` `flood` `hour`.
 
 ### Floors: `env.surface`, `surf`
 

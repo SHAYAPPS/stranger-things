@@ -116,6 +116,11 @@ export class Talk {
     const l = this.l.get(who);
     return l ? mouthAt(l.p, l.t) : [0, 0];
   }
+  /** somebody is talking for whom the rest should be quieter: everybody but a voice from a radio on a shelf */
+  get loud() {
+    for (const l of this.l.values()) if ((l.o.who || !l.o.pos) && l.t < l.p.end) return true;
+    return false;
+  }
   /** somebody (or this one) is saying something at this moment, with sound or without */
   talking(who?: string) {
     const f = (l?: Line) => !!l && l.t < l.p.end;

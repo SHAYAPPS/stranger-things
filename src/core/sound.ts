@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { clamp, damp, lerp } from './util';
 import { settings } from './engine';
 import { Devices } from './sound/device';
+import { FX } from './sound/fx';
+import { Desk, type Bus } from './sound/mix';
 import { BELLS, hz, Syn, type Node_ } from './sound/syn';
+import { TRIM } from './sound/trims';
 import { Talk, type SayO } from './sound/talk';
 import type { BodyNoise } from './sound/voice';
 export { BELLS, hz, OWN_NOTE, type Node_ } from './sound/syn';
 export { voiceOf, takes, printFor, PRINTS, type Print } from './sound/voice';
 export type { SayO } from './sound/talk';
 /* Everything you hear is synthesised. This file is the sound system; what it plays is in src/core/sound/, the music in score.ts. */
-type O = { p?: THREE.Vector3; v?: number; r?: number; bus?: 'sfx' | 'amb' | 'music' | 'voice'; rev?: number; ref?: number };
+type O = { p?: THREE.Vector3; v?: number; r?: number; bus?: Bus; rev?: number; ref?: number };
 export interface Loop {
   vol(v: number, t?: number): Loop;
   rate(r: number): Loop;
@@ -31,31 +34,8 @@ const NOOP: Loop = {
   stop() {},
   g: null as any,
 };
-/** Levels found by measuring every sound (tests/sound.mjs): speech on top, music under it, surroundings under that. */
-const VOICE_UP = 2.5;
-const TRIM: Record<string, number> = {
-  switch: 3.4,
-  click: 2.2,
-  type: 2.6,
-  winch: 3,
-  moth: 3.2,
-  pickup: 2.4,
-  dial: 2.6,
-  button: 1.6,
-  creak: 1.5,
-  drip: 1.4,
-  breath: 2,
-  sniff: 1.6,
-  paper: 1.4,
-  door: 1.7,
-  bleep: 1.3,
-  tone: 0.5,
-  bell: 0.8,
-  boom: 0.9,
-  sting: 0.8,
-  crash: 0.85,
-  deepbell: 0.8,
-};
+/** these belong to the menus and are heard while the game stands still */
+const UI = new Set(['ui', 'uiok', 'uiback', 'uino', 'slide', 'tab', 'pause', 'unpause', 'saved']);
 const BED: Record<string, number> = {
   shore: 0.3,
   shorenight: 0.3,
@@ -69,10 +49,10 @@ const BED: Record<string, number> = {
 };
 export class Sound extends Syn {
   declare c: AudioContext | null;
+  /** the mixing desk, see sound/mix.ts */ mix!: Desk;
   out!: GainNode;
   bus: Record<string, GainNode> = {};
-  lp!: BiquadFilterNode;
-  rev!: ConvolverNode;
+  /** the big room of the bells and the score */ rev!: ConvolverNode;
   revIn!: GainNode;
   deep = 0;
   protected dv = 0;
@@ -80,9 +60,9 @@ export class Sound extends Syn {
   bed: { n: string; l: Loop[]; tick?: (t: number) => void; at: number } | null = null;
   cue: { n: string; g: GainNode; next: number; i: number; f: (i: number, t: number, g: GainNode, b: number) => void; b: number } | null = null;
   tension = 0;
-  protected dip: GainNode[] = [];
-  /** what steps back in the music while somebody talks: [what it goes to, what it comes back to] */
-  protected duck: [AudioParam, number, number][] = [];
+  /** not used any more: who steps back stands in sound/mix.ts */ protected dip: GainNode[] = [];
+  private said = -9;
+  private banged = -9;
   protected steps = 0;
   want: { amb?: string; music?: string } = {};
   off = false;
@@ -103,45 +83,14 @@ export class Sound extends Syn {
       return;
     }
     const c = this.c;
-    const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -14;
-    lim.ratio.value = 5;
-    lim.attack.value = 0.004;
-    lim.release.value = 0.22;
-    this.out = c.createGain();
-    this.out.gain.value = 0.9;
-    const sub = c.createBiquadFilter();
-    sub.type = 'highpass';
-    sub.frequency.value = 30;
-    sub.Q.value = 0.6;
-    this.out.connect(sub);
-    sub.connect(lim);
-    lim.connect(c.destination);
-    this.lp = c.createBiquadFilter();
-    this.lp.type = 'lowpass';
-    this.lp.frequency.value = 20000;
-    this.lp.connect(this.out);
     this.rev = c.createConvolver();
     this.rev.buffer = this.impulse(3.4, 2.6);
     this.revIn = c.createGain();
     this.revIn.connect(this.rev);
-    for (const k of ['sfx', 'amb', 'voice']) {
-      const g = c.createGain(),
-        to = k === 'voice' ? this.out : this.lp;
-      this.bus[k] = g;
-      if (k === 'amb') {
-        const d = c.createGain();
-        g.connect(d);
-        d.connect(to);
-        this.dip.push(d);
-      } else g.connect(to);
-    }
-    this.bus.music = this.musicBus(this.out);
-    this.bus.musicRev = this.musicBus(this.revIn);
-    const rg = c.createGain();
-    rg.gain.value = 0.55;
-    this.rev.connect(rg);
-    rg.connect(this.out);
+    this.mix = new Desk(c, this.revIn);
+    this.out = this.mix.out;
+    this.bus = this.mix.bus;
+    this.rev.connect(this.gain(this.out, 0.55));
     this.noises();
     this.levels();
     if (this.want.amb) {
@@ -155,29 +104,9 @@ export class Sound extends Syn {
       this.music(m);
     }
   }
-  /** Music leaves twice, dry and through the reverb. Both ways sit behind the slider (zero is silence) and both step back for speech. */
-  private musicBus(to: Node_) {
-    const c = this.c!,
-      g = c.createGain(),
-      eq = c.createBiquadFilter(),
-      d = c.createGain();
-    /* most of the dip is taken out of the middle, where voices live */
-    eq.type = 'peaking';
-    eq.frequency.value = 950;
-    eq.Q.value = 0.45;
-    eq.gain.value = 0;
-    g.connect(eq);
-    eq.connect(d);
-    d.connect(to);
-    this.duck.push([eq.gain, -5, 0], [d.gain, 0.82, 1]);
-    return g;
-  }
+  /** the sliders have moved */
   levels() {
-    if (!this.c) return;
-    this.bus.music.gain.value = this.bus.musicRev.gain.value = settings.music * 0.8;
-    this.bus.sfx.gain.value = settings.sfx;
-    this.bus.amb.gain.value = settings.sfx * 0.85;
-    this.bus.voice.gain.value = settings.voice * VOICE_UP;
+    if (this.c) this.mix.levels(this.muted);
   }
   protected impulse(s: number, k: number) {
     const c = this.c!,
@@ -213,7 +142,9 @@ export class Sound extends Syn {
       L.upZ.value = m[6];
     } else (L as any).setPosition?.(p.x, p.y, p.z);
     this.dv = damp(this.dv, deep ? 1 : 0, 3, dt);
-    this.lp.frequency.value = lerp(20000, 1150, Math.sqrt(this.dv));
+    this.mix.water(this.dv);
+    if (this.talk.loud) this.said = c.currentTime;
+    this.mix.makeRoom(this.said, this.banged);
     this.seq();
     this.bed?.tick?.(c.currentTime);
   }
@@ -240,451 +171,36 @@ export class Sound extends Syn {
       const s = c.createGain();
       s.gain.value = o.rev;
       last.connect(s);
-      s.connect(o.bus === 'music' ? this.bus.musicRev : this.revIn);
+      s.connect(o.bus === 'music' ? this.bus.musicRev : this.bus.hall);
     }
     return g;
   }
   // ---- one-shots
+  /** plays one of the effects in sound/fx*.ts. An unknown name makes a small tick and is reported once */
   sfx(n: string, o: O = {}) {
     const c = this.c;
     if (!c || c.state !== 'running') return;
-    o = { ...o, v: (o.v ?? 1) * (TRIM[n] ?? 1) };
-    const t = c.currentTime + 0.005,
-      r = o.r ?? 1,
-      R = this.r;
-    const D = (rev = 0.12) => this.node({ rev, ...o });
-    switch (n) {
-      case 'click': {
-        const d = D(0);
-        this.nz(d, t, 0.02, 0.5, { f: 3200 * r, q: 2 });
-        this.osc(d, t, 900 * r, 0.02, 0.15, { w: 'square' });
-        break;
-      }
-      case 'ui': {
-        const d = D(0);
-        this.osc(d, t, 660 * r, 0.09, 0.12, { w: 'triangle' });
-        break;
-      }
-      case 'uiok': {
-        const d = D(0.2);
-        this.osc(d, t, hz(69), 0.5, 0.12, { w: 'triangle' });
-        this.osc(d, t + 0.07, hz(76), 0.7, 0.12, { w: 'triangle' });
-        break;
-      }
-      case 'button': {
-        const d = D(0.02);
-        this.nz(d, t, 0.03, 0.6, { f: 1700, q: 1.4 });
-        this.osc(d, t, 190, 0.05, 0.4, { to: 90 });
-        this.nz(d, t + 0.07, 0.02, 0.25, { f: 2600, q: 2 });
-        break;
-      }
-      case 'switch': {
-        const d = D(0.05);
-        this.nz(d, t, 0.018, 0.9, { f: 2400, q: 1.2 });
-        this.osc(d, t, 320, 0.03, 0.4, { to: 140, w: 'triangle' });
-        break;
-      }
-      case 'pickup': {
-        const d = D(0.1);
-        this.nz(d, t, 0.09, 0.2, { f: 1200, to: 2600, q: 0.8 });
-        this.osc(d, t + 0.02, 520, 0.12, 0.08, { w: 'triangle', to: 780 });
-        break;
-      }
-      case 'paper': {
-        const d = D(0.03);
-        for (let i = 0; i < 5; i++)
-          this.nz(d, t + i * 0.05 + R() * 0.03, 0.06 + R() * 0.07, 0.16 + R() * 0.12, { f: 3000 + R() * 3500, q: 0.6, a: 0.01 });
-        break;
-      }
-      case 'type': {
-        const d = D(0.05);
-        this.nz(d, t, 0.025, 0.55, { f: 2300 + R() * 900, q: 1.5 });
-        this.osc(d, t, 240, 0.03, 0.2);
-        break;
-      }
-      case 'door': {
-        const d = D(0.2);
-        this.nz(d, t, 0.03, 0.4, { f: 1500, q: 2 });
-        let q = 230 + R() * 60;
-        for (let i = 0; i < 7; i++) {
-          this.osc(d, t + 0.09 + i * 0.075, q, 0.08, 0.05 + R() * 0.05, { w: 'sawtooth', to: q * (1.04 + R() * 0.1) });
-          q *= 1.03;
-        }
-        break;
-      }
-      case 'shut': {
-        const d = D(0.25);
-        this.osc(d, t, 120, 0.22, 0.9, { to: 48 });
-        this.nz(d, t, 0.09, 0.6, { f: 500, q: 0.6 });
-        this.nz(d, t + 0.03, 0.03, 0.4, { f: 2100, q: 2 });
-        break;
-      }
-      case 'slam': {
-        const d = D(0.7);
-        this.osc(d, t, 95, 0.5, 1.1, { to: 32 });
-        this.nz(d, t, 0.2, 0.9, { f: 380, q: 0.5 });
-        for (const f of [213, 341, 587, 911]) this.osc(d, t, f, 0.9, 0.09);
-        break;
-      }
-      case 'gate': {
-        const d = D(0.35);
-        for (let i = 0; i < 9; i++) this.osc(d, t + i * 0.07, 700 + i * 22 + R() * 60, 0.12, 0.05, { w: 'sawtooth' });
-        this.osc(d, t + 0.66, 310, 0.5, 0.2);
-        break;
-      }
-      case 'knock': {
-        const d = D(0.2);
-        for (let i = 0; i < 3; i++) {
-          this.osc(d, t + i * 0.24, 170, 0.09, 0.8, { to: 90 });
-          this.nz(d, t + i * 0.24, 0.04, 0.4, { f: 900, q: 1 });
-        }
-        break;
-      }
-      case 'creak': {
-        const d = D(0.4);
-        let q = 150 + R() * 90;
-        for (let i = 0; i < 12; i++) {
-          this.osc(d, t + i * 0.06, q, 0.07, 0.03 + R() * 0.05, { w: 'sawtooth', to: q * 1.06 });
-          q *= 0.97 + R() * 0.07;
-        }
-        break;
-      }
-      case 'ring': {
-        const d = D(0.2);
-        for (let k = 0; k < 2; k++)
-          for (let i = 0; i < 14; i++) {
-            this.osc(d, t + k * 0 + i * 0.058, i % 2 ? 1340 : 1080, 0.09, 0.16);
-            this.osc(d, t + i * 0.058, (i % 2 ? 1340 : 1080) * 2.76, 0.05, 0.05);
-          }
-        break;
-      }
-      case 'crank': {
-        const d = D(0.2);
-        for (let i = 0; i < 6; i++) {
-          this.osc(d, t + i * 0.09, 1250 + (i % 2) * 210, 0.14, 0.09);
-          this.nz(d, t + i * 0.09, 0.03, 0.2, { f: 1800, q: 1 });
-        }
-        break;
-      }
-      case 'dial': {
-        const d = D(0.04);
-        for (let i = 0; i < 9; i++) this.nz(d, t + i * 0.055, 0.014, 0.3, { f: 2100, q: 2 });
-        break;
-      }
-      case 'glass': {
-        const d = D(0.45);
-        this.nz(d, t, 0.12, 0.8, { ty: 'highpass', f: 3500 });
-        for (let i = 0; i < 16; i++) this.osc(d, t + R() * R() * 0.7, 2200 + R() * 5200, 0.12 + R() * 0.3, 0.06 + R() * 0.07);
-        break;
-      }
-      case 'pop': {
-        const d = D(0.4);
-        this.nz(d, t, 0.06, 1, { ty: 'highpass', f: 1800 });
-        this.osc(d, t, 420, 0.1, 0.5, { to: 60 });
-        for (let i = 0; i < 8; i++) this.osc(d, t + 0.02 + R() * 0.25, 3000 + R() * 4500, 0.15, 0.05);
-        break;
-      }
-      case 'splash': {
-        const d = D(0.4);
-        this.nz(d, t, 0.7, 0.8, { k: 'pink', f: 900, to: 2600, q: 0.5, a: 0.02 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + 0.1 + R() * 0.6, 400 + R() * 700, 0.07, 0.09, { to: 900 + R() * 900 });
-        break;
-      }
-      case 'drip': {
-        const d = D(0.6);
-        const f = 600 + R() * 900;
-        this.osc(d, t, f, 0.06, 0.2, { to: f * 2.1 });
-        break;
-      }
-      case 'bubble': {
-        const d = D(0.3);
-        for (let i = 0; i < 6; i++) this.osc(d, t + i * 0.05 + R() * 0.06, 180 + R() * 240, 0.09, 0.1, { to: 420 + R() * 500 });
-        break;
-      }
-      case 'whoosh': {
-        const d = D(0.3);
-        this.nz(d, t, 0.7, 0.6, { k: 'pink', f: 260, to: 1500, q: 0.9, a: 0.3 });
-        break;
-      }
-      case 'rumble': {
-        const d = D(0.5);
-        this.nz(d, t, 3.4, 1.3, { k: 'brown', ty: 'lowpass', f: 130, a: 0.6 });
-        this.osc(d, t, 36, 3.2, 0.7, { a: 0.5, to: 27 });
-        break;
-      }
-      case 'boom': {
-        const d = D(0.8);
-        this.osc(d, t, 82, 1.7, 1.2, { to: 24 });
-        this.nz(d, t, 0.5, 0.9, { k: 'brown', ty: 'lowpass', f: 420 });
-        break;
-      }
-      case 'thud': {
-        const d = D(0.2);
-        this.osc(d, t, 110, 0.2, 0.8, { to: 45 });
-        this.nz(d, t, 0.06, 0.3, { f: 400, q: 0.6 });
-        break;
-      }
-      case 'bell': {
-        const d = D(0.9);
-        /* A, the home note of the score; at r 0.5, the church bell, an A an octave above the deep one */
-        this.bellAt(d, t, 220 * r, 0.75, 7.5);
-        break;
-      }
-      case 'deepbell': {
-        const d = D(1);
-        /* the same A, two octaves down. Most of what you hear of it are its upper partials: a small speaker has nothing below 150 Hz */
-        for (const [m, a, k] of [
-          [1, 0.7, 1],
-          [2, 0.62, 0.72],
-          [2.38, 0.24, 0.5],
-          [3, 0.22, 0.42],
-          [4, 0.66, 0.42],
-          [5.02, 0.24, 0.26],
-          [6.04, 0.3, 0.22],
-          [8.1, 0.2, 0.15],
-          [10.9, 0.09, 0.08],
-        ])
-          for (const [q, b] of [
-            [1, 0.3],
-            [1.0016, 0.2],
-          ])
-            this.osc(d, t, 55 * r * m * q, 11 * k, a * b, { a: m < 3 ? 0.012 : 0.004 });
-        this.nz(d, t, 0.09, 0.3, { f: 420 * r, q: 0.8 });
-        break;
-      }
-      case 'handbell': {
-        const d = D(0.45);
-        this.bellAt(d, t, 1180 * r, 0.42, 2.6, false);
-        this.bellAt(d, t + 0.13, 1180 * r, 0.3, 2.2, false);
-        break;
-      }
-      case 'chime': {
-        const d = D(0.6);
-        this.bellAt(d, t, hz(81) * r, 0.24, 2.4, false);
-        break;
-      }
-      case 'hum5': {
-        BELLS.forEach((m, i) => {
-          const d = D(0.35);
-          this.osc(d, t + [0, 0.72, 1.08, 1.8, 2.16][i], hz(m), [0.75, 0.4, 0.75, 0.4, 1.5][i], 0.14, {
-            w: 'triangle',
-            a: 0.07,
-            hold: true,
-            vib: 14,
-            vf: 5.2,
-          });
-        });
-        break;
-      }
-      case 'tone': {
-        const d = D(0.25);
-        this.osc(d, t, 1000, 1.6, 0.3, { hold: true, a: 0.01 });
-        break;
-      }
-      case 'moth': {
-        const d = D(0.02);
-        for (let i = 0; i < 11; i++) this.nz(d, t + i * 0.034, 0.024, 0.1 * R(), { f: 900 + R() * 500, q: 1.2 });
-        break;
-      }
-      case 'heart': {
-        const d = D(0);
-        this.osc(d, t, 62, 0.16, 0.8, { to: 38 });
-        this.osc(d, t + 0.17, 54, 0.18, 0.55, { to: 34 });
-        break;
-      }
-      case 'breath': {
-        const d = D(0.05);
-        this.nz(d, t, 0.5, 0.12, { k: 'pink', f: 1500 * r, q: 0.7, a: 0.2 });
-        this.nz(d, t + 0.55, 0.6, 0.09, { k: 'pink', f: 1000 * r, q: 0.7, a: 0.2 });
-        break;
-      }
-      case 'lampstep': {
-        const d = D(0.45);
-        this.osc(d, t, 84, 0.22, 0.75, { to: 40 });
-        this.nz(d, t, 0.05, 0.3, { f: 620, q: 1.5 });
-        this.osc(d, t + 0.02, 430 + R() * 80, 0.12, 0.07, { w: 'sawtooth', to: 250 });
-        this.nz(d, t + 0.04, 0.16, 0.1, { f: 2600, q: 0.6 });
-        break;
-      }
-      case 'lampwake': {
-        const d = D(0.9);
-        for (const f of [110, 116.5, 165, 174.6, 233]) this.osc(d, t, f, 3, 0.12, { w: 'sawtooth', a: 0.9, to: f * 1.06, vib: 30, vf: 6 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + i * 0.13 + R() * 0.06, 300 + R() * 700, 0.2, 0.09, { w: 'sawtooth', to: 200 + R() * 300 });
-        break;
-      }
-      case 'lamphunt': {
-        const d = D(0.9);
-        for (const f of [440, 466, 622, 659, 880, 932]) this.osc(d, t, f, 1.9, 0.09, { w: 'sawtooth', a: 0.02, to: f * 1.5, vib: 60, vf: 9 });
-        this.osc(d, t, 58, 1.6, 1, { to: 34 });
-        this.nz(d, t, 1.4, 0.4, { f: 2400, to: 700, q: 2 });
-        break;
-      }
-      case 'lampstun': {
-        const d = D(0.8);
-        for (let i = 0; i < 14; i++) this.osc(d, t + i * 0.05, 900 + R() * 1900, 0.13, 0.08, { w: 'square', to: 200 + R() * 400 });
-        this.osc(d, t, 240, 1.4, 0.35, { w: 'sawtooth', to: 60 });
-        break;
-      }
-      case 'sting': {
-        const d = D(0.9);
-        for (const f of [73.4, 77.8, 110, 155.6, 164.8]) this.osc(d, t, f, 2.6, 0.2, { w: 'sawtooth', a: 0.01 });
-        this.osc(d, t, 48, 2, 1, { to: 28 });
-        this.nz(d, t, 0.4, 0.5, { f: 1600, q: 0.5 });
-        break;
-      }
-      case 'reveal': {
-        const d = D(0.9);
-        BELLS.forEach((m, i) => this.bellAt(d, t + i * 0.21, hz(m + 12), 0.12, 3, false));
-        break;
-      }
-      case 'winch': {
-        const d = D(0.1);
-        this.nz(d, t, 0.02, 0.5, { f: 1600, q: 2 });
-        this.osc(d, t, 420, 0.03, 0.2, { w: 'square' });
-        break;
-      }
-      case 'twang': {
-        const d = D(0.7);
-        this.osc(d, t, 196, 1.4, 0.4, { w: 'sawtooth', to: 131 });
-        this.osc(d, t, 590, 0.8, 0.12, { to: 390 });
-        break;
-      }
-      case 'horn': {
-        const d = D(0.4);
-        this.osc(d, t, 349, 0.9, 0.16, { w: 'sawtooth', hold: true, a: 0.02 });
-        this.osc(d, t, 440, 0.9, 0.16, { w: 'sawtooth', hold: true, a: 0.02 });
-        break;
-      }
-      case 'start': {
-        const d = D(0.15);
-        for (let i = 0; i < 6; i++) this.nz(d, t + i * 0.13, 0.11, 0.5, { k: 'pink', f: 320, q: 1.2 });
-        this.osc(d, t + 0.8, 40, 0.7, 0.7, { w: 'sawtooth', to: 66 });
-        break;
-      }
-      case 'crash': {
-        const d = D(0.7);
-        this.nz(d, t, 0.8, 1.4, { k: 'pink', f: 700, q: 0.4 });
-        this.osc(d, t, 90, 0.7, 1.2, { to: 28 });
-        for (let i = 0; i < 18; i++) this.osc(d, t + R() * 0.6, 260 + R() * 2400, 0.3, 0.07, { w: 'square' });
-        break;
-      }
-      case 'bark': {
-        const d = D(0.25);
-        for (const k of [0, 0.2]) {
-          this.osc(d, t + k, 620 * r, 0.11, 0.34, { w: 'sawtooth', to: 320 * r });
-          this.nz(d, t + k, 0.1, 0.4, { f: 1300, q: 1.2 });
-        }
-        break;
-      }
-      case 'whine': {
-        const d = D(0.2);
-        this.osc(d, t, 950, 0.5, 0.08, { to: 1350, a: 0.08 });
-        this.osc(d, t + 0.5, 1250, 0.45, 0.06, { to: 820, a: 0.05 });
-        break;
-      }
-      case 'sniff': {
-        const d = D(0.02);
-        for (let i = 0; i < 3; i++) this.nz(d, t + i * 0.16, 0.09, 0.2, { f: 2600, q: 0.9, a: 0.03 });
-        break;
-      }
-      case 'coin': {
-        const d = D(0.2);
-        this.osc(d, t, 988, 0.08, 0.16, { w: 'square' });
-        this.osc(d, t + 0.08, 1319, 0.4, 0.14, { w: 'square' });
-        break;
-      }
-      case 'bleep': {
-        const d = D(0.15);
-        const s = [0, 4, 7, 12, 7, 16][Math.floor(R() * 6)];
-        for (let i = 0; i < 4; i++) this.osc(d, t + i * 0.07, hz(72 + s + [0, 4, 7, 12][i]) * r, 0.08, 0.09, { w: 'square' });
-        break;
-      }
-      case 'powerdown': {
-        const d = D(0.6);
-        this.osc(d, t, 240, 1.7, 0.4, { w: 'sawtooth', to: 22 });
-        this.nz(d, t, 0.05, 0.8, { f: 1200, q: 1 });
-        break;
-      }
-      case 'powerup': {
-        const d = D(0.5);
-        this.nz(d, t, 0.05, 0.8, { f: 900, q: 1 });
-        this.osc(d, t, 40, 1.7, 0.3, { w: 'sawtooth', to: 236, a: 0.3 });
-        this.osc(d, t + 0.4, 120, 1.9, 0.14, { a: 0.4, hold: true });
-        break;
-      }
-      case 'zap': {
-        const d = D(0.3);
-        for (let i = 0; i < 9; i++) this.nz(d, t + i * 0.028 + R() * 0.02, 0.03, 0.7 * R(), { f: 3200, q: 0.7 });
-        this.osc(d, t, 100, 0.3, 0.2, { w: 'square' });
-        break;
-      }
-      case 'static': {
-        const d = D(0.05);
-        this.nz(d, t, 0.5, 0.22, { f: 2600, q: 0.4, hold: true });
-        break;
-      }
-      case 'cheer': {
-        const d = D(0.5);
-        this.nz(d, t, 2.6, 0.32, { k: 'pink', f: 1100, q: 0.7, a: 0.5 });
-        for (let i = 0; i < 9; i++) this.osc(d, t + R() * 0.7, 380 + R() * 420, 1, 0.025, { w: 'sawtooth', a: 0.2, to: 460 + R() * 300 });
-        break;
-      }
-      case 'clap': {
-        const d = D(0.3);
-        for (let i = 0; i < 26; i++) this.nz(d, t + R() * 2, 0.03, 0.18, { f: 1300 + R() * 900, q: 1 });
-        break;
-      }
-      case 'check': {
-        const d = D(0.5);
-        this.osc(d, t, hz(76), 0.9, 0.05, { w: 'triangle' });
-        this.osc(d, t + 0.12, hz(81), 1.2, 0.05, { w: 'triangle' });
-        break;
-      }
-      case 'find': {
-        /* something small and good, for the shoebox */
-        const d = D(0.45);
-        [76, 83, 88].forEach((m, i) => this.osc(d, t + i * 0.11, hz(m), 1.1 - i * 0.15, 0.075, { w: 'triangle' }));
-        this.nz(d, t, 0.12, 0.08, { f: 5200, q: 0.8, a: 0.02 });
-        break;
-      }
-      case 'radio': {
-        /* pressing the button on a walkie-talkie: click, a breath of static, a chirp */
-        const d = D(0.02);
-        this.nz(d, t, 0.02, 0.5, { f: 2600, q: 1.6 });
-        this.nz(d, t + 0.03, 0.16, 0.16, { f: 2100, q: 0.7, a: 0.01 });
-        this.osc(d, t + 0.05, 1240 * r, 0.07, 0.05, { w: 'square' });
-        break;
-      }
-      case 'shopbell': {
-        /* the brass bell over a shop door: struck, then rocking on its spring */
-        const d = D(0.25);
-        [0, 0.13, 0.24, 0.42].forEach((q, i) => this.bellAt(d, t + q, 2350 * (i % 2 ? 1.004 : 1), 0.34 / (1 + i * 0.7), 0.9, false));
-        break;
-      }
-      case 'loon': {
-        const d = D(0.9);
-        this.osc(d, t, 520, 0.5, 0.12, { to: 760, a: 0.12, hold: true });
-        this.osc(d, t + 0.45, 760, 0.9, 0.12, { to: 830, a: 0.08, hold: true });
-        this.osc(d, t + 1.3, 800, 0.8, 0.1, { to: 540, a: 0.08 });
-        break;
-      }
-      case 'swing': {
-        const d = D(0.4);
-        this.osc(d, t, 96, 0.5, 0.18, { w: 'sawtooth', to: 72, a: 0.12 });
-        this.nz(d, t, 0.5, 0.12, { k: 'pink', f: 420, q: 1, a: 0.2 });
-        break;
-      }
-      case 'fail': {
-        const d = D(0.8);
-        for (const f of [98, 103.8, 146.8]) this.osc(d, t, f, 2.4, 0.2, { w: 'sawtooth', to: f * 0.5, a: 0.01 });
-        this.nz(d, t, 1.2, 0.5, { k: 'brown', ty: 'lowpass', f: 300 });
-        break;
-      }
-      default: {
-        const d = D();
-        this.nz(d, t, 0.05, 0.3, { f: 1500 });
-      }
+    const x = FX[n];
+    if (!x) {
+      this.unknown('effect', n);
+      if (n !== 'click') this.sfx('click', o);
+      return;
     }
+    const v = (o.v ?? 1) * (TRIM[n] ?? 1),
+      d = this.node({ rev: x[1], bus: UI.has(n) ? 'ui' : undefined, ...o, v });
+    /* bells, scares and crashes: for a moment nothing else matters */
+    if (x[3] && (o.v ?? 1) > 0.4) this.banged = c.currentTime + 0.8;
+    x[2](this, d, c.currentTime + 0.005, o.r ?? 1, this.r);
+  }
+  /** everything there is, by name: for tests and for the sandbox. fx: how loud each is meant to be, and whether everything else steps back for it */
+  get names() {
+    return { fx: Object.fromEntries(Object.entries(FX).map(([k, x]) => [k, [x[0], !!x[3]] as [number, boolean]])) };
+  }
+  private told = new Set<string>();
+  private unknown(k: string, n: string) {
+    if (this.told.has(k + n)) return;
+    this.told.add(k + n);
+    console.warn(`[sound] no ${k} called "${n}" (docs/handbook/sound.md has the names)`);
   }
   step(surface: string, run: number, p?: THREE.Vector3, w = 1) {
     const c = this.c;
@@ -996,15 +512,11 @@ export class Sound extends Syn {
   /** the score lives in score.ts, which builds on this class */
   music(_n: string | null, _fade = 1.6) {}
   protected seq() {}
-  /** the music makes room for a line of `dur` seconds, and stays back until nobody has said anything for two and a half seconds: it must not pump between lines */
+  /** everything makes room for a line of `dur` seconds, and the music stays back until nobody has said anything for two and a half: it must not pump between lines */
   protected stepBack(dur: number) {
     if (!this.c) return;
-    const q = this.c.currentTime;
-    for (const [p, lo, up] of this.duck) {
-      p.cancelScheduledValues(q);
-      p.setTargetAtTime(lo, q, 0.12);
-      p.setTargetAtTime(up, q + dur + 2.5, 0.5);
-    }
+    this.said = Math.max(this.said, this.c.currentTime + dur);
+    this.mix.makeRoom(this.said, this.banged);
   }
   // ---- voices, see sound/voice.ts
   get speaks() {
@@ -1028,7 +540,7 @@ export class Sound extends Syn {
       p.connect(this.bus.voice);
       last = p;
     }
-    const s = room ? this.gain(this.revIn, 0.07) : null;
+    const s = room ? this.gain(this.bus.hall, 0.07) : null;
     if (s) last.connect(s);
     g.gain.value = v;
     return {
@@ -1061,7 +573,8 @@ export class Sound extends Syn {
       }
     }
     const end = this.talk.say(p, text, dur, o);
-    if (this.speaks) this.stepBack(end);
+    /* from then on frame() asks who is talking: a line that is cut short gives the room back at once */
+    if (this.speaks && this.talk.loud) this.stepBack(0.1);
     return end;
   }
   /** a noise somebody makes without talking: a sigh, a gasp, a laugh ... in their own voice */
@@ -1081,17 +594,11 @@ export class Sound extends Syn {
   lips(who: string) {
     return this.talk.mouth(who);
   }
-  /** quieten the world while paused */
+  /** the game stands still: the world goes quiet, sentences stop where they are, the score is only in the next room. The buttons can still be heard */
   mute(on: boolean) {
     this.muted = on;
     this.talk.pause(on);
-    if (!this.c) return;
-    const t = this.c.currentTime;
-    for (const k of ['sfx', 'amb', 'voice'] as const) {
-      const g = this.bus[k].gain;
-      g.cancelScheduledValues(t);
-      g.setTargetAtTime(on ? 0 : k === 'sfx' ? settings.sfx : k === 'amb' ? settings.sfx * 0.85 : settings.voice * VOICE_UP, t, 0.08);
-    }
+    if (this.c) this.mix.levels(on, 0.08);
   }
   close() {
     this.off = true;

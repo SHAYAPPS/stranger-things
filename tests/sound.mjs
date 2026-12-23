@@ -1,223 +1,150 @@
-// Renders every sound offline (much faster than real time) and measures it: silent, distorted or out of balance?
-// node tests/sound.mjs [outdir for a wav of each score cue]
-import { readFileSync, readdirSync, writeFileSync } from 'fs';
-import { finish, open as page } from './lib.mjs';
-const out = process.argv[2];
-const src =
-    ['story', 'levels', 'actors', 'core', 'ui']
-      .flatMap((d) =>
-        readdirSync(`src/${d}`)
-          .filter((f) => f.endsWith('.ts'))
-          .map((f) => readFileSync(`src/${d}/${f}`, 'utf8')),
-      )
-      .join('\n') + readFileSync('src/main.ts', 'utf8'),
-  au = ['sound', 'score'].map((f) => readFileSync(`src/core/${f}.ts`, 'utf8')).join('\n');
-/** the loudness each sound is really played at in the game: the middle one of all its uses */
-const vol = (re) => {
-  const m = {};
-  for (const x of src.matchAll(re)) (m[x[1]] ||= []).push(+(x[2] || '').match(/\bv: ([\d.]+)/)?.[1] || 1);
-  return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.sort((a, b) => a - b)[v.length >> 1]]));
-};
-const sfx = vol(/(?:A|this)\.sfx\('(\w+)'(, \{[^}]*\})?/g),
-  loops = { ...vol(/(?:A|s|this)\.loop\('(\w+)'(, \{[^}]*\})?/g), engine: 0.21, freewheel: 0.75 },
-  beds = [...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- murmured voices')).matchAll(/case '(\w+)':/g)].map((x) => x[1]))],
-  cues = [...au.slice(au.indexOf('  protected CUES'), au.indexOf('  override music(')).matchAll(/^    (\w+): \{/gm)].map((x) => x[1]),
-  floors = [...au.slice(au.indexOf('  step(surface'), au.indexOf('// ---- loops')).matchAll(/case '(\w+)'/g)].map((x) => x[1]).concat('concrete');
-const errs = [],
-  PAGES = +(process.env.PAR || 4);
-const open = async () => {
-  const p = await page('bot=1&q=low&only=1&ep=1&sc=three-plates', { view: { viewport: { width: 320, height: 180 } } });
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.waitForFunction(() => window.__g?.A && window.__g?.E.world, null, { timeout: 40000 });
-  await p.evaluate(() => {
-    window.__g.E.ff = 0;
-    window.__g.E.draw = false;
-    const Real = window.AudioContext;
-    /** play `f(sound system, set the clock)` into an offline recording `sec` long and measure what comes out */
-    window.__rec = async (sec, f, wav) => {
-      const c = new OfflineAudioContext(2, 44100 * sec, 44100);
-      let now = 0;
-      Object.defineProperty(c, 'state', { value: 'running', configurable: true });
-      Object.defineProperty(c, 'currentTime', { get: () => now, configurable: true });
-      window.AudioContext = function () {
-        return c;
-      };
-      const X = new window.__g.A.constructor();
-      X.unlock();
-      window.AudioContext = Real;
-      f(X, (t) => (now = t));
-      delete c.currentTime;
-      const b = await c.startRendering(),
-        L = b.getChannelData(0),
-        R = b.getChannelData(1);
-      let pk = 0,
-        hot = 0,
-        bad = 0,
-        dc = 0,
-        last = 0;
-      /* what small speakers let you hear: no deep bass, a little more presence */ const ear = (x) => {
-          const y = new Float32Array(x.length),
-            bq = (b0, b1, b2, a1, a2, src) => {
-              let x1 = 0,
-                x2 = 0,
-                y1 = 0,
-                y2 = 0;
-              for (let i = 0; i < src.length; i++) {
-                const v = src[i],
-                  o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-                x2 = x1;
-                x1 = v;
-                y2 = y1;
-                y1 = o;
-                y[i] = o;
-              }
-            };
-          const w = (2 * Math.PI * 110) / 44100,
-            q = Math.sin(w) / 1.414,
-            c0 = Math.cos(w),
-            a0 = 1 + q;
-          bq((1 + c0) / 2 / a0, -(1 + c0) / a0, (1 + c0) / 2 / a0, (-2 * c0) / a0, (1 - q) / a0, x);
-          bq(1.5351, -2.6917, 1.1984, -1.6907, 0.7325, y);
-          return y;
-        },
-        EL = ear(L),
-        ER = ear(R);
-      const W = 44100 * 0.4,
-        N = Math.floor(L.length / (W / 2)) - 1;
-      for (let i = 0; i < L.length; i++) {
-        const a = Math.max(Math.abs(L[i]), Math.abs(R[i]));
-        if (!(a >= 0)) bad++;
-        if (a > pk) pk = a;
-        if (a > 0.985) hot++;
-        dc += L[i];
-        if (a > 0.0015) last = i;
+// Listens to the whole sound system on a clock that runs as fast as it can, and holds it to the level plan in src/core/sound/mix.ts.
+//   node tests/sound.mjs                    everything
+//   node tests/sound.mjs moments            one part: fx loops places steps voices moments names marks
+//   node tests/sound.mjs fx till,ding       one part, only these
+//   node tests/sound.mjs trim [till,ding]   works out src/core/sound/trims.ts again, after an effect was changed or added
+//   WAV=folder                              also writes what it heard, to look at or to listen to
+// Numbers are LUFS over the loudest 0.4 seconds. "small" is what is left of it on a loudspeaker that has nothing below 250 Hz.
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
+import { join } from 'path';
+const [part = '', only = ''] = process.argv.slice(2),
+  list = only ? only.split(',') : null,
+  wav = process.env.WAV,
+  bad = [],
+  say = (...a) => console.log(...a),
+  no = (s) => (bad.push(s), say('  !! ' + s));
+if (wav) mkdirSync(wav, { recursive: true });
+const want = (p) => !part || part === p,
+  file = (n) => (wav ? { wav: join(wav, n.replace(/\W+/g, '-') + '.wav') } : {}),
+  pick = (a) => (list ? a.filter((x) => list.includes(x)) : a);
+/** every .ts file of the game */
+const files = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : f.endsWith('.ts') ? [join(d, f)] : []));
+
+const lib = await import('./lib.mjs'),
+  p = await lib.open('try=silence', { view: { viewport: { width: 320, height: 180 } } });
+await p.waitForFunction(() => window.__g?.A && window.__g?.E, null, { timeout: 60000 });
+const e = await (await import('./ear.mjs')).ear(p),
+  N = await p.evaluate(() => window.__g.A.names);
+
+if (part === 'trim') {
+  /* an effect is multiplied until it is as loud as its table says, unless its first click would hurt before that */
+  const F = 'src/core/sound/trims.ts',
+    T = Object.fromEntries([...readFileSync(F, 'utf8').matchAll(/^ {2}(\w+): ([\d.]+),/gm)].map((m) => [m[1], +m[2]])),
+    was = { ...T };
+  for (const n of pick(Object.keys(N.fx))) {
+    const [lv, big] = N.fx[n],
+      cap = big ? 0.75 : 0.5;
+    for (let i = 0; i < 4; i++) {
+      const r = await e.hear(big ? 5 : 3.6, `X.sfx('${n}', { v: ${(T[n] ?? 1) / (was[n] ?? 1)} })`);
+      if (r.mom < -90) {
+        no(`${n} is silent`);
+        break;
       }
-      let best = 0,
-        sum = 0;
-      for (let w = 0; w < N; w++) {
-        let q = 0;
-        for (let i = (w * W) / 2, e = i + W; i < e; i += 3) q += EL[i] * EL[i] + ER[i] * ER[i];
-        q /= (W / 3) * 2;
-        best = Math.max(best, q);
-        sum += q;
-      }
-      const dB = (x) => +(10 * Math.log10(Math.max(1e-10, x))).toFixed(1);
-      const o = {
-        pk: +pk.toFixed(3),
-        loud: dB(best),
-        avg: dB(sum / Math.max(1, N)),
-        hot,
-        bad,
-        dc: +(dc / L.length).toFixed(4),
-        len: +(last / 44100).toFixed(2),
-      };
-      if (wav) {
-        const n = Math.min(L.length, 44100 * sec),
-          a = new Int16Array(n * 2);
-        for (let i = 0; i < n; i++) {
-          a[i * 2] = Math.max(-1, Math.min(1, L[i])) * 32767;
-          a[i * 2 + 1] = Math.max(-1, Math.min(1, R[i])) * 32767;
-        }
-        let s = '';
-        const u = new Uint8Array(a.buffer);
-        for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
-        o.wav = btoa(s);
-      }
-      return o;
-    };
-  });
-  return p;
-};
-const run = (p, kind, n, v, sec, wav) =>
-  p.evaluate(
-    ([kind, n, v, sec, wav]) =>
-      window.__rec(
-        sec,
-        (X, at) => {
-          if (kind === 'sfx') X.sfx(n, { v });
-          else if (kind === 'step')
-            for (let i = 0; i < 4; i++) {
-              at(i * 0.45);
-              X.step(n, 0);
-            }
-          else if (kind === 'loop') X.loop(n, { v });
-          else if (kind === 'say') X.say(1.1, 'I can hear you on the radio. I can hear everybody.', 3);
-          else {
-            if (kind === 'amb') X.amb(n);
-            else X.music(n, 0.1);
-            for (let t = 0; t < sec; t += 0.1) {
-              at(t);
-              X.seq();
-              X.bed?.tick?.(t);
-            }
-          }
-        },
-        wav,
-      ),
-    [kind, n, v, sec, wav],
-  );
-const rows = [],
-  jobs = [
-    ...Object.entries(sfx).map(([n, v]) => ['sfx', n, v, 4]),
-    ...floors.map((n) => ['step', n, 1, 2.4]),
-    ...Object.entries(loops).map(([n, v]) => ['loop', n, v || 0.3, 4]),
-    ...beds.map((n) => ['amb', n, 1, 8]),
-    ...cues.map((n) => ['music', n, 1, +(process.env.SEC || 16), !!out]),
-    ['say', 'voice', 1, 4],
-  ];
-/* the long ones first, shared out over the pages */ const queue = [...jobs].sort((a, b) => b[3] - a[3]);
-await Promise.all(
-  Array.from({ length: PAGES }, async () => {
-    const p = await open();
-    for (let j; (j = queue.shift());) {
-      const [k, n, v, s, w] = j,
-        r = await run(p, k, n, v, s, w);
-      if (r.wav) {
-        const d = Buffer.from(r.wav, 'base64'),
-          h = Buffer.alloc(44);
-        h.write('RIFF', 0);
-        h.writeUInt32LE(36 + d.length, 4);
-        h.write('WAVEfmt ', 8);
-        h.writeUInt32LE(16, 16);
-        h.writeUInt16LE(1, 20);
-        h.writeUInt16LE(2, 22);
-        h.writeUInt32LE(44100, 24);
-        h.writeUInt32LE(176400, 28);
-        h.writeUInt16LE(4, 32);
-        h.writeUInt16LE(16, 34);
-        h.write('data', 36);
-        h.writeUInt32LE(d.length, 40);
-        writeFileSync(`${out}/${n}.wav`, Buffer.concat([h, d]));
-        delete r.wav;
-      }
-      rows.push({ k, n, v, ...r });
+      const k = Math.min(10 ** ((lv - r.mom) / 20), cap / r.peak);
+      if (Math.abs(k - 1) < 0.03) break;
+      T[n] = +((T[n] ?? 1) * k).toPrecision(3);
     }
-    await p.close();
-  }),
-);
-rows.sort((a, b) => (a.n < b.n ? -1 : 1));
-const say = rows.find((r) => r.k === 'say').avg;
-const flags = (r) =>
-  [
-    r.bad && 'BROKEN',
-    r.pk < 0.003 && 'SILENT',
-    r.hot > 20 && 'DISTORTED',
-    Math.abs(r.dc) > 0.01 && 'OFFSET',
-    /* both dip by 6 dB while somebody talks */ r.k === 'music' && r.avg - 6 > say - 2 && 'DROWNS SPEECH',
-    r.k === 'amb' && r.avg - 6 > say - 8 && 'DROWNS SPEECH',
-  ].filter(Boolean);
-for (const k of ['sfx', 'step', 'loop', 'amb', 'music', 'say']) {
-  console.log(
-    `${k}: ` +
-      rows
-        .filter((r) => r.k === k)
-        .map(
-          (r) =>
-            `${r.n} ${r.loud}${k === 'music' || k === 'amb' || k === 'say' ? '/' + r.avg : ' p' + r.pk}${flags(r).length ? ' <<' + flags(r) + '>>' : ''}`,
-        )
-        .join(' | '),
+    if (list) say(n, was[n], '->', T[n]);
+  }
+  const all = Object.keys(N.fx).filter((n) => T[n] !== undefined);
+  writeFileSync(
+    F,
+    `// Written by \`node tests/sound.mjs trim\`, do not change by hand: what each effect is multiplied by, so that it is as loud as its table says.\nexport const TRIM: Record<string, number> = {\n${all.map((n) => `  ${n}: ${T[n]},`).join('\n')}\n};\n`,
   );
+  say(`${all.length} effects`);
 }
-const bad = rows.filter((r) => flags(r).length);
-console.log(`${rows.length} sounds, ${bad.length} with a problem`, errs.length ? 'ERRORS ' + errs.slice(0, 3) : '');
-await finish(bad.length || errs.length ? 1 : 0);
+if (want('fx')) {
+  let n = 0;
+  for (const k of pick(Object.keys(N.fx))) {
+    const [lv, big] = N.fx[k],
+      r = await e.hear(big ? 6 : 4, `X.sfx('${k}')`, file(k));
+    n++;
+    if (list) say(k, r);
+    if (r.mom < -90) no(`${k} is silent`);
+    else if (r.mom > lv + 2.5) no(`${k} is too loud: ${r.mom}, meant to be ${lv}`);
+    else if (r.mom < lv - 2.5 && r.peak < 0.42) no(`${k} is too quiet: ${r.mom}, meant to be ${lv}`);
+    if (r.hot || r.peak >= 0.99) no(`${k} touches the ceiling`);
+    if (lv >= -26 && r.small < r.mom - 13) no(`${k} is hardly there on a small loudspeaker: ${r.small}`);
+  }
+  say(`effects: ${n}`);
+}
+if (want('voices')) {
+  const L = "It's not a light, Dez. It's *looking* for one.",
+    at = (o) => `X.say(${o.p ?? 1}, ${JSON.stringify(L)}, 3.5, ${JSON.stringify(o)})`;
+  for (const who of pick(['june', 'toby', 'wren', 'dez', 'vic', 'ada', 'ray', 'vale', 'koski', 'posy', 'fern', 'linnea', 'gil', 'mayor'])) {
+    const r = await e.hear(4.4, at({ who }), file('voice-' + who));
+    say(`${who.padEnd(8)} ${r.mom} small ${r.small} over at ${r.len} s`);
+    if (Math.abs(r.mom + 18) > 2.5) no(`${who} speaks at ${r.mom}`);
+  }
+  for (const o of [{ whisper: true }, { radio: true }, { dev: 'phone' }, { dev: 'pa' }]) {
+    const r = await e.hear(4.4, at({ who: 'june', ...o }), file('voice-' + Object.keys(o)[0] + (o.dev || '')));
+    say(`june ${JSON.stringify(o)} ${r.mom}`);
+    if (Math.abs(r.mom + 18) > 5) no(`${JSON.stringify(o)}: ${r.mom}`);
+  }
+}
+/* real moments of the game, everything together: [what, seconds, script, what to load first, may it be this loud] */
+const LINE = `X.say(1, ${JSON.stringify("It's not a light, Dez. It's *looking* for one.")}, 3.5, { who: 'june' })`,
+  MOMENTS = [
+    ['a line alone', 4, LINE, { is: -18 }],
+    ['the street at night, under a line', 6, `X.amb('night'); at(1.6, () => ${LINE})`, { from: 1.9, to: 5, is: -18 }],
+    ['a bell under a line', 6, `at(0.5, () => X.sfx('bell', { v: 0.9, r: 0.5, rev: 0.7 })); at(1, () => ${LINE})`, {}],
+    ['the church bell of the first minute (1)', 6, `X.amb('shorenight'); at(1, () => X.sfx('bell', { v: 0.9, r: 0.5, rev: 0.7 }))`, {}],
+    [
+      'the deep bell and the boom (5)',
+      6,
+      `X.amb('deep'); at(1, () => { X.sfx('deepbell', { v: 1.2, r: 0.8, rev: 1 }); X.sfx('boom', { v: 1 }); })`,
+      {},
+    ],
+    ['the gate falls (5)', 6, `at(0.5, () => { X.sfx('rumble', { v: 1 }); X.sfx('slam', { v: 1 }); })`, {}],
+    [
+      'the crash (5)',
+      6,
+      `X.music('chase', 0.1); X.loop('engine', { v: 0.21 }); at(2, () => X.sfx('horn', { v: 1 })); at(2.6, () => X.sfx('crash', { v: 1.2 }))`,
+      { load: ['chase'] },
+    ],
+    ['the last bell (8)', 6, `at(0.5, () => { X.sfx('bell', { v: 1, r: 0.5, rev: 0.9 }); X.sfx('deepbell', { v: 0.45 }); })`, {}],
+    [
+      'caught',
+      7,
+      `X.tension = 1; X.music('dread', 0.1); at(1.5, () => X.sfx('lamphunt', { v: 1.1 })); at(3, () => X.sfx('lamphunt', { v: 0.9 })); at(3.9, () => X.sfx('fail', { v: 1 }))`,
+      { load: ['dread'] },
+    ],
+    [
+      'a step, a door, a switch',
+      4,
+      `at(0.2, () => X.step('wood', 0)); at(0.7, () => X.step('wood', 0)); at(1.2, () => X.sfx('door')); at(2.4, () => X.sfx('switch'))`,
+      {},
+    ],
+  ];
+if (want('moments'))
+  for (const [n, s, b, o] of MOMENTS) {
+    if (only && !n.includes(only)) continue;
+    const r = await e.hear(s, (o.load ? `await Promise.all(${JSON.stringify(o.load)}.map((x) => X.load(x)));` : '') + b, {
+      ...o,
+      async: true,
+      ...file(n),
+    });
+    say(`${n}: ${r.mom}, small ${r.small}, average ${r.avg}, peak ${r.peak}`);
+    if (r.mom > -11.5) no(`${n} is too loud: ${r.mom}, nothing may be above -12`);
+    if (r.hot || r.peak >= 0.99) no(`${n} touches the ceiling: ${r.peak}`);
+    if (o.is && Math.abs(r.mom - o.is) > 1.5) no(`${n}: ${r.mom}, meant to be ${o.is}`);
+  }
+if (want('names')) {
+  /* everything the game calls by name has to be there */
+  const src = files('src').map((f) => [f, readFileSync(f, 'utf8')]),
+    look = (re, have, what) => {
+      let n = 0;
+      for (const [f, s] of src)
+        for (const m of s.matchAll(re)) {
+          n++;
+          if (!have.has(m[1])) no(`${f}:${s.slice(0, m.index).split('\n').length} asks for the ${what} "${m[1]}", which there is not`);
+        }
+      say(`${what}: ${n} calls`);
+    };
+  look(/\bA\.sfx\(\s*'(\w+)'/g, new Set(Object.keys(N.fx)), 'effect');
+}
+for (const x of p.errs || []) no(x);
+await p.close();
+await lib.finish();
+say(bad.length ? `\n${bad.length} things to look at` : '\nall within the plan');
+process.exit(bad.length ? 1 : 0);
