@@ -1,4 +1,5 @@
 // The hands-on games of the drive-in, the picture house, the museum and Dez's table: ?try=aerial, ?try=speakerpost, ...
+import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { World } from '../core/world';
 import { C, noise2, smooth } from '../core/util';
@@ -9,7 +10,6 @@ import * as X from '../kit/ext';
 import { emptyRoom } from '../levels/empty';
 import { still } from '../levels/oldtown';
 import { folk } from '../actors/cast';
-import { decal } from '../story/kit';
 import * as N from '../kit/int';
 import { ui } from '../ui/ui';
 import { Aerial } from '../play/mini/aerial';
@@ -257,8 +257,9 @@ function glassroom() {
   w.mark('glass', 0, -0.42, Math.PI);
   w.mark('door', 4.3, 3.2, -2.4);
   w.mark('desk', 3.6, 0.4, -2);
-  const child = (seed: number, h: number) => ({
+  const child = (seed: number, h: number, s: string, c: string) => ({
     ...folk(seed, 50),
+    hair: { s, c },
     age: 10,
     h,
     skin: '#dccfbc',
@@ -269,25 +270,47 @@ function glassroom() {
     stache: undefined,
     hat: undefined,
   });
-  still(w, -1.25, -2.6, 0, 3, 50, child(11, 1.36), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
-  still(w, 1.5, -2.9, 0, 4, 50, child(24, 1.32), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
-  still(w, -2.0, -3.4, 0.9, 5, 50, child(37, 1.4), (a) => ((a.an.mode = 'loco'), a.do('hips'), a.expr('neutral')));
+  still(w, -1.25, -2.6, 0, 3, 50, child(11, 1.36, 'mop', '#8a7458'), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
+  still(w, 1.5, -2.9, 0, 4, 50, child(24, 1.32, 'bob', '#5a4636'), (a) => ((a.an.mode = 'sit'), a.expr('neutral')));
+  still(w, -2.0, -3.4, 0.9, 5, 50, child(37, 1.4, 'short', '#4a3a2e'), (a) => ((a.an.mode = 'loco'), a.do('hips'), a.expr('neutral')));
   N.ceil(w, -5, -4, 5, 4, H, wall, '#cfc4ac');
   w.b.build(w.scene);
-  decal(w, [0.3, 1.8, -3.86], [2.4, 0.95], 0, (g, W, h) => {
-    g.fillStyle = 'rgba(240,240,226,.8)';
-    g.font = `${h * 0.17}px 'Permanent Marker'`;
-    g.fillText('7 x 8 = 56', W * 0.06, h * 0.3);
-    g.fillText('Ore. Pine. Fish. School.', W * 0.06, h * 0.62);
-    g.fillText('No bell before 3.', W * 0.06, h * 0.9);
-  });
+  const board = document.createElement('canvas');
+  board.width = 900;
+  board.height = 380;
+  const g = board.getContext('2d')!;
+  g.fillStyle = 'rgba(238,236,220,.82)';
+  g.font = "56px 'Permanent Marker'";
+  ['7 x 8 = 56', 'Ore. Pine. Fish. School.', 'No bell before 3.'].forEach((t, i) => g.fillText(t, 40, 100 + i * 105));
+  const map = new THREE.CanvasTexture(board);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const chalk = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.4, 1.01),
+    new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 1, depthWrite: false }),
+  );
+  chalk.position.set(0.3, 1.8, -3.87);
+  w.scene.add(chalk);
   return w;
 }
 async function hold(s: Dir, o: { bell?: boolean; keeper?: boolean; hard?: number } = {}) {
   await s.level(glassroom);
   const wren = s.play(s.actor('wren', 'girl')),
     vale = s.actor('vale', 'door'),
-    keeper = o.keeper === false ? undefined : s.actor('kivela', 'desk', -2, { ...folk(77, 86), name: 'Mrs. Kivela', age: 71, h: 1.58 });
+    keeper =
+      o.keeper === false
+        ? undefined
+        : s.actor('kivela', 'desk', -2, {
+            ...folk(77, 86),
+            name: 'Mrs. Kivela',
+            age: 71,
+            h: 1.58,
+            fem: 0.8,
+            skin: '#e6c2ad',
+            hair: { s: 'bun', c: '#c9c5bb' },
+            hat: undefined,
+            scarf: undefined,
+            glasses: { c: '#6a4a3a', round: true },
+          });
   await s.fadeIn(0.3);
   const r = await run<HoldStillOut>(
     s,

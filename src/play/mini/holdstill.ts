@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { E, settings } from '../../core/engine';
 import { A } from '../../core/audio';
-import { V, clamp, damp, lerp, noise2, smooth, PI, TAU } from '../../core/util';
+import { V, clamp, damp, lerp, noise2, rng, smooth, PI, TAU } from '../../core/util';
 import { Builder } from '../../gfx/builder';
 import { mat } from '../../gfx/materials';
 import { oneMoth } from '../../story/kit';
@@ -190,7 +190,7 @@ export class HoldStill {
     if (o.glass !== false) {
       this.pane = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshBasicMaterial({ map: cloud(), transparent: true, opacity: 0, depthWrite: false, color: '#dfe8ea' }),
+        new THREE.MeshBasicMaterial({ map: breath(), transparent: true, opacity: 0, depthWrite: false, color: '#c9c6ba' }),
       );
       this.pane.renderOrder = 6;
       s.w.scene.add(this.pane);
@@ -800,7 +800,7 @@ export class HoldStill {
     this.clap.v += 9 * k;
     if (k > 0.5) {
       E.shake = 0.5;
-      this.dust(this.hp, 70);
+      this.dust(this.hp, 240);
     }
   }
   /** what was in the feathers */
@@ -817,7 +817,7 @@ export class HoldStill {
     g.setAttribute('position', new THREE.BufferAttribute(a, 3));
     const m = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ map: cloud(), color: '#f2e6cc', size: 0.075, transparent: true, opacity: 0.85, depthWrite: false }),
+      new THREE.PointsMaterial({ map: cloud(), color: '#e2d3b4', size: 0.026, transparent: true, opacity: 0.7, depthWrite: false }),
     );
     m.frustumCulled = false;
     this.motes?.m.removeFromParent();
@@ -854,7 +854,8 @@ export class HoldStill {
       if (!q && !seen && this.live) e.rotation.y += Math.sin(this.t * 0.9) > 0.2 ? -0.3 : 0.05;
     }
     who.root.updateMatrixWorld(true);
-    if (this.bell) {
+    if (!this.bell) for (const n of ['ixR', 'iyR', 'gxR', 'gyR', 'tmR']) (B as Record<string, THREE.Object3D | undefined>)[n]?.rotation.set(0, 0, 0);
+    else {
       const k = this.t < 0.6 ? 0 : this.x * 0.46;
       Q0.setFromAxisAngle(this.f, k + 0.3 * sn * Math.sin(this.sn.t * 40)).multiply(Q1.setFromAxisAngle(UP, Math.atan2(this.f.x, this.f.z)));
       fist(who, this.bell.g, Q0, this.f);
@@ -895,7 +896,7 @@ export class HoldStill {
         }
       }
       a.needsUpdate = true;
-      (m.material as THREE.PointsMaterial).opacity = 0.85 * (1 - smooth(0.6, 3.2, this.motes.t));
+      (m.material as THREE.PointsMaterial).opacity = 0.7 * (1 - smooth(0.6, 3.2, this.motes.t));
       if (this.motes.t > 3.3) {
         m.removeFromParent();
         this.motes = null;
@@ -911,7 +912,7 @@ export class HoldStill {
         k = Math.pow(this.fog, 0.8),
         z = far > 0 ? clamp(far / 0.9, 0.36, 1) : 1;
       m.y -= 0.035 + 0.15 * (1 - z);
-      if (far > 0.05) m.addScaledVector(this.r, c.dot(this.r) * (G / (far + G)) - 0.035 * z).setY(m.y + 0.8 * c.y * (G / (far + G)));
+      if (far > 0.05) m.addScaledVector(this.r, c.dot(this.r) * (G / (far + G)) - 0.01 * z).setY(m.y + 0.8 * c.y * (G / (far + G)));
       this.pane.position.copy(m).addScaledVector(this.f, G);
       this.pane.lookAt(m.addScaledVector(this.f, 9));
       this.pane.scale.setScalar((0.17 + 0.2 * k) * z);
@@ -1009,15 +1010,16 @@ export class HoldStill {
     P.dof = damp(P.dof, 0.75, 12, dt);
     P.focus = c.position.distanceTo(this.view === 'his' ? this.cl : hp);
     P.range = range;
-    /* a little light on whoever this is about */
+    /* a little light on whoever this is about; hers stays behind the glass, or the pane shows it as a white ball */
     const q = E.pool.face,
-      at = this.view === 'his' ? this.cl : hp;
+      his = this.view === 'his',
+      D = his ? 0.6 : clamp(G - 0.14, 0.3, 0.75);
     q.p
-      .copy(at)
-      .addScaledVector(f, this.view === 'his' ? -0.6 : 0.75)
+      .copy(his ? this.cl : hp)
+      .addScaledVector(f, his ? -D : D)
       .addScaledVector(r, 0.5);
     q.p.y += 0.35;
-    q.i = 1.35 * E.pool.faceK;
+    q.i = 1.45 * E.pool.faceK * (0.37 + D * D);
     q.r = 3;
   }
 }
@@ -1061,7 +1063,45 @@ function front(a: Actor, bone: 'head' | 'chest', x: number, y: number, tol: numb
   if (best.z < -8) best.z = J.z + 0.1;
   return best.sub(J);
 }
-/** soft and round, for breath and dust */
+/** what a breath leaves on cold glass: a dull patch made of very small drops, thick in the middle, with no edge one could point at */
+let breathT: THREE.CanvasTexture | null = null;
+function breath() {
+  if (breathT) return breathT;
+  const c = document.createElement('canvas'),
+    r = rng(1951),
+    n = 256;
+  c.width = c.height = n;
+  const g = c.getContext('2d')!;
+  for (const [x, y, q, k] of [
+    [0, 0.02, 0.36, 0.62],
+    [-0.13, 0.05, 0.24, 0.4],
+    [0.14, 0.03, 0.25, 0.42],
+    [0.02, -0.12, 0.2, 0.3],
+    [0.03, 0.15, 0.2, 0.32],
+  ]) {
+    const X = (0.5 + x) * n,
+      Y = (0.5 + y) * n,
+      s = g.createRadialGradient(X, Y, 0, X, Y, q * n);
+    s.addColorStop(0, `rgba(255,255,255,${k})`);
+    s.addColorStop(0.5, `rgba(255,255,255,${k * 0.6})`);
+    s.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = s;
+    g.fillRect(0, 0, n, n);
+  }
+  /* the drops, and where they are not */
+  for (let i = 0; i < 2600; i++) {
+    const a = r() * TAU,
+      d = 0.44 * Math.sqrt(-0.42 * Math.log(1 - r() * 0.93)),
+      q = 0.4 + r() * 1.3;
+    g.globalCompositeOperation = i % 3 ? 'source-over' : 'destination-out';
+    g.fillStyle = `rgba(255,255,255,${(0.35 * (1 - d / 0.5)).toFixed(3)})`;
+    g.fillRect((0.5 + Math.cos(a) * d) * n, (0.5 + Math.sin(a) * d * 0.9) * n, q, q);
+  }
+  breathT = new THREE.CanvasTexture(c);
+  breathT.colorSpace = THREE.SRGBColorSpace;
+  return breathT;
+}
+/** soft and round, for dust */
 let cloudT: THREE.CanvasTexture | null = null;
 function cloud() {
   if (cloudT) return cloudT;
