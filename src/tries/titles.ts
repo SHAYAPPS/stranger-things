@@ -8,9 +8,12 @@
 //   ?try=credits           the credits and the last light (&t=40 begins there; &last: only the light)
 import type { Dir } from '../story/director';
 import { E } from '../core/engine';
-import { title, type TitleFilm } from '../levels/title';
+import { ui } from '../ui/ui';
+import { title, HIT, type TitleFilm } from '../levels/title';
 import { opening, previously, seasonFrame, credits, lastLight } from '../ui/season';
 import { pages, shoot } from '../ui/season/next';
+import { UNDER, wake } from '../ui/season/opening';
+import { Letters } from '../ui/season/letters';
 import { FRAME } from '../story/frame';
 import { EPISODES } from '../story/index';
 import { progress } from '../story/director';
@@ -34,16 +37,21 @@ async function film(s: Dir) {
   const o = ((window as any).__film = { t: +(q.get('t') || 0), run: q.has('run') ? 1 : 0, f });
   E.cine = true;
   E.move({ from: [0, 0, 0], look: [0, 0, 1], dur: 1e6 });
+  const L = new Letters(UNDER);
+  ui.root.append(L.el);
+  f.dot = L.place();
   const late = (dt: number) => {
     o.t += dt * o.run;
     if (q.get('kind') === 'lake') f.evening(o.t, Math.floor(o.t / 3.5) + 1);
     else f.seek(o.t);
+    wake(L, q.has('kind') && q.get('kind') !== 'short' ? 0 : o.t - HIT.name);
   };
   E.late.push(late);
   try {
     await s.fadeIn(0.01);
     await s.until(() => false);
   } finally {
+    L.remove();
     E.late = E.late.filter((x) => x !== late);
   }
 }

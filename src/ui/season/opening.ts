@@ -9,6 +9,9 @@ import { anyPress, calm } from './common';
 import { Letters } from './letters';
 
 export const UNDER = 'A story from Marrow, Michigan, October 1986';
+/** how the letters come up, `n` seconds after the switch. They have no light of their own: sixty watts, with a flicker if flicker is allowed */
+export const wake = (L: Letters, n: number) =>
+  L.lit(n <= 0 ? 0 : settings.flash ? clamp(n / 0.16) * (n < 0.42 ? 0.82 + 0.18 * Math.sin(n * 30) : 1) : clamp(n / 0.5), clamp((n - 1.1) / 0.9));
 /** 36 seconds, or 12. Resolves in black, with nothing left on the screen. Any press: the switch and the name, at once */
 export async function opening(s: Dir, short = false): Promise<void> {
   const au = A as any,
@@ -63,9 +66,7 @@ export async function opening(s: Dir, short = false): Promise<void> {
       ui.fade(0, 0.7);
     }
     f.seek(short && T < SHORT.from ? SHORT.lead + T : T + off);
-    /* sixty watts: the letters have no light of their own */
-    const n = T - at(HIT.name);
-    L.lit(n <= 0 ? 0 : settings.flash ? clamp(n / 0.16) * (n < 0.42 ? 0.82 + 0.18 * Math.sin(n * 30) : 1) : clamp(n / 0.5), clamp((n - 1.1) / 0.9));
+    wake(L, T - at(HIT.name));
     if (T > end - 0.6 && dark) {
       dark = 0;
       ui.fade(1, 0.55);
