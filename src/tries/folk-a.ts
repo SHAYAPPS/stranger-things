@@ -6,7 +6,8 @@ import type { Dir } from '../story/director';
 import type { Actor } from '../actors/actor';
 import { LEVELS } from '../levels/index';
 import { VOICE } from '../actors/cast';
-import { emptyRoom } from '../levels/empty';
+import { World } from '../core/world';
+import { mat } from '../gfx/materials';
 import { E } from '../core/engine';
 import { PI, V } from '../core/util';
 import { ui } from '../ui/ui';
@@ -21,7 +22,7 @@ import * as T from '../play/folk/things-a';
 const q = new URLSearchParams(location.search);
 const DAYS: Day[] = ['mon', 'tue', 'wed', 'fri', 'sat', 'satdusk', 'week'];
 /** which version of the town a day is played in */
-const TOWNS: Record<Day, string> = { mon: 'day', tue: 'shore', wed: 'dusk-wed', fri: 'fest', sat: 'day-sat', satdusk: 'dusk', week: 'fest-week' };
+const TOWNS: Record<Day, string> = { mon: 'day', tue: 'shore', wed: 'dusk-wed', fri: 'fest', sat: 'day-sat', satdusk: 'lanes', week: 'fest-week' };
 /** who walks about, and who comes along */
 const PARTY: Record<Day, string[]> = {
   mon: ['june', 'toby'],
@@ -50,11 +51,24 @@ const GROUPS = [
   ['kyle', 'connie'],
 ];
 const MINE = GROUPS.flat();
-/** a bare room with flat ground all round it: a town's worth of places to stand, and it takes no time to build */
+/** flat ground and Monday's daylight: a town's worth of places to stand, and it takes no time to build */
 const field = () => {
-  const w = emptyRoom('folk', '');
+  const w = new World(0);
+  w.name = 'folk';
+  w.env = {
+    sky: { top: '#3a6ba6', mid: '#8fb2ca', low: '#e8dcc4', sun: [-0.5, 0.5, 0.7], sunCol: '#fff0d0', sunSize: 0.3, cloud: 0.4 } as any,
+    fog: { c: '#b2c0c8', d: 0.004, max: 0.8 },
+    sun: { c: '#ffe0b4', i: 3.4, dir: [-0.5, 0.52, 0.69] },
+    hemi: { s: '#a2c0e0', g: '#94785a', i: 1.4 },
+    env: 0.85,
+    amb: 'town',
+    surface: 'concrete',
+    post: { exposure: 0.95 },
+  };
   w.phys.bounds = [-95, -30, 95, 60];
   w.phys.height = () => 0;
+  w.b.use(mat('concrete'), '#a8a49c').box(0, -0.2, 15, 190, 0.2, 90);
+  w.b.build(w.scene);
   return w;
 };
 /** begin again without touching what is saved for good */
@@ -82,8 +96,26 @@ function log(s: Dir) {
       },
     });
 }
+/** nobody has to answer: when a question has been up for a second and a half, &pick= does. The same goes for a telephone */
+function answers(s: Dir) {
+  let t = 0;
+  s.hook((dt) => {
+    const w = s.want;
+    t = w?.k === 'mini' ? t + dt : 0;
+    if (t > 1.5) {
+      t = 0;
+      w!.auto?.();
+    }
+  });
+}
 async function street(s: Dir, day: Day, at: number[], ids: string[] | undefined, v = q.get('v') || TOWNS[day], party = list('me', PARTY[day])) {
-  await s.level(() => (v === 'empty' ? field() : v === 'shore' ? LEVELS.shore('grey') : LEVELS.town(v)));
+  /* the lanes are a level of their own; without them the league meets in the street */
+  const lanes = v === 'lanes' && (LEVELS as any).lanes;
+  await s.level(() =>
+    v === 'empty' ? field() : v === 'shore' ? LEVELS.shore('grey') : lanes ? lanes('league') : LEVELS.town(v === 'lanes' ? 'dusk' : v),
+  );
+  const door = lanes && s.w.marks.door;
+  if (door) at = [door[0], door[2], PI];
   const a = s.actor(party[0], [at[0], at[1]], at[2] ?? 0);
   s.play(a);
   party.slice(1).forEach((id, i) => {
@@ -143,6 +175,7 @@ async function one(s: Dir) {
   if (f.get(ids[0])) goTo(s, f.get(ids[0])!, 2.1, +(q.get('turn') || 0));
   await s.fadeIn(0.2);
   if (q.has('walk')) return s.until(() => false);
+  answers(s);
   for (const id of ids) await listen(s, f.get(id));
 }
 /** ?try=folk-a-day&day=mon: everybody who is out on that day, to walk about in. &at=x,z,yaw */
@@ -163,6 +196,7 @@ async function day(s: Dir) {
  */
 async function story(s: Dir) {
   log(s);
+  answers(s);
   const ids = list('id', ['koski']),
     groups = ids[0] === 'all' ? GROUPS : [ids],
     v = q.get('v') || (ids[0] === 'all' ? 'empty' : undefined);

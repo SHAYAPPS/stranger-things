@@ -114,7 +114,7 @@ neighbours({
     shoes: { c: '#5a3a22', sole: '#1c1814', t: 'boot' },
   },
   c: '#c0b090',
-  p: 0.66,
+  p: 0.75,
   light: 'hardware',
   days: {
     mon: { at: 'hardware.counter', or: [-43.4, -18.7], yaw: 0, do: 'write' },

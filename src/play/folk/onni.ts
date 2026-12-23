@@ -70,7 +70,7 @@ neighbours({
     shoes: { c: '#6a4a2c', sole: '#2a2018', t: 'shoe' },
   },
   c: '#a8c0d0',
-  p: 0.65,
+  p: 0.83,
   pace: 0.85,
   light: 'hobby',
   days: {

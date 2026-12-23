@@ -63,7 +63,7 @@ neighbours({
     shoes: { c: '#1c1816', t: 'shoe' },
   },
   c: '#d8dce0',
-  p: 0.74,
+  p: 0.79,
   light: 'barber',
   days: {
     mon: { at: 'barber.work', or: [-5.4, 0.14, -5.2, Math.PI], do: 'sweep' },
