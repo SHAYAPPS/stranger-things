@@ -199,7 +199,7 @@ export const PLACES: Record<string, Cue> = {
       if (b.turn > 1) sing(b, 'glock', 12, 0.35);
     },
   },
-  // ---- the picture house below: Mrs. Nyholm's record, slowed down by the lake, with every seventh bar missing
+  // ---- the picture house below: Mrs. Pruitt's record, slowed down by the lake, with every seventh bar missing
   drowned: {
     bpm: 78,
     beats: 4,

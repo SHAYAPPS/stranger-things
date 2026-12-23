@@ -12,7 +12,7 @@ export const PORCH: Record<string, string> = {
   ray: 'guitar',
   june: 'hum',
   toby: 'whistle',
-  nyholm: 'hallelujah',
+  pruitt: 'hallelujah',
   school: 'brass',
   street: 'street',
 };

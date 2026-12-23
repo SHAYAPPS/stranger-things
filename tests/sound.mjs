@@ -20,8 +20,9 @@ const vol = (re) => {
 };
 const sfx = vol(/(?:A|this)\.sfx\('(\w+)'(, \{[^}]*\})?/g),
   loops = { ...vol(/(?:A|s|this)\.loop\('(\w+)'(, \{[^}]*\})?/g), engine: 0.21, freewheel: 0.75 },
-  beds = [...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- murmured voices')).matchAll(/case '(\w+)':/g)].map((x) => x[1]))],
-  cues = [...au.slice(au.indexOf('  protected CUES'), au.indexOf('  override music(')).matchAll(/^    (\w+): \{/gm)].map((x) => x[1]),
+  beds = [
+    ...new Set([...au.slice(au.indexOf('  amb(n: string)'), au.indexOf('// ---- murmured voices')).matchAll(/case '(\w+)':/g)].map((x) => x[1])),
+  ],
   floors = [...au.slice(au.indexOf('  step(surface'), au.indexOf('// ---- loops')).matchAll(/case '(\w+)'/g)].map((x) => x[1]).concat('concrete');
 const errs = [],
   PAGES = +(process.env.PAR || 4);
@@ -130,8 +131,10 @@ const open = async () => {
 };
 const run = (p, kind, n, v, sec, wav) =>
   p.evaluate(
-    ([kind, n, v, sec, wav]) =>
-      window.__rec(
+    async ([kind, n, v, sec, wav]) => {
+      /* the instruments of a cue are recorded first */
+      if (kind === 'music') await window.__g.A.load(n);
+      return window.__rec(
         sec,
         (X, at) => {
           if (kind === 'sfx') X.sfx(n, { v });
@@ -153,10 +156,13 @@ const run = (p, kind, n, v, sec, wav) =>
           }
         },
         wav,
-      ),
+      );
+    },
     [kind, n, v, sec, wav],
   );
-const rows = [],
+const first = await open(),
+  cues = await first.evaluate(() => Object.keys(window.__g.A.CUES)),
+  rows = [],
   jobs = [
     ...Object.entries(sfx).map(([n, v]) => ['sfx', n, v, 4]),
     ...floors.map((n) => ['step', n, 1, 2.4]),
@@ -167,8 +173,8 @@ const rows = [],
   ];
 /* the long ones first, shared out over the pages */ const queue = [...jobs].sort((a, b) => b[3] - a[3]);
 await Promise.all(
-  Array.from({ length: PAGES }, async () => {
-    const p = await open();
+  Array.from({ length: PAGES }, async (_, i) => {
+    const p = i ? await open() : first;
     for (let j; (j = queue.shift());) {
       const [k, n, v, s, w] = j,
         r = await run(p, k, n, v, s, w);
@@ -203,7 +209,8 @@ const flags = (r) =>
     r.pk < 0.003 && 'SILENT',
     r.hot > 20 && 'DISTORTED',
     Math.abs(r.dc) > 0.01 && 'OFFSET',
-    /* both dip by 6 dB while somebody talks */ r.k === 'music' && r.avg - 6 > say - 2 && 'DROWNS SPEECH',
+    /* both dip while somebody talks: the music by about 4 dB, the place by 6. Nobody talks over the titles or a chase (tests/music.mjs knows more) */
+    r.k === 'music' && !['title', 'opening', 'short', 'skip', 'next', 'chase', 'final'].includes(r.n) && r.avg - 4 > say - 2 && 'DROWNS SPEECH',
     r.k === 'amb' && r.avg - 6 > say - 8 && 'DROWNS SPEECH',
   ].filter(Boolean);
 for (const k of ['sfx', 'step', 'loop', 'amb', 'music', 'say']) {

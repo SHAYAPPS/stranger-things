@@ -286,7 +286,7 @@ export const STYLES: Record<string, Style> = {
       if (P.two && n.d >= 1) ac(T(n.t) + 0.01, b.under(n).m, b.sec(n) * 0.94, 0.5);
     }
   },
-  // ---- the mighty Vista organ, and Mrs. Nyholm, who is not
+  // ---- the mighty Vista organ, and Mrs. Pruitt, who is not
   *organ(b) {
     const { P, spb } = b,
       T = (x: number) => b.T(x),
@@ -579,7 +579,7 @@ export const STYLES: Record<string, Style> = {
     }
   },
   *hallelujah(b) {
-    /* Mrs. Nyholm, everything pulled out */
+    /* Mrs. Pruitt, everything pulled out */
     const { spb } = b,
       p = b.pipes(b.bus('organ', 0.58, 0.9), 0.13),
       ped = b.pipes(b.bus('pedal', 0.376, 0.4), 0.26, 0);

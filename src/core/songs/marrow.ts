@@ -29,7 +29,7 @@ song('loyly', {
 });
 song('hats', {
   title: 'Kindly Remove Your Hats',
-  by: 'Mrs. Hedvig Nyholm at the Vista organ',
+  by: 'Mrs. H. Pruitt at the Vista organ',
   year: 1986,
   gain: 0.59,
   note: 'Played before the picture, during the picture, and on request after the picture.',
@@ -188,6 +188,21 @@ song('elias', {
   },
 });
 /* the filmstrip in grade six. The tone on the last beat means: next picture */
+/* the parts with capital letters end in the beep that asks for the next picture. The same in small letters: only the music, for a filmstrip that beeps by itself */
+const DAM = {
+  a: {
+    ch: 'C | G7 | C | F | C/G | D7 | G7 | C',
+    lead: 'g4:.5 c5:.5 e5 g5 e5 | f5:.5 e5:.5 d5 b4 g4 | c5:.5 d5:.5 e5 g5 c6 | a5:3 g5 | e5:1.5 d5:.5 c5 e5 | f#5:.5 e5:.5 d5 a4 c5 | b4:.5 c5:.5 d5 f5 b4 | c5:3 -',
+  },
+  b: {
+    ch: 'F | C | D7 | G | F | C | D7 | G7',
+    lead: 'a5:2 f5:2 | g5:2 e5:2 | f#5:1.5 e5:.5 d5 c5 | b4:3 d5 | a5:2 f5:2 | g5:2 c6:2 | b5 a5 f#5 d5 | g5:3 -',
+  },
+  a2: {
+    ch: 'C | G7 | C | F | C/G | D7 | F G7 | C',
+    lead: 'g4:.5 c5:.5 e5 g5 e5 | f5:.5 e5:.5 d5 b4 g4 | c5:.5 d5:.5 e5 g5 c6 | a5:3 g5 | e5:1.5 d5:.5 c5 e5 | f#5:.5 e5:.5 d5 a4 c5 | a5 f5 b5 g5 | c6:3 -',
+  },
+};
 song('dam', {
   title: 'The Dam and You',
   by: 'A filmstrip, with cassette',
@@ -199,21 +214,5 @@ song('dam', {
   style: 'newsreel',
   medium: 'speaker',
   form: 'A B A2',
-  parts: {
-    A: {
-      ch: 'C | G7 | C | F | C/G | D7 | G7 | C',
-      lead: 'g4:.5 c5:.5 e5 g5 e5 | f5:.5 e5:.5 d5 b4 g4 | c5:.5 d5:.5 e5 g5 c6 | a5:3 g5 | e5:1.5 d5:.5 c5 e5 | f#5:.5 e5:.5 d5 a4 c5 | b4:.5 c5:.5 d5 f5 b4 | c5:3 -',
-      beep: true,
-    },
-    B: {
-      ch: 'F | C | D7 | G | F | C | D7 | G7',
-      lead: 'a5:2 f5:2 | g5:2 e5:2 | f#5:1.5 e5:.5 d5 c5 | b4:3 d5 | a5:2 f5:2 | g5:2 c6:2 | b5 a5 f#5 d5 | g5:3 -',
-      beep: true,
-    },
-    A2: {
-      ch: 'C | G7 | C | F | C/G | D7 | F G7 | C',
-      lead: 'g4:.5 c5:.5 e5 g5 e5 | f5:.5 e5:.5 d5 b4 g4 | c5:.5 d5:.5 e5 g5 c6 | a5:3 g5 | e5:1.5 d5:.5 c5 e5 | f#5:.5 e5:.5 d5 a4 c5 | a5 f5 b5 g5 | c6:3 -',
-      beep: true,
-    },
-  },
+  parts: { ...DAM, A: { ...DAM.a, beep: true }, B: { ...DAM.b, beep: true }, A2: { ...DAM.a2, beep: true } },
 });

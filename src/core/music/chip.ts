@@ -48,6 +48,8 @@ export class Machine implements Tune {
   private tempo = 1;
   private v: number;
   private quiet = Infinity;
+  /** nothing is written beyond this moment */
+  private edge = Infinity;
   private last = 69;
   constructor(
     private H: Host,
@@ -180,7 +182,7 @@ export class Machine implements Tune {
     }
     if (this.quiet < Infinity) return;
     if (this.next < now - 0.3) this.next = now + 0.02;
-    while (this.next < now + LOOK) {
+    while (this.next < now + LOOK && this.next < this.edge - 0.01) {
       const dt = 15 / (this.S.bpm * this.tempo);
       if (this.ch) this.step(this.i, this.next, dt);
       this.next += dt;
@@ -204,7 +206,7 @@ export class Machine implements Tune {
     }
   }
   speed(x: number) {
-    this.tempo = Math.max(0.2, x);
+    if (Number.isFinite(x)) this.tempo = Math.max(0.2, x);
     return this;
   }
   lose(rest?: number) {
@@ -227,11 +229,10 @@ export class Machine implements Tune {
     else this.quiet = t + rest;
     return this;
   }
-  /** stop writing at this moment, wait there */
+  /** play on up to this moment, and not a note further */
   hold(t: number) {
     this.clear(t);
-    this.quiet = Infinity;
-    this.next = Infinity;
+    this.edge = t;
   }
   /** play these notes (seconds, note, seconds) instead of the tune */
   ring(l: [number, number, number][], v = 1) {
@@ -256,15 +257,18 @@ export class Machine implements Tune {
     return 0;
   }
   bar() {
-    return ((this.bar_ - (this.i % this.bar_)) * 15) / (this.S.bpm * this.tempo);
+    /* `i` is the step that will be written next, and `next` is when it sounds */
+    return this.on ? Math.max(0, this.next - this.H.now()) + (((this.bar_ - (this.i % this.bar_)) % this.bar_) * 15) / (this.S.bpm * this.tempo) : 0;
   }
   vol(v: number, k = 0.25) {
+    if (!Number.isFinite(v)) return this;
     this.v = v;
     if (this.on && this.H.c) this.g.gain.setTargetAtTime(v, this.H.now(), k);
     return this;
   }
   rate(r: number) {
-    if (this.ch) for (const c of Object.values(this.ch)) c.s.detune?.setTargetAtTime(1200 * Math.log2(Math.max(0.05, r)), this.H.now(), 0.08);
+    if (this.ch && Number.isFinite(r))
+      for (const c of Object.values(this.ch)) c.s.detune?.setTargetAtTime(1200 * Math.log2(Math.max(0.05, r)), this.H.now(), 0.08);
     return this;
   }
   unplug(k = 1) {
@@ -333,8 +337,8 @@ export class Chorus implements Eight {
     const now = this.H.now() + extra;
     return this.t0 + Math.ceil((now - this.t0) / BAR) * BAR;
   }
-  wake(i = this.m.filter(Boolean).length) {
-    if (!this.on || this.m[i] || !this.ids[i]) return this;
+  wake(i = this.ids.findIndex((_, k) => !this.m[k])) {
+    if (!this.on || this.m[i] || !this.ids[i] || !this.at[i]) return this;
     const late = this.line() - this.H.now() - 0.05,
       m = new Machine(this.H, this.ids[i], { p: this.at[i], late, v: this.v, ref: 2.2 });
     m.speed(BPM / m.S.bpm);

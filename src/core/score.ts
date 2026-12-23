@@ -5,7 +5,7 @@ import { Stage, type Cue } from './music/cue';
 import { CUES } from './music/cues';
 import { PLACES } from './music/places';
 import { Recorded, load, type Host, type Tune, type TuneOptions } from './music/player';
-import { Refrain, type Porches } from './music/porches';
+import { PORCH, Refrain, type Porches } from './music/porches';
 import { Broadcast, type Radio, type RadioOptions, type Studio } from './music/radio';
 import { HITS, OPENING, OPENING_SHORT, TITLES, remembered, type HitName, type TitleHit } from './music/titles';
 import { chord } from './music/theory';
@@ -145,14 +145,15 @@ export class Score extends Sound implements Studio {
   get heat() {
     return this.hot;
   }
-  /** fetch the instruments of a cue, or press a song, before it is needed. `A.load('sad')`, `A.load('linnea', 'accordion', 'C')` */
-  load(id: string, by?: string, form?: string): Promise<void> {
+  /** fetch the instruments of a cue, or press a song, before it is needed. `A.load('sad')`, `A.load('linnea', 'accordion', 'C')`, `A.load('porches')`: everybody who can play the refrain */
+  async load(id: string, by?: string, form?: string): Promise<void> {
+    if (id === 'porches') return void (await Promise.all([undefined, ...Object.values(PORCH)].map((w) => load('linnea', w, 'C'))));
     const r = RECORDS[id];
     if (r) return load(r.song, undefined, r.form);
     const q = this.CUES[id];
     if (q) return need(Object.keys(q.seats));
-    if (!SONGS[id]) return Promise.reject(new Error('no music called ' + id));
-    return SONGS[id].style === 'cabinet' ? Promise.resolve() : load(id, by, form);
+    if (!SONGS[id]) throw new Error('no music called ' + id);
+    if (SONGS[id].style !== 'cabinet') return load(id, by, form);
   }
   /** record the usual instruments in the background, a little at a time, the ones for the title first */
   warm() {
@@ -249,17 +250,13 @@ export class Score extends Sound implements Studio {
    * 'wrong' is the lamplighter's signature: the five bells with a last note that is not right. 'home' belongs to episode eight, and so do its two halves: 'ask' stops before the last note,
    * 'answer' is the last note. Returns the seconds until it is heard
    */
-  hit(k: HitName, v?: number): number;
-  /** the workbench of the effects has a `hit` too: one thing struck against another. What begins with a node is meant for that one */
-  hit(to: AudioNode, ...how: any[]): any;
-  hit(k: any, v: any = 1, ...how: any[]): any {
-    if (typeof k !== 'string') return (Sound.prototype as any).hit.call(this, k, v, ...how);
-    const h = HITS[k as HitName];
+  hit(k: HitName, v = 1): number {
+    const h = HITS[k];
     if (!this.c) return 0;
     const now = this.now(),
       s = this.on && this.on.state === 'play' ? this.on : null,
       t = h.when === 'beat' && s ? s.line(now, 'beat') : now + 0.02,
-      key = s && !HOME.includes(k as HitName) ? chord(s.cue.key).r : 9,
+      key = s && !HOME.includes(k) ? chord(s.cue.key).r : 9,
       up = mod(key - 9 + 6, 12) - 6;
     const go = (t: number) => {
       const x = this.strokes();
@@ -292,7 +289,7 @@ export class Score extends Sound implements Studio {
   }
   /** a guard, 0..1: how sure he is that somebody is there. Call it every frame; it never sounds as bad as the lamplighter */
   guard(m: number) {
-    this.watch = Math.max(this.watch, clamp(m));
+    this.watch = Math.max(this.watch, clamp(m || 0));
   }
   // ---- songs that people in the story can hear
   /**
@@ -315,6 +312,7 @@ export class Score extends Sound implements Studio {
   }
   /** the porches of episode eight: people fall in one after the other on Linnea's refrain, then the record itself */
   porches(late = 0.1): Porches {
+    void this.load('porches');
     return this.play(new Refrain(this, 'linnea', 'C', late));
   }
   /** eight machines at these places, silent until they are woken, all on one clock */
@@ -334,12 +332,16 @@ export class Score extends Sound implements Studio {
     if (this.c) {
       this.leave(asked + 0.02, 0.3);
       const names = Object.keys(TITLES.opening.seats),
+        n = short ? 'short' : 'opening',
+        mine = (this.waiting = { n, o: {} }),
         go = () => {
           if (t0 < Infinity) return;
           t0 = this.now() + 0.1;
-          this.start(short ? 'short' : 'opening', short ? TITLES.short : TITLES.opening, t0, {});
+          /* somebody has asked for other music in the meantime: then the pictures are silent */
+          if (this.waiting !== mine) return;
+          this.waiting = null;
+          this.start(n, TITLES[n], t0, {});
         };
-      this.waiting = null;
       if (ready(names)) go();
       else {
         void need(names).then(go);
@@ -357,6 +359,7 @@ export class Score extends Sound implements Studio {
         black = true;
         t0 = now + 0.05 - at('fourth');
         if (self.c) {
+          self.waiting = null;
           self.leave(now + 0.02, 0.15);
           self.start('skip', TITLES.skip, now + 0.05, {});
         }
@@ -377,6 +380,8 @@ export class Score extends Sound implements Studio {
       t = now + 0.12,
       all = got.length >= 5 && got.every(Boolean),
       B = [69, 76, 74, 71, 72];
+    this.waiting = null;
+    this.leave(now + 0.03, 0.8);
     const go = () => {
       const x = this.strokes(),
         late = Math.max(0, this.now() + 0.05 - t);
@@ -420,10 +425,14 @@ export class Score extends Sound implements Studio {
   previously(name = this.last) {
     const q = this.CUES[name];
     if (!this.c || !q?.tune) return;
-    const t = this.moment('beat', this.now());
+    const t = this.moment('beat', this.now()),
+      w = (this.waiting = { n: 'previously', o: {} });
     this.leave(t, 1.2);
-    this.waiting = null;
-    void need(['felt']).then(() => this.start('previously', remembered(q), Math.max(t, this.now() + 0.05), {}));
+    void need(['felt']).then(() => {
+      if (this.waiting !== w) return;
+      this.waiting = null;
+      this.start('previously', remembered(q), Math.max(t, this.now() + 0.05), {});
+    });
   }
   // ---- the clock
   /** called every frame by the sound system */
@@ -436,7 +445,7 @@ export class Score extends Sound implements Studio {
     // ---- danger
     this.watched = Math.max(this.watch, this.watched - dt * 2);
     this.watch = 0;
-    const goal = Math.max(clamp(this.tension), 0.55 * this.watched);
+    const goal = Math.max(clamp(this.tension || 0), 0.55 * this.watched);
     this.hot += clamp(goal - this.hot, -dt / 4, dt / 0.6);
     // ---- songs, and how near the nearest is
     const L = c.listener,

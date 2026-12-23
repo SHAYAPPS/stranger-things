@@ -99,6 +99,13 @@ async function page() {
       }
       return o;
     };
+    /** a piece of a recording */
+    window.piece = (b, from, to) => {
+      const a = Math.round(from * b.sampleRate),
+        q = new AudioBuffer({ length: Math.round((to - from) * b.sampleRate), numberOfChannels: 2, sampleRate: b.sampleRate });
+      for (const k of [0, 1]) q.copyToChannel(b.getChannelData(k).subarray(a, a + q.length), k);
+      return q;
+    };
     window.wav = (b) => {
       const L = b.getChannelData(0),
         R = b.getChannelData(1),
@@ -227,11 +234,7 @@ if (what.includes('titles'))
           await window.__g.A.load('opening');
           const { b, r } = await window.play(short ? 17 : 41, (X) => X.opening(short));
           const step = [];
-          for (let t = 0; t < b.duration - 3; t += 3) {
-            const q = new AudioBuffer({ length: 3 * b.sampleRate, numberOfChannels: 2, sampleRate: b.sampleRate });
-            for (const k of [0, 1]) q.copyToChannel(b.getChannelData(k).subarray(t * b.sampleRate, (t + 3) * b.sampleRate), k);
-            step.push(await window.loud(q));
-          }
+          for (let t = 0; t < b.duration - 3; t += 3) step.push(await window.loud(window.piece(b, t, t + 3)));
           return {
             hits: r.hits,
             on: window.onsets(b),
@@ -292,8 +295,11 @@ if (what.includes('rules'))
     const r = await p.evaluate(async () => {
       const A = window.__g.A,
         o = [],
-        say = (t, ok, x = '') => o.push([t, !!ok, x]);
-      await Promise.all(['sad', 'invest', 'dread', 'hope', 'opening', 'linnea'].map((n) => A.load(n)));
+        V = A.ear.constructor,
+        say = (t, ok, x = '') => o.push([t, !!ok, x]),
+        level = (b, from, to) => window.loud(window.piece(b, from, to));
+      await Promise.all(['sad', 'invest', 'dread', 'hope', 'opening', 'linnea', 'smelt'].map((n) => A.load(n)));
+      for (const by of ['glock', 'accordion']) await A.load('linnea', by, 'C');
       // the slider
       for (const [n, f] of Object.entries({
         'a cue': (X) => X.music('sad', { at: 'now' }),
@@ -395,6 +401,139 @@ if (what.includes('rules'))
             .map((x) => x.toFixed(2))
             .join(' '),
         );
+      }
+      // a word of a song can be waited for
+      {
+        let at = 0,
+          line = '';
+        await window.play(
+          13,
+          (X) => X.song('linnea', { form: 'I C' }),
+          (X, t, r) => {
+            if (t > 1 && !at) at = t + r.until('it’s late', -1);
+            if (at && Math.abs(t - at - 0.1) < 0.026) line = r.line();
+          },
+        );
+        say('until() finds the last word of a line', Math.abs(at - 11.3) < 0.3 && line.includes('late'), `${at.toFixed(2)} s, "${line}"`);
+      }
+      // the machines in the arcade
+      {
+        let fell = 0,
+          m0 = 0,
+          m1 = 0;
+        const { b } = await window.play(
+          11,
+          (X) => X.song('mothrun'),
+          (X, t, m) => {
+            if (t > 1 && !m0) ((m0 = t + m.bar()), m.speed(1.5));
+            if (t > 2 && !m1) m1 = m.bar();
+            if (t > 4 && !fell) ((fell = t), m.lose(1.2));
+          },
+        );
+        const l = [await level(b, 1, 4), await level(b, 6.1, 6.8), await level(b, 8, 11)];
+        say('a machine stumbles, is quiet, and begins again', l[0] > -32 && l[1] < l[0] - 15 && l[2] > -32, l.join(' > '));
+      }
+      // eight of them, and the punch line
+      {
+        const at = Array.from({ length: 8 }, (_, i) => new V(i - 3.5, 0, -3));
+        let when = 0,
+          first = 0;
+        const { b, r } = await window.play(
+            16,
+            (X) => X.eight(at),
+            (X, t, e) => {
+              if (e.n < 8 && t > e.n * 0.8) e.wake();
+              if (t > 9 && !when) ((when = t + e.punch()), (first = when - 1.6));
+            },
+          ),
+          on = window.onsets(b).filter((x) => x > first - 0.7),
+          hole = await level(b, first - 0.72, first - 0.05),
+          l = await level(b, first - 4, first - 1);
+        say(
+          'eight machines stop dead and ring the five bells together',
+          r.n === 8 && [0, 1, 2, 3, 4].every((i) => on.some((x) => Math.abs(x - first - i * 0.4) < 0.03)) && hole < l - 12,
+          `${l} LUFS, then ${hole}, bells at ${on
+            .slice(0, 5)
+            .map((x) => (x - first).toFixed(2))
+            .join(' ')}`,
+        );
+      }
+      // whoever comes out late is with the others at once
+      {
+        let t1 = 0;
+        const all = [];
+        for (const late of [0, 4.2])
+          all.push(
+            window
+              .onsets(
+                (
+                  await window.play(
+                    14,
+                    (X) => X.porches(),
+                    (X, t, p) => {
+                      if (t >= late && !p.n) t1 = t + p.add('posy', new V(0, 0, -3));
+                    },
+                  )
+                ).b,
+              )
+              .filter((x) => x > t1 + 0.1),
+          );
+        const off = all[1].map((x) => Math.min(...all[0].map((y) => Math.abs(x - y))));
+        say(
+          'a porch that joins in late is on the beat with the others',
+          all[1].length > 5 && Math.max(...off) < 0.015,
+          `${all[1].length} notes, ${(Math.max(...off) * 1000).toFixed(0)} ms at worst`,
+        );
+      }
+      // one broadcast, five radios, somebody walks past them
+      {
+        const at = [0, 30, 60, 90, 120].map((x) => new V(x, 0, -3)),
+          heard = [],
+          said = [];
+        const { r } = await window.play(
+          15,
+          (X) => X.radio(at, { list: 'day', from: 0, onTalk: (who, text) => said.push(who) }),
+          (X, t, r) => {
+            X.c.listener.positionX.value = t * 8;
+            if (Math.abs((t % 5) - 2.5) < 0.026)
+              heard.push(
+                r.slots
+                  .map((s) => s.at)
+                  .sort()
+                  .join(''),
+              );
+          },
+        );
+        say(
+          'the radio: Vic, then a record, from the three nearest radios',
+          said.join() === 'vic' && r.now().song === 'smelt' && heard.join() === '012,123,234',
+          `${said} ${r.now().song} ${heard}`,
+        );
+      }
+      // previously
+      {
+        const { b, r } = await window.play(
+          9,
+          (X) => (X.music('invest', { at: 'now' }), X),
+          (X, t) => {
+            if (t > 2 && t < 2.06) X.previously('sad');
+          },
+        );
+        await A.load('sad');
+        const l = await level(b, 4.5, 9);
+        say('previously: the piano alone remembers', r.playing === 'previously' && l > -42 && l < -24, l);
+      }
+      // the phrase in two halves
+      {
+        const { b } = await window.play(
+            14,
+            (X) => X.hit('ask'),
+            (X, t) => {
+              if (t > 9 && t < 9.06) X.hit('answer');
+            },
+          ),
+          l = [await level(b, 0, 4), await level(b, 6.5, 8.9), await level(b, 9.1, 12)];
+        say('"ask" waits, "answer" is the note that was missing', l[0] > -34 && l[1] > -50 && l[2] > l[1] + 6, l.join(' > '));
       }
       // nothing left hanging
       {

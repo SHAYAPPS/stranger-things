@@ -79,8 +79,8 @@ interface Slot {
 }
 const shelf = new Map<string, Slot>(),
   todo: Slot[] = [];
-/** keep at most so many seconds of music: 300 are about 25 MB */
-const KEEP = 300;
+/** keep at most so many seconds of music: every porch of episode eight at once, about 37 MB */
+const KEEP = 420;
 let busy = false;
 async function work() {
   if (busy) return;
@@ -216,11 +216,12 @@ export class Recorded implements Tune {
   }
   until(text: string, note = 0) {
     const p = this.posAt(this.H.now()),
-      q = this.o.again && p > 0 ? p % this.len : p;
+      q = this.o.again && p > 0 ? p % this.len : p,
+      say = plain(text);
     for (const more of this.o.again ? [0, this.len] : [0])
       for (const l of this.lines) {
         const t = l.at.at(note)! + more;
-        if (t > q && l.line.includes(text)) return (t - q) / this.m.r + (this.going ? 0 : Math.max(0, this.first - this.H.now()));
+        if (t > q && plain(l.line).includes(say)) return (t - q) / this.m.r + (this.going ? 0 : Math.max(0, this.first - this.H.now()));
       }
     return 0;
   }
@@ -264,11 +265,12 @@ export class Recorded implements Tune {
         const { b, head } = s.v,
           q = c.createBufferSource(),
           start = t - head / this.m.r,
-          skip = Math.max(0, now + 0.01 - start) * this.m.r;
+          /* whoever comes in in the middle does so a moment from now, at the place the song will have reached by then */
+          from = Math.max(now + 0.02, start);
         q.buffer = b;
         q.playbackRate.value = this.m.r;
         q.connect(this.box!.in);
-        q.start(Math.max(now, start), Math.min(skip, b.duration - 0.01));
+        q.start(from, Math.min((from - start) * this.m.r, b.duration - 0.01));
         this.src.push({ s: q, t: start, i: this.i });
         q.onended = () => {
           q.disconnect();
@@ -297,13 +299,15 @@ export class Recorded implements Tune {
     this.g.gain.setTargetAtTime(v, t, k);
   }
   vol(v: number, k = 0.25) {
+    if (!Number.isFinite(v)) return this;
     this.v = v;
     if (this.on && this.H.c) this.fade(v * (this.S.gain ?? 1), this.H.now(), k);
     return this;
   }
   rate(r: number) {
     const now = this.H.now();
-    if (!this.on || r <= 0) return this;
+    if (!this.on || !Number.isFinite(r)) return this;
+    r = Math.max(0.05, r);
     if (!this.going) {
       this.m.r = r;
       return this;
@@ -360,6 +364,8 @@ export class Recorded implements Tune {
     return hear(this.o.p, this.o.ref ?? 2.4, x, y, z) * Math.min(1, this.v * 1.25);
   }
 }
+/** the same words, however the apostrophes were typed */
+const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'");
 /** the panner's own arithmetic: how much is left at that distance */
 export const hear = (p: THREE.Vector3 | undefined, ref: number, x: number, y: number, z: number) => {
   if (!p) return 1;

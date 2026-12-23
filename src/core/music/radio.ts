@@ -30,7 +30,7 @@ export const PROGRAMME: Record<string, Item[]> = {
     { talk: vic('On the swap line: one snowblower, used. Reason for selling: October.'), song: 'pie' },
     { talk: vic('This one goes out to the harbor. The harbor did not ask.'), song: 'harbor' },
     JINGLE,
-    { talk: vic("Mrs. Nyholm, at the Vista organ. She takes requests. She just doesn't play them."), song: 'hats' },
+    { talk: vic("Mrs. Pruitt, at the Vista organ. She takes requests. She just doesn't play them."), song: 'hats' },
     { talk: vic('Night Signals. Two sisters, one synthesizer, eleven payments to go.'), song: 'dial' },
   ],
   /* midnight to six */
@@ -143,8 +143,9 @@ export class Broadcast implements Radio {
       g.connect(b.in);
       return { g };
     };
-    for (let i = 0; i < Math.min(3, at_.length); i++) {
-      const w = H.place({ p: at_[i], ref: o.ref ?? 1.8, rev: b.rev });
+    /* three can be heard at once, however many there are. `points` may bring more of them later */
+    for (let i = 0; i < 3 && at_.length; i++) {
+      const w = H.place({ p: at_[i % at_.length], ref: o.ref ?? 1.8, rev: b.rev });
       w.g.gain.value = 0;
       this.g.connect(w.g);
       this.slots.push({ g: w.g, pan: w.pan!, at: -1, busy: 0 });
@@ -230,6 +231,7 @@ export class Broadcast implements Radio {
     return m * Math.min(1, this.v * 1.25);
   }
   vol(v: number, t = 0.25) {
+    if (!Number.isFinite(v)) return this;
     this.v = v;
     if (this.on && this.H.c) this.g.gain.setTargetAtTime(v, this.H.now(), t);
     return this;

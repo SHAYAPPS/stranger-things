@@ -316,6 +316,7 @@ export class Stage {
     spb *= q.slow?.(b) ?? 1;
     b.spb = spb;
     q.bar(b);
+    if (this.state === 'end' && this.i === this.plan.length - 1) this.chord = t0;
     this.lines.push([t0, spb]);
     if (this.lines.length > 12) this.lines.shift();
     this.at += q.beats * spb;
@@ -344,19 +345,20 @@ export class Stage {
     return z;
   }
   private ending = false;
+  /** the clock time of the last chord, once it has been written */
+  private chord = 0;
   /** play the ending from the next bar line and be gone. Seconds until its last chord is struck */
   finish(now: number) {
-    if (this.state === 'over') return 0;
-    if (this.state === 'rest') {
-      this.state = 'over';
-      return 0;
-    }
+    if (this.state === 'rest') this.state = 'over';
+    if (this.state === 'over') return Math.max(0, this.chord - now);
     this.ending = true;
-    if (this.state === 'end') return Math.max(0, this.at - now);
-    const t = this.line(now);
-    this.cut(t);
-    this.at = t;
-    return this.close() ? t - now + (this.plan.length - 1) * this.cue.beats * (60 / this.cue.bpm) : 0;
+    if (this.state === 'play') {
+      const t = this.line(now);
+      this.cut(t);
+      this.at = t;
+      if (!this.close()) return 0;
+    }
+    return Math.max(0, this.at - now) + (this.plan.length - 1 - this.i) * this.cue.beats * (60 / this.cue.bpm);
   }
   /** the next bar line, or the next beat, at least a twentieth of a second from now */
   line(now: number, what: 'bar' | 'beat' = 'bar', least = 0.05) {
