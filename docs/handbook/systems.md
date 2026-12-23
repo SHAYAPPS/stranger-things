@@ -43,6 +43,9 @@ await leaveBy(s, 'maki', 'Go home', { goal: 'Go home when you like', ask: 'Call 
 `'me'` in a line is whoever the player is. Cameras are chosen for you; write a function when a talk deserves its own.
 Choices show character. The answers must be things that person would say, and all of them must lead somewhere worth reading.
 
+**Who is that again?** `VOICE[id].who` is three words at most, the way June would remind you: `'from the diner'`, `'the deputy'`, `'next door'`. The subtitle adds it to the name on somebody's first two lines, in the first two scenes they speak in
+("Fern, from the diner"), and never again. Everybody in town who has a name has a `who`; the seven people you play do not need one after their first scene. It is what a player needs, not a job title and never a secret: Dr. Vale is "from the dam".
+
 ## Optional things: `s.side`
 
 ```ts
