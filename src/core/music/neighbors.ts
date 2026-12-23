@@ -1,10 +1,12 @@
 // What everybody in Marrow has in the house, and how they play Linnea's refrain on it. One arrangement each: a few seconds of somebody.
 // They all know how the tune goes (`vox`) and what the chords are. In episode eight they fall in one after the other, each from their own porch (porches.ts).
+// They may fall in anywhere: nobody is silent for more than two bars.
+import type { Medium } from '../songs';
 import type { Band } from './band';
 import { noise, sing, type Sung, type Voice } from './singer';
 import type { Style } from './styles';
-import { hz, inChord, low, voice } from './theory';
-/** the tune in seconds. `on`: how long a note may ring where nothing stops it (not into its neighbor), `l`: which line of the refrain it belongs to */
+import { hz, low, voice } from './theory';
+/** the tune in seconds. `on`: how long a note may ring where nothing stops it (not into its neighbor), `end`: it belongs to the second half of its line */
 const tune = (b: Band, up = 0) =>
   b.tune(b.P.vox ?? b.P.lead).map((n, i, l) => ({
     t: b.T(n.t),
@@ -12,7 +14,7 @@ const tune = (b: Band, up = 0) =>
     m: n.m + up,
     k: n.t % b.beats ? 0.85 : 1,
     on: b.sec(n) + (Math.abs((l[i + 1]?.m ?? 0) - n.m) === 1 ? 0 : 1.6),
-    l: Math.floor((n.t + 1) / (4 * b.beats)),
+    end: n.t % (4 * b.beats) >= 2 * b.beats && n.t % (4 * b.beats) < 4 * b.beats - 1,
     /** the note under it that goes with the chord */
     under: b.under(n).m,
   }));
@@ -262,7 +264,7 @@ export const NEIGHBORS: Record<string, Style> = {
       yield* sing(b.c, v, L, 0.4, { vib: 5, sour: 16, air: 0.4, ...o });
     yield;
   },
-  /** Dot Beaudry, lane three: it rolls for half a line, and gets there on the beat */
+  /** Dot Beaudry, lane three: it rolls for a bar, and gets there on the beat */
   *pins(b) {
     const d = b.bus('pins', 0.8, 0.5),
       roll = b.gain(0, b.filter('lowpass', 240, 0.8, d)),
@@ -277,24 +279,23 @@ export const NEIGHBORS: Record<string, Style> = {
     s.start(0);
     for (const [, t, , i, j] of b.each()) {
       if (j) continue;
-      if (i % 4 === 0) strike(b.T(t));
-      if (i % 4 === 2) {
-        roll.gain.setTargetAtTime(0.5, b.T(t), 0.7);
-        roll.gain.setTargetAtTime(0, b.T(t + 2 * b.beats), 0.02);
-      }
+      if (i % 2) {
+        roll.gain.setTargetAtTime(0.5, b.T(t), 0.4);
+        roll.gain.setTargetAtTime(0, b.T(t + b.beats), 0.02);
+      } else strike(b.T(t));
       yield;
     }
   },
-  /** Kyle and Connie are not talking. Everybody hears about it, one half at a time: he has the first line and the third */
+  /** Kyle and Connie are not talking. Everybody hears about it, one half at a time: he begins every line */
   *kyle(b) {
     const g = b.pluck(b.amp(5, b.filter('lowpass', 2500, 0.9, b.bus('guitar', 0.3, 0.3))), 0.5, 0.9);
-    for (const n of tune(b)) if (n.l % 2 === 0) g(n.t, n.m, Math.min(1.19, n.d * 0.98), n.k);
+    for (const n of tune(b)) if (!n.end) g(n.t, n.m, Math.min(1.19, n.d * 0.98), n.k);
     yield;
   },
-  /** and she has the second and the fourth */
+  /** and she ends it */
   *connie(b) {
     const f = b.recorder(b.bus('flute', 0.9, 0.4), 0.26);
-    for (const n of tune(b, 12)) if (n.l % 2) f(n.t, n.m, n.d, n.k);
+    for (const n of tune(b, 12)) if (n.end) f(n.t, n.m, n.d, n.k);
     yield;
   },
   /** Arlo Laine, sixth grade */
@@ -316,8 +317,8 @@ export const NEIGHBORS: Record<string, Style> = {
   *foghorn(b) {
     const h = b.brass(b.filter('lowpass', 520, 0.7, b.bus('foghorn', 1, 0.8)), 0.3, 0, 0),
       A = b.bars[0][0].r;
-    for (const [ch, t, n, i, j] of b.each()) {
-      if (!j && i % 4 === 0 && inChord(ch, A)) for (const at of [33, 45]) h(b.T(t), low(A, at), n * b.spb);
+    for (const [, t, n, i, j] of b.each()) {
+      if (!j && i % 2 === 0) for (const at of [33, 45]) h(b.T(t), low(A, at), n * b.spb);
       yield;
     }
   },
@@ -381,4 +382,73 @@ export const NEIGHBORS: Record<string, Style> = {
     ]);
     yield;
   },
+};
+/** who plays what: an arrangement, and what it comes out of if that is not the porch itself. The names are those of `LIGHTS` and of the cast */
+export const PORCH: Record<string, string | [string, Medium]> = {
+  posy: 'glock',
+  fern: 'cups',
+  gil: 'snare',
+  koski: 'kantele',
+  dunn: ['hum', 'phone'],
+  whitlock: 'couple',
+  dez: 'beeps',
+  aho: 'sisters',
+  wally: ['whistle', 'drivein'],
+  tina: 'keys',
+  peltier: 'clocks',
+  lou: 'mandolin',
+  tierney: ['piano', 'phone'],
+  della: 'hum',
+  vera: 'harmonica',
+  toivo: 'bench',
+  kivela: 'saw',
+  arvo: 'buckets',
+  corinne: 'squeeze',
+  onni: 'train',
+  curtis: ['chip', 'cabinet'],
+  dot: 'pins',
+  kyle: 'kyle',
+  connie: 'connie',
+  hale: 'tuba',
+  lund: 'foghorn',
+  aalto: 'glasses',
+  laine: 'recorder',
+  ruiz: 'guitar',
+  swede: 'accordion',
+  nyholm: 'hallelujah',
+  school: 'brass',
+  june: 'hum',
+  toby: 'comb',
+  ray: 'guitar',
+  vic: 'keys',
+  street: 'street',
+  brandt: 'parlor',
+};
+/** members of a family, and other names for the same porch */
+const SAME: Record<string, string> = {
+  lorraine: 'whitlock',
+  marcus: 'whitlock',
+  helmi: 'aho',
+  lempi: 'aho',
+  mayor: 'hale',
+  nora: 'laine',
+  arlo: 'laine',
+  ines: 'ruiz',
+  marisol: 'school',
+  tomas: 'ruiz',
+  ostrander: 'school',
+  nettie: 'posy',
+  rose: 'della',
+  tess: 'della',
+  reino: 'wally',
+  pelto: 'wally',
+  urho: 'toivo',
+};
+/** what somebody plays: `who` is a person, or the arrangement itself. Whoever is not in the list picks something that is lying about, and always the same */
+export const plays = (who: string): [string, Medium] => {
+  const q =
+    who in NEIGHBORS || who === 'squeeze'
+      ? who
+      : (PORCH[who] ?? PORCH[SAME[who]] ?? ['hum', 'guitar', 'whistle', 'recorder', 'glock'][[...who].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]);
+  return typeof q === 'string' ? [q, 'air'] : q;
 };

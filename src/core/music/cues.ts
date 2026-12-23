@@ -257,7 +257,7 @@ export const CUES: Record<string, Cue> = {
       Z: 'b4 d5 g5 | e5:2 c#5 | d5:3 | -:3',
     },
     seats: { felt: [0.9], celesta: [1.1], reed: [0.7], strings: [1.2], glock: [0.9], bass: [0.44], choir: [0.6], horn: [0.7], hits: [0.7] },
-    v: 0.66,
+    v: 0.74,
     arc: { A: 0.8, B: 0.9, A2: 1, C: 1.15, Z: 0.8 },
     bar: (b) => {
       const big = b.sec === 'C' || (b.sec === 'A' && b.turn > 1);

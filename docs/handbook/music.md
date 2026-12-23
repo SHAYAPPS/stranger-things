@@ -182,13 +182,13 @@ The refrain is the theme of the score: its first line is Wren's five bells, its 
 | ep 3 `shoreline-road`, "Don't play that." He turns it off in the middle of "late" | `const r = A.song('linnea', { p: dash, form: 'I C' }); await s.wait(r.until("it's late", -1) + 0.6); r.stop(0.03);` That is 11.9 s after it starts. No music for the rest of the drive |
 | ep 6 `one-with-your-name-on-it`, Swede Moen's accordion slips into it once | `A.song('linnea', { p, by: 'squeeze', form: 'C' })` |
 | ep 7 `the-last-call`, she talks all the way through it | `A.song('linnea', { p: deck, medium: 'tape', v: 0.35, form: 'V C' })`, `rate(0.3)` and back while the tape is wound |
-| ep 7 `by-the-door`, June, under her breath | `A.song('linnea', { p: june, by: 'hum', form: 'C', v: 0.4 })` |
+| ep 7 `by-the-door`, June, under her breath | `A.song('linnea', { p: june, by: 'june', form: 'C', v: 0.4 })` |
 | ep 8 `if-you-can-hear-this`, two bars, and she lifts the needle | `const r = A.song('linnea', { p, form: 'C' }); await s.wait(2.6); r.unplug(0.3);` |
 | ep 8 `if-you-can-hear-this`, the town answers | `A.porches(names)`, below |
 | ep 8 `everybodys-home`, the switch | `A.hit('ask')` when the prompt appears, `A.hit('answer')` when it is pressed. The light goes out on that note |
 | credits | `A.music('credits')`: refrain, second verse, refrain, ending, 105 s. `await A.load('credits')` while breakfast is still on the table, or the first line comes a few seconds after the picture |
 
-Other people who can play it (`by`): `squeeze` (Swede Moen, tune and all), or anything in the list below, by the name of the arrangement: `by: 'whistle'`.
+Other people who can play it: `by: 'june'`, or anybody else in the list below. `by: 'squeeze'` is Swede Moen with the tune and all.
 
 **The porches** of episode eight:
 
@@ -224,8 +224,8 @@ Each press that answers a line is one `add`. The newest one stands out for four 
 | `kivela`, `arvo` | a saw and a bow; three paint buckets and the lid of a fourth |
 | `corinne` | an accordion. So it was hers |
 | `onni` | the valley as it was, and the train is on time |
-| `dot` | lane three. It rolls for half a line, and gets there on the beat |
-| `kyle`, `connie` | electric guitar and flute, one line each: they are not talking |
+| `dot` | lane three. It rolls for a bar, and gets there on the beat |
+| `kyle`, `connie` | electric guitar and flute. They are not talking: he begins every line and she ends it |
 | `hale` (`mayor`) | a tuba. He has never said so |
 | `lund` | the horn on the pier. It has one note, and he knows where it fits |
 | `aalto` | the good glasses, and a wet finger |
@@ -371,7 +371,7 @@ The Lamplighter has what it came for. No `wrong`, no `dread` in this episode.
 | `saturday-league` * | `lanes`, once, before the Chief comes in | `pie` or `harbor` in the jukebox. She pulls the plug: `j.unplug()`, a second and a half | From the plug to the end |
 | `under-the-blanket` | `sad` from the truck; out with the Lindqvists' light. `chase` back to the road |  | The man with the clipboard, "...Yes.", "She's under the _blanket_." Not one note before the truck drives off; then `sad`, once |
 | `hour-nobody-counts` | `hope`, once, from "an hour missing from my readings". `invest`, once, while the salt shakers move |  | "One o'clock happens _twice_." "Then it doesn't _count_." |
-| `by-the-door` * | `A.previously('title')` from "You're lying down." The theme, on the piano upstairs, alone | Before that June hums two lines (`by: 'hum'`) over her tapes | Ray and the bulb: "It stays on till everybody's home." |
+| `by-the-door` * | `A.previously('title')` from "You're lying down." The theme, on the piano upstairs, alone | Before that June hums two lines (`by: 'june'`) over her tapes | Ray and the bulb: "It stays on till everybody's home." |
 
 ### 8 The Hour That Happens Twice
 

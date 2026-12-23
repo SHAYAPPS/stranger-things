@@ -35,6 +35,8 @@ interface Recipe {
   /** how quickly it answers and how quickly it lets go */
   a?: number;
   rel: number;
+  /** the pick is rounded off: nothing gets louder than so many times the body of the note */
+  soft?: number;
   f: (d: Desk, to: AudioNode, t: number, m: number, l: number) => void;
 }
 const VOICES = (vowel: [number, number, number][], air: number) => (d: Desk, to: AudioNode, t: number, m: number, l: number) => {
@@ -274,6 +276,7 @@ const BANK: Record<Inst, Recipe> = {
     every: 3,
     len: (m) => lasting(m, 2.8, 1.5),
     rel: 0.12,
+    soft: 7,
     f: (d, to, t, m, l) => d.pluck(d.filter('peaking', 210, 1.4, d.filter('peaking', 2300, 0.8, to, -2), 3), 1, 0.5)(t, m, l),
   },
   /** plucked with the flat of the finger: more wood than string */
@@ -283,6 +286,7 @@ const BANK: Record<Inst, Recipe> = {
     every: 4,
     len: 0.75,
     rel: 0.05,
+    soft: 7,
     f: (d, to, t, m) => {
       const g = d.gain(1, d.filter('peaking', 420, 1.2, to, 5));
       d.pluck(g, 1, 0.3)(t, m, 9);
@@ -568,8 +572,13 @@ async function record(id: string) {
       q++;
     }
     for (let j = 0; j < n; j += 3) pk = Math.max(pk, Math.abs(x[o + j]));
-    const rms = Math.sqrt(e / Math.max(1, q)) || 1,
-      /* the ear wants more of low notes */
+    const rms = Math.sqrt(e / Math.max(1, q)) || 1;
+    if (R?.soft) {
+      const T = R.soft * rms;
+      pk = Math.min(pk, T);
+      for (let j = 0; j < Math.min(n, 0.3 * sr); j++) x[o + j] = T * Math.tanh(x[o + j] / T);
+    }
+    const /* the ear wants more of low notes */
       ear = 10 ** ((Math.max(0, 62 - p.m) * 0.16 - Math.max(0, p.m - 76) * 0.08) / 20),
       k = p.hit ? 0.9 / (pk || 1) : Math.min((0.1 / rms) * ear, 1.6 / (pk || 1)),
       take: Take = { b, t: at[i], len: p.l, m: p.m, k, a: R?.a ?? 0.002, rel: R?.rel ?? 0.05 };

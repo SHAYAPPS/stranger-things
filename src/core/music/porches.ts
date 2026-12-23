@@ -1,77 +1,8 @@
 // One tune, many porches: everybody who comes out plays Linnea's refrain on what they have, and falls in on the next beat.
 import type * as THREE from 'three';
-import { SONGS, seconds, type Medium } from '../songs';
+import { SONGS, seconds } from '../songs';
+import { plays } from './neighbors';
 import { Recorded, type Host, type Tune } from './player';
-import { STYLES } from './styles';
-/** who plays what: an arrangement (neighbors.ts), and what it comes out of if that is not the porch itself. The names are those of `LIGHTS` and of the cast */
-export const PORCH: Record<string, string | [string, Medium]> = {
-  posy: 'glock',
-  fern: 'cups',
-  gil: 'snare',
-  koski: 'kantele',
-  dunn: ['hum', 'phone'],
-  whitlock: 'couple',
-  dez: 'beeps',
-  aho: 'sisters',
-  wally: ['whistle', 'drivein'],
-  tina: 'keys',
-  peltier: 'clocks',
-  lou: 'mandolin',
-  tierney: ['piano', 'phone'],
-  della: 'hum',
-  vera: 'harmonica',
-  toivo: 'bench',
-  kivela: 'saw',
-  arvo: 'buckets',
-  corinne: 'squeeze',
-  onni: 'train',
-  curtis: ['chip', 'cabinet'],
-  dot: 'pins',
-  kyle: 'kyle',
-  connie: 'connie',
-  hale: 'tuba',
-  lund: 'foghorn',
-  aalto: 'glasses',
-  laine: 'recorder',
-  ruiz: 'guitar',
-  swede: 'accordion',
-  nyholm: 'hallelujah',
-  school: 'brass',
-  june: 'hum',
-  toby: 'comb',
-  ray: 'guitar',
-  vic: 'keys',
-  street: 'street',
-  brandt: 'parlor',
-};
-/** members of a family, and other names for the same porch */
-const SAME: Record<string, string> = {
-  lorraine: 'whitlock',
-  marcus: 'whitlock',
-  helmi: 'aho',
-  lempi: 'aho',
-  mayor: 'hale',
-  nora: 'laine',
-  arlo: 'laine',
-  ines: 'ruiz',
-  marisol: 'school',
-  tomas: 'ruiz',
-  ostrander: 'school',
-  nettie: 'posy',
-  rose: 'della',
-  tess: 'della',
-  reino: 'wally',
-  pelto: 'wally',
-  urho: 'toivo',
-};
-/** what somebody plays. Whoever is not in the list picks something that is lying about, and always the same */
-export const plays = (who: string): [string, Medium] => {
-  const q =
-    PORCH[who] ??
-    PORCH[SAME[who]] ??
-    (STYLES[who] ? who : ['hum', 'guitar', 'whistle', 'recorder', 'glock'][[...who].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]);
-  return typeof q === 'string' ? [q, 'air'] : q;
-};
 export interface Porches {
   /** somebody's light goes on: they fall in on the next beat, and for a moment they are the loudest. `who` is anybody in town. Returns the seconds until they are heard */
   add(who: string, p: THREE.Vector3, v?: number): number;

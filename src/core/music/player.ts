@@ -4,6 +4,8 @@ import type { Loop } from '../sound';
 import { SONGS, seconds, words, type Line, type Medium, type Song } from '../songs';
 import { press, type Pressing } from './band';
 import { box, type Box } from './media';
+import { plays } from './neighbors';
+import { STYLES } from './styles';
 /** what a tune needs from the sound system */
 export interface Host {
   c: AudioContext | null;
@@ -25,7 +27,7 @@ export interface TuneOptions {
   /** play other parts than usual: 'C V C T' */
   form?: string;
   again?: boolean;
-  /** somebody else plays it: an arrangement in music/styles.ts, for example 'accordion', 'piano', 'hum' */
+  /** somebody else plays it: a person ('june'), or an arrangement in music/styles.ts or neighbors.ts ('accordion') */
   by?: string;
   /** how fast the record turns (0.7 is slow and low) */
   rate?: number;
@@ -104,6 +106,8 @@ async function work() {
   busy = false;
 }
 function want(id: string, part: string, by = '', soon = false): Slot {
+  /* 'june' plays what June plays */
+  if (by && !STYLES[by]) by = plays(by)[0];
   const key = `${id}/${by}/${part}`,
     S = SONGS[id];
   let q = shelf.get(key);

@@ -5,7 +5,8 @@ import { Stage, type Cue } from './music/cue';
 import { CUES } from './music/cues';
 import { PLACES } from './music/places';
 import { Recorded, load, type Host, type Tune, type TuneOptions } from './music/player';
-import { PORCH, plays, Refrain, type Porches } from './music/porches';
+import { PORCH, plays } from './music/neighbors';
+import { Refrain, type Porches } from './music/porches';
 import { Broadcast, keepTime, type Radio, type RadioOptions, type Studio } from './music/radio';
 import { HITS, OPENING, OPENING_SHORT, TITLES, remembered, type HitName, type TitleHit } from './music/titles';
 import { chord } from './music/theory';
@@ -16,7 +17,8 @@ import { clamp } from './util';
    the radio, the arcade, danger, hits on the beat. How to use it, and which scene plays what: docs/handbook/music.md */
 export { OPENING, OPENING_SHORT, type HitName, type TitleHit } from './music/titles';
 export { PROGRAMME, type Item, type Radio } from './music/radio';
-export { PORCH, plays, type Porches } from './music/porches';
+export { PORCH, plays } from './music/neighbors';
+export { type Porches } from './music/porches';
 export type { Eight } from './music/chip';
 export type { Tune, TuneOptions } from './music/player';
 export interface MusicOptions {
@@ -177,17 +179,17 @@ export class Score extends Sound implements Studio {
   }
   /** fetch the instruments of a cue, or press a song, before it is needed. `A.load('sad')`, `A.load('linnea', 'accordion', 'C')`, `A.load('porches', 'posy gil koski')`: what these people play on their porches, in that order (without names: everybody) */
   async load(id: string, by?: string, form?: string): Promise<void> {
-    if (id === 'porches')
-      return void (await Promise.all([
-        ...(by?.split(/\s+/) ?? Object.keys(PORCH)).map((w) => load('linnea', plays(w)[0], 'C')),
-        load('linnea', '', 'C'),
-      ]));
-    const r = RECORDS[id];
-    if (r) return load(r.song, undefined, r.form);
-    const q = this.CUES[id];
+    const q = this.CUES[id],
+      r = RECORDS[id];
     if (q) return need(Object.keys(q.seats));
-    if (!SONGS[id]) throw new Error('no music called ' + id);
-    if (SONGS[id].style !== 'cabinet') return load(id, by, form);
+    /* the automatic player does not listen to records. (Tests that do are on ?try=silence) */
+    if (!this.c && /[?&]bot=/.test(location.search) && !/[?&]try=/.test(location.search)) return;
+    if (id === 'porches') {
+      const who = by?.trim().split(/\s+/) ?? Object.keys(PORCH);
+      await Promise.all([...who.map((w) => load('linnea', plays(w)[0], 'C')), load('linnea', '', 'C')]);
+    } else if (r) return load(r.song, undefined, r.form);
+    else if (!SONGS[id]) console.warn(`[music] nothing to load called "${id}"`);
+    else if (SONGS[id].style !== 'cabinet') return load(id, by, form);
   }
   /** record the usual instruments in the background, a little at a time, the ones for the title first */
   warm() {
