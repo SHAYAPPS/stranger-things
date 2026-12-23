@@ -66,7 +66,7 @@ const SHOW: [Page, number][] = [
   ['table', 420],
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.+-!?~';
-export const MAKER = 'KORPELA & DAUGHTER 1982';
+export const MAKER = 'KORPELA & DAUGHTER';
 export class Board implements Works {
   page: Page = 'title';
   /** ticks on this page */
@@ -302,7 +302,7 @@ export class Board implements Works {
         s.ox = s.oy = 0;
         if (t > 100 && blink) s.strip(ask, m, c.H - 34, ink, paper);
         s.rect(0, c.H - 13, c.W, 13, paper);
-        s.tiny(MAKER, m, c.H - 9, dim, { mid: true });
+        s.tiny(MAKER + ' ' + (c.year ?? 1982), m, c.H - 9, dim, { mid: true });
         break;
       case 'how':
       case 'read':
@@ -353,15 +353,17 @@ export class Board implements Works {
       t = this.t,
       [, ink, hot, dim] = c.ui,
       m = c.W / 2,
-      rows = this.house.rows().slice(0, 8),
+      rows = this.house.rows().slice(0, 9),
       tall = c.H > 250,
       y0 = tall ? 70 : 50,
-      dy = tall ? 21 : 17;
+      /* eight lines, and once a ninth */
+      n = Math.max(8, rows.length),
+      dy = (tall ? 21 : 17) - (n - 8) * 2;
     s.px.set(this.back);
     s.text(c.best, m, tall ? 26 : 16, ink, { mid: true, k: c.best.length * 16 > c.W - 10 ? 1 : 2, sh: c.ui[0] });
     s.rect(m - 60, tall ? 48 : 36, 120, 1, dim);
     rows.forEach((r, i) => {
-      if (t < 12 + i * 7) return;
+      if (t < 12 + i * 7 + (i > 7 ? 45 : 0)) return;
       const y = y0 + i * dy,
         me = i === this.mine && this.page === 'after',
         k = me ? (t & 8 ? hot : ink) : i ? ink : hot,
@@ -372,7 +374,7 @@ export class Board implements Works {
       s.tiny(me ? 'NOW' : r.d, x + 206, y + 1, dim, { end: true });
       s.rect(x + 14, y + 11, 192, 1, c.sky[0] === 1 ? 2 : c.ui[0]);
     });
-    if (this.page === 'after' && this.mine < 0 && this.played) s.text('YOU: ' + this.last, m, y0 + 8 * dy + 2, dim, { mid: true });
+    if (this.page === 'after' && this.mine < 0 && this.played) s.text('YOU: ' + this.last, m, y0 + n * dy + 2, dim, { mid: true });
   }
   private asking(s: Screen) {
     const c = this.cart,

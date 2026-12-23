@@ -981,6 +981,7 @@ const PULL = 0.09,
   SLOW = 1.05;
 export const RUSTBELT: Cart = {
   id: 'rustbelt',
+  year: 1985,
   name: 'Rust Belt',
   W,
   H,

@@ -1,5 +1,7 @@
 // The tables of champions. Everybody on them can be met in town, and read side by side they tell a few things nobody says out loud:
 // - LIN (Linnea Maki) has not been here since October 1984. RAY always comes right after her, a few points short, always later. He could go past her. He does not.
+// - Rust Belt was delivered in the spring of 1985. It is the only machine she never saw, so neither of them is on it, and nobody says so.
+//   On the Friday after everything there is one new line at the very bottom of that table, and of no other: RAY. "I had a quarter."
 // - TOB and BOT are the same boy. Toby signs backwards when it does not count, and thinks nobody can tell. On the one that counts he is ten points behind DEZ. He was not ready.
 // - KYL (Kyle, who sets the pins at the lanes) and CON (Connie Lund) are not talking. They are never more than one row apart.
 // - CUR (Curtis, from the change booth) got all of his in one January, when the road was closed and nobody came.
@@ -53,12 +55,12 @@ export const CHAMPIONS: Record<string, Line[]> = {
   ],
   rustbelt: [
     ['ONN', 47310, '2/86'],
-    ['LIN', 36200, '5/84'],
-    ['RAY', 36190, '3/85'],
+    ['VIC', 35900, '4/85'],
     ['DEZ', 30870, '8/86'],
     ['CUR', 28480, '1/86'],
     ['KYL', 19950, '8/86'],
     ['CON', 19940, '8/86'],
+    ['JUN', 8200, '7/86'],
     ['POS', 140, '7/86'],
   ],
   muskiepatrol: [
@@ -84,11 +86,13 @@ export const CHAMPIONS: Record<string, Line[]> = {
 };
 /** what comes with the machine, the way state.ts wants it */
 export const start = (id: string) => (CHAMPIONS[id] ?? []).map(([n, s]) => [n, s] as [string, number]);
-/** the table as it stands now. Whoever is new on it has played this week */
-export function rows(id: string): Row[] {
+/** the table as it stands now. Whoever is new on it has played this week. `late`: it is the Friday after everything, and somebody had a quarter */
+export function rows(id: string, late = false): Row[] {
   const old = CHAMPIONS[id] ?? [],
-    now = scores(id);
-  return (now.length ? now : start(id)).map(([n, s]) => ({ n, s, d: old.find((x) => x[0] === n && x[1] === s)?.[2] ?? '10/86' }));
+    now = scores(id),
+    l = (now.length ? now : start(id)).map(([n, s]) => ({ n, s, d: old.find((x) => x[0] === n && x[1] === s)?.[2] ?? '10/86' }));
+  if (late && id === 'rustbelt') l.push({ n: 'RAY', s: 130, d: '10/86' });
+  return l;
 }
 /** which place so many points would take (0 is the top), or -1 */
 export function place(id: string, points: number) {

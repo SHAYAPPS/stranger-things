@@ -15,15 +15,17 @@ import { MUSKIEPATROL } from './games/muskiepatrol';
 import { NIGHTMAIL } from './games/nightmail';
 import { RUSTBELT } from './games/rustbelt';
 import { SAWMILL } from './games/sawmill';
-import { Deep, STARPIKE, type Below } from './games/starpike';
+import { Above, ROOM, STARPIKE, type Floor } from './games/starpike';
 import { Machine, type Visit } from './machine';
 import { copyDown } from './pages';
+import { roomOf } from './room';
 import { leaning } from './toby';
 import { flag, setFlag } from '../state';
 export { Machine } from './machine';
 export interface Coin extends Visit {
-  /** Star Pike: who is down there. Without it: whoever is down there at this point of the story */
-  below?: Below;
+  /** Star Pike: the room it stands in, and whether the little one waves first (it does on Saturday). `insertCoin` knows both by itself */
+  floor?: () => Floor;
+  waves?: boolean;
 }
 export interface Cabinet {
   /** as it says on the marquee */
@@ -44,18 +46,15 @@ for (const c of [MOTHRUN, LOONLAKE, NIGHTMAIL, SAWMILL, RUSTBELT, MUSKIEPATROL, 
 CARTS.starpike = STARPIKE;
 cabinet('starpike', {
   name: STARPIKE.name,
-  /* it has nothing in it that could be played. `starpike` remembers whether it has done what it does once in a season */
-  start: (o = {}) => new Machine(STARPIKE, o, (h) => new Deep(h, o.below ?? 'wren', !flag('starpike'), () => setFlag('starpike', o.below ?? 'wren'))),
+  /* it has nothing in it that could be played. The flag `starpike` remembers that it has done what it does once in a season */
+  start: (o = {}) => new Machine(STARPIKE, o, (h) => new Above(h, o.floor ?? (() => ROOM), !flag('starpike'), !!o.waves, () => setFlag('starpike'))),
   table: [],
 });
-/** Toby is under the lake from Monday night until Saturday at dawn, Wren before and after that. When it is all over there is nobody left down there */
-function below(s: Dir): Below {
-  const ep = +(s.label ?? '').split('.')[0] || 1;
-  if (s.id === 'lantern-night-again') return 'nobody';
-  return ep > 1 && ep < 7 ? 'toby' : 'wren';
-}
-/** what whoever stands there has to say about Star Pike */
-function about(s: Dir, what: Below | 'ate' | 'quarter' | 'stick'): [string, string][] {
+/** which day of the season a scene is played on, by the number of its episode: Saturday is 7, and the Friday after is the last scene of 8 */
+const episode = (s: Dir) => +(s.label ?? '').split('.')[0] || 0;
+const after = (s: Dir) => s.id === 'lantern-night-again';
+/** what whoever stands there has to say about it */
+function about(s: Dir, what: 'show' | 'first' | 'ate' | 'quarter' | 'stick'): [string, string][] {
   const me = E.player.a?.id ?? 'june',
     here = (id: string) => me !== id && !!s.get(id)?.root.visible;
   if (what === 'quarter')
@@ -80,38 +79,39 @@ function about(s: Dir, what: Below | 'ate' | 'quarter' | 'stick'): [string, stri
         : me === 'moose'
           ? []
           : [[me, 'It ate it.']];
-  if (me === 'toby')
-    return what === 'wren'
+  if (what === 'first')
+    return me === 'toby' && here('june')
       ? [
-          ['toby', "That's Wren's mitten."],
-          ['toby', "She gave it back. There's nothing to buy down there."],
+          ['toby', 'It waved first.'],
+          ['june', 'What did?'],
+          ['toby', 'Me.'],
         ]
-      : [['toby', "There's nobody there. *Good.*"]];
-  if (what === 'nobody')
-    return here('toby')
-      ? [
-          [me, "There's nobody there."],
-          ['toby', '*Good.*'],
-        ]
-      : [[me, "There's nobody there. Good."]];
-  if (what === 'toby')
-    return here('dez')
-      ? [
-          [me, "That's his sleeve."],
-          ['dez', 'He never catches *anything.*'],
-          [me, 'He caught that.'],
-          ['dez', '...That makes two he owes me.'],
-        ]
-      : [[me, "That's Toby's sleeve. That was *Toby.*"]];
-  return here('toby')
-    ? [
-        ['toby', "It gave it back. Why's it *wet?*"],
-        [me, "Don't lick it."],
-      ]
-    : [[me, "It gave it back. It's *wet.*"]];
+      : me === 'moose'
+        ? []
+        : [[me, 'It waved first.']];
+  if (here('toby'))
+    return [
+      ['toby', 'One, that was us. Two, I need a haircut.'],
+      [me, 'You do need a haircut.'],
+    ];
+  /* from Tuesday to Friday somebody is missing */
+  if (here('dez') && episode(s) > 1 && episode(s) < 7)
+    return [
+      ['dez', "That's us. That's everybody."],
+      [me, "No. It isn't."],
+    ];
+  if (me === 'vic') return [['vic', 'That was *me.* From up there my hair is perfect.']];
+  if (me === 'toby') return [['toby', 'That was me. I was very small.']];
+  if (me === 'moose') return [];
+  return [
+    [me, 'That was me.'],
+    [me, 'I look *short.*'],
+  ];
 }
 /** the picture on the glass of a machine that nobody stands at (see attract.ts) */
-export const attract = (id: string) => attractOf(CARTS[id]);
+export const attract = (id: string, late = false) => attractOf(CARTS[id], late);
+/** the table of a machine as it stands now, for a wall to paint it on. `late`: the Friday after everything */
+export { rows as champions } from './champions';
 /** the lit sign of a machine: paints any canvas, about five times as wide as it is high */
 export { sign };
 /** the glass of a cabinet in the room: its middle, and the way it looks */
@@ -147,7 +147,7 @@ export async function insertCoin(s: Dir, id: string, o: Coin = {}): Promise<numb
   const pike = id === 'starpike',
     was = flag('starpike'),
     elbow = o.short && !pike && E.player.a?.id !== 'toby' ? leaning(s, id) : null,
-    q: Coin = { ...o, below: o.below ?? below(s) };
+    q: Coin = { late: after(s), waves: episode(s) === 7, floor: () => roomOf(s), ...o };
   let saw = false;
   q.on = (n, k, m) => {
     saw ||= m.works.saw;
@@ -164,7 +164,7 @@ export async function insertCoin(s: Dir, id: string, o: Coin = {}): Promise<numb
   }
   if (pike) {
     /* said while you walk on: it holds nobody up */
-    const now = flag('starpike') !== was ? (q.below as Below) : 'ate',
+    const now = flag('starpike') !== was ? (q.waves ? 'first' : 'show') : 'ate',
       l = now === 'ate' && flag('starpike.ate') ? [] : about(s, now);
     if (now === 'ate') setFlag('starpike.ate');
     s.bg(s.lines(...l));

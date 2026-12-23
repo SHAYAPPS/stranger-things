@@ -1,49 +1,131 @@
 // Star Pike. Out of order for as long as anybody remembers. It takes a quarter anyway.
-// Once in a season the picture comes on, for ten seconds, and it is not a game: it is what the quarter sees. You lie on the ground in the old town and look up through the lake.
-// Some of the stars are a fish. And somebody down there puts out a hand. Whose hand depends on who is down there this week.
+// Once in a season the picture comes on, for ten seconds, and it is not a game: it is the room the machine stands in, seen from above, with you in it.
+// The stick turns the little one, the button makes it wave. On Saturday it waves first.
 import type { House, Works } from '../board';
-import { clamp, dice, lerp, pad, type Cart, type Pad } from '../game';
-import { BAYER, inks, Screen } from '../screen';
+import { clamp, lerp, outline, pad, type Cart, type Pad } from '../game';
+import { BAYER, inks, NONE, Screen, spr, type Spr } from '../screen';
 const W = 288,
   H = 224;
+/** 11 to 14 belong to whoever stands at the machine: skin, hair, coat, trousers */
 const INK = [
   '#000000',
-  '#030713',
-  '#081229',
-  '#0e1f44',
-  '#17335f',
-  '#255087',
-  '#4a78ae',
-  '#94bbdc',
-  '#f2f8fc',
-  '#f7e7b2',
-  '#d9d3c2',
-  '#1f6a4e',
-  '#d9a032',
-  '#d9a78a',
-  '#7d4c4a',
-  '#c23a30',
+  '#171126',
+  '#33285c',
+  '#4a3b7c',
+  '#7260a0',
+  '#80563c',
+  '#a29cb0',
+  '#f6f0de',
+  '#46d0ba',
+  '#ffb648',
+  '#dc4a3e',
+  '#e8b796',
+  '#7a5230',
+  '#2f4a4f',
+  '#3c5478',
+  '#2f7a58',
 ];
-/** who is down there: Toby from Monday night until Saturday, Wren before and after that, and in the end nobody */
-export type Below = 'wren' | 'toby' | 'nobody';
-export const SHOW = 600;
-const WAIT = 205;
-/** a line as thick as a finger, round at both ends */
-const bar = (s: Screen, x0: number, y0: number, x1: number, y1: number, c: number, w: number) => {
-  const l = Math.hypot(x1 - x0, y1 - y0) || 1,
-    nx = ((y1 - y0) / l) * w * 0.5,
-    ny = ((x0 - x1) / l) * w * 0.5;
-  s.poly([x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], c);
-  s.disc(x0, y0, w / 2, c, w / 2);
-  s.disc(x1, y1, w / 2, c, w / 2);
-};
-interface Star {
+/** somebody in the room, the way the ceiling sees him */
+export interface Body {
+  id: string;
   x: number;
-  y: number;
-  m: number;
-  p: number;
+  z: number;
+  /** which way he looks, as everywhere in the game: 0 is towards +z */
+  yaw: number;
+  /** how tall, in meters */
+  h: number;
+  /** the one with the quarter */
+  me?: boolean;
+  dog?: boolean;
+  skin: string;
+  hair: string;
+  /** the name of the haircut in cast.ts */
+  cut: string;
+  streak?: string;
+  hat?: [kind: string, c: string, band: string];
+  coat: string;
+  /** what you see of a shirt or a pattern: 'open' down the middle, 'rings' around, 'yoke' at the shoulders */
+  trim?: [kind: string, c: string];
+  legs: string;
+  shoes?: string;
+  /** down to the knees */
+  long?: boolean;
+  /** on the back: a color, or a number to be read */
+  back?: string;
 }
-export class Deep implements Works {
+export interface Floor {
+  /** x0, z0, x1, z1 */
+  box: [number, number, number, number];
+  /** `n`: which way the glass looks. `c`: its light */
+  cabs: { x: number; z: number; n: [number, number]; c: string; me?: boolean }[];
+  /** whatever else stands around */
+  things: { x: number; z: number; w: number; d: number; h: number }[];
+  /** the middle of the way out */
+  door: [number, number];
+  who: () => Body[];
+}
+export const JUNE: Body = {
+  id: 'june',
+  x: 0,
+  z: 0,
+  yaw: 0,
+  h: 1.5,
+  me: true,
+  skin: '#e8b796',
+  hair: '#7a5230',
+  cut: 'bob',
+  coat: '#2f4a4f',
+  trim: ['yoke', '#e9dfc8'],
+  legs: '#3c5478',
+  shoes: '#b8412f',
+};
+/** a room to try it in: four machines on each side, you at the last one on the right */
+export const ROOM: Floor = {
+  box: [0, 0, 11.6, 13],
+  cabs: Array.from({ length: 8 }, (_, i) => ({
+    x: i < 4 ? 0.85 : 10.75,
+    z: 10.6 - (i % 4) * 2.5,
+    n: [i < 4 ? 1 : -1, 0] as [number, number],
+    c: ['#58e0c8', '#5a9aff', '#ff9a4a', '#ffd84a', '#8a7aff', '#ff6a5a', '#7aff8a', '#ff7ac8'][i],
+    me: i === 7,
+  })),
+  things: [{ x: 5.8, z: 1.3, w: 3.4, d: 0.6, h: 1.05 }],
+  door: [5.8, 13],
+  who: () => [{ ...JUNE, x: 9.8, z: 3.1, yaw: Math.PI / 2 }],
+};
+export const SHOW = 600;
+const WAIT = 205,
+  /** when it goes back to its own machine */
+  BACK = 526,
+  WAVE = 62;
+type View = 'front' | 'back' | 'left' | 'right';
+const DOG = spr(`
+.....55....
+....5575...
+55..7777...
+5555577....
+.55555.....
+.57755.....
+.5..5......`),
+  FLECK = [
+    spr(`
+..33.
+.33..
+.33..
+..33.`),
+    spr(`
+3...3...
+.3.3.3.3
+..3...3.`),
+    spr(`
+.3.
+333
+.3.`),
+    spr(`
+3333
+.33.`),
+  ];
+export class Above implements Works {
   page: 'dead' | 'wait' | 'show' | 'after' = 'dead';
   t = 0;
   live = false;
@@ -55,31 +137,36 @@ export class Deep implements Works {
   coins = 0;
   scr = new Screen(W, H);
   pal = inks(INK);
+  /** somebody has waved back */
+  waved = false;
   private full = inks(INK);
-  private eaten = 0;
-  private sky: Star[] = [];
-  private spots: { u: number; v: number; m: number }[] = [];
   private was = false;
+  /** the room as it was when the picture came on. People may move, walls do not */
+  private f: Floor = ROOM;
+  private back = new Uint8Array(W * H);
+  private k = 19;
+  private up: [number, number] = [1, 0];
+  private mid: [number, number] = [0, 0];
+  private base = 0;
+  /** the little one: which way it looks, and since when it waves */
+  private view: View = 'back';
+  private wave = -99;
+  private hop = -99;
+  /** since when we look at it from close by. The hardware can do that: every square becomes four */
+  private near = -99;
+  private figs = new Map<string, Spr>();
   constructor(
     private house: House,
-    private below: Below,
+    private floor: () => Floor,
     /** it has not happened yet */
     private first: boolean,
+    /** the little one waves before you do */
+    private waves: boolean,
     /** it is happening */
     private on: () => void = () => {},
-  ) {
-    const d = dice(1951);
-    for (let i = 0; i < 250; i++) this.sky.push({ x: d.r(-10, W + 10), y: d.r(-8, 200), m: d() ** 3, p: d.r(0, 6.3) });
-    /* a pale band, from one side to the other */
-    for (let i = 0; i < 210; i++) {
-      const x = d.r(-10, W + 10);
-      this.sky.push({ x, y: 128 - x * 0.36 + (d() + d() + d() - 1.5) * 40, m: d() * 0.22, p: d.r(0, 6.3) });
-    }
-    for (let i = 0; i < 74; i++) this.spots.push({ u: 0.1 + 0.8 * ((i * 0.618) % 1), v: d.r(-0.8, 0.8), m: d() });
-  }
+  ) {}
   coin() {
     this.coins++;
-    this.eaten++;
     this.house.fx('eat');
     this.page = 'wait';
     this.t = 0;
@@ -101,6 +188,7 @@ export class Deep implements Works {
       if (this.first) {
         if (t === WAIT - 34) f('wake');
         if (t === WAIT) {
+          this.enter();
           this.page = 'show';
           this.t = 0;
           this.first = false;
@@ -110,20 +198,45 @@ export class Deep implements Works {
         }
       } else if (t > 230) this.done = true;
     } else if (this.page === 'show') {
-      if (t === 74) f('plop');
-      if (t === 176) f('by');
-      if (t === 436) f(this.below === 'nobody' ? 'settle' : 'tink');
+      if (t === 26) f('you');
+      if (t < BACK) {
+        if (this.waves && t === 118) ((this.view = 'left'), f('step'));
+        if (this.waves && t === 128) ((this.view = 'front'), f('step'));
+        if (this.waves && t === 138) this.near = t;
+        if (this.waves && t === 150) {
+          this.wave = t;
+          f('hi');
+          this.house.ev('wave', 1);
+        }
+        if (press && t > 30) {
+          this.waved = true;
+          if (this.near < 0) this.near = t;
+          this.view = 'front';
+          this.wave = t;
+          f('hi');
+          if (this.waves && t > 150) ((this.hop = t), f('hop'));
+          this.house.ev('wave', 2);
+        } else if (t - this.wave > 14) {
+          const v: View | null = p.x < -0.5 ? 'left' : p.x > 0.5 ? 'right' : p.y > 0.5 ? 'front' : p.y < -0.5 ? 'back' : null;
+          if (v && v !== this.view) ((this.view = v), f('step'));
+        }
+      }
+      if (this.waves) {
+        /* it goes on waving until it is dark */
+        if (t === BACK) ((this.wave = t), f('hi'));
+      } else {
+        /* it has a machine of its own to look after. That one eats quarters as well */
+        if (t === BACK) ((this.view = 'back'), (this.wave = this.near = -99), f('step'));
+        if (t === BACK + 16) f('small');
+        if (t === BACK + 34) ((this.hop = t), f('hop'));
+      }
       if (t === SHOW - 14) f('sleep');
       if (t >= SHOW) {
         this.page = 'after';
         this.t = 0;
         this.house.ev('gone');
       }
-    } else if (this.page === 'after' && this.saw && !this.done) {
-      /* what falls into a lake belongs to whoever is down there. Wren gives it back. Toby would like to keep it. At the end it stays where it is */
-      if (t === 84 && this.below === 'wren') (f('clunk'), this.house.ev('back'));
-      if (t > 150) this.done = true;
-    }
+    } else if (this.page === 'after' && this.saw && t > 110) this.done = true;
   }
   // ---- ten seconds
   draw() {
@@ -135,10 +248,10 @@ export class Deep implements Works {
       this.off(s);
       return s;
     }
-    this.water(s, t);
-    const open = Math.min(clamp((t - 8) / 22), clamp((SHOW - 6 - t) / 9)),
-      k = Math.min(clamp((t - 4) / 60), clamp((SHOW + 4 - t) / 20));
-    this.light(0.25 + 0.75 * k);
+    this.room(s, t);
+    const open = Math.min(clamp((t - 8) / 20), clamp((SHOW - 4 - t) / 9)),
+      k = Math.min(clamp((t - 4) / 50), clamp((SHOW + 6 - t) / 20));
+    this.light(0.3 + 0.7 * k);
     if (open < 1) this.squeeze(s, open * open);
     return s;
   }
@@ -152,13 +265,13 @@ export class Deep implements Works {
     /* while a quarter goes down, something in there gets warm */
     const w = this.page === 'wait' && this.t > 60 ? clamp(Math.sin((this.t - 60) / 26) * 0.5 + 0.1) : 0;
     if (w > 0) s.mist(W / 2 - 40, H / 2 - 1, 80, 2, 2, w * 0.7);
-    if (this.page === 'after' && this.saw && this.t < 40) s.disc(W / 2, H / 2, 3 * (1 - this.t / 40), this.t < 14 ? 7 : 5);
+    if (this.page === 'after' && this.saw && this.t < 40) s.disc(W / 2, H / 2, 3 * (1 - this.t / 40), this.t < 14 ? 7 : 6);
   }
   private light(k: number) {
     for (let i = 0; i < 16; i++) {
       const c = this.full[i],
         f = (v: number) => Math.min(255, Math.round((v & 255) * k));
-      this.pal[i] = (255 << 24) | (f(c >> 16) << 16) | (f(c >> 8) << 8) | f(c);
+      this.pal[i] = ((255 << 24) | (f(c >> 16) << 16) | (f(c >> 8) << 8) | f(c)) >>> 0;
     }
   }
   /** an old tube: first a dot, then a line, then a picture */
@@ -173,309 +286,401 @@ export class Deep implements Works {
       s.px.set(src.subarray(v, v + W), (y + y0) * W);
     }
   }
-  /** where the quarter is, and how big: it comes down swinging, the way they do */
-  private quarter(t: number) {
-    const k = clamp((t - 74) / 362),
-      push = clamp((t - 236) / 30) * clamp((330 - t) / 60);
-    return {
-      x: 150 + Math.sin(k * 15) * lerp(3, 13, k) + push * 16,
-      y: lerp(30, this.below === 'nobody' ? 196 : 148, k * k * 0.35 + k * 0.65) - push * 6,
-      r: lerp(1.2, 9, k ** 1.6),
-      a: t * 0.085 + Math.sin(t * 0.03) * 1.4,
-    };
-  }
-  private coinAt(s: Screen, x: number, y: number, r: number, a: number) {
-    const c = Math.cos(a),
-      w = Math.max(0.6, Math.abs(c) * r),
-      hot = Math.abs(c) > 0.72;
-    s.disc(x, y, w + 0.6, 1, r + 0.6);
-    s.disc(x, y, w, hot ? 8 : 7, r);
-    if (r > 4 && w > 3) {
-      s.disc(x, y, w - 1.4, hot ? 7 : 6, r - 1.4);
-      /* a face, or nearly */
-      s.disc(x + w * 0.05, y - r * 0.16, w * 0.38, hot ? 8 : 7, r * 0.42);
-      s.rect(x - w * 0.12, y + r * 0.1, w * 0.4, r * 0.5, hot ? 8 : 7);
+  // ---- the room
+  /** which of the sixteen comes nearest */
+  private ink(c: string) {
+    const q = inks([c])[0],
+      r = q & 255,
+      g = (q >> 8) & 255,
+      b = (q >> 16) & 255;
+    let n = 0,
+      best = 1e9;
+    for (let i = 1; i < 16; i++) {
+      const a = this.full[i],
+        d = ((a & 255) - r) ** 2 * 0.35 + (((a >> 8) & 255) - g) ** 2 * 0.5 + (((a >> 16) & 255) - b) ** 2 * 0.2;
+      if (d < best) ((best = d), (n = i));
     }
-    if (hot && r > 2.5) {
-      s.line(x - r * 1.7, y - r * 0.5, x - r * 1.2, y - r * 0.4, 8);
-      s.dot(x + r * 1.5, y - r * 0.9, 8);
-    }
+    return n;
   }
-  private water(s: Screen, t: number) {
-    const px = s.px,
-      q = this.quarter(t),
-      ring = (t - 74) * 1.15,
-      rk = t > 74 ? clamp(1 - (t - 74) / 210) : 0,
-      /* how far the water moves what is behind it */
-      dx = (x: number, y: number) => 2.4 * Math.sin(y * 0.085 + t * 0.034) + 1.6 * Math.sin(x * 0.045 - t * 0.021 + y * 0.03),
-      dy = (x: number, y: number) => 1.7 * Math.sin(x * 0.07 + t * 0.029) + 1.1 * Math.sin(y * 0.06 + x * 0.02 - t * 0.017);
-    for (let y = 0; y < H; y += 2)
-      for (let x = 0; x < W; x += 4) {
-        let v =
-          1.75 +
-          (1 - y / H) * 2.1 +
-          0.42 * Math.sin(x * 0.031 + 2.1 * Math.sin(y * 0.047 + t * 0.013) + t * 0.018) +
-          0.3 * Math.sin(y * 0.11 - x * 0.05 + t * 0.026) -
-          Math.abs(x - 150) * 0.0045;
-        if (rk > 0) {
-          const d = Math.hypot(x - 150, (y - 26) * 2.4);
-          for (const w of [0, 26, 48]) {
-            const e = Math.abs(d - ring * 1.6 + w * 1.4);
-            if (e < 9 && ring * 1.6 > w * 1.4) v += (1 - e / 9) * rk * 2.2;
-          }
+  /** a tube makes everything a little louder than it is. `least`: how bright the brightest part has to be */
+  private loud(c: string, least: number) {
+    const q = inks([c])[0],
+      l = [q & 255, (q >> 8) & 255, (q >> 16) & 255],
+      m = Math.max(...l),
+      k = m < least ? least / Math.max(24, m) : 1,
+      a = (l[0] + l[1] + l[2]) / 3;
+    return (
+      '#' +
+      l
+        .map((v) =>
+          clamp(Math.round((a + (v - a) * 1.25) * k), 0, 255)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')
+    );
+  }
+  private enter() {
+    const f = (this.f = this.floor()),
+      [x0, z0, x1, z1] = f.box,
+      cab = f.cabs.find((c) => c.me) ?? f.cabs[0],
+      n = cab?.n ?? [-1, 0],
+      me = f.who().find((b) => b.me);
+    /* you are seen from behind, and the glass from the front: whatever the machine looks at is at the bottom of the picture */
+    this.up = Math.abs(n[0]) > Math.abs(n[1]) ? [-Math.sign(n[0]), 0] : [0, -Math.sign(n[1])];
+    this.mid = [(x0 + x1) / 2, (z0 + z1) / 2];
+    const A = this.up[0] ? z1 - z0 : x1 - x0,
+      B = this.up[0] ? x1 - x0 : z1 - z0;
+    this.k = Math.min(262 / A, 184 / (B * 0.7 + 2));
+    this.base = 212 - (B / 2) * this.k * 0.7;
+    this.full = inks(INK);
+    if (me) {
+      this.full[11] = inks([me.skin])[0];
+      this.full[12] = inks([this.loud(me.hat?.[1] ?? me.hair, me.hat ? 150 : 66)])[0];
+      this.full[13] = inks([this.loud(me.coat, 165)])[0];
+      this.full[14] = inks([this.loud(me.legs, 110)])[0];
+    }
+    this.figs.clear();
+    this.view = 'back';
+    this.near = -99;
+    this.wall();
+  }
+  /** meters to squares. `h`: above the floor */
+  private at(x: number, z: number, h = 0): [number, number] {
+    const [ux, uz] = this.up,
+      dx = x - this.mid[0],
+      dz = z - this.mid[1];
+    return [W / 2 + (dx * -uz + dz * ux) * this.k, this.base - (dx * ux + dz * uz) * this.k * 0.7 - h * this.k * 0.86];
+  }
+  /** everything that stands still behind everybody: floor, walls, the light of the machines on the carpet */
+  private wall() {
+    const s = this.scr,
+      f = this.f,
+      [x0, z0, x1, z1] = f.box,
+      p = this.at(x0, z0),
+      q = this.at(x1, z1),
+      l = Math.round(Math.min(p[0], q[0])),
+      r = Math.round(Math.max(p[0], q[0])),
+      t = Math.round(Math.min(p[1], q[1])),
+      b = Math.round(Math.max(p[1], q[1])),
+      hi = Math.round(2.1 * this.k * 0.86);
+    s.clip();
+    s.ox = s.oy = 0;
+    s.cls(0);
+    s.rect(l, t, r - l, b - t, 2);
+    /* somebody chose this carpet. Curtis says it was cheaper by the roll */
+    for (let j = 0, y = t + 6; y < b - 4; j++, y += 13)
+      for (let i = 0, x = l + 6 + (j & 1) * 11; x < r - 8; i++, x += 22)
+        s.put(FLECK[(i * 3 + j * 5) % 4], x + ((i * 7 + j * 3) % 5), y + ((i * 5 + j) % 4));
+    for (const c of f.cabs) {
+      const [x, y] = this.at(c.x + c.n[0] * 1.25, c.z + c.n[1] * 1.25),
+        R = this.k * (c.me ? 1.7 : 1.25);
+      for (let v = Math.max(t, Math.floor(y - R * 0.7)); v < Math.min(b, y + R * 0.7); v++)
+        for (let u = Math.max(l, Math.floor(x - R)); u < Math.min(r, x + R); u++) {
+          const e = 1 - ((u - x) / R) ** 2 - ((v - y) / (R * 0.7)) ** 2,
+            i = v * W + u;
+          if (e * 1.1 > (BAYER[(v & 3) * 4 + (u & 3)] + 0.5) / 16 && s.px[i] < 4) s.px[i]++;
         }
-        for (let j = 0; j < 2; j++)
-          for (let i = 0; i < 4; i++) px[(y + j) * W + x + i] = clamp(Math.floor(v + BAYER[((y + j) & 3) * 4 + i] / 16 - 0.03), 1, 5);
-      }
-    /* the fish: a hole in the sky that has stars of its own */
-    const f = this.pike(t);
-    for (const a of this.sky) {
-      const x = a.x + dx(a.x, a.y),
-        y = a.y + dy(a.x, a.y);
-      if (f && f.in(x, y)) continue;
-      const tw = Math.sin(t * 0.09 + a.p) * 0.25 + a.m;
-      if (tw < -0.08) continue;
-      const c = a.m > 0.62 ? 8 : a.m > 0.2 ? 7 : 6;
-      s.dot(x, y, c);
-      if (a.m > 0.45) {
-        s.dot(x + 1, y, c);
-        if (Math.sin(t * 0.05 + a.p) > 0) s.dot(x - 1, y, 6);
-      }
-      if (a.m > 0.85) (s.dot(x, y + 1, 7), s.dot(x, y - 1, 7), s.dot(x + 2, y, 6));
     }
-    if (f) f.draw(s);
-    if (t > 74 && t < (this.below === 'nobody' ? 999 : 438)) {
-      if (this.below === 'nobody' && t > 436) this.coinFlat(s, q.x, 197, t);
-      else {
-        this.coinAt(s, q.x, q.y, q.r, q.a);
-        /* it brought a little air along */
-        for (let i = 0; i < 7; i++) {
-          const b = t - 80 - i * 22;
-          if (b < 0 || b > 90) continue;
-          const at = this.quarter(80 + i * 22);
-          s.dot(at.x + Math.sin(b * 0.2 + i) * 2, at.y - b * 0.55, b > 60 ? 6 : 7);
-        }
+    /* the wall behind it, with panels, and a strip of plaster above them */
+    s.rect(l, t - hi, r - l, hi, 1);
+    s.rect(l, t - Math.round(hi * 0.52), r - l, Math.round(hi * 0.52), 4);
+    for (let x = l + 7; x < r; x += 8) s.rect(x, t - Math.round(hi * 0.52), 1, Math.round(hi * 0.52), 3);
+    s.rect(l, t - Math.round(hi * 0.52) - 1, r - l, 1, 5);
+    s.rect(l, t - 1, r - l, 1, 1);
+    /* walls you look down on, and the way out, which is open */
+    s.rect(l - 4, t - hi, 4, b - t + hi, 6);
+    s.rect(r, t - hi, 4, b - t + hi, 6);
+    s.rect(l - 4, t - hi - 3, r - l + 8, 3, 6);
+    s.rect(l - 4, b, r - l + 8, 3, 6);
+    const [dx, dy] = this.at(f.door[0], f.door[1]),
+      w = this.k * 1.25;
+    if (Math.abs(dx - l) < 14 || Math.abs(dx - r) < 14) {
+      const right = Math.abs(dx - r) < 14,
+        X = right ? r : l - 4;
+      s.rect(X, dy - w * 0.7, 4, w * 1.4, 3);
+      for (let i = 0; i < 26; i++) s.mist(right ? r - i : l + i, dy - w * 0.7 + i * 0.2, 1, w * 1.4 - i * 0.4, 4, 0.8 - i * 0.03);
+      s.rect(right ? r + 4 : 0, dy - w * 0.7, right ? W - r : l - 4, w * 1.4, 3);
+    } else if (Math.abs(dy - b) < 14) {
+      s.rect(dx - w, b, w * 2, 3, 3);
+      for (let i = 0; i < 20; i++) s.mist(dx - w + i * 0.3, b - i, w * 2 - i * 0.6, 1, 4, 0.8 - i * 0.04);
+      s.rect(dx - w, b + 3, w * 2, H - b, 3);
+    } else if (Math.abs(dy - t) < 14) s.rect(dx - w, t - Math.round(hi * 0.86), w * 2, Math.round(hi * 0.86), 6);
+    this.back.set(s.px);
+  }
+  private room(s: Screen, t: number) {
+    const f = this.f,
+      todo: [y: number, f: () => void][] = [];
+    s.px.set(this.back);
+    for (const c of f.things) {
+      const w = this.up[0] ? c.d : c.w,
+        d = this.up[0] ? c.w : c.d;
+      todo.push([this.at(c.x, c.z)[1], () => this.box(s, c.x, c.z, w, d, c.h)]);
+    }
+    f.cabs.forEach((c, i) => todo.push([this.at(c.x, c.z)[1], () => this.cab(s, c, i, t)]));
+    const all = f.who(),
+      me = all.find((b) => b.me);
+    for (const b of all) {
+      const [x, y] = this.at(b.x, b.z);
+      todo.push([y, () => this.body(s, b, x, y, t, me)]);
+    }
+    todo.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
+    /* in case you do not know yourself from above */
+    if (me && t > 24 && t < 172 && t % 24 < 17 && this.near < 0) {
+      const [x, y] = this.at(me.x, me.z),
+        v = y - me.h * this.k * 0.86 - 19 - (t % 24 < 8 ? 1 : 0),
+        side = x > W - 40 ? -1 : 1;
+      s.text('YOU', x + (side < 0 ? -9 : 1), v - 10, 9, { mid: true, sh: 0 });
+      s.poly([x - 5, v, x + 5, v, x, v + 6], 0);
+      s.poly([x - 4, v - 1, x + 4, v - 1, x, v + 4], 9);
+    }
+    if (this.near > 0 && me) {
+      const [x, y] = this.at(me.x, me.z),
+        u = clamp(Math.round(x - W / 4), 0, W / 2),
+        v = clamp(Math.round(y - 66), 0, H - 106),
+        from = s.px.slice();
+      for (let j = 13; j < H; j++) {
+        const q = (v + ((j - 13) >> 1)) * W + u;
+        for (let i = 0; i < W; i++) s.px[j * W + i] = from[q + (i >> 1)];
       }
     }
-    this.roofs(s);
-    if (this.below !== 'nobody') this.hands(s, t);
+    s.rect(0, 0, W, 13, 0);
+    s.text('LIVES 1', 6, 3, 7);
+    s.text('QUARTER MOON', W / 2, 3, 9, { mid: true });
+    const left = Math.max(0, 10 - Math.floor(t / 60));
+    s.text('TIME ' + String(left).padStart(2, ' '), W - 6, 3, left < 4 && t % 20 < 10 ? 10 : 7, { end: true });
+    if (t > (this.waves ? 250 : 150) && !this.waved && t < BACK - 40 && t % 40 < 29) s.strip('BUTTON: WAVE', W / 2, 209, 7, 0);
   }
-  private coinFlat(s: Screen, x: number, y: number, t: number) {
-    const k = clamp((t - 436) / 46),
-      w = Math.abs(Math.sin(k * 11)) * (1 - k);
-    s.disc(x, y, 9, 4, 2 + 7 * w);
-    s.disc(x, y - 1, 8.4, t % 90 < 9 ? 8 : 7, 1.6 + 7 * w);
-    s.disc(x, y - 1, 6, 6, 1 + 5 * w);
+  /** a counter, a booth, a table: a block with a top */
+  private box(s: Screen, x: number, z: number, w: number, d: number, h: number) {
+    const [cx, cy] = this.at(x, z),
+      a = Math.round((w * this.k) / 2),
+      e = (d * this.k * 0.7) / 2,
+      y = Math.round(cy + e),
+      top = Math.round(h * this.k * 0.86),
+      dd = Math.max(2, Math.round(e * 2)),
+      tall = h > 1.5;
+    s.rect(cx - a - 1, y - top - dd - 1, a * 2 + 2, top + dd + 2, 0);
+    s.rect(cx - a, y - top - dd, a * 2, dd, tall ? 3 : 6);
+    s.rect(cx - a, y - top, a * 2, top, tall ? 4 : 5);
+    s.rect(cx - a, y - top, a * 2, 1, tall ? 6 : 7);
+    if (tall && a > 5) (s.rect(cx - a + 2, y - top + 4, a * 2 - 4, Math.round(top * 0.36), 9), s.rect(cx - a + 2, y - top + 4, a * 2 - 4, 1, 7));
+    s.rect(cx - a, y - 1, a * 2, 1, 1);
   }
-  /** you lie in the street between two houses. Nothing is lit, so nothing has moths */
-  private roofs(s: Screen) {
-    s.poly([-4, H, -4, 126, 34, 92, 78, 140, 70, 146, 70, H], 0);
-    s.rect(46, 84, 13, 40, 0);
-    s.rect(44, 82, 17, 4, 0);
-    s.poly([W + 4, H, W + 4, 150, 262, 150, 262, 136, 250, 136, 246, 104, 240, 84, 236, 104, 232, 136, 222, 136, 222, H], 0);
-    /* a bell in the tower, that nobody rings at the moment */
-    s.rect(236, 116, 9, 11, 2);
-    s.poly([238, 119, 243, 119, 245, 126, 236, 126], 0);
-    s.line(240, 84, 240, 78, 0);
-    s.line(238, 80, 243, 80, 0);
-    /* wires from one side of the street to the other */
-    for (const [a, b] of [
-      [118, 128],
-      [124, 135],
-    ])
-      for (let x = 60; x < 236; x++) {
-        const k = (x - 60) / 176;
-        s.dot(x, lerp(a, b, k) + 34 * k * (1 - k), 0);
-      }
-    s.rect(0, H - 14, W, 14, 0);
-    s.poly([70, H, 78, H - 26, 220, H - 26, 228, H], this.below === 'nobody' ? 1 : 0);
-    if (this.below === 'nobody') {
-      /* the steps of a porch, with nobody on them */
-      s.rect(80, H - 26, 139, 1, 4);
-      s.rect(76, H - 13, 147, 1, 3);
-    }
-  }
-  private pike(t: number) {
-    const k = (t - 118) / 300;
-    if (k < 0 || k > 1) return null;
-    /* slow in the middle, where it has a look at you */
-    const e = k + 0.085 * Math.sin(k * Math.PI * 2),
-      L = 214,
-      x0 = lerp(W + 14, -L - 30, e),
-      mid = (u: number) => 78 - 10 * Math.sin(e * 3) + Math.sin(u * 4.2 - t * 0.055) * 7 * u * u,
-      thick = (u: number) => {
-        /* a long flat bill, like a duck that has thought it over */
-        if (u < 0.115) return lerp(2.4, 6.6, (u / 0.115) ** 0.7);
-        if (u < 0.3) return lerp(6.6, 18, Math.sin((((u - 0.115) / 0.185) * Math.PI) / 2));
-        if (u < 0.7) return 18;
-        return lerp(18, 4.5, clamp((u - 0.7) / 0.22) ** 0.8);
-      },
-      tail = (u: number) => (u > 0.92 ? lerp(4, 21, (u - 0.92) / 0.08) : 0),
-      at = (x: number) => (x - x0) / L;
-    return {
-      in: (x: number, y: number) => {
-        const u = at(x);
-        return u > 0 && u < 1 && Math.abs(y - mid(u)) < Math.max(thick(u), tail(u)) + 1;
-      },
-      draw: (s: Screen) => {
-        for (let i = 0; i < L; i++) {
-          const u = i / L,
-            x = x0 + i,
-            m = mid(u),
-            h = u > 0.93 ? tail(u) * (0.7 + 0.3 * Math.abs(Math.sin(u * 60))) : thick(u);
-          if (x < -2 || x > W + 2) continue;
-          s.rect(x, m - h, 1, h * 2, 1);
-          /* the edge that the sky is behind */
-          s.dot(x, m - h, 4);
-          if (((x | 0) & 1) === 0) s.dot(x, m - h + 1, 3);
-          if (((x | 0) & 3) === 0) s.dot(x, m + h - 1, 2);
-        }
-        /* fins, far back, as they have them */
-        const fin = (u: number, d: number) => {
-          const m = mid(u),
-            x = x0 + u * L;
-          s.poly([x, m + d * 15, x + 17, m + d * 30, x + 27, m + d * 28, x + 25, m + d * 10], 1);
-          s.line(x, m + d * 15, x + 17, m + d * 30, 3);
-        };
-        fin(0.76, -1);
-        fin(0.77, 1);
-        for (const q of this.spots) {
-          const u = 0.2 + q.u * 0.7,
-            x = x0 + u * L,
-            y = mid(u) + q.v * (thick(u) - 4),
-            c = q.m > 0.75 ? 8 : q.m > 0.35 ? 7 : 6;
-          s.dot(x, y, c);
-          s.dot(x + 1, y, c);
-          if (q.m > 0.6) s.dot(x + 2, y, 6);
-          if (q.m > 0.9) (s.dot(x, y - 1, 7), s.dot(x + 1, y + 1, 7));
-        }
-        /* a long mouth and an eye. It looks */
-        const x = x0 + L * 0.15,
-          y = mid(0.15) - 5;
-        s.line(x0 + 2, mid(0.02) + 1, x0 + L * 0.13, mid(0.13) + 4, 3);
-        const look = clamp((t - 226) / 16) * clamp((318 - t) / 16);
-        s.disc(x, y, 3.4, look > 0.3 ? 12 : 5, 3.4);
-        s.disc(x + lerp(-0.6, 0.6, look), y + look * 1.2, 1.6, 0, 2.2);
-        if (look > 0.3) s.dot(x - 1, y - 2, 9);
-      },
-    };
-  }
-  /** it is your own hand, as far as you can tell: it comes from below */
-  private hands(s: Screen, t: number) {
-    if (t < 372) return;
-    const up = clamp((t - 372) / 50),
-      shut = clamp((t - 432) / 12),
-      down = clamp((t - 452) / 40),
-      open = clamp((t - 486) / 18) * clamp((SHOW - 22 - t) / 10),
-      e = up * up * (3 - 2 * up),
-      d = down * down * (3 - 2 * down),
-      x = lerp(lerp(196, 164, e), 150, d) + Math.sin(t * 0.05) * 1.2,
-      y = lerp(lerp(H + 70, 162, e), 150, d) + Math.sin(t * 0.04) * 1.2,
-      k = lerp(1, 1.5, d),
-      /* first you see its back, then it turns over */
-      turn = Math.cos(Math.PI * clamp((t - 458) / 34)),
-      kx = Math.sign(turn || 1) * Math.max(0.24, Math.abs(turn));
-    /* the arm */
-    const a = [lerp(26, 12, d) * k, 96 * k],
-      wr = 7.4 * k;
-    const arm = (u: number, w: number): [number, number, number, number] => {
-      const cx = x + a[0] * u,
-        cy = y + 10 * k + a[1] * u;
-      return [cx - w, cy - w * 0.12, cx + w, cy + w * 0.12];
-    };
-    const band = (u0: number, u1: number, c: number) => {
-      const w = (u: number) => lerp(wr + 1.5 * k, 27 * k, u ** 0.8),
-        [ax, ay, bx, by] = arm(u0, w(u0)),
-        [cx, cy, dx, dy] = arm(u1, w(u1));
-      s.poly([ax, ay, bx, by, dx, dy, cx, cy], c);
-    };
-    if (this.below === 'toby') {
-      /* cream, with a green, a gold and a green ring, and far too long */
-      band(0.05, 1.3, 10);
-      band(0.24, 0.36, 11);
-      band(0.4, 0.45, 12);
-      band(0.49, 0.61, 11);
-      band(0.04, 0.09, 11);
-      this.hand(s, x, y, k, kx, shut * (1 - open));
+  private cab(s: Screen, c: Floor['cabs'][0], i: number, t: number) {
+    const [cx, cy] = this.at(c.x, c.z),
+      k = this.k,
+      toUs = -(c.n[0] * this.up[0] + c.n[1] * this.up[1]),
+      side = c.n[0] * -this.up[1] + c.n[1] * this.up[0],
+      col = this.ink(c.c),
+      w = Math.round((Math.abs(side) > 0.5 ? 0.86 : 0.78) * k),
+      d = Math.round((Math.abs(side) > 0.5 ? 0.78 : 0.86) * k * 0.7),
+      /* the near ones are cut off half way up, or nobody could see who stands at them */
+      h = Math.round((toUs < -0.5 ? 1 : 1.96) * k * 0.86),
+      x = Math.round(cx - w / 2),
+      y = Math.round(cy + d / 2);
+    s.rect(x - 1, y - h - d - 1, w + 2, h + d + 2, 0);
+    s.rect(x, y - h - d, w, d, 1);
+    s.rect(x, y - h - d, w, 1, 3);
+    s.rect(x, y - h, w, h, 1);
+    if (toUs > 0.5) {
+      /* its face: sign, glass, stick, and the slot */
+      s.rect(x, y - h, w, 5, c.me ? 5 : col);
+      if (!c.me) s.rect(x + 1, y - h + 1, w - 2, 1, 7);
+      s.rect(x, y - h, 1, h, c.me ? 5 : col);
+      s.rect(x + w - 1, y - h, 1, h, c.me ? 5 : col);
+      this.glass(s, x + 2, y - h + 7, w - 4, 9, col, i, t, !!c.me);
+      s.rect(x, y - h + 18, w, 3, 6);
+      s.dot(x + 4, y - h + 18, 10);
+      s.dot(x + w - 5, y - h + 19, 9);
+      s.rect(x + w / 2 - 2, y - 9, 4, 5, 3);
+      s.dot(x + w / 2 - 1, y - 8, 9);
+    } else if (toUs < -0.5) {
+      /* from behind it is a box with a lamp in it */
+      s.rect(x + 1, y - h - d + 1, w - 2, d - 2, 3);
+      s.rect(x + 4, y - h - d + 2, w - 8, d - 4, t % 14 < 9 ? 7 : col);
+      s.rect(x + 2, y - h + 3, w - 4, h - 6, 2);
+      for (let v = 0; v < 2; v++) s.rect(x + 4, y - h + 5 + v * 3, w - 8, 1, 0);
     } else {
-      band(0.14, 1.3, 4);
-      band(0.14, 0.18, 6);
-      band(0.02, 0.15, 15);
-      band(0.06, 0.08, 14);
-      band(0.11, 0.13, 14);
-      this.mitten(s, x, y, k, kx, shut * (1 - open));
-    }
-    if (open > 0.3 && kx < -0.7) {
-      const g = t % 64 < 7,
-        q = k * 0.76;
-      s.disc(x + 0.8, y + 1.2, 8.6 * q, 14, 8 * q);
-      s.disc(x, y, 8.6 * q, 6, 8 * q);
-      s.disc(x - 0.3, y - 0.3, 7.8 * q, g ? 8 : 7, 7.2 * q);
-      /* somebody with a big nose, looking left */
-      const e = g ? 7 : 8;
-      s.disc(x + 0.4 * q, y - 1.4 * q, 3 * q, e, 3.3 * q);
-      s.rect(x - 3.8 * q, y - 1.4 * q, 3 * q, 1.6 * q, e);
-      s.rect(x - 2.4 * q, y + 0.6 * q, 2.4 * q, 1.4 * q, e);
-      s.poly([x - 0.6 * q, y + 1 * q, x + 2.8 * q, y - 0.4 * q, x + 4 * q, y + 5.4 * q, x - 1.4 * q, y + 5.8 * q], e);
-      s.dot(x - 1.6 * q, y - 2 * q, 6);
-      if (g) (s.line(x - 12 * q, y - 5 * q, x - 6 * q, y - 5 * q, 8), s.line(x - 9 * q, y - 8 * q, x - 9 * q, y - 2 * q, 8));
+      const f = side > 0 ? x + w - 2 : x;
+      s.rect(x + 2, y - h + 3, w - 4, h - 6, 2);
+      s.rect(f, y - h + 1, 2, 4, col);
+      s.rect(f, y - h + 8, 2, 9, t % 14 < 9 ? 7 : col);
+      s.rect(side > 0 ? f + 1 : f - 1, y - h + 18, 2, 3, 6);
     }
   }
-  /** a child's right hand. `kx`: how much of its breadth you see; below zero it is the palm */
-  private hand(s: Screen, x: number, y: number, k: number, kx: number, shut: number) {
-    const palm = kx < 0,
-      f = (a: number, l: number, w: number, from: number) => {
-        const r = lerp(l, l * 0.34, shut) * k,
-          q = a * lerp(1, 0.5, shut),
-          bx = x + Math.sin(a) * from * k * kx,
-          by = y - Math.cos(a) * from * k,
-          ex = bx + Math.sin(q) * r * kx,
-          ey = by - Math.cos(q) * r;
-        bar(s, bx, by, ex, ey, 14, (w + 1.5) * k * lerp(0.8, 1, Math.abs(kx)));
-        /* the light comes from above, a little from the left */
-        if (palm) bar(s, bx - 0.5, by, ex - 0.5, ey + 1, 13, w * k * 0.92);
-        else bar(s, bx - k, by, ex - k, ey + 0.4, 13, w * k * 0.34);
-      };
-    f(-1.18, 12, 4.8, 7.4);
-    s.disc(x, y + 1.5 * k, 10.4 * k * Math.abs(kx), 14, 10.8 * k);
-    if (palm) s.disc(x - 0.6, y + 1.1 * k, 9.3 * k * Math.abs(kx), 13, 9.8 * k);
-    f(0.62, 11, 3.8, 8.6);
-    f(0.25, 15, 4.4, 9);
-    f(-0.1, 16.5, 4.6, 9);
-    f(-0.46, 14.5, 4.4, 9);
-    if (palm) {
-      /* what somebody could read in it */
-      s.line(x + 7 * k, y - 3 * k, x + 2 * k, y + 9 * k, 14);
-      s.line(x - 7 * k, y - 4 * k, x + 4 * k, y - 6 * k, 14);
-    }
-  }
-  /** the right one. The left one is missing */
-  private mitten(s: Screen, x: number, y: number, k: number, kx: number, shut: number) {
-    const l = lerp(19, 9, shut) * k,
-      b = Math.abs(kx),
-      tx = x - lerp(15, 9, shut) * k * kx,
-      ty = y - lerp(6, 3, shut) * k;
-    bar(s, x - 7 * k * kx, y + 2 * k, tx, ty, 14, 8.6 * k);
-    bar(s, x - 7.4 * k * kx, y + 1.4 * k, tx - 0.5, ty - 0.6, 15, 6.6 * k);
-    bar(s, x, y + 2 * k, x + 1.5 * k * kx, y - l, 14, 21 * k * b);
-    s.disc(x, y + 3 * k, 11 * k * b, 14, 10.4 * k);
-    bar(s, x - 0.8, y + 1.4 * k, x + 0.8 * k * kx, y - l, 15, 18.6 * k * b);
-    s.disc(x - 0.8, y + 2.4 * k, 9.6 * k * b, 15, 9.2 * k);
-    /* wool, row by row, and two white lines with a bird between them, on the back only: somebody's mother had time that winter */
-    const top = y - l - 6 * k;
-    for (let v = y + 9 * k; v > top; v -= 3)
-      for (let u = -8; u <= 8; u += 2) {
-        const e = Math.sqrt(Math.max(0, 1 - ((v - (y - l * 0.4)) / (l * 0.6 + 14 * k)) ** 2));
-        if (Math.abs(u) < 8.4 * e) s.dot(x + u * k * b + (Math.round(v / 3) & 1), v, 14);
+  /** six machines play with themselves. On the one that you stand at is this very picture */
+  private glass(s: Screen, x: number, y: number, w: number, h: number, c: number, i: number, t: number, me: boolean) {
+    if (me) {
+      const dark = t > BACK + 34 && !this.waves;
+      s.rect(x, y, w, h, dark ? 0 : 2);
+      if (dark) return;
+      for (let q = 0; q < 4; q++) {
+        s.dot(x + 1 + q * 3, y + 1, 4);
+        s.dot(x + 1 + q * 3, y + h - 2, 4);
       }
-    if (kx > 0.5 && shut < 0.4)
-      for (let u = -8; u <= 8; u++) {
-        s.dot(x + u * k * kx, y - 1, 10);
-        s.dot(x + u * k * kx, y - 11, 10);
-        if (Math.abs(u) < 5) s.dot(x + u * k * kx, y - 6 - (Math.abs(u) === 2 ? 1 : 0), 10);
-        if (Math.abs(u) < 2) s.dot(x + u * k * kx, y - 5, 10);
-      }
+      const hi = t - this.wave < WAVE && t & 8 ? 1 : 0;
+      s.dot(x + 3, y + 3 - hi, 12);
+      s.dot(x + 3, y + 4 - hi, 13);
+      return;
+    }
+    s.rect(x, y, w, h, 0);
+    const v = t + i * 37;
+    s.rect(x + ((v >> 3) % w), y + 2 + (i & 3), 2, 1, c);
+    s.rect(x + (((v >> 2) * 3) % w), y + 5, 1, 2, 7);
+    s.rect(x + 1 + ((v >> 4) & 3), y + h - 2, 3, 1, c);
+    if ((v >> 4) & 1) s.dot(x + w - 3, y + 1, 9);
   }
+  private body(s: Screen, b: Body, x: number, y: number, t: number, me?: Body) {
+    const [ux, uz] = this.up,
+      fx = Math.sin(b.yaw),
+      fz = Math.cos(b.yaw),
+      up = fx * ux + fz * uz,
+      rt = fx * -uz + fz * ux,
+      real: View = up > 0.6 ? 'back' : up < -0.6 ? 'front' : rt > 0 ? 'right' : 'left';
+    if (b.dog) {
+      s.disc(x, y - 1, 6, 1, 2);
+      const o = this.fig('dog', () => outline(DOG, 0));
+      s.put(o, x - 6, y - 8, { flip: rt < 0 });
+      s.put(DOG, x - 5, y - 7, { flip: rt < 0 });
+      if (t % 12 < 6) s.dot(x + (rt < 0 ? 5 : -5), y - 6, 5);
+      return;
+    }
+    /* friends wave along, a little later */
+    const kid = !b.me && me && b.h < 1.6 && Math.hypot(b.x - me.x, b.z - me.z) < 3 ? 22 : b.me ? 0 : 1e5,
+      since = t - this.wave - kid,
+      hi = since > 0 && since < WAVE ? 1 + ((since >> 3) & 1) : 0,
+      jump = b.me ? clamp(Math.sin(clamp((t - this.hop) / 16) * Math.PI)) * 5 + clamp(Math.sin(clamp((t - this.hop - 17) / 14) * Math.PI)) * 3 : 0,
+      view = b.me ? this.view : hi ? 'front' : real,
+      both = b.me && t - this.hop < 34 && t > BACK && !this.waves,
+      pic = this.fig(b.id + view + hi + (both ? 'b' : ''), () => this.make(b, view, hi, !!both)),
+      edge = this.fig('.' + b.id + view + hi + (both ? 'b' : ''), () => outline(pic, 0));
+    s.disc(x, y, 7, 1, 2.6);
+    s.put(edge, Math.round(x) - (edge.w >> 1), Math.round(y - jump) - edge.h + 2);
+    s.put(pic, Math.round(x) - (edge.w >> 1) + 1, Math.round(y - jump) - edge.h + 3);
+  }
+  private fig(k: string, f: () => Spr) {
+    let v = this.figs.get(k);
+    if (!v) this.figs.set(k, (v = f()));
+    return v;
+  }
+  /** a person, twenty-odd squares high: what you know somebody by is hair, hat, coat, and how tall */
+  private make(b: Body, view: View, hi: number, both: boolean): Spr {
+    const w = 25,
+      h = 48,
+      s = new Screen(w, h),
+      x = 12,
+      feet = h,
+      tall = Math.round(b.h * this.k * 0.86 * 1.08),
+      col = (c: string, own: number) => (b.me ? own : this.ink(c)),
+      S = col(b.skin, 11),
+      A = b.me && b.hat ? this.ink(b.hair) : col(b.hair, 12),
+      C = b.me ? 13 : this.ink(this.loud(b.coat, 165)),
+      L = col(b.legs, 14),
+      R = b.trim ? this.ink(b.trim[1]) : C,
+      Z = b.shoes ? this.ink(b.shoes) : 1,
+      leg = Math.round(tall * (b.long ? 0.24 : 0.3)),
+      head = 9,
+      top = feet - tall,
+      ty = top + head,
+      th = tall - head - leg,
+      sideways = view === 'left' || view === 'right',
+      f = view === 'left' ? -1 : 1,
+      front = view === 'front';
+    s.cls(NONE);
+    /* legs */
+    if (sideways) {
+      s.rect(x - 2, feet - leg, 4, leg, L);
+      s.rect(x - 2 + (f > 0 ? 0 : -1), feet - 2, 5, 2, Z);
+    } else
+      for (const e of [-4, 1]) {
+        s.rect(x + e, feet - leg, 3, leg, L);
+        s.rect(x + e, feet - 2, 3, 2, Z);
+      }
+    /* body */
+    const bw = sideways ? 7 : 9,
+      bx = x - (sideways ? 3 : 5) + (sideways ? 0 : 0);
+    s.rect(bx, ty, bw, th, C);
+    if (b.long) s.rect(bx - (sideways ? 0 : 1), ty + th - 2, bw + (sideways ? 0 : 2), 3, C);
+    if (b.trim) {
+      if (b.trim[0] === 'yoke') (s.rect(bx, ty + 1, bw, 1, R), s.rect(bx, ty + 3, bw, 1, 10));
+      if (b.trim[0] === 'rings') (s.rect(bx, ty, bw, 1, R), view === 'back' && b.back ? 0 : s.rect(bx, ty + 3, bw, 2, R));
+      if (b.trim[0] === 'open' && front) s.rect(x - 2, ty, 3, th, R);
+    }
+    if (view === 'back' && b.back) {
+      if (/^\d+$/.test(b.back)) s.tiny(b.back, x - 4, ty + 2, this.ink(b.trim?.[1] ?? '#000000'));
+      else {
+        s.rect(x - 4, ty + 1, 7, th - 3, this.ink(b.back));
+        s.rect(x - 4, ty + 4, 7, 1, 1);
+      }
+    }
+    /* arms: down, or up in the air and well away from the head */
+    const arm = (e: number, up: number) => {
+      const ax = x + (e < 0 ? -7 : 4),
+        put = (from: number, v: number, n: number, m: number, c: number) => s.rect(e < 0 ? x - 1 - from - n : x + from - 1, v, n, m, c);
+      if (up) {
+        put(5, ty, 3, 2, C);
+        put(7, ty - 3, 2, 4, C);
+        if (up === 2) (put(9, ty - 5, 2, 3, C), put(10, ty - 7, 2, 3, S));
+        else (put(7, ty - 5, 2, 3, C), put(7, ty - 8, 2, 3, S));
+      } else {
+        s.rect(ax, ty + 1, 2, th - 2, C);
+        s.rect(ax, ty + th - 1, 2, 2, S);
+      }
+    };
+    if (sideways) (s.rect(x - 1, ty + 2, 2, th - 3, this.shade(C)), s.rect(x - 1, ty + th - 1, 2, 2, S));
+    else (arm(-1, both ? 1 : 0), arm(1, both ? 1 : hi));
+    /* head */
+    const hx = x - 5;
+    s.rect(hx + 1, top, 7, head, S);
+    s.rect(hx, top + 1, 9, head - 2, S);
+    if (front) {
+      s.rect(x - 3, top + 4, 1, 2, 0);
+      s.rect(x + 1, top + 4, 1, 2, 0);
+      if (hi) s.rect(x - 2, top + 7, 3, 1, 10);
+    } else if (sideways) s.rect(x - 1 + f * 3, top + 4, 1, 2, 0);
+    /* hair */
+    const back = view === 'back',
+      cut = b.cut,
+      longish = /bob|big|wave|mop/.test(cut),
+      fall = cut === 'big' ? 10 : /bob|wave/.test(cut) ? 7 : 5;
+    if (cut === 'afro') {
+      s.disc(x - 0.5, top + 1.5, 7.4, A, 5.6);
+      s.rect(x - 8, top + 1, 2, 5, A);
+      s.rect(x + 5, top + 1, 2, 5, A);
+      if (back) s.rect(hx - 1, top, 11, 7, A);
+    } else if (cut !== 'bald') {
+      s.rect(hx + 1, top - 1, 7, 3, A);
+      s.rect(hx, top, 9, 3, A);
+      if (back) s.rect(hx, top, 9, longish ? fall : 6, A);
+      else if (sideways) {
+        const q = f > 0 ? hx : hx + 5;
+        s.rect(q, top, 4, longish ? fall : 5, A);
+      } else {
+        s.rect(hx - (longish ? 1 : 0), top + 1, 2, longish ? fall : 3, A);
+        s.rect(hx + 7 + (longish ? 1 : 0) - (longish ? 0 : 0), top + 1, 2, longish ? fall : 3, A);
+      }
+      if (cut === 'big') (s.rect(hx - 1, top + 1, 11, 2, A), b.streak && s.rect(back ? hx + 6 : hx + 1, top, 2, back ? fall : 4, this.ink(b.streak)));
+      if (cut === 'bun') s.disc(x - 0.5, top - 2, 2.6, A);
+      if (cut === 'pony' && !front) s.rect(back ? x - 1 : x - 1 - f * 5, top + 3, 2, 8, A);
+      if (cut === 'braids') for (const e of [-5, 3]) s.rect(x + e, top + 6, 2, 8, A);
+    }
+    if (b.hat) {
+      const c = b.me ? 12 : this.ink(b.hat[1]),
+        band = this.ink(b.hat[2]);
+      s.rect(hx + 1, top - 3, 7, 1, c);
+      s.rect(hx, top - 2, 9, 4, c);
+      if (b.hat[0] === 'beanie') s.rect(hx, top + 1, 9, 1, band);
+      else if (front) s.rect(hx - 1, top + 2, 11, 1, this.shade(c));
+      else if (sideways) s.rect(f > 0 ? hx + 7 : hx - 2, top + 2, 4, 1, this.shade(c));
+    }
+    /* cut away what is empty */
+    let y0 = 0;
+    while (y0 < h - 1 && s.px.subarray(y0 * w, (y0 + 1) * w).every((v) => v === NONE)) y0++;
+    return { w, h: h - y0, d: s.px.slice(y0 * w) };
+  }
+  /** the same color, in the shade */
+  private shade = (c: number) => ({ 7: 6, 6: 4, 9: 5, 8: 15, 10: 5, 13: 1, 15: 1, 12: 1, 14: 1 })[c] ?? 1;
 }
 export const STARPIKE: Cart = {
   id: 'starpike',

@@ -17,6 +17,8 @@ export interface Visit {
   who?: string;
   /** everything that happens on the machine, by name. `m` is the machine itself */
   on?: (n: string, k: number, m: Machine) => void;
+  /** it is the Friday after everything (one table has one line more) */
+  late?: boolean;
   /** a pretend player plays, for good or for bad (0 to 1), and takes the time it takes. For looking at it */
   skill?: number;
 }
@@ -78,7 +80,7 @@ export class Machine extends Mini<number> {
     this.spk = new Speaker(id);
     this.left = cart.shut ? 0 : o.short ? 1 : 6;
     const house: House = {
-      rows: () => rows(id),
+      rows: () => rows(id, o.late),
       place: (n) => place(id, n),
       sign: (n, k) => {
         /* somebody who has once signed with letters of their own gets them again */

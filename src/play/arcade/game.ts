@@ -226,6 +226,8 @@ export interface Cart {
   sky: number[];
   /** what it says over the table of champions */
   best: string;
+  /** when it was built, if it was not 1982 */
+  year?: number;
   /** out of order: no light behind the sign, nothing on the glass */
   dead?: boolean;
   /** it runs and shows itself off, but nobody can play it at the moment. The reason, as a sign: on the ledge ('quarter') or where the stick was ('stick') */

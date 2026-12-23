@@ -14,7 +14,7 @@ export interface Attract {
   dispose: () => void;
 }
 let nth = 0;
-export function attractOf(c: Cart): Attract {
+export function attractOf(c: Cart, late = false): Attract {
   const cv = document.createElement('canvas'),
     g = cv.getContext('2d')!,
     img = g.createImageData(c.W, c.H),
@@ -56,7 +56,12 @@ export function attractOf(c: Cart): Attract {
       if ((acc += dt) < 0.1) return;
       if (!b) {
         const none = () => {};
-        b = new Board(c, { rows: () => rows(c.id), place: () => -1, sign: () => -1, name: '', fx: none, voice: none, ev: none }, false, nth * 13);
+        b = new Board(
+          c,
+          { rows: () => rows(c.id, late), place: () => -1, sign: () => -1, name: '', fx: none, voice: none, ev: none },
+          false,
+          nth * 13,
+        );
         for (let i = 0; i < (nth * 197) % 700; i++) b.tick({ x: 0, y: 0, a: false, b: false });
       }
       acc = Math.min(acc - 0.1, 0.05);
