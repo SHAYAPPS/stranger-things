@@ -36,7 +36,8 @@ export function voice(at: THREE.Vector3 | (() => THREE.Vector3), text: string, o
     say = A.say as (p: number, text: string, dur: number, o: object) => unknown,
     from = typeof at === 'function' ? at() : at;
   say.call(A, o.p ?? 1, text, d, { who: o.who, pace: o.pace, pos: from.clone(), aside: !o.shout, shout: o.shout, v: o.v ?? 0.8 });
-  return { d, off: ui.heard(text, at, { dur: d + (o.hang ?? 0.5) }) };
+  /* what is said into a cut belongs to it. What was said before is over */
+  return { d, off: ui.heard(text, at, { dur: d + (o.hang ?? 0.5), cut: !!E.cine }) };
 }
 /** what somebody calls out or says on the side: their voice, their mouth, and the words over their head. Gives back how long it takes, and two ways to end it */
 export function aloud(a: Actor, text: string, o: AloudO = {}) {
@@ -84,6 +85,8 @@ class Ears {
   list: Pair[] = [];
   told = new Set<string>();
   now: Pair | null = null;
+  /** true: nobody in the street says anything, because something is happening */
+  hush = false;
   private with: Actor[] = [];
   /** seconds until the next line */
   private wait = 0;
@@ -112,7 +115,7 @@ class Ears {
   }
   private quiet() {
     const s = this.s;
-    return !!E.player.a && !E.cine && !s.modal && !s.line && !s.stealth && !ui.docOpen && E.player.mode !== 'none';
+    return !this.hush && !!E.player.a && !E.cine && !s.modal && !s.line && !s.stealth && !ui.docOpen && E.player.mode !== 'none';
   }
   private stop(p: Pair | null, l?: Actor[] | null) {
     this.who?.hush();
@@ -275,7 +278,7 @@ export const PAIRS: Record<string, Told> = {
     days: ['mon'],
     say: [
       ['ruthie', "There's ten."],
-      ['bea', "He's been saying eleven all day."],
+      ['bea', 'He keeps saying *and one*.'],
     ],
     r: 5,
     hello: ['ruthie', 'Hi.'],

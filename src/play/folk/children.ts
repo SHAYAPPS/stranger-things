@@ -23,7 +23,7 @@ const KIDS: Record<string, { name: string; p: number; look: Look }> = {
     name: 'Carla',
     p: 1.34,
     look: {
-      age: 11,
+      age: 10,
       h: 1.46,
       skin: '#d9a47c',
       eye: '#3a2416',
@@ -324,11 +324,20 @@ export function balance(s: Dir, a: Actor, from: number[], to: number[], y?: numb
     },
   );
 }
+export interface HeldO {
+  /** 1: on the grown-up's left */
+  side?: 1 | -1;
+  /** how hard, 0 to 1 */
+  pull?: number;
+  /** what is more interesting than standing here. One of them at a time */
+  see?: (() => V3 | null)[];
+  seed?: number;
+}
 /**
  * A child at somebody's hand. Standing, they pull towards whatever is more interesting (`see`); walking, they skip to keep up.
- * side: 1 on the grown-up's left. Gives back how to let go.
+ * Gives back how to let go.
  */
-export function held(s: Dir, kid: Actor, big: Actor, o: { side?: 1 | -1; pull?: number; see?: (() => V3 | null)[]; seed?: number } = {}) {
+export function held(s: Dir, kid: Actor, big: Actor, o: HeldO = {}) {
   const e = o.side ?? 1,
     r = rng(o.seed ?? Math.round(kid.look.h * 1000)),
     hand = V(),
@@ -343,7 +352,8 @@ export function held(s: Dir, kid: Actor, big: Actor, o: { side?: 1 | -1; pull?: 
     lean = 0,
     dir = 0,
     sway = r() * 6;
-  const on = () => mine(s, kid) && mine(s, big) && big.an.mode !== 'sit';
+  /* a hand is held through every cut, and while they talk to you */
+  const on = () => !kid.parentAct && !big.parentAct && big.an.mode !== 'sit';
   const off = each(
     s,
     (dt) => {
@@ -357,7 +367,12 @@ export function held(s: Dir, kid: Actor, big: Actor, o: { side?: 1 | -1; pull?: 
         n = Math.sin(big.yaw),
         v = big.speed,
         go = v > 0.25;
-      if ((t -= dt) < 0) {
+      if (kept(kid, s.t)) {
+        /* you have their attention, all of it */
+        t = 0.8;
+        want = 0.15;
+        dir = Math.atan2(E.player.pos.x - kid.pos.x, E.player.pos.z - kid.pos.z);
+      } else if ((t -= dt) < 0) {
         t = r.r(0.8, 2.3);
         want = go ? 0.2 : r() < 0.65 ? r.r(0.5, 1) : 0.1;
         const q = o.see?.length ? r.pick(o.see)() : null;

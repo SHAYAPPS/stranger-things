@@ -316,7 +316,7 @@ export function standIns() {
     sat: ['current.door', 'write', S, "I need a quote. 'Fine' isn't one."],
     week: ['current.door', 'write', S, 'He asked. It took him four years and six words.'],
   });
-  some('arlo', 'Arlo Laine', 5125, { age: 11, h: 1.4, fem: 0, hair: { s: 'mop', c: '#5a3d24' } }, '#a0e0c0', 1.42, 1.2, {
+  some('arlo', 'Arlo Laine', 5125, { age: 10, h: 1.4, fem: 0, hair: { s: 'mop', c: '#5a3d24' } }, '#a0e0c0', 1.42, 1.2, {
     mon: ['hobby.step', 'sit', N, 'Two goalies for one winger. Last offer, till you say no.', { sits: 0.3 }],
     wed: [[16.6, -17.8], 'carry', S, "He wasn't riding it. He was walking it. He was talking to somebody."],
     week: ['hobby.step', 'sit', N, "I'm not trading. I'm just showing you.", { sits: 0.3 }],

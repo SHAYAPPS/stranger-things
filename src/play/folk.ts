@@ -44,6 +44,12 @@ export interface PopulateO {
   from?: string | number[];
   /** children, animals and what is overheard: everything in town, unless you ask for `only` some people. false: nobody but the grown-ups with a file */
   life?: boolean;
+  /** whoever stands somewhere else in this scene than on this day: what is written here goes over what is in their file */
+  at?: Record<string, Partial<Spot>>;
+  /** more of your own who are to come with them, near ones first */
+  more?: Part[];
+  /** what the prompt says, when "Talk" is not the word for it: a microphone asks */
+  label?: (n: Local) => string;
 }
 /** a mark, or a place on the ground (never on the roof above it). null: there is no such mark */
 export function spot(w: World, at: string | number[]) {
@@ -178,7 +184,7 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
   let queue: { id: string; far: number; make(): void }[] = [];
   const far = (q: { x: number; z: number }) => (q.x === Infinity ? 1e6 : here ? Math.hypot(q.x - here.x, q.z - here.z) : 0);
   for (const n of Object.values(TOWN)) {
-    const d = n.days[day];
+    const d = n.days[day] && { ...n.days[day], ...o.at?.[n.id] };
     /* somebody the scene has already put there is the scene's */
     if (!d || o.not?.includes(n.id) || (o.only && !o.only.includes(n.id)) || s.get(n.id)) continue;
     const q = spot(w, d.at) || (d.or && spot(w, d.or));
@@ -206,6 +212,7 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
       talker(s, a, [], {
         r: d.r ?? (typeof d.at === 'string' && d.at.endsWith('.counter') ? 2.6 : 2),
         nod: n.nod,
+        label: o.label?.(n),
         ask: () => n.talk?.(ctx()) ?? null,
       }),
     );
@@ -227,6 +234,7 @@ export function populate(s: Dir, day: Day, o: PopulateO = {}): Folk {
     for (const q of [...kids.parts, ...animals.parts] as Part[]) queue.push({ id: q.id || '', far: far(q), make: q.make });
     ears(s, day);
   }
+  for (const q of o.more || []) queue.push({ id: q.id || '', far: far(q), make: q.make });
   queue.sort((a, b) => a.far - b.far);
   const first = queue.filter((q, i) => i < FIRST && q.far < NEAR);
   queue = queue.filter((q) => !first.includes(q));

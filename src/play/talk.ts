@@ -110,7 +110,8 @@ const NEAR = 5,
   REACH = 2,
   FAR = 3.2;
 /** first names, except for people who are called by a title */
-const short = (n: string) => (/^(Mr|Mrs|Miss|Ms|Dr|Capt|Captain|Mayor|Father|Sister|Old)\b/.test(n) ? n : n.split(' ')[0]);
+/** what a prompt calls somebody: Dot, but Mrs. Dunn */
+export const short = (n: string) => (/^(Mr|Mrs|Miss|Ms|Dr|Capt|Captain|Mayor|Father|Sister|Old)\b/.test(n) ? n : n.split(' ')[0]);
 const name = (a: Actor) => VOICE[a.id]?.n || a.look.name || '';
 const mark = (t: Talk) => (typeof t === 'function' ? String(t) : t.map((l) => l[1]).join('|'));
 export interface TalkerO {

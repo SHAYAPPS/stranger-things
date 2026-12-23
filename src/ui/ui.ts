@@ -257,11 +257,11 @@ class UI {
   /**
    * Words that hang in the air where somebody said them: what you overhear in passing, what is called from a porch. Never anything the player needs.
    * They stay on the screen: whoever speaks behind you is read at the edge, on the side they are on. Two at the same place stand one above the other.
-   * `hand` is handwriting (a name beside a lamp). Call the result to let them go early.
+   * `hand` is handwriting (a name beside a lamp). `cut`: the scene wants them read, also while it has the screen. Call the result to let them go early.
    */
-  heard(text: string, at: THREE.Vector3 | (() => THREE.Vector3), o: { dur?: number; hand?: boolean } = {}) {
+  heard(text: string, at: THREE.Vector3 | (() => THREE.Vector3), o: { dur?: number; hand?: boolean; cut?: boolean } = {}) {
     const a = {
-      el: h('div', { class: 'heard' + (o.hand ? ' hand' : ''), html: fmt(text) }),
+      el: h('div', { class: 'heard' + (o.hand ? ' hand' : '') + (o.cut ? ' cut' : ''), html: fmt(text) }),
       at,
       n: 0,
       t: o.dur ?? clamp(0.9 + text.length * 0.05, 1.5, 5),

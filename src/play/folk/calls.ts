@@ -395,7 +395,7 @@ const AGAIN: Moment[] = [
       otto(P);
       P.w.obj.lights?.on?.('porch.brandt');
     },
-    /* she has been his neighbor for eleven years, and it has never been true before */
+    /* she has been his neighbor for twelve years, and it has never been true before */
     now(P) {
       const n = P.who('nora'),
         t = 'Otto! You left your light on!';

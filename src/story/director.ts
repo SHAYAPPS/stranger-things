@@ -60,7 +60,7 @@ export class Dir {
   stealth = false;
   lineDone: (() => void) | null = null;
   /** what is being said right now, and how much it matters (see `say`) */
-  line: { id: string; pri: number; k: number; text: string; t: number; lim: number; done: () => void } | null = null;
+  line: { id: string; pri: number; k?: number; text: string; t: number; lim: number; done: () => void } | null = null;
   private queue = [0, 0, 0, 0, 0];
   /** until when lines of each kind keep quiet: there is room between two lines of the story, but not for anybody else */
   private quiet = [0, 0, 0, 0, 0];
@@ -368,9 +368,10 @@ export class Dir {
       a.an.talk = 1;
       this.talkers.add(a);
     }
-    const me: Dir['line'] = { id, pri, k, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
+    const me: Dir['line'] = { id, pri, text, t: 0, lim: this.fast ? 0.1 : d, done: () => {} };
     this.line = me;
     let last = true;
+    me.k = k;
     try {
       await this.p<void>((res) => {
         let fin = false;
