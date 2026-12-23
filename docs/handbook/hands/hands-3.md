@@ -14,7 +14,9 @@ if (r.goose) await s.say('dez', '...');
 - A callback that is not marked _waited for_ must not take time: use `s.bark` in it, not `await s.say`. The hand never waits for somebody
   who is talking.
 - `secs` (seconds it took) is always in the answer. Let somebody remark on the rest: doing it well should be noticed.
-- Nothing can be lost for good. The test player finishes all of them by itself.
+- Nothing can be lost for good. Whoever is stuck is helped by the things themselves: the thing in the hand turns to its right side, a moth sits
+  down on the right line, a ring is drawn round a line of the card, a place on the cloth lights up. The test player finishes all of them.
+- A game that is skipped in the middle leaves nothing behind.
 - They work with mouse (locked or not), keys, gamepad and thumb, on a wide screen and on an upright phone.
 - Six of them play in the 3D view, with the level behind them. `hide` takes people out of the lens who sit or stand where the player's eyes
   are (usually the player). The camera walks back by itself when the game is over.
@@ -96,7 +98,8 @@ The twelve: `rule` 1952, `snare` 1958, `map` 1963 (nobody knows whose), `boots` 
 `card` 1963, `chime` 1971, `badge` 1984, `tin` 1985. Every one of them can do something: the rule folds out, the snare snaps, a leaf falls out of the
 map, a stone out of the boot, the pipe has its note, the mitten is still wet. `THINGS[id].build().g` is the thing itself, for a shelf.
 
-The years and the names on the tags are those of `docs/PLAN.md`. When the full list of the thirty-six exists, give it as `lines`.
+The years, the names on the tags and the trades in the book are those of `docs/PLAN.md` and of the list of the thirty-six
+(`src/play/finds/thirtysix.ts`). The finds use the same objects.
 
 ## `RingToss` (`ringtoss.ts`)
 
@@ -235,5 +238,6 @@ it; `r.table.removeFromParent()` clears it away. `new Cloth()` and `pieceModel('
 ## The bench they are made on
 
 `h3-bench.ts` holds what these games share, in case somebody builds an eighth: `Bench` for a panel that is drawn, `Stage` for one in the 3D view,
-`snd` and `Rub` for sounds of the hand, `paper`, `metal`, `wood` and `slip` for surfaces. `h3-hand.ts` writes any words as strokes of a pen (`write`,
-`ink`). `h3-fingers.ts` is a hand in somebody's sleeve that reaches into the picture.
+`snd` and `Rub` for sounds of the hand, `paper`, `metal`, `wood` and `slip` for surfaces, `foot` for the dusk behind the line of keys, `deep` for a
+place from which one cannot see far. `h3-hand.ts` writes any words as strokes of a pen (`write`, `ink`). `h3-fingers.ts` has two hands in
+somebody's sleeve: `Fingers` reaches into the 3D view, `PinchArt` is drawn and holds something between two fingers.

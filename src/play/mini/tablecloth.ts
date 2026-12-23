@@ -1081,6 +1081,7 @@ export class Tablecloth extends Stage<Planned> {
   // ---- two: people
   private people(dt: number) {
     const m = this.got;
+    if (m) this.long += dt;
     if (this.on) {
       this.press += dt;
       this.moved += Math.hypot(this.dx, this.dy);
@@ -1108,8 +1109,11 @@ export class Tablecloth extends Stage<Planned> {
     }
     this.settle(dt);
   }
+  /** seconds in the hand: whoever carries somebody about for a while is shown where they go */
+  private long = 0;
   private take(m: Man) {
     this.got = m;
+    this.long = 0;
     m.st = 'hand';
     m.place = '';
     this.sticky = false;
@@ -1684,7 +1688,7 @@ export class Tablecloth extends Stage<Planned> {
         if (!s.p.name) continue;
         const n = s.p.spots?.length || 1,
           used = this.men.filter((q) => q.place === s.p.id && q !== m).map((q) => q.n.spot),
-          help = !!m && m.bad >= 2 && m.p.to === s.p.id;
+          help = !!m && (m.bad >= 2 || (m === this.got && this.long > 8)) && m.p.to === s.p.id;
         for (let i = 0; i < n; i++) if (!used.includes(i)) this.circle(g, this.spotAt(s, i), 0.028, help ? 1 : 0.55, help);
         const [x, y] = this.sheet(V(s.at.x, this.cloth.y(s.at.x, s.at.z) + s.s.top * 0.9 + 0.012, s.at.z - (s.p.tag ?? 0.01)));
         slip(g, s.p.name, clamp(x, 48, this.W - 48), y - fs * 0.5, { size: fs, rot: 0.03 * Math.sin(s.at.x * 30), font: PM, tape: false });

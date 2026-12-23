@@ -10,6 +10,14 @@ import { Bench, Rub, metal, paper, rr, slip, snd, stick, wood, io, upright, CP, 
 import { ink, write } from './h3-hand';
 
 // ---------------------------------------------------------------- what is on the tape
+const CARD: [string, string][] = [
+  ['000', 'Weather'],
+  ['060', 'Two in a row'],
+  ['120', 'Swap shop'],
+  ['180', 'Request line. L.!!'],
+  ['290', 'Dead air. Sorry'],
+  ['350', 'Good night'],
+];
 export interface Bit {
   /** on the counter: from here to there. The whole tape is 400 */
   from: number;
@@ -926,6 +934,10 @@ export class PencilTape extends Bench<Wound> {
   private find(dt: number) {
     const i = E.input;
     if (this.pt < 0.5) return;
+    if (!this.found && !this.bot && (this.pt > 40 || this.tries > 4)) {
+      if (!this.circled) snd({ rev: 0.05 }, (d, t) => A.nz(d, t, 0.75, 0.16, { k: 'pink', f: 2400, q: 0.8, a: 0.05 }));
+      this.circled += dt / 0.8;
+    }
     let want = '';
     if (this.bot) want = this.botFind();
     else {
@@ -1584,14 +1596,7 @@ export class PencilTape extends Bench<Wound> {
     this.hole(g, nx, ny, 178, 62, 8, '#0f0b08');
     // ---- the card that belongs in the box
     const [kx, ky, ks] = S.card,
-      card = this.o.card ?? [
-        ['000', 'Weather'],
-        ['060', 'Two in a row'],
-        ['120', 'Swap shop'],
-        ['180', 'Request line. L.!!'],
-        ['290', 'Dead air. Sorry'],
-        ['350', 'Good night'],
-      ];
+      card = this.o.card ?? CARD;
     g.save();
     g.translate(kx, ky);
     g.rotate(0.028);
@@ -1628,9 +1633,40 @@ export class PencilTape extends Bench<Wound> {
     });
     g.restore();
   }
+  /** whoever has looked for a long time finds a ring round the right line of the card. Nobody says who drew it */
+  private ring(g: G) {
+    if (this.circled <= 0) return;
+    const [kx, ky, ks] = this.spots().card,
+      card = this.o.card ?? CARD,
+      from = this.tape.find((b) => b.here)?.from ?? 0,
+      far = (n: string) => Math.abs((parseFloat(n) || 0) - from),
+      i = card.reduce((a, [n], k) => (far(n) < far(card[a][0]) ? k : a), 0),
+      len = Math.min(330, write(card[i][1], { size: 25, seed: 50 + i, wild: 0.35, slant: 0.14 }).w) + 118,
+      ch = 60 + card.length * 38;
+    g.save();
+    g.translate(kx, ky);
+    g.rotate(0.028);
+    g.scale(ks, ks);
+    g.translate(-235 + 14 + len / 2, -ch / 2 + 53 + i * 38);
+    g.strokeStyle = 'rgba(176,58,24,.85)';
+    g.lineWidth = 3.4;
+    g.lineCap = 'round';
+    g.beginPath();
+    const n = Math.round(46 * Math.min(1, this.circled));
+    for (let k = 0; k <= n; k++) {
+      const q = k / 46,
+        a = -2.4 + q * (TAU + 0.55),
+        e = 1 - 0.05 * q + 0.02 * Math.sin(a * 3);
+      g.lineTo(Math.cos(a) * (len / 2 + 6) * e, Math.sin(a) * 21 * e - 2 * q);
+    }
+    g.stroke();
+    g.restore();
+  }
+  private circled = 0;
   private drawDeck(g: G) {
     const S = this.spots(),
       [wx, wy, ws] = S.win;
+    this.ring(g);
     g.save();
     g.beginPath();
     g.roundRect(wx - 301 * ws - 22, wy - 192 * ws - 20, 602 * ws + 44, 384 * ws + 40, 18);
