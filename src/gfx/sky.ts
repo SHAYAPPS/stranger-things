@@ -50,25 +50,28 @@ float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*pv_(p);p=mat2(1.62,1.
 vec3 stars(vec3 d){vec3 a=abs(d),c=vec3(0.);float f=a.y>max(a.x,a.z)?1.:a.x>a.z?2.:3.;vec2 q=f<1.5?d.xz/a.y:f<2.5?d.yz/a.x:d.xy/a.z;float hz=1.-clamp(d.y,0.,1.);
  for(int k=0;k<2;k++){float g=k==0?30.:85.;vec2 p=q*g+f*37.+(d.x+d.y+d.z>0.?0.:500.),i=floor(p);float r=ph_(i),th=k==0?.80:.62;if(r<th)continue;float m=(r-th)/(1.-th);
   vec2 o=(vec2(ph_(i+7.3),ph_(i+13.1))-.5)*.7;float l=length(fract(p)-.5-o)/g,R=k==0?.0010+.0012*pow(m,8.):.0007,Rp=max(R,uPx*.85);
-  float mg=k==0?.30+2.6*pow(m,7.):.10+.22*m*m;c+=mg*smoothstep(Rp,Rp*.1,l)*(R*R)/(Rp*Rp)*(1.-.55*hz*hz*(.5+.5*sin(uTime*(3.+6.*r)+r*90.)))*mix(vec3(.70,.82,1.),vec3(1.,.78,.56),pow(ph_(i+3.7),2.2));}
+  float mg=k==0?.34+2.8*pow(m,7.):.13+.26*m*m;c+=mg*smoothstep(Rp,Rp*.1,l)*pow(R/Rp,1.25)*(1.-.55*hz*hz*(.5+.5*sin(uTime*(3.+6.*r)+r*90.)))*mix(vec3(.70,.82,1.),vec3(1.,.78,.56),pow(ph_(i+3.7),2.2));}
  return c;}
-vec3 aurora(vec3 d){vec3 s=vec3(0.);float t=uTime*.035,ds=d.y+.10;for(int i=0;i<18;i++){float f=float(i)/17.;vec2 p=d.xz*(1.+f*.55)/ds;float w=pv_(p*.42+vec2(t,-t*.4))*2.+pv_(p*1.1-t)*.7,r=abs(pv_(vec2(p.x*.55+w,p.y*.9+w*.6+t))-.5);
-  float fold=pv_(vec2((p.x+w)*7.,t*9.))*.6+.55;s+=mix(vec3(.12,1.,.50),vec3(.62,.22,.86),smoothstep(.15,.9,f))*smoothstep(.055,.0,r)*fold*exp(-f*2.6);}
- return s*.13*smoothstep(.02,.2,d.y)*smoothstep(-.25,.55,d.z)*smoothstep(1.,.55,d.y);}
+/* sheets of light that hang along the lines of the earth: a bright lower edge, rays that reach up out of it, green below and violet above. The start of
+   every line of sight is shifted a little, so that the steps cannot be seen */
+vec3 aurora(vec3 d){vec3 s=vec3(0.);float t=uTime*.03,ds=d.y+.10,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<24;i++){float f=(float(i)+j)/24.;vec2 p=d.xz*(1.+f*.8)/ds;
+  float w=pv_(p*.36+vec2(t,-t*.4))*2.2+pv_(p*.95-t)*.6,r=abs(pv_(vec2(p.x*.50+w,p.y*.85+w*.6+t))-.5),a=pv_(vec2((p.x+w*.7)*10.+t*4.,(p.y-w)*2.2)),e=smoothstep(.0,.05,f)*exp(-f*(2.2+3.2*a));
+  s+=mix(vec3(.13,1.,.52),vec3(.60,.20,.86),smoothstep(.12,.75,f))*smoothstep(.058,.0,r)*(.22+1.5*a*a)*e;}
+ return s*.17*smoothstep(.03,.24,d.y)*smoothstep(-.25,.55,d.z)*smoothstep(1.,.6,d.y);}
 void main(){vec3 d=normalize(vD);float y=d.y;
  vec3 c=mix(uMid,uTop,pow(smoothstep(0.,.75,y),.62));c=mix(uLow,c,smoothstep(-.02,.24,y));
  float s=max(dot(d,uSun),0.);c+=uSunCol*(pow(s,6.)*.22+pow(s,40.)*.55+smoothstep(1.-.0006*uSS,1.-.0004*uSS,s)*14.);
- if(uStars>0.&&y>0.){float hz=smoothstep(.0,.30,y);c+=uStars*stars(d)*hz;if(uStars>.8){float b=dot(d,vec3(.58,.36,-.73));vec2 q=vec2(atan(d.z,d.x)*2.,b*4.);float f=fb(q*1.6+3.);c+=(uStars-.8)*vec3(.50,.58,.80)*.16*exp(-b*b*16.)*smoothstep(.25,.85,f)*(1.-.75*smoothstep(.45,.7,fb(q*2.4+20.))*exp(-b*b*90.))*hz;}}
+ if(uStars>0.&&y>0.){float hz=smoothstep(.0,.30,y);c+=uStars*stars(d)*hz;if(uStars>.8){float b=dot(d,vec3(.58,.36,-.73));vec2 q=vec2(atan(d.z,d.x)*2.,b*4.);float f=fb(q*1.6+3.);c+=(uStars-.8)*vec3(.50,.58,.80)*.30*exp(-b*b*14.)*smoothstep(.25,.85,f)*(1.-.75*smoothstep(.45,.7,fb(q*2.4+20.))*exp(-b*b*90.))*hz;}}
  if(uAur>0.&&y>0.)c+=uAur*aurora(d);
  if(uMI>0.){float m=dot(d,uMoon);vec3 t=normalize(cross(uMoon,vec3(0,1,0))),b=cross(t,uMoon);vec2 q=vec2(dot(d,t),dot(d,b))/.0325;float r2=dot(q,q);
-  if(r2<1.1&&m>0.){vec3 N=vec3(q,sqrt(max(0.,1.-r2)));float lit=smoothstep(-.03,.16,dot(N,uML)),disc=smoothstep(1.02,.95,sqrt(r2));vec3 face=vec3(1.,.95,.84)*(1.5+1.0*fb(q*1.7+3.));c=mix(c,c*.35+face*uMI*(.035+lit),disc);}
+  if(r2<1.1&&m>0.){vec3 N=vec3(q,sqrt(max(0.,1.-r2)));float lit=smoothstep(-.03,.16,dot(N,uML)),disc=smoothstep(1.02,.95,sqrt(r2));vec3 face=vec3(1.,.95,.84)*(1.5+1.0*fb(q*1.7+3.));c=mix(c,c*.55+face*uMI*(.006+lit),disc);}
   float br=.35+.65*clamp(uML.z*.5+.5,0.,1.);c+=vec3(.55,.66,.9)*uMI*br*(pow(max(m,0.),300.)*.35+pow(max(m,0.),24.)*.06);}
  if(uHigh>0.&&y>.015){vec2 q=d.xz/(y+.11);q=vec2(q.x*.83+q.y*.56,q.y*.83-q.x*.56);q.x+=uTime*.0025;float w=fb(q*.42+9.),f=fb(vec2(q.x*.5+w*1.5,q.y*2.6+w*2.6)),g=fb(vec2(q.x*1.7+f,q.y*8.+w*7.));
   float k=smoothstep(.36,.80,f*.72+g*.36)*uHigh*smoothstep(.015,.20,y);vec3 cc=mix(uCL,vec3(dot(uCL,vec3(.34))),.35)*1.06+uSunCol*(.30*pow(s,5.)+.5*pow(s,60.));c=mix(c,cc,k*.62);}
  if(uCloud>0.&&y>.01){vec2 q=d.xz/(y+.14)*1.1+vec2(uTime*.004,0.);float f=fb(q),g=fb(q*2.7+f),e=f*.75+g*.42;float k=smoothstep(1.-uCloud,1.35-uCloud,e);
   /* the side towards the sun is light, the belly is dark */
   vec2 sd=uSun.xz/max(length(uSun.xz),.05)*.16;float rel=clamp((e-(fb(q+sd)*.75+g*.42))*3.2,-.5,.6);float lit=pow(s,3.);vec3 cc=mix(uCC,uCL,clamp(lit*.8+.35*(g-.3)+rel*(.55+.6*lit)+.12,0.,1.));
-  cc+=uSunCol*pow(s,14.)*.35*(1.-k);c=mix(c,cc,k*smoothstep(.01,.18,y)*.92);}
+  cc+=uSunCol*(pow(s,14.)*.35*(1.-k)+pow(s,420.)*2.6+pow(s,2600.)*5.*(1.-.6*k));c=mix(c,cc,k*smoothstep(.01,.18,y)*mix(.92,1.,smoothstep(.9985,.9995,s)));}
  c=mix(uGround,c,smoothstep(-.06,.0,y));gl_FragColor=vec4(c,1.);}
 `;
 const VS = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
@@ -95,6 +98,16 @@ export class Sky {
   /** northern lights, 0 to 1: green curtains over the lake. The season has them once */
   aurora(k: number) {
     this.u.uAur.value = k;
+    if (Math.abs(k - this.north) < 0.09 && (k > 0 || !this.north)) return;
+    this.north = k; // the water sees them too
+    this.look();
+  }
+  private north = 0;
+  private small = new THREE.Scene();
+  private look() {
+    const was = this.r.getRenderTarget();
+    new THREE.CubeCamera(0.1, 10, this.cube).update(this.r, this.small);
+    this.r.setRenderTarget(was);
   }
   set(d: SkyDef) {
     const u = this.u;
@@ -118,7 +131,7 @@ export class Sky {
       u.uML.value.set(-0.78 * q, -0.62 * q, c);
     } else u.uMI.value = 0;
     u.uGround.value.set(d.ground ?? d.low);
-    const s = new THREE.Scene(),
+    const s = this.small.clear(),
       m = this.mesh.clone();
     m.layers.set(0);
     s.add(m);
@@ -126,9 +139,8 @@ export class Sky {
     this.envRT?.dispose();
     this.envRT = g.fromScene(s, 0.02, 0.1, 10);
     g.dispose();
-    const was = this.r.getRenderTarget();
-    new THREE.CubeCamera(0.1, 10, this.cube).update(this.r, s);
-    this.r.setRenderTarget(was);
+    this.north = d.aurora ?? 0;
+    this.look();
     U.tSky.value = this.cube.texture;
     return this.envRT.texture;
   }
@@ -192,6 +204,8 @@ export function lake(
     fragmentShader: `varying vec3 vWP;varying float vDp;uniform float uTime,uCh,uRain,uMk,uMy,uGust;uniform vec3 uD,uS,uL,uG,uLP[${L}],uLC[${L}];uniform vec4 uRg[6];uniform samplerCube tSky;uniform sampler2D tMir;uniform mat4 uMir;${FOG_PARS}${NOISE}
     /* soft noise that knows its own slope */
     vec2 sl(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),v=30.*f*f*(f*(f-2.)+1.);float a=ph_(i),b=ph_(i+vec2(1,0)),c=ph_(i+vec2(0,1)),d=ph_(i+vec2(1,1));return v*(vec2(b-a,c-a)+(a-b-c+d)*u.yx);}
+    /* a light over the water draws a streak towards you: hardly wider than the light, long, and broken by every wave */
+    float glint(vec3 r,vec3 D,float sa,float se){vec2 a=normalize(r.xz),b=normalize(D.xz);float x=(a.x*b.y-a.y*b.x)/sa,y=(r.y-D.y)/se;return dot(a,b)>0.?exp(-x*x-y*y):0.;}
     void main(){vec2 p=vWP.xz;vec3 E=cameraPosition-vWP;float ds=length(E),t=uTime;vec3 V=E/ds;
      float calm=smoothstep(.30,.72,pv_(p*.035+vec2(t*.012,-t*.008))*.7+pv_(p*.11-t*.02)*.3),f1=1./(1.+ds*.018),f2=1./(1.+ds*.06),ch=uCh*(1.+1.5*uGust);
      vec2 g=sl(p*.21+vec2(t*.085,t*.05))*.0105+sl(p*.57+vec2(-t*.16,t*.12))*.0110;mat2 R=mat2(.8,.6,-.6,.8);
@@ -203,12 +217,10 @@ export function lake(
      vec3 sk=textureLod(tSky,r,clamp(ds*.018,0.,2.4)).rgb;float mk=uMk*smoothstep(.6,.2,abs(vWP.y-uMy));
      if(mk>0.){vec4 q=uMir*vec4(vWP,1.);vec2 uv=q.xy/q.w+(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*vec2(.55,1.)*(.35+.65*f1)+vec2(0.,-length(N.xz)*.10);vec4 M=textureLod(tMir,clamp(uv,.002,.998),clamp(ds*.03,0.,2.));vec2 ed=smoothstep(vec2(.0),vec2(.03),uv)*smoothstep(vec2(1.),vec2(.97),uv);sk=mix(sk,M.rgb,mk*ed.x*ed.y);}
      float bed=1.-exp(-max(vDp,0.)*1.7);vec3 c=mix(uD*(.62+.5*calm)+uL*.05*(1.-bed),sk,clamp(fr*1.06,0.,1.));
-     float sp=max(dot(r,uSunDir),0.);c+=uG*(pow(sp,520.)*16.*(.4+.6*calm)+pow(sp,60.)*.35+pow(sp,12.)*.05)*(.25+.75*fr+.2);
-     /* a lamp far off draws a streak towards you, and the swell breaks it up */
-     float ex=mix(900.,210.,smoothstep(8.,110.,ds));vec3 rr=normalize(vec3(r.x,r.y*.34,r.z));
-     for(int i=0;i<${L};i++){vec3 q=uLP[i];if(q.y<-50.)continue;vec3 D=q-vWP;float dl=length(D);D/=dl;float k=max(dot(rr,normalize(vec3(D.x,D.y*.34,D.z))),0.);c+=uLC[i]*pow(k,ex)*(1.5+2.*fr)*mix(1.,.3,mk)/(1.+dl*.05);}
+     float sp=max(dot(r,uSunDir),0.),far=1.-f1;vec3 r2=reflect(-V,normalize(vec3(-g.x*2.,1.,-g.y*2.)));r2.y=abs(r2.y);c+=uG*(glint(r2,uSunDir,.020+.03*far,.09+.10*uSunDir.y)*8.+pow(sp,70.)*.22+pow(sp,12.)*.05)*(.25+.75*fr+.2);
+     for(int i=0;i<${L};i++){vec3 q=uLP[i];if(q.y<-50.)continue;vec3 D=q-vWP;float dl=length(D);D/=dl;c+=uLC[i]*glint(r,D,.011+.012*far+.05/(1.+dl),.10+.12*D.y)*(1.2+2.6*fr)*mix(1.,.3,mk)/(1.+dl*.03);}
      /* it breathes at the edge: a thin bright line, and a film of water that comes and goes */
-     float ed=vDp+.030*sin(t*.7+p.x*.5+p.y*.35)+.018*sin(t*1.3+p.x*1.9),ln=smoothstep(.055,.025,abs(ed-.045))*smoothstep(.35,.7,pv_(p*3.2+vec2(t*.2,0.)));c+=ln*(uL*.22+sk*.18);
+     float ed=vDp+.030*sin(t*.7+p.x*.5+p.y*.35)+.018*sin(t*1.3+p.x*1.9),ln=smoothstep(.013,.003,abs(ed-.014))*smoothstep(.30,.65,pv_(p*3.2+vec2(t*.2,0.)));c+=ln*(uL*.18+sk*.16);
      float al=smoothstep(-.004,.02,ed)*mix(.30,1.,smoothstep(.0,.75,ed));al=max(al,fr*smoothstep(-.004,.03,ed));gl_FragColor=vec4(fogApply(c,vWP),al);}`,
   });
   const gx = new THREE.PlaneGeometry(w, d, 160, 160);

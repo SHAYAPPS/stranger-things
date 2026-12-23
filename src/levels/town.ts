@@ -92,7 +92,22 @@ const ENV: Record<TownV, Env> = {
     fog: { c: '#3a3450', sun: '#8a5058', d: 0.0066, k: 0.045, y: 0, max: 0.9 },
   }),
   fest: nightEnv({ amb: 'fest', hemi: { s: '#7a78a0', g: '#8a5a38', i: 1.95 } }),
-  final: nightEnv({ hemi: { s: '#5470a0', g: '#34302c', i: 1.5 }, sun: { c: '#a4c0f0', i: 2.3, dir: [-0.4, 0.62, 0.6] } }),
+  /* every light is out: the moon is low over the lake, and for once all the stars are there */
+  final: nightEnv({
+    sky: {
+      top: '#060a1c',
+      mid: '#131d3a',
+      low: '#2c3048',
+      stars: 1,
+      cloud: 0.16,
+      cloudCol: '#10162a',
+      cloudLit: '#353c58',
+      moon: [-0.3, 0.17, 0.94],
+      moonI: 0.9,
+    },
+    hemi: { s: '#5470a0', g: '#34302c', i: 1.5 },
+    sun: { c: '#a4c0f0', i: 2.3, dir: [-0.26, 0.56, 0.72] },
+  }),
 };
 export const HOUSES = [-84, -48, -30, -12, 7, 26, 45, 64, 102, 121];
 export function town(v: TownV): World {

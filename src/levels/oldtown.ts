@@ -16,7 +16,7 @@ import { C, fbm, lerp, noise2, PI, rng, smooth, TAU, V } from '../core/util';
 export type OldV = 'bell' | 'flood' | 'deep' | 'hour';
 const deepEnv = (o: any = {}): Env => ({
   deep: true,
-  bg: '#0b2a30',
+  bg: '#11383e',
   fog: { c: '#11383e', sun: '#1f5a5c', d: 0.03, k: 0.03, y: 0, max: 0.985 },
   sun: { c: '#8fe0d4', i: 1.25, dir: [0.18, 0.95, -0.24] },
   hemi: { s: '#5fa8a8', g: '#1c2c28', i: 1.0 },
@@ -67,7 +67,7 @@ const ENV: Record<OldV, Env> = {
   },
   deep: deepEnv(),
   hour: deepEnv({
-    bg: '#12384a',
+    bg: '#2a5e70',
     fog: { c: '#2a5e70', sun: '#6aa4ac', d: 0.0165, k: 0.03, y: 0, max: 0.975 },
     sun: { c: '#d8f4f4', i: 2.7, dir: [0.18, 0.95, -0.24] },
     hemi: { s: '#9cc8dc', g: '#4a4c48', i: 1.65 },
