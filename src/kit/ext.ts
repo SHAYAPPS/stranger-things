@@ -89,6 +89,10 @@ export function strip(
   }
   const T = 1 / ((o.m || mat('asphalt', { bump: 0.45 })) as any).tile;
   for (let i = 0; i < rows.length - 1; i++) {
+    if (wd > 1) {
+      const [A, B] = [rows[i], rows[i + 1]].map((r) => [r[0] + r[2] * (o.off || 0), r[1] + r[3] * (o.off || 0)]);
+      w.phys.road(A[0], A[1], B[0], B[1], wd, y0, o.crown ?? 0.05);
+    }
     const mx = (rows[i][0] + rows[i + 1][0]) / 2,
       mz = (rows[i][1] + rows[i + 1][1]) / 2;
     (b as any).sel(mx, 0, mz);

@@ -5,6 +5,7 @@ import { World, LightPool, applyEnv } from './world';
 import { initTextures } from '../gfx/textures';
 import { U } from '../gfx/materials';
 import { Sky } from '../gfx/sky';
+import { focus } from '../gfx/lens';
 import { Player } from './player';
 import { A } from './audio';
 import { clamp, damp, isTouch, lerp, ease as E_, nextFrame } from './util';
@@ -76,6 +77,8 @@ class Engine {
   paused = false;
   scale = 1;
   ff = 1;
+  /** the picture as if recorded off a television, 0 to 1: for "previously" and "next time". The player can also have it all the time */
+  tape = 0;
   draw = true;
   frame = 0;
   shot: Shot | null = null;
@@ -125,6 +128,7 @@ class Engine {
     this.post = new Post(this.r);
     this.post.useAO = this.q.ao;
     this.post.msaa = this.q.msaa;
+    this.post.rays = lvl !== 'low';
     this.sky = new Sky(this.r);
     this.input = new Input(el);
     this.input.sens = settings.sens;
@@ -169,30 +173,9 @@ class Engine {
     this.pool.apply(w);
     this.grade(e.post || {});
   }
+  /** a level's numbers for the lens and the film */
   grade(p: any) {
-    const d = {
-      exposure: 1,
-      bloom: 0.42,
-      thresh: 1,
-      sat: 1.05,
-      contrast: 1.05,
-      lift: '#000',
-      gain: '#fff',
-      shadow: '#808080',
-      high: '#808080',
-      vig: 0.42,
-      grain: settings.grain ? 0.05 : 0,
-      ca: 0,
-      ao: 1,
-      warp: 0,
-    };
-    const q: any = { ...d, ...p },
-      P: any = this.post.p;
-    for (const k in q)
-      if (P[k]?.isColor) {
-        P[k].set(q[k]);
-        if (k === 'shadow' || k === 'high') P[k].convertLinearToSRGB();
-      } else P[k] = q[k];
+    this.post.grade(p, settings.grain);
   }
   /** cinematic camera move; resolves when finished */
   move(o: {
@@ -234,9 +217,13 @@ class Engine {
       };
     });
   }
+  private last: Shot | null = null;
   private camera(dt: number) {
     const c = this.cam,
-      s = this.shot;
+      s = this.shot,
+      /* a cut, not a camera that goes on from where it was: the lens is set before the picture is seen */
+      cut = s && s !== this.last && s.from.distanceToSquared(c.position) > 0.04 ? 1e4 : 1;
+    this.last = s;
     if (s && this.cine) {
       s.t += dt;
       const k = s.ease(clamp(s.t / s.dur));
@@ -255,8 +242,8 @@ class Engine {
       const f = lerp(s.f0, s.f1, k);
       const asp = c.aspect < 1 ? clamp(1.25 / c.aspect, 1, 1.9) : 1;
       c.fov = f * asp;
-      this.post.p.dof = damp(this.post.p.dof, s.dof, 8, dt);
-      this.post.p.focus = damp(this.post.p.focus, c.position.distanceTo(this.aim), 9, dt);
+      this.post.p.dof = damp(this.post.p.dof, s.dof, 8 * cut, dt);
+      this.post.p.focus = damp(this.post.p.focus, focus(this.world, c, c.position.distanceTo(this.aim), s.range), 9 * cut, dt);
       this.post.p.range = s.range;
       if (s.t >= s.dur) {
         const d = s.done;
@@ -328,6 +315,8 @@ class Engine {
       this.sky.mesh.position.copy(this.cam.position);
       this.rooms(w);
       this.r.info.reset();
+      this.post.tape = settings.tape ? 1 : this.tape;
+      this.post.weave = Math.min(1, settings.shake);
       this.post.render(w.scene, this.cam, this.t);
       for (const f of this.shots.splice(0)) f(this.r.domElement);
     }
