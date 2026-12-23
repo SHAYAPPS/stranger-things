@@ -64,7 +64,7 @@ The flag `starpike` says that it has happened (`flag('starpike')`); `insertCoin`
 
 Each of the five has an end that very few people see, and on it one sentence. June copies it down: a find (`last-pages`), one sheet for all five, which fills up. It belongs to no episode, so nobody misses it.
 Nobody gets there by staying long. Moth Run asks for every yard. Loon Dive has a bell, a long way down, and it has to be rung in a year in which you still get away. Rural Route wants six nights without a wrong door, Rust Belt five shifts and four stops exactly on the mark, Saw Mill eight logs without a splinter.
-The pretend player never gets there at skill 0, and about every second time at skill 1 (Saw Mill: every time).
+Out of twenty games, the pretend player at skill 1 gets there 6 times in Loon Dive, 7 in Moth Run, 14 in Rural Route, 16 in Rust Belt and always in Saw Mill. At skill 0 it is one single time, in Moth Run.
 
 ## Adding or changing a game
 
