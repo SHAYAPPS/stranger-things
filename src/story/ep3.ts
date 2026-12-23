@@ -157,7 +157,7 @@ export const EP3: Episode = {
           await s.wait(1.6);
           await s.say('vic', 'That was the *desk lamp!*', { to: wren, name: 'Vic' });
           s.close(wren, { ang: 0.3, d: 0.95, dur: 5 });
-          await W("Sorry. Papa says I'm a hazard to stemware.", { e: 'smirk' });
+          await W("Sorry. Da says I'm a hazard to stemware.", { e: 'smirk' });
           s.close(june, { ang: 0.4, d: 0.95, dur: 7 });
           june.expr('smirk');
           await J("If that's what it does to a light bulb...", { to: wren, after: 0.6 });
