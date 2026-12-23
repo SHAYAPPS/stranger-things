@@ -1,17 +1,19 @@
 // The closing card: the inlay of June's cassette on the kitchen table. Side A is what happened, side B is what was found and who was helped.
 // Five bells, 0.6 seconds apart, one for each kind of thing (`A.five`). What is missing is a hint, and nothing on the card counts against anybody.
+// Below the two sides: how long the next one takes, and a question for whoever sent the link.
 import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { ui, h } from '../ui';
 import { plain } from '../dom';
-import type { Dir } from '../../story/director';
+import { progress, type Dir } from '../../story/director';
 import { EPISODES } from '../../story/index';
 import { FRAME, HELPED } from '../../story/frame';
 import { ofEpisode, type Find, type Kind } from '../../play/finds/finds';
 import { has, season } from '../../play/state';
+import { clamp } from '../../core/util';
 import { TOWN } from '../../play/folk';
 import { over, table } from '../../levels/title/table';
-import { and, anyPress, calm, grab, hushed, kept, settleWorld } from './common';
+import { about, address, and, anyPress, calm, grab, hushed, kept, minutes, settleWorld, shown } from './common';
 import { draw, PAGE, THING, TICKS } from './draw';
 
 /** the five kinds, in the order of the bells: what June writes if there was none that day, and where she would look if nobody left a hint */
@@ -23,12 +25,18 @@ const KINDS: { k: Kind; none: string; hint: string }[] = [
   { k: 'lamp', none: 'all the lamps had moths', hint: 'one lamp with no moths' },
 ];
 /** when things happen on the card, in seconds after it can be seen */
-const AT = { ticks: 0.55, tick: 0.12, bells: 1.75, bell: 0.6, helped: 5.0, note: 5.6, button: 6.3 };
+const AT = { ticks: 0.55, tick: 0.12, bells: 1.75, bell: 0.6, helped: 5.0, note: 5.5, ask: 6.0, button: 6.5 };
+/** how wide June writes a line, in heights of her letters: a line is as large as it can be and still stays one line (`--em` in season.css) */
+const pen = document.createElement('canvas').getContext('2d')!;
+const wide = (t: string) => {
+  pen.font = "100px 'Permanent Marker'";
+  return Math.max(1, pen.measureText(t).width / 100).toFixed(2);
+};
 
 /** names as somebody writes them who has 330 units of room */
 const names = (l: Find[]) => {
   const n = l.map((f) => plain(f.name).replace(/^(A|An|The) /, (x) => (l.length > 1 ? x.toLowerCase() : x))),
-    max = 40;
+    max = 36;
   for (let k = n.length; k > 1; k--) {
     const t = k === n.length ? and(n) : n.slice(0, k).join(', ') + ' and ' + (n.length - k) + ' more';
     if (t.length <= max) return t;
@@ -44,18 +52,63 @@ export function helped(): string {
         .filter((k) => season.fav[k] > (kept.fav[k] || 0))
         .map(who),
     );
-  if (f.length) return `You helped ${and(f.length > 4 ? [...f.slice(0, 4), 'some more'] : f)}.`;
+  /* as many names as fit on one line */
+  const some = (l: string[]) => {
+    for (let k = l.length; k > 1; k--) {
+      const t = and(k < l.length ? [...l.slice(0, k), `${l.length - k} more`] : l);
+      if (t.length < 46) return t;
+    }
+    return l.length > 1 ? `${l[0]} and ${l.length - 1} more` : l[0];
+  };
+  if (f.length) return `You helped ${some(f)}.`;
   const m = uniq(
     Object.keys(season.met)
       .filter((k) => season.met[k] > (kept.met[k] || 0))
       .map((k) => TOWN[k]?.name || ''),
   );
-  return m.length ? `You talked to ${and(m.length > 4 ? [...m.slice(0, 3), `${m.length - 3} more`] : m)}.` : '';
+  return m.length ? `You talked to ${some(m)}.` : '';
+}
+/** the last line: a question for whoever sent the link. One button copies it, with the address of the page if that can be known */
+function question(e: number, d: number) {
+  const q = FRAME[e].ask.find((a) => (!a.sc || progress.seen.includes(a.sc)) && (!a.if || a.if()))?.q;
+  if (!q) return null;
+  const to = address(),
+    text = to ? `${q} ${to}` : q,
+    line = h('span', { class: 'qq' }, q),
+    /* where copying is not allowed it stands there, marked, and whoever wants to can take it by hand */
+    byHand = () => {
+      const f = h('input', { class: 'cf', readonly: true, value: text, 'aria-label': 'The question, to copy by hand' }) as HTMLInputElement;
+      line.replaceWith(f);
+      b.remove();
+      f.focus();
+      f.select();
+    },
+    b = h(
+      'button',
+      {
+        type: 'button',
+        class: 'tp cp',
+        onclick: () => {
+          try {
+            navigator.clipboard.writeText(text).then(() => {
+              b.textContent = 'Copied';
+              A.sfx('paper', { v: 0.3, r: 1.5 });
+            }, byHand);
+          } catch {
+            byHand();
+          }
+        },
+        onpointerenter: () => A.sfx('ui'),
+      },
+      'Copy it',
+    );
+  return h('div', { class: 'qu', style: `--d:${d}s;--em:${wide(q)}` }, h('small', {}, 'For whoever sent you this:'), line, b);
 }
 
 /** the card itself. `got`: which of the five bells will ring */
 export function inlay(e: number) {
   const P = EPISODES[e - 1],
+    N = EPISODES[e],
     F = FRAME[e],
     all = ofEpisode(e),
     got: boolean[] = [],
@@ -68,32 +121,48 @@ export function inlay(e: number) {
       T = THING[q.k],
       d0 = AT.bells + i * AT.bell,
       ink = yes.length > 0 || !l.length,
-      hint = no.length ? plain(no.find((f) => f.hint)?.hint || q.hint) : '';
+      hint = no.length ? plain(no.find((f) => f.hint)?.hint || q.hint) : '',
+      first = yes.length ? names(yes) : ink ? q.none : hint;
     got.push(yes.length > 0 || !l.length);
     return h(
       'li',
       { class: (yes.length ? 'got' : l.length ? 'miss' : 'none') + (full ? ' full' : ''), style: `--d:${d0.toFixed(2)}s` },
       h('span', { class: 'ic', html: draw(T.l, { d0: d0 - 0.06, per: 0.1, ...(yes.length ? { fill: T.f, tint: T.c } : {}) }) }),
-      h('span', { class: 'tx' }, h('b', {}, yes.length ? names(yes) : ink ? q.none : hint), yes.length && hint ? h('small', {}, hint) : null),
+      h(
+        'span',
+        { class: 'tx' },
+        h('b', { style: `--em:${wide(first)}` }, first),
+        yes.length && hint ? h('small', { style: `--em:${wide(hint)}` }, hint) : null,
+      ),
     );
   });
   const who = helped(),
+    /* what has not been played has no tick. (Somebody may begin in the middle) */
+    seen = (id: string) => progress.seen.includes(id) || !P.scenes.some((S) => progress.seen.includes(S.id)),
     [day, dn, mo] = P.date.replace(',', '').replace(' night', '').split(' ');
   const el = h(
     'div',
     { class: 'cd', role: 'group', 'aria-label': `Episode ${e}, ${P.title}. What you have done, and what you have found` },
-    h('div', { class: 'sp' }, h('em', {}, String(e)), h('b', {}, P.title), h('small', {}, `${day.slice(0, 3)} ${dn} ${mo.slice(0, 3)} 86`)),
+    h(
+      'div',
+      { class: 'sp' },
+      h('em', {}, String(e)),
+      h('b', {}, P.title),
+      h('small', {}, `${day.slice(0, 3)} ${dn} ${mo.slice(0, 3)} 86`),
+      /* the shortest tape that one side of this fits on */
+      h('i', {}, 'Wexler', h('u', {}, `C-${2 * ([30, 45, 60].find((m) => m >= minutes(e)) || 60)}`)),
+    ),
     h(
       'div',
       { class: 'sa' },
-      h('h3', {}, 'Side A', h('q', {}, 'what happened')),
+      h('h3', {}, 'Side A', h('q', {}, 'what happened'), h('span', { class: 'mn' }, 'Min.', h('i', {}, String(minutes(e))))),
       h(
         'ol',
         { style: `--n:${Math.max(n, 6)}` },
         ...P.scenes.map((S, i) =>
           h(
             'li',
-            {},
+            { class: seen(S.id) ? '' : 'not' },
             h('span', { class: 'tk', html: draw([TICKS[(i * 3 + e) % 5]], { box: '0 0 32 26', d0: AT.ticks + i * AT.tick, per: 0.16 }) }),
             h('span', {}, S.name),
           ),
@@ -104,15 +173,17 @@ export function inlay(e: number) {
     h(
       'div',
       { class: 'sb' },
-      h('h3', {}, 'Side B', h('q', {}, 'what I found')),
+      h('h3', {}, 'Side B', h('q', {}, 'what I found'), h('span', { class: 'mn' }, 'Min.', h('i', {}, 'no hurry'))),
       h('ul', {}, ...rows),
-      h('p', { class: 'brand' }, h('b', {}, 'Wexler'), ' C-60'),
     ),
     h(
       'div',
-      { class: 'ft' },
-      who ? h('p', { class: 'hl', style: `--d:${AT.helped}s` }, who) : null,
-      h('p', { class: 'nt', style: `--d:${who ? AT.note : AT.helped}s` }, F.note),
+      { class: 'ft' + (who ? '' : ' alone') },
+      who ? h('p', { class: 'hl', style: `--d:${AT.helped}s;--em:${wide(who)}` }, who) : null,
+      h('p', { class: 'nt', style: `--d:${who ? AT.note : AT.helped}s;--em:${wide(F.note)}` }, F.note),
+      question(e, AT.ask),
+      /* how long it takes is what people decide with */
+      N ? h('p', { class: 'nx', style: `--d:${AT.ask}s` }, h('b', {}, `Next: ${N.title},`), ` ${about(e + 1)}. It remembers where you are.`) : null,
     ),
   );
   /* a moth comes to look at what is still missing. If nothing is, it takes the lamp */
@@ -140,19 +211,22 @@ export async function kitchen(s: Dir, half = 0.095): Promise<HTMLCanvasElement |
   return c;
 }
 
-/** how large the card can be here, and in which of its three shapes */
+/** how large the card can be here, and in which of its three shapes. An upright one grows with the window, and never gets too small to read */
 export function fitCard(el: HTMLElement) {
   const W = innerWidth,
     H = innerHeight,
     tall = W < H * 0.86,
     low = !tall && H < 560,
-    [w, k, x, y] = tall ? [500, 912, 0.95, 0.9] : low ? [940, 452, 0.95, 0.93] : [960, 600, 0.92, 0.88],
-    u = Math.min((W * x) / w, (H * y) / k);
+    [w, k0, x, y] = tall ? [500, 980, 0.95, 0.95] : low ? [940, 452, 0.95, 0.93] : [960, 600, 0.92, 0.88],
+    most = (W * x) / w,
+    u = Math.max(Math.min(most, (H * y) / k0), tall ? Math.min(most, 0.74) : 0),
+    k = tall ? clamp((H * y) / u, k0, 1080) : k0;
   el.classList.toggle('tall', tall);
   el.classList.toggle('low', low);
+  el.classList.toggle('long', k * u > H);
   el.style.setProperty('--u', u.toFixed(4) + 'px');
   el.style.setProperty('--W', String(w));
-  el.style.setProperty('--H', String(k));
+  el.style.setProperty('--H', k.toFixed(1));
 }
 
 /**
@@ -164,8 +238,10 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
     { el, got } = inlay(e),
     back = h('div', { class: 'bk' }),
     inn = h('div', { class: 'in' }, el, back),
-    root = h('div', { class: 'sea sea-card' + (calm() ? ' calm' : '') }, bg, h('div', { class: 'st' }, inn));
+    st = h('div', { class: 'st' }, inn),
+    root = h('div', { class: 'sea sea-card' + (calm() ? ' calm' : '') }, bg, st);
   let turned = false,
+    low = false,
     t = 0,
     k = 0,
     rung = false,
@@ -192,10 +268,11 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
     },
     o.label || 'Turn it over',
   );
-  inn.append(btn);
+  el.querySelector('.ft')!.append(btn);
   const fit = () => fitCard(root);
   fit();
   addEventListener('resize', fit);
+  shown.card = e;
   /* it comes out of the black by itself: a menu lies above what `ui.fade` draws */
   ui.open({ el: root }, true);
   const off = anyPress(s, hurry);
@@ -203,6 +280,11 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
   const step = s.hook((dt) => {
     t += dt;
     if (full < 0 && t > AT.button) full = AT.button - 0.4;
+    /* a card that is longer than the window moves up when side A is written */
+    if (!low && t > 1.3) {
+      low = true;
+      st.scrollTo({ top: 1e4, behavior: calm() ? 'auto' : 'smooth' });
+    }
     while (full < 0 && k < n && t > AT.ticks + k * AT.tick) {
       A.sfx('paper', { v: 0.16, r: 1.7 + 0.12 * (k % 3) });
       k++;
@@ -226,5 +308,32 @@ export async function card(s: Dir, e: number, o: { label?: string; meanwhile?: (
     s.want = null;
     removeEventListener('resize', fit);
   }
-  return { root, back, inn, got };
+  /** over it goes, towards whoever is looking, until its back fills the window */
+  const turn = () => {
+    root.classList.add('turn');
+    const b = inn.getBoundingClientRect(),
+      dx = innerWidth / 2 - (b.left + b.width / 2),
+      dy = innerHeight / 2 - (b.top + b.height / 2);
+    inn.style.setProperty('--k', (Math.max(innerWidth / b.width, innerHeight / b.height) * 1.12).toFixed(3));
+    inn.style.setProperty('--to', `${dx.toFixed(1)}px, ${dy.toFixed(1)}px`);
+    A.sfx('paper', { v: 0.6, r: 0.7 });
+    inn.classList.add('over');
+  };
+  return { root, back, turn, got };
+}
+/** only the card, by itself, for somebody who wants to put it somewhere else (the end of the season). Ends on black */
+export async function inlayOnly(s: Dir, e: number, label = 'Turn it over') {
+  const block = ui.blockPause;
+  ui.blockPause = true;
+  ui.fade(1, 0);
+  try {
+    await card(s, e, { label });
+    A.sfx('paper', { v: 0.6, r: 0.7 });
+    ui.close(0.35);
+    await s.wait(0.4);
+  } finally {
+    ui.close();
+    E.draw = true;
+    ui.blockPause = block;
+  }
 }

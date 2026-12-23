@@ -225,6 +225,18 @@
   position: absolute;
   inset: 0;
   perspective: calc(2400 * var(--u));
+  overflow: hidden;
+}
+/* longer than the window: it can be pushed up and down */
+.sea-card.long .st {
+  overflow: hidden auto;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+.sea-card.long .in {
+  top: 14px;
+  margin-top: 0;
+  margin-bottom: 14px;
 }
 .sea-card .in {
   position: absolute;
@@ -238,7 +250,10 @@
   transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1);
 }
 .sea-card .in.over {
-  transform: rotate(0deg) rotateY(180deg) scale(var(--k, 1.4));
+  transform: translate(var(--to, 0, 0)) rotate(0deg) rotateY(180deg) scale(var(--k, 1.4));
+}
+.sea-card.turn .st {
+  overflow: hidden;
 }
 .sea-card .cd,
 .sea-card .bk {
@@ -287,6 +302,24 @@
   inset: auto 0 0;
   height: calc(84 * var(--u));
   background: linear-gradient(#ffb454 0 33%, #e0762a 33% 66%, #c8502f 66%);
+}
+/* what kind of tape it is, printed on the stripes */
+.sea-card .sp i {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: calc(84 * var(--u));
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font: 700 calc(15 * var(--u)) / 1 Overpass;
+  color: #2a1206;
+}
+.sea-card .sp u {
+  display: block;
+  text-decoration: none;
+  font: 800 calc(30 * var(--u)) / 1.05 Overpass;
+  letter-spacing: -0.02em;
 }
 .sea-card .sp em {
   font: 400 calc(62 * var(--u)) / 0.8 Caprasimo;
@@ -338,6 +371,23 @@
   color: var(--pencil);
   transform: rotate(-1.5deg);
 }
+/* how many minutes there are on this side: the word is printed, the number is June's */
+.sea-card .mn {
+  margin-left: auto;
+  font: 600 calc(14 * var(--u)) / 1 Overpass;
+  color: #85744d;
+  white-space: nowrap;
+}
+.sea-card .mn i {
+  display: inline-block;
+  margin-left: calc(5 * var(--u));
+  padding: 0 calc(5 * var(--u));
+  border-bottom: calc(1.4 * var(--u)) solid #b7a373;
+  font:
+    400 calc(20 * var(--u)) / 1 'Permanent Marker',
+    cursive;
+  color: var(--ink);
+}
 .sea-card ol,
 .sea-card ul {
   list-style: none;
@@ -359,6 +409,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* not played: no tick, and nothing said about it */
+.sea-card ol .not {
+  color: var(--pencil);
+}
+.sea-card ol .not .tk {
+  visibility: hidden;
 }
 .sea-card .tk {
   flex: none;
@@ -406,74 +463,138 @@
   min-width: 0;
   animation: sea-up 0.34s ease-out calc(var(--d) + 0.12s) both;
 }
-.sea-card .tx b {
+/* June writes smaller when a line is long. --em is how long it is, --room how much space there is */
+.sea-card .sb {
+  --room: 306;
+  --hint: 16.5;
+}
+.sea-card .tx :is(b, small) {
   display: block;
   font:
-    400 calc(20.5 * var(--u)) / 1.12 'Permanent Marker',
+    400 calc(min(var(--big), var(--room) / var(--em)) * var(--u)) / 1.12 'Permanent Marker',
     cursive;
+  white-space: nowrap;
+}
+.sea-card .tx b {
+  --big: 21;
   color: var(--ink);
 }
-.sea-card :is(.miss, .none) .tx b {
-  color: var(--pencil);
-  font-size: calc(18.5 * var(--u));
-}
 .sea-card .tx small {
-  display: block;
-  font:
-    400 calc(15.5 * var(--u)) / 1.15 'Permanent Marker',
-    cursive;
-  color: var(--pencil);
+  --big: var(--hint);
   margin-top: calc(2 * var(--u));
 }
-.sea-card .brand {
-  position: absolute;
-  right: calc(26 * var(--u));
-  top: calc(33 * var(--u));
-  font: 600 calc(13 * var(--u)) / 1 Overpass;
-  color: #8a7a55;
+.sea-card .tx small,
+.sea-card :is(.miss, .none) .tx b {
+  color: var(--pencil);
 }
-.sea-card .brand b {
-  font-weight: 800;
+.sea-card :is(.miss, .none) .tx b {
+  --big: 19;
 }
-/* what June writes across both sides */
+/* what stands below both sides */
 .sea-card .ft {
   grid-column: 2/4;
-  padding: calc(16 * var(--u)) calc(250 * var(--u)) calc(24 * var(--u)) calc(26 * var(--u));
-  min-height: calc(112 * var(--u));
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(8 * var(--u));
+  --room: 556;
+  padding: calc(12 * var(--u)) calc(26 * var(--u)) calc(20 * var(--u));
+  display: grid;
+  grid-template: 'h n' auto 'k n' auto 'q g' auto / 1fr calc(224 * var(--u));
+  align-content: end;
+  gap: calc(5 * var(--u)) calc(24 * var(--u));
 }
 .sea-card .ft p {
   margin: 0;
+  animation: sea-up 0.4s ease-out var(--d) both;
+}
+.sea-card :is(.hl, .nt, .qq) {
   font-family: 'Permanent Marker', cursive;
   transform: rotate(var(--r, 0deg));
   transform-origin: 0 100%;
-  animation: sea-up 0.4s ease-out var(--d) both;
 }
 .sea-card .hl {
+  grid-area: h;
   --r: -0.7deg;
-  font-size: calc(27 * var(--u));
-  line-height: 1.08;
+  font-size: calc(min(27, var(--room) / var(--em)) * var(--u));
+  line-height: 1.1;
   color: var(--ink);
+  white-space: nowrap;
 }
 .sea-card .nt {
+  grid-area: k;
   --r: -0.4deg;
-  font-size: calc(19 * var(--u));
+  font-size: calc(max(17, min(20, var(--room) / var(--em))) * var(--u));
   line-height: 1.16;
   color: var(--pencil);
 }
-.sea-card .nt:only-child {
-  font-size: calc(24 * var(--u));
+.sea-card .alone .nt {
+  font-size: calc(max(20, min(25, var(--room) / var(--em))) * var(--u));
+}
+/* for whoever sent the link */
+.sea-card .qu {
+  grid-area: q;
+  display: grid;
+  grid-template: 's s' auto 'q c' auto / auto 1fr;
+  align-items: center;
+  column-gap: calc(14 * var(--u));
+  margin-top: calc(6 * var(--u));
+  animation: sea-in 0.4s var(--d) both;
+}
+.sea-card .qu small {
+  grid-area: s;
+  font: 600 calc(15 * var(--u)) / 1.1 Overpass;
+  color: #75653f;
+}
+.sea-card .qq {
+  grid-area: q;
+  --r: -0.5deg;
+  font-size: calc(min(22, (var(--room) - 100) / var(--em)) * var(--u));
+  line-height: 1.1;
+  color: #2a2116;
+  white-space: nowrap;
+}
+.sea-card button.cp {
+  grid-area: c;
+  justify-self: start;
+  --r: 1.5deg;
+  min-height: 44px;
+  margin: -4px 0;
+  padding: 0 0.8em;
+  font-size: max(14px, calc(17 * var(--u)));
+}
+/* the piece of tape is smaller than what a finger may hit */
+.sea-card .cp::before {
+  inset: calc(50% - 0.95em) 0;
+}
+.sea-card .cf {
+  grid-area: q / q / c / c;
+  width: 100%;
+  min-width: 0;
+  height: calc(34 * var(--u));
+  margin-top: calc(3 * var(--u));
+  padding: 0 0.6em;
+  border: 1.5px solid #ae9559;
+  border-radius: 3px;
+  background: #fffaf0;
+  color: #2a2116;
+  font: 600 max(14px, calc(16 * var(--u))) / 1 Overpass;
+  user-select: all;
+  pointer-events: auto;
+}
+.sea-card .nx {
+  grid-area: n;
+  align-self: end;
+  font: 600 calc(16 * var(--u)) / 1.28 Overpass;
+  color: #5b4d30;
+  text-wrap: balance;
+}
+.sea-card .nx b {
+  font-weight: 800;
+  color: #2a2116;
 }
 .sea-card .go {
-  position: absolute;
-  right: calc(26 * var(--u));
-  bottom: calc(26 * var(--u));
+  grid-area: g;
+  justify-self: start;
+  align-self: end;
   --r: -2.2deg;
   font-size: max(17px, calc(23 * var(--u)));
-  backface-visibility: hidden;
   animation: sea-in 0.4s var(--d) both;
 }
 /* the moth that comes to look */
@@ -545,8 +666,15 @@
 .sea-card.low .sp {
   padding: calc(14 * var(--u)) 0 calc(52 * var(--u));
 }
-.sea-card.low .sp::after {
+.sea-card.low .sp::after,
+.sea-card.low .sp i {
   height: calc(40 * var(--u));
+}
+.sea-card.low .sp i {
+  font-size: 0;
+}
+.sea-card.low .sp u {
+  font-size: calc(21 * var(--u));
 }
 .sea-card.low .sp em {
   font-size: calc(46 * var(--u));
@@ -573,9 +701,9 @@
 .sea-card.low .pg {
   display: none;
 }
-.sea-card.low .brand {
-  top: calc(18 * var(--u));
-  right: calc(20 * var(--u));
+.sea-card.low .sb {
+  --room: 358;
+  --hint: 17.5;
 }
 .sea-card.low ul li {
   height: calc(57 * var(--u));
@@ -585,21 +713,40 @@
   height: calc(43 * var(--u));
 }
 .sea-card.low .ft {
-  min-height: calc(84 * var(--u));
-  padding: calc(8 * var(--u)) calc(214 * var(--u)) calc(12 * var(--u)) calc(20 * var(--u));
-  gap: calc(4 * var(--u));
+  --room: 376;
+  padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u));
+  grid-template: 'h n g' auto 'q n g' auto / 1fr calc(204 * var(--u)) auto;
+  gap: calc(3 * var(--u)) calc(18 * var(--u));
+  align-items: center;
 }
-.sea-card.low .hl {
-  font-size: calc(24 * var(--u));
+.sea-card.low .ft:not(.alone) .nt {
+  display: none;
+}
+.sea-card.low .alone .nt {
+  grid-area: h;
+}
+.sea-card.low .nx {
+  align-self: center;
+  font-size: calc(17.5 * var(--u));
+  line-height: 1.2;
 }
 .sea-card.low .go {
-  right: calc(18 * var(--u));
-  bottom: calc(15 * var(--u));
+  align-self: center;
+}
+.sea-card:is(.low, .tall) .qu {
+  grid-template: 's c' auto 'q q' auto / 1fr auto;
+  margin-top: 0;
+}
+.sea-card:is(.low, .tall) .qq {
+  font-size: calc(min(22, var(--room) / var(--em)) * var(--u));
+}
+.sea-card:is(.low, .tall) button.cp {
+  margin: -7px 0;
 }
 
 /* an upright window: A above B */
 .sea-card.tall .cd {
-  grid-template: auto auto 1fr auto / 1fr;
+  grid-template: auto auto auto 1fr / 1fr;
 }
 .sea-card.tall .sp {
   grid-row: auto;
@@ -609,9 +756,18 @@
 }
 .sea-card.tall .sp::after {
   inset: 0 0 0 auto;
-  width: calc(66 * var(--u));
+  width: calc(70 * var(--u));
   height: auto;
   background: linear-gradient(90deg, #ffb454 0 33%, #e0762a 33% 66%, #c8502f 66%);
+}
+.sea-card.tall .sp i {
+  inset: 0 0 0 auto;
+  width: calc(70 * var(--u));
+  height: auto;
+  font-size: calc(13 * var(--u));
+}
+.sea-card.tall .sp u {
+  font-size: calc(24 * var(--u));
 }
 .sea-card.tall .sp em {
   font-size: calc(46 * var(--u));
@@ -648,8 +804,9 @@
 .sea-card.tall .pg {
   display: none;
 }
-.sea-card.tall .brand {
-  top: calc(25 * var(--u));
+.sea-card.tall .sb {
+  --room: 392;
+  --hint: 18.5;
 }
 .sea-card.tall ul li {
   height: calc(58 * var(--u));
@@ -658,18 +815,28 @@
   width: calc(44 * var(--u));
   height: calc(44 * var(--u));
 }
-.sea-card.tall .tx b {
-  font-size: calc(21 * var(--u));
-}
 .sea-card.tall .ft {
   grid-column: 1;
-  padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(78 * var(--u));
-  justify-content: flex-start;
+  --room: 456;
+  padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
+  grid-template: 'h h' auto 'k k' auto 'q q' auto 'n g' auto / 1fr auto;
+  align-content: space-between;
 }
-.sea-card.tall .go {
-  right: calc(22 * var(--u));
-  bottom: calc(18 * var(--u));
+.sea-card.tall .nx {
+  align-self: center;
+  font-size: calc(19 * var(--u));
+  line-height: 1.24;
 }
+.sea-card.tall .nt {
+  font-size: calc(max(19, min(21, var(--room) / var(--em))) * var(--u));
+}
+.sea-card:is(.low, .tall) .qu small {
+  font-size: calc(17.5 * var(--u));
+}
+.sea-card.tall .mn {
+  font-size: calc(17 * var(--u));
+}
+
 /* less motion: nothing turns over, nothing flies in */
 .calm .mo {
   animation: sea-in 0.6s 5.2s both;
@@ -769,7 +936,10 @@
 .sea .lb small {
   font-size: 0.72em;
   color: #7a5b2c;
-  margin-right: 0.5em;
+  margin-right: 0.6em;
+}
+.sea .lb .mi {
+  margin: 0 0 0 0.9em;
 }
 .sea-next .lb {
   animation: sea-in 0.3s 0.15s both;

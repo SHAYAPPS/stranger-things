@@ -24,21 +24,55 @@ interface Kept {
 }
 export const kept: Kept = store.get('frame', { at: 0, ep: 0, fav: {}, met: {} });
 export const keepFrame = () => store.set('frame', kept);
-/** hours since somebody last played here. 0 on the first visit */
-export const hoursAway = () => (kept.at ? (Date.now() - kept.at) / 3.6e6 : 0);
-let beat = 0;
-/** from now on, being here is remembered */
+/* a page may stand open on the porch for a whole night: what counts is when somebody last touched anything */
+let last = kept.at,
+  gap = 0,
+  beat = 0;
+const sign = () => {
+  const n = Date.now();
+  if (last) gap = Math.max(gap, n - last);
+  last = n;
+};
+/** hours nobody was here since the story last went on. 0 on the first visit */
+export const hoursAway = () => (sign(), gap / 3.6e6);
+/** the story goes on now, and from here on being here is remembered */
 export function here() {
-  kept.at = Date.now();
+  sign();
+  gap = 0;
+  kept.at = last;
   if (beat) return;
   beat = 1;
+  for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(e, sign, { capture: true, passive: true });
   let t = 0;
   E.hooks.push((dt) => {
-    if ((t += dt) < 30 || E.paused) return;
+    if (E.input.dev === 'pad' && E.input.hit.size) sign();
+    if ((t += dt) < 30 || last === kept.at) return;
     t = 0;
-    kept.at = Date.now();
+    kept.at = last;
     keepFrame();
   });
+}
+/** what has been shown at the end of the season, so that nothing is shown twice and nothing comes after the light */
+export const shown = { card: 0, light: false };
+
+// ---- how long it takes, and who should know about it
+/** minutes for somebody who takes it easy: `Episode.minutes`, from the pace test. The same guess as on the first screen while there is no number yet */
+export const minutes = (e: number) => (EPISODES[e - 1] as { minutes?: number } | undefined)?.minutes || 20;
+/** "about 25 minutes" */
+export const about = (e: number) => `about ${Math.max(5, Math.round(minutes(e) / 5) * 5)} minutes`;
+/**
+ * The address one can send to somebody. A page that says what it is called (`<link rel="canonical">` in index.html) is believed. Inside a frame of
+ * another page nobody can see the real address: then there is none, and the question goes without it
+ */
+export function address() {
+  const own = document.querySelector<HTMLLinkElement>('link[rel=canonical]')?.href;
+  if (own) return own;
+  try {
+    if (window.top !== window.self) return '';
+  } catch {
+    return '';
+  }
+  return /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
 }
 
 // ---- words

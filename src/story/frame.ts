@@ -12,6 +12,8 @@ import { station } from '../levels/station';
 import { oldtown } from '../levels/oldtown';
 import { archive } from '../levels/archive';
 import { dam } from '../levels/dam';
+import { flag, has } from '../play/state';
+import { ofEpisode } from '../play/finds/finds';
 import { car, sit } from './kit';
 
 /** a line somebody really said */
@@ -41,9 +43,19 @@ export interface Next extends Shot {
   who: string;
   text: string;
 }
+/** a question for whoever sent the link. Only somebody who has played it can answer, and it tells nothing to anybody who has not */
+export interface Ask {
+  q: string;
+  /** only for somebody who has played this scene */
+  sc?: string;
+  /** only for somebody who has done, found or chosen something */
+  if?: () => any;
+}
 export interface Frame {
   /** the scene the opening titles stand in front of */
   titles: string;
+  /** the last line of the closing card. The first question that fits is taken, so the last one in the list has no conditions */
+  ask: Ask[];
   /** what was said in this episode */
   said: Said[];
   /** what June writes at the bottom of the inlay */
@@ -53,9 +65,17 @@ export interface Frame {
 }
 
 const seat = (s: Dir, a: Actor, at: string) => sit(s, a, at);
+/** the lamp of an episode that has no moths: did they see it? */
+const lamp = (e: number) => ofEpisode(e).some((f) => f.kind === 'lamp' && has(f.id));
 export const FRAME: Record<number, Frame> = {
   1: {
     titles: 'three-dollars',
+    ask: [
+      { q: 'Did you give him the scarf?', if: () => flag('scarf') },
+      { q: 'How many lamps did you count on Main Street?', sc: 'three-dollars', if: () => lamp(1) },
+      { q: 'Which card did you pick?', sc: 'three-dollars' },
+      { q: 'How many street lamps did you count?' },
+    ],
     said: [
       { at: 'last-goodnight', who: 'wren', text: 'Nobody takes the dog and forgets the light.' },
       { at: 'road-into-the-lake', who: 'june', text: 'Just go home. Okay? Go home, and be there before the lights come on.' },
@@ -118,6 +138,7 @@ export const FRAME: Record<number, Frame> = {
   },
   2: {
     titles: 'fourteen-hours',
+    ask: [{ q: 'Did anybody see you in the backyards?' }],
     said: [
       { at: 'fourteen-hours', who: 'ada', text: 'Straight down the middle of the road and into the lake. No skid. No wobble.' },
       { at: 'toast', who: 'wren', text: "It counts us, you see. It doesn't like to be one short." },
@@ -172,6 +193,11 @@ export const FRAME: Record<number, Frame> = {
   },
   3: {
     titles: 'have-you-seen-him',
+    ask: [
+      { q: 'Did you put his coat over him?', if: () => flag('gil.coat') === 'coat' },
+      { q: 'Which windows did you leave out?', sc: 'have-you-seen-him' },
+      { q: 'Did you pull out the third chair?' },
+    ],
     said: [
       { at: 'one-coat-hanger', who: 'wren', text: 'Two. Warm lights lie.' },
       { at: 'three-bearings', who: 'june', text: "Ninety feet. It's right on top of the old church." },
@@ -213,6 +239,7 @@ export const FRAME: Record<number, Frame> = {
   },
   4: {
     titles: 'somebody-elses-house',
+    ask: [{ q: 'Did you sit down?' }],
     said: [
       { at: 'somebody-elses-house', who: 'toby', text: "These people look nice. They all look like they're waiting for something." },
       { at: 'thirty-five-octobers', who: 'ada', text: "Every place somebody left their boots. I've been putting the pins in since 1976." },
@@ -263,6 +290,7 @@ export const FRAME: Record<number, Frame> = {
   },
   5: {
     titles: 'forty-lanterns',
+    ask: [{ q: 'How did you find out his mom’s birthday?', sc: 'forty-lanterns' }, { q: 'Did you ever let go of her hand?' }],
     said: [
       { at: 'key-card', who: 'dez', text: "He moved us seven hundred miles for this job, June. He's going to be *so* mad." },
       { at: 'man-with-the-clipboard', who: 'wren', text: "You're the man with the clipboard." },
@@ -313,6 +341,7 @@ export const FRAME: Record<number, Frame> = {
   },
   6: {
     titles: 'a-small-room',
+    ask: [{ q: 'Who got the microphone?', if: () => flag('mic') }, { q: 'What was the first thing you did as a dog?' }],
     said: [
       { at: 'live-for-once', who: 'posy', text: 'Not *that* one. The one that says my name.' },
       { at: 'quarter-moon', who: 'june', text: 'It hates a clean note. This place is *eight* of them.' },
@@ -367,6 +396,7 @@ export const FRAME: Record<number, Frame> = {
   },
   7: {
     titles: 'normal-amount-of-nice',
+    ask: [{ q: 'How long did you wait before you said yes?' }],
     said: [
       { at: 'normal-amount-of-nice', who: 'toby', text: "She wasn't lost. She was looking for *our light*." },
       { at: 'under-the-blanket', who: 'ada', text: 'I could have gone and looked. It was *thirty yards*.' },
@@ -421,6 +451,7 @@ export const FRAME: Record<number, Frame> = {
   },
   8: {
     titles: 'thirty-yards',
+    ask: [{ q: 'Did you let go?', sc: 'on-the-rope' }, { q: 'How long did you leave the light on?' }],
     said: [
       { at: 'thirty-yards', who: 'vic', text: 'It is one o’clock in the morning. *Again*.' },
       { at: 'somebody-wrote-sorry', who: 'marcus', text: 'I am *so* mad. Nine. Eight. Did you check your grounds?' },
@@ -478,7 +509,7 @@ export const HELPED: Record<string, string> = {
   aho: 'the Aho sisters',
   peltier: 'Mr. Peltier',
   whitlock: 'the Whitlocks',
-  tierney: 'somebody we never met',
+  tierney: 'Della with the red coat',
 };
 
 // ---- the credits
@@ -489,7 +520,7 @@ export const TOWNSPEOPLE: Record<'shore' | 'air' | 'dam' | 'main', { head: strin
   shore: {
     head: 'Shoreline Road',
     who: [
-      ['brandt', 'Otto Brandt', 'Left a light on. All of them, in fact', 'Eleven cents a night. Says it is worth it'],
+      ['brandt', 'Otto Brandt', 'Left a light on. All of them, in fact', 'Twelve cents a night. Says it is worth it'],
       ['koski', 'Tauno Koski', 'Sleeps through', 'Has a lamp in his window'],
       ['helmi', 'Helmi Aho', 'Said it'],
       ['lempi', 'Lempi Aho', 'Said it first'],

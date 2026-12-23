@@ -1,7 +1,7 @@
 // What stands round the episodes, piece by piece:
 //   ?try=titles            the opening titles, 36 seconds (&short: 12 seconds)
-//   ?try=film&t=12.4       the film of the titles, held at one moment (&kind=short or lake; &run: it goes on from there; &still: for less motion)
-//   ?try=card&ep=3         the closing card, "next time" and the choice (&found=none, some or all; &helped=fern,koski)
+//   ?try=film&t=12.4       the film of the titles, held at one moment (&kind=short, lake, later or last; &run: it goes on from there; &still: for less motion)
+//   ?try=card&ep=3         the closing card, "next time" and the choice (&found=none, some or all; &helped=fern,koski; &flags=scarf)
 //   ?try=next&ep=3         only the three pictures of "next time"; &one=2 holds the second one
 //   ?try=nexts             all twenty-four of them on one sheet
 //   ?try=before&ep=3       "previously" (&pics: with pictures from an album made up on the spot)
@@ -9,7 +9,7 @@
 import type { Dir } from '../story/director';
 import { E } from '../core/engine';
 import { ui } from '../ui/ui';
-import { title, HIT, type TitleFilm } from '../levels/title';
+import { title, HIT, LAST, LATER, type TitleFilm } from '../levels/title';
 import { opening, previously, seasonFrame, credits, lastLight } from '../ui/season';
 import { pages, shoot } from '../ui/season/next';
 import { UNDER, wake } from '../ui/season/opening';
@@ -37,14 +37,17 @@ async function film(s: Dir) {
   const o = ((window as any).__film = { t: +(q.get('t') || 0), run: q.has('run') ? 1 : 0, f });
   E.cine = true;
   E.move({ from: [0, 0, 0], look: [0, 0, 1], dur: 1e6 });
-  const L = new Letters(UNDER);
+  const kind = q.get('kind') || 'full',
+    /* when the name comes */
+    named = ({ lake: 1e9, later: LATER.end + LAST.name, last: LAST.name } as Record<string, number>)[kind] ?? HIT.name,
+    L = new Letters(kind === 'later' || kind === 'last' ? '' : UNDER);
   ui.root.append(L.el);
   f.dot = L.place();
   const late = (dt: number) => {
     o.t += dt * o.run;
-    if (q.get('kind') === 'lake') f.evening(o.t, Math.floor(o.t / 3.5) + 1);
+    if (kind === 'lake') f.evening(o.t, Math.floor(o.t / 3.5) + 1);
     else f.seek(o.t);
-    wake(L, q.has('kind') && q.get('kind') !== 'short' ? 0 : o.t - HIT.name);
+    wake(L, o.t - named);
   };
   E.late.push(late);
   try {
@@ -75,6 +78,8 @@ function pretend(e: number, how: string) {
   season.fav = Object.fromEntries((q.get('helped') || (how === 'none' ? '' : 'fern,koski')).split(',').map((k) => [k, 1]));
   delete season.fav[''];
   season.met = {};
+  for (const k of (q.get('flags') || '').split(',')) if (k) season.flags[k] = true;
+  progress.seen.push(...EPISODES[e - 1].scenes.map((S) => S.id));
   kept.fav = {};
   kept.met = {};
 }

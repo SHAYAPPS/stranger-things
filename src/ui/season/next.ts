@@ -56,7 +56,14 @@ export const speaker = (who: string) => VOICE[who] || { n: who, c: '#cfc8ba', p:
  */
 export async function pages(
   s: Dir,
-  o: { label: [string, string]; lines: Next[]; pics: Promise<HTMLCanvasElement | null>[]; buttons: string[]; under?: HTMLElement | null },
+  o: {
+    /** on the piece of tape: "Next", "2. The Bicycle", "about 25 minutes" */
+    label: string[];
+    lines: Next[];
+    pics: Promise<HTMLCanvasElement | null>[];
+    buttons: string[];
+    under?: HTMLElement | null;
+  },
 ) {
   const pg = o.lines.map((l, i) => {
       const v = speaker(l.who);
@@ -66,7 +73,7 @@ export async function pages(
       'div',
       { class: 'sea sea-next' + (calm() ? ' calm' : '') },
       ...pg,
-      h('p', { class: 'tp lb' }, h('small', {}, o.label[0]), ' ', o.label[1]),
+      h('p', { class: 'tp lb' }, h('small', {}, o.label[0]), o.label[1], o.label[2] ? h('small', { class: 'mi' }, o.label[2]) : null),
     );
   let picked = -1,
     asked = false,

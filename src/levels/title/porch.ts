@@ -1,4 +1,4 @@
-// The last picture: the porch of the Makis, sixty watts, clear, same as always. Its bulb is the dot of the i.
+// The porch of the Makis, sixty watts, clear, same as always: the last place in the credits, before the town is seen from the lake (night.ts).
 import * as THREE from 'three';
 import type { Env, World } from '../../core/world';
 import { mat, glow } from '../../gfx/materials';

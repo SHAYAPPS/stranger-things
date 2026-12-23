@@ -12,7 +12,7 @@ import { season } from '../../play/state';
 import { album, type Picture } from '../../play/album';
 import { title, LAST, LATER, type TitleFilm } from '../../levels/title';
 import { clamp } from '../../core/util';
-import { anyPress, calm, hushed } from './common';
+import { anyPress, calm, hushed, shown } from './common';
 import { kitchen } from './card';
 import { paper } from './before';
 import { Letters } from './letters';
@@ -183,6 +183,7 @@ async function wait(s: Dir, f: TitleFilm, L: Letters, c: Clock) {
     up();
     s.want = null;
   }
+  shown.light = true;
   A.sfx('switch', { v: 1 });
   (A as any).hit?.('answer');
   box.classList.remove('on');
@@ -353,6 +354,7 @@ export async function lastLight(s: Dir): Promise<void> {
     const f = await stage(s, 'last');
     if (s.fast) {
       f.seek(0);
+      shown.light = true;
       await s.wait(0.05);
       return;
     }

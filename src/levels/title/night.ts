@@ -9,7 +9,7 @@ import { glowsOf } from '../../kit/glows';
 import { church, waterTower } from '../../kit/landmarks';
 import * as X from '../../kit/ext';
 import { cut, fit, F, paint } from '../../kit/signs';
-import { C, lerp, noise2, PI, rng, smooth, TAU, V } from '../../core/util';
+import { C, lerp, noise2, PI, rng, TAU, V } from '../../core/util';
 import { BACK, HOUSES, height, number, onHill, run, TOWER } from '../town/plan';
 import { LAKE_Y } from './lake';
 import { Few } from './moth';
@@ -46,8 +46,6 @@ const BED = [2, 4, 3, 5, 3, 1, 0, 0, 0, 0],
   THEN = [2, 4, 3, 3, 1, 1, 5, 0, 0, 0];
 /** how often a light goes out before the last one is alone */
 export const STEPS = 6;
-/** how high the lamp hangs above the lake, twice: so far below it its reflection is. The letter i is a lamp and its reflection */
-export const DEEP2 = 2 * (2.56 - LAKE_Y);
 
 /** the lamp as the eye remembers it: a round thing with an edge, white in the middle */
 const disc = () =>

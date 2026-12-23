@@ -12,7 +12,7 @@ import { basket, BASKET, bench, BENCH, booth, BOOTH } from './title/things';
 import { roadEnd, NIGHT, WATER } from './title/road';
 import { drowned, DEEP } from './title/drowned';
 import { vista, RAIN } from './title/vista';
-import { porch, HOME, BULB } from './title/porch';
+import { porch, HOME } from './title/porch';
 import { marrow, LATE } from './title/night';
 
 /** when what happens, in seconds. The music is cut to the same table (`OPENING` in src/core/music/titles.ts) */
