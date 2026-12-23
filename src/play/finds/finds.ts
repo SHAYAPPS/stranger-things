@@ -54,8 +54,13 @@ export interface Find {
 }
 export const FINDS = new Map<string, Find>();
 export const define = (...l: Find[]) => l.forEach((f) => FINDS.set(f.id, f));
-export const ofKind = (k: Kind) => [...FINDS.values()].filter((f) => f.kind === k);
-export const ofEpisode = (ep: number) => [...FINDS.values()].filter((f) => f.ep === ep);
+/** the scenes something lies in (placed.ts and the others fill it in), and whether the season has such a scene (hide.ts knows) */
+export const LIE_IN = new Map<string, string[]>();
+export const REACH = { can: (_scene: string): boolean => true };
+/** nobody is asked for a thing that cannot be found yet. What has been found counts in any case */
+const there = (f: Find) => has(f.id) || !LIE_IN.has(f.id) || LIE_IN.get(f.id)!.some((x) => REACH.can(x));
+export const ofKind = (k: Kind) => [...FINDS.values()].filter((f) => f.kind === k && there(f));
+export const ofEpisode = (ep: number) => [...FINDS.values()].filter((f) => f.ep === ep && there(f));
 export const count = (l: Find[]) => l.filter((f) => season.found.includes(f.id)).length;
 const pics = new Map<string, HTMLCanvasElement>();
 /** the drawn front of a find, as a canvas (kept, so asking twice is free) */

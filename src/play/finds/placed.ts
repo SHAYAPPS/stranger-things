@@ -5,8 +5,8 @@ import { E } from '../../core/engine';
 import { A } from '../../core/audio';
 import { V } from '../../core/util';
 import { has } from '../state';
-import { drop, FINDS } from './finds';
-import { everywhere, place, under, type Place } from './hide';
+import { drop, FINDS, LIE_IN } from './finds';
+import { everywhere, homesOf, place, under, type Place } from './hide';
 type How = Omit<NonNullable<Parameters<typeof drop>[3]>, 'then'> & {
   /** it lies on whatever is there: `y` only says from how high to look down, and how deep at most (metres) */
   rest?: boolean | number;
@@ -18,7 +18,7 @@ type Where = string | ((s: Dir) => Place | null | undefined);
 /** every place, for whoever wants to walk from one to the next (src/tries/secrets.ts) */
 export const LIES: { id: string; scene: string; at: Where; how: How }[] = [];
 export const lies = (id: string, at: Where, how: How = {}, scene: string | string[] = FINDS_SCENE[id]) =>
-  [scene].flat().forEach((x) => LIES.push({ id, scene: x, at, how }));
+  [scene].flat().forEach((x) => (LIES.push({ id, scene: x, at, how }), LIE_IN.set(id, [...(LIE_IN.get(id) ?? []), x])));
 import { thirtySix } from './thirtysix';
 const FINDS_SCENE: Record<string, string> = Object.fromEntries(thirtySix.map((l) => [l.id, l.scene]));
 /** on the ground */
@@ -194,11 +194,14 @@ lies(
 
 /** put down what lies in this scene. Called when it opens, by everything that is listed above and in the other files of this folder */
 export function lay(s: Dir) {
+  const homes = homesOf(s),
+    done = new Set<string>();
   for (const l of LIES) {
-    if (l.scene !== s.id || !FINDS.has(l.id) || has(l.id) || s.fast) continue;
+    if (!homes.includes(l.scene) || done.has(l.id) || !FINDS.has(l.id) || has(l.id) || s.fast) continue;
     const p = place(s, typeof l.at === 'string' ? l.at : [], typeof l.at === 'string' ? null : l.at(s)),
       { rest, flat, then, ...how } = l.how;
     if (!p) continue;
+    done.add(l.id);
     let y = p[1];
     if (rest) {
       /* not down the gap between two boards */

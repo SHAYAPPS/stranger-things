@@ -11,7 +11,7 @@ import { mat } from '../../gfx/materials';
 import { loon } from '../../kit/landmarks';
 import { PI, rng, TAU, V } from '../../core/util';
 import { has } from '../state';
-import { define, gain, ofKind, type Find } from './finds';
+import { define, gain, LIE_IN, ofKind, type Find } from './finds';
 import { everywhere, hidden } from './hide';
 import { label, later, print, scrawl, sheet, type G } from './make';
 
@@ -287,7 +287,7 @@ define(...SAID.map(([name, text, where, hint], i): Find => ({
     : { model: him(...(WITH[i + 1] ?? [])), grip: { rx: 0.12, ry: i === 6 ? 0.35 : 0.62 } }),
 })));
 export const loonsSeen = () => ofKind('loon').filter((f) => has(f.id)).length;
-export const allLoons = () => loonsSeen() >= SAID.length;
+export const allLoons = () => loonsSeen() >= ofKind('loon').length;
 
 // ---------------------------------------------------------------- where he is
 /** put him there. Gives back the group */
@@ -324,6 +324,18 @@ function spotted(s: Dir, ep: number, g: THREE.Object3D, o: { r?: number; then?: 
     { r: o.r ?? 1.8, id: 'loon ' + ep },
   );
 }
+for (const [i, at] of [
+  ['three-dollars', 'beat-the-lamps'],
+  ['here'],
+  ['row-f'],
+  ['same-projector'],
+  ['key-card'],
+  ['one-with-your-name-on-it', 'live-for-once'],
+  ['by-the-door', 'hour-nobody-counts'],
+  ['facing-the-front'],
+].entries())
+  // prettier-ignore
+  LIE_IN.set('loon-' + (i + 1), at);
 /* Monday: at home, where one gets used to him */
 hidden(['three-dollars', 'beat-the-lamps'], (s) => s.w.obj.duane && spotted(s, 1, s.w.obj.duane, { r: 2.2 }));
 /* Tuesday: the empty place in the trophy case, over the year 1987 */

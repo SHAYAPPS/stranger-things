@@ -3,6 +3,8 @@
 //   ?try=places&as=three-dollars  goes from one hidden thing to the next: a second from close by, a second from where a player would see it.
 //                                 Without `as` it walks through the whole season, `ep=4` through one episode
 //   ?try=find&id=keep-1954        one of them in the hand (src/tries/core.ts)
+//   ?try=friday&at=x,z,yaw        the Friday after (`lantern-night-again`) for somebody who has found everything and asked everybody. `have=keep-1962,keep-1964`: only these.
+//                                 `level=house:dawn&as=everybodys-home` for the morning at home. It writes into this browser's saved season
 import * as THREE from 'three';
 import type { Dir } from '../story/director';
 import { emptyRoom } from '../levels/empty';
@@ -10,7 +12,8 @@ import { LEVELS } from '../levels/index';
 import { ui } from '../ui/ui';
 import { E } from '../core/engine';
 import { V } from '../core/util';
-import { FINDS, HIDDEN, object, ofKind, sheet, type Kind } from '../play/finds';
+import { FINDS, HIDDEN, object, ofKind, sheet, thirtySix, type Kind } from '../play/finds';
+import { season } from '../play/state';
 const q = new URLSearchParams(location.search);
 /** nine at a time, each as big as the others, so that a picture can show whether they are any good. The next nine come after two seconds */
 async function wall(s: Dir) {
@@ -67,6 +70,7 @@ const SCENES: [ep: number, scene: string, level: string, v: string][] = [
   [1, 'beat-the-lamps', 'town', 'dusk-mon'],
   [1, 'three-plates', 'house', 'evening'],
   [1, 'a-shortcut', 'shore', 'fog'],
+  [1, 'twelve-past-three', 'house', 'night'],
   [2, 'fourteen-hours', 'shore', 'grey'],
   [2, 'here', 'school', 'tue'],
   [2, 'toast', 'house', 'day'],
@@ -79,15 +83,19 @@ const SCENES: [ep: number, scene: string, level: string, v: string][] = [
   [3, 'shoreline-road', 'town', 'night-wed'],
   [3, 'row-f', 'drivein', 'wed'],
   [3, 'on-the-line', 'shore', 'night'],
+  [3, 'third-plate', 'house', 'night'],
   [4, 'somebody-elses-house', 'oldtown', 'deep'],
   [4, 'thirty-five-octobers', 'archive', 'four'],
   [4, 'grade-six', 'oldtown', 'deep'],
   [4, 'same-projector', 'cinema', 'lyric'],
   [4, 'please-do-not-touch', 'museum', 'thu'],
+  [4, 'you-got-old', 'archive', 'four'],
   [5, 'forty-lanterns', 'whitlock', 'thu'],
   [5, 'key-card', 'dam', 'inside'],
+  [5, 'man-with-the-clipboard', 'dam', 'shaft'],
   [6, 'a-small-room', 'police', 'fri'],
   [6, 'one-with-your-name-on-it', 'town', 'fest-fri'],
+  [6, 'live-for-once', 'town', 'fest-fri'],
   [6, 'tidy', 'shore', 'night'],
   [6, 'very-small-dog', 'shore', 'dawn'],
   [7, 'normal-amount-of-nice', 'house', 'home'],
@@ -151,4 +159,18 @@ async function places(s: Dir) {
   G.__places = null;
   await s.until(() => false);
 }
-export const tries = { wall, places };
+async function friday(s: Dir) {
+  const have = q.get('have')?.split(',') ?? [...FINDS.keys()].filter((i) => !i.startsWith('try-'));
+  for (const i of have) if (!season.found.includes(i)) season.found.push(i);
+  for (const l of thirtySix) if (have.includes(l.id)) season.flags['recall.' + l.year] = true;
+  const [l, v] = (q.get('level') || 'town:fest-week').split(':');
+  s.id = q.get('as') || 'lantern-night-again';
+  const w = await s.level(() => LEVELS[l](v)),
+    [x, z, yaw] = (q.get('at') || (l === 'house' ? '0,1,0' : '12,45,0')).split(',').map(Number);
+  s.play(s.actor(q.get('who') || (l === 'house' ? 'ray' : 'june'), [x, z], yaw));
+  for (const id of q.get('with')?.split(',') ?? []) s.actor(id, w.marks[id] ?? [x + 1.2, z + 1.2], yaw + 2.4);
+  E.player.canLight = true;
+  await s.fadeIn(0.4);
+  await s.until(() => false);
+}
+export const tries = { wall, places, friday };

@@ -11,8 +11,8 @@ import { mat } from '../../gfx/materials';
 import * as X from '../../kit/ext';
 import { PI, smooth, TAU, V } from '../../core/util';
 import { has, keep } from '../state';
-import { define, FINDS, ofKind, show, type Find } from './finds';
-import { calm, everywhere, hidden } from './hide';
+import { define, FINDS, LIE_IN, ofKind, show, type Find } from './finds';
+import { calm, epOf, everywhere, hidden } from './hide';
 import { LAMP_NEAR, LAMP_RIDE_HOME, LAMP_STEPS } from './lamp';
 import { paper, ringed, ruled, scrawl, sheet, stroke, trim, type G } from './make';
 
@@ -259,7 +259,7 @@ define(...LAMP_STEPS.map((l, i): Find => ({
 })));
 /** how many of the eight have been looked at */
 export const lampsSeen = () => ofKind('lamp').filter((f) => has(f.id)).length;
-export const allLamps = () => lampsSeen() >= LAMP_STEPS.length;
+export const allLamps = () => lampsSeen() >= ofKind('lamp').length;
 
 // ---------------------------------------------------------------- being looked at
 export interface Seen {
@@ -390,14 +390,27 @@ export function watch(s: Dir, ep: number, at: () => Seen | null | undefined, o: 
 }
 
 // ---------------------------------------------------------------- where it stands
+for (const [i, at] of [
+  ['three-dollars', 'beat-the-lamps'],
+  ['everything-beeps'],
+  ['have-you-seen-him', 'three-bearings'],
+  ['please-do-not-touch'],
+  ['forty-lanterns'],
+  ['one-with-your-name-on-it', 'live-for-once'],
+  ['by-the-door', 'hour-nobody-counts'],
+  ['everybodys-home'],
+].entries())
+  // prettier-ignore
+  LIE_IN.set('lamp-' + (i + 1), at);
 /* in the street it is whatever `w.obj.extraLamp` is, and the place says which of the eight: the same one all day long, in every scene that opens the town */
 everywhere((s) => {
   const e = s.w.obj.extraLamp as { top?: THREE.Vector3; p?: THREE.Vector3; light?: LightDef; moth?: THREE.Object3D } | null | undefined;
   if (!e?.top || !e.p) return;
   const near = ([x, z]: readonly number[]) => Math.hypot(e.p!.x - x, e.p!.z - z) < 3,
-    l = near(LAMP_RIDE_HOME) ? LAMP_STEPS[0] : LAMP_STEPS.find((q) => !q.inside && near(q.at));
-  /* the bent one does not wink any more */
-  if (l) watch(s, l.ep, () => ({ top: e.top!, foot: e.p, light: e.moth ? null : e.light }));
+    l = near(LAMP_RIDE_HOME) ? LAMP_STEPS[0] : LAMP_STEPS.find((q) => !q.inside && near(q.at)),
+    now = epOf(s.id);
+  /* one an episode: while a town still has Monday's lamp up on another day, it counts for the day on which it is looked at. The bent one does not wink any more */
+  if (l) watch(s, l.ep === 1 && now > 1 && now < 7 ? now : l.ep, () => ({ top: e.top!, foot: e.p, light: e.moth ? null : e.light }));
 });
 /* the round window: it cannot bear to be looked at from there. It is found the moment it goes out */
 hidden('everything-beeps', (s) => {

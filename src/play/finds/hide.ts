@@ -4,6 +4,8 @@ import { Dir } from '../../story/director';
 import type { World } from '../../core/world';
 import { E } from '../../core/engine';
 import { ui } from '../../ui/ui';
+import { flag, setFlag } from '../state';
+import { FINDS, LIE_IN, REACH } from './finds';
 /** what is hidden in a scene, by scene id. Called every time that scene opens a level: `s.levels` says which one it is (1 = the first), `s.w` is the level */
 export const HIDDEN: Record<string, ((s: Dir) => void)[]> = {};
 /** `hidden('three-dollars', (s) => drop(s, 'keep-1967', ...))`, or the same thing in several scenes. Nobody has been placed yet when it is called */
@@ -19,9 +21,61 @@ const tried = (s: Dir, f: (s: Dir) => void) => {
     console.error('hidden in ' + s.id, e);
   }
 };
+// ---------------------------------------------------------------- scenes of docs/SEASON.md that the season does not have yet
+/**
+ * What is hidden in a scene that is still missing must not be out of reach, and must not be asked for either. Until there is a scene with this id, its things lie
+ * in the scenes of `with`. Without `with` they lie wherever any scene opens that place (`w.name`): a visit to the drive-in is enough to find what `row-f` hides.
+ * As soon as a scene gets the id, everything moves there by itself
+ */
+const LATER: Record<string, { level: string; with?: string[] }> = {
+  'three-dollars': { level: 'town', with: ['beat-the-lamps'] },
+  'nobody-move-it': { level: 'loft' },
+  here: { level: 'school' },
+  'everything-beeps': { level: 'loft' },
+  'have-you-seen-him': { level: 'town', with: ['three-bearings'] },
+  'row-f': { level: 'drivein' },
+  'same-projector': { level: 'cinema' },
+  'please-do-not-touch': { level: 'museum' },
+  'forty-lanterns': { level: 'whitlock' },
+  'a-small-room': { level: 'police' },
+  'one-with-your-name-on-it': { level: 'town', with: ['live-for-once'] },
+  'twenty-two-cents': { level: 'town', with: ['live-for-once'] },
+  'the-last-call': { level: 'station', with: ['one-coat-hanger'] },
+  'saturday-league': { level: 'lanes' },
+  'by-the-door': { level: 'house', with: ['hour-nobody-counts'] },
+  'lantern-night-again': { level: 'town', with: [] },
+};
+/** scene id -> episode, once the story is loaded */
+let season: Map<string, number> | null = null;
+const inSeason = (id: string) => !season || season.has(id);
+/** which episode a scene belongs to, if the season has it */
+export const epOf = (id: string) => season?.get(id) ?? 0;
+void import('../../story/index').then((m) => {
+  season = new Map(m.EPISODES.flatMap((P) => P.scenes.map((S) => [S.id, P.n] as const)));
+  /* the closing card asks for a thing in the episode in which it lies now */
+  for (const [id, scenes] of LIE_IN) {
+    const f = FINDS.get(id),
+      to = scenes.some(inSeason) ? null : scenes.flatMap((x) => LATER[x]?.with ?? []).find(inSeason);
+    if (f && to) f.ep = season.get(to)!;
+  }
+});
+REACH.can = (x) => {
+  const l = LATER[x];
+  return inSeason(x) || !l || (l.with ? l.with.some(inSeason) : !!flag('was.' + l.level));
+};
+/** whose things lie in this scene: its own, and those of the scenes it stands in for */
+export function homesOf(s: Dir) {
+  const out = [s.id];
+  for (const [id, l] of Object.entries(LATER)) {
+    if (inSeason(id) || !(l.with ? l.with.includes(s.id) : s.w.name === l.level)) continue;
+    out.push(id);
+    if (!l.with && !flag('was.' + l.level)) setFlag('was.' + l.level);
+  }
+  return out;
+}
 Dir.opened.push((s) => {
   for (const f of ALL) tried(s, f);
-  for (const f of HIDDEN[s.id] || []) tried(s, f);
+  for (const f of new Set(homesOf(s).flatMap((id) => HIDDEN[id] || []))) tried(s, f);
 });
 export type Place = [x: number, y: number, z: number, yaw?: number];
 /** the first of these marks that the level has, or the place given instead. `null`: this level has nothing like it */
