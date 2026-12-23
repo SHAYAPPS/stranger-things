@@ -3,6 +3,7 @@
 //   talk (T)  a word first. Asked again: plain directions, and the moth
 //   alt  (Q)  the moth at once, and a word
 //   nobody asks: after 45 seconds without getting any nearer somebody says something, after 75 the moth comes
+//   somebody who stands or sits still and only has to look: after 20 seconds of silence the head turns to it
 import * as THREE from 'three';
 import type { Dir } from './director';
 import type { Channel } from '../play/walkie';
@@ -12,7 +13,7 @@ import { A } from '../core/audio';
 import { ui } from '../ui/ui';
 import { halo } from '../gfx/fx';
 import { VOICE } from '../actors/cast';
-import { clamp, damp, dampA, V } from '../core/util';
+import { clamp, damp, dampA, V, wrapA } from '../core/util';
 /** who says it ('me' is a thought, somebody who stands near says it out loud, everybody else uses the radio), then up to three lines: a nudge, the place, the hand */
 export type Hints = [who: string, ...lines: string[]];
 /** what people tell themselves when nobody has thought of a hint for them */
@@ -29,7 +30,8 @@ const THINK: Record<string, string[]> = {
 const LOST = 45,
   MOTH = 75,
   AGAIN = 60,
-  PANEL = 90;
+  PANEL = 90,
+  LOOK = 20;
 export class Help {
   /** nobody helps unless they are asked: being lost is the point here */
   off = false;
@@ -51,6 +53,7 @@ export class Help {
   private chat = 0;
   private think = 0;
   private panel = 0;
+  private stare = 0;
   /** a panel that does not come right: somebody has offered to do it */
   offered = false;
   private solve = false;
@@ -100,6 +103,8 @@ export class Help {
       this.lost = 0;
       this.next = LOST;
     }
+    if (P.frozen && P.lookOnly && p && !s.fast) this.turn(dt, p);
+    else this.stare = 0;
     if (this.off || !p || s.fast || s.stealth || P.hidden || P.frozen || this.rest > 0 || ui.speaking || s.chats.size || this.busy) return;
     this.lost += dt * (this.easy ? 0.25 : 1);
     if (this.lost < this.next) return;
@@ -112,6 +117,20 @@ export class Help {
       this.moth(true);
       if (this.next > MOTH + AGAIN) this.word(this.n++);
     }
+  }
+  /** the feet stay, the eyes are free, and what there is to do is not in sight */
+  private turn(dt: number, p: THREE.Vector3) {
+    const P = E.player,
+      l = Math.hypot(p.x - P.pos.x, p.z - P.pos.z),
+      dy = wrapA(Math.atan2(p.x - P.pos.x, p.z - P.pos.z) - P.cy),
+      dp = clamp(Math.atan2(P.pos.y + 1.4 - p.y, l), -0.6, 0.7) - P.cp;
+    if (ui.speaking || this.s.chats.size || E.input.lookIdle < 0.4) this.stare = Math.min(this.stare, LOOK - 4);
+    else this.stare += dt;
+    if (this.stare < LOOK) return;
+    if (this.stare - dt < LOOK) this.came++;
+    P.cy += dy * Math.min(1, 3 * dt);
+    P.cp += dp * Math.min(1, 3 * dt);
+    if (Math.hypot(dy, dp) < 0.05) this.stare = -LOOK;
   }
   /** they are getting somewhere */
   private near() {

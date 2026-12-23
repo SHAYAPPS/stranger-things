@@ -128,11 +128,12 @@ export function recorder(s: Dir, o: RecorderO = {}): () => void {
   let m: Field | null = null,
     was = { L: '', R: '', carry: '' as any };
   const got = (n: Noise, clear: number) => {
-    const t: Take = {
+    const dead = EMPTY(n),
+      t: Take = {
         id: n.id,
-        label: EMPTY(n) ? '' : n.label,
-        loop: n.loop,
-        name: n.loop ? undefined : (n.name ?? n.id),
+        label: dead ? '' : n.label,
+        loop: dead ? undefined : n.loop,
+        name: dead || n.loop ? undefined : (n.name ?? n.id),
         every: n.every,
         pitch: n.pitch,
         clear: +clear.toFixed(2),
@@ -144,7 +145,7 @@ export function recorder(s: Dir, o: RecorderO = {}): () => void {
     /* what the deck can play to somebody (CLIPS in src/play/deck.ts) is on its strip from now on */
     const c = CLIP[n.name ?? n.id];
     if (c) setFlag('tape.' + c);
-    const w = t.label ? WORDS[n.id] : "There's nothing on it. I *heard* it.";
+    const w = dead ? "There's nothing on it. I *heard* it." : WORDS[n.id];
     if (first && w && P.a?.id === 'june') s.bark('june', w, { pri: 1 });
     o.on?.(t);
   };

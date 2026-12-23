@@ -55,6 +55,7 @@ export function bot(get: () => Dir | null) {
   let cur: Want | null = null,
     curT = 0,
     came = 0,
+    quiet = 0,
     mood = 0,
     look = 1,
     run = false,
@@ -199,7 +200,7 @@ export function bot(get: () => Dir | null) {
     idle = 0;
     if (w !== cur) {
       cur = w;
-      curT = tries = begun = over = 0;
+      curT = tries = begun = over = quiet = 0;
       came = d.help.came;
       /* before somebody sets off they look where they are */
       mood = as === 'person' && calm ? 0.4 + rnd() * 0.8 + (st.helped.length ? 0 : 0.6) : 0;
@@ -207,6 +208,7 @@ export function bot(get: () => Dir | null) {
       run = rnd() < 0.34;
     }
     curT += dt;
+    if (!ui.speaking && !d.chats.size) quiet += dt;
     if (w.k === 'mini') {
       if (d.fast) return w.auto?.();
       if (as === 'still') {
@@ -286,9 +288,10 @@ export function bot(get: () => Dir | null) {
     }
     // ---- who they are
     if (as === 'still' && calm && !tries) {
-      const how = d.help.came > came ? 'helped' : curT > 120 ? 'nobody' : '';
+      /* while people talk nobody is left alone */
+      const how = d.help.came > came ? 'helped' : quiet > 120 ? 'nobody' : '';
       if (!how) return;
-      st.helped.push({ at: d.label, goal: d.goalText || w.id || '', sec: +curT.toFixed(0), how });
+      st.helped.push({ at: d.label, goal: d.goalText || w.id || '', sec: +quiet.toFixed(0), how });
       tries = 0.001;
     }
     if (as === 'straight' && begun >= 0 && !P.frozen) {
