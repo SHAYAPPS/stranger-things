@@ -1,6 +1,6 @@
 // Everything in Sound Barn that has words or a picture on it, on one sheet
 import { PI, rng, TAU } from '../../../core/util';
-import { atlas, card, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
+import { atlas, card, corkboard, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
 import { cover, RECORDS } from './records';
 /** the cards that stick up out of the bins, in her handwriting. The first eight are along the wall, then the two islands */
 export const BINS = [
@@ -391,6 +391,26 @@ export const barnArt = () =>
     o.locked = [220, 92, card(['Tapes: ask.', '-If I’m not here, ask louder.'], { bg: '#f4ecd4' })];
     o.local = [230, 88, card(['#LOCAL', '-We know where they live'], { bg: '#f8a83c', fg: '#1c1410' })];
     o.polka = [230, 120, card(['#FREE', 'It’s only polka.', '-Take the crate too.'], { bg: '#f4ecd4', fg: '#8c1c14' })];
+    /* by the door, where people without a band look for people without a drummer */
+    o.gigs = [
+      360,
+      452,
+      corkboard(5, [
+        [22, 20, 204, 118, ['#Drummer wanted', 'Must have drums.', '-See other note.'], '#f4ecd4', -0.035],
+        [
+          132,
+          152,
+          212,
+          150,
+          ['LOST:', 'one brown van,', '“Gravel Shoulders”', 'on the side.', '-Keep the van. The drums were in it.'],
+          '#f0d8a0',
+          0.03,
+        ],
+        [16, 208, 104, 92, ['AMP', 'for sale.', 'Loud.', '-Ask any neighbor.'], '#d8e4e0', -0.05],
+        [40, 324, 196, 104, ['GUITAR LESSONS', 'Three chords, $9.', '-The fourth one is extra.'], '#f2e2b8', 0.025, F.cp],
+        [258, 330, 84, 84, ['SINGER.', 'Have', 'jacket.'], '#e8dcc8', -0.06],
+      ]),
+    ];
     o.shame = [260, 80, card(['#Accordion', '-(the shame)'], { bg: '#e8dcc0' })];
     o.booth = [280, 96, card(['Listening booth', '-One at a time. It’s small. So is the world.'], { bg: '#1c1410', fg: '#f8e8c0' })];
     o.cried = [220, 290, cried];

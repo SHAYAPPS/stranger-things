@@ -23,6 +23,7 @@ import {
   meshOf,
   mug,
   part,
+  rod,
   S_,
   shade,
   snd,
@@ -2230,11 +2231,11 @@ export function heron(w: World, l: Lot, v: When) {
       );
       b.use(M.chrome(), '#b8b8b4');
       b.push().t(0, -0.07, 0.08).rx(0.25);
-      b.cyl(0, -0.13, 0, 0.018, 0.018, 0.14, 12);
+      rod(b, 0, -0.13, 0, 0.018, 0.018, 0.14, 12);
       b.use(M.paint(), '#a8281c');
-      b.cyl(0, -0.17, 0, 0.032, 0.02, 0.045, 14);
+      rod(b, 0, -0.17, 0, 0.032, 0.02, 0.045, 14);
       b.use(M.gloss(), '#fff4d0');
-      b.cyl(0, -0.171, 0, 0.028, 0.028, 0.002, 14);
+      rod(b, 0, -0.171, 0, 0.028, 0.028, 0.002, 14);
       b.pop();
     } else {
       /* green and gold, as big as itself */

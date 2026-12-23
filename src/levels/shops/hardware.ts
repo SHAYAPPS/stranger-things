@@ -12,6 +12,7 @@ import { shell, type Lot, type Shop, type When } from './shell';
 import {
   alive,
   Builder as B2,
+  card,
   dressed,
   Ease,
   lights,
@@ -22,6 +23,7 @@ import {
   mug,
   paint,
   part,
+  rod,
   S_,
   shade,
   snd,
@@ -33,7 +35,6 @@ import {
   type Till,
 } from './a/parts';
 import { cal, COLS, daysLeft, DRAWERS, hardwareArt, pumpkinCard, record, ROWS, slate, STUCK } from './a/hardware-art';
-import { card } from './a/parts';
 import { herring, type Cat } from './a/cat';
 import { photograph } from './a/photo';
 export { hardwareLife } from './a/hardware-life';
@@ -478,6 +479,7 @@ export function hardware(w: World, l: Lot, v: When) {
       y,
       z,
       [
+        [0.228, 0.005],
         [0.24, 0],
         [0.235, 0.014],
         [0.09, 0.07],
@@ -594,6 +596,7 @@ export function hardware(w: World, l: Lot, v: When) {
         0,
         0,
         [
+          [0.001, 0.0],
           [0.2, 0.0],
           [0.27, 0.24],
           [0.28, 0.25],
@@ -783,7 +786,7 @@ export function hardware(w: World, l: Lot, v: When) {
               const a2 = (u - 0.5) * PI * 1.1;
               return [q * 0.14 - 0.04, -Math.cos(a2) * 0.042, Math.sin(a2) * 0.046];
             },
-            {},
+            { flip: true },
           );
           b.surf(
             8,
@@ -792,7 +795,7 @@ export function hardware(w: World, l: Lot, v: When) {
               const a2 = (u - 0.5) * PI * 1.1;
               return [q * 0.14 - 0.04, -Math.cos(a2) * 0.04, Math.sin(a2) * 0.044];
             },
-            { flip: true },
+            {},
           );
           b.use(M.wood(), '#8c2f24');
           b.bar(-0.04, 0, 0, -0.14, 0.012, 0, 0.012, 8);
@@ -820,7 +823,11 @@ export function hardware(w: World, l: Lot, v: When) {
         6,
         (u, q) => {
           const a2 = u * TAU;
-          return [Math.sin(a2) * (0.17 + 0.03 * (1 - q)) * (q > 0.85 ? 0.8 : 1), q * 0.44, 0.012 + 0.03 * Math.cos(a2) * (1.2 - q * 0.5) + 0.02];
+          return [
+            Math.sin(a2) * (0.17 + 0.03 * (1 - q)) * (q > 0.99 ? 0.08 : q > 0.8 ? 0.84 : 1),
+            q * 0.44,
+            0.012 + 0.03 * Math.cos(a2) * (1.2 - q * 0.5) + 0.02,
+          ];
         },
         { closed: true, shade: (u, q) => 0.86 + 0.14 * Math.sin(u * 19 + q * 3) },
       );
@@ -842,7 +849,7 @@ export function hardware(w: World, l: Lot, v: When) {
     b.push()
       .t(X, 1.82, zz)
       .rx(PI / 2);
-    b.cyl(0, -0.03, 0, 0.13, 0.13, 0.06, 24);
+    rod(b, 0, -0.03, 0, 0.13, 0.13, 0.06, 24);
     b.use(M.dull(), '#1c1814');
     for (let i = 0; i < 12; i++)
       b.push()
@@ -1292,12 +1299,13 @@ export function hardware(w: World, l: Lot, v: When) {
     b.box(px, 0.17, pz, 0.92, 0.09, 1.16, { r: 0.03 });
     b.use(M.dull(), '#1c1a18');
     for (const sx2 of [1, -1])
-      for (const sz2 of [1, -1])
+      for (const sz2 of [1, -1]) {
         b.push()
           .t(px + sx2 * 0.42, 0.11, pz + sz2 * 0.4)
-          .rz(PI / 2)
-          .cyl(0, -0.03, 0, 0.1, 0.1, 0.06, 16)
-          .pop();
+          .rz(PI / 2);
+        rod(b, 0, -0.03, 0, 0.1, 0.1, 0.06, 16);
+        b.pop();
+      }
     b.tube(
       [
         [px, 0.2, pz + 0.56],
@@ -1518,6 +1526,8 @@ export function hardware(w: World, l: Lot, v: When) {
     b.push()
       .t(tx, TOP + 0.43, CZ + 0.1)
       .rx(-0.1);
+    b.use(M.dull(), '#d8ccb0');
+    b.box(0, 0.002, -0.004, 0.24, 0.106, 0.004);
     art.pic(b, 'ding', 0, 0.055, 0, 0.24);
     b.pop();
     at.till = c.at(tx, TOP, CZ - 0.24);
@@ -1807,12 +1817,13 @@ export function hardware(w: World, l: Lot, v: When) {
     b.use(mat('plank'), '#8a6a48');
     b.box(-3.92, 0.012, -2.02, 0.5, 0.3, 0.42);
     b.use(M.wood(), '#c8a070');
-    for (let i = 0; i < 7; i++)
+    for (let i = 0; i < 7; i++) {
       b.push()
         .t(-4.06 + (i % 4) * 0.09, 0.32 + Math.floor(i / 4) * 0.07, -2.02)
-        .rx(PI / 2)
-        .cyl(0, -0.2, 0, 0.042, 0.042, 0.4, 7)
-        .pop();
+        .rx(PI / 2);
+      rod(b, 0, -0.2, 0, 0.042, 0.042, 0.4, 7);
+      b.pop();
+    }
     b.use(M.dull(), '#dcd4bc');
     b.box(-3.02, 0.013, -0.62, 0.42, 0.003, 0.3);
     b.use(M.dull(), '#3a2c20');
@@ -2409,12 +2420,12 @@ export function hardware(w: World, l: Lot, v: When) {
         b.push()
           .t(foot, 0.045, s * 0.21)
           .rx(PI / 2);
-        b.cyl(0, -0.014, 0, 0.045, 0.045, 0.028, 14);
+        rod(b, 0, -0.014, 0, 0.045, 0.045, 0.028, 14);
         b.pop();
         b.push()
           .t(0.0, LEN, s * 0.19)
           .rz(PI / 2);
-        b.cyl(0, -0.02, 0, 0.03, 0.03, 0.04, 12);
+        rod(b, 0, -0.02, 0, 0.03, 0.03, 0.04, 12);
         b.pop();
         b.tube(
           [
@@ -2569,7 +2580,7 @@ export function hardware(w: World, l: Lot, v: When) {
     make((b) => {
       b.push().rz(PI / 2);
       b.use(M.chrome(), '#d0ccc0');
-      b.cyl(0, -0.006, 0, 0.034, 0.034, 0.012, 14);
+      rod(b, 0, -0.006, 0, 0.034, 0.034, 0.012, 14);
       for (let i = 0; i < 14; i++)
         b.push()
           .ry((i / 14) * TAU)

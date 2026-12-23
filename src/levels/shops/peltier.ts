@@ -25,6 +25,7 @@ import {
   part,
   PI,
   rng,
+  rod,
   S_,
   shade,
   snd,
@@ -817,7 +818,7 @@ export function peltier(w: World, l: Lot, v: When) {
         b.push()
           .t(-1.06, SHELF - 0.075, BACK + 0.66)
           .rz(PI / 2);
-        b.cyl(0, -1.15, 0, 0.034, 0.034, 2.3, 10);
+        rod(b, 0, -1.15, 0, 0.034, 0.034, 2.3, 10);
         b.pop();
         lum(b, L.long, '#ffdca0', 1.6);
         b.box(-1.06, SHELF - 0.106, BACK + 0.66, 2.24, 0.004, 0.036);

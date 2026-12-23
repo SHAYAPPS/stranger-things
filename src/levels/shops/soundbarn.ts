@@ -239,6 +239,7 @@ export function soundbarn(w: World, l: Lot, v: When) {
       y,
       z,
       [
+        [0.198, 0.007],
         [0.21, 0],
         [0.205, 0.015],
         [0.1, 0.075],
@@ -1253,6 +1254,14 @@ export function soundbarn(w: World, l: Lot, v: When) {
       ],
       10,
     );
+    /* musicians wanted, musicians had enough */
+    b.push()
+      .t(4.24, 1.62, -1.25)
+      .ry(-PI / 2);
+    b.use(M.wood(), '#6a4428');
+    b.box(0, -0.4, 0.01, 0.645, 0.8, 0.024, { r: 0.006 });
+    art.pic(b, 'gigs', 0, 0, 0.024, 0.6);
+    b.pop();
     /* switch by the door */
     b.use(M.gloss(), '#e8e0cc');
     b.box(4.23, 1.2, -0.62, 0.012, 0.115, 0.07, { r: 0.004 });
@@ -1282,8 +1291,8 @@ export function soundbarn(w: World, l: Lot, v: When) {
             0.0021,
             0,
             [
-              [0.06 + i * 0.014, 0],
-              [0.074 + i * 0.014, 0.0001],
+              [0.074 + i * 0.014, 0],
+              [0.06 + i * 0.014, 0.0001],
             ],
             32,
           ));

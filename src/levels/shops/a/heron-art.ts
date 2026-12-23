@@ -1,7 +1,7 @@
 // Everything in the Blue Heron that has words or a picture on it, on one sheet
 import { rng } from '../../../core/util';
 import { calendar, current, type Day } from '../../../kit/current';
-import { atlas, card, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
+import { atlas, card, corkboard, F, fit, grime, typed, wrap, type Day3, type G2, type Pt } from './parts';
 /** the hooks by the hatch, from left to right, three rows of eight. Two of them asked to hang as far apart as possible */
 export const MUGS = [
   ...['Helmi', 'Gil', 'Koski', 'Vic', 'Toivo', 'Rose', 'Otto', 'Lempi'],
@@ -287,44 +287,17 @@ const menu: Pt = (g, w, h) => {
   row(L, w * 0.03, w * 0.485);
   row(R, w * 0.525, w * 0.97);
 };
-const cork: Pt = (g, w, h) => {
-  g.fillStyle = '#b08a58';
-  g.fillRect(0, 0, w, h);
-  const r = rng(12);
-  for (let i = 0; i < 1500; i++) {
-    g.fillStyle = r.pick(['rgba(70,40,14,.25)', 'rgba(230,190,130,.3)', 'rgba(40,20,6,.2)']);
-    g.fillRect(r() * w, r() * h, r.r(1, 4), r.r(1, 3));
-  }
-  const N = (x: number, y: number, cw: number, ch: number, t: string[], bg: string, a: number, f?: string) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.fillStyle = 'rgba(30,14,4,.35)';
-    g.fillRect(3, 4, cw, ch);
-    g.beginPath();
-    g.rect(0, 0, cw, ch);
-    g.clip();
-    card(t, { bg, font: f, wt: f ? 700 : 400 })(g, cw, ch);
-    g.restore();
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.fillStyle = r.pick(['#a8281c', '#2f5a5a', '#d9a032', '#e8e0cc']);
-    g.beginPath();
-    g.arc(cw / 2, 7, 5, 0, 7);
-    g.fill();
-    g.restore();
-  };
-  N(14, 16, 150, 92, ['#Free kittens', 'One bites. We will', 'tell you which.'], '#f2e6c4', -0.04);
-  N(182, 12, 158, 84, ['4 SNOW TIRES', '3 are good', 'see Lou'], '#d8e4e0', 0.03);
-  N(356, 20, 142, 116, ['LOST:', 'left mitten, red', 'FOUND:', 'right mitten, red', '-Talk to each other. F.'], '#f4ecd8', -0.02);
-  N(20, 126, 138, 104, ['CHOIR', 'needs a bass.', '#Any bass.'], '#f0d8a0', 0.035);
-  N(172, 112, 170, 128, ['DEER CAMP', 'needs a cook', 'No snorers', 'No advice', 'No Larry'], '#efe6d0', -0.03, F.cp);
-  N(360, 152, 136, 86, ['Typing 50¢ a page', '60¢ if I have', 'to read it'], '#e8dcc8', 0.045, F.cp);
-  N(16, 246, 160, 86, ['SAUNA FOR RENT', 'Saturdays', '-house attached'], '#f2e2b8', -0.02);
-  N(190, 256, 152, 80, ['FISH FRY FRI.', 'Veterans’ Hall, 5:00', '-bring your own chair'], '#dce4d0', 0.02);
-  N(356, 254, 142, 82, ['Will trade', 'accordion', 'for quiet'], '#f4e8cc', -0.05);
-};
+const cork = corkboard(12, [
+  [14, 16, 150, 92, ['#Free kittens', 'One bites. We will', 'tell you which.'], '#f2e6c4', -0.04],
+  [182, 12, 158, 84, ['4 SNOW TIRES', '3 are good', 'see Lou'], '#d8e4e0', 0.03],
+  [356, 20, 142, 116, ['LOST:', 'left mitten, red', 'FOUND:', 'right mitten, red', '-Talk to each other. F.'], '#f4ecd8', -0.02],
+  [20, 126, 138, 104, ['CHOIR', 'needs a bass.', '#Any bass.'], '#f0d8a0', 0.035],
+  [172, 112, 170, 128, ['DEER CAMP', 'needs a cook', 'No snorers', 'No advice', 'No Larry'], '#efe6d0', -0.03, F.cp],
+  [360, 152, 136, 86, ['Typing 50¢ a page', '60¢ if I have', 'to read it'], '#e8dcc8', 0.045, F.cp],
+  [16, 246, 160, 86, ['SAUNA FOR RENT', 'Saturdays', '-house attached'], '#f2e2b8', -0.02],
+  [190, 256, 152, 80, ['FISH FRY FRI.', 'Veterans’ Hall, 5:00', '-bring your own chair'], '#dce4d0', 0.02],
+  [356, 254, 142, 82, ['Will trade', 'accordion', 'for quiet'], '#f4e8cc', -0.05],
+]);
 const mat_: Pt = (g, w, h) => {
   g.fillStyle = '#efe8d6';
   g.fillRect(0, 0, w, h);

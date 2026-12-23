@@ -268,6 +268,43 @@ export const card =
 /** a typewritten slip */
 export const typed = (lines: string[], bg = '#efe7d2', fg = '#26201a'): Pt => card(lines, { bg, fg, font: F.cp, wt: 700 });
 /** thumbs, years, coffee */
+/** a cylinder with both ends. The builder leaves out the end that stands on the floor, which is wrong for a thing that lies or hangs */
+export const rod = (b: Builder, x: number, y: number, z: number, r0: number, r1: number, h: number, seg = 12) => {
+  b.push().t(0, y - 0.001, 0);
+  b.cyl(x, 0.001, z, r0, r1, h, seg);
+  b.pop();
+};
+export type Note = [x: number, y: number, w: number, h: number, lines: string[], paper: string, turn: number, font?: string];
+/** a cork board and what people have pinned to it */
+export const corkboard =
+  (seed: number, notes: Note[]): Pt =>
+  (g, w, h) => {
+    g.fillStyle = '#b08a58';
+    g.fillRect(0, 0, w, h);
+    const r = rng(seed);
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = r.pick(['rgba(70,40,14,.25)', 'rgba(230,190,130,.3)', 'rgba(40,20,6,.2)']);
+      g.fillRect(r() * w, r() * h, r.r(1, 4), r.r(1, 3));
+    }
+    for (const [x, y, cw, ch, t, bg, a, f] of notes) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = 'rgba(30,14,4,.35)';
+      g.fillRect(3, 4, cw, ch);
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, cw, ch);
+      g.clip();
+      card(t, { bg, font: f, wt: f ? 700 : 400 })(g, cw, ch);
+      g.restore();
+      g.fillStyle = r.pick(['#a8281c', '#2f5a5a', '#d9a032', '#e8e0cc']);
+      g.beginPath();
+      g.arc(cw / 2, 7, 5, 0, 7);
+      g.fill();
+      g.restore();
+    }
+  };
 export const grime = (g: G2, w: number, h: number, k = 1, seed = 3) => {
   const r = rng(seed * 13 + 5);
   for (let i = 0; i < 24 * k; i++) {
